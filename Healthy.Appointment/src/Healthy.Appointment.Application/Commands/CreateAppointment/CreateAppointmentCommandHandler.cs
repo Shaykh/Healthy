@@ -1,0 +1,69 @@
+using Healthy.Appointment.Application.Common;
+using Healthy.Appointment.Application.DTOs;
+using Healthy.Appointment.Application.Mappings;
+using Healthy.Appointment.Domain.Common;
+using Healthy.Appointment.Domain.Repositories;
+using Healthy.Appointment.Domain.ValueObjects;
+using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
+
+namespace Healthy.Appointment.Application.Commands.CreateAppointment;
+
+/// <summary>
+/// Handler for creating a new appointment.
+/// </summary>
+public sealed class CreateAppointmentCommandHandler(
+    IAppointmentRepository repository,
+    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CreateAppointmentCommand, Result<AppointmentDto>>
+{
+    public async Task<Result<AppointmentDto>> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
+    {
+        // Create value objects
+        var patientIdResult = PatientId.Create(request.PatientId);
+        if (patientIdResult.IsFailure)
+            return Result.Failure<AppointmentDto>(patientIdResult.Error);
+
+        var staffIdResult = StaffId.Create(request.StaffId);
+        if (staffIdResult.IsFailure)
+            return Result.Failure<AppointmentDto>(staffIdResult.Error);
+
+        var appointmentTimeResult = AppointmentTime.Create(request.StartTime, request.EndTime);
+        if (appointmentTimeResult.IsFailure)
+            return Result.Failure<AppointmentDto>(appointmentTimeResult.Error);
+
+        var patientId = patientIdResult.Value;
+        var staffId = staffIdResult.Value;
+        var appointmentTime = appointmentTimeResult.Value;
+
+        // Create conflict checker function
+        Func<StaffId, AppointmentTime, Task<Result<bool>>> conflictChecker = async (sid, time) =>
+        {
+            var hasConflictResult = await repository.HasOverlappingAppointmentAsync(sid, time, null, cancellationToken);
+            return hasConflictResult;
+        };
+
+        // Create appointment
+        var createResult = await AppointmentAggregate.CreateAsync(
+            patientId,
+            staffId,
+            appointmentTime,
+            conflictChecker,
+            request.Notes);
+
+        if (createResult.IsFailure)
+            return Result.Failure<AppointmentDto>(createResult.Error);
+
+        var appointment = createResult.Value;
+
+        // Save appointment
+        var saveResult = await repository.AddAsync(appointment, cancellationToken);
+        if (saveResult.IsFailure)
+            return Result.Failure<AppointmentDto>(saveResult.Error);
+
+        // Dispatch domain events
+        await eventDispatcher.DispatchAsync(appointment.DomainEvents, cancellationToken);
+        appointment.ClearDomainEvents();
+
+        // Map to DTO and return
+        return Result.Success(appointment.ToDto());
+    }
+}
