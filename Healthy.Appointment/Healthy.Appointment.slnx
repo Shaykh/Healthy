@@ -1,2 +1,14 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Healthy.Appointment.Api/Healthy.Appointment.Api.csproj" />
+    <Project Path="src/Healthy.Appointment.Application/Healthy.Appointment.Application.csproj" />
+    <Project Path="src/Healthy.Appointment.Domain/Healthy.Appointment.Domain.csproj" />
+    <Project Path="src/Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Healthy.Appointment.Api.Tests/Healthy.Appointment.Api.Tests.csproj" />
+    <Project Path="tests/Healthy.Appointment.Application.Tests/Healthy.Appointment.Application.Tests.csproj" />
+    <Project Path="tests/Healthy.Appointment.Domain.Tests/Healthy.Appointment.Domain.Tests.csproj" />
+    <Project Path="tests/Healthy.Appointment.Infrastructure.Tests/Healthy.Appointment.Infrastructure.Tests.csproj" />
+  </Folder>
 </Solution>
