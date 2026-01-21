@@ -32,8 +32,8 @@ Healthy/
 
 ## Prerequisites
 
-- [.NET 8.0 SDK](https://dotnet.microsoft.com/download) or later
-- [Visual Studio 2022](https://visualstudio.microsoft.com/) or [Visual Studio Code](https://code.visualstudio.com/) with C# extension
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) or later
+- [Visual Studio 2026](https://visualstudio.microsoft.com/) or [Visual Studio Code](https://code.visualstudio.com/) with C# extension
 - [Docker Desktop](https://www.docker.com/products/docker-desktop) (optional, for containerized services)
 - [PostgreSQL](https://www.postgresql.org/download/) or [SQL Server](https://www.microsoft.com/sql-server/sql-server-downloads) (for database services)
 
