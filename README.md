@@ -1,0 +1,251 @@
+# Healthy - Hospital Management System
+
+A microservices-based hospital management system built with .NET.
+
+## Architecture Overview
+
+This system follows a microservices architecture where each microservice is an independent .NET solution. The presentation layer is included in the main `healthy` solution for local development and testing purposes.
+
+### Architecture Principles
+
+- **Microservices**: Each business domain is implemented as a separate microservice with its own solution
+- **Independent Deployability**: Each microservice can be developed, tested, and deployed independently
+- **Service Boundaries**: Services communicate via well-defined APIs (REST/HTTP)
+- **Local Development**: The presentation layer in the `healthy` solution allows for local integration testing
+
+## Solution Structure
+
+```txt
+Healthy/
+├── healthy.slnx                    # Main solution for presentation layer (local development)
+│   └── Healthy.Presentation/       # Presentation/API Gateway layer
+│
+├── Healthy.Patient/                # Patient management microservice
+├── Healthy.Appointment/            # Appointment scheduling microservice
+├── Healthy.MedicalRecords/        # Medical records management microservice
+├── Healthy.Billing/                # Billing and payment microservice
+├── Healthy.Staff/                  # Staff and employee management microservice
+├── Healthy.Inventory/              # Medical inventory management microservice
+│
+└── README.md                       # This file
+```
+
+## Prerequisites
+
+- [.NET 8.0 SDK](https://dotnet.microsoft.com/download) or later
+- [Visual Studio 2022](https://visualstudio.microsoft.com/) or [Visual Studio Code](https://code.visualstudio.com/) with C# extension
+- [Docker Desktop](https://www.docker.com/products/docker-desktop) (optional, for containerized services)
+- [PostgreSQL](https://www.postgresql.org/download/) or [SQL Server](https://www.microsoft.com/sql-server/sql-server-downloads) (for database services)
+
+## Getting Started
+
+### 1. Clone the Repository
+
+```bash
+git clone <repository-url>
+cd Healthy
+```
+
+### 2. Restore Dependencies
+
+For the main solution:
+
+```bash
+dotnet restore healthy.slnx
+```
+
+For individual microservices:
+
+```bash
+cd Healthy.Patient
+dotnet restore
+cd ..
+```
+
+### 3. Run the Presentation Layer (Local Development)
+
+The presentation layer serves as an API Gateway for local development:
+
+```bash
+# Navigate to the presentation project
+cd Healthy.Presentation
+
+# Run the application
+dotnet run
+```
+
+The API will be available at `https://localhost:5001` or `http://localhost:5000` (default ports).
+
+### 4. Run Individual Microservices
+
+Each microservice can be run independently:
+
+```bash
+# Example: Run Patient Service
+cd Microservices/Healthy.Patient
+dotnet run
+
+# Example: Run Appointment Service
+cd Microservices/Healthy.Appointment
+dotnet run
+```
+
+Each microservice will run on its own port. Check the `appsettings.json` or `launchSettings.json` in each service for the configured ports.
+
+## Development Workflow
+
+### Running All Services Locally
+
+1. **Start each microservice** in separate terminal windows:
+
+   ```bash
+   # Terminal 1
+   cd Healthy.Patient
+   dotnet run
+
+   # Terminal 2
+   cd Healthy.Appointment
+   dotnet run
+
+   # Terminal 3
+   cd Healthy.MedicalRecords
+   dotnet run
+
+   # ... and so on for other services
+   ```
+
+2. **Start the presentation layer**:
+
+   ```bash
+   cd Healthy.Presentation
+   dotnet run
+   ```
+
+3. **Access the system**:
+   - Presentation Layer: `https://localhost:5001`
+   - Individual services: Check their respective ports
+
+### Using Docker Compose (Optional)
+
+For easier local development, you can use Docker Compose to run all services:
+
+```bash
+docker-compose up
+```
+
+*Note: Docker Compose configuration will be added as services are implemented.*
+
+## Microservices
+
+### Healthy.Patient
+
+- **Purpose**: Manages patient information, registration, and patient profiles
+- **Port**: TBD
+- **Database**: TBD
+
+### Healthy.Appointment
+
+- **Purpose**: Handles appointment scheduling, availability, and booking
+- **Port**: TBD
+- **Database**: TBD
+
+### Healthy.MedicalRecords
+
+- **Purpose**: Manages medical records, diagnoses, treatments, and patient history
+- **Port**: TBD
+- **Database**: TBD
+
+### Healthy.Billing
+
+- **Purpose**: Handles billing, invoices, payments, and financial transactions
+- **Port**: TBD
+- **Database**: TBD
+
+### Healthy.Staff
+
+- **Purpose**: Manages hospital staff, doctors, nurses, and employee information
+- **Port**: TBD
+- **Database**: TBD
+
+### Healthy.Inventory
+
+- **Purpose**: Manages medical supplies, equipment, and inventory tracking
+- **Port**: TBD
+- **Database**: TBD
+
+## API Documentation
+
+API documentation will be available via Swagger/OpenAPI when services are running:
+
+- Presentation Layer: `https://localhost:5001/swagger`
+- Individual Services: `https://localhost:<port>/swagger`
+
+## Testing
+
+### Unit Tests
+
+```bash
+dotnet test
+```
+
+### Integration Tests
+
+```bash
+# Run integration tests for a specific service
+cd Healthy.Patient
+dotnet test
+```
+
+## Configuration
+
+Each microservice has its own `appsettings.json` and `appsettings.Development.json` files for configuration. Common settings include:
+
+- Database connection strings
+- Service endpoints
+- Authentication/Authorization settings
+- Logging configuration
+
+## Communication Between Services
+
+Services communicate via:
+
+- **REST APIs**: HTTP/HTTPS for synchronous communication
+- **Message Queue** (Future): For asynchronous communication and event-driven architecture
+
+## Development Guidelines
+
+1. **Service Independence**: Each microservice should be independently deployable
+2. **API Contracts**: Define clear API contracts between services
+3. **Error Handling**: Implement consistent error handling across services
+4. **Logging**: Use structured logging for better observability
+5. **Testing**: Write unit and integration tests for each service
+6. **Documentation**: Keep API documentation up to date
+
+## Troubleshooting
+
+### Port Conflicts
+
+If you encounter port conflicts, update the port in `launchSettings.json` or `appsettings.json` of the conflicting service.
+
+### Database Connection Issues
+
+Ensure your database server is running and connection strings in `appsettings.json` are correct.
+
+### Service Discovery
+
+For local development, services can be configured with hardcoded URLs. For production, consider implementing service discovery.
+
+## Contributing
+
+1. Create a feature branch
+2. Make your changes
+3. Ensure all tests pass
+4. Submit a pull request
+
+## License
+
+[Specify license]
+
+## Contact
+
+[Add contact information]
