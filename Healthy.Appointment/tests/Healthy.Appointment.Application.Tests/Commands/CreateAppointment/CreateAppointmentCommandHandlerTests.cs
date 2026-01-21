@@ -1,0 +1,154 @@
+using Healthy.Appointment.Application.Commands.CreateAppointment;
+using Healthy.Appointment.Application.Common;
+using Healthy.Appointment.Domain.Common;
+using Healthy.Appointment.Domain.Repositories;
+using Healthy.Appointment.Domain.ValueObjects;
+using Moq;
+using Shouldly;
+using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
+
+namespace Healthy.Appointment.Application.Tests.Commands.CreateAppointment;
+
+public class CreateAppointmentCommandHandlerTests
+{
+    private readonly Mock<IAppointmentRepository> _repositoryMock;
+    private readonly Mock<IDomainEventDispatcher> _eventDispatcherMock;
+    private readonly CreateAppointmentCommandHandler _handler;
+
+    public CreateAppointmentCommandHandlerTests()
+    {
+        _repositoryMock = new Mock<IAppointmentRepository>();
+        _eventDispatcherMock = new Mock<IDomainEventDispatcher>();
+        _handler = new CreateAppointmentCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object);
+    }
+
+    [Fact]
+    public async Task GivenValidCommand_WhenHandling_ThenAppointmentIsCreatedAndReturned()
+    {
+        // Arrange
+        var patientId = Guid.NewGuid();
+        var staffId = Guid.NewGuid();
+        var startTime = DateTime.UtcNow.AddDays(1);
+        var endTime = startTime.AddHours(1);
+        var notes = "Test notes";
+        var command = new CreateAppointmentCommand(patientId, staffId, startTime, endTime, notes);
+
+        _repositoryMock
+            .Setup(r => r.HasOverlappingAppointmentAsync(It.IsAny<StaffId>(), It.IsAny<AppointmentTime>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(false));
+
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        _eventDispatcherMock
+            .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<Domain.Events.IDomainEvent>>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldNotBeNull();
+        result.Value.PatientId.ShouldBe(patientId);
+        result.Value.StaffId.ShouldBe(staffId);
+        result.Value.StartTime.ShouldBe(startTime);
+        result.Value.EndTime.ShouldBe(endTime);
+        result.Value.Notes.ShouldBe(notes);
+        result.Value.Status.ShouldBe("Scheduled");
+
+        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()), Times.Once);
+        _eventDispatcherMock.Verify(e => e.DispatchAsync(It.IsAny<IEnumerable<Domain.Events.IDomainEvent>>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task GivenInvalidPatientId_WhenHandling_ThenReturnsFailure()
+    {
+        // Arrange
+        var command = new CreateAppointmentCommand(Guid.Empty, Guid.NewGuid(), DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(1));
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Validation");
+    }
+
+    [Fact]
+    public async Task GivenInvalidStaffId_WhenHandling_ThenReturnsFailure()
+    {
+        // Arrange
+        var command = new CreateAppointmentCommand(Guid.NewGuid(), Guid.Empty, DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(1));
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Validation");
+    }
+
+    [Fact]
+    public async Task GivenInvalidAppointmentTime_WhenHandling_ThenReturnsFailure()
+    {
+        // Arrange
+        var command = new CreateAppointmentCommand(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(-1));
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Validation");
+    }
+
+    [Fact]
+    public async Task GivenOverlappingAppointment_WhenHandling_ThenReturnsConflictError()
+    {
+        // Arrange
+        var patientId = Guid.NewGuid();
+        var staffId = Guid.NewGuid();
+        var startTime = DateTime.UtcNow.AddDays(1);
+        var endTime = startTime.AddHours(1);
+        var command = new CreateAppointmentCommand(patientId, staffId, startTime, endTime);
+
+        _repositoryMock
+            .Setup(r => r.HasOverlappingAppointmentAsync(It.IsAny<StaffId>(), It.IsAny<AppointmentTime>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(true));
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Conflict");
+    }
+
+    [Fact]
+    public async Task GivenRepositoryAddFails_WhenHandling_ThenReturnsFailure()
+    {
+        // Arrange
+        var patientId = Guid.NewGuid();
+        var staffId = Guid.NewGuid();
+        var startTime = DateTime.UtcNow.AddDays(1);
+        var endTime = startTime.AddHours(1);
+        var command = new CreateAppointmentCommand(patientId, staffId, startTime, endTime);
+
+        _repositoryMock
+            .Setup(r => r.HasOverlappingAppointmentAsync(It.IsAny<StaffId>(), It.IsAny<AppointmentTime>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(false));
+
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure(Error.InvalidOperation("Database error")));
+
+        // Act
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("InvalidOperation");
+    }
+}

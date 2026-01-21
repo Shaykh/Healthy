@@ -62,10 +62,14 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
         {
             var valueType = typeof(TResponse).GetGenericArguments()[0];
             var failureMethod = typeof(Result)
-                .GetMethod(nameof(Result.Failure), new[] { typeof(Error) })!
+                .GetMethods()
+                .First(m => m.Name == nameof(Result.Failure) &&
+                           m.IsGenericMethod &&
+                           m.GetParameters().Length == 1 &&
+                           m.GetParameters()[0].ParameterType == typeof(Error))
                 .MakeGenericMethod(valueType);
 
-            var failureResult = failureMethod.Invoke(null, new object[] { error });
+            var failureResult = failureMethod.Invoke(null, [error]);
             return (TResponse)failureResult!;
         }
 
