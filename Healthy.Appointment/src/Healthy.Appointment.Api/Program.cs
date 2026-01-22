@@ -1,4 +1,5 @@
 using Healthy.Appointment.Application;
+using Healthy.Appointment.Api.Extensions;
 using Healthy.Appointment.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,9 @@ builder.Services.AddApplicationServices();
 
 // Add Infrastructure layer services (DbContext, Repositories, etc.)
 builder.Services.AddInfrastructureServices(builder.Configuration);
+
+// Add health checks
+builder.Services.AddApiHealthChecks(builder.Configuration);
 
 // Add CORS if needed
 builder.Services.AddCors(options =>
@@ -37,6 +41,10 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors();
 app.UseAuthorization();
+
+// Map health check endpoint
+app.MapHealthChecks("/health");
+
 app.MapControllers();
 
 await app.RunAsync();
