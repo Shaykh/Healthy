@@ -10,4 +10,4 @@ namespace Healthy.Appointment.Application.Commands.RescheduleAppointment;
 public sealed record RescheduleAppointmentCommand(
     Guid AppointmentId,
     DateTime NewStartTime,
-    DateTime NewEndTime) : ICommand<Result<AppointmentDto>>;
+    DateTime NewEndTime) : ICommand<Result<AppointmentResponse>>;

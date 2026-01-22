@@ -13,4 +13,4 @@ public sealed record CreateAppointmentCommand(
     string StaffCode,
     DateTime StartTime,
     DateTime EndTime,
-    string? Notes = null) : ICommand<Result<AppointmentDto>>;
+    string? Notes = null) : ICommand<Result<AppointmentResponse>>;

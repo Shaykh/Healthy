@@ -9,15 +9,15 @@ namespace Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 /// <summary>
 /// Handler for getting appointments by date range with optional filters.
 /// </summary>
-public sealed class GetAppointmentsByDateRangeQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentsByDateRangeQuery, Result<IEnumerable<AppointmentDto>>>
+public sealed class GetAppointmentsByDateRangeQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentsByDateRangeQuery, Result<IEnumerable<AppointmentResponse>>>
 {
-    public async Task<Result<IEnumerable<AppointmentDto>>> Handle(GetAppointmentsByDateRangeQuery request, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<AppointmentResponse>>> Handle(GetAppointmentsByDateRangeQuery request, CancellationToken cancellationToken)
     {
         // Retrieve appointments by date range
         var result = await repository.GetByDateRangeAsync(request.StartDate, request.EndDate, cancellationToken);
 
         if (result.IsFailure)
-            return Result.Failure<IEnumerable<AppointmentDto>>(result.Error);
+            return Result.Failure<IEnumerable<AppointmentResponse>>(result.Error);
 
         var appointments = result.Value;
 
@@ -32,6 +32,6 @@ public sealed class GetAppointmentsByDateRangeQueryHandler(IAppointmentRepositor
             appointments = appointments.Where(a => a.StaffId.Value == request.StaffId.Value);
         }
 
-        return Result.Success(appointments.ToDto());
+        return Result.Success(appointments.ToResponse());
     }
 }

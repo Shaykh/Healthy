@@ -12,21 +12,21 @@ namespace Healthy.Appointment.Application.Commands.RescheduleAppointment;
 /// </summary>
 public sealed class RescheduleAppointmentCommandHandler(
     IAppointmentRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<RescheduleAppointmentCommand, Result<AppointmentDto>>
+    IDomainEventDispatcher eventDispatcher) : ICommandHandler<RescheduleAppointmentCommand, Result<AppointmentResponse>>
 {
-    public async Task<Result<AppointmentDto>> Handle(RescheduleAppointmentCommand request, CancellationToken cancellationToken)
+    public async Task<Result<AppointmentResponse>> Handle(RescheduleAppointmentCommand request, CancellationToken cancellationToken)
     {
         // Retrieve appointment
         var getResult = await repository.GetByIdAsync(request.AppointmentId, cancellationToken);
         if (getResult.IsFailure)
-            return Result.Failure<AppointmentDto>(getResult.Error);
+            return Result.Failure<AppointmentResponse>(getResult.Error);
 
         var appointment = getResult.Value;
 
         // Create new appointment time (without past validation for rescheduling)
         var newAppointmentTimeResult = AppointmentTime.CreateWithoutPastValidation(request.NewStartTime, request.NewEndTime);
         if (newAppointmentTimeResult.IsFailure)
-            return Result.Failure<AppointmentDto>(newAppointmentTimeResult.Error);
+            return Result.Failure<AppointmentResponse>(newAppointmentTimeResult.Error);
 
         var newAppointmentTime = newAppointmentTimeResult.Value;
 
@@ -40,27 +40,27 @@ public sealed class RescheduleAppointmentCommandHandler(
                 cancellationToken);
 
             if (hasConflictResult.IsFailure)
-                return Result.Failure<AppointmentDto>(hasConflictResult.Error);
+                return Result.Failure<AppointmentResponse>(hasConflictResult.Error);
 
             if (hasConflictResult.Value)
-                return Result.Failure<AppointmentDto>(Error.Conflict("Appointment time conflicts with existing appointment."));
+                return Result.Failure<AppointmentResponse>(Error.Conflict("Appointment time conflicts with existing appointment."));
         }
 
         // Reschedule appointment
         var rescheduleResult = appointment.Reschedule(newAppointmentTime);
         if (rescheduleResult.IsFailure)
-            return Result.Failure<AppointmentDto>(rescheduleResult.Error);
+            return Result.Failure<AppointmentResponse>(rescheduleResult.Error);
 
         // Update appointment
         var updateResult = await repository.UpdateAsync(appointment, cancellationToken);
         if (updateResult.IsFailure)
-            return Result.Failure<AppointmentDto>(updateResult.Error);
+            return Result.Failure<AppointmentResponse>(updateResult.Error);
 
         // Dispatch domain events
         await eventDispatcher.DispatchAsync(appointment.DomainEvents, cancellationToken);
         appointment.ClearDomainEvents();
 
         // Map to DTO and return
-        return Result.Success(appointment.ToDto());
+        return Result.Success(appointment.ToResponse());
     }
 }

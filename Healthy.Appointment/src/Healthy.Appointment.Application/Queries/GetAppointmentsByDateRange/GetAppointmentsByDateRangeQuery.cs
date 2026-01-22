@@ -11,4 +11,4 @@ public sealed record GetAppointmentsByDateRangeQuery(
     DateTime StartDate,
     DateTime EndDate,
     Guid? PatientId = null,
-    Guid? StaffId = null) : IQuery<Result<IEnumerable<AppointmentDto>>>;
+    Guid? StaffId = null) : IQuery<Result<IEnumerable<AppointmentResponse>>>;

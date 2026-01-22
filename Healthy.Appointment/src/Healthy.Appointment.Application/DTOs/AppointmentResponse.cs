@@ -1,9 +1,9 @@
 namespace Healthy.Appointment.Application.DTOs;
 
 /// <summary>
-/// Data transfer object for appointment information.
+/// Response for appointment information.
 /// </summary>
-public sealed record AppointmentDto
+public sealed record AppointmentResponse
 {
     public Guid Id { get; init; }
     public string Code { get; init; } = string.Empty;

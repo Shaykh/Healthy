@@ -10,14 +10,14 @@ namespace Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 /// <summary>
 /// Handler for getting appointments by patient ID.
 /// </summary>
-public sealed class GetAppointmentsByPatientIdQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentsByPatientIdQuery, Result<IEnumerable<AppointmentDto>>>
+public sealed class GetAppointmentsByPatientIdQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentsByPatientIdQuery, Result<IEnumerable<AppointmentResponse>>>
 {
-    public async Task<Result<IEnumerable<AppointmentDto>>> Handle(GetAppointmentsByPatientIdQuery request, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<AppointmentResponse>>> Handle(GetAppointmentsByPatientIdQuery request, CancellationToken cancellationToken)
     {
         // Create PatientId value object
         var patientIdResult = PatientId.Create(request.PatientId);
         if (patientIdResult.IsFailure)
-            return Result.Failure<IEnumerable<AppointmentDto>>(patientIdResult.Error);
+            return Result.Failure<IEnumerable<AppointmentResponse>>(patientIdResult.Error);
 
         var patientId = patientIdResult.Value;
 
@@ -25,8 +25,8 @@ public sealed class GetAppointmentsByPatientIdQueryHandler(IAppointmentRepositor
         var result = await repository.GetByPatientIdAsync(patientId, cancellationToken);
 
         if (result.IsFailure)
-            return Result.Failure<IEnumerable<AppointmentDto>>(result.Error);
+            return Result.Failure<IEnumerable<AppointmentResponse>>(result.Error);
 
-        return Result.Success(result.Value.ToDto());
+        return Result.Success(result.Value.ToResponse());
     }
 }

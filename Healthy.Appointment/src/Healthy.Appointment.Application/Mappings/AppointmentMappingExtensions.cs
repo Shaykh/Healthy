@@ -9,11 +9,11 @@ namespace Healthy.Appointment.Application.Mappings;
 public static class AppointmentMappingExtensions
 {
     /// <summary>
-    /// Maps an Appointment aggregate to an AppointmentDto.
+    /// Maps an Appointment aggregate to an AppointmentResponse.
     /// </summary>
-    public static AppointmentDto ToDto(this AppointmentAggregate appointment)
+    public static AppointmentResponse ToResponse(this AppointmentAggregate appointment)
     {
-        return new AppointmentDto
+        return new AppointmentResponse
         {
             Id = appointment.Id,
             Code = appointment.Code,
@@ -28,10 +28,10 @@ public static class AppointmentMappingExtensions
     }
 
     /// <summary>
-    /// Maps a collection of Appointment aggregates to AppointmentDto collection.
+    /// Maps a collection of Appointment aggregates to AppointmentResponse collection.
     /// </summary>
-    public static IEnumerable<AppointmentDto> ToDto(this IEnumerable<AppointmentAggregate> appointments)
+    public static IEnumerable<AppointmentResponse> ToResponse(this IEnumerable<AppointmentAggregate> appointments)
     {
-        return appointments.Select(ToDto);
+        return appointments.Select(ToResponse);
     }
 }

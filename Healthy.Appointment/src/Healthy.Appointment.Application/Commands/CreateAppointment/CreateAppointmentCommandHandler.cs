@@ -13,22 +13,22 @@ namespace Healthy.Appointment.Application.Commands.CreateAppointment;
 /// </summary>
 public sealed class CreateAppointmentCommandHandler(
     IAppointmentRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CreateAppointmentCommand, Result<AppointmentDto>>
+    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CreateAppointmentCommand, Result<AppointmentResponse>>
 {
-    public async Task<Result<AppointmentDto>> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
+    public async Task<Result<AppointmentResponse>> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
     {
         // Create value objects
         var patientIdResult = PatientId.Create(request.PatientId);
         if (patientIdResult.IsFailure)
-            return Result.Failure<AppointmentDto>(patientIdResult.Error);
+            return Result.Failure<AppointmentResponse>(patientIdResult.Error);
 
         var staffIdResult = StaffId.Create(request.StaffId);
         if (staffIdResult.IsFailure)
-            return Result.Failure<AppointmentDto>(staffIdResult.Error);
+            return Result.Failure<AppointmentResponse>(staffIdResult.Error);
 
         var appointmentTimeResult = AppointmentTime.Create(request.StartTime, request.EndTime);
         if (appointmentTimeResult.IsFailure)
-            return Result.Failure<AppointmentDto>(appointmentTimeResult.Error);
+            return Result.Failure<AppointmentResponse>(appointmentTimeResult.Error);
 
         var patientId = patientIdResult.Value;
         var staffId = staffIdResult.Value;
@@ -51,7 +51,7 @@ public sealed class CreateAppointmentCommandHandler(
             request.Notes);
 
         if (createResult.IsFailure)
-            return Result.Failure<AppointmentDto>(createResult.Error);
+            return Result.Failure<AppointmentResponse>(createResult.Error);
 
         var appointment = createResult.Value;
 
@@ -63,7 +63,7 @@ public sealed class CreateAppointmentCommandHandler(
             cancellationToken);
 
         if (saveResult.IsFailure)
-            return Result.Failure<AppointmentDto>(saveResult.Error);
+            return Result.Failure<AppointmentResponse>(saveResult.Error);
 
         appointment = saveResult.Value;
 
@@ -72,6 +72,6 @@ public sealed class CreateAppointmentCommandHandler(
         appointment.ClearDomainEvents();
 
         // Map to DTO and return
-        return Result.Success(appointment.ToDto());
+        return Result.Success(appointment.ToResponse());
     }
 }

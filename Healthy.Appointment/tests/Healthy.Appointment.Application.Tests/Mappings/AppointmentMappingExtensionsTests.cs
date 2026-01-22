@@ -20,7 +20,7 @@ public class AppointmentMappingExtensionsTests
             notes: "Test notes");
 
         // Act
-        var dto = appointment.ToDto();
+        var dto = appointment.ToResponse();
 
         // Assert
         dto.ShouldNotBeNull();
@@ -41,7 +41,7 @@ public class AppointmentMappingExtensionsTests
         appointment.Cancel("Cancellation reason");
 
         // Act
-        var dto = appointment.ToDto();
+        var dto = appointment.ToResponse();
 
         // Assert
         dto.CancellationReason.ShouldBe("Cancellation reason");
@@ -56,7 +56,7 @@ public class AppointmentMappingExtensionsTests
         var appointments = new[] { appointment1, appointment2 };
 
         // Act
-        var dtos = appointments.ToDto();
+        var dtos = appointments.ToResponse();
 
         // Assert
         dtos.ShouldNotBeNull();

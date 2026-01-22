@@ -9,15 +9,15 @@ namespace Healthy.Appointment.Application.Queries.GetAppointmentById;
 /// <summary>
 /// Handler for getting an appointment by ID.
 /// </summary>
-public sealed class GetAppointmentByIdQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentByIdQuery, Result<AppointmentDto>>
+public sealed class GetAppointmentByIdQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentByIdQuery, Result<AppointmentResponse>>
 {
-    public async Task<Result<AppointmentDto>> Handle(GetAppointmentByIdQuery request, CancellationToken cancellationToken)
+    public async Task<Result<AppointmentResponse>> Handle(GetAppointmentByIdQuery request, CancellationToken cancellationToken)
     {
         var result = await repository.GetByIdAsync(request.AppointmentId, cancellationToken);
 
         if (result.IsFailure)
-            return Result.Failure<AppointmentDto>(result.Error);
+            return Result.Failure<AppointmentResponse>(result.Error);
 
-        return Result.Success(result.Value.ToDto());
+        return Result.Success(result.Value.ToResponse());
     }
 }

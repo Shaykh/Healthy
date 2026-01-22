@@ -7,4 +7,4 @@ namespace Healthy.Appointment.Application.Queries.GetAppointmentById;
 /// <summary>
 /// Query to get an appointment by its ID.
 /// </summary>
-public sealed record GetAppointmentByIdQuery(Guid AppointmentId) : IQuery<Result<AppointmentDto>>;
+public sealed record GetAppointmentByIdQuery(Guid AppointmentId) : IQuery<Result<AppointmentResponse>>;

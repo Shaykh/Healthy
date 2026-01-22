@@ -107,8 +107,8 @@ public class AppointmentConfigurationTests
 
         // Assert
         entityType.ShouldNotBeNull();
-        var queryFilter = entityType.GetQueryFilter();
-        queryFilter.ShouldNotBeNull(); // Query filter should be configured
+        var queryFilters = entityType.GetDeclaredQueryFilters();
+        queryFilters.ShouldNotBeEmpty();
     }
 
     [Fact]
