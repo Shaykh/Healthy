@@ -8,6 +8,63 @@ namespace Healthy.Appointment.Domain.Tests.Aggregates;
 
 public class AppointmentTests
 {
+    #region GenerateCode Tests
+
+    [Fact]
+    public void GivenStaffCodeAndNumber_WhenGeneratingCode_ThenCodeFollowsPattern()
+    {
+        // Arrange
+        var staffCode = "DOC";
+        var numberInYear = 42;
+        var dateReference = new DateTime(2025, 6, 15, 0, 0, 0, DateTimeKind.Utc);
+        var expectedYear = dateReference.Year % 100;
+
+        // Act
+        var code = AppointmentAggregate.GenerateCode(staffCode, numberInYear, dateReference);
+
+        // Assert
+        code.ShouldNotBeNullOrEmpty();
+        code.ShouldStartWith(expectedYear.ToString("D2"));
+        code.ShouldContain(staffCode);
+        code.ShouldEndWith(numberInYear.ToString("D4"));
+        code.Length.ShouldBe(2 + staffCode.Length + 4); // YY + StaffCode + 4-digit number
+    }
+
+    [Fact]
+    public void GivenDifferentNumbers_WhenGeneratingCode_ThenCodesAreDifferent()
+    {
+        // Arrange
+        var staffCode = "DOC";
+        var dateReference = new DateTime(2025, 6, 15, 0, 0, 0, DateTimeKind.Utc);
+
+        // Act
+        var code1 = AppointmentAggregate.GenerateCode(staffCode, 1, dateReference);
+        var code2 = AppointmentAggregate.GenerateCode(staffCode, 2, dateReference);
+
+        // Assert
+        code1.ShouldNotBe(code2);
+    }
+
+    [Fact]
+    public void GivenDifferentYears_WhenGeneratingCode_ThenCodesAreDifferent()
+    {
+        // Arrange
+        var staffCode = "DOC";
+        var dateReference1 = new DateTime(2025, 6, 15);
+        var dateReference2 = new DateTime(2026, 6, 15);
+
+        // Act
+        var code1 = AppointmentAggregate.GenerateCode(staffCode, 1, dateReference1);
+        var code2 = AppointmentAggregate.GenerateCode(staffCode, 1, dateReference2);
+
+        // Assert
+        code1.ShouldNotBe(code2);
+        code1.ShouldStartWith("25");
+        code2.ShouldStartWith("26");
+    }
+
+    #endregion
+
     #region CreateAsync Tests
 
     [Fact]
@@ -23,7 +80,8 @@ public class AppointmentTests
         var notes = "Initial consultation";
 
         // Act
-        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, null, notes);
+        var code = AppointmentAggregate.GenerateCode("TEST", 1, startTime);
+        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, code, null, notes);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -33,6 +91,7 @@ public class AppointmentTests
         result.Value.AppointmentTime.ShouldBe(appointmentTime);
         result.Value.Status.ShouldBe(AppointmentStatus.Scheduled);
         result.Value.Notes.ShouldBe(notes);
+        result.Value.Code.ShouldBe(code);
         result.Value.Id.ShouldNotBe(Guid.Empty);
     }
 
@@ -46,9 +105,10 @@ public class AppointmentTests
         var endTime = startTime.AddHours(1);
         var appointmentTimeResult = AppointmentTime.Create(startTime, endTime);
         var appointmentTime = appointmentTimeResult.Value;
+        var code = AppointmentAggregate.GenerateCode("TEST", 1, startTime);
 
         // Act
-        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime);
+        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, code);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -76,7 +136,8 @@ public class AppointmentTests
         var appointmentTime = appointmentTimeResult.Value;
 
         // Act
-        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, null);
+        var code = AppointmentAggregate.GenerateCode("TEST", 1, startTime);
+        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, code, null);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -101,7 +162,8 @@ public class AppointmentTests
         };
 
         // Act
-        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, conflictChecker);
+        var code = AppointmentAggregate.GenerateCode("TEST", 1, startTime);
+        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, code, conflictChecker);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -128,7 +190,8 @@ public class AppointmentTests
         };
 
         // Act
-        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, conflictChecker);
+        var code = AppointmentAggregate.GenerateCode("TEST", 1, startTime);
+        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, code, conflictChecker);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -154,7 +217,8 @@ public class AppointmentTests
         };
 
         // Act
-        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, conflictChecker);
+        var code = AppointmentAggregate.GenerateCode("TEST", 1, startTime);
+        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, code, conflictChecker);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -675,8 +739,9 @@ public class AppointmentTests
         var endTime = startTime.AddHours(1);
         var appointmentTimeResult = AppointmentTime.Create(startTime, endTime);
         var appointmentTime = appointmentTimeResult.Value;
+        var code = AppointmentAggregate.GenerateCode("TEST", 1, startTime);
 
-        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime);
+        var result = await AppointmentAggregate.CreateAsync(patientId, staffId, appointmentTime, code);
         return result.Value;
     }
 

@@ -6,6 +6,7 @@ namespace Healthy.Appointment.Application.DTOs;
 public sealed record AppointmentDto
 {
     public Guid Id { get; init; }
+    public string Code { get; init; } = string.Empty;
     public Guid PatientId { get; init; }
     public Guid StaffId { get; init; }
     public DateTime StartTime { get; init; }

@@ -7,14 +7,82 @@ public abstract class Entity
 {
     public Guid Id { get; protected set; }
 
+    /// <summary>
+    /// Gets or sets the date and time when the entity was created.
+    /// </summary>
+    public DateTime CreatedAt { get; protected set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the user who created the entity.
+    /// </summary>
+    public string? CreatedBy { get; protected set; }
+
+    /// <summary>
+    /// Gets or sets the date and time when the entity was last updated.
+    /// </summary>
+    public DateTime UpdatedAt { get; protected set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the user who last updated the entity.
+    /// </summary>
+    public string? UpdatedBy { get; protected set; }
+
+    /// <summary>
+    /// Gets or sets the date and time when the entity was soft deleted.
+    /// If null, the entity is not deleted.
+    /// </summary>
+    public DateTime? DeletedAt { get; protected set; }
+
     protected Entity()
     {
         Id = Guid.NewGuid();
+        CreatedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     protected Entity(Guid id)
     {
         Id = id;
+        CreatedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Sets the audit information when the entity is created.
+    /// </summary>
+    public void SetCreated(string? createdBy = null)
+    {
+        CreatedAt = DateTime.UtcNow;
+        CreatedBy = createdBy;
+        UpdatedAt = DateTime.UtcNow;
+        UpdatedBy = createdBy;
+    }
+
+    /// <summary>
+    /// Sets the audit information when the entity is updated.
+    /// </summary>
+    public void SetUpdated(string? updatedBy = null)
+    {
+        UpdatedAt = DateTime.UtcNow;
+        UpdatedBy = updatedBy;
+    }
+
+    /// <summary>
+    /// Marks the entity as soft deleted.
+    /// </summary>
+    public void Delete()
+    {
+        DeletedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Restores a soft-deleted entity.
+    /// </summary>
+    public void Restore()
+    {
+        DeletedAt = null;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public override bool Equals(object? obj)

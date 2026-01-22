@@ -1,3 +1,4 @@
+using System.Globalization;
 using Healthy.Appointment.Domain.Common;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Appointment.Domain.ValueObjects;
@@ -13,6 +14,7 @@ public sealed class Appointment : AggregateRoot
     public StaffId StaffId { get; private set; }
     public AppointmentTime AppointmentTime { get; private set; }
     public AppointmentStatus Status { get; private set; }
+    public string Code { get; private set; } = string.Empty;
     public string? Notes { get; private set; }
     public string? CancellationReason { get; private set; }
 
@@ -32,6 +34,7 @@ public sealed class Appointment : AggregateRoot
         PatientId patientId,
         StaffId staffId,
         AppointmentTime appointmentTime,
+        string code,
         string? notes = null)
     {
         Id = id;
@@ -39,16 +42,33 @@ public sealed class Appointment : AggregateRoot
         StaffId = staffId;
         AppointmentTime = appointmentTime;
         Status = AppointmentStatus.Scheduled;
+        Code = code;
         Notes = notes;
+    }
+
+    /// <summary>
+    /// Generates an appointment code following the pattern: {YY}{StaffCode}{NumberInYear}
+    /// </summary>
+    /// <param name="staffCode">The staff code.</param>
+    /// <param name="numberInYear">The sequential number for this staff in the year.</param>
+    /// <param name="dateReference">The date reference to determine the year (typically the appointment start time).</param>
+    public static string GenerateCode(string staffCode, int numberInYear, DateTime dateReference)
+    {
+        var yearPart = dateReference.ToString("yy", CultureInfo.InvariantCulture);
+        var numberPart = numberInYear.ToString("D4"); // 4-digit number with leading zeros
+
+        return $"{yearPart}{staffCode}{numberPart}";
     }
 
     /// <summary>
     /// Creates a new appointment.
     /// </summary>
+    /// <param name="code">The appointment code. Can be empty if code will be generated later by the repository.</param>
     public static async Task<Result<Appointment>> CreateAsync(
         PatientId patientId,
         StaffId staffId,
         AppointmentTime appointmentTime,
+        string code = "",
         Func<StaffId, AppointmentTime, Task<Result<bool>>>? conflictChecker = null,
         string? notes = null)
     {
@@ -68,6 +88,7 @@ public sealed class Appointment : AggregateRoot
             patientId,
             staffId,
             appointmentTime,
+            code,
             notes);
 
         appointment.RaiseDomainEvent(new AppointmentCreatedEvent(
@@ -160,6 +181,20 @@ public sealed class Appointment : AggregateRoot
     public void UpdateNotes(string? notes)
     {
         Notes = notes;
+    }
+
+    /// <summary>
+    /// Sets the appointment code.
+    /// This method is intended for use by the infrastructure layer during code generation.
+    /// </summary>
+    /// <param name="code">The code to set.</param>
+    public Result SetCode(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return Result.Failure(Error.Validation("Code cannot be null or empty."));
+
+        Code = code;
+        return Result.Success();
     }
 
     /// <summary>

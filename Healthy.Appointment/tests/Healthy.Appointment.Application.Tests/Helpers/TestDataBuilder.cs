@@ -14,6 +14,7 @@ public static class TestDataBuilder
         StaffId? staffId = null,
         AppointmentTime? appointmentTime = null,
         AppointmentStatus? status = null,
+        string? code = null,
         string? notes = null)
     {
         id ??= Guid.NewGuid();
@@ -29,11 +30,14 @@ public static class TestDataBuilder
         }
 
         status ??= AppointmentStatus.Scheduled;
+        var dateReference = appointmentTime?.StartTime ?? DateTime.UtcNow.AddDays(1);
+        code ??= AppointmentAggregate.GenerateCode("TEST", 1, dateReference);
 
         // Use reflection to access private constructor
+        // Constructor signature: (Guid id, PatientId patientId, StaffId staffId, AppointmentTime appointmentTime, string code, string? notes = null)
         var constructor = typeof(AppointmentAggregate).GetConstructors(
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-            .First(c => c.GetParameters().Length == 5);
+            .First(c => c.GetParameters().Length == 6);
 
         var appointment = (AppointmentAggregate)constructor.Invoke(
         [
@@ -41,6 +45,7 @@ public static class TestDataBuilder
             patientId,
             staffId,
             appointmentTime,
+            code,
             notes!
         ]);
 

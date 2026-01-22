@@ -16,6 +16,7 @@ public static class AppointmentMappingExtensions
         return new AppointmentDto
         {
             Id = appointment.Id,
+            Code = appointment.Code,
             PatientId = appointment.PatientId.Value,
             StaffId = appointment.StaffId.Value,
             StartTime = appointment.AppointmentTime.StartTime,

@@ -10,6 +10,7 @@ namespace Healthy.Appointment.Application.Commands.CreateAppointment;
 public sealed record CreateAppointmentCommand(
     Guid PatientId,
     Guid StaffId,
+    string StaffCode,
     DateTime StartTime,
     DateTime EndTime,
     string? Notes = null) : ICommand<Result<AppointmentDto>>;

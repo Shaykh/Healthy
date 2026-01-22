@@ -17,6 +17,12 @@ public sealed class CreateAppointmentCommandValidator : AbstractValidator<Create
             .NotEmpty()
             .WithMessage("Staff ID is required.");
 
+        RuleFor(x => x.StaffCode)
+            .NotEmpty()
+            .WithMessage("Staff code is required.")
+            .MaximumLength(10)
+            .WithMessage("Staff code cannot exceed 10 characters.");
+
         RuleFor(x => x.StartTime)
             .NotEmpty()
             .WithMessage("Start time is required.")

@@ -35,18 +35,19 @@ public sealed class CreateAppointmentCommandHandler(
         var appointmentTime = appointmentTimeResult.Value;
 
         // Create conflict checker function
-        Func<StaffId, AppointmentTime, Task<Result<bool>>> conflictChecker = async (sid, time) =>
+        async Task<Result<bool>> conflictChecker(StaffId sid, AppointmentTime time)
         {
             var hasConflictResult = await repository.HasOverlappingAppointmentAsync(sid, time, null, cancellationToken);
             return hasConflictResult;
-        };
+        }
 
-        // Create appointment
+        // Create appointment without code (code will be generated atomically during save)
         var createResult = await AppointmentAggregate.CreateAsync(
             patientId,
             staffId,
             appointmentTime,
-            conflictChecker,
+            code: "", // Code will be generated atomically in the repository
+            conflictChecker: conflictChecker,
             request.Notes);
 
         if (createResult.IsFailure)
@@ -54,10 +55,17 @@ public sealed class CreateAppointmentCommandHandler(
 
         var appointment = createResult.Value;
 
-        // Save appointment
-        var saveResult = await repository.AddAsync(appointment, cancellationToken);
+        // Save appointment with atomic code generation
+        var saveResult = await repository.AddWithCodeGenerationAsync(
+            appointment,
+            request.StaffCode,
+            request.StartTime,
+            cancellationToken);
+
         if (saveResult.IsFailure)
             return Result.Failure<AppointmentDto>(saveResult.Error);
+
+        appointment = saveResult.Value;
 
         // Dispatch domain events
         await eventDispatcher.DispatchAsync(appointment.DomainEvents, cancellationToken);

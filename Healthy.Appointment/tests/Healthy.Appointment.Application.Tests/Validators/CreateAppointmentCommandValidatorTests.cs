@@ -19,6 +19,7 @@ public class CreateAppointmentCommandValidatorTests
         var command = new CreateAppointmentCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
+            "DOC",
             DateTime.UtcNow.AddDays(1),
             DateTime.UtcNow.AddDays(1).AddHours(1),
             "Notes");
@@ -37,6 +38,7 @@ public class CreateAppointmentCommandValidatorTests
         var command = new CreateAppointmentCommand(
             Guid.Empty,
             Guid.NewGuid(),
+            "DOC",
             DateTime.UtcNow.AddDays(1),
             DateTime.UtcNow.AddDays(1).AddHours(1));
 
@@ -55,6 +57,7 @@ public class CreateAppointmentCommandValidatorTests
         var command = new CreateAppointmentCommand(
             Guid.NewGuid(),
             Guid.Empty,
+            "DOC",
             DateTime.UtcNow.AddDays(1),
             DateTime.UtcNow.AddDays(1).AddHours(1));
 
@@ -73,6 +76,7 @@ public class CreateAppointmentCommandValidatorTests
         var command = new CreateAppointmentCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
+            "DOC",
             DateTime.UtcNow.AddDays(-1),
             DateTime.UtcNow.AddDays(1));
 
@@ -92,6 +96,7 @@ public class CreateAppointmentCommandValidatorTests
         var command = new CreateAppointmentCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
+            "DOC",
             startTime,
             startTime.AddHours(-1));
 
@@ -111,6 +116,7 @@ public class CreateAppointmentCommandValidatorTests
         var command = new CreateAppointmentCommand(
             Guid.NewGuid(),
             Guid.NewGuid(),
+            "DOC",
             DateTime.UtcNow.AddDays(1),
             DateTime.UtcNow.AddDays(1).AddHours(1),
             longNotes);
@@ -121,5 +127,44 @@ public class CreateAppointmentCommandValidatorTests
         // Assert
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e => e.PropertyName == nameof(CreateAppointmentCommand.Notes));
+    }
+
+    [Fact]
+    public async Task GivenEmptyStaffCode_WhenValidating_ThenHasError()
+    {
+        // Arrange
+        var command = new CreateAppointmentCommand(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            string.Empty,
+            DateTime.UtcNow.AddDays(1),
+            DateTime.UtcNow.AddDays(1).AddHours(1));
+
+        // Act
+        var result = await _validator.ValidateAsync(command);
+
+        // Assert
+        result.IsValid.ShouldBeFalse();
+        result.Errors.ShouldContain(e => e.PropertyName == nameof(CreateAppointmentCommand.StaffCode));
+    }
+
+    [Fact]
+    public async Task GivenStaffCodeExceedingMaxLength_WhenValidating_ThenHasError()
+    {
+        // Arrange
+        var longStaffCode = new string('a', 11);
+        var command = new CreateAppointmentCommand(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            longStaffCode,
+            DateTime.UtcNow.AddDays(1),
+            DateTime.UtcNow.AddDays(1).AddHours(1));
+
+        // Act
+        var result = await _validator.ValidateAsync(command);
+
+        // Assert
+        result.IsValid.ShouldBeFalse();
+        result.Errors.ShouldContain(e => e.PropertyName == nameof(CreateAppointmentCommand.StaffCode));
     }
 }

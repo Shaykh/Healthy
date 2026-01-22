@@ -28,18 +28,33 @@ public class CreateAppointmentCommandHandlerTests
         // Arrange
         var patientId = Guid.NewGuid();
         var staffId = Guid.NewGuid();
+        var staffCode = "DOC";
         var startTime = DateTime.UtcNow.AddDays(1);
         var endTime = startTime.AddHours(1);
         var notes = "Test notes";
-        var command = new CreateAppointmentCommand(patientId, staffId, startTime, endTime, notes);
+        var command = new CreateAppointmentCommand(patientId, staffId, staffCode, startTime, endTime, notes);
 
         _repositoryMock
             .Setup(r => r.HasOverlappingAppointmentAsync(It.IsAny<StaffId>(), It.IsAny<AppointmentTime>(), null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(false));
 
         _repositoryMock
-            .Setup(r => r.AddAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success());
+            .Setup(r => r.AddWithCodeGenerationAsync(
+                It.IsAny<AppointmentAggregate>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AppointmentAggregate app, string code, DateTime date, CancellationToken ct) =>
+            {
+                // Simulate code generation by setting code using reflection (since SetCode is internal)
+                var codeProperty = typeof(AppointmentAggregate).GetProperty(nameof(AppointmentAggregate.Code));
+                if (codeProperty != null)
+                {
+                    var generatedCode = AppointmentAggregate.GenerateCode(code, 1, date);
+                    codeProperty.SetValue(app, generatedCode);
+                }
+                return Result.Success(app);
+            });
 
         _eventDispatcherMock
             .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<Domain.Events.IDomainEvent>>(), It.IsAny<CancellationToken>()))
@@ -57,8 +72,13 @@ public class CreateAppointmentCommandHandlerTests
         result.Value.EndTime.ShouldBe(endTime);
         result.Value.Notes.ShouldBe(notes);
         result.Value.Status.ShouldBe("Scheduled");
+        result.Value.Code.ShouldNotBeNullOrEmpty();
 
-        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(r => r.AddWithCodeGenerationAsync(
+            It.IsAny<AppointmentAggregate>(),
+            It.Is<string>(c => c == staffCode),
+            It.Is<DateTime>(d => d == startTime),
+            It.IsAny<CancellationToken>()), Times.Once);
         _eventDispatcherMock.Verify(e => e.DispatchAsync(It.IsAny<IEnumerable<Domain.Events.IDomainEvent>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -66,7 +86,7 @@ public class CreateAppointmentCommandHandlerTests
     public async Task GivenInvalidPatientId_WhenHandling_ThenReturnsFailure()
     {
         // Arrange
-        var command = new CreateAppointmentCommand(Guid.Empty, Guid.NewGuid(), DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(1));
+        var command = new CreateAppointmentCommand(Guid.Empty, Guid.NewGuid(), "DOC", DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(1));
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -80,7 +100,7 @@ public class CreateAppointmentCommandHandlerTests
     public async Task GivenInvalidStaffId_WhenHandling_ThenReturnsFailure()
     {
         // Arrange
-        var command = new CreateAppointmentCommand(Guid.NewGuid(), Guid.Empty, DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(1));
+        var command = new CreateAppointmentCommand(Guid.NewGuid(), Guid.Empty, "DOC", DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(1));
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -94,7 +114,7 @@ public class CreateAppointmentCommandHandlerTests
     public async Task GivenInvalidAppointmentTime_WhenHandling_ThenReturnsFailure()
     {
         // Arrange
-        var command = new CreateAppointmentCommand(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(-1));
+        var command = new CreateAppointmentCommand(Guid.NewGuid(), Guid.NewGuid(), "DOC", DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(-1));
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -112,7 +132,7 @@ public class CreateAppointmentCommandHandlerTests
         var staffId = Guid.NewGuid();
         var startTime = DateTime.UtcNow.AddDays(1);
         var endTime = startTime.AddHours(1);
-        var command = new CreateAppointmentCommand(patientId, staffId, startTime, endTime);
+        var command = new CreateAppointmentCommand(patientId, staffId, "DOC", startTime, endTime);
 
         _repositoryMock
             .Setup(r => r.HasOverlappingAppointmentAsync(It.IsAny<StaffId>(), It.IsAny<AppointmentTime>(), null, It.IsAny<CancellationToken>()))
@@ -134,15 +154,19 @@ public class CreateAppointmentCommandHandlerTests
         var staffId = Guid.NewGuid();
         var startTime = DateTime.UtcNow.AddDays(1);
         var endTime = startTime.AddHours(1);
-        var command = new CreateAppointmentCommand(patientId, staffId, startTime, endTime);
+        var command = new CreateAppointmentCommand(patientId, staffId, "DOC", startTime, endTime);
 
         _repositoryMock
             .Setup(r => r.HasOverlappingAppointmentAsync(It.IsAny<StaffId>(), It.IsAny<AppointmentTime>(), null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(false));
 
         _repositoryMock
-            .Setup(r => r.AddAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure(Error.InvalidOperation("Database error")));
+            .Setup(r => r.AddWithCodeGenerationAsync(
+                It.IsAny<AppointmentAggregate>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<AppointmentAggregate>(Error.InvalidOperation("Database error")));
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);

@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Healthy.Shared.IntegrationEvents/Healthy.Shared.IntegrationEvents.csproj" />
+  </Folder>
+</Solution>

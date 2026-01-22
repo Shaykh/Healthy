@@ -1,7 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Healthy.Appointment.Domain\Healthy.Appointment.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.IntegrationEvents\Healthy.Shared.IntegrationEvents.csproj" />
   </ItemGroup>
 
   <ItemGroup>

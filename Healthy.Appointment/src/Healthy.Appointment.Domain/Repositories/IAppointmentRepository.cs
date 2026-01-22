@@ -30,14 +30,29 @@ public interface IAppointmentRepository
     Task<Result<IEnumerable<AppointmentAggregate>>> GetByDateRangeAsync(DateTime startDate, DateTime endDate, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the count of appointments for a staff member in a specific year.
+    /// </summary>
+    Task<Result<int>> GetAppointmentCountByStaffAndYearAsync(StaffId staffId, int year, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Checks if there are any overlapping appointments for a staff member at the given time.
     /// </summary>
     Task<Result<bool>> HasOverlappingAppointmentAsync(StaffId staffId, AppointmentTime appointmentTime, Guid? excludeAppointmentId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds a new appointment.
+    /// Adds a new appointment with automatic code generation.
+    /// This method generates the code atomically within a transaction to prevent race conditions.
     /// </summary>
-    Task<Result> AddAsync(AppointmentAggregate appointment, CancellationToken cancellationToken = default);
+    /// <param name="appointment">The appointment to add (without a code set).</param>
+    /// <param name="staffCode">The staff code for code generation.</param>
+    /// <param name="dateReference">The date reference for code generation (typically the appointment start time).</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The appointment with the generated code, or an error if the operation failed.</returns>
+    Task<Result<AppointmentAggregate>> AddWithCodeGenerationAsync(
+        AppointmentAggregate appointment,
+        string staffCode,
+        DateTime dateReference,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates an existing appointment.
