@@ -23,6 +23,10 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
             patientId.Property(p => p.Value)
                 .HasColumnName("PatientId")
                 .IsRequired();
+
+            // Configure index on owned entity property
+            patientId.HasIndex(p => p.Value)
+                .HasDatabaseName("IX_Appointments_PatientId");
         });
 
         builder.OwnsOne(a => a.StaffId, staffId =>
@@ -30,6 +34,10 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
             staffId.Property(s => s.Value)
                 .HasColumnName("StaffId")
                 .IsRequired();
+
+            // Configure index on owned entity property
+            staffId.HasIndex(s => s.Value)
+                .HasDatabaseName("IX_Appointments_StaffId");
         });
 
         builder.OwnsOne(a => a.AppointmentTime, appointmentTime =>
@@ -41,6 +49,14 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
             appointmentTime.Property(at => at.EndTime)
                 .HasColumnName("EndTime")
                 .IsRequired();
+
+            // Configure index on owned entity property
+            appointmentTime.HasIndex(at => at.StartTime)
+                .HasDatabaseName("IX_Appointments_StartTime");
+
+            // Configure composite index for date range queries
+            appointmentTime.HasIndex(at => new { at.StartTime, at.EndTime })
+                .HasDatabaseName("IX_Appointments_DateRange");
         });
 
         // Configure code
@@ -102,17 +118,6 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
             .IsUnique()
             .HasDatabaseName("IX_Appointments_Code");
 
-        builder.HasIndex(a => a.PatientId.Value)
-            .HasDatabaseName("IX_Appointments_PatientId");
-
-        builder.HasIndex(a => a.StaffId.Value)
-            .HasDatabaseName("IX_Appointments_StaffId");
-
-        builder.HasIndex(a => a.AppointmentTime.StartTime)
-            .HasDatabaseName("IX_Appointments_StartTime");
-
-        // Composite index for date range queries
-        builder.HasIndex(a => new { a.AppointmentTime.StartTime, a.AppointmentTime.EndTime })
-            .HasDatabaseName("IX_Appointments_DateRange");
+        // Note: Indexes on owned entity properties are configured within the OwnsOne configuration above
     }
 }

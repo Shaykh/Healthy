@@ -66,16 +66,18 @@ public sealed class DomainEventDispatcher(
     {
         try
         {
-            // Use reflection to call the generic DispatchAsync method
-            var method = typeof(DomainEventDispatcher)
-                .GetMethod(nameof(DispatchAsync), [domainEvent.GetType(), typeof(CancellationToken)])
-                ?.MakeGenericMethod(domainEvent.GetType());
+            // Use reflection to call the generic DispatchAsync<T> method
+            // Get the generic method definition first
+            var methodInfo = typeof(DomainEventDispatcher)
+                .GetMethods()
+                .First(m => m.Name == nameof(DispatchAsync) && m.IsGenericMethod && m.GetParameters().Length == 2);
 
-            if (method != null)
-            {
-                var task = (Task)method.Invoke(this, [domainEvent, cancellationToken])!;
-                await task;
-            }
+            // Make it generic with the specific event type
+            var genericMethod = methodInfo.MakeGenericMethod(domainEvent.GetType());
+
+            // Invoke the method
+            var task = (Task)genericMethod.Invoke(this, [domainEvent, cancellationToken])!;
+            await task;
         }
         catch (Exception ex)
         {

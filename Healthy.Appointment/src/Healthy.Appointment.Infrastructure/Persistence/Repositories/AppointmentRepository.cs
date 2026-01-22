@@ -2,6 +2,7 @@ using Healthy.Appointment.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 
 namespace Healthy.Appointment.Infrastructure.Persistence.Repositories;
@@ -188,8 +189,17 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         {
             try
             {
-                // Use a transaction to ensure atomicity
-                await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+                // Use a transaction to ensure atomicity (if supported by the database)
+                IDbContextTransaction? transaction = null;
+                try
+                {
+                    transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+                }
+                catch (NotSupportedException)
+                {
+                    // InMemory database doesn't support transactions
+                    // Continue without transaction - SaveChanges is already atomic
+                }
 
                 try
                 {
@@ -210,18 +220,34 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
                     // Set the code on the appointment
                     var setCodeResult = appointment.SetCode(code);
                     if (setCodeResult.IsFailure)
+                    {
+                        if (transaction != null)
+                        {
+                            await transaction.RollbackAsync(cancellationToken);
+                            await transaction.DisposeAsync();
+                        }
                         return Result.Failure<AppointmentAggregate>(setCodeResult.Error);
+                    }
 
                     // Add and save
                     await _context.Appointments.AddAsync(appointment, cancellationToken);
                     await _context.SaveChangesAsync(cancellationToken);
-                    await transaction.CommitAsync(cancellationToken);
+
+                    if (transaction != null)
+                    {
+                        await transaction.CommitAsync(cancellationToken);
+                        await transaction.DisposeAsync();
+                    }
 
                     return Result.Success(appointment);
                 }
                 catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
                 {
-                    await transaction.RollbackAsync(cancellationToken);
+                    if (transaction != null)
+                    {
+                        await transaction.RollbackAsync(cancellationToken);
+                        await transaction.DisposeAsync();
+                    }
                     retryCount++;
 
                     if (retryCount >= maxRetries)
@@ -231,6 +257,46 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
                     }
 
                     // Wait a small random amount before retrying to reduce collision probability
+                    await Task.Delay(Random.Shared.Next(10, 50), cancellationToken);
+                    continue;
+                }
+            }
+            catch (NotSupportedException)
+            {
+                // If transaction is not supported, try without transaction
+                // This handles the case where BeginTransactionAsync throws
+                try
+                {
+                    var appointmentYear = dateReference.Year;
+                    var startOfYear = new DateTime(appointmentYear, 1, 1);
+                    var endOfYear = new DateTime(appointmentYear, 12, 31, 23, 59, 59);
+
+                    var count = await _context.Appointments
+                        .Where(a => a.StaffId.Value == appointment.StaffId.Value &&
+                                   a.AppointmentTime.StartTime >= startOfYear &&
+                                   a.AppointmentTime.StartTime <= endOfYear)
+                        .CountAsync(cancellationToken);
+
+                    var numberInYear = count + 1;
+                    var code = AppointmentAggregate.GenerateCode(staffCode, numberInYear, dateReference);
+
+                    var setCodeResult = appointment.SetCode(code);
+                    if (setCodeResult.IsFailure)
+                        return Result.Failure<AppointmentAggregate>(setCodeResult.Error);
+
+                    await _context.Appointments.AddAsync(appointment, cancellationToken);
+                    await _context.SaveChangesAsync(cancellationToken);
+
+                    return Result.Success(appointment);
+                }
+                catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+                {
+                    retryCount++;
+                    if (retryCount >= maxRetries)
+                    {
+                        return Result.Failure<AppointmentAggregate>(
+                            Error.Conflict($"Failed to generate unique code after {maxRetries} attempts: {ex.Message}"));
+                    }
                     await Task.Delay(Random.Shared.Next(10, 50), cancellationToken);
                     continue;
                 }
