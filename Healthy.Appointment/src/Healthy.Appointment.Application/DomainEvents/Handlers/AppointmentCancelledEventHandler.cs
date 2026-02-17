@@ -1,4 +1,4 @@
-using Healthy.Appointment.Application.Common;
+using Healthy.Shared.Application.Common;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using MediatR;

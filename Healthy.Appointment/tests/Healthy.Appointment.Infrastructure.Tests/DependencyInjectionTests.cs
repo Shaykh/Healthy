@@ -1,10 +1,10 @@
 using Healthy.Appointment.Application;
-using Healthy.Appointment.Application.Common;
 using Healthy.Appointment.Domain.Repositories;
-using Healthy.Appointment.Infrastructure.DomainEvents;
-using Healthy.Appointment.Infrastructure.Messaging;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Appointment.Infrastructure.Persistence.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.DomainEvents;
+using Healthy.Shared.Infrastructure.Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;

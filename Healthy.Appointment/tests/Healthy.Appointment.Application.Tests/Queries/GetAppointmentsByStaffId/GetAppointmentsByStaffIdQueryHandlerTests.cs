@@ -1,6 +1,6 @@
 using Healthy.Appointment.Application.Queries.GetAppointmentsByStaffId;
 using Healthy.Appointment.Application.Tests.Helpers;
-using Healthy.Appointment.Domain.Common;
+using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Domain.ValueObjects;
 using Moq;

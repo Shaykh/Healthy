@@ -1,4 +1,4 @@
-using Healthy.Appointment.Domain.Common;
+using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Appointment.Domain.ValueObjects;
 

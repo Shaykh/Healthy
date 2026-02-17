@@ -1,9 +1,9 @@
-using Healthy.Appointment.Application.Common;
 using Healthy.Appointment.Domain.Repositories;
-using Healthy.Appointment.Infrastructure.DomainEvents;
-using Healthy.Appointment.Infrastructure.Messaging;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Appointment.Infrastructure.Persistence.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.DomainEvents;
+using Healthy.Shared.Infrastructure.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,7 +22,6 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Register DbContext
         services.AddDbContext<AppointmentDbContext>(options =>
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection"),
@@ -35,13 +34,8 @@ public static class DependencyInjection
                         errorCodesToAdd: null);
                 }));
 
-        // Register repositories
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-
-        // Register domain event dispatcher
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
-
-        // Register RabbitMQ message publisher
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
 
         return services;

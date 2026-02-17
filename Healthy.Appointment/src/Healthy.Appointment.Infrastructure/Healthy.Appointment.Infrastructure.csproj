@@ -3,6 +3,9 @@
   <ItemGroup>
     <ProjectReference Include="..\Healthy.Appointment.Domain\Healthy.Appointment.Domain.csproj" />
     <ProjectReference Include="..\Healthy.Appointment.Application\Healthy.Appointment.Application.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Application\Healthy.Shared.Application.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Domain\Healthy.Shared.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

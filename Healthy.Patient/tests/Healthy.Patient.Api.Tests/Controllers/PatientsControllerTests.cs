@@ -1,0 +1,382 @@
+using Healthy.Patient.Application.Commands.CreatePatient;
+using Healthy.Patient.Application.Commands.DeletePatient;
+using Healthy.Patient.Application.Commands.UpdatePatient;
+using Healthy.Patient.Application.DTOs;
+using Healthy.Patient.Application.Queries.GetPatientById;
+using Healthy.Patient.Application.Queries.GetPatients;
+using Healthy.Patient.Api.Controllers;
+using Healthy.Shared.Domain.Common;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Shouldly;
+using System.Net;
+
+namespace Healthy.Patient.Api.Tests.Controllers;
+
+/// <summary>
+/// Unit tests for PatientsController.
+/// </summary>
+public class PatientsControllerTests
+{
+    private readonly Mock<IMediator> _mediatorMock;
+    private readonly PatientsController _controller;
+
+    public PatientsControllerTests()
+    {
+        _mediatorMock = new Mock<IMediator>();
+        _controller = new PatientsController(_mediatorMock.Object);
+    }
+
+    #region GET /api/patients/{id}
+
+    [Fact]
+    public async Task GivenValidPatientId_WhenGettingById_ThenReturnsOkWithPatient()
+    {
+        var patientId = Guid.NewGuid();
+        var patientResponse = new PatientResponse
+        {
+            Id = patientId,
+            PatientNumber = "PAT-2025-00001",
+            FirstName = "Jane",
+            LastName = "Doe",
+            FullName = "Jane Doe",
+            DateOfBirth = new DateOnly(1990, 5, 15),
+            Email = "jane@example.com",
+            PhoneNumber = "+1234567890"
+        };
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(patientResponse));
+
+        var result = await _controller.GetById(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.ShouldBe(patientResponse);
+        okResult.StatusCode.ShouldBe((int)HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task GivenNonExistentPatientId_WhenGettingById_ThenReturnsNotFound()
+    {
+        var patientId = Guid.NewGuid();
+        var error = Error.NotFound("Patient", patientId);
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.GetById(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result as NotFoundObjectResult;
+        notFoundResult!.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
+    }
+
+    #endregion
+
+    #region GET /api/patients
+
+    [Fact]
+    public async Task GivenValidQuery_WhenGettingList_ThenReturnsOkWithPatientList()
+    {
+        var patientResponse = new PatientResponse
+        {
+            Id = Guid.NewGuid(),
+            PatientNumber = "PAT-2025-00001",
+            FirstName = "Jane",
+            LastName = "Doe",
+            FullName = "Jane Doe",
+            DateOfBirth = new DateOnly(1990, 5, 15)
+        };
+        var listResponse = new PatientListResponse
+        {
+            Items = [patientResponse],
+            Page = 1,
+            PageSize = 20,
+            TotalCount = 1
+        };
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetPatientsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(listResponse));
+
+        var result = await _controller.GetList(null, 1, 20, CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.ShouldBe(listResponse);
+        okResult.StatusCode.ShouldBe((int)HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task GivenSearchAndPagination_WhenGettingList_ThenSendsCorrectQuery()
+    {
+        var listResponse = new PatientListResponse { Items = [], Page = 2, PageSize = 10, TotalCount = 0 };
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetPatientsQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(listResponse));
+
+        var result = await _controller.GetList("John", 2, 10, CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>();
+        _mediatorMock.Verify(m => m.Send(
+            It.Is<GetPatientsQuery>(q => q.Search == "John" && q.Page == 2 && q.PageSize == 10),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    #endregion
+
+    #region POST /api/patients
+
+    [Fact]
+    public async Task GivenValidCreateRequest_WhenCreating_ThenReturnsCreated()
+    {
+        var request = new CreatePatientRequest
+        {
+            FirstName = "Jane",
+            LastName = "Doe",
+            DateOfBirth = new DateOnly(1990, 5, 15),
+            Email = "jane@example.com",
+            PhoneNumber = "+1234567890"
+        };
+        var patientResponse = new PatientResponse
+        {
+            Id = Guid.NewGuid(),
+            PatientNumber = "PAT-2025-00001",
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            FullName = "Jane Doe",
+            DateOfBirth = request.DateOfBirth,
+            Email = request.Email,
+            PhoneNumber = request.PhoneNumber
+        };
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(patientResponse));
+
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        result.ShouldBeOfType<CreatedAtActionResult>();
+        var createdResult = result as CreatedAtActionResult;
+        createdResult!.StatusCode.ShouldBe((int)HttpStatusCode.Created);
+        createdResult.Value.ShouldBe(patientResponse);
+        createdResult.ActionName.ShouldBe(nameof(_controller.GetById));
+    }
+
+    [Fact]
+    public async Task GivenInvalidCreateRequest_WhenCreating_ThenReturnsBadRequest()
+    {
+        var request = new CreatePatientRequest
+        {
+            FirstName = "Jane",
+            LastName = "Doe",
+            DateOfBirth = new DateOnly(1990, 5, 15)
+        };
+        var error = Error.Validation("First name is required.");
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        result.ShouldBeOfType<BadRequestObjectResult>();
+        var badRequestResult = result as BadRequestObjectResult;
+        badRequestResult!.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task GivenConflictOnCreate_WhenCreating_ThenReturnsConflict()
+    {
+        var request = new CreatePatientRequest
+        {
+            FirstName = "Jane",
+            LastName = "Doe",
+            DateOfBirth = new DateOnly(1990, 5, 15)
+        };
+        var error = Error.Conflict("Patient number PAT-2025-00001 already exists.");
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.Create(request, CancellationToken.None);
+
+        result.ShouldBeOfType<ConflictObjectResult>();
+        var conflictResult = result as ConflictObjectResult;
+        conflictResult!.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
+    }
+
+    #endregion
+
+    #region PUT /api/patients/{id}
+
+    [Fact]
+    public async Task GivenValidUpdateRequest_WhenUpdating_ThenReturnsOk()
+    {
+        var patientId = Guid.NewGuid();
+        var request = new UpdatePatientRequest
+        {
+            FirstName = "Jane",
+            LastName = "Smith",
+            DateOfBirth = new DateOnly(1992, 3, 10),
+            Email = "jane.smith@example.com"
+        };
+        var patientResponse = new PatientResponse
+        {
+            Id = patientId,
+            PatientNumber = "PAT-2025-00001",
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            FullName = "Jane Smith",
+            DateOfBirth = request.DateOfBirth,
+            Email = request.Email
+        };
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(patientResponse));
+
+        var result = await _controller.Update(patientId, request, CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.ShouldBe(patientResponse);
+        okResult.StatusCode.ShouldBe((int)HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task GivenNonExistentPatientId_WhenUpdating_ThenReturnsNotFound()
+    {
+        var patientId = Guid.NewGuid();
+        var request = new UpdatePatientRequest
+        {
+            FirstName = "Jane",
+            LastName = "Doe",
+            DateOfBirth = new DateOnly(1990, 5, 15)
+        };
+        var error = Error.NotFound("Patient", patientId);
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.Update(patientId, request, CancellationToken.None);
+
+        result.ShouldBeOfType<NotFoundObjectResult>();
+    }
+
+    [Fact]
+    public async Task GivenValidationErrorOnUpdate_WhenUpdating_ThenReturnsBadRequest()
+    {
+        var patientId = Guid.NewGuid();
+        var request = new UpdatePatientRequest
+        {
+            FirstName = "",
+            LastName = "Doe",
+            DateOfBirth = new DateOnly(1990, 5, 15)
+        };
+        var error = Error.Validation("First name is required.");
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.Update(patientId, request, CancellationToken.None);
+
+        result.ShouldBeOfType<BadRequestObjectResult>();
+    }
+
+    #endregion
+
+    #region DELETE /api/patients/{id}
+
+    [Fact]
+    public async Task GivenExistingPatientId_WhenDeleting_ThenReturnsNoContent()
+    {
+        var patientId = Guid.NewGuid();
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<DeletePatientCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        var result = await _controller.Delete(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<NoContentResult>();
+        var noContentResult = result as NoContentResult;
+        noContentResult!.StatusCode.ShouldBe((int)HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task GivenNonExistentPatientId_WhenDeleting_ThenReturnsNotFound()
+    {
+        var patientId = Guid.NewGuid();
+        var error = Error.NotFound("Patient", patientId);
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<DeletePatientCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure(error));
+
+        var result = await _controller.Delete(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<NotFoundObjectResult>();
+    }
+
+    #endregion
+
+    #region Error Mapping Tests
+
+    [Fact]
+    public async Task GivenValidationError_WhenAnyOperation_ThenReturnsBadRequest()
+    {
+        var patientId = Guid.NewGuid();
+        var error = Error.Validation("Validation failed");
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.GetById(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<BadRequestObjectResult>();
+    }
+
+    [Fact]
+    public async Task GivenInvalidOperationError_WhenAnyOperation_ThenReturnsBadRequest()
+    {
+        var patientId = Guid.NewGuid();
+        var error = Error.InvalidOperation("Invalid operation");
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.GetById(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<BadRequestObjectResult>();
+    }
+
+    [Fact]
+    public async Task GivenUnknownError_WhenAnyOperation_ThenReturnsInternalServerError()
+    {
+        var patientId = Guid.NewGuid();
+        var error = new Error("Unknown", "Unknown error");
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.GetById(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<ObjectResult>();
+        var objectResult = result as ObjectResult;
+        objectResult!.StatusCode.ShouldBe((int)HttpStatusCode.InternalServerError);
+    }
+
+    #endregion
+}

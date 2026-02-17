@@ -1,4 +1,4 @@
-using Healthy.Appointment.Infrastructure.Persistence.Interceptors;
+using Healthy.Shared.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 

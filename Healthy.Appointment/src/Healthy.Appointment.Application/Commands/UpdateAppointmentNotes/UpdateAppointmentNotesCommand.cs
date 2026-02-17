@@ -1,4 +1,4 @@
-using Healthy.Appointment.Application.Common;
+using Healthy.Shared.Application.Common;
 
 namespace Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 

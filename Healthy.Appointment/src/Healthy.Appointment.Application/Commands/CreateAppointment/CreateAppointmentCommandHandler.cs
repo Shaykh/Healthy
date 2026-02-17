@@ -1,7 +1,7 @@
-using Healthy.Appointment.Application.Common;
+using Healthy.Shared.Application.Common;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Mappings;
-using Healthy.Appointment.Domain.Common;
+using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Domain.ValueObjects;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;

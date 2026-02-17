@@ -1,0 +1,78 @@
+using Healthy.Patient.Application.Commands.DeletePatient;
+using Healthy.Patient.Application.Tests.Helpers;
+using Healthy.Shared.Domain.Common;
+using Healthy.Patient.Domain.Repositories;
+using Moq;
+using Shouldly;
+using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
+
+namespace Healthy.Patient.Application.Tests.Commands.DeletePatient;
+
+public class DeletePatientCommandHandlerTests
+{
+    private readonly Mock<IPatientRepository> _repositoryMock;
+    private readonly DeletePatientCommandHandler _handler;
+
+    public DeletePatientCommandHandlerTests()
+    {
+        _repositoryMock = new Mock<IPatientRepository>();
+        _handler = new DeletePatientCommandHandler(_repositoryMock.Object);
+    }
+
+    [Fact]
+    public async Task GivenExistingPatient_WhenHandling_ThenPatientIsDeleted()
+    {
+        var patient = TestDataBuilder.CreatePatient();
+        var command = new DeletePatientCommand(patient.Id);
+
+        _repositoryMock
+            .Setup(r => r.GetByIdAsync(patient.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(patient));
+
+        _repositoryMock
+            .Setup(r => r.DeleteAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        _repositoryMock.Verify(r => r.DeleteAsync(patient, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task GivenNonExistentPatient_WhenHandling_ThenReturnsNotFound()
+    {
+        var patientId = Guid.NewGuid();
+        var command = new DeletePatientCommand(patientId);
+
+        _repositoryMock
+            .Setup(r => r.GetByIdAsync(patientId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientAggregate>(Error.NotFound("Patient", patientId)));
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("NotFound");
+        _repositoryMock.Verify(r => r.DeleteAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GivenRepositoryDeleteFails_WhenHandling_ThenReturnsFailure()
+    {
+        var patient = TestDataBuilder.CreatePatient();
+        var command = new DeletePatientCommand(patient.Id);
+
+        _repositoryMock
+            .Setup(r => r.GetByIdAsync(patient.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(patient));
+
+        _repositoryMock
+            .Setup(r => r.DeleteAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure(Error.InvalidOperation("Delete failed")));
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("InvalidOperation");
+    }
+}

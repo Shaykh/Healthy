@@ -1,4 +1,5 @@
 using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Shared.Domain.Events;
 
 namespace Healthy.Appointment.Domain.Events;
 

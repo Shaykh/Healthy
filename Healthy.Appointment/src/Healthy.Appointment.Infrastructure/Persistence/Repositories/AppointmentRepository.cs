@@ -1,4 +1,4 @@
-using Healthy.Appointment.Domain.Common;
+using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;

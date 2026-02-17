@@ -11,7 +11,7 @@ using Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByStaffId;
 using Healthy.Appointment.Api.Controllers;
-using Healthy.Appointment.Domain.Common;
+using Healthy.Shared.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Moq;

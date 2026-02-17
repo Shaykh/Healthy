@@ -1,8 +1,9 @@
 using Healthy.Appointment.Application.Commands.RescheduleAppointment;
-using Healthy.Appointment.Application.Common;
+using Healthy.Shared.Application.Common;
 using Healthy.Appointment.Application.Tests.Helpers;
-using Healthy.Appointment.Domain.Common;
+using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
+using Healthy.Shared.Domain.Events;
 using Healthy.Appointment.Domain.ValueObjects;
 using Moq;
 using Shouldly;
@@ -46,7 +47,7 @@ public class RescheduleAppointmentCommandHandlerTests
             .ReturnsAsync(Result.Success());
 
         _eventDispatcherMock
-            .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<Domain.Events.IDomainEvent>>(), It.IsAny<CancellationToken>()))
+            .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         // Act
@@ -58,7 +59,7 @@ public class RescheduleAppointmentCommandHandlerTests
         result.Value.StartTime.ShouldBe(newStartTime);
         result.Value.EndTime.ShouldBe(newEndTime);
         _repositoryMock.Verify(r => r.UpdateAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()), Times.Once);
-        _eventDispatcherMock.Verify(e => e.DispatchAsync(It.IsAny<IEnumerable<Domain.Events.IDomainEvent>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _eventDispatcherMock.Verify(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

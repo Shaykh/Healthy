@@ -1,5 +1,5 @@
-using Healthy.Appointment.Domain.Common;
 using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Shared.Domain.Common;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 
 namespace Healthy.Appointment.Domain.Repositories;

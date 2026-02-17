@@ -1,3 +1,5 @@
+using Healthy.Shared.Domain.Events;
+
 namespace Healthy.Appointment.Domain.Events;
 
 /// <summary>

@@ -1,5 +1,5 @@
-using Healthy.Appointment.Domain.Common;
 using Healthy.Appointment.Domain.Events;
+using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.ValueObjects;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 using Shouldly;

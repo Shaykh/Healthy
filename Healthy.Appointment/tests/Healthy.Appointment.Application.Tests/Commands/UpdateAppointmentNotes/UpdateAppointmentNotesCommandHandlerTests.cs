@@ -1,6 +1,6 @@
 using Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 using Healthy.Appointment.Application.Tests.Helpers;
-using Healthy.Appointment.Domain.Common;
+using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 using Moq;
 using Shouldly;
