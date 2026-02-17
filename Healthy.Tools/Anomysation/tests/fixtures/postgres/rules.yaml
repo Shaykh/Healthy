@@ -1,0 +1,34 @@
+dump_format: postgres
+seed: 999
+default_rule: leave
+
+tables:
+  - name: users
+    columns:
+      - name: id
+        rule: pseudonymise
+        params:
+          scope: user_id
+          output_format: integer
+      - name: email
+        rule: fake_email
+      - name: first_name
+        rule: fake_name
+        params:
+          type: first_name
+      - name: last_name
+        rule: fake_name
+        params:
+          type: last_name
+
+  - name: orders
+    columns:
+      - name: user_id
+        rule: pseudonymise
+        params:
+          scope: user_id
+          output_format: integer
+      - name: notes
+        rule: redact
+        params:
+          value: "[REDACTED]"

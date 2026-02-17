@@ -1,0 +1,40 @@
+# Example anonymisation config for dev dumps
+dump_format: postgres
+seed: 42
+default_rule: leave
+
+tables:
+  - name: users
+    columns:
+      - name: id
+        rule: pseudonymise
+        params:
+          scope: user_id
+          output_format: integer   # keep integer type for PK/FK
+      - name: email
+        rule: fake_email
+      - name: first_name
+        rule: fake_name
+        params:
+          type: first_name
+      - name: last_name
+        rule: fake_name
+        params:
+          type: last_name
+      - name: phone
+        rule: mask
+        params:
+          visible_chars: 4
+          char: "*"
+
+  - name: orders
+    columns:
+      - name: user_id
+        rule: pseudonymise
+        params:
+          scope: user_id
+          output_format: integer
+      - name: notes
+        rule: redact
+        params:
+          value: "[REDACTED]"

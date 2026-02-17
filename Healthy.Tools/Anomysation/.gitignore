@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated
+*_anon.sql
+out_anon.sql
+
+# Local
+.venv/
+venv/
+.env
