@@ -1,5 +1,6 @@
 using Healthy.Patient.Application.Commands.CreatePatient;
 using Healthy.Patient.Application.Commands.DeletePatient;
+using Healthy.Patient.Application.Commands.UpdateLastActivityDate;
 using Healthy.Patient.Application.Commands.UpdatePatient;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Queries.GetPatientById;
@@ -103,6 +104,24 @@ public sealed class PatientsController(IMediator mediator) : ControllerBase
             request.Email,
             request.PhoneNumber);
 
+        var result = await mediator.Send(command, cancellationToken);
+
+        if (result.IsFailure)
+            return MapErrorToStatusCode(result.Error);
+
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Updates a patient's last activity date.
+    /// </summary>
+    [HttpPatch("{id}/last-activity")]
+    [ProducesResponseType(typeof(PatientResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateLastActivityDate(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new UpdateLastActivityDateCommand(id);
         var result = await mediator.Send(command, cancellationToken);
 
         if (result.IsFailure)

@@ -13,4 +13,5 @@ public sealed record PatientResponse
     public DateOnly DateOfBirth { get; init; }
     public string? Email { get; init; }
     public string? PhoneNumber { get; init; }
+    public DateTimeOffset LastActivityDate { get; init; }
 }

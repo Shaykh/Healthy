@@ -1,6 +1,7 @@
 using FluentValidation;
 using Healthy.Patient.Application.Commands.CreatePatient;
 using Healthy.Patient.Application.Commands.DeletePatient;
+using Healthy.Patient.Application.Commands.UpdateLastActivityDate;
 using Healthy.Patient.Application.Commands.UpdatePatient;
 using Healthy.Patient.Application.Queries.GetPatientById;
 using Healthy.Patient.Application.Queries.GetPatients;
@@ -44,6 +45,7 @@ public class DependencyInjectionTests
         serviceProvider.GetService<IValidator<GetPatientsQuery>>().ShouldNotBeNull();
         serviceProvider.GetService<IValidator<UpdatePatientCommand>>().ShouldNotBeNull();
         serviceProvider.GetService<IValidator<DeletePatientCommand>>().ShouldNotBeNull();
+        serviceProvider.GetService<IValidator<UpdateLastActivityDateCommand>>().ShouldNotBeNull();
     }
 
     [Fact]

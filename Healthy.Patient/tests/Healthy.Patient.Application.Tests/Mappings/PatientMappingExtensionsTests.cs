@@ -28,6 +28,7 @@ public class PatientMappingExtensionsTests
         dto.PatientNumber.ShouldBe("PAT-2025-00042");
         dto.Email.ShouldBe("jane@example.com");
         dto.PhoneNumber.ShouldBe("+1234567890");
+        dto.LastActivityDate.ShouldNotBe(default);
     }
 
     [Fact]

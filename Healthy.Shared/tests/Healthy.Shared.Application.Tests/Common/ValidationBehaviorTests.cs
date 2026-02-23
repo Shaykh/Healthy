@@ -1,6 +1,5 @@
 using FluentValidation;
 using Healthy.Shared.Application.Behaviors;
-using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using MediatR;
 using Shouldly;

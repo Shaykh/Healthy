@@ -1,6 +1,5 @@
 using Healthy.Patient.Domain.Events;
 using Healthy.Shared.Domain.Common;
-using Healthy.Shared.Domain.Events;
 
 namespace Healthy.Patient.Domain.Aggregates;
 
@@ -15,6 +14,7 @@ public sealed class Patient : AggregateRoot
     public string? Email { get; private set; }
     public string? PhoneNumber { get; private set; }
     public string PatientNumber { get; private set; } = string.Empty;
+    public DateTimeOffset LastActivityDate { get; private set; }
 
     // EF Core requires a parameterless constructor
     private Patient()
@@ -81,6 +81,7 @@ public sealed class Patient : AggregateRoot
             patient.DateOfBirth,
             patient.Email,
             patient.PhoneNumber));
+        patient.UpdateLastActivityDate();
 
         return Result.Success(patient);
     }
@@ -114,8 +115,13 @@ public sealed class Patient : AggregateRoot
             DateOfBirth,
             Email,
             PhoneNumber));
-
+        UpdateLastActivityDate();
         return Result.Success();
+    }
+
+    public void UpdateLastActivityDate()
+    {
+        LastActivityDate = DateTimeOffset.UtcNow;
     }
 
     /// <summary>

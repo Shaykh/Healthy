@@ -1,4 +1,3 @@
-using Healthy.Patient.Domain.Aggregates;
 using Shouldly;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 

@@ -22,7 +22,8 @@ public static class PatientMappingExtensions
             FullName = patient.FullName,
             DateOfBirth = patient.DateOfBirth,
             Email = patient.Email,
-            PhoneNumber = patient.PhoneNumber
+            PhoneNumber = patient.PhoneNumber,
+            LastActivityDate = patient.LastActivityDate
         };
     }
 

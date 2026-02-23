@@ -1,5 +1,4 @@
 using Healthy.Shared.Application.Behaviors;
-using Healthy.Shared.Application.Common;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Moq;
