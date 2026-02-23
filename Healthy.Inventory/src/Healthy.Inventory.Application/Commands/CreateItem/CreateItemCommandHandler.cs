@@ -1,0 +1,44 @@
+using Healthy.Shared.Application.Common;
+using Healthy.Inventory.Application.DTOs;
+using Healthy.Inventory.Application.Mappings;
+using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Domain.Events;
+using Healthy.Inventory.Domain.Repositories;
+using InventoryItemAggregate = Healthy.Inventory.Domain.Aggregates.InventoryItem;
+
+namespace Healthy.Inventory.Application.Commands.CreateItem;
+
+public sealed class CreateItemCommandHandler(
+    IInventoryItemRepository repository,
+    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CreateItemCommand, Result<ItemResponse>>
+{
+    public async Task<Result<ItemResponse>> Handle(CreateItemCommand request, CancellationToken cancellationToken)
+    {
+        var existsResult = await repository.ExistsByItemCodeAsync(request.ItemCode, null, cancellationToken);
+        if (existsResult.IsSuccess && existsResult.Value)
+            return Result.Failure<ItemResponse>(Error.Conflict($"Item code {request.ItemCode} already exists."));
+
+        var createResult = InventoryItemAggregate.Create(
+            request.ItemCode,
+            request.Name,
+            request.Description,
+            request.Category,
+            request.Quantity,
+            request.Unit,
+            request.MinimumQuantity);
+
+        if (createResult.IsFailure)
+            return Result.Failure<ItemResponse>(createResult.Error);
+
+        var item = createResult.Value;
+        var addResult = await repository.AddAsync(item, cancellationToken);
+        if (addResult.IsFailure)
+            return Result.Failure<ItemResponse>(addResult.Error);
+
+        item = addResult.Value;
+        await eventDispatcher.DispatchAsync(item.DomainEvents, cancellationToken);
+        item.ClearDomainEvents();
+
+        return Result.Success(item.ToResponse());
+    }
+}
