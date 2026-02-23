@@ -20,9 +20,10 @@ Healthy/
 ├── healthy.slnx                    # Main solution for presentation layer (local development)
 │   └── Healthy.Presentation/       # Presentation/API Gateway layer
 │
+├── Healthy.Shared/                 # Shared libraries (Domain, Application, Infrastructure, IntegrationEvents)
 ├── Healthy.Patient/                # Patient management microservice
 ├── Healthy.Appointment/            # Appointment scheduling microservice
-├── Healthy.MedicalRecords/        # Medical records management microservice
+├── Healthy.MedicalRecords/         # Medical records management microservice
 ├── Healthy.Billing/                # Billing and payment microservice
 ├── Healthy.Staff/                  # Staff and employee management microservice
 ├── Healthy.Inventory/              # Medical inventory management microservice
@@ -64,7 +65,7 @@ cd ..
 
 ### 3. Run the Presentation Layer (Local Development)
 
-The presentation layer serves as an API Gateway for local development:
+The presentation layer serves as an API Gateway for local development. From the repository root:
 
 ```bash
 # Navigate to the presentation project
@@ -78,15 +79,15 @@ The API will be available at `https://localhost:5001` or `http://localhost:5000`
 
 ### 4. Run Individual Microservices
 
-Each microservice can be run independently:
+Each microservice can be run independently (from the repository root):
 
 ```bash
 # Example: Run Patient Service
-cd Microservices/Healthy.Patient
+cd Healthy.Patient
 dotnet run
 
 # Example: Run Appointment Service
-cd Microservices/Healthy.Appointment
+cd Healthy.Appointment
 dotnet run
 ```
 
@@ -140,14 +141,16 @@ docker-compose up
 ### Healthy.Patient
 
 - **Purpose**: Manages patient information, registration, and patient profiles
-- **Port**: TBD
-- **Database**: TBD
+- **Port**: 5165 (HTTP), 7007 (HTTPS)
+- **Database**: PostgreSQL (HealthyPatient)
+- **API**: REST CRUD at `/api/patients` (Get by id, List, Create, Update, UpdateLastActivityDate, Delete)
 
 ### Healthy.Appointment
 
 - **Purpose**: Handles appointment scheduling, availability, and booking
-- **Port**: TBD
-- **Database**: TBD
+- **Port**: 5164 (HTTP), 7006 (HTTPS)
+- **Database**: PostgreSQL (HealthyAppointment)
+- **API**: REST CRUD for appointments (see service README)
 
 ### Healthy.MedicalRecords
 
@@ -212,7 +215,7 @@ Each microservice has its own `appsettings.json` and `appsettings.Development.js
 Services communicate via:
 
 - **REST APIs**: HTTP/HTTPS for synchronous communication
-- **Message Queue** (Future): For asynchronous communication and event-driven architecture
+- **Message Queue (RabbitMQ)**: For asynchronous integration events (e.g. Patient, Inventory, MedicalRecords publish domain events to the queue)
 
 ## Development Guidelines
 
