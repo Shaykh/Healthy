@@ -152,8 +152,9 @@ docker-compose up
 ### Healthy.MedicalRecords
 
 - **Purpose**: Manages medical records, diagnoses, treatments, and patient history
-- **Port**: TBD
-- **Database**: TBD
+- **Port**: 5167 (HTTP), 7009 (HTTPS)
+- **Database**: PostgreSQL (HealthyMedicalRecords)
+- **API**: REST CRUD at `/api/medicalrecords` (Get by id, Get by patient, Create, Update, Delete)
 
 ### Healthy.Billing
 
