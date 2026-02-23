@@ -170,8 +170,9 @@ docker-compose up
 ### Healthy.Inventory
 
 - **Purpose**: Manages medical supplies, equipment, and inventory tracking
-- **Port**: TBD
-- **Database**: TBD
+- **Port**: 5166 (HTTP), 7008 (HTTPS)
+- **Database**: PostgreSQL (HealthyInventory)
+- **API**: REST CRUD for inventory items at `/api/items` (Get by id, List with search/category/pagination, Create, Update, Delete)
 
 ## API Documentation
 

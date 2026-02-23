@@ -1,5 +1,6 @@
 using Healthy.Patient.Application.Commands.CreatePatient;
 using Healthy.Patient.Application.Commands.DeletePatient;
+using Healthy.Patient.Application.Commands.UpdateLastActivityDate;
 using Healthy.Patient.Application.Commands.UpdatePatient;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Queries.GetPatientById;
@@ -290,6 +291,52 @@ public class PatientsControllerTests
         var result = await _controller.Update(patientId, request, CancellationToken.None);
 
         result.ShouldBeOfType<BadRequestObjectResult>();
+    }
+
+    #endregion
+
+    #region PATCH /api/patients/{id}/last-activity
+
+    [Fact]
+    public async Task GivenExistingPatientId_WhenUpdatingLastActivityDate_ThenReturnsOkWithPatient()
+    {
+        var patientId = Guid.NewGuid();
+        var patientResponse = new PatientResponse
+        {
+            Id = patientId,
+            PatientNumber = "PAT-2025-00001",
+            FirstName = "Jane",
+            LastName = "Doe",
+            FullName = "Jane Doe",
+            DateOfBirth = new DateOnly(1990, 5, 15),
+            LastActivityDate = DateTimeOffset.UtcNow
+        };
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<UpdateLastActivityDateCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(patientResponse));
+
+        var result = await _controller.UpdateLastActivityDate(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>();
+        var okResult = result as OkObjectResult;
+        okResult!.Value.ShouldBe(patientResponse);
+        okResult.StatusCode.ShouldBe((int)HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task GivenNonExistentPatientId_WhenUpdatingLastActivityDate_ThenReturnsNotFound()
+    {
+        var patientId = Guid.NewGuid();
+        var error = Error.NotFound("Patient", patientId);
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<UpdateLastActivityDateCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<PatientResponse>(error));
+
+        var result = await _controller.UpdateLastActivityDate(patientId, CancellationToken.None);
+
+        result.ShouldBeOfType<NotFoundObjectResult>();
     }
 
     #endregion

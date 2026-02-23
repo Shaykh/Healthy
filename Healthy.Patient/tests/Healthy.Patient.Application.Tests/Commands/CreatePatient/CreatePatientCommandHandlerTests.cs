@@ -1,5 +1,4 @@
 using Healthy.Patient.Application.Commands.CreatePatient;
-using Healthy.Patient.Application.Tests.Helpers;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Domain.Events;

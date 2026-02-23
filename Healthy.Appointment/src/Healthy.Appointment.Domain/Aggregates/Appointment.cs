@@ -2,7 +2,6 @@ using System.Globalization;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Appointment.Domain.ValueObjects;
 using Healthy.Shared.Domain.Common;
-using Healthy.Shared.Domain.Events;
 
 namespace Healthy.Appointment.Domain.Aggregates;
 

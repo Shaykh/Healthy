@@ -66,6 +66,10 @@ internal sealed class PatientConfiguration : IEntityTypeConfiguration<PatientAgg
             .HasColumnName("DeletedAt")
             .IsRequired(false);
 
+        builder.Property(p => p.LastActivityDate)
+            .HasColumnName("LastActivityDate")
+            .IsRequired();
+
         builder.HasQueryFilter(p => p.DeletedAt == null);
 
         builder.HasIndex(p => p.PatientNumber)

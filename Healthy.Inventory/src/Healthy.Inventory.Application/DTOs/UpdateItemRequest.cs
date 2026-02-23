@@ -1,0 +1,14 @@
+namespace Healthy.Inventory.Application.DTOs;
+
+/// <summary>
+/// Request for updating an inventory item.
+/// </summary>
+public sealed record UpdateItemRequest
+{
+    public string Name { get; init; } = string.Empty;
+    public string? Description { get; init; }
+    public string Category { get; init; } = string.Empty;
+    public decimal Quantity { get; init; }
+    public string Unit { get; init; } = string.Empty;
+    public decimal MinimumQuantity { get; init; }
+}
