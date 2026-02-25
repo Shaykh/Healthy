@@ -1,0 +1,61 @@
+using Healthy.Shared.Application.Common;
+using Healthy.Staff.Application.DTOs;
+using Healthy.Staff.Application.Mappings;
+using Healthy.Shared.Domain.Common;
+using Healthy.Staff.Domain.Repositories;
+using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
+using StaffScheduleEntry = Healthy.Staff.Domain.StaffScheduleEntry;
+
+namespace Healthy.Staff.Application.Commands.CreateStaff;
+
+/// <summary>
+/// Handler for creating a new staff member.
+/// </summary>
+public sealed class CreateStaffCommandHandler(
+    IStaffRepository repository,
+    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CreateStaffCommand, Result<StaffResponse>>
+{
+    public async Task<Result<StaffResponse>> Handle(CreateStaffCommand request, CancellationToken cancellationToken)
+    {
+        var year = DateTime.UtcNow.Year;
+        var nextNumberResult = await repository.GetNextEmployeeNumberInYearAsync(year, cancellationToken);
+        if (nextNumberResult.IsFailure)
+            return Result.Failure<StaffResponse>(nextNumberResult.Error);
+
+        var employeeNumber = $"EMP-{year}-{nextNumberResult.Value:D5}";
+
+        var scheduleEntries = request.Schedule?.Select(s => new StaffScheduleEntry { DayOfWeek = s.DayOfWeek, StartTime = s.StartTime, EndTime = s.EndTime }).ToList();
+
+        var createResult = StaffAggregate.Create(
+            request.FirstName,
+            request.LastName,
+            employeeNumber,
+            request.StaffType,
+            request.Role,
+            request.Department,
+            request.Specialties,
+            scheduleEntries,
+            request.Email,
+            request.PhoneNumber);
+
+        if (createResult.IsFailure)
+            return Result.Failure<StaffResponse>(createResult.Error);
+
+        var staff = createResult.Value;
+
+        var existsResult = await repository.ExistsByEmployeeNumberAsync(employeeNumber, null, cancellationToken);
+        if (existsResult.IsSuccess && existsResult.Value)
+            return Result.Failure<StaffResponse>(Error.Conflict($"Employee number {employeeNumber} already exists."));
+
+        var addResult = await repository.AddAsync(staff, cancellationToken);
+        if (addResult.IsFailure)
+            return Result.Failure<StaffResponse>(addResult.Error);
+
+        staff = addResult.Value;
+
+        await eventDispatcher.DispatchAsync(staff.DomainEvents, cancellationToken);
+        staff.ClearDomainEvents();
+
+        return Result.Success(staff.ToResponse());
+    }
+}

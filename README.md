@@ -168,8 +168,9 @@ docker-compose up
 ### Healthy.Staff
 
 - **Purpose**: Manages hospital staff, doctors, nurses, and employee information
-- **Port**: TBD
-- **Database**: TBD
+- **Port**: 5168 (HTTP), 7010 (HTTPS)
+- **Database**: PostgreSQL (HealthyStaff)
+- **API**: REST CRUD at `/api/staff` (Get by id, List with search/role/pagination, Create, Update, Delete)
 
 ### Healthy.Inventory
 
