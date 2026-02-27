@@ -1,4 +1,7 @@
+using Healthy.Gateway.Extensions;
 using Healthy.Shared.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -6,6 +9,8 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
 builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
+builder.Services.AddBackendHealthChecks(builder.Configuration);
+builder.Services.AddGatewaySwagger(builder.Configuration, builder.Environment);
 
 builder.Services.AddCors(options =>
 {
@@ -24,9 +29,32 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapReverseProxy();
+if (app.Environment.IsDevelopment())
+    app.UseGatewaySwaggerUI();
 
-// Optional: gateway health check (does not probe backends)
-app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }));
+app.MapReverseProxy();
+app.MapGatewaySwaggerEndpoints();
+
+// Aggregated health: probes all backend /health endpoints; returns 200 only if all healthy
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+        var status = report.Status == HealthStatus.Healthy ? 200 : 503;
+        context.Response.StatusCode = status;
+        await context.Response.WriteAsJsonAsync(new
+        {
+            status = report.Status.ToString(),
+            totalDuration = report.TotalDuration.TotalMilliseconds,
+            entries = report.Entries.ToDictionary(e => e.Key, e => new
+            {
+                status = e.Value.Status.ToString(),
+                description = e.Value.Description,
+                duration = e.Value.Duration.TotalMilliseconds
+            })
+        });
+    }
+});
 
 await app.RunAsync();

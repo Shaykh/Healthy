@@ -122,7 +122,8 @@ dotnet run --project Healthy.Gateway/Healthy.Gateway.csproj
 ```
 
 - **Gateway**: `https://localhost:7011` or `http://localhost:5160`
-- **Health**: `https://localhost:7011/health`
+- **Health**: `https://localhost:7011/health` (aggregated: probes all backend `/health` endpoints; returns 503 if any backend is down)
+- **Swagger** (Development only): `https://localhost:7011/swagger` – dropdown to view each backend API’s OpenAPI doc
 
 Backend services must be running for proxied calls to work (see [Microservices](#microservices) for ports).
 
@@ -156,6 +157,8 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 - **Purpose**: Reverse proxy / API gateway – single entry point to all backend APIs
 - **Port**: 5160 (HTTP), 7011 (HTTPS)
 - **Routes**: `/api/patients` → Patient, `/api/staff` → Staff, `/api/invoices` → Billing, `/api/items` → Inventory, `/api/medicalrecords` → MedicalRecords, `/api/appointments` → Appointment
+- **Health**: `/health` aggregates backend health (probes each service’s `/health`); responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status).
+- **Swagger** (Development): `/swagger` serves a single UI with a dropdown to view each backend’s OpenAPI spec (fetched from backends via gateway).
 - **Config**: `Healthy.Gateway/appsettings.json` (`ReverseProxy` section). Start backend services on their configured ports for the gateway to proxy to them.
 
 ### Healthy.Patient
