@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Healthy.Inventory.Application.Commands.AdjustItemQuantity;
 using Healthy.Inventory.Application.Commands.CreateItem;
 using Healthy.Inventory.Application.Commands.DeleteItem;
@@ -17,7 +18,9 @@ namespace Healthy.Inventory.Api.Controllers;
 /// Controller for managing inventory items.
 /// </summary>
 [ApiController]
+[ApiVersion("1.0")]
 [Route("api/[controller]")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireReceptionistOrAbove)]
 public sealed class ItemsController(IMediator mediator) : ControllerBase
 {

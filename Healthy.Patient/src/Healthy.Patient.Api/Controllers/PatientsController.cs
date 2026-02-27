@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Healthy.Patient.Application.Commands.CreatePatient;
 using Healthy.Patient.Application.Commands.DeletePatient;
 using Healthy.Patient.Application.Commands.UpdateLastActivityDate;
@@ -17,7 +18,9 @@ namespace Healthy.Patient.Api.Controllers;
 /// Controller for managing patients.
 /// </summary>
 [ApiController]
+[ApiVersion("1.0")]
 [Route("api/[controller]")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireReceptionistOrAbove)]
 public sealed class PatientsController(IMediator mediator) : ControllerBase
 {

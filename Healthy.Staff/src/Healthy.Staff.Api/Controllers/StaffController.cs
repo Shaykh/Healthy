@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Healthy.Staff.Application.Commands.CreateStaff;
 using Healthy.Staff.Application.Commands.DeleteStaff;
 using Healthy.Staff.Application.Commands.UpdateStaff;
@@ -17,7 +18,9 @@ namespace Healthy.Staff.Api.Controllers;
 /// Controller for managing staff members.
 /// </summary>
 [ApiController]
+[ApiVersion("1.0")]
 [Route("api/[controller]")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireReceptionistOrAbove)]
 public sealed class StaffController(IMediator mediator) : ControllerBase
 {

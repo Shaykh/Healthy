@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
 using Healthy.MedicalRecords.Application.Commands.DeleteMedicalRecord;
 using Healthy.MedicalRecords.Application.Commands.UpdateMedicalRecord;
@@ -16,7 +17,9 @@ namespace Healthy.MedicalRecords.Api.Controllers;
 /// Controller for managing medical records (diagnoses, treatments, notes) for patients.
 /// </summary>
 [ApiController]
+[ApiVersion("1.0")]
 [Route("api/[controller]")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireMedicalRecords)]
 public sealed class MedicalRecordsController(IMediator mediator) : ControllerBase
 {

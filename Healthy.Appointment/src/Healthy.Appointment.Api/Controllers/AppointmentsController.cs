@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Healthy.Appointment.Application.Commands.CancelAppointment;
 using Healthy.Appointment.Application.Commands.CompleteAppointment;
 using Healthy.Appointment.Application.Commands.ConfirmAppointment;
@@ -22,7 +23,9 @@ namespace Healthy.Appointment.Api.Controllers;
 /// Controller for managing appointments.
 /// </summary>
 [ApiController]
+[ApiVersion("1.0")]
 [Route("api/[controller]")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireReceptionistOrAbove)]
 public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 {

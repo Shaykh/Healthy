@@ -157,7 +157,7 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 
 - **Purpose**: Reverse proxy / API gateway – single entry point to all backend APIs
 - **Port**: 5160 (HTTP), 7011 (HTTPS)
-- **Routes**: `/api/patients` → Patient, `/api/staff` → Staff, `/api/invoices` → Billing, `/api/items` → Inventory, `/api/medicalrecords` → MedicalRecords, `/api/appointments` → Appointment
+- **Routes**: `/api/patients` and `/api/v1/patients` → Patient; same pattern for staff, invoices, items, medicalrecords, appointments (both unversioned and v1 paths are supported).
 - **Health**: `/health` aggregates backend health (probes each service’s `/health`); when Redis is configured, a Redis check is included. Responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status).
 - **Swagger** (Development): `/swagger` serves a single UI with a dropdown to view each backend’s OpenAPI spec (fetched from backends via gateway).
 - **Rate limiting**: Proxied API routes are rate limited (fixed window per client IP or per authenticated user). Configure in `RateLimiting` (e.g. `Default:PermitLimit`, `Default:WindowSeconds`); set `Disabled: true` to turn off. `/health` and `/swagger` are not limited.
@@ -212,6 +212,15 @@ Swagger/OpenAPI is available when each API is running:
 
 - **Via Gateway** (e.g. Billing): `https://localhost:7011/api/invoices` — use the backend’s Swagger for full docs.
 - **Per service**: `https://localhost:<port>/swagger` (see [Microservices](#microservices) for ports).
+
+### API versioning
+
+APIs use **URL path versioning** with backward compatibility:
+
+- **Format**: `/api/v1/<resource>` (e.g. `/api/v1/patients`, `/api/v1/invoices`). Each backend also accepts the unversioned path `/api/<resource>` and treats it as v1 (default).
+- **Default version**: When the version is omitted, v1 is assumed (`AssumeDefaultVersionWhenUnspecified`).
+- **Gateway**: Proxies both `/api/<resource>/...` and `/api/v1/<resource>/...` to the same backend cluster.
+- **Swagger**: Each API exposes a single OpenAPI document (v1) at `/swagger/v1/swagger.json`; the gateway's aggregated Swagger UI shows one doc per backend.
 
 ## Testing
 

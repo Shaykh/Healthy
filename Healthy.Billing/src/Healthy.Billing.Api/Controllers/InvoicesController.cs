@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Healthy.Billing.Application.Commands.CreateInvoice;
 using Healthy.Billing.Application.Commands.DeleteInvoice;
 using Healthy.Billing.Application.Commands.UpdateInvoice;
@@ -17,7 +18,9 @@ namespace Healthy.Billing.Api.Controllers;
 /// Controller for managing invoices.
 /// </summary>
 [ApiController]
+[ApiVersion("1.0")]
 [Route("api/[controller]")]
+[Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireBillingStaff)]
 public sealed class InvoicesController(IMediator mediator) : ControllerBase
 {

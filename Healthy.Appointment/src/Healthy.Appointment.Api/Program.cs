@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Healthy.Appointment.Application;
 using Healthy.Appointment.Api.Extensions;
 using Healthy.Appointment.Infrastructure;
@@ -6,10 +7,23 @@ using Healthy.Shared.Infrastructure.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.ReportApiVersions = true;
+    options.ApiVersionReader = new UrlSegmentApiVersionReader();
+})
+.AddApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+});
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo { Title = "Appointment API", Version = "v1" });
+});
 
 // Add Application layer services (MediatR, FluentValidation, etc.)
 builder.Services.AddApplicationServices();
