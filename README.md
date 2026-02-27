@@ -11,7 +11,7 @@ This system follows a microservices architecture where each microservice is an i
 - **Microservices**: Each business domain is implemented as a separate microservice with its own solution
 - **Independent Deployability**: Each microservice can be developed, tested, and deployed independently
 - **Service Boundaries**: Services communicate via well-defined APIs (REST/HTTP)
-- **Local Development**: The API Gateway and service APIs can be run from the root solution; infrastructure (PostgreSQL, RabbitMQ, Keycloak) runs in Docker
+- **Local Development**: The API Gateway and service APIs can be run from the root solution; infrastructure (PostgreSQL, RabbitMQ, Redis, Keycloak) runs in Docker
 
 ## Solution Structure
 
@@ -51,7 +51,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Wait ~30 seconds for PostgreSQL and RabbitMQ to be ready. Install the EF Core tool if needed: `dotnet tool install --global dotnet-ef`. Then run migrations for all services:
+Wait ~30 seconds for PostgreSQL, RabbitMQ, and Redis to be ready. Install the EF Core tool if needed: `dotnet tool install --global dotnet-ef`. Then run migrations for all services:
 
 ```bash
 cd Healthy.Patient/src/Healthy.Patient.Api && dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj && cd ../../..
@@ -98,9 +98,10 @@ docker compose up -d
 |------------|---------|---------|
 |**PostgreSQL**|5432|One instance, 6 databases: HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment (see `docker/postgres/init.sql`).|
 |**RabbitMQ**|5672 (AMQP), 15672 (Management UI)|Integration events.|
+|**Redis**|6379|Distributed cache. Used by the Gateway (and any service that calls `AddRedisDistributedCache`) when `Redis:ConnectionString` is set (e.g. `localhost:6379`).|
 |**Keycloak**|8080|Auth. Realm `healthy` and client `healthy-api` imported on first start. Admin: <http://localhost:8080> (default admin/admin).|
 
-Connection strings in each API’s `appsettings.json` already point to `localhost:5432` and `amqp://guest:guest@localhost:5672/`; no change needed if you use Docker defaults.
+Connection strings in each API’s `appsettings.json` already point to `localhost:5432` and `amqp://guest:guest@localhost:5672/`. Set `Redis:ConnectionString` (e.g. `localhost:6379`) in the Gateway (or any service) to enable Redis caching; leave empty to run without Redis.
 
 ### 3. Run database migrations
 
@@ -157,10 +158,11 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 - **Purpose**: Reverse proxy / API gateway – single entry point to all backend APIs
 - **Port**: 5160 (HTTP), 7011 (HTTPS)
 - **Routes**: `/api/patients` → Patient, `/api/staff` → Staff, `/api/invoices` → Billing, `/api/items` → Inventory, `/api/medicalrecords` → MedicalRecords, `/api/appointments` → Appointment
-- **Health**: `/health` aggregates backend health (probes each service’s `/health`); responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status).
+- **Health**: `/health` aggregates backend health (probes each service’s `/health`); when Redis is configured, a Redis check is included. Responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status).
 - **Swagger** (Development): `/swagger` serves a single UI with a dropdown to view each backend’s OpenAPI spec (fetched from backends via gateway).
 - **Rate limiting**: Proxied API routes are rate limited (fixed window per client IP or per authenticated user). Configure in `RateLimiting` (e.g. `Default:PermitLimit`, `Default:WindowSeconds`); set `Disabled: true` to turn off. `/health` and `/swagger` are not limited.
-- **Config**: `Healthy.Gateway/appsettings.json` (`ReverseProxy`, `RateLimiting` sections). Start backend services on their configured ports for the gateway to proxy to them.
+- **Caching**: Optional Redis distributed cache. Set `Redis:ConnectionString` (e.g. `localhost:6379`) and optionally `Redis:InstanceName` in `appsettings.json`; leave empty to run without Redis. Uses `Healthy.Shared.Infrastructure.Caching.RedisCacheExtensions.AddRedisDistributedCache`.
+- **Config**: `Healthy.Gateway/appsettings.json` (`ReverseProxy`, `RateLimiting`, `Redis` sections). Start backend services on their configured ports for the gateway to proxy to them.
 
 ### Healthy.Patient
 
@@ -232,6 +234,7 @@ dotnet test
 Each microservice has its own `appsettings.json` and `appsettings.Development.json` files for configuration. Common settings include:
 
 - Database connection strings
+- Redis (optional): `Redis:ConnectionString` (e.g. `localhost:6379`), `Redis:InstanceName` (key prefix). Used by the Gateway and any service that registers `AddRedisDistributedCache` from `Healthy.Shared.Infrastructure.Caching`
 - Service endpoints
 - Authentication/Authorization settings
 - Logging configuration
@@ -256,7 +259,7 @@ Services communicate via:
 
 ### Port conflicts
 
-Ports 5432, 5672, 15672, 8080 must be free for Docker. If in use, stop the conflicting process or change the host port in `docker-compose.yml`.
+Ports 5432, 5672, 15672, 6379, 8080 must be free for Docker. If in use, stop the conflicting process or change the host port in `docker-compose.yml`.
 
 ### Database connection issues
 

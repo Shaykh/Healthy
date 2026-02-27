@@ -1,4 +1,4 @@
-# Development infrastructure: PostgreSQL, RabbitMQ, Keycloak.
+# Development infrastructure: PostgreSQL, RabbitMQ, Redis, Keycloak.
 # Run APIs and Gateway on the host (dotnet run / F5); they connect to these services.
 
 services:
@@ -32,6 +32,17 @@ services:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: healthy-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
       retries: 5
 
   keycloak:

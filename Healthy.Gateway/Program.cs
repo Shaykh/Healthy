@@ -1,5 +1,6 @@
 using Healthy.Gateway.Extensions;
 using Healthy.Shared.Infrastructure.Authentication;
+using Healthy.Shared.Infrastructure.Caching;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -9,6 +10,7 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
 builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
+builder.Services.AddRedisDistributedCache(builder.Configuration);
 builder.Services.AddBackendHealthChecks(builder.Configuration);
 builder.Services.AddGatewaySwagger(builder.Configuration, builder.Environment);
 builder.Services.AddGatewayRateLimiting(builder.Configuration);
