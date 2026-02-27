@@ -11,6 +11,7 @@ builder.Services.AddReverseProxy()
 builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 builder.Services.AddBackendHealthChecks(builder.Configuration);
 builder.Services.AddGatewaySwagger(builder.Configuration, builder.Environment);
+builder.Services.AddGatewayRateLimiting(builder.Configuration);
 
 builder.Services.AddCors(options =>
 {
@@ -28,11 +29,13 @@ app.UseHttpsRedirection();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
     app.UseGatewaySwaggerUI();
 
-app.MapReverseProxy();
+app.MapReverseProxy()
+    .RequireRateLimiting(RateLimitExtensions.DefaultPolicyName);
 app.MapGatewaySwaggerEndpoints();
 
 // Aggregated health: probes all backend /health endpoints; returns 200 only if all healthy
