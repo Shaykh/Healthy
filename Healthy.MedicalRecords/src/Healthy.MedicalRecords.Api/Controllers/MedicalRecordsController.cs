@@ -5,7 +5,9 @@ using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordById;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordsByPatientId;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Healthy.MedicalRecords.Api.Controllers;
@@ -15,6 +17,7 @@ namespace Healthy.MedicalRecords.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = Policies.RequireMedicalRecords)]
 public sealed class MedicalRecordsController(IMediator mediator) : ControllerBase
 {
     /// <summary>

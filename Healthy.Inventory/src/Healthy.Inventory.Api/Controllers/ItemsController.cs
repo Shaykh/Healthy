@@ -6,7 +6,9 @@ using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Queries.GetItemById;
 using Healthy.Inventory.Application.Queries.GetItems;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Healthy.Inventory.Api.Controllers;
@@ -16,6 +18,7 @@ namespace Healthy.Inventory.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = Policies.RequireReceptionistOrAbove)]
 public sealed class ItemsController(IMediator mediator) : ControllerBase
 {
     /// <summary>

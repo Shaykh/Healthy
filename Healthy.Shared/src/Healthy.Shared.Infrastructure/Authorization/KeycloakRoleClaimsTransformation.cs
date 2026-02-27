@@ -1,0 +1,105 @@
+using System.Security.Claims;
+using System.Text.Json;
+using Healthy.Shared.Infrastructure.Authentication;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+
+namespace Healthy.Shared.Infrastructure.Authorization;
+
+/// <summary>
+/// Maps Keycloak role claims (realm_access.roles, resource_access.&lt;audience&gt;.roles) into
+/// ASP.NET Core's ClaimTypes.Role so [Authorize(Roles = "...")] works.
+/// </summary>
+public sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
+{
+    private const string RealmAccessClaim = "realm_access";
+    private const string ResourceAccessClaim = "resource_access";
+
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<KeycloakRoleClaimsTransformation> _logger;
+
+    public KeycloakRoleClaimsTransformation(
+        IConfiguration configuration,
+        ILogger<KeycloakRoleClaimsTransformation> logger)
+    {
+        _configuration = configuration;
+        _logger = logger;
+    }
+
+    public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
+    {
+        if (principal.Identity is not { IsAuthenticated: true })
+            return Task.FromResult(principal);
+
+        var identity = (ClaimsIdentity)principal.Identity;
+        if (identity.HasClaim(c => c.Type == ClaimTypes.Role))
+            return Task.FromResult(principal);
+
+        var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        AddRealmRoles(identity, roles);
+        AddResourceRoles(identity, roles);
+
+        foreach (var role in roles)
+            identity.AddClaim(new Claim(ClaimTypes.Role, role));
+
+        return Task.FromResult(principal);
+    }
+
+    private void AddRealmRoles(ClaimsIdentity identity, HashSet<string> roles)
+    {
+        var realmAccess = identity.FindFirst(RealmAccessClaim)?.Value;
+        if (string.IsNullOrEmpty(realmAccess))
+            return;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(realmAccess);
+            if (doc.RootElement.TryGetProperty("roles", out var rolesElement) && rolesElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var role in rolesElement.EnumerateArray())
+                {
+                    var value = role.GetString();
+                    if (!string.IsNullOrEmpty(value))
+                        roles.Add(value);
+                }
+            }
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "Failed to parse realm_access claim for roles");
+        }
+    }
+
+    private void AddResourceRoles(ClaimsIdentity identity, HashSet<string> roles)
+    {
+        var audience = _configuration[AuthenticationServiceExtensions.ConfigurationSectionName + ":Audience"]?.Trim();
+        if (string.IsNullOrEmpty(audience))
+            return;
+
+        var resourceAccess = identity.FindFirst(ResourceAccessClaim)?.Value;
+        if (string.IsNullOrEmpty(resourceAccess))
+            return;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(resourceAccess);
+            if (!doc.RootElement.TryGetProperty(audience, out var clientElement))
+                return;
+            if (!clientElement.TryGetProperty("roles", out var rolesElement) || rolesElement.ValueKind != JsonValueKind.Array)
+                return;
+
+            foreach (var role in rolesElement.EnumerateArray())
+            {
+                var value = role.GetString();
+                if (!string.IsNullOrEmpty(value))
+                    roles.Add(value);
+            }
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "Failed to parse resource_access claim for roles");
+        }
+    }
+}

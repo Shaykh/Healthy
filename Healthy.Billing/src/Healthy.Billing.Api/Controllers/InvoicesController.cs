@@ -6,7 +6,9 @@ using Healthy.Billing.Application.Queries.GetInvoiceById;
 using Healthy.Billing.Application.Queries.GetInvoices;
 using Healthy.Billing.Domain;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Healthy.Billing.Api.Controllers;
@@ -16,6 +18,7 @@ namespace Healthy.Billing.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = Policies.RequireBillingStaff)]
 public sealed class InvoicesController(IMediator mediator) : ControllerBase
 {
     /// <summary>

@@ -49,7 +49,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Map health check endpoint
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").WithMetadata(new Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute());
 
 app.MapControllers();
 

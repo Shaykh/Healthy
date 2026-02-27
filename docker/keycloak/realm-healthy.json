@@ -24,7 +24,11 @@
   "roles": {
     "realm": [
       { "name": "user", "description": "Application user" },
-      { "name": "admin", "description": "Administrator" }
+      { "name": "admin", "description": "Administrator" },
+      { "name": "doctor", "description": "Doctor" },
+      { "name": "nurse", "description": "Nurse" },
+      { "name": "receptionist", "description": "Receptionist" },
+      { "name": "billing_staff", "description": "Billing staff" }
     ]
   },
   "defaultDefaultClientScopes": ["role_list", "profile", "email", "roles", "web-origins"],

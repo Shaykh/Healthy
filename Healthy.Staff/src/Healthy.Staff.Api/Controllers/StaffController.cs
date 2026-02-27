@@ -6,7 +6,9 @@ using Healthy.Staff.Application.Queries.GetStaff;
 using Healthy.Staff.Application.Queries.GetStaffById;
 using Healthy.Staff.Domain;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Healthy.Staff.Api.Controllers;
@@ -16,6 +18,7 @@ namespace Healthy.Staff.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = Policies.RequireReceptionistOrAbove)]
 public sealed class StaffController(IMediator mediator) : ControllerBase
 {
     /// <summary>

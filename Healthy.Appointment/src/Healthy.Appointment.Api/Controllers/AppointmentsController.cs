@@ -11,7 +11,9 @@ using Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByStaffId;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Healthy.Appointment.Api.Controllers;
@@ -21,6 +23,7 @@ namespace Healthy.Appointment.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = Policies.RequireReceptionistOrAbove)]
 public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 {
     /// <summary>

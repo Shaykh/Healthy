@@ -229,6 +229,21 @@ cd Healthy.Patient
 dotnet test
 ```
 
+## Authorization (RBAC)
+
+When authentication is enabled (Keycloak `Authority` set), APIs enforce **role-based access**:
+
+- **Roles** (Keycloak realm roles): `admin`, `user`, `doctor`, `nurse`, `receptionist`, `billing_staff`. Assign them to users in the Keycloak admin UI (Realm → Users → user → Role mapping).
+- **Policies** (per API):
+  - **Billing** (`/api/invoices`): `RequireBillingStaff` (admin or billing_staff).
+  - **Patient** (`/api/patients`): `RequireReceptionistOrAbove` (admin, doctor, nurse, receptionist).
+  - **Staff** (`/api/staff`): `RequireReceptionistOrAbove`.
+  - **Medical Records** (`/api/medicalrecords`): `RequireMedicalRecords` (admin, doctor, nurse).
+  - **Appointment** (`/api/appointments`): `RequireReceptionistOrAbove`.
+  - **Inventory** (`/api/items`): `RequireReceptionistOrAbove`.
+- **Anonymous endpoints**: `/health` is allow-anonymous on all APIs (for probes and gateway health checks). Swagger is served by middleware and may require auth depending on host configuration.
+- **Token**: Keycloak must include roles in the access token (realm roles in `realm_access.roles` or client roles in `resource_access.<audience>.roles`). The shared claims transformation maps these into ASP.NET Core `Role` claims. Ensure the client has the default scope that adds roles (e.g. `roles` / `role_list`).
+
 ## Configuration
 
 Each microservice has its own `appsettings.json` and `appsettings.Development.json` files for configuration. Common settings include:
