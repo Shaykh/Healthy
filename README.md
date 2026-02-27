@@ -4,14 +4,14 @@ A microservices-based hospital management system built with .NET.
 
 ## Architecture Overview
 
-This system follows a microservices architecture where each microservice is an independent .NET solution. The presentation layer is included in the main `healthy` solution for local development and testing purposes.
+This system follows a microservices architecture where each microservice is an independent .NET solution. The root `healthy.slnx` includes the API Gateway and all service API projects for local development.
 
 ### Architecture Principles
 
 - **Microservices**: Each business domain is implemented as a separate microservice with its own solution
 - **Independent Deployability**: Each microservice can be developed, tested, and deployed independently
 - **Service Boundaries**: Services communicate via well-defined APIs (REST/HTTP)
-- **Local Development**: The presentation layer in the `healthy` solution allows for local integration testing
+- **Local Development**: The API Gateway and service APIs can be run from the root solution; infrastructure (PostgreSQL, RabbitMQ, Keycloak) runs in Docker
 
 ## Solution Structure
 
@@ -33,137 +33,121 @@ Healthy/
 ## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) or later
-- [Visual Studio 2026](https://visualstudio.microsoft.com/) or [Visual Studio Code](https://code.visualstudio.com/) with C# extension
-- [Docker Desktop](https://www.docker.com/products/docker-desktop) (optional, for containerized services)
-- [PostgreSQL](https://www.postgresql.org/download/) or [SQL Server](https://www.microsoft.com/sql-server/sql-server-downloads) (for database services)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop) (required for the standard dev environment: PostgreSQL, RabbitMQ, Keycloak)
+- [Visual Studio 2026](https://visualstudio.microsoft.com/) or [Visual Studio Code](https://code.visualstudio.com/) with C# extension (optional)
 
-## Getting Started
+## Quick start (first-time setup)
 
-### 1. Clone the Repository
+From the repository root, in order:
 
 ```bash
 git clone <repository-url>
 cd Healthy
-```
 
-### 2. Restore Dependencies
-
-For the main solution:
-
-```bash
 dotnet restore healthy.slnx
-```
-
-For individual microservices:
-
-```bash
-cd Healthy.Patient
-dotnet restore
-cd ..
-```
-
-### 3. Run the API Gateway (Optional – Single Entry Point)
-
-The API Gateway (YARP) forwards requests to the backend services. Start the gateway and the backend APIs you need:
-
-```bash
-# From repository root: build the root solution (includes Gateway + all APIs)
 dotnet build healthy.slnx
 
-# Run the gateway
-cd Healthy.Gateway
-dotnet run
+cp .env.example .env
+docker compose up -d
 ```
 
-- **Gateway**: `https://localhost:7011` or `http://localhost:5160`
-- **Health check**: `https://localhost:7011/health`
-
-Then start the backend services you need (Patient, Staff, Billing, etc.). Calls to `https://localhost:7011/api/patients`, `https://localhost:7011/api/invoices`, etc. are proxied to the corresponding service (see [Microservices](#microservices) for backend ports).
-
-### 4. Run Individual Microservices
-
-Each microservice can be run independently (from the repository root):
+Wait ~30 seconds for PostgreSQL and RabbitMQ to be ready. Install the EF Core tool if needed: `dotnet tool install --global dotnet-ef`. Then run migrations for all services:
 
 ```bash
-# Example: Run Patient Service
-cd Healthy.Patient
-dotnet run
-
-# Example: Run Appointment Service
-cd Healthy.Appointment
-dotnet run
+cd Healthy.Patient/src/Healthy.Patient.Api && dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj && cd ../../..
+cd Healthy.Staff/src/Healthy.Staff.Api && dotnet ef database update --project ../Healthy.Staff.Infrastructure/Healthy.Staff.Infrastructure.csproj && cd ../../..
+cd Healthy.Billing/src/Healthy.Billing.Api && dotnet ef database update --project ../Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj && cd ../../..
+cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --project ../Healthy.Inventory.Infrastructure/Healthy.Inventory.Infrastructure.csproj && cd ../../..
+cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj && cd ../../..
+cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj && cd ../../..
 ```
 
-Each microservice will run on its own port. Check the `appsettings.json` or `launchSettings.json` in each service for the configured ports.
-
-### 5. Development Docker Environment (PostgreSQL, RabbitMQ, Keycloak)
-
-Start the infrastructure used by all APIs (databases, message bus, auth):
+Run one API and the gateway to verify (from repo root):
 
 ```bash
-# From repository root
+dotnet run --project Healthy.Gateway/Healthy.Gateway.csproj
+# In another terminal:
+dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj
+```
+
+- Gateway: `https://localhost:7011` or `http://localhost:5160`
+- Billing API via gateway: `https://localhost:7011/api/invoices`
+- Billing Swagger: `https://localhost:7012/swagger`
+
+Authentication is **off** by default (no Keycloak required). To enable it, set `Authentication:Authority` to `http://localhost:8080/realms/healthy` in the API or Gateway config; Keycloak is already in `docker compose`.
+
+## Getting Started (detailed)
+
+### 1. Clone and build
+
+```bash
+git clone <repository-url>
+cd Healthy
+dotnet restore healthy.slnx
+dotnet build healthy.slnx
+```
+
+### 2. Start infrastructure (Docker)
+
+```bash
 cp .env.example .env   # optional: override defaults
 docker compose up -d
 ```
 
-| Service | Port(s) | Purpose |
-| ------------ | ----------- | --------- |
-| **PostgreSQL** | 5432 | One instance, 6 databases: HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment (created by `docker/postgres/init.sql`). |
-| **RabbitMQ** | 5672 (AMQP), 15672 (Management UI) | Integration events. |
-| **Keycloak** | 8080 | Auth. Realm `healthy` and client `healthy-api` are imported on first start. Admin: `http://localhost:8080` (user/password from `.env`, default admin/admin). |
+|Service|Port(s)|Purpose|
+|------------|---------|---------|
+|**PostgreSQL**|5432|One instance, 6 databases: HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment (see `docker/postgres/init.sql`).|
+|**RabbitMQ**|5672 (AMQP), 15672 (Management UI)|Integration events.|
+|**Keycloak**|8080|Auth. Realm `healthy` and client `healthy-api` imported on first start. Admin: <http://localhost:8080> (default admin/admin).|
 
-Connection strings for local dev: use `Host=localhost;Port=5432;Database=<DbName>;Username=postgres;Password=postgres` and `amqp://guest:guest@localhost:5672/` in each API’s `appsettings.Development.json` (or leave defaults if already set). To enable JWT auth, set `Authentication:Authority` to `http://localhost:8080/realms/healthy` and `Authentication:Audience` to `healthy-api`.
+Connection strings in each API’s `appsettings.json` already point to `localhost:5432` and `amqp://guest:guest@localhost:5672/`; no change needed if you use Docker defaults.
 
-Apply EF migrations from each service’s Api project, for example:
+### 3. Run database migrations
+
+From the repository root, run once per service (or use the block from [Quick start](#quick-start-first-time-setup)):
 
 ```bash
 cd Healthy.Patient/src/Healthy.Patient.Api
 dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj
-# Repeat for Staff, Billing, Inventory, MedicalRecords, Appointment.
+cd ../../..
+# Repeat for Staff, Billing, Inventory, MedicalRecords, Appointment (see Quick start for full block).
 ```
+
+### 4. Run the API Gateway (optional)
+
+Single entry point for all backend APIs:
+
+```bash
+dotnet run --project Healthy.Gateway/Healthy.Gateway.csproj
+```
+
+- **Gateway**: `https://localhost:7011` or `http://localhost:5160`
+- **Health**: `https://localhost:7011/health`
+
+Backend services must be running for proxied calls to work (see [Microservices](#microservices) for ports).
+
+### 5. Run microservices
+
+Run from the **repository root** (one terminal per service):
+
+```bash
+dotnet run --project Healthy.Patient/src/Healthy.Patient.Api/Healthy.Patient.Api.csproj
+dotnet run --project Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj
+dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj
+# ... or run from a service folder:
+cd Healthy.Patient && dotnet run --project src/Healthy.Patient.Api/Healthy.Patient.Api.csproj
+```
+
+Ports and Swagger URLs are listed in [Microservices](#microservices).
 
 ## Development Workflow
 
-### Running All Services Locally
-
-1. **Start each microservice** in separate terminal windows:
-
-   ```bash
-   # Terminal 1
-   cd Healthy.Patient
-   dotnet run
-
-   # Terminal 2
-   cd Healthy.Appointment
-   dotnet run
-
-   # Terminal 3
-   cd Healthy.MedicalRecords
-   dotnet run
-
-   # ... and so on for other services
-   ```
-
-2. **Start the presentation layer**:
-
-   ```bash
-   cd Healthy.Presentation
-   dotnet run
-   ```
-
-3. **Access the system**:
-   - Presentation Layer: `https://localhost:5001`
-   - Individual services: Check their respective ports
-
-### Using Docker Compose (Optional)
-
-For easier local development, you can use Docker Compose to run all services:
-
-```bash
-docker-compose up
-```
-
-*Note: Docker Compose configuration will be added as services are implemented.*
+1. **Start infrastructure** (once): `docker compose up -d`
+2. **Run migrations** (once per service, or when changed): see [Run database migrations](#3-run-database-migrations).
+3. **Run the Gateway** (optional): `dotnet run --project Healthy.Gateway/Healthy.Gateway.csproj`
+4. **Run the APIs** you need in separate terminals (from repo root):  
+   `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api/Healthy.<Service>.Api.csproj`
+5. **Access**: Gateway at `https://localhost:7011`, or each API at its port (see [Microservices](#microservices)). Swagger: `https://localhost:<port>/swagger`.
 
 ## Microservices
 
@@ -218,10 +202,10 @@ docker-compose up
 
 ## API Documentation
 
-API documentation will be available via Swagger/OpenAPI when services are running:
+Swagger/OpenAPI is available when each API is running:
 
-- Presentation Layer: `https://localhost:5001/swagger`
-- Individual Services: `https://localhost:<port>/swagger`
+- **Via Gateway** (e.g. Billing): `https://localhost:7011/api/invoices` — use the backend’s Swagger for full docs.
+- **Per service**: `https://localhost:<port>/swagger` (see [Microservices](#microservices) for ports).
 
 ## Testing
 
@@ -266,13 +250,19 @@ Services communicate via:
 
 ## Troubleshooting
 
-### Port Conflicts
+### Port conflicts
 
-If you encounter port conflicts, update the port in `launchSettings.json` or `appsettings.json` of the conflicting service.
+Ports 5432, 5672, 15672, 8080 must be free for Docker. If in use, stop the conflicting process or change the host port in `docker-compose.yml`.
 
-### Database Connection Issues
+### Database connection issues
 
-Ensure your database server is running and connection strings in `appsettings.json` are correct.
+1. Ensure Docker is running and `docker compose up -d` has been run.
+2. Check that migrations have been applied (see [Run database migrations](#3-run-database-migrations)).
+3. Connection strings in each API’s `appsettings.json` use `Host=localhost;Port=5432;Database=<ServiceDb>;Username=postgres;Password=postgres`. If you changed `.env`, ensure Postgres user/password match.
+
+### EF Core migrations
+
+Install the EF Core global tool if needed: `dotnet tool install --global dotnet-ef`. Run migrations from each service’s **Api** project directory with `--project` pointing to the **Infrastructure** project. On Windows, if the multi-command migration block fails, run each `cd ... && dotnet ef database update ...` line separately (or use Git Bash / WSL).
 
 ### Service Discovery
 
