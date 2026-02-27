@@ -1,6 +1,7 @@
 using Healthy.MedicalRecords.Application;
 using Healthy.MedicalRecords.Api.Extensions;
 using Healthy.MedicalRecords.Infrastructure;
+using Healthy.Shared.Infrastructure.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +12,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiHealthChecks(builder.Configuration);
+builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 
 builder.Services.AddCors(options =>
 {
