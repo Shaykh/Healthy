@@ -2,6 +2,7 @@ using Healthy.Appointment.Application;
 using Healthy.Appointment.Api.Extensions;
 using Healthy.Appointment.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
+using Healthy.Shared.Infrastructure.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +33,8 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+app.UseGlobalExceptionHandler();
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())

@@ -2,6 +2,7 @@ using Healthy.Patient.Application;
 using Healthy.Patient.Api.Extensions;
 using Healthy.Patient.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
+using Healthy.Shared.Infrastructure.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,8 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+app.UseGlobalExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
