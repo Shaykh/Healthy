@@ -7,6 +7,7 @@ namespace Healthy.Appointment.Domain.Events;
 /// </summary>
 public sealed record AppointmentCancelledEvent(
     Guid AppointmentId,
+    Guid PatientId,
     string Reason) : IDomainEvent
 {
     public DateTime OccurredOn { get; } = DateTime.UtcNow;

@@ -127,7 +127,7 @@ public sealed class Appointment : AggregateRoot
         Status = AppointmentStatus.Cancelled;
         CancellationReason = reason;
 
-        RaiseDomainEvent(new AppointmentCancelledEvent(Id, reason));
+        RaiseDomainEvent(new AppointmentCancelledEvent(Id, PatientId.Value, reason));
         return Result.Success();
     }
 

@@ -1,0 +1,94 @@
+using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
+using Healthy.MedicalRecords.Application.IntegrationEvents;
+using Healthy.MedicalRecords.Application.DTOs;
+using Healthy.Shared.Domain.Common;
+using Healthy.Shared.IntegrationEvents.Patient;
+using MediatR;
+using Microsoft.Extensions.Logging;
+using Moq;
+using Shouldly;
+
+namespace Healthy.MedicalRecords.Application.Tests.IntegrationEvents;
+
+public class PatientCreatedIntegrationEventHandlerTests
+{
+    private readonly Mock<IMediator> _mediatorMock;
+    private readonly Mock<ILogger<PatientCreatedIntegrationEventHandler>> _loggerMock;
+    private readonly PatientCreatedIntegrationEventHandler _handler;
+
+    public PatientCreatedIntegrationEventHandlerTests()
+    {
+        _mediatorMock = new Mock<IMediator>();
+        _loggerMock = new Mock<ILogger<PatientCreatedIntegrationEventHandler>>();
+        _handler = new PatientCreatedIntegrationEventHandler(_mediatorMock.Object, _loggerMock.Object);
+    }
+
+    [Fact]
+    public async Task GivenPatientCreatedEvent_WhenHandling_ThenSendsCreateMedicalRecordCommandWithRegistrationType()
+    {
+        var patientId = Guid.NewGuid();
+        var occurredOn = DateTime.UtcNow.AddMinutes(-1);
+        var integrationEvent = new PatientCreatedIntegrationEvent
+        {
+            PatientId = patientId,
+            FirstName = "John",
+            LastName = "Doe",
+            DateOfBirth = new DateOnly(1990, 1, 15),
+            Email = "john@example.com",
+            PhoneNumber = "+1234567890",
+            OccurredOn = occurredOn
+        };
+
+        var expectedRecordId = Guid.NewGuid();
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreateMedicalRecordCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new MedicalRecordResponse
+            {
+                Id = expectedRecordId,
+                PatientId = patientId,
+                RecordType = "Registration",
+                Title = "Patient registered",
+                Content = "Patient registered in the system.",
+                RecordDate = occurredOn
+            }));
+
+        await _handler.HandleAsync(integrationEvent, CancellationToken.None);
+
+        _mediatorMock.Verify(
+            m => m.Send(
+                It.Is<CreateMedicalRecordCommand>(c =>
+                    c.PatientId == patientId &&
+                    c.RecordType == "Registration" &&
+                    c.Title == "Patient registered" &&
+                    c.Content == "Patient registered in the system." &&
+                    c.RecordDate == occurredOn),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GivenPatientCreatedEvent_WhenCreateMedicalRecordFails_ThenHandlerDoesNotThrow()
+    {
+        var patientId = Guid.NewGuid();
+        var integrationEvent = new PatientCreatedIntegrationEvent
+        {
+            PatientId = patientId,
+            FirstName = "Jane",
+            LastName = "Doe",
+            DateOfBirth = new DateOnly(1985, 6, 20),
+            Email = null,
+            PhoneNumber = null,
+            OccurredOn = DateTime.UtcNow
+        };
+
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreateMedicalRecordCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<MedicalRecordResponse>(Error.Validation("Validation failed")));
+
+        await _handler.HandleAsync(integrationEvent, CancellationToken.None).ShouldNotThrowAsync();
+
+        _mediatorMock.Verify(
+            m => m.Send(It.IsAny<CreateMedicalRecordCommand>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+}

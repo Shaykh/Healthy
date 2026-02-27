@@ -270,7 +270,38 @@ Services communicate via:
 - **REST APIs**: HTTP/HTTPS for synchronous communication
 - **Message Queue (RabbitMQ)**: For asynchronous integration events. Services publish to the `healthy.exchange` (topic) with routing keys (e.g. `patient.created`, `appointment.completed`).
 
-### Event consumption
+### Integration events (published)
+
+| Integration event | Publisher | Routing key |
+| ----------------- | --------- | ----------- |
+| PatientCreatedIntegrationEvent | Patient | `patient.created` |
+| PatientUpdatedIntegrationEvent | Patient | `patient.updated` |
+| StaffCreatedIntegrationEvent | Staff | `staff.staff.created` |
+| StaffUpdatedIntegrationEvent | Staff | `staff.staff.updated` |
+| AppointmentCreatedIntegrationEvent | Appointment | `appointment.created` |
+| AppointmentConfirmedIntegrationEvent | Appointment | `appointment.confirmed` |
+| AppointmentRescheduledIntegrationEvent | Appointment | `appointment.rescheduled` |
+| AppointmentCancelledIntegrationEvent | Appointment | `appointment.cancelled` |
+| AppointmentCompletedIntegrationEvent | Appointment | `appointment.completed` |
+| AppointmentNoShowIntegrationEvent | Appointment | `appointment.noshow` |
+| MedicalRecordCreatedIntegrationEvent | MedicalRecords | `medicalrecords.record.created` |
+| MedicalRecordUpdatedIntegrationEvent | MedicalRecords | `medicalrecords.record.updated` |
+| ItemCreatedIntegrationEvent | Inventory | `inventory.item.created` |
+| ItemUpdatedIntegrationEvent | Inventory | `inventory.item.updated` |
+| InvoiceCreatedIntegrationEvent | Billing | `billing.invoice.created` |
+| InvoiceUpdatedIntegrationEvent | Billing | `billing.invoice.updated` |
+
+### Event consumers (who is affected)
+
+| Event | Consumer service | Effect |
+| ----- | ---------------- | ------ |
+| `appointment.completed` | Billing | Creates a draft invoice for the patient. |
+| `appointment.cancelled` | Billing | Cancels any draft invoice that was created for that appointment. |
+| `patient.created` | MedicalRecords | Creates an initial "Registration" medical record so the patient has a chart. |
+
+Other events are not yet consumed; they can be used for audit, analytics, or future consumers (e.g. Staff/Appointment cache invalidation, Inventory alerts).
+
+### Event consumption (how to add a consumer)
 
 Services can consume events from RabbitMQ by:
 

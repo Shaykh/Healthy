@@ -334,6 +334,7 @@ public class AppointmentTests
 
         var cancelledEvent = (AppointmentCancelledEvent)domainEvents[0];
         cancelledEvent.AppointmentId.ShouldBe(appointment.Id);
+        cancelledEvent.PatientId.ShouldBe(appointment.PatientId.Value);
         cancelledEvent.Reason.ShouldBe(cancellationReason);
     }
 

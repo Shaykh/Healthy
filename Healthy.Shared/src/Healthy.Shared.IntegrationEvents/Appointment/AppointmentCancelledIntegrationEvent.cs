@@ -6,5 +6,6 @@ namespace Healthy.Shared.IntegrationEvents.Appointment;
 public sealed record AppointmentCancelledIntegrationEvent : IntegrationEvent
 {
     public Guid AppointmentId { get; init; }
+    public Guid PatientId { get; init; }
     public string Reason { get; init; } = string.Empty;
 }

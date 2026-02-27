@@ -20,8 +20,9 @@ public sealed class AppointmentCancelledEventHandler(
         var domainEvent = notification.DomainEvent;
 
         logger.LogInformation(
-            "Appointment cancelled: AppointmentId={AppointmentId}, Reason={Reason}",
+            "Appointment cancelled: AppointmentId={AppointmentId}, PatientId={PatientId}, Reason={Reason}",
             domainEvent.AppointmentId,
+            domainEvent.PatientId,
             domainEvent.Reason);
 
         // Publish to RabbitMQ for other microservices
@@ -30,6 +31,7 @@ public sealed class AppointmentCancelledEventHandler(
             var integrationEvent = new AppointmentCancelledIntegrationEvent
             {
                 AppointmentId = domainEvent.AppointmentId,
+                PatientId = domainEvent.PatientId,
                 Reason = domainEvent.Reason,
                 OccurredOn = domainEvent.OccurredOn
             };

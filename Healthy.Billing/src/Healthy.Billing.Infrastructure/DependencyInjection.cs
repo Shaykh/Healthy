@@ -40,10 +40,12 @@ public static class DependencyInjection
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
 
-        // Integration event consumption: Billing reacts to appointment.completed
+        // Integration event consumption: Billing reacts to appointment lifecycle
         services.AddScoped<IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>, AppointmentCompletedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<AppointmentCancelledIntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
         services.AddIntegrationEventConsumer(config => config
-            .AddSubscription<AppointmentCompletedIntegrationEvent>("billing.appointment.completed", "appointment.completed"));
+            .AddSubscription<AppointmentCompletedIntegrationEvent>("billing.appointment.completed", "appointment.completed")
+            .AddSubscription<AppointmentCancelledIntegrationEvent>("billing.appointment.cancelled", "appointment.cancelled"));
 
         return services;
     }

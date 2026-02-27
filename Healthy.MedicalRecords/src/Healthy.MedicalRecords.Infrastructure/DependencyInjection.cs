@@ -1,9 +1,11 @@
+using Healthy.MedicalRecords.Application.IntegrationEvents;
 using Healthy.MedicalRecords.Domain.Repositories;
 using Healthy.MedicalRecords.Infrastructure.Persistence;
 using Healthy.MedicalRecords.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +33,11 @@ public static class DependencyInjection
         services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
+
+        // Integration event consumption: MedicalRecords reacts to patient.created
+        services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();
+        services.AddIntegrationEventConsumer(config => config
+            .AddSubscription<PatientCreatedIntegrationEvent>("medicalrecords.patient.created", "patient.created"));
 
         return services;
     }
