@@ -1,2 +1,10 @@
 <Solution>
+  <Folder Name="/api/">
+    <Project Path="Healthy.Patient/src/Healthy.Patient.Api/Healthy.Patient.Api.csproj" />
+    <Project Path="Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj" />
+    <Project Path="Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj" />
+    <Project Path="Healthy.Inventory/src/Healthy.Inventory.Api/Healthy.Inventory.Api.csproj" />
+    <Project Path="Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Healthy.MedicalRecords.Api.csproj" />
+    <Project Path="Healthy.Appointment/src/Healthy.Appointment.Api/Healthy.Appointment.Api.csproj" />
+  </Folder>
 </Solution>
