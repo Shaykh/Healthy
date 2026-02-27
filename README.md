@@ -17,9 +17,8 @@ This system follows a microservices architecture where each microservice is an i
 
 ```txt
 Healthy/
-├── healthy.slnx                    # Main solution for presentation layer (local development)
-│   └── Healthy.Presentation/       # Presentation/API Gateway layer
-│
+├── healthy.slnx                    # Root solution (API Gateway + all service API projects)
+├── Healthy.Gateway/                # YARP reverse proxy – single entry point to all APIs
 ├── Healthy.Shared/                 # Shared libraries (Domain, Application, Infrastructure, IntegrationEvents)
 ├── Healthy.Patient/                # Patient management microservice
 ├── Healthy.Appointment/            # Appointment scheduling microservice
@@ -63,19 +62,23 @@ dotnet restore
 cd ..
 ```
 
-### 3. Run the Presentation Layer (Local Development)
+### 3. Run the API Gateway (Optional – Single Entry Point)
 
-The presentation layer serves as an API Gateway for local development. From the repository root:
+The API Gateway (YARP) forwards requests to the backend services. Start the gateway and the backend APIs you need:
 
 ```bash
-# Navigate to the presentation project
-cd Healthy.Presentation
+# From repository root: build the root solution (includes Gateway + all APIs)
+dotnet build healthy.slnx
 
-# Run the application
+# Run the gateway
+cd Healthy.Gateway
 dotnet run
 ```
 
-The API will be available at `https://localhost:5001` or `http://localhost:5000` (default ports).
+- **Gateway**: `https://localhost:7011` or `http://localhost:5160`
+- **Health check**: `https://localhost:7011/health`
+
+Then start the backend services you need (Patient, Staff, Billing, etc.). Calls to `https://localhost:7011/api/patients`, `https://localhost:7011/api/invoices`, etc. are proxied to the corresponding service (see [Microservices](#microservices) for backend ports).
 
 ### 4. Run Individual Microservices
 
@@ -137,6 +140,13 @@ docker-compose up
 *Note: Docker Compose configuration will be added as services are implemented.*
 
 ## Microservices
+
+### Healthy.Gateway (YARP)
+
+- **Purpose**: Reverse proxy / API gateway – single entry point to all backend APIs
+- **Port**: 5160 (HTTP), 7011 (HTTPS)
+- **Routes**: `/api/patients` → Patient, `/api/staff` → Staff, `/api/invoices` → Billing, `/api/items` → Inventory, `/api/medicalrecords` → MedicalRecords, `/api/appointments` → Appointment
+- **Config**: `Healthy.Gateway/appsettings.json` (`ReverseProxy` section). Start backend services on their configured ports for the gateway to proxy to them.
 
 ### Healthy.Patient
 
