@@ -1,0 +1,15 @@
+using Healthy.Billing.Domain;
+
+namespace Healthy.Billing.Application.DTOs;
+
+/// <summary>
+/// Request for updating an invoice.
+/// </summary>
+public sealed record UpdateInvoiceRequest
+{
+    public InvoiceStatus Status { get; init; }
+    public decimal Amount { get; init; }
+    public string Currency { get; init; } = "USD";
+    public DateOnly? DueDate { get; init; }
+    public string? Description { get; init; }
+}

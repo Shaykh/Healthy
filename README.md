@@ -161,9 +161,10 @@ docker-compose up
 
 ### Healthy.Billing
 
-- **Purpose**: Handles billing, invoices, payments, and financial transactions
-- **Port**: TBD
-- **Database**: TBD
+- **Purpose**: Handles billing and invoices for patients (invoice lifecycle: Draft, Issued, Paid, Cancelled)
+- **Port**: 5170 (HTTP), 7012 (HTTPS)
+- **Database**: PostgreSQL (HealthyBilling)
+- **API**: REST CRUD at `/api/invoices` (Get by id, List by patient/status/pagination, Create, Update, Delete)
 
 ### Healthy.Staff
 

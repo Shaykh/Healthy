@@ -1,0 +1,21 @@
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Domain.Common;
+using Healthy.Billing.Domain.Repositories;
+
+namespace Healthy.Billing.Application.Commands.DeleteInvoice;
+
+/// <summary>
+/// Handler for deleting an invoice.
+/// </summary>
+public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository) : ICommandHandler<DeleteInvoiceCommand, Result>
+{
+    public async Task<Result> Handle(DeleteInvoiceCommand request, CancellationToken cancellationToken)
+    {
+        var getResult = await repository.GetByIdAsync(request.InvoiceId, cancellationToken);
+        if (getResult.IsFailure)
+            return Result.Failure(getResult.Error);
+
+        var invoice = getResult.Value;
+        return await repository.DeleteAsync(invoice, cancellationToken);
+    }
+}
