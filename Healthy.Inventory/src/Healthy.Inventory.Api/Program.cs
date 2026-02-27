@@ -1,6 +1,7 @@
 using Healthy.Inventory.Application;
 using Healthy.Inventory.Api.Extensions;
 using Healthy.Inventory.Infrastructure;
+using Healthy.Shared.Infrastructure.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +12,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiHealthChecks(builder.Configuration);
+builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 
 builder.Services.AddCors(options =>
 {
@@ -32,6 +34,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");

@@ -1,6 +1,7 @@
 using Healthy.Appointment.Application;
 using Healthy.Appointment.Api.Extensions;
 using Healthy.Appointment.Infrastructure;
+using Healthy.Shared.Infrastructure.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 
 // Add health checks
 builder.Services.AddApiHealthChecks(builder.Configuration);
+builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 
 // Add CORS if needed
 builder.Services.AddCors(options =>
@@ -40,6 +42,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors();
+app.UseAuthentication();
 app.UseAuthorization();
 
 // Map health check endpoint

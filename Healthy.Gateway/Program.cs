@@ -1,7 +1,11 @@
+using Healthy.Shared.Infrastructure.Authentication;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+
+builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 
 builder.Services.AddCors(options =>
 {
@@ -17,6 +21,8 @@ var app = builder.Build();
 
 app.UseHttpsRedirection();
 app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapReverseProxy();
 

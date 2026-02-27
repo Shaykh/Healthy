@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Healthy.Staff.Application\Healthy.Staff.Application.csproj" />
     <ProjectReference Include="..\Healthy.Staff.Domain\Healthy.Staff.Domain.csproj" />
     <ProjectReference Include="..\Healthy.Staff.Infrastructure\Healthy.Staff.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

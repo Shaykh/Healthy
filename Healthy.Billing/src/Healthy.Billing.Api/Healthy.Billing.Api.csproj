@@ -10,6 +10,7 @@
     <ProjectReference Include="..\Healthy.Billing.Application\Healthy.Billing.Application.csproj" />
     <ProjectReference Include="..\Healthy.Billing.Infrastructure\Healthy.Billing.Infrastructure.csproj" />
     <ProjectReference Include="..\Healthy.Billing.Domain\Healthy.Billing.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
