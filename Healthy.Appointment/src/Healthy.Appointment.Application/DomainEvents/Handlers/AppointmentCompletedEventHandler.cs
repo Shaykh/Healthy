@@ -20,8 +20,9 @@ public sealed class AppointmentCompletedEventHandler(
         var domainEvent = notification.DomainEvent;
 
         logger.LogInformation(
-            "Appointment completed: AppointmentId={AppointmentId}",
-            domainEvent.AppointmentId);
+            "Appointment completed: AppointmentId={AppointmentId}, PatientId={PatientId}",
+            domainEvent.AppointmentId,
+            domainEvent.PatientId);
 
         // Publish to RabbitMQ for other microservices
         try
@@ -29,6 +30,7 @@ public sealed class AppointmentCompletedEventHandler(
             var integrationEvent = new AppointmentCompletedIntegrationEvent
             {
                 AppointmentId = domainEvent.AppointmentId,
+                PatientId = domainEvent.PatientId,
                 OccurredOn = domainEvent.OccurredOn
             };
 

@@ -1,9 +1,11 @@
+using Healthy.Billing.Application.IntegrationEvents;
 using Healthy.Billing.Domain.Repositories;
 using Healthy.Billing.Infrastructure.Persistence;
 using Healthy.Billing.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +39,11 @@ public static class DependencyInjection
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
+
+        // Integration event consumption: Billing reacts to appointment.completed
+        services.AddScoped<IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>, AppointmentCompletedIntegrationEventHandler>();
+        services.AddIntegrationEventConsumer(config => config
+            .AddSubscription<AppointmentCompletedIntegrationEvent>("billing.appointment.completed", "appointment.completed"));
 
         return services;
     }

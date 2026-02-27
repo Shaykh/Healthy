@@ -6,7 +6,8 @@ namespace Healthy.Appointment.Domain.Events;
 /// Domain event raised when an appointment is completed.
 /// </summary>
 public sealed record AppointmentCompletedEvent(
-    Guid AppointmentId) : IDomainEvent
+    Guid AppointmentId,
+    Guid PatientId) : IDomainEvent
 {
     public DateTime OccurredOn { get; } = DateTime.UtcNow;
 }

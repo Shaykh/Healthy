@@ -544,6 +544,7 @@ public class AppointmentTests
 
         var completedEvent = (AppointmentCompletedEvent)domainEvents[0];
         completedEvent.AppointmentId.ShouldBe(appointment.Id);
+        completedEvent.PatientId.ShouldBe(appointment.PatientId.Value);
     }
 
     [Fact]

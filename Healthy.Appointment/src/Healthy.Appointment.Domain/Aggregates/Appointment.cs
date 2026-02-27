@@ -158,7 +158,7 @@ public sealed class Appointment : AggregateRoot
             return Result.Failure(Error.InvalidOperation($"Cannot complete appointment with status {Status}."));
 
         Status = AppointmentStatus.Completed;
-        RaiseDomainEvent(new AppointmentCompletedEvent(Id));
+        RaiseDomainEvent(new AppointmentCompletedEvent(Id, PatientId.Value));
         return Result.Success();
     }
 

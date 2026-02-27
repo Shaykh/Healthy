@@ -1,0 +1,27 @@
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Healthy.Shared.Infrastructure.Messaging;
+
+/// <summary>
+/// Extension methods to register integration event consumer and subscriptions.
+/// </summary>
+public static class IntegrationEventConsumerServiceCollectionExtensions
+{
+    /// <summary>
+    /// Adds the RabbitMQ integration event consumer host and configures subscriptions.
+    /// For each subscription, register an <see cref="Healthy.Shared.Application.Common.IIntegrationEventHandler{TEvent}"/> in the same service collection.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">Action to add subscriptions (queue name + routing key per event type).</param>
+    public static IServiceCollection AddIntegrationEventConsumer(
+        this IServiceCollection services,
+        Action<IntegrationEventConsumerBuilder> configure)
+    {
+        var builder = new IntegrationEventConsumerBuilder();
+        configure(builder);
+        var options = builder.Build();
+        services.AddSingleton(options);
+        services.AddHostedService<RabbitMQIntegrationEventConsumerHost>();
+        return services;
+    }
+}

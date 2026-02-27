@@ -268,7 +268,16 @@ Each microservice has its own `appsettings.json` and `appsettings.Development.js
 Services communicate via:
 
 - **REST APIs**: HTTP/HTTPS for synchronous communication
-- **Message Queue (RabbitMQ)**: For asynchronous integration events (e.g. Patient, Inventory, MedicalRecords publish domain events to the queue)
+- **Message Queue (RabbitMQ)**: For asynchronous integration events. Services publish to the `healthy.exchange` (topic) with routing keys (e.g. `patient.created`, `appointment.completed`).
+
+### Event consumption
+
+Services can consume events from RabbitMQ by:
+
+1. Implementing `IIntegrationEventHandler<TEvent>` (from `Healthy.Shared.Application`) for the integration event type.
+2. In the service’s Infrastructure `DependencyInjection`, registering the handler and calling `AddIntegrationEventConsumer(config => config.AddSubscription<TEvent>("queue-name", "routing.key"))`.
+
+**Example**: Billing consumes `appointment.completed`. When an appointment is completed, the Billing API creates a draft invoice for the patient. Queue: `billing.appointment.completed`, routing key: `appointment.completed`. Ensure `ConnectionStrings:RabbitMQ` is set in the consuming service’s configuration.
 
 ## Development Guidelines
 
