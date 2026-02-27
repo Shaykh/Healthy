@@ -1,0 +1,32 @@
+{
+  "realm": "healthy",
+  "enabled": true,
+  "displayName": "Healthy",
+  "sslRequired": "none",
+  "clients": [
+    {
+      "clientId": "healthy-api",
+      "name": "Healthy API",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": ["http://localhost:*", "https://localhost:*"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:*##https://localhost:*"
+      }
+    }
+  ],
+  "users": [],
+  "roles": {
+    "realm": [
+      { "name": "user", "description": "Application user" },
+      { "name": "admin", "description": "Administrator" }
+    ]
+  },
+  "defaultDefaultClientScopes": ["role_list", "profile", "email", "roles", "web-origins"],
+  "defaultOptionalClientScopes": ["offline_access", "address", "phone", "microprofile-jwt"]
+}

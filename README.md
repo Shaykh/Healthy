@@ -96,6 +96,32 @@ dotnet run
 
 Each microservice will run on its own port. Check the `appsettings.json` or `launchSettings.json` in each service for the configured ports.
 
+### 5. Development Docker Environment (PostgreSQL, RabbitMQ, Keycloak)
+
+Start the infrastructure used by all APIs (databases, message bus, auth):
+
+```bash
+# From repository root
+cp .env.example .env   # optional: override defaults
+docker compose up -d
+```
+
+| Service | Port(s) | Purpose |
+| ------------ | ----------- | --------- |
+| **PostgreSQL** | 5432 | One instance, 6 databases: HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment (created by `docker/postgres/init.sql`). |
+| **RabbitMQ** | 5672 (AMQP), 15672 (Management UI) | Integration events. |
+| **Keycloak** | 8080 | Auth. Realm `healthy` and client `healthy-api` are imported on first start. Admin: `http://localhost:8080` (user/password from `.env`, default admin/admin). |
+
+Connection strings for local dev: use `Host=localhost;Port=5432;Database=<DbName>;Username=postgres;Password=postgres` and `amqp://guest:guest@localhost:5672/` in each API’s `appsettings.Development.json` (or leave defaults if already set). To enable JWT auth, set `Authentication:Authority` to `http://localhost:8080/realms/healthy` and `Authentication:Audience` to `healthy-api`.
+
+Apply EF migrations from each service’s Api project, for example:
+
+```bash
+cd Healthy.Patient/src/Healthy.Patient.Api
+dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj
+# Repeat for Staff, Billing, Inventory, MedicalRecords, Appointment.
+```
+
 ## Development Workflow
 
 ### Running All Services Locally

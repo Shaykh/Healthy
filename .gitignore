@@ -400,6 +400,9 @@ FodyWeavers.xsd
 # macOS
 .DS_Store
 
+# Docker / local env (copy .env.example to .env)
+.env
+
 # Application specific
 appsettings.Development.json
 appsettings.Local.json
