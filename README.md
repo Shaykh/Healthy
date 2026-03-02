@@ -320,6 +320,14 @@ Services can consume events from RabbitMQ by:
 
 **Example**: Billing consumes `appointment.completed`. When an appointment is completed, the Billing API creates a draft invoice for the patient. Queue: `billing.appointment.completed`, routing key: `appointment.completed`. Ensure `ConnectionStrings:RabbitMQ` is set in the consuming service’s configuration.
 
+### Messaging resilience, retry, and idempotency
+
+- **Publisher**: The RabbitMQ publisher uses automatic connection recovery and recreates the channel when closed. Publishes are retried (Polly, exponential backoff) on transient failures.
+- **Consumer – Dead-letter queue (DLQ)**: Each subscription queue is declared with a dead-letter exchange (`healthy.dlx`). A DLQ per subscription (e.g. `billing.appointment.completed.dlq`) receives messages that fail after the maximum number of delivery attempts (default 3). Configure with `WithMaxRetryCount(n)`, `WithDeadLetterQueue(false)`, or `WithDeadLetterQueueSuffix(".dlq")` on the builder.
+- **Consumer – Idempotency**: Processed message IDs are stored (in-memory by default) so duplicate deliveries (same `MessageId`) are acknowledged without reprocessing. Disable with `WithIdempotency(false)` if needed.
+
+**Example (custom options)**: `AddIntegrationEventConsumer(config => config.WithMaxRetryCount(5).WithIdempotency(true).AddSubscription<AppointmentCompletedIntegrationEvent>("billing.appointment.completed", "appointment.completed"))`.
+
 ## Development Guidelines
 
 1. **Service Independence**: Each microservice should be independently deployable

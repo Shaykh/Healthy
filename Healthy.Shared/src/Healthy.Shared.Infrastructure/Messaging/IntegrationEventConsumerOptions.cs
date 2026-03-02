@@ -9,6 +9,26 @@ public sealed class IntegrationEventConsumerOptions
     /// Subscriptions (event type, queue name, routing key).
     /// </summary>
     public IReadOnlyList<SubscriptionRegistration> Subscriptions { get; init; } = [];
+
+    /// <summary>
+    /// Maximum number of delivery attempts before the message is sent to the dead-letter queue. Default 3.
+    /// </summary>
+    public int MaxRetryCount { get; init; } = 3;
+
+    /// <summary>
+    /// When true, main queues are declared with x-dead-letter-exchange so failed messages (after max retries) go to a DLQ. Default true.
+    /// </summary>
+    public bool UseDeadLetterQueue { get; init; } = true;
+
+    /// <summary>
+    /// Suffix for the dead-letter queue name (main queue name + this suffix). Default ".dlq".
+    /// </summary>
+    public string DeadLetterQueueSuffix { get; init; } = ".dlq";
+
+    /// <summary>
+    /// When true, messages already processed (by MessageId) are acknowledged without reprocessing. Default true.
+    /// </summary>
+    public bool UseIdempotency { get; init; } = true;
 }
 
 /// <summary>

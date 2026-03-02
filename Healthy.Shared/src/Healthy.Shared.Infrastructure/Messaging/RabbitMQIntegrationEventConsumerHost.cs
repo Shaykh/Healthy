@@ -13,14 +13,18 @@ namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
 /// Hosted service that consumes integration events from RabbitMQ and dispatches them to registered handlers.
+/// Supports dead-letter queues, max retry count, and idempotency by MessageId.
 /// </summary>
 public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisposable
 {
+    private const string DeadLetterExchangeName = "healthy.dlx";
     private readonly IConnection _connection;
     private readonly IConfiguration _configuration;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<RabbitMQIntegrationEventConsumerHost> _logger;
     private readonly IntegrationEventConsumerOptions _options;
+    private readonly IProcessedMessageStore _processedMessageStore;
+    private readonly IMessageRetryStore _retryStore;
     private readonly string _exchangeName;
     private readonly ConcurrentBag<IModel> _channels = [];
     private readonly List<AsyncEventingBasicConsumer> _consumers = [];
@@ -29,12 +33,16 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         IConfiguration configuration,
         IServiceProvider serviceProvider,
         ILogger<RabbitMQIntegrationEventConsumerHost> logger,
-        IntegrationEventConsumerOptions options)
+        IntegrationEventConsumerOptions options,
+        IProcessedMessageStore processedMessageStore,
+        IMessageRetryStore retryStore)
     {
         _configuration = configuration;
         _serviceProvider = serviceProvider;
         _logger = logger;
         _options = options;
+        _processedMessageStore = processedMessageStore;
+        _retryStore = retryStore;
         _exchangeName = configuration["RabbitMQ:ExchangeName"] ?? "healthy.exchange";
 
         var connectionString = configuration.GetConnectionString("RabbitMQ")
@@ -42,7 +50,9 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         var factory = new ConnectionFactory
         {
             Uri = new Uri(connectionString),
-            DispatchConsumersAsync = true
+            DispatchConsumersAsync = true,
+            AutomaticRecoveryEnabled = true,
+            NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
         };
         _connection = factory.CreateConnection();
     }
@@ -68,11 +78,36 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                     durable: true,
                     autoDelete: false);
 
+                if (_options.UseDeadLetterQueue)
+                {
+                    channel.ExchangeDeclare(
+                        exchange: DeadLetterExchangeName,
+                        type: ExchangeType.Direct,
+                        durable: true,
+                        autoDelete: false);
+
+                    var dlqName = sub.QueueName + _options.DeadLetterQueueSuffix;
+                    channel.QueueDeclare(
+                        queue: dlqName,
+                        durable: true,
+                        exclusive: false,
+                        autoDelete: false);
+                    channel.QueueBind(dlqName, DeadLetterExchangeName, dlqName);
+                }
+
+                var queueArguments = new Dictionary<string, object>();
+                if (_options.UseDeadLetterQueue)
+                {
+                    queueArguments["x-dead-letter-exchange"] = DeadLetterExchangeName;
+                    queueArguments["x-dead-letter-routing-key"] = sub.QueueName + _options.DeadLetterQueueSuffix;
+                }
+
                 channel.QueueDeclare(
                     queue: sub.QueueName,
                     durable: true,
                     exclusive: false,
-                    autoDelete: false);
+                    autoDelete: false,
+                    arguments: queueArguments.Count > 0 ? queueArguments : null);
                 channel.QueueBind(sub.QueueName, _exchangeName, sub.RoutingKey);
 
                 var consumer = new AsyncEventingBasicConsumer(channel);
@@ -81,8 +116,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 _consumers.Add(consumer);
 
                 _logger.LogInformation(
-                    "Integration event consumer started: Queue={Queue}, RoutingKey={RoutingKey}, EventType={EventType}",
-                    sub.QueueName, sub.RoutingKey, sub.EventType.Name);
+                    "Integration event consumer started: Queue={Queue}, RoutingKey={RoutingKey}, EventType={EventType}, DLQ={UseDlq}",
+                    sub.QueueName, sub.RoutingKey, sub.EventType.Name, _options.UseDeadLetterQueue);
             }
             catch (Exception ex)
             {
@@ -96,6 +131,26 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
     private async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IModel channel)
     {
+        var messageId = ea.BasicProperties?.MessageId ?? $"legacy-{sub.QueueName}-{ea.DeliveryTag}";
+
+        if (_options.UseIdempotency && _processedMessageStore.HasBeenProcessed(messageId))
+        {
+            _logger.LogDebug("Message {MessageId} already processed; acknowledging.", messageId);
+            channel.BasicAck(ea.DeliveryTag, false);
+            return;
+        }
+
+        var attemptCount = _retryStore.GetAttemptCount(messageId);
+        if (attemptCount >= _options.MaxRetryCount)
+        {
+            _logger.LogWarning(
+                "Message {MessageId} exceeded max retries ({MaxRetry}); sending to DLQ.",
+                messageId, _options.MaxRetryCount);
+            _retryStore.Remove(messageId);
+            channel.BasicNack(ea.DeliveryTag, false, requeue: false);
+            return;
+        }
+
         try
         {
             var body = Encoding.UTF8.GetString(ea.Body.ToArray());
@@ -120,7 +175,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             var handleMethod = handlerType.GetMethod("HandleAsync", [sub.EventType, typeof(CancellationToken)]);
             if (handleMethod is null)
             {
-                channel.BasicNack(ea.DeliveryTag, false, true);
+                _retryStore.IncrementAttempt(messageId);
+                channel.BasicNack(ea.DeliveryTag, false, requeue: true);
                 return;
             }
 
@@ -128,12 +184,16 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             if (task is not null)
                 await task;
 
+            _processedMessageStore.MarkProcessed(messageId);
+            _retryStore.Remove(messageId);
             channel.BasicAck(ea.DeliveryTag, false);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing integration event {EventType}; nacking message.", sub.EventType.Name);
-            channel.BasicNack(ea.DeliveryTag, false, true);
+            _logger.LogError(ex, "Error processing integration event {EventType} (MessageId={MessageId}, Attempt={Attempt}); nacking message.",
+                sub.EventType.Name, messageId, attemptCount + 1);
+            _retryStore.IncrementAttempt(messageId);
+            channel.BasicNack(ea.DeliveryTag, false, requeue: true);
         }
     }
 
