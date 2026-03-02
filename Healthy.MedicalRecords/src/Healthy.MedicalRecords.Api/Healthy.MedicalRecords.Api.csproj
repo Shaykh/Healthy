@@ -24,6 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Healthy.MedicalRecords.Application\Healthy.MedicalRecords.Application.csproj" />
     <ProjectReference Include="..\Healthy.MedicalRecords.Infrastructure\Healthy.MedicalRecords.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Application\Healthy.Shared.Application.csproj" />
     <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
   </ItemGroup>
 

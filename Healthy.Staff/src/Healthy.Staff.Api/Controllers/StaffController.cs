@@ -6,6 +6,7 @@ using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Queries.GetStaff;
 using Healthy.Staff.Application.Queries.GetStaffById;
 using Healthy.Staff.Domain;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
@@ -45,7 +46,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
     /// Gets a paginated list of staff with optional search, staff type (0=Medical, 1=NonMedical) and role filter.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(StaffListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<StaffResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
         [FromQuery] string? search = null,
         [FromQuery] StaffType? staffType = null,

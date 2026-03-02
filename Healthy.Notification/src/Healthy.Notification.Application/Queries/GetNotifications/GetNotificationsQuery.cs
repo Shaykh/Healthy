@@ -1,5 +1,6 @@
 using Healthy.Notification.Application.DTOs;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Notification.Application.Queries.GetNotifications;
@@ -13,4 +14,4 @@ public sealed record GetNotificationsQuery(
     string? Type = null,
     bool? UnreadOnly = null,
     int Page = 1,
-    int PageSize = 20) : IQuery<Result<NotificationListResponse>>;
+    int PageSize = 20) : IQuery<Result<PagedResult<NotificationResponse>>>;

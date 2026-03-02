@@ -6,6 +6,7 @@ using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Queries.GetPatientById;
 using Healthy.Patient.Application.Queries.GetPatients;
 using Healthy.Patient.Api.Controllers;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -92,13 +93,7 @@ public class PatientsControllerTests
             FullName = "Jane Doe",
             DateOfBirth = new DateOnly(1990, 5, 15)
         };
-        var listResponse = new PatientListResponse
-        {
-            Items = [patientResponse],
-            Page = 1,
-            PageSize = 20,
-            TotalCount = 1
-        };
+        var listResponse = PagedResult<PatientResponse>.Create([patientResponse], 1, 20, 1);
 
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetPatientsQuery>(), It.IsAny<CancellationToken>()))
@@ -115,7 +110,7 @@ public class PatientsControllerTests
     [Fact]
     public async Task GivenSearchAndPagination_WhenGettingList_ThenSendsCorrectQuery()
     {
-        var listResponse = new PatientListResponse { Items = [], Page = 2, PageSize = 10, TotalCount = 0 };
+        var listResponse = PagedResult<PatientResponse>.Create([], 2, 10, 0);
 
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetPatientsQuery>(), It.IsAny<CancellationToken>()))

@@ -6,6 +6,7 @@ using Healthy.Patient.Application.Commands.UpdatePatient;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Queries.GetPatientById;
 using Healthy.Patient.Application.Queries.GetPatients;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
@@ -45,7 +46,7 @@ public sealed class PatientsController(IMediator mediator) : ControllerBase
     /// Gets a paginated list of patients with optional search.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(PatientListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<PatientResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
         [FromQuery] string? search = null,
         [FromQuery] int page = 1,

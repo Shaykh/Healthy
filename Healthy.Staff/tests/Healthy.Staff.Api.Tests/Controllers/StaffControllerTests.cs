@@ -6,6 +6,7 @@ using Healthy.Staff.Application.Queries.GetStaff;
 using Healthy.Staff.Application.Queries.GetStaffById;
 using Healthy.Staff.Api.Controllers;
 using Healthy.Staff.Domain;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -67,7 +68,7 @@ public class StaffControllerTests
     [Fact]
     public async Task GivenSearchAndRole_WhenGettingList_ThenSendsCorrectQuery()
     {
-        var listResponse = new StaffListResponse { Items = [], Page = 1, PageSize = 20, TotalCount = 0 };
+        var listResponse = PagedResult<StaffResponse>.Create([], 1, 20, 0);
 
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetStaffQuery>(), It.IsAny<CancellationToken>()))
@@ -209,7 +210,7 @@ public class StaffControllerTests
     {
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetStaffQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<StaffListResponse>(new Error("Internal", "Database error")));
+            .ReturnsAsync(Result.Failure<PagedResult<StaffResponse>>(new Error("Internal", "Database error")));
 
         var result = await _controller.GetList(null, null, null, 1, 20, CancellationToken.None);
 

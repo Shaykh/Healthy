@@ -5,6 +5,7 @@ using Healthy.MedicalRecords.Application.Commands.UpdateMedicalRecord;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordById;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordsByPatientId;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
@@ -44,7 +45,7 @@ public sealed class MedicalRecordsController(IMediator mediator) : ControllerBas
     /// Gets a paginated list of medical records for a patient, with optional record type filter.
     /// </summary>
     [HttpGet("patient/{patientId}")]
-    [ProducesResponseType(typeof(MedicalRecordListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<MedicalRecordResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByPatientId(
         Guid patientId,
         [FromQuery] string? recordType = null,

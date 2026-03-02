@@ -1,6 +1,7 @@
 using Healthy.Notification.Application.DTOs;
 using Healthy.Notification.Application.Mappings;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Healthy.Notification.Domain.Repositories;
 
@@ -10,9 +11,9 @@ namespace Healthy.Notification.Application.Queries.GetNotifications;
 /// Handler for getting a paginated list of notifications.
 /// </summary>
 public sealed class GetNotificationsQueryHandler(INotificationRepository repository)
-    : IQueryHandler<GetNotificationsQuery, Result<NotificationListResponse>>
+    : IQueryHandler<GetNotificationsQuery, Result<PagedResult<NotificationResponse>>>
 {
-    public async Task<Result<NotificationListResponse>> Handle(GetNotificationsQuery request, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<NotificationResponse>>> Handle(GetNotificationsQuery request, CancellationToken cancellationToken)
     {
         var result = await repository.GetByTargetAsync(
             request.TargetId,
@@ -24,7 +25,7 @@ public sealed class GetNotificationsQueryHandler(INotificationRepository reposit
             cancellationToken);
 
         if (result.IsFailure)
-            return Result.Failure<NotificationListResponse>(result.Error);
+            return Result.Failure<PagedResult<NotificationResponse>>(result.Error);
 
         var totalResult = await repository.GetTotalCountByTargetAsync(
             request.TargetId,
@@ -34,13 +35,8 @@ public sealed class GetNotificationsQueryHandler(INotificationRepository reposit
             cancellationToken);
         var totalCount = totalResult.IsSuccess ? totalResult.Value : result.Value.Count();
 
-        var response = new NotificationListResponse
-        {
-            Items = result.Value.Select(n => n.ToResponse()).ToList(),
-            Page = request.Page,
-            PageSize = request.PageSize,
-            TotalCount = totalCount
-        };
+        var items = result.Value.Select(n => n.ToResponse()).ToList();
+        var response = PagedResult<NotificationResponse>.Create(items, request.Page, request.PageSize, totalCount);
 
         return Result.Success(response);
     }

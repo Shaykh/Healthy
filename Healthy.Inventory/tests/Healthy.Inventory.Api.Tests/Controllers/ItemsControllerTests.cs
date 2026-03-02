@@ -6,6 +6,7 @@ using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Queries.GetItemById;
 using Healthy.Inventory.Application.Queries.GetItems;
 using Healthy.Inventory.Api.Controllers;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -84,13 +85,7 @@ public class ItemsControllerTests
             Unit = "pieces",
             MinimumQuantity = 10
         };
-        var listResponse = new ItemListResponse
-        {
-            Items = [itemResponse],
-            Page = 1,
-            PageSize = 20,
-            TotalCount = 1
-        };
+        var listResponse = PagedResult<ItemResponse>.Create([itemResponse], 1, 20, 1);
 
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetItemsQuery>(), It.IsAny<CancellationToken>()))
@@ -99,13 +94,17 @@ public class ItemsControllerTests
         var result = await _controller.GetList(null, null, 1, 20, CancellationToken.None);
 
         result.ShouldBeOfType<OkObjectResult>();
-        (result as OkObjectResult)!.Value.ShouldBe(listResponse);
+        var value = (result as OkObjectResult)!.Value as PagedResult<ItemResponse>;
+        value.ShouldNotBeNull();
+        value!.Items.Count.ShouldBe(1);
+        value.Items[0].ShouldBe(itemResponse);
+        value.TotalCount.ShouldBe(1);
     }
 
     [Fact]
     public async Task GivenSearchAndCategory_WhenGettingList_ThenSendsCorrectQuery()
     {
-        var listResponse = new ItemListResponse { Items = [], Page = 2, PageSize = 10, TotalCount = 0 };
+        var listResponse = PagedResult<ItemResponse>.Create([], 2, 10, 0);
 
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetItemsQuery>(), It.IsAny<CancellationToken>()))

@@ -6,6 +6,7 @@ using Healthy.Inventory.Application.Commands.UpdateItem;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Queries.GetItemById;
 using Healthy.Inventory.Application.Queries.GetItems;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
@@ -45,7 +46,7 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
     /// Gets a paginated list of inventory items with optional search and category filter.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(ItemListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<ItemResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
         [FromQuery] string? search = null,
         [FromQuery] string? category = null,

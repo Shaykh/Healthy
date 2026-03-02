@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Domain;
 using Healthy.Shared.Domain.Common;
@@ -12,4 +13,4 @@ public sealed record GetInvoicesQuery(
     Guid? PatientId = null,
     InvoiceStatus? Status = null,
     int Page = 1,
-    int PageSize = 20) : IQuery<Result<InvoiceListResponse>>;
+    int PageSize = 20) : IQuery<Result<PagedResult<InvoiceResponse>>>;

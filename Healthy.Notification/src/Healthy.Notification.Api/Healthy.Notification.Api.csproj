@@ -10,6 +10,7 @@
     <ProjectReference Include="..\Healthy.Notification.Application\Healthy.Notification.Application.csproj" />
     <ProjectReference Include="..\Healthy.Notification.Infrastructure\Healthy.Notification.Infrastructure.csproj" />
     <ProjectReference Include="..\Healthy.Notification.Domain\Healthy.Notification.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Application\Healthy.Shared.Application.csproj" />
     <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
   </ItemGroup>
 

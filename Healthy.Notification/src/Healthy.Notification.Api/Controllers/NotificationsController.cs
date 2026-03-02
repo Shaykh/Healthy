@@ -3,6 +3,7 @@ using Healthy.Notification.Application.Commands.MarkNotificationAsRead;
 using Healthy.Notification.Application.DTOs;
 using Healthy.Notification.Application.Queries.GetNotificationById;
 using Healthy.Notification.Application.Queries.GetNotifications;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -41,7 +42,7 @@ public sealed class NotificationsController(IMediator mediator) : ControllerBase
     /// Gets a paginated list of notifications for a target with optional filters.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(NotificationListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<NotificationResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
         [FromQuery] Guid targetId,
         [FromQuery] string? targetType = null,

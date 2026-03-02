@@ -6,6 +6,7 @@ using Healthy.Billing.Application.Queries.GetInvoiceById;
 using Healthy.Billing.Application.Queries.GetInvoices;
 using Healthy.Billing.Api.Controllers;
 using Healthy.Billing.Domain;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -68,7 +69,7 @@ public class InvoicesControllerTests
     public async Task GivenFilters_WhenGettingList_ThenSendsCorrectQuery()
     {
         var patientId = Guid.NewGuid();
-        var listResponse = new InvoiceListResponse { Items = [], Page = 1, PageSize = 20, TotalCount = 0 };
+        var listResponse = PagedResult<InvoiceResponse>.Create([], 1, 20, 0);
 
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetInvoicesQuery>(), It.IsAny<CancellationToken>()))
@@ -199,7 +200,7 @@ public class InvoicesControllerTests
     {
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetInvoicesQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<InvoiceListResponse>(new Error("Internal", "Database error")));
+            .ReturnsAsync(Result.Failure<PagedResult<InvoiceResponse>>(new Error("Internal", "Database error")));
 
         var result = await _controller.GetList(null, null, 1, 20, CancellationToken.None);
 

@@ -6,6 +6,7 @@ using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Application.Queries.GetInvoiceById;
 using Healthy.Billing.Application.Queries.GetInvoices;
 using Healthy.Billing.Domain;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using MediatR;
@@ -45,7 +46,7 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
     /// Gets a paginated list of invoices with optional patient and status filters.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(InvoiceListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<InvoiceResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
         [FromQuery] Guid? patientId = null,
         [FromQuery] InvoiceStatus? status = null,

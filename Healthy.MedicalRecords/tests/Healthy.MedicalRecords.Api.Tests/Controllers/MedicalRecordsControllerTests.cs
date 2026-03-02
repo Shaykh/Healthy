@@ -5,6 +5,7 @@ using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordById;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordsByPatientId;
 using Healthy.MedicalRecords.Api.Controllers;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -66,7 +67,7 @@ public class MedicalRecordsControllerTests
     public async Task GivenPatientIdAndParams_WhenGettingByPatientId_ThenSendsCorrectQuery()
     {
         var patientId = Guid.NewGuid();
-        var listResponse = new MedicalRecordListResponse { Items = [], Page = 2, PageSize = 10, TotalCount = 0 };
+        var listResponse = PagedResult<MedicalRecordResponse>.Create([], 2, 10, 0);
 
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<GetMedicalRecordsByPatientIdQuery>(), It.IsAny<CancellationToken>()))
