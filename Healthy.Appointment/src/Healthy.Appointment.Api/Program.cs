@@ -3,6 +3,7 @@ using Healthy.Appointment.Application;
 using Healthy.Appointment.Api.Extensions;
 using Healthy.Appointment.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
+using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.Middleware;
 
@@ -37,9 +38,11 @@ builder.Services.AddApiHealthChecks(builder.Configuration);
 builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 
 builder.Services.AddHealthyCors(builder.Configuration);
+builder.Services.AddCorrelationId();
 
 var app = builder.Build();
 
+app.UseCorrelationId();
 app.UseGlobalExceptionHandler();
 
 // Configure the HTTP request pipeline

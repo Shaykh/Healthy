@@ -1,14 +1,17 @@
 using Healthy.Gateway.Extensions;
+using Healthy.Gateway.Middleware;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Caching;
 using Healthy.Shared.Infrastructure.Cors;
+using Healthy.Shared.Infrastructure.CorrelationId;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddReverseProxy()
-    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
+    .AddTransforms(builderContext => builderContext.AddCorrelationIdForwarding());
 
 builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 builder.Services.AddRedisDistributedCache(builder.Configuration);
@@ -19,6 +22,7 @@ builder.Services.AddHealthyCors(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseCorrelationId();
 app.UseHttpsRedirection();
 app.UseHealthyCors();
 app.UseAuthentication();

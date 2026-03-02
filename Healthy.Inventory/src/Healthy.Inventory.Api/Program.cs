@@ -3,6 +3,7 @@ using Healthy.Inventory.Application;
 using Healthy.Inventory.Api.Extensions;
 using Healthy.Inventory.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
+using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.Middleware;
 
@@ -32,9 +33,11 @@ builder.Services.AddApiHealthChecks(builder.Configuration);
 builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 
 builder.Services.AddHealthyCors(builder.Configuration);
+builder.Services.AddCorrelationId();
 
 var app = builder.Build();
 
+app.UseCorrelationId();
 app.UseGlobalExceptionHandler();
 
 if (app.Environment.IsDevelopment())
