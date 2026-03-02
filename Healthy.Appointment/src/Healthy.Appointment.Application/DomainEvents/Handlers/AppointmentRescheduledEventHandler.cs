@@ -31,6 +31,7 @@ public sealed class AppointmentRescheduledEventHandler(
             var integrationEvent = new AppointmentRescheduledIntegrationEvent
             {
                 AppointmentId = domainEvent.AppointmentId,
+                PatientId = domainEvent.PatientId,
                 OldStartTime = domainEvent.OldAppointmentTime.StartTime,
                 OldEndTime = domainEvent.OldAppointmentTime.EndTime,
                 NewStartTime = domainEvent.NewAppointmentTime.StartTime,

@@ -29,6 +29,7 @@ public sealed class AppointmentNoShowEventHandler(
             var integrationEvent = new AppointmentNoShowIntegrationEvent
             {
                 AppointmentId = domainEvent.AppointmentId,
+                PatientId = domainEvent.PatientId,
                 OccurredOn = domainEvent.OccurredOn
             };
 

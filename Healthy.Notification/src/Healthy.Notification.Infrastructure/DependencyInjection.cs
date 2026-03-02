@@ -42,7 +42,11 @@ public static class DependencyInjection
             .AddSubscription<PatientCreatedIntegrationEvent>("notification.patient.created", "patient.created")
             .AddSubscription<InvoiceCreatedIntegrationEvent>("notification.billing.invoice.created", "billing.invoice.created")
             .AddSubscription<AppointmentCancelledIntegrationEvent>("notification.appointment.cancelled", "appointment.cancelled")
-            .AddSubscription<AppointmentCompletedIntegrationEvent>("notification.appointment.completed", "appointment.completed"));
+            .AddSubscription<AppointmentCompletedIntegrationEvent>("notification.appointment.completed", "appointment.completed")
+            .AddSubscription<AppointmentCreatedIntegrationEvent>("notification.appointment.created", "appointment.created")
+            .AddSubscription<AppointmentConfirmedIntegrationEvent>("notification.appointment.confirmed", "appointment.confirmed")
+            .AddSubscription<AppointmentRescheduledIntegrationEvent>("notification.appointment.rescheduled", "appointment.rescheduled")
+            .AddSubscription<AppointmentNoShowIntegrationEvent>("notification.appointment.noshow", "appointment.noshow"));
 
         return services;
     }

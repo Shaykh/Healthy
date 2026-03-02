@@ -29,6 +29,7 @@ public sealed class AppointmentConfirmedEventHandler(
             var integrationEvent = new AppointmentConfirmedIntegrationEvent
             {
                 AppointmentId = domainEvent.AppointmentId,
+                PatientId = domainEvent.PatientId,
                 OccurredOn = domainEvent.OccurredOn
             };
 

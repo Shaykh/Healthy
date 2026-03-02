@@ -1,0 +1,41 @@
+using Healthy.Notification.Domain.Repositories;
+using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.IntegrationEvents.Appointment;
+using Microsoft.Extensions.Logging;
+
+namespace Healthy.Notification.Application.IntegrationEvents;
+
+/// <summary>
+/// Handles AppointmentConfirmedIntegrationEvent: creates a notification for the patient.
+/// </summary>
+public sealed class AppointmentConfirmedIntegrationEventHandler(
+    INotificationRepository repository,
+    ILogger<AppointmentConfirmedIntegrationEventHandler> logger)
+    : IIntegrationEventHandler<AppointmentConfirmedIntegrationEvent>
+{
+    public async Task HandleAsync(AppointmentConfirmedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation(
+            "Consumed AppointmentConfirmed: AppointmentId={AppointmentId}, PatientId={PatientId}; creating notification.",
+            integrationEvent.AppointmentId,
+            integrationEvent.PatientId);
+
+        var notification = NotificationEntity.Create(
+            integrationEvent.PatientId,
+            "Patient",
+            "Appointment confirmed",
+            "Your appointment has been confirmed.",
+            "AppointmentConfirmed",
+            "Appointment",
+            integrationEvent.AppointmentId,
+            integrationEvent.OccurredOn);
+
+        var result = await repository.AddAsync(notification, cancellationToken);
+
+        if (result.IsSuccess)
+            logger.LogInformation("Notification created for confirmed appointment: NotificationId={NotificationId}", notification.Id);
+        else
+            logger.LogWarning("Failed to create notification for appointment {AppointmentId}: {Error}", integrationEvent.AppointmentId, result.Error);
+    }
+}

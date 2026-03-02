@@ -261,6 +261,7 @@ public class AppointmentTests
 
         var confirmedEvent = (AppointmentConfirmedEvent)domainEvents[0];
         confirmedEvent.AppointmentId.ShouldBe(appointment.Id);
+        confirmedEvent.PatientId.ShouldBe(appointment.PatientId.Value);
     }
 
     [Fact]
@@ -445,6 +446,7 @@ public class AppointmentTests
 
         var rescheduledEvent = (AppointmentRescheduledEvent)domainEvents[0];
         rescheduledEvent.AppointmentId.ShouldBe(appointment.Id);
+        rescheduledEvent.PatientId.ShouldBe(appointment.PatientId.Value);
         rescheduledEvent.OldAppointmentTime.ShouldBe(oldAppointmentTime);
         rescheduledEvent.NewAppointmentTime.ShouldBe(newAppointmentTime);
     }
@@ -629,6 +631,7 @@ public class AppointmentTests
 
         var noShowEvent = (AppointmentNoShowEvent)domainEvents[0];
         noShowEvent.AppointmentId.ShouldBe(appointment.Id);
+        noShowEvent.PatientId.ShouldBe(appointment.PatientId.Value);
     }
 
     [Fact]

@@ -8,6 +8,7 @@ namespace Healthy.Appointment.Domain.Events;
 /// </summary>
 public sealed record AppointmentRescheduledEvent(
     Guid AppointmentId,
+    Guid PatientId,
     AppointmentTime OldAppointmentTime,
     AppointmentTime NewAppointmentTime) : IDomainEvent
 {

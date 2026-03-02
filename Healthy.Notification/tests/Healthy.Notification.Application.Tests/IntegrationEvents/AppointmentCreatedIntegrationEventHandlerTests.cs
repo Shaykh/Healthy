@@ -1,0 +1,81 @@
+using Healthy.Notification.Application.IntegrationEvents;
+using Healthy.Notification.Domain.Repositories;
+using Healthy.Shared.Domain.Common;
+using Healthy.Shared.IntegrationEvents.Appointment;
+using Moq;
+using Shouldly;
+using Xunit;
+
+namespace Healthy.Notification.Application.Tests.IntegrationEvents;
+
+public sealed class AppointmentCreatedIntegrationEventHandlerTests
+{
+    private static readonly Guid AppointmentId = Guid.NewGuid();
+    private static readonly Guid PatientId = Guid.NewGuid();
+    private static readonly Guid StaffId = Guid.NewGuid();
+    private static readonly DateTime StartTime = DateTime.UtcNow.AddDays(1);
+    private static readonly DateTime EndTime = StartTime.AddHours(1);
+    private static readonly DateTime OccurredOn = DateTime.UtcNow;
+
+    [Fact]
+    public async Task HandleAsync_WhenRepositorySucceeds_CreatesNotificationWithExpectedData()
+    {
+        var repository = new Mock<INotificationRepository>();
+        Notification.Domain.Entities.Notification? captured = null;
+        repository
+            .Setup(r => r.AddAsync(It.IsAny<Notification.Domain.Entities.Notification>(), It.IsAny<CancellationToken>()))
+            .Callback<Notification.Domain.Entities.Notification, CancellationToken>((n, _) => captured = n)
+            .ReturnsAsync(Result.Success());
+
+        var logger = new Mock<Microsoft.Extensions.Logging.ILogger<AppointmentCreatedIntegrationEventHandler>>();
+        var handler = new AppointmentCreatedIntegrationEventHandler(repository.Object, logger.Object);
+
+        var integrationEvent = new AppointmentCreatedIntegrationEvent
+        {
+            AppointmentId = AppointmentId,
+            PatientId = PatientId,
+            StaffId = StaffId,
+            StartTime = StartTime,
+            EndTime = EndTime,
+            OccurredOn = OccurredOn
+        };
+
+        await handler.HandleAsync(integrationEvent, CancellationToken.None);
+
+        repository.Verify(r => r.AddAsync(It.IsAny<Notification.Domain.Entities.Notification>(), It.IsAny<CancellationToken>()), Times.Once);
+        captured.ShouldNotBeNull();
+        captured.TargetId.ShouldBe(PatientId);
+        captured.TargetType.ShouldBe("Patient");
+        captured.Title.ShouldBe("Appointment scheduled");
+        captured.Body.ShouldContain(StartTime.ToString("g"));
+        captured.Type.ShouldBe("AppointmentCreated");
+        captured.Source.ShouldBe("Appointment");
+        captured.RelatedEntityId.ShouldBe(AppointmentId);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenRepositoryFails_DoesNotThrow()
+    {
+        var repository = new Mock<INotificationRepository>();
+        repository
+            .Setup(r => r.AddAsync(It.IsAny<Notification.Domain.Entities.Notification>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure(Error.NotFound("Notification", Guid.Empty)));
+
+        var logger = new Mock<Microsoft.Extensions.Logging.ILogger<AppointmentCreatedIntegrationEventHandler>>();
+        var handler = new AppointmentCreatedIntegrationEventHandler(repository.Object, logger.Object);
+
+        var integrationEvent = new AppointmentCreatedIntegrationEvent
+        {
+            AppointmentId = AppointmentId,
+            PatientId = PatientId,
+            StaffId = StaffId,
+            StartTime = StartTime,
+            EndTime = EndTime,
+            OccurredOn = OccurredOn
+        };
+
+        await handler.HandleAsync(integrationEvent, CancellationToken.None);
+
+        repository.Verify(r => r.AddAsync(It.IsAny<Notification.Domain.Entities.Notification>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+}

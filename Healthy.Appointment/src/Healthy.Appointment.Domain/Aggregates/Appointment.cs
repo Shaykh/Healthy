@@ -109,7 +109,7 @@ public sealed class Appointment : AggregateRoot
             return Result.Failure(Error.InvalidOperation($"Cannot confirm appointment with status {Status}."));
 
         Status = AppointmentStatus.Confirmed;
-        RaiseDomainEvent(new AppointmentConfirmedEvent(Id));
+        RaiseDomainEvent(new AppointmentConfirmedEvent(Id, PatientId.Value));
         return Result.Success();
     }
 
@@ -145,7 +145,7 @@ public sealed class Appointment : AggregateRoot
         var oldAppointmentTime = AppointmentTime;
         AppointmentTime = newAppointmentTime;
 
-        RaiseDomainEvent(new AppointmentRescheduledEvent(Id, oldAppointmentTime, newAppointmentTime));
+        RaiseDomainEvent(new AppointmentRescheduledEvent(Id, PatientId.Value, oldAppointmentTime, newAppointmentTime));
         return Result.Success();
     }
 
@@ -171,7 +171,7 @@ public sealed class Appointment : AggregateRoot
             return Result.Failure(Error.InvalidOperation($"Cannot mark appointment with status {Status} as no-show."));
 
         Status = AppointmentStatus.NoShow;
-        RaiseDomainEvent(new AppointmentNoShowEvent(Id));
+        RaiseDomainEvent(new AppointmentNoShowEvent(Id, PatientId.Value));
         return Result.Success();
     }
 
