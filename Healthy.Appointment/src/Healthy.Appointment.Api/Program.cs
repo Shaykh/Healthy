@@ -3,6 +3,7 @@ using Healthy.Appointment.Application;
 using Healthy.Appointment.Api.Extensions;
 using Healthy.Appointment.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
+using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,16 +36,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiHealthChecks(builder.Configuration);
 builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 
-// Add CORS if needed
-builder.Services.AddCors(options =>
-{
-    options.AddDefaultPolicy(policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
-});
+builder.Services.AddHealthyCors(builder.Configuration);
 
 var app = builder.Build();
 
@@ -58,7 +50,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseCors();
+app.UseHealthyCors();
 app.UseAuthentication();
 app.UseAuthorization();
 

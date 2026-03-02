@@ -269,6 +269,7 @@ Each microservice has its own `appsettings.json` and `appsettings.Development.js
 
 - Database connection strings
 - Redis (optional): `Redis:ConnectionString` (e.g. `localhost:6379`), `Redis:InstanceName` (key prefix). Used by the Gateway and any service that registers `AddRedisDistributedCache` from `Healthy.Shared.Infrastructure.Caching`
+- **CORS**: Optional section `Cors`. When absent, any origin is allowed (backward compatibility). When present: set `AllowAnyOrigin: true` for development, or set `AllowAnyOrigin: false` and `AllowedOrigins: ["https://your-frontend.com"]` for production so only listed origins can call the API.
 - Service endpoints
 - Authentication/Authorization settings
 - Logging configuration

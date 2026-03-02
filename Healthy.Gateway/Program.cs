@@ -1,6 +1,7 @@
 using Healthy.Gateway.Extensions;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Caching;
+using Healthy.Shared.Infrastructure.Cors;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -14,21 +15,12 @@ builder.Services.AddRedisDistributedCache(builder.Configuration);
 builder.Services.AddBackendHealthChecks(builder.Configuration);
 builder.Services.AddGatewaySwagger(builder.Configuration, builder.Environment);
 builder.Services.AddGatewayRateLimiting(builder.Configuration);
-
-builder.Services.AddCors(options =>
-{
-    options.AddDefaultPolicy(policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
-});
+builder.Services.AddHealthyCors(builder.Configuration);
 
 var app = builder.Build();
 
 app.UseHttpsRedirection();
-app.UseCors();
+app.UseHealthyCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
