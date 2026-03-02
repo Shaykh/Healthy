@@ -1,0 +1,41 @@
+using Healthy.Notification.Domain.Repositories;
+using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.IntegrationEvents.Billing;
+using Microsoft.Extensions.Logging;
+
+namespace Healthy.Notification.Application.IntegrationEvents;
+
+/// <summary>
+/// Handles InvoiceCreatedIntegrationEvent: creates a notification for the patient.
+/// </summary>
+public sealed class InvoiceCreatedIntegrationEventHandler(
+    INotificationRepository repository,
+    ILogger<InvoiceCreatedIntegrationEventHandler> logger)
+    : IIntegrationEventHandler<InvoiceCreatedIntegrationEvent>
+{
+    public async Task HandleAsync(InvoiceCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation(
+            "Consumed InvoiceCreated: InvoiceId={InvoiceId}, PatientId={PatientId}; creating notification.",
+            integrationEvent.InvoiceId,
+            integrationEvent.PatientId);
+
+        var notification = NotificationEntity.Create(
+            integrationEvent.PatientId,
+            "Patient",
+            "New invoice",
+            $"Invoice {integrationEvent.InvoiceNumber} has been created. Amount: {integrationEvent.Currency} {integrationEvent.Amount:N2}. Status: {integrationEvent.Status}.",
+            "InvoiceCreated",
+            "Billing",
+            integrationEvent.InvoiceId,
+            integrationEvent.OccurredOn);
+
+        var result = await repository.AddAsync(notification, cancellationToken);
+
+        if (result.IsSuccess)
+            logger.LogInformation("Notification created for invoice: NotificationId={NotificationId}", notification.Id);
+        else
+            logger.LogWarning("Failed to create notification for invoice {InvoiceId}: {Error}", integrationEvent.InvoiceId, result.Error);
+    }
+}

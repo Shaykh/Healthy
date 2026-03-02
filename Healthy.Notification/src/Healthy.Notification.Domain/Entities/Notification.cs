@@ -1,0 +1,73 @@
+using Healthy.Shared.Domain.Common;
+
+namespace Healthy.Notification.Domain.Entities;
+
+/// <summary>
+/// Entity representing a notification (e.g. from integration events) for a target (patient, staff, etc.).
+/// </summary>
+public sealed class Notification : Entity
+{
+    public Guid TargetId { get; private set; }
+    public string TargetType { get; private set; } = string.Empty; // e.g. "Patient", "Staff"
+    public string Title { get; private set; } = string.Empty;
+    public string Body { get; private set; } = string.Empty;
+    public string Type { get; private set; } = string.Empty; // e.g. "InvoiceCreated", "AppointmentCancelled"
+    public string Source { get; private set; } = string.Empty; // e.g. "Billing", "Appointment"
+    public Guid? RelatedEntityId { get; private set; }
+    public DateTime OccurredAt { get; private set; }
+    public DateTime? ReadAt { get; private set; }
+
+    private Notification()
+    {
+    }
+
+    private Notification(
+        Guid id,
+        Guid targetId,
+        string targetType,
+        string title,
+        string body,
+        string type,
+        string source,
+        Guid? relatedEntityId,
+        DateTime occurredAt)
+    {
+        Id = id;
+        TargetId = targetId;
+        TargetType = targetType;
+        Title = title;
+        Body = body;
+        Type = type;
+        Source = source;
+        RelatedEntityId = relatedEntityId;
+        OccurredAt = occurredAt;
+    }
+
+    public static Notification Create(
+        Guid targetId,
+        string targetType,
+        string title,
+        string body,
+        string type,
+        string source,
+        Guid? relatedEntityId,
+        DateTime? occurredAt = null)
+    {
+        return new Notification(
+            Guid.NewGuid(),
+            targetId,
+            targetType.Trim(),
+            title.Trim(),
+            body?.Trim() ?? string.Empty,
+            type.Trim(),
+            source.Trim(),
+            relatedEntityId,
+            occurredAt ?? DateTime.UtcNow);
+    }
+
+    public void MarkAsRead()
+    {
+        ReadAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+    }
+}

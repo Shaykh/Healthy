@@ -5,3 +5,4 @@ CREATE DATABASE "HealthyBilling";
 CREATE DATABASE "HealthyInventory";
 CREATE DATABASE "HealthyMedicalRecords";
 CREATE DATABASE "HealthyAppointment";
+CREATE DATABASE "HealthyNotification";

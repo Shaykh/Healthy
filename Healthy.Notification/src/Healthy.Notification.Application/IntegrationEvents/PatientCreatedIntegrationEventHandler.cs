@@ -1,0 +1,40 @@
+using Healthy.Notification.Domain.Repositories;
+using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.IntegrationEvents.Patient;
+using Microsoft.Extensions.Logging;
+
+namespace Healthy.Notification.Application.IntegrationEvents;
+
+/// <summary>
+/// Handles PatientCreatedIntegrationEvent: creates a notification for the patient (target).
+/// </summary>
+public sealed class PatientCreatedIntegrationEventHandler(
+    INotificationRepository repository,
+    ILogger<PatientCreatedIntegrationEventHandler> logger)
+    : IIntegrationEventHandler<PatientCreatedIntegrationEvent>
+{
+    public async Task HandleAsync(PatientCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation(
+            "Consumed PatientCreated: PatientId={PatientId}; creating notification.",
+            integrationEvent.PatientId);
+
+        var notification = NotificationEntity.Create(
+            integrationEvent.PatientId,
+            "Patient",
+            "Welcome",
+            $"Welcome, {integrationEvent.FirstName} {integrationEvent.LastName}. Your account has been created.",
+            "PatientCreated",
+            "MedicalRecords",
+            integrationEvent.PatientId,
+            integrationEvent.OccurredOn);
+
+        var result = await repository.AddAsync(notification, cancellationToken);
+
+        if (result.IsSuccess)
+            logger.LogInformation("Notification created for patient: NotificationId={NotificationId}", notification.Id);
+        else
+            logger.LogWarning("Failed to create notification for patient {PatientId}: {Error}", integrationEvent.PatientId, result.Error);
+    }
+}

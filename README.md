@@ -26,6 +26,7 @@ Healthy/
 ├── Healthy.Billing/                # Billing and payment microservice
 ├── Healthy.Staff/                  # Staff and employee management microservice
 ├── Healthy.Inventory/              # Medical inventory management microservice
+├── Healthy.Notification/           # Notification microservice (consumes integration events)
 │
 └── README.md                       # This file
 ```
@@ -60,6 +61,7 @@ cd Healthy.Billing/src/Healthy.Billing.Api && dotnet ef database update --projec
 cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --project ../Healthy.Inventory.Infrastructure/Healthy.Inventory.Infrastructure.csproj && cd ../../..
 cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj && cd ../../..
 cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj && cd ../../..
+cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj && cd ../../..
 ```
 
 Run one API and the gateway to verify (from repo root):
@@ -96,7 +98,7 @@ docker compose up -d
 
 |Service|Port(s)|Purpose|
 |------------|---------|---------|
-|**PostgreSQL**|5432|One instance, 6 databases: HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment (see `docker/postgres/init.sql`).|
+|**PostgreSQL**|5432|One instance, 7 databases: HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification (see `docker/postgres/init.sql`).|
 |**RabbitMQ**|5672 (AMQP), 15672 (Management UI)|Integration events.|
 |**Redis**|6379|Distributed cache. Used by the Gateway (and any service that calls `AddRedisDistributedCache`) when `Redis:ConnectionString` is set (e.g. `localhost:6379`).|
 |**Keycloak**|8080|Auth. Realm `healthy` and client `healthy-api` imported on first start. Admin: <http://localhost:8080> (default admin/admin).|
@@ -157,7 +159,7 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 
 - **Purpose**: Reverse proxy / API gateway – single entry point to all backend APIs
 - **Port**: 5160 (HTTP), 7011 (HTTPS)
-- **Routes**: `/api/patients` and `/api/v1/patients` → Patient; same pattern for staff, invoices, items, medicalrecords, appointments (both unversioned and v1 paths are supported).
+- **Routes**: `/api/patients` and `/api/v1/patients` → Patient; same pattern for staff, invoices, items, medicalrecords, appointments, notifications (both unversioned and v1 paths are supported).
 - **Health**: `/health` aggregates backend health (probes each service’s `/health`); when Redis is configured, a Redis check is included. Responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status).
 - **Swagger** (Development): `/swagger` serves a single UI with a dropdown to view each backend’s OpenAPI spec (fetched from backends via gateway).
 - **Rate limiting**: Proxied API routes are rate limited (fixed window per client IP or per authenticated user). Configure in `RateLimiting` (e.g. `Default:PermitLimit`, `Default:WindowSeconds`); set `Disabled: true` to turn off. `/health` and `/swagger` are not limited.
@@ -205,6 +207,14 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 - **Port**: 5166 (HTTP), 7008 (HTTPS)
 - **Database**: PostgreSQL (HealthyInventory)
 - **API**: REST CRUD for inventory items at `/api/items` (Get by id, List with search/category/pagination, Create, Update, Delete)
+
+### Healthy.Notification
+
+- **Purpose**: Stores and serves notifications for targets (e.g. patients). Consumes integration events (e.g. PatientCreated, InvoiceCreated, AppointmentCancelled, AppointmentCompleted) and creates notification records.
+- **Port**: 5171 (HTTP), 7013 (HTTPS)
+- **Database**: PostgreSQL (HealthyNotification)
+- **API**: GET `/api/notifications/{id}`, GET `/api/notifications?targetId=...&targetType=...&type=...&unreadOnly=...&page=...&pageSize=...`, PATCH `/api/notifications/{id}/read`
+- **Gateway**: `/api/notifications` and `/api/v1/notifications` route to Notification API.
 
 ## API Documentation
 

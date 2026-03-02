@@ -7,5 +7,6 @@
     <Project Path="Healthy.Inventory/src/Healthy.Inventory.Api/Healthy.Inventory.Api.csproj" />
     <Project Path="Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Healthy.MedicalRecords.Api.csproj" />
     <Project Path="Healthy.Appointment/src/Healthy.Appointment.Api/Healthy.Appointment.Api.csproj" />
+    <Project Path="Healthy.Notification/src/Healthy.Notification.Api/Healthy.Notification.Api.csproj" />
   </Folder>
 </Solution>
