@@ -283,6 +283,20 @@ Services communicate via:
 - **REST APIs**: HTTP/HTTPS for synchronous communication
 - **Message Queue (RabbitMQ)**: For asynchronous integration events. Services publish to the `healthy.exchange` (topic) with routing keys (e.g. `patient.created`, `appointment.completed`).
 
+### No distributed transactions (design)
+
+Cross-service flows **do not** use distributed transactions (no two-phase commit, no distributed saga coordinator). This is intentional: each service commits its own database transaction; cross-service effects are achieved asynchronously via messaging.
+
+**Guarantees we rely on instead:**
+
+| Concern | Approach |
+| ------- | -------- |
+| **Publisher**: event not lost after commit | **Transactional outbox**: the event is written in the same DB transaction as the business data; a background processor publishes to the broker. If publish fails, the event remains in the outbox for retry. |
+| **Consumer**: duplicate or retried messages | **Idempotent handlers**: consumers are implemented so processing the same message more than once does not create duplicate or incorrect side effects (e.g. “create draft for appointment” skips if a draft already exists). At-least-once delivery is safe. |
+| **Consumer**: poison / repeated failure | **Retries + DLQ**: after a configured number of delivery attempts, the message is moved to a dead-letter queue so the rest of the queue is not blocked. Ops can inspect and repair or re-publish. |
+
+When adding new integration flows, keep **one transaction per service** and implement **idempotent** event handlers so these guarantees hold.
+
 ### Integration events (published)
 
 | Integration event | Publisher | Routing key |
