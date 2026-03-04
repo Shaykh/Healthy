@@ -309,10 +309,33 @@ Services communicate via:
 | Event | Consumer service | Effect |
 | ----- | ---------------- | ------ |
 | `appointment.completed` | Billing | Creates a draft invoice for the patient. |
-| `appointment.cancelled` | Billing | Cancels any draft invoice that was created for that appointment. |
+| `appointment.cancelled` | Billing | Cancels the draft invoice linked to that appointment (by `AppointmentId`), if any. |
 | `patient.created` | MedicalRecords | Creates an initial "Registration" medical record so the patient has a chart. |
 
 Other events are not yet consumed; they can be used for audit, analytics, or future consumers (e.g. Staff/Appointment cache invalidation, Inventory alerts).
+
+### Eventual consistency (cross-service flows)
+
+Flows that span services via integration events are **asynchronous and eventually consistent**. The publishing service commits its state and enqueues the event; the consuming service processes it later. Do not assume immediate visibility of side effects in another service.
+
+#### Expected delay
+
+- **Typical**: From a few hundred milliseconds to a few seconds. Delay is the sum of: (1) outbox processor poll and publish (see `OutboxProcessor:IntervalSeconds`), (2) broker delivery, (3) consumer pickup and handler execution.
+- **Under load or after outages**: Can be longer (queue backlog, retries). DLQ and outbox `Error` / `ProcessedAtUtc` help diagnose stuck or failed messages.
+
+#### Expected behavior
+
+| Flow | What to expect |
+|------|----------------|
+| **Appointment completed → Billing** | After an appointment is completed, a draft invoice is created in Billing asynchronously. The draft may not appear in Billing APIs or UI until the event is processed. Poll or refresh the patient’s invoices if you need to show the new draft shortly after completion. |
+| **Appointment cancelled → Billing** | The draft invoice linked to that appointment (by `AppointmentId`) is cancelled asynchronously. The invoice may still show as Draft briefly; after processing it will be Cancelled. |
+| **Patient created → MedicalRecords** | An initial “Registration” medical record is created asynchronously. The record may not be visible immediately after patient creation. |
+
+#### Design implications
+
+- **APIs and UIs**: Do not rely on cross-service side effects being visible in the same request or the next immediate request. Prefer polling, refresh, or “pending” states when showing data that depends on another service’s event handling.
+- **Idempotency**: Consumers are designed so duplicate deliveries do not create duplicate side effects (e.g. Billing creates at most one draft per appointment and skips if one already exists). Retries and at-least-once delivery are safe.
+- **Failures**: If a consumer fails repeatedly, the message is moved to a dead-letter queue (see [Messaging resilience](#messaging-resilience-retry-and-idempotency)). The cross-service effect will not occur until the message is repaired and reprocessed (or re-published). Monitor DLQs and outbox errors.
 
 ### Event consumption (how to add a consumer)
 
