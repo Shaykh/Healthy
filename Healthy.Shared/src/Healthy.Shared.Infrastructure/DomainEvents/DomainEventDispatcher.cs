@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Linq.Expressions;
+using System.Reflection;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Events;
 using MediatR;
@@ -8,13 +11,21 @@ namespace Healthy.Shared.Infrastructure.DomainEvents;
 /// <summary>
 /// MediatR-based implementation of domain event dispatcher.
 /// Uses notification wrappers to bridge IDomainEvent (pure domain) with MediatR's INotification.
+/// Batch dispatch uses a compiled-delegate cache per event type (no reflection on hot path).
 /// </summary>
 public sealed class DomainEventDispatcher(
     IMediator mediator,
     ILogger<DomainEventDispatcher> logger) : IDomainEventDispatcher
 {
+    // Lazy ensures CreateInvoker runs at most once per type when GetOrAdd is called concurrently for the same key.
+    private static readonly ConcurrentDictionary<Type, Lazy<DispatchInvoker>> InvokerCache = new();
+
+    private delegate Task DispatchInvoker(DomainEventDispatcher dispatcher, IDomainEvent domainEvent, CancellationToken cancellationToken);
+
     public async Task DispatchAsync<T>(T domainEvent, CancellationToken cancellationToken = default) where T : IDomainEvent
     {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+
         try
         {
             logger.LogInformation(
@@ -36,6 +47,8 @@ public sealed class DomainEventDispatcher(
 
     public async Task DispatchAsync(IEnumerable<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(domainEvents);
+
         var eventsList = domainEvents.ToList();
         if (eventsList.Count == 0)
             return;
@@ -44,6 +57,11 @@ public sealed class DomainEventDispatcher(
 
         foreach (var domainEvent in eventsList)
         {
+            if (domainEvent is null)
+            {
+                logger.LogWarning("Skipping null domain event in batch.");
+                continue;
+            }
             await DispatchEventAsync(domainEvent, cancellationToken);
         }
 
@@ -54,18 +72,36 @@ public sealed class DomainEventDispatcher(
     {
         try
         {
-            var methodInfo = typeof(DomainEventDispatcher)
-                .GetMethods()
-                .First(m => m.Name == nameof(DispatchAsync) && m.IsGenericMethod && m.GetParameters().Length == 2);
-
-            var genericMethod = methodInfo.MakeGenericMethod(domainEvent.GetType());
-            var task = (Task)genericMethod.Invoke(this, [domainEvent, cancellationToken])!;
-            await task;
+            var eventType = domainEvent.GetType();
+            var lazyInvoker = InvokerCache.GetOrAdd(eventType, static t => new Lazy<DispatchInvoker>(() => CreateInvoker(t)));
+            await lazyInvoker.Value(this, domainEvent, cancellationToken);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error dispatching domain event {EventType}", domainEvent.GetType().Name);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Builds a typed invoker delegate once per event type (reflection only at first use). No reflection on subsequent dispatches.
+    /// </summary>
+    private static DispatchInvoker CreateInvoker(Type eventType)
+    {
+        ArgumentNullException.ThrowIfNull(eventType);
+
+        var dispatchMethod = typeof(DomainEventDispatcher)
+            .GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .First(m => m.Name == nameof(DispatchAsync) && m.IsGenericMethodDefinition && m.GetParameters().Length == 2);
+
+        var closedMethod = dispatchMethod.MakeGenericMethod(eventType);
+
+        var dispatcherParam = Expression.Parameter(typeof(DomainEventDispatcher));
+        var eventParam = Expression.Parameter(typeof(IDomainEvent));
+        var ctParam = Expression.Parameter(typeof(CancellationToken));
+        var castEvent = Expression.Convert(eventParam, eventType);
+        var call = Expression.Call(dispatcherParam, closedMethod, castEvent, ctParam);
+        var lambda = Expression.Lambda<DispatchInvoker>(call, dispatcherParam, eventParam, ctParam);
+        return lambda.Compile();
     }
 }

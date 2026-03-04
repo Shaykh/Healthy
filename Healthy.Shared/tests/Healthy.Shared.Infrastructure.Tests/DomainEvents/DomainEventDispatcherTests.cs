@@ -95,4 +95,28 @@ public class DomainEventDispatcherTests
         // Act & Assert
         await Should.ThrowAsync<Exception>(async () => await _dispatcher.DispatchAsync(domainEvent));
     }
+
+    [Fact]
+    public async Task GivenNullEventCollection_WhenDispatching_ThenThrowsArgumentNullException()
+    {
+        await Should.ThrowAsync<ArgumentNullException>(async () =>
+            await _dispatcher.DispatchAsync(null!));
+    }
+
+    [Fact]
+    public async Task GivenBatchWithNullElement_WhenDispatching_ThenSkipsNullAndDispatchesRest()
+    {
+        var event1 = new TestDomainEvent(Guid.NewGuid());
+        var events = new List<IDomainEvent?> { event1, null!, new TestDomainEvent(Guid.NewGuid()) };
+
+        _mediatorMock
+            .Setup(m => m.Publish(It.IsAny<INotification>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        await _dispatcher.DispatchAsync(events!);
+
+        _mediatorMock.Verify(
+            m => m.Publish(It.IsAny<INotification>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
+    }
 }
