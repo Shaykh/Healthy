@@ -38,7 +38,7 @@ public static class DependencyInjection
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
-        services.AddHostedService<OutboxProcessorHostedService>();
+        services.AddOutboxProcessor(configuration);
 
         return services;
     }

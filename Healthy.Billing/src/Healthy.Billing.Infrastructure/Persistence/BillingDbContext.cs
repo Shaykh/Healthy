@@ -36,6 +36,7 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options)
             e.Property(x => x.EventTypeName).IsRequired().HasMaxLength(512);
             e.Property(x => x.PayloadJson).IsRequired();
             e.Property(x => x.CreatedAtUtc).IsRequired();
+            e.Property(x => x.AttemptCount).IsRequired();
             e.Property(x => x.Error).HasMaxLength(2000);
         });
         modelBuilder.Entity<ProcessedIntegrationMessage>(e =>

@@ -47,7 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
-        services.AddHostedService<OutboxProcessorHostedService>();
+        services.AddOutboxProcessor(configuration);
 
         // Integration event consumption: Billing reacts to appointment lifecycle
         services.AddScoped<IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>, AppointmentCompletedIntegrationEventHandler>();

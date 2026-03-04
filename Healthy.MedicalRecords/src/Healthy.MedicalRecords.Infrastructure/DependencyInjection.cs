@@ -40,7 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
-        services.AddHostedService<OutboxProcessorHostedService>();
+        services.AddOutboxProcessor(configuration);
 
         // Integration event consumption: MedicalRecords reacts to patient.created
         services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();

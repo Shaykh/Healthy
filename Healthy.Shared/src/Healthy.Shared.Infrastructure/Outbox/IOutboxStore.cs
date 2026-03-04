@@ -6,7 +6,8 @@ namespace Healthy.Shared.Infrastructure.Outbox;
 /// </summary>
 public interface IOutboxStore
 {
-    Task<IReadOnlyList<OutboxMessageRecord>> GetPendingAsync(int batchSize, CancellationToken cancellationToken = default);
+    /// <param name="maxAttempts">When set, only messages with AttemptCount &lt; maxAttempts are returned. When null, all unprocessed messages are retried.</param>
+    Task<IReadOnlyList<OutboxMessageRecord>> GetPendingAsync(int batchSize, int? maxAttempts = null, CancellationToken cancellationToken = default);
     Task MarkProcessedAsync(Guid id, CancellationToken cancellationToken = default);
     Task MarkFailedAsync(Guid id, string error, CancellationToken cancellationToken = default);
 }

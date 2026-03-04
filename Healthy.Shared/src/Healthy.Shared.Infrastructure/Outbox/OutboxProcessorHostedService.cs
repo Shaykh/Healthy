@@ -2,19 +2,21 @@ using Healthy.Shared.Application.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Healthy.Shared.Infrastructure.Outbox;
 
 /// <summary>
 /// Background service that reads unprocessed outbox messages and publishes them to the message broker.
-/// Register in each service that uses the outbox (with the same scope as IOutboxStore and IMessagePublisher).
+/// Uses the transactional outbox so publishing is never in the same path as the DB commit; if publish fails, the event stays for retry.
+/// Configure failure policy via <see cref="OutboxProcessorOptions"/> (e.g. MaxPublishAttempts).
 /// </summary>
 public sealed class OutboxProcessorHostedService(
     IServiceScopeFactory scopeFactory,
+    IOptions<OutboxProcessorOptions> options,
     ILogger<OutboxProcessorHostedService> logger) : BackgroundService
 {
-    private const int BatchSize = 50;
-    private const int IntervalSeconds = 5;
+    private readonly OutboxProcessorOptions _options = options.Value;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -33,7 +35,7 @@ public sealed class OutboxProcessorHostedService(
                 logger.LogError(ex, "Outbox processor iteration failed.");
             }
 
-            await Task.Delay(TimeSpan.FromSeconds(IntervalSeconds), stoppingToken);
+            await Task.Delay(TimeSpan.FromSeconds(_options.IntervalSeconds), stoppingToken);
         }
     }
 
@@ -46,7 +48,8 @@ public sealed class OutboxProcessorHostedService(
         if (store == null || publisher == null)
             return;
 
-        var pending = await store.GetPendingAsync(BatchSize, stoppingToken);
+        var maxAttempts = _options.MaxPublishAttempts > 0 ? _options.MaxPublishAttempts : (int?)null;
+        var pending = await store.GetPendingAsync(_options.BatchSize, maxAttempts, stoppingToken);
         if (pending.Count == 0)
             return;
 
@@ -59,7 +62,7 @@ public sealed class OutboxProcessorHostedService(
             }
             catch (Exception ex)
             {
-                logger.LogWarning(ex, "Failed to publish outbox message {Id}; will retry.", message.Id);
+                logger.LogWarning(ex, "Failed to publish outbox message {Id}; will retry (see OutboxProcessor:MaxPublishAttempts for failure policy).", message.Id);
                 await store.MarkFailedAsync(message.Id, ex.Message, stoppingToken);
             }
         }

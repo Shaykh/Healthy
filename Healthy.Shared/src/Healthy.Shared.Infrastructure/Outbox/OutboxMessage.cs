@@ -13,5 +13,9 @@ public sealed class OutboxMessage
     public string PayloadJson { get; set; } = null!;
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? ProcessedAtUtc { get; set; }
+    /// <summary>
+    /// Number of failed publish attempts. When &lt; MaxPublishAttempts (if configured), the processor will retry.
+    /// </summary>
+    public int AttemptCount { get; set; }
     public string? Error { get; set; }
 }

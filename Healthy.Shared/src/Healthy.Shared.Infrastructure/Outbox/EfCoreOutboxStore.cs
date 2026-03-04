@@ -7,11 +7,14 @@ namespace Healthy.Shared.Infrastructure.Outbox;
 /// </summary>
 public sealed class EfCoreOutboxStore(IHasOutbox context) : IOutboxStore
 {
-    public async Task<IReadOnlyList<OutboxMessageRecord>> GetPendingAsync(int batchSize, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<OutboxMessageRecord>> GetPendingAsync(int batchSize, int? maxAttempts = null, CancellationToken cancellationToken = default)
     {
-        var messages = await context.OutboxMessages
+        var query = context.OutboxMessages
             .AsNoTracking()
-            .Where(m => m.ProcessedAtUtc == null)
+            .Where(m => m.ProcessedAtUtc == null);
+        if (maxAttempts.HasValue && maxAttempts.Value > 0)
+            query = query.Where(m => m.AttemptCount < maxAttempts.Value);
+        var messages = await query
             .OrderBy(m => m.CreatedAtUtc)
             .Take(batchSize)
             .Select(m => new OutboxMessageRecord(m.Id, m.Exchange, m.RoutingKey, m.PayloadJson))
@@ -35,6 +38,7 @@ public sealed class EfCoreOutboxStore(IHasOutbox context) : IOutboxStore
         var message = await context.OutboxMessages.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
         if (message != null)
         {
+            message.AttemptCount++;
             message.Error = error.Length > 2000 ? error[..2000] : error;
             await ((DbContext)context).SaveChangesAsync(cancellationToken);
         }
