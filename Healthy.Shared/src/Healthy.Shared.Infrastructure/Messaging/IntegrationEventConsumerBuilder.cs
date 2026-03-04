@@ -12,6 +12,7 @@ public sealed class IntegrationEventConsumerBuilder
     private bool _useDeadLetterQueue = true;
     private string _deadLetterQueueSuffix = ".dlq";
     private bool _useIdempotency = true;
+    private Type? _processedMessageStoreType;
 
     /// <summary>
     /// Adds a subscription: messages with the given routing key will be consumed from the queue and dispatched to IIntegrationEventHandler{TEvent}.
@@ -62,6 +63,16 @@ public sealed class IntegrationEventConsumerBuilder
     }
 
     /// <summary>
+    /// Uses a durable/shared processed-message store instead of in-memory. Use for multiple instances or when restarts must not reprocess messages.
+    /// For <see cref="ProcessedMessageStoreEfCore"/>, ensure your DbContext implements <see cref="IProcessedMessageStoreDbContext"/> and register it.
+    /// </summary>
+    public IntegrationEventConsumerBuilder WithProcessedMessageStore<T>() where T : class, IProcessedMessageStore
+    {
+        _processedMessageStoreType = typeof(T);
+        return this;
+    }
+
+    /// <summary>
     /// Builds the options. Used by <see cref="IntegrationEventConsumerServiceCollectionExtensions.AddIntegrationEventConsumer"/> and tests.
     /// </summary>
     public IntegrationEventConsumerOptions Build() =>
@@ -71,6 +82,7 @@ public sealed class IntegrationEventConsumerBuilder
             MaxRetryCount = _maxRetryCount,
             UseDeadLetterQueue = _useDeadLetterQueue,
             DeadLetterQueueSuffix = _deadLetterQueueSuffix,
-            UseIdempotency = _useIdempotency
+            UseIdempotency = _useIdempotency,
+            ProcessedMessageStoreType = _processedMessageStoreType
         };
 }

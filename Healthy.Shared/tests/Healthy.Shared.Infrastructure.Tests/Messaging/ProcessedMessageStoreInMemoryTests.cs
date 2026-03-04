@@ -45,4 +45,30 @@ public sealed class ProcessedMessageStoreInMemoryTests
         store.HasBeenProcessed("msg-2").ShouldBeFalse();
         store.HasBeenProcessed("msg-1").ShouldBeTrue();
     }
+
+    [Fact]
+    public void TryClaim_WhenFirstTime_ReturnsTrue()
+    {
+        var store = new ProcessedMessageStoreInMemory();
+        store.TryClaim("msg-1").ShouldBeTrue();
+        store.HasBeenProcessed("msg-1").ShouldBeTrue();
+    }
+
+    [Fact]
+    public void TryClaim_WhenAlreadyClaimed_ReturnsFalse()
+    {
+        var store = new ProcessedMessageStoreInMemory();
+        store.TryClaim("msg-1").ShouldBeTrue();
+        store.TryClaim("msg-1").ShouldBeFalse();
+    }
+
+    [Fact]
+    public void RemoveClaim_AllowsClaimAgain()
+    {
+        var store = new ProcessedMessageStoreInMemory();
+        store.TryClaim("msg-1").ShouldBeTrue();
+        store.RemoveClaim("msg-1");
+        store.HasBeenProcessed("msg-1").ShouldBeFalse();
+        store.TryClaim("msg-1").ShouldBeTrue();
+    }
 }

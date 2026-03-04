@@ -29,6 +29,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private readonly string _exchangeName;
     private readonly ConcurrentBag<IModel> _channels = [];
     private readonly List<AsyncEventingBasicConsumer> _consumers = [];
+    private Dictionary<Type, IIntegrationEventInvoker> _invokers = [];
+    private Dictionary<Type, Type> _handlerTypes = [];
 
     public RabbitMQIntegrationEventConsumerHost(
         IConfiguration configuration,
@@ -65,6 +67,18 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             _logger.LogInformation("No integration event subscriptions configured; consumer host is idle.");
             return Task.CompletedTask;
         }
+
+        // Build typed invokers and handler types once per event type (no reflection on hot path).
+        var invokers = new Dictionary<Type, IIntegrationEventInvoker>(_options.Subscriptions.Count);
+        var handlerTypes = new Dictionary<Type, Type>(_options.Subscriptions.Count);
+        foreach (var sub in _options.Subscriptions)
+        {
+            var invokerType = typeof(IntegrationEventInvoker<>).MakeGenericType(sub.EventType);
+            invokers[sub.EventType] = (IIntegrationEventInvoker)Activator.CreateInstance(invokerType)!;
+            handlerTypes[sub.EventType] = typeof(IIntegrationEventHandler<>).MakeGenericType(sub.EventType);
+        }
+        _invokers = invokers;
+        _handlerTypes = handlerTypes;
 
         foreach (var sub in _options.Subscriptions)
         {
@@ -135,9 +149,10 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         // Use a stable id so retry count and DLQ work across redeliveries. DeliveryTag changes each delivery, so never use it for retry key.
         var messageId = GetStableMessageId(sub.QueueName, ea);
 
-        if (_options.UseIdempotency && _processedMessageStore.HasBeenProcessed(messageId))
+        // Claim before processing so only one instance processes this message (avoids duplicate side effects e.g. two draft invoices).
+        if (_options.UseIdempotency && !_processedMessageStore.TryClaim(messageId))
         {
-            _logger.LogDebug("Message {MessageId} already processed; acknowledging.", messageId);
+            _logger.LogDebug("Message {MessageId} already claimed or processed; acknowledging without reprocessing.", messageId);
             channel.BasicAck(ea.DeliveryTag, false);
             return;
         }
@@ -165,26 +180,16 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             }
 
             using var scope = _serviceProvider.CreateScope();
-            var handlerType = typeof(IIntegrationEventHandler<>).MakeGenericType(sub.EventType);
-            var handler = scope.ServiceProvider.GetService(handlerType);
-            if (handler is null)
+            var handlerType = _handlerTypes[sub.EventType];
+            if (scope.ServiceProvider.GetService(handlerType) is null)
             {
                 _logger.LogWarning("No handler registered for {EventType}; message acknowledged and skipped.", sub.EventType.Name);
                 channel.BasicAck(ea.DeliveryTag, false);
                 return;
             }
 
-            var handleMethod = handlerType.GetMethod("HandleAsync", [sub.EventType, typeof(CancellationToken)]);
-            if (handleMethod is null)
-            {
-                _retryStore.IncrementAttempt(messageId);
-                channel.BasicNack(ea.DeliveryTag, false, requeue: true);
-                return;
-            }
-
-            var task = (Task?)handleMethod.Invoke(handler, [evt, CancellationToken.None]);
-            if (task is not null)
-                await task;
+            var invoker = _invokers[sub.EventType];
+            await invoker.InvokeAsync(scope.ServiceProvider, evt, CancellationToken.None);
 
             _processedMessageStore.MarkProcessed(messageId);
             _retryStore.Remove(messageId);
@@ -194,6 +199,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         {
             _logger.LogError(ex, "Error processing integration event {EventType} (MessageId={MessageId}, Attempt={Attempt}); nacking message.",
                 sub.EventType.Name, messageId, attemptCount + 1);
+            if (_options.UseIdempotency)
+                _processedMessageStore.RemoveClaim(messageId);
             _retryStore.IncrementAttempt(messageId);
             channel.BasicNack(ea.DeliveryTag, false, requeue: true);
         }

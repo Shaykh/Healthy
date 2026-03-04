@@ -40,6 +40,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, BillingUnitOfWork>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<BillingDbContext>());
+        services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<BillingDbContext>());
         services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
         services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<BillingDbContext>()));
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
@@ -53,7 +54,8 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<AppointmentCancelledIntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
         services.AddIntegrationEventConsumer(config => config
             .AddSubscription<AppointmentCompletedIntegrationEvent>("billing.appointment.completed", "appointment.completed")
-            .AddSubscription<AppointmentCancelledIntegrationEvent>("billing.appointment.cancelled", "appointment.cancelled"));
+            .AddSubscription<AppointmentCancelledIntegrationEvent>("billing.appointment.cancelled", "appointment.cancelled")
+            .WithProcessedMessageStore<ProcessedMessageStoreEfCore>());
 
         return services;
     }

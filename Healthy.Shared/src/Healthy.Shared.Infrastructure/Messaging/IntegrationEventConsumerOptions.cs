@@ -29,6 +29,12 @@ public sealed class IntegrationEventConsumerOptions
     /// When true, messages already processed (by MessageId) are acknowledged without reprocessing. Default true.
     /// </summary>
     public bool UseIdempotency { get; init; } = true;
+
+    /// <summary>
+    /// When set, this type is registered as <see cref="IProcessedMessageStore"/> (singleton). When null, in-memory store is used.
+    /// Use <see cref="ProcessedMessageStoreEfCore"/> for durable, shared idempotency across restarts and instances.
+    /// </summary>
+    public Type? ProcessedMessageStoreType { get; init; }
 }
 
 /// <summary>

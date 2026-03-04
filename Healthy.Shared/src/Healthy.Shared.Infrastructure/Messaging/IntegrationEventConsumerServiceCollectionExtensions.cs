@@ -22,7 +22,10 @@ public static class IntegrationEventConsumerServiceCollectionExtensions
         configure(builder);
         var options = builder.Build();
         services.AddSingleton(options);
-        services.AddSingleton<IProcessedMessageStore, ProcessedMessageStoreInMemory>();
+        if (options.ProcessedMessageStoreType != null)
+            services.AddSingleton(typeof(IProcessedMessageStore), options.ProcessedMessageStoreType);
+        else
+            services.AddSingleton<IProcessedMessageStore, ProcessedMessageStoreInMemory>();
         services.AddSingleton<IMessageRetryStore, MessageRetryStoreInMemory>();
         services.AddHostedService<RabbitMQIntegrationEventConsumerHost>();
         return services;

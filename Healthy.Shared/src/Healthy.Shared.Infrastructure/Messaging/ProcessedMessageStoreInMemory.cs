@@ -24,6 +24,21 @@ public sealed class ProcessedMessageStoreInMemory : IProcessedMessageStore
         return true;
     }
 
+    /// <inheritdoc />
+    public bool TryClaim(string messageId, TimeSpan? ttl = null)
+    {
+        if (string.IsNullOrEmpty(messageId)) return false;
+        var expiresAt = DateTimeOffset.UtcNow.Add(ttl ?? DefaultTtl);
+        return _processed.TryAdd(messageId, expiresAt);
+    }
+
+    /// <inheritdoc />
+    public void RemoveClaim(string messageId)
+    {
+        if (string.IsNullOrEmpty(messageId)) return;
+        _processed.TryRemove(messageId, out _);
+    }
+
     public void MarkProcessed(string messageId, TimeSpan? ttl = null)
     {
         if (string.IsNullOrEmpty(messageId)) return;

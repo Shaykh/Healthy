@@ -1,3 +1,4 @@
+using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
@@ -7,14 +8,15 @@ namespace Healthy.Billing.Infrastructure.Persistence;
 
 /// <summary>
 /// Entity Framework Core database context for billing (invoices).
-/// Implements IHasOutbox for transactional outbox (same DB transaction as business data).
+/// Implements IHasOutbox for transactional outbox and IProcessedMessageStoreDbContext for consumer idempotency.
 /// </summary>
-public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbContext(options), IHasOutbox
+public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbContext(options), IHasOutbox, IProcessedMessageStoreDbContext
 {
     private readonly AuditableEntityInterceptor _auditableEntityInterceptor = new();
 
     public DbSet<InvoiceAggregate> Invoices { get; set; } = null!;
     public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
+    public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -35,6 +37,14 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options)
             e.Property(x => x.PayloadJson).IsRequired();
             e.Property(x => x.CreatedAtUtc).IsRequired();
             e.Property(x => x.Error).HasMaxLength(2000);
+        });
+        modelBuilder.Entity<ProcessedIntegrationMessage>(e =>
+        {
+            e.ToTable("ProcessedIntegrationMessages");
+            e.HasKey(x => x.MessageId);
+            e.Property(x => x.MessageId).HasMaxLength(512);
+            e.Property(x => x.ProcessedAtUtc).IsRequired();
+            e.Property(x => x.ExpiresAtUtc).IsRequired();
         });
     }
 }
