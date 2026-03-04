@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Inventory.Domain.Events;
 using Healthy.Shared.IntegrationEvents.Inventory;
@@ -6,48 +7,36 @@ using Microsoft.Extensions.Logging;
 
 namespace Healthy.Inventory.Application.DomainEvents.Handlers;
 
-/// <summary>
-/// Handler for InventoryItemCreatedEvent. Publishes integration event to RabbitMQ.
-/// </summary>
 public sealed class InventoryItemCreatedEventHandler(
-    IMessagePublisher messagePublisher,
+    IOutboxWriter outboxWriter,
     ILogger<InventoryItemCreatedEventHandler> logger)
     : INotificationHandler<DomainEventNotification<InventoryItemCreatedEvent>>
 {
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
     public async Task Handle(DomainEventNotification<InventoryItemCreatedEvent> notification, CancellationToken cancellationToken)
     {
         var domainEvent = notification.DomainEvent;
 
-        logger.LogInformation(
-            "Inventory item created: ItemId={ItemId}, ItemCode={ItemCode}",
-            domainEvent.ItemId,
-            domainEvent.ItemCode);
+        logger.LogInformation("Inventory item created: ItemId={ItemId}, ItemCode={ItemCode}", domainEvent.ItemId, domainEvent.ItemCode);
 
-        try
+        var integrationEvent = new ItemCreatedIntegrationEvent
         {
-            var integrationEvent = new ItemCreatedIntegrationEvent
-            {
-                ItemId = domainEvent.ItemId,
-                ItemCode = domainEvent.ItemCode,
-                Name = domainEvent.Name,
-                Category = domainEvent.Category,
-                Quantity = domainEvent.Quantity,
-                Unit = domainEvent.Unit,
-                OccurredOn = domainEvent.OccurredOn
-            };
+            ItemId = domainEvent.ItemId,
+            ItemCode = domainEvent.ItemCode,
+            Name = domainEvent.Name,
+            Category = domainEvent.Category,
+            Quantity = domainEvent.Quantity,
+            Unit = domainEvent.Unit,
+            OccurredOn = domainEvent.OccurredOn
+        };
 
-            await messagePublisher.PublishAsync(
-                integrationEvent,
-                "healthy.exchange",
-                "inventory.item.created",
-                cancellationToken);
-
-            logger.LogInformation("InventoryItemCreatedEvent published to RabbitMQ: ItemId={ItemId}", domainEvent.ItemId);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to publish InventoryItemCreatedEvent to RabbitMQ: ItemId={ItemId}", domainEvent.ItemId);
-            throw;
-        }
+        var payloadJson = JsonSerializer.Serialize(integrationEvent, JsonOptions);
+        await outboxWriter.EnqueueAsync(
+            "healthy.exchange",
+            "inventory.item.created",
+            typeof(ItemCreatedIntegrationEvent).FullName!,
+            payloadJson,
+            cancellationToken);
     }
 }

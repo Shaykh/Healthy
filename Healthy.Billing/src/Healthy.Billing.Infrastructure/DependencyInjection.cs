@@ -5,6 +5,7 @@ using Healthy.Billing.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.EntityFrameworkCore;
@@ -37,10 +38,15 @@ public static class DependencyInjection
                         errorCodesToAdd: null);
                 }));
 
+        services.AddScoped<IUnitOfWork, BillingUnitOfWork>();
+        services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<BillingDbContext>());
+        services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
+        services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<BillingDbContext>()));
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
+        services.AddHostedService<OutboxProcessorHostedService>();
 
         // Integration event consumption: Billing reacts to appointment lifecycle
         services.AddScoped<IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>, AppointmentCompletedIntegrationEventHandler>();

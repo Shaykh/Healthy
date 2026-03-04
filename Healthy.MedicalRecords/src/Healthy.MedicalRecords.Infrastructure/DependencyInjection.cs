@@ -5,6 +5,7 @@ using Healthy.MedicalRecords.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.EntityFrameworkCore;
@@ -31,10 +32,15 @@ public static class DependencyInjection
                         errorCodesToAdd: null);
                 }));
 
+        services.AddScoped<IUnitOfWork, MedicalRecordUnitOfWork>();
+        services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<MedicalRecordDbContext>());
+        services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
+        services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<MedicalRecordDbContext>()));
         services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
+        services.AddHostedService<OutboxProcessorHostedService>();
 
         // Integration event consumption: MedicalRecords reacts to patient.created
         services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();

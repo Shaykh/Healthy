@@ -127,12 +127,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         try
         {
             await _context.Patients.AddAsync(patient, cancellationToken);
-            await _context.SaveChangesAsync(cancellationToken);
             return Result.Success(patient);
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure<PatientAggregate>(Error.Conflict($"Error adding patient: {ex.Message}"));
         }
         catch (Exception ex)
         {
@@ -140,44 +135,30 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
     }
 
-    public async Task<Result> UpdateAsync(PatientAggregate patient, CancellationToken cancellationToken = default)
+    public Task<Result> UpdateAsync(PatientAggregate patient, CancellationToken cancellationToken = default)
     {
         try
         {
             _context.Patients.Update(patient);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            return Result.Failure(Error.Conflict($"Concurrency conflict updating patient: {ex.Message}"));
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure(Error.Conflict($"Error updating patient: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error updating patient: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating patient: {ex.Message}")));
         }
     }
 
-    public async Task<Result> DeleteAsync(PatientAggregate patient, CancellationToken cancellationToken = default)
+    public Task<Result> DeleteAsync(PatientAggregate patient, CancellationToken cancellationToken = default)
     {
         try
         {
             patient.Delete();
             _context.Patients.Update(patient);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure(Error.Conflict($"Error deleting patient: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error deleting patient: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting patient: {ex.Message}")));
         }
     }
 

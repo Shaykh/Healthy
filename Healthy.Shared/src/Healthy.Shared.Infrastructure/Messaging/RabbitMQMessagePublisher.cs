@@ -211,6 +211,37 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         }, cancellationToken);
     }
 
+    public async Task PublishJsonAsync(string payloadJson, string exchange, string routingKey, CancellationToken cancellationToken = default)
+    {
+        await _publishPipeline.ExecuteAsync(async ct =>
+        {
+            var channel = GetChannel();
+            if (channel.IsClosed)
+            {
+                _logger.LogWarning("Channel was closed; recreating.");
+                lock (_connectionLock)
+                {
+                    TryDisposeChannel();
+                    EnsureChannel();
+                    if (_channel != null)
+                        DeclareExchange(_channel);
+                }
+                channel = GetChannel();
+            }
+
+            var body = Encoding.UTF8.GetBytes(payloadJson);
+            var properties = channel.CreateBasicProperties();
+            properties.Persistent = true;
+            properties.MessageId = Guid.NewGuid().ToString();
+            properties.Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            properties.ContentType = "application/json";
+
+            channel.BasicPublish(exchange: exchange, routingKey: routingKey, basicProperties: properties, body: body);
+            _logger.LogDebug("Published JSON payload to {Exchange} / {RoutingKey}", exchange, routingKey);
+            await Task.CompletedTask;
+        }, cancellationToken);
+    }
+
     public void Dispose()
     {
         lock (_connectionLock)

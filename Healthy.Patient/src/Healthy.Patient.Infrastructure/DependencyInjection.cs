@@ -4,6 +4,7 @@ using Healthy.Patient.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -35,10 +36,15 @@ public static class DependencyInjection
                         errorCodesToAdd: null);
                 }));
 
+        services.AddScoped<IUnitOfWork, PatientUnitOfWork>();
+        services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<PatientDbContext>());
+        services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
+        services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<PatientDbContext>()));
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
+        services.AddHostedService<OutboxProcessorHostedService>();
 
         return services;
     }

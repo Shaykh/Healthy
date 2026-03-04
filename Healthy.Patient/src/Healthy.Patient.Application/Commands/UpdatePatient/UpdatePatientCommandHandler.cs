@@ -11,7 +11,8 @@ namespace Healthy.Patient.Application.Commands.UpdatePatient;
 /// </summary>
 public sealed class UpdatePatientCommandHandler(
     IPatientRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<UpdatePatientCommand, Result<PatientResponse>>
+    IDomainEventDispatcher eventDispatcher,
+    IUnitOfWork unitOfWork) : ICommandHandler<UpdatePatientCommand, Result<PatientResponse>>
 {
     public async Task<Result<PatientResponse>> Handle(UpdatePatientCommand request, CancellationToken cancellationToken)
     {
@@ -37,6 +38,7 @@ public sealed class UpdatePatientCommandHandler(
 
         await eventDispatcher.DispatchAsync(patient.DomainEvents, cancellationToken);
         patient.ClearDomainEvents();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(patient.ToResponse());
     }

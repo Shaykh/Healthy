@@ -15,13 +15,16 @@ public class CreateInvoiceCommandHandlerTests
 {
     private readonly Mock<IInvoiceRepository> _repositoryMock;
     private readonly Mock<IDomainEventDispatcher> _eventDispatcherMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly CreateInvoiceCommandHandler _handler;
 
     public CreateInvoiceCommandHandlerTests()
     {
         _repositoryMock = new Mock<IInvoiceRepository>();
         _eventDispatcherMock = new Mock<IDomainEventDispatcher>();
-        _handler = new CreateInvoiceCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object);
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _handler = new CreateInvoiceCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]

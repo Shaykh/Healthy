@@ -13,7 +13,8 @@ namespace Healthy.Appointment.Application.Commands.CreateAppointment;
 /// </summary>
 public sealed class CreateAppointmentCommandHandler(
     IAppointmentRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CreateAppointmentCommand, Result<AppointmentResponse>>
+    IDomainEventDispatcher eventDispatcher,
+    IUnitOfWork unitOfWork) : ICommandHandler<CreateAppointmentCommand, Result<AppointmentResponse>>
 {
     public async Task<Result<AppointmentResponse>> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
     {
@@ -70,8 +71,8 @@ public sealed class CreateAppointmentCommandHandler(
         // Dispatch domain events
         await eventDispatcher.DispatchAsync(appointment.DomainEvents, cancellationToken);
         appointment.ClearDomainEvents();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Map to DTO and return
         return Result.Success(appointment.ToResponse());
     }
 }

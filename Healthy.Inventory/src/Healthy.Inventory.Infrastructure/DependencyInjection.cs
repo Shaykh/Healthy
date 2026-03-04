@@ -4,6 +4,7 @@ using Healthy.Inventory.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,10 +30,15 @@ public static class DependencyInjection
                         errorCodesToAdd: null);
                 }));
 
+        services.AddScoped<IUnitOfWork, InventoryUnitOfWork>();
+        services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<InventoryDbContext>());
+        services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
+        services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<InventoryDbContext>()));
         services.AddScoped<IInventoryItemRepository, InventoryItemRepository>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
+        services.AddHostedService<OutboxProcessorHostedService>();
 
         return services;
     }

@@ -1,5 +1,6 @@
 using Healthy.Staff.Application.Commands.DeleteStaff;
 using Healthy.Staff.Application.Tests.Helpers;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Domain.Repositories;
 using Moq;
@@ -11,12 +12,15 @@ namespace Healthy.Staff.Application.Tests.Commands.DeleteStaff;
 public class DeleteStaffCommandHandlerTests
 {
     private readonly Mock<IStaffRepository> _repositoryMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly DeleteStaffCommandHandler _handler;
 
     public DeleteStaffCommandHandlerTests()
     {
         _repositoryMock = new Mock<IStaffRepository>();
-        _handler = new DeleteStaffCommandHandler(_repositoryMock.Object);
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _handler = new DeleteStaffCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]

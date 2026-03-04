@@ -9,30 +9,28 @@ namespace Healthy.Appointment.Application.Commands.MarkAppointmentAsNoShow;
 /// </summary>
 public sealed class MarkAppointmentAsNoShowCommandHandler(
     IAppointmentRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<MarkAppointmentAsNoShowCommand>
+    IDomainEventDispatcher eventDispatcher,
+    IUnitOfWork unitOfWork) : ICommandHandler<MarkAppointmentAsNoShowCommand>
 {
     public async Task<Result> Handle(MarkAppointmentAsNoShowCommand request, CancellationToken cancellationToken)
     {
-        // Retrieve appointment
         var getResult = await repository.GetByIdAsync(request.AppointmentId, cancellationToken);
         if (getResult.IsFailure)
-            return getResult.Error;
+            return Result.Failure(getResult.Error);
 
         var appointment = getResult.Value;
 
-        // Mark as no-show
         var noShowResult = appointment.MarkAsNoShow();
         if (noShowResult.IsFailure)
             return noShowResult.Error;
 
-        // Update appointment
         var updateResult = await repository.UpdateAsync(appointment, cancellationToken);
         if (updateResult.IsFailure)
-            return updateResult.Error;
+            return Result.Failure(updateResult.Error);
 
-        // Dispatch domain events
         await eventDispatcher.DispatchAsync(appointment.DomainEvents, cancellationToken);
         appointment.ClearDomainEvents();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

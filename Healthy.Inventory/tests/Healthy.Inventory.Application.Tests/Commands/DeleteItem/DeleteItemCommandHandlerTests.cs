@@ -1,5 +1,6 @@
 using Healthy.Inventory.Application.Commands.DeleteItem;
 using Healthy.Inventory.Application.Tests.Helpers;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Inventory.Domain.Repositories;
 using Moq;
@@ -11,12 +12,15 @@ namespace Healthy.Inventory.Application.Tests.Commands.DeleteItem;
 public class DeleteItemCommandHandlerTests
 {
     private readonly Mock<IInventoryItemRepository> _repositoryMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly DeleteItemCommandHandler _handler;
 
     public DeleteItemCommandHandlerTests()
     {
         _repositoryMock = new Mock<IInventoryItemRepository>();
-        _handler = new DeleteItemCommandHandler(_repositoryMock.Object);
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _handler = new DeleteItemCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]

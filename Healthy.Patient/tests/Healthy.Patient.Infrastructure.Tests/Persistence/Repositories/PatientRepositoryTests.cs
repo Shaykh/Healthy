@@ -170,6 +170,7 @@ public class PatientRepositoryTests : IDisposable
         var result = await _repository.UpdateAsync(patient);
 
         result.IsSuccess.ShouldBeTrue();
+        await _context.SaveChangesAsync(); // repository no longer saves; handler calls IUnitOfWork.SaveChangesAsync
         _context.ChangeTracker.Clear();
         var updated = await _context.Patients.FindAsync(patient.Id);
         updated.ShouldNotBeNull();
@@ -186,6 +187,7 @@ public class PatientRepositoryTests : IDisposable
         var result = await _repository.DeleteAsync(patient);
 
         result.IsSuccess.ShouldBeTrue();
+        await _context.SaveChangesAsync(); // repository no longer saves; handler calls IUnitOfWork.SaveChangesAsync
         var deleted = await _context.Patients.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == patient.Id);
         deleted.ShouldNotBeNull();
         deleted!.DeletedAt.ShouldNotBeNull();

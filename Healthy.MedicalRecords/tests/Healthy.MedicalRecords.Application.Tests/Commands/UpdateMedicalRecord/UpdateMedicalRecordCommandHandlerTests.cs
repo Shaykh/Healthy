@@ -14,13 +14,16 @@ public class UpdateMedicalRecordCommandHandlerTests
 {
     private readonly Mock<IMedicalRecordRepository> _repositoryMock;
     private readonly Mock<IDomainEventDispatcher> _eventDispatcherMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly UpdateMedicalRecordCommandHandler _handler;
 
     public UpdateMedicalRecordCommandHandlerTests()
     {
         _repositoryMock = new Mock<IMedicalRecordRepository>();
         _eventDispatcherMock = new Mock<IDomainEventDispatcher>();
-        _handler = new UpdateMedicalRecordCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object);
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _handler = new UpdateMedicalRecordCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]

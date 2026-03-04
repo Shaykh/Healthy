@@ -1,14 +1,19 @@
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
 using InventoryItemAggregate = Healthy.Inventory.Domain.Aggregates.InventoryItem;
 
 namespace Healthy.Inventory.Infrastructure.Persistence;
 
-public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : DbContext(options)
+/// <summary>
+/// EF Core database context for inventory. Implements IHasOutbox for transactional outbox.
+/// </summary>
+public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : DbContext(options), IHasOutbox
 {
     private readonly AuditableEntityInterceptor _auditableEntityInterceptor = new();
 
     public DbSet<InventoryItemAggregate> Items { get; set; } = null!;
+    public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -19,5 +24,16 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
+        modelBuilder.Entity<OutboxMessage>(e =>
+        {
+            e.ToTable("OutboxMessages");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Exchange).IsRequired().HasMaxLength(256);
+            e.Property(x => x.RoutingKey).IsRequired().HasMaxLength(256);
+            e.Property(x => x.EventTypeName).IsRequired().HasMaxLength(512);
+            e.Property(x => x.PayloadJson).IsRequired();
+            e.Property(x => x.CreatedAtUtc).IsRequired();
+            e.Property(x => x.Error).HasMaxLength(2000);
+        });
     }
 }

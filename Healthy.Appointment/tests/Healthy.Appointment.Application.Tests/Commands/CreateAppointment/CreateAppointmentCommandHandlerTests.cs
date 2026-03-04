@@ -14,13 +14,16 @@ public class CreateAppointmentCommandHandlerTests
 {
     private readonly Mock<IAppointmentRepository> _repositoryMock;
     private readonly Mock<IDomainEventDispatcher> _eventDispatcherMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly CreateAppointmentCommandHandler _handler;
 
     public CreateAppointmentCommandHandlerTests()
     {
         _repositoryMock = new Mock<IAppointmentRepository>();
         _eventDispatcherMock = new Mock<IDomainEventDispatcher>();
-        _handler = new CreateAppointmentCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object);
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _handler = new CreateAppointmentCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]

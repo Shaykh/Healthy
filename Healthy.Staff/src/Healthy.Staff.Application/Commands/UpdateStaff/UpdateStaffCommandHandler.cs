@@ -13,7 +13,8 @@ namespace Healthy.Staff.Application.Commands.UpdateStaff;
 /// </summary>
 public sealed class UpdateStaffCommandHandler(
     IStaffRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<UpdateStaffCommand, Result<StaffResponse>>
+    IDomainEventDispatcher eventDispatcher,
+    IUnitOfWork unitOfWork) : ICommandHandler<UpdateStaffCommand, Result<StaffResponse>>
 {
     public async Task<Result<StaffResponse>> Handle(UpdateStaffCommand request, CancellationToken cancellationToken)
     {
@@ -45,6 +46,7 @@ public sealed class UpdateStaffCommandHandler(
 
         await eventDispatcher.DispatchAsync(staff.DomainEvents, cancellationToken);
         staff.ClearDomainEvents();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(staff.ToResponse());
     }

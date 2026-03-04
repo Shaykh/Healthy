@@ -1,14 +1,16 @@
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
 using MedicalRecordAggregate = Healthy.MedicalRecords.Domain.Aggregates.MedicalRecord;
 
 namespace Healthy.MedicalRecords.Infrastructure.Persistence;
 
-public sealed class MedicalRecordDbContext(DbContextOptions<MedicalRecordDbContext> options) : DbContext(options)
+public sealed class MedicalRecordDbContext(DbContextOptions<MedicalRecordDbContext> options) : DbContext(options), IHasOutbox
 {
     private readonly AuditableEntityInterceptor _auditableEntityInterceptor = new();
 
     public DbSet<MedicalRecordAggregate> MedicalRecords { get; set; } = null!;
+    public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -19,5 +21,16 @@ public sealed class MedicalRecordDbContext(DbContextOptions<MedicalRecordDbConte
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MedicalRecordDbContext).Assembly);
+        modelBuilder.Entity<OutboxMessage>(e =>
+        {
+            e.ToTable("OutboxMessages");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Exchange).IsRequired().HasMaxLength(256);
+            e.Property(x => x.RoutingKey).IsRequired().HasMaxLength(256);
+            e.Property(x => x.EventTypeName).IsRequired().HasMaxLength(512);
+            e.Property(x => x.PayloadJson).IsRequired();
+            e.Property(x => x.CreatedAtUtc).IsRequired();
+            e.Property(x => x.Error).HasMaxLength(2000);
+        });
     }
 }

@@ -9,30 +9,28 @@ namespace Healthy.Appointment.Application.Commands.CancelAppointment;
 /// </summary>
 public sealed class CancelAppointmentCommandHandler(
     IAppointmentRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CancelAppointmentCommand>
+    IDomainEventDispatcher eventDispatcher,
+    IUnitOfWork unitOfWork) : ICommandHandler<CancelAppointmentCommand>
 {
     public async Task<Result> Handle(CancelAppointmentCommand request, CancellationToken cancellationToken)
     {
-        // Retrieve appointment
         var getResult = await repository.GetByIdAsync(request.AppointmentId, cancellationToken);
         if (getResult.IsFailure)
-            return getResult.Error;
+            return Result.Failure(getResult.Error);
 
         var appointment = getResult.Value;
 
-        // Cancel appointment
         var cancelResult = appointment.Cancel(request.Reason);
         if (cancelResult.IsFailure)
             return cancelResult.Error;
 
-        // Update appointment
         var updateResult = await repository.UpdateAsync(appointment, cancellationToken);
         if (updateResult.IsFailure)
-            return updateResult.Error;
+            return Result.Failure(updateResult.Error);
 
-        // Dispatch domain events
         await eventDispatcher.DispatchAsync(appointment.DomainEvents, cancellationToken);
         appointment.ClearDomainEvents();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

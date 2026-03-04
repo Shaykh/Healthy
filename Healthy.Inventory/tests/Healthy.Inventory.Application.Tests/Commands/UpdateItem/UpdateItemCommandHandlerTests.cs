@@ -14,13 +14,16 @@ public class UpdateItemCommandHandlerTests
 {
     private readonly Mock<IInventoryItemRepository> _repositoryMock;
     private readonly Mock<IDomainEventDispatcher> _eventDispatcherMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly UpdateItemCommandHandler _handler;
 
     public UpdateItemCommandHandlerTests()
     {
         _repositoryMock = new Mock<IInventoryItemRepository>();
         _eventDispatcherMock = new Mock<IDomainEventDispatcher>();
-        _handler = new UpdateItemCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object);
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _handler = new UpdateItemCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]

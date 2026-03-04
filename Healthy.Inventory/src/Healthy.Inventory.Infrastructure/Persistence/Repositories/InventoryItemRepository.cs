@@ -117,12 +117,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         try
         {
             await _context.Items.AddAsync(item, cancellationToken);
-            await _context.SaveChangesAsync(cancellationToken);
             return Result.Success(item);
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure<InventoryItemAggregate>(Error.Conflict($"Error adding item: {ex.Message}"));
         }
         catch (Exception ex)
         {
@@ -130,44 +125,30 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
     }
 
-    public async Task<Result> UpdateAsync(InventoryItemAggregate item, CancellationToken cancellationToken = default)
+    public Task<Result> UpdateAsync(InventoryItemAggregate item, CancellationToken cancellationToken = default)
     {
         try
         {
             _context.Items.Update(item);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            return Result.Failure(Error.Conflict($"Concurrency conflict updating item: {ex.Message}"));
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure(Error.Conflict($"Error updating item: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error updating item: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating item: {ex.Message}")));
         }
     }
 
-    public async Task<Result> DeleteAsync(InventoryItemAggregate item, CancellationToken cancellationToken = default)
+    public Task<Result> DeleteAsync(InventoryItemAggregate item, CancellationToken cancellationToken = default)
     {
         try
         {
             item.Delete();
             _context.Items.Update(item);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure(Error.Conflict($"Error deleting item: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error deleting item: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting item: {ex.Message}")));
         }
     }
 

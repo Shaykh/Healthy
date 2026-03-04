@@ -126,12 +126,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         try
         {
             await _context.Invoices.AddAsync(invoice, cancellationToken);
-            await _context.SaveChangesAsync(cancellationToken);
             return Result.Success(invoice);
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure<InvoiceAggregate>(Error.Conflict($"Error adding invoice: {ex.Message}"));
         }
         catch (Exception ex)
         {
@@ -139,44 +134,30 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
     }
 
-    public async Task<Result> UpdateAsync(InvoiceAggregate invoice, CancellationToken cancellationToken = default)
+    public Task<Result> UpdateAsync(InvoiceAggregate invoice, CancellationToken cancellationToken = default)
     {
         try
         {
             _context.Invoices.Update(invoice);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            return Result.Failure(Error.Conflict($"Concurrency conflict updating invoice: {ex.Message}"));
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure(Error.Conflict($"Error updating invoice: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error updating invoice: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating invoice: {ex.Message}")));
         }
     }
 
-    public async Task<Result> DeleteAsync(InvoiceAggregate invoice, CancellationToken cancellationToken = default)
+    public Task<Result> DeleteAsync(InvoiceAggregate invoice, CancellationToken cancellationToken = default)
     {
         try
         {
             invoice.Delete();
             _context.Invoices.Update(invoice);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure(Error.Conflict($"Error deleting invoice: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error deleting invoice: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting invoice: {ex.Message}")));
         }
     }
 }

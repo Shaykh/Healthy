@@ -11,7 +11,8 @@ namespace Healthy.Billing.Application.Commands.UpdateInvoice;
 /// </summary>
 public sealed class UpdateInvoiceCommandHandler(
     IInvoiceRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<UpdateInvoiceCommand, Result<InvoiceResponse>>
+    IDomainEventDispatcher eventDispatcher,
+    IUnitOfWork unitOfWork) : ICommandHandler<UpdateInvoiceCommand, Result<InvoiceResponse>>
 {
     public async Task<Result<InvoiceResponse>> Handle(UpdateInvoiceCommand request, CancellationToken cancellationToken)
     {
@@ -37,6 +38,7 @@ public sealed class UpdateInvoiceCommandHandler(
 
         await eventDispatcher.DispatchAsync(invoice.DomainEvents, cancellationToken);
         invoice.ClearDomainEvents();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(invoice.ToResponse());
     }

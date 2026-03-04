@@ -1,3 +1,4 @@
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
@@ -6,12 +7,14 @@ namespace Healthy.Patient.Infrastructure.Persistence;
 
 /// <summary>
 /// Entity Framework Core database context for patients.
+/// Implements IHasOutbox for transactional outbox (same DB transaction as business data).
 /// </summary>
-public sealed class PatientDbContext(DbContextOptions<PatientDbContext> options) : DbContext(options)
+public sealed class PatientDbContext(DbContextOptions<PatientDbContext> options) : DbContext(options), IHasOutbox
 {
     private readonly AuditableEntityInterceptor _auditableEntityInterceptor = new();
 
     public DbSet<PatientAggregate> Patients { get; set; } = null!;
+    public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -22,5 +25,16 @@ public sealed class PatientDbContext(DbContextOptions<PatientDbContext> options)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PatientDbContext).Assembly);
+        modelBuilder.Entity<OutboxMessage>(e =>
+        {
+            e.ToTable("OutboxMessages");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Exchange).IsRequired().HasMaxLength(256);
+            e.Property(x => x.RoutingKey).IsRequired().HasMaxLength(256);
+            e.Property(x => x.EventTypeName).IsRequired().HasMaxLength(512);
+            e.Property(x => x.PayloadJson).IsRequired();
+            e.Property(x => x.CreatedAtUtc).IsRequired();
+            e.Property(x => x.Error).HasMaxLength(2000);
+        });
     }
 }

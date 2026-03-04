@@ -144,12 +144,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         try
         {
             await _context.Staff.AddAsync(staff, cancellationToken);
-            await _context.SaveChangesAsync(cancellationToken);
             return Result.Success(staff);
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure<StaffAggregate>(Error.Conflict($"Error adding staff: {ex.Message}"));
         }
         catch (Exception ex)
         {
@@ -157,44 +152,30 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
     }
 
-    public async Task<Result> UpdateAsync(StaffAggregate staff, CancellationToken cancellationToken = default)
+    public Task<Result> UpdateAsync(StaffAggregate staff, CancellationToken cancellationToken = default)
     {
         try
         {
             _context.Staff.Update(staff);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            return Result.Failure(Error.Conflict($"Concurrency conflict updating staff: {ex.Message}"));
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure(Error.Conflict($"Error updating staff: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error updating staff: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating staff: {ex.Message}")));
         }
     }
 
-    public async Task<Result> DeleteAsync(StaffAggregate staff, CancellationToken cancellationToken = default)
+    public Task<Result> DeleteAsync(StaffAggregate staff, CancellationToken cancellationToken = default)
     {
         try
         {
             staff.Delete();
             _context.Staff.Update(staff);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure(Error.Conflict($"Error deleting staff: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error deleting staff: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting staff: {ex.Message}")));
         }
     }
 

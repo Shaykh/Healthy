@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Patient.Domain.Events;
 using Healthy.Shared.IntegrationEvents.Patient;
@@ -7,46 +8,38 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Patient.Application.DomainEvents.Handlers;
 
 /// <summary>
-/// Handler for PatientUpdatedEvent. Publishes integration event to RabbitMQ.
+/// Handler for PatientUpdatedEvent. Writes integration event to the transactional outbox (same transaction as patient).
 /// </summary>
 public sealed class PatientUpdatedEventHandler(
-    IMessagePublisher messagePublisher,
+    IOutboxWriter outboxWriter,
     ILogger<PatientUpdatedEventHandler> logger)
     : INotificationHandler<DomainEventNotification<PatientUpdatedEvent>>
 {
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
     public async Task Handle(DomainEventNotification<PatientUpdatedEvent> notification, CancellationToken cancellationToken)
     {
         var domainEvent = notification.DomainEvent;
 
-        logger.LogInformation(
-            "Patient updated: PatientId={PatientId}",
-            domainEvent.PatientId);
+        logger.LogInformation("Patient updated: PatientId={PatientId}", domainEvent.PatientId);
 
-        try
+        var integrationEvent = new PatientUpdatedIntegrationEvent
         {
-            var integrationEvent = new PatientUpdatedIntegrationEvent
-            {
-                PatientId = domainEvent.PatientId,
-                FirstName = domainEvent.FirstName,
-                LastName = domainEvent.LastName,
-                DateOfBirth = domainEvent.DateOfBirth,
-                Email = domainEvent.Email,
-                PhoneNumber = domainEvent.PhoneNumber,
-                OccurredOn = domainEvent.OccurredOn
-            };
+            PatientId = domainEvent.PatientId,
+            FirstName = domainEvent.FirstName,
+            LastName = domainEvent.LastName,
+            DateOfBirth = domainEvent.DateOfBirth,
+            Email = domainEvent.Email,
+            PhoneNumber = domainEvent.PhoneNumber,
+            OccurredOn = domainEvent.OccurredOn
+        };
 
-            await messagePublisher.PublishAsync(
-                integrationEvent,
-                "healthy.exchange",
-                "patient.updated",
-                cancellationToken);
-
-            logger.LogInformation("PatientUpdatedEvent published to RabbitMQ: PatientId={PatientId}", domainEvent.PatientId);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to publish PatientUpdatedEvent to RabbitMQ: PatientId={PatientId}", domainEvent.PatientId);
-            throw;
-        }
+        var payloadJson = JsonSerializer.Serialize(integrationEvent, JsonOptions);
+        await outboxWriter.EnqueueAsync(
+            "healthy.exchange",
+            "patient.updated",
+            typeof(PatientUpdatedIntegrationEvent).FullName!,
+            payloadJson,
+            cancellationToken);
     }
 }

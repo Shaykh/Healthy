@@ -10,7 +10,8 @@ namespace Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
 
 public sealed class CreateMedicalRecordCommandHandler(
     IMedicalRecordRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>>
+    IDomainEventDispatcher eventDispatcher,
+    IUnitOfWork unitOfWork) : ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>>
 {
     public async Task<Result<MedicalRecordResponse>> Handle(CreateMedicalRecordCommand request, CancellationToken cancellationToken)
     {
@@ -32,6 +33,7 @@ public sealed class CreateMedicalRecordCommandHandler(
         record = addResult.Value;
         await eventDispatcher.DispatchAsync(record.DomainEvents, cancellationToken);
         record.ClearDomainEvents();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(record.ToResponse());
     }

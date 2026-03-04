@@ -1,5 +1,6 @@
 using Healthy.Patient.Application.Commands.DeletePatient;
 using Healthy.Patient.Application.Tests.Helpers;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Patient.Domain.Repositories;
 using Moq;
@@ -11,12 +12,15 @@ namespace Healthy.Patient.Application.Tests.Commands.DeletePatient;
 public class DeletePatientCommandHandlerTests
 {
     private readonly Mock<IPatientRepository> _repositoryMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly DeletePatientCommandHandler _handler;
 
     public DeletePatientCommandHandlerTests()
     {
         _repositoryMock = new Mock<IPatientRepository>();
-        _handler = new DeletePatientCommandHandler(_repositoryMock.Object);
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _handler = new DeletePatientCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]

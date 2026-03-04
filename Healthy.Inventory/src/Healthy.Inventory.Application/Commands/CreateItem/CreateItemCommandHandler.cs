@@ -10,7 +10,8 @@ namespace Healthy.Inventory.Application.Commands.CreateItem;
 
 public sealed class CreateItemCommandHandler(
     IInventoryItemRepository repository,
-    IDomainEventDispatcher eventDispatcher) : ICommandHandler<CreateItemCommand, Result<ItemResponse>>
+    IDomainEventDispatcher eventDispatcher,
+    IUnitOfWork unitOfWork) : ICommandHandler<CreateItemCommand, Result<ItemResponse>>
 {
     public async Task<Result<ItemResponse>> Handle(CreateItemCommand request, CancellationToken cancellationToken)
     {
@@ -38,6 +39,7 @@ public sealed class CreateItemCommandHandler(
         item = addResult.Value;
         await eventDispatcher.DispatchAsync(item.DomainEvents, cancellationToken);
         item.ClearDomainEvents();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(item.ToResponse());
     }

@@ -1,4 +1,5 @@
 using Healthy.Staff.Domain;
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
 using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
@@ -7,12 +8,14 @@ namespace Healthy.Staff.Infrastructure.Persistence;
 
 /// <summary>
 /// Entity Framework Core database context for staff.
+/// Implements IHasOutbox for transactional outbox (same DB transaction as business data).
 /// </summary>
-public sealed class StaffDbContext(DbContextOptions<StaffDbContext> options) : DbContext(options)
+public sealed class StaffDbContext(DbContextOptions<StaffDbContext> options) : DbContext(options), IHasOutbox
 {
     private readonly AuditableEntityInterceptor _auditableEntityInterceptor = new();
 
     public DbSet<StaffAggregate> Staff { get; set; } = null!;
+    public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -24,5 +27,16 @@ public sealed class StaffDbContext(DbContextOptions<StaffDbContext> options) : D
         base.OnModelCreating(modelBuilder);
         modelBuilder.Ignore<StaffScheduleEntry>();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(StaffDbContext).Assembly);
+        modelBuilder.Entity<OutboxMessage>(e =>
+        {
+            e.ToTable("OutboxMessages");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Exchange).IsRequired().HasMaxLength(256);
+            e.Property(x => x.RoutingKey).IsRequired().HasMaxLength(256);
+            e.Property(x => x.EventTypeName).IsRequired().HasMaxLength(512);
+            e.Property(x => x.PayloadJson).IsRequired();
+            e.Property(x => x.CreatedAtUtc).IsRequired();
+            e.Property(x => x.Error).HasMaxLength(2000);
+        });
     }
 }

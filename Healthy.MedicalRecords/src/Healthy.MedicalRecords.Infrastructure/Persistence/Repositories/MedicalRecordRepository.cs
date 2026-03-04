@@ -79,12 +79,7 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         try
         {
             await _context.MedicalRecords.AddAsync(record, cancellationToken);
-            await _context.SaveChangesAsync(cancellationToken);
             return Result.Success(record);
-        }
-        catch (DbUpdateException ex)
-        {
-            return Result.Failure<MedicalRecordAggregate>(Error.Conflict($"Error adding record: {ex.Message}"));
         }
         catch (Exception ex)
         {
@@ -92,36 +87,30 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
     }
 
-    public async Task<Result> UpdateAsync(MedicalRecordAggregate record, CancellationToken cancellationToken = default)
+    public Task<Result> UpdateAsync(MedicalRecordAggregate record, CancellationToken cancellationToken = default)
     {
         try
         {
             _context.MedicalRecords.Update(record);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            return Result.Failure(Error.Conflict($"Concurrency conflict updating record: {ex.Message}"));
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error updating record: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating record: {ex.Message}")));
         }
     }
 
-    public async Task<Result> DeleteAsync(MedicalRecordAggregate record, CancellationToken cancellationToken = default)
+    public Task<Result> DeleteAsync(MedicalRecordAggregate record, CancellationToken cancellationToken = default)
     {
         try
         {
             record.Delete();
             _context.MedicalRecords.Update(record);
-            await _context.SaveChangesAsync(cancellationToken);
-            return Result.Success();
+            return Task.FromResult(Result.Success());
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error deleting record: {ex.Message}"));
+            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting record: {ex.Message}")));
         }
     }
 }

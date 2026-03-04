@@ -7,7 +7,9 @@ namespace Healthy.Staff.Application.Commands.DeleteStaff;
 /// <summary>
 /// Handler for deleting a staff member.
 /// </summary>
-public sealed class DeleteStaffCommandHandler(IStaffRepository repository) : ICommandHandler<DeleteStaffCommand, Result>
+public sealed class DeleteStaffCommandHandler(
+    IStaffRepository repository,
+    IUnitOfWork unitOfWork) : ICommandHandler<DeleteStaffCommand, Result>
 {
     public async Task<Result> Handle(DeleteStaffCommand request, CancellationToken cancellationToken)
     {
@@ -17,7 +19,10 @@ public sealed class DeleteStaffCommandHandler(IStaffRepository repository) : ICo
 
         var staff = getResult.Value;
         var deleteResult = await repository.DeleteAsync(staff, cancellationToken);
+        if (deleteResult.IsFailure)
+            return deleteResult;
 
-        return deleteResult;
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 }

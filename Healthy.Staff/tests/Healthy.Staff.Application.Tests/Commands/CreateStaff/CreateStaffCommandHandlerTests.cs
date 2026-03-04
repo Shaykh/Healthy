@@ -14,13 +14,16 @@ public class CreateStaffCommandHandlerTests
 {
     private readonly Mock<IStaffRepository> _repositoryMock;
     private readonly Mock<IDomainEventDispatcher> _eventDispatcherMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly CreateStaffCommandHandler _handler;
 
     public CreateStaffCommandHandlerTests()
     {
         _repositoryMock = new Mock<IStaffRepository>();
         _eventDispatcherMock = new Mock<IDomainEventDispatcher>();
-        _handler = new CreateStaffCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object);
+        _unitOfWorkMock = new Mock<IUnitOfWork>();
+        _unitOfWorkMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _handler = new CreateStaffCommandHandler(_repositoryMock.Object, _eventDispatcherMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]

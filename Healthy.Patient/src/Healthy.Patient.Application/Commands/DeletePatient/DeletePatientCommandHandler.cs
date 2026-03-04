@@ -7,15 +7,22 @@ namespace Healthy.Patient.Application.Commands.DeletePatient;
 /// <summary>
 /// Handler for deleting a patient (soft delete).
 /// </summary>
-public sealed class DeletePatientCommandHandler(IPatientRepository repository) : ICommandHandler<DeletePatientCommand, Result>
+public sealed class DeletePatientCommandHandler(
+    IPatientRepository repository,
+    IUnitOfWork unitOfWork) : ICommandHandler<DeletePatientCommand, Result>
 {
     public async Task<Result> Handle(DeletePatientCommand request, CancellationToken cancellationToken)
     {
         var getResult = await repository.GetByIdAsync(request.PatientId, cancellationToken);
         if (getResult.IsFailure)
-            return getResult.Error;
+            return Result.Failure(getResult.Error);
 
         var patient = getResult.Value;
-        return await repository.DeleteAsync(patient, cancellationToken);
+        var deleteResult = await repository.DeleteAsync(patient, cancellationToken);
+        if (deleteResult.IsFailure)
+            return deleteResult;
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 }
