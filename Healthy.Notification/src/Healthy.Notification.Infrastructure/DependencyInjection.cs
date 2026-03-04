@@ -2,6 +2,7 @@ using Healthy.Notification.Domain.Repositories;
 using Healthy.Notification.Infrastructure.Persistence;
 using Healthy.Notification.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.Infrastructure.Resilience;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Patient;
@@ -36,6 +37,7 @@ public static class DependencyInjection
                 }));
 
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddApplicationRetryPipeline(configuration);
 
         // Integration event consumption: Notification service reacts to patient, billing, and appointment events
         services.AddIntegrationEventConsumer(config => config

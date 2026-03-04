@@ -271,6 +271,7 @@ Each microservice has its own `appsettings.json` and `appsettings.Development.js
 - Redis (optional): `Redis:ConnectionString` (e.g. `localhost:6379`), `Redis:InstanceName` (key prefix). Used by the Gateway and any service that registers `AddRedisDistributedCache` from `Healthy.Shared.Infrastructure.Caching`
 - **CORS**: Optional section `Cors`. When absent, any origin is allowed (backward compatibility). When present: set `AllowAnyOrigin: true` for development, or set `AllowAnyOrigin: false` and `AllowedOrigins: ["https://your-frontend.com"]` for production so only listed origins can call the API.
 - **Correlation ID**: Every request gets a tracing ID. The Gateway and all APIs use the `X-Correlation-ID` header: if the client sends it, that value is propagated; otherwise one is generated. The same ID is forwarded to backend APIs and returned in the response. Use it to correlate logs across the Gateway and services. Backend code can resolve `ICorrelationIdAccessor` to read the current request’s correlation ID.
+- **Application retry**: Critical operations (all MediatR commands) use an application-level Polly retry pipeline in addition to EF Core’s DB retry. Transient failures (e.g. Npgsql connection/timeout, `DbUpdateException` with transient inner) are retried with exponential backoff and jitter. Optional config section `ApplicationRetry`: `MaxRetryAttempts` (default 3), `InitialDelayMs` (default 500).
 - Service endpoints
 - Authentication/Authorization settings
 - Logging configuration
