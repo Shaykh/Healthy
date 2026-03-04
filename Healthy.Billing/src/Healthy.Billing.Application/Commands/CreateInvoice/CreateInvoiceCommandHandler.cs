@@ -1,3 +1,4 @@
+using Healthy.Billing.Domain;
 using Healthy.Shared.Application.Common;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Application.Mappings;
@@ -17,6 +18,13 @@ public sealed class CreateInvoiceCommandHandler(
 {
     public async Task<Result<InvoiceResponse>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
     {
+        if (request.Status == InvoiceStatus.Draft && request.AppointmentId.HasValue)
+        {
+            var existingDraft = await repository.GetDraftByAppointmentIdAsync(request.AppointmentId.Value, cancellationToken);
+            if (existingDraft.IsSuccess && existingDraft.Value is not null)
+                return Result.Failure<InvoiceResponse>(Error.Conflict("A draft invoice already exists for this appointment."));
+        }
+
         var year = DateTime.UtcNow.Year;
         var nextNumberResult = await repository.GetNextInvoiceNumberInYearAsync(year, cancellationToken);
         if (nextNumberResult.IsFailure)
@@ -36,7 +44,8 @@ public sealed class CreateInvoiceCommandHandler(
             request.Currency,
             request.IssueDate,
             request.DueDate,
-            request.Description);
+            request.Description,
+            request.AppointmentId);
 
         if (createResult.IsFailure)
             return Result.Failure<InvoiceResponse>(createResult.Error);

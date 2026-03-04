@@ -1,6 +1,8 @@
 using Healthy.Billing.Application.Commands.CreateInvoice;
 using Healthy.Billing.Application.IntegrationEvents;
+using Healthy.Billing.Application.Tests.Helpers;
 using Healthy.Billing.Domain;
+using Healthy.Billing.Domain.Repositories;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using MediatR;
@@ -8,24 +10,27 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Shouldly;
 using Xunit;
+using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 
 namespace Healthy.Billing.Application.Tests.IntegrationEvents;
 
 public class AppointmentCompletedIntegrationEventHandlerTests
 {
+    private readonly Mock<IInvoiceRepository> _repositoryMock;
     private readonly Mock<IMediator> _mediatorMock;
     private readonly Mock<ILogger<AppointmentCompletedIntegrationEventHandler>> _loggerMock;
     private readonly AppointmentCompletedIntegrationEventHandler _handler;
 
     public AppointmentCompletedIntegrationEventHandlerTests()
     {
+        _repositoryMock = new Mock<IInvoiceRepository>();
         _mediatorMock = new Mock<IMediator>();
         _loggerMock = new Mock<ILogger<AppointmentCompletedIntegrationEventHandler>>();
-        _handler = new AppointmentCompletedIntegrationEventHandler(_mediatorMock.Object, _loggerMock.Object);
+        _handler = new AppointmentCompletedIntegrationEventHandler(_repositoryMock.Object, _mediatorMock.Object, _loggerMock.Object);
     }
 
     [Fact]
-    public async Task GivenAppointmentCompletedEvent_WhenHandling_ThenSendsCreateInvoiceCommandWithDraftAndCorrectPatientId()
+    public async Task GivenAppointmentCompletedEvent_WhenNoExistingDraft_ThenSendsCreateInvoiceCommandWithDraftAndCorrectPatientId()
     {
         var appointmentId = Guid.NewGuid();
         var patientId = Guid.NewGuid();
@@ -36,6 +41,10 @@ public class AppointmentCompletedIntegrationEventHandlerTests
             PatientId = patientId,
             OccurredOn = occurredOn
         };
+
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
 
         var expectedInvoiceId = Guid.NewGuid();
         _mediatorMock
@@ -50,7 +59,8 @@ public class AppointmentCompletedIntegrationEventHandlerTests
                 Currency = "USD",
                 IssueDate = DateOnly.FromDateTime(DateTime.UtcNow),
                 DueDate = null,
-                Description = $"Appointment completed ({appointmentId:N})"
+                Description = "Appointment completed",
+                AppointmentId = appointmentId
             }));
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
@@ -62,7 +72,8 @@ public class AppointmentCompletedIntegrationEventHandlerTests
                     c.Status == InvoiceStatus.Draft &&
                     c.Amount == 0 &&
                     c.Currency == "USD" &&
-                    c.Description != null && c.Description.Contains(appointmentId.ToString("N"))),
+                    c.Description == "Appointment completed" &&
+                    c.AppointmentId == appointmentId),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -79,6 +90,10 @@ public class AppointmentCompletedIntegrationEventHandlerTests
             OccurredOn = DateTime.UtcNow
         };
 
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
+
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(Error.Validation("Validation failed")));
@@ -88,5 +103,33 @@ public class AppointmentCompletedIntegrationEventHandlerTests
         _mediatorMock.Verify(
             m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task GivenAppointmentCompletedEvent_WhenDraftAlreadyExistsForAppointment_ThenDoesNotSendCreateInvoiceCommand()
+    {
+        var appointmentId = Guid.NewGuid();
+        var patientId = Guid.NewGuid();
+        var integrationEvent = new AppointmentCompletedIntegrationEvent
+        {
+            AppointmentId = appointmentId,
+            PatientId = patientId,
+            OccurredOn = DateTime.UtcNow
+        };
+
+        var existingDraft = TestDataBuilder.CreateInvoice(
+            patientId: patientId,
+            status: InvoiceStatus.Draft,
+            appointmentId: appointmentId);
+
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(existingDraft));
+
+        await _handler.HandleAsync(integrationEvent, CancellationToken.None);
+
+        _mediatorMock.Verify(
+            m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 }

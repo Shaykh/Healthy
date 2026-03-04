@@ -16,6 +16,10 @@ public sealed class Invoice : AggregateRoot
     public DateOnly IssueDate { get; private set; }
     public DateOnly? DueDate { get; private set; }
     public string? Description { get; private set; }
+    /// <summary>
+    /// When set, this invoice was created for a completed appointment; used to cancel the draft when the appointment is cancelled.
+    /// </summary>
+    public Guid? AppointmentId { get; private set; }
 
     private Invoice()
     {
@@ -30,7 +34,8 @@ public sealed class Invoice : AggregateRoot
         string currency,
         DateOnly issueDate,
         DateOnly? dueDate,
-        string? description)
+        string? description,
+        Guid? appointmentId)
     {
         Id = id;
         PatientId = patientId;
@@ -41,11 +46,13 @@ public sealed class Invoice : AggregateRoot
         IssueDate = issueDate;
         DueDate = dueDate;
         Description = description?.Trim();
+        AppointmentId = appointmentId;
     }
 
     /// <summary>
     /// Creates a new invoice.
     /// </summary>
+    /// <param name="appointmentId">Optional. When set, links this invoice to an appointment (e.g. for cancelling the draft when the appointment is cancelled).</param>
     public static Result<Invoice> Create(
         Guid patientId,
         string invoiceNumber,
@@ -54,7 +61,8 @@ public sealed class Invoice : AggregateRoot
         string currency = "USD",
         DateOnly? issueDate = null,
         DateOnly? dueDate = null,
-        string? description = null)
+        string? description = null,
+        Guid? appointmentId = null)
     {
         if (patientId == Guid.Empty)
             return Result.Failure<Invoice>(Error.Validation("Patient ID is required."));
@@ -79,7 +87,8 @@ public sealed class Invoice : AggregateRoot
             currency.Trim(),
             effectiveIssueDate,
             dueDate,
-            description);
+            description,
+            appointmentId);
 
         invoice.RaiseDomainEvent(new InvoiceCreatedEvent(
             invoice.Id,
@@ -90,7 +99,8 @@ public sealed class Invoice : AggregateRoot
             invoice.Currency,
             invoice.IssueDate,
             invoice.DueDate,
-            invoice.Description));
+            invoice.Description,
+            invoice.AppointmentId));
 
         return Result.Success(invoice);
     }

@@ -31,6 +31,26 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
     }
 
+    public async Task<Result<InvoiceAggregate>> GetDraftByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var invoice = await _context.Invoices
+                .FirstOrDefaultAsync(
+                    i => i.AppointmentId == appointmentId && i.Status == InvoiceStatus.Draft,
+                    cancellationToken);
+
+            if (invoice == null)
+                return Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId));
+
+            return Result.Success(invoice);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<InvoiceAggregate>(new Error("Internal", $"Error retrieving draft invoice by appointment: {ex.Message}"));
+        }
+    }
+
     public async Task<Result<IEnumerable<InvoiceAggregate>>> GetAsync(
         Guid? patientId = null,
         InvoiceStatus? status = null,

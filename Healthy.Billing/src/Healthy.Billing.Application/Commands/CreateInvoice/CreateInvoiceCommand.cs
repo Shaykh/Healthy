@@ -15,4 +15,5 @@ public sealed record CreateInvoiceCommand(
     string Currency = "USD",
     DateOnly? IssueDate = null,
     DateOnly? DueDate = null,
-    string? Description = null) : ICommand<Result<InvoiceResponse>>;
+    string? Description = null,
+    Guid? AppointmentId = null) : ICommand<Result<InvoiceResponse>>;

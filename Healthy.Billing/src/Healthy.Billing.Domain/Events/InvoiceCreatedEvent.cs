@@ -15,7 +15,8 @@ public sealed record InvoiceCreatedEvent(
     string Currency,
     DateOnly IssueDate,
     DateOnly? DueDate,
-    string? Description) : IDomainEvent
+    string? Description,
+    Guid? AppointmentId = null) : IDomainEvent
 {
     public DateTime OccurredOn { get; } = DateTime.UtcNow;
 }

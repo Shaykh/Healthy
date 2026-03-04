@@ -52,6 +52,10 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<InvoiceAgg
             .HasMaxLength(2000)
             .IsRequired(false);
 
+        builder.Property(i => i.AppointmentId)
+            .HasColumnName("AppointmentId")
+            .IsRequired(false);
+
         builder.Property(i => i.CreatedAt)
             .HasColumnName("CreatedAt")
             .IsRequired();
@@ -85,5 +89,15 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<InvoiceAgg
 
         builder.HasIndex(i => i.Status)
             .HasDatabaseName("IX_Invoices_Status");
+
+        builder.HasIndex(i => new { i.AppointmentId, i.Status })
+            .HasDatabaseName("IX_Invoices_AppointmentId_Status")
+            .HasFilter("\"AppointmentId\" IS NOT NULL");
+
+        // At most one draft per appointment (enforces business rule and supports idempotent handling).
+        builder.HasIndex(i => i.AppointmentId)
+            .IsUnique()
+            .HasDatabaseName("IX_Invoices_AppointmentId_Draft_Unique")
+            .HasFilter("\"AppointmentId\" IS NOT NULL AND \"Status\" = 0");
     }
 }

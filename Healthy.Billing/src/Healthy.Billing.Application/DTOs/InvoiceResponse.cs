@@ -16,4 +16,5 @@ public sealed record InvoiceResponse
     public DateOnly IssueDate { get; init; }
     public DateOnly? DueDate { get; init; }
     public string? Description { get; init; }
+    public Guid? AppointmentId { get; init; }
 }

@@ -32,7 +32,7 @@ public class AppointmentCancelledIntegrationEventHandlerTests
     }
 
     [Fact]
-    public async Task GivenNoDraftInvoices_WhenHandlingAppointmentCancelled_ThenDoesNotSendUpdateInvoice()
+    public async Task GivenNoDraftInvoiceForAppointment_WhenHandlingAppointmentCancelled_ThenDoesNotSendUpdateInvoice()
     {
         var appointmentId = Guid.NewGuid();
         var patientId = Guid.NewGuid();
@@ -45,8 +45,8 @@ public class AppointmentCancelledIntegrationEventHandlerTests
         };
 
         _repositoryMock
-            .Setup(r => r.GetAsync(patientId, InvoiceStatus.Draft, 1, 100, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success<IEnumerable<Domain.Aggregates.Invoice>>(Array.Empty<Domain.Aggregates.Invoice>()));
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<Domain.Aggregates.Invoice>(Error.NotFound("Invoice", appointmentId)));
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
 
@@ -56,7 +56,7 @@ public class AppointmentCancelledIntegrationEventHandlerTests
     }
 
     [Fact]
-    public async Task GivenDraftInvoiceMatchingAppointment_WhenHandlingAppointmentCancelled_ThenSendsUpdateInvoiceWithCancelled()
+    public async Task GivenDraftInvoiceLinkedToAppointment_WhenHandlingAppointmentCancelled_ThenSendsUpdateInvoiceWithCancelled()
     {
         var appointmentId = Guid.NewGuid();
         var patientId = Guid.NewGuid();
@@ -71,12 +71,12 @@ public class AppointmentCancelledIntegrationEventHandlerTests
         var draftInvoice = TestDataBuilder.CreateInvoice(
             patientId: patientId,
             status: InvoiceStatus.Draft,
-            description: $"Appointment completed ({appointmentId:N})");
-        var drafts = new[] { draftInvoice };
+            description: "Appointment completed",
+            appointmentId: appointmentId);
 
         _repositoryMock
-            .Setup(r => r.GetAsync(patientId, InvoiceStatus.Draft, 1, 100, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success<IEnumerable<Domain.Aggregates.Invoice>>(drafts));
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(draftInvoice));
 
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()))
@@ -94,7 +94,7 @@ public class AppointmentCancelledIntegrationEventHandlerTests
     }
 
     [Fact]
-    public async Task GivenDraftInvoiceWithNonMatchingDescription_WhenHandlingAppointmentCancelled_ThenDoesNotSendUpdateInvoice()
+    public async Task GivenDraftInvoiceNotLinkedToAppointment_WhenHandlingAppointmentCancelled_ThenDoesNotSendUpdateInvoice()
     {
         var appointmentId = Guid.NewGuid();
         var patientId = Guid.NewGuid();
@@ -106,15 +106,9 @@ public class AppointmentCancelledIntegrationEventHandlerTests
             OccurredOn = DateTime.UtcNow
         };
 
-        var draftInvoice = TestDataBuilder.CreateInvoice(
-            patientId: patientId,
-            status: InvoiceStatus.Draft,
-            description: "Some other description");
-        var drafts = new[] { draftInvoice };
-
         _repositoryMock
-            .Setup(r => r.GetAsync(patientId, InvoiceStatus.Draft, 1, 100, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success<IEnumerable<Domain.Aggregates.Invoice>>(drafts));
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<Domain.Aggregates.Invoice>(Error.NotFound("Invoice", appointmentId)));
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
 
@@ -124,7 +118,7 @@ public class AppointmentCancelledIntegrationEventHandlerTests
     }
 
     [Fact]
-    public async Task GivenGetAsyncFails_WhenHandlingAppointmentCancelled_ThenDoesNotSendUpdateInvoice()
+    public async Task GivenGetDraftByAppointmentIdFails_WhenHandlingAppointmentCancelled_ThenDoesNotSendUpdateInvoice()
     {
         var appointmentId = Guid.NewGuid();
         var patientId = Guid.NewGuid();
@@ -137,8 +131,8 @@ public class AppointmentCancelledIntegrationEventHandlerTests
         };
 
         _repositoryMock
-            .Setup(r => r.GetAsync(patientId, InvoiceStatus.Draft, 1, 100, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<IEnumerable<Domain.Aggregates.Invoice>>(Error.NotFound("Db", "error")));
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<Domain.Aggregates.Invoice>(Error.NotFound("Db", "error")));
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
 

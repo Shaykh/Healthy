@@ -10,7 +10,7 @@ namespace Healthy.Billing.Application.IntegrationEvents;
 
 /// <summary>
 /// Handles AppointmentCancelledIntegrationEvent from the Appointment service.
-/// Cancels any draft invoice that was created for this appointment (matched by description).
+/// Cancels the draft invoice linked to this appointment (by AppointmentId), if any.
 /// </summary>
 public sealed class AppointmentCancelledIntegrationEventHandler(
     IInvoiceRepository repository,
@@ -25,35 +25,27 @@ public sealed class AppointmentCancelledIntegrationEventHandler(
             integrationEvent.AppointmentId,
             integrationEvent.PatientId);
 
-        var draftsResult = await repository.GetAsync(
-            patientId: integrationEvent.PatientId,
-            status: InvoiceStatus.Draft,
-            page: 1,
-            pageSize: 100,
-            cancellationToken);
+        var draftResult = await repository.GetDraftByAppointmentIdAsync(integrationEvent.AppointmentId, cancellationToken);
 
-        if (draftsResult.IsFailure || draftsResult.Value is null)
-            return;
-
-        // Match draft invoices created from appointment.completed (description contains appointment id in "N" format)
-        var appointmentIdString = integrationEvent.AppointmentId.ToString("N");
-        foreach (var invoice in draftsResult.Value)
+        if (draftResult.IsFailure || draftResult.Value is null)
         {
-            if (invoice.Description is null || !invoice.Description.Contains(appointmentIdString, StringComparison.Ordinal))
-                continue;
-
-            var updateResult = await mediator.Send(new UpdateInvoiceCommand(
-                invoice.Id,
-                InvoiceStatus.Cancelled,
-                invoice.Amount,
-                invoice.Currency,
-                invoice.DueDate,
-                invoice.Description), cancellationToken);
-
-            if (updateResult.IsSuccess)
-                logger.LogInformation("Cancelled draft invoice {InvoiceId} for cancelled appointment {AppointmentId}", invoice.Id, integrationEvent.AppointmentId);
-            else
-                logger.LogWarning("Failed to cancel draft invoice {InvoiceId}: {Error}", invoice.Id, updateResult.Error);
+            if (draftResult.IsFailure && draftResult.Error.Code != "NotFound")
+                logger.LogWarning("Failed to look up draft invoice for cancelled appointment {AppointmentId}: {Error}", integrationEvent.AppointmentId, draftResult.Error);
+            return;
         }
+
+        var invoice = draftResult.Value;
+        var updateResult = await mediator.Send(new UpdateInvoiceCommand(
+            invoice.Id,
+            InvoiceStatus.Cancelled,
+            invoice.Amount,
+            invoice.Currency,
+            invoice.DueDate,
+            invoice.Description), cancellationToken);
+
+        if (updateResult.IsSuccess)
+            logger.LogInformation("Cancelled draft invoice {InvoiceId} for cancelled appointment {AppointmentId}", invoice.Id, integrationEvent.AppointmentId);
+        else
+            logger.LogWarning("Failed to cancel draft invoice {InvoiceId}: {Error}", invoice.Id, updateResult.Error);
     }
 }

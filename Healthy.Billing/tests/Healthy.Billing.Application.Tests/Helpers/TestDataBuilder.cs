@@ -14,7 +14,8 @@ public static class TestDataBuilder
         string currency = "USD",
         DateOnly? issueDate = null,
         DateOnly? dueDate = null,
-        string? description = null)
+        string? description = null,
+        Guid? appointmentId = null)
     {
         var pid = patientId ?? Guid.NewGuid();
         var result = InvoiceAggregate.Create(
@@ -25,7 +26,8 @@ public static class TestDataBuilder
             currency,
             issueDate ?? DateOnly.FromDateTime(DateTime.UtcNow),
             dueDate,
-            description);
+            description,
+            appointmentId);
         result.IsSuccess.ShouldBeTrue();
         return result.Value;
     }

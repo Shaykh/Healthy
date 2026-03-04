@@ -1,5 +1,6 @@
 using Healthy.Billing.Application.Commands.CreateInvoice;
 using Healthy.Billing.Domain;
+using Healthy.Billing.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using MediatR;
@@ -10,8 +11,10 @@ namespace Healthy.Billing.Application.IntegrationEvents;
 /// <summary>
 /// Handles AppointmentCompletedIntegrationEvent from the Appointment service.
 /// Creates a draft invoice for the patient when an appointment is completed.
+/// Idempotent: if a draft already exists for this appointment (e.g. duplicate event), skips creation.
 /// </summary>
 public sealed class AppointmentCompletedIntegrationEventHandler(
+    IInvoiceRepository repository,
     IMediator mediator,
     ILogger<AppointmentCompletedIntegrationEventHandler> logger)
     : IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>
@@ -19,9 +22,19 @@ public sealed class AppointmentCompletedIntegrationEventHandler(
     public async Task HandleAsync(AppointmentCompletedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
         logger.LogInformation(
-            "Consumed AppointmentCompleted: AppointmentId={AppointmentId}, PatientId={PatientId}; creating draft invoice.",
+            "Consumed AppointmentCompleted: AppointmentId={AppointmentId}, PatientId={PatientId}; creating draft invoice if needed.",
             integrationEvent.AppointmentId,
             integrationEvent.PatientId);
+
+        var existingDraft = await repository.GetDraftByAppointmentIdAsync(integrationEvent.AppointmentId, cancellationToken);
+        if (existingDraft.IsSuccess && existingDraft.Value is not null)
+        {
+            logger.LogInformation(
+                "Draft invoice already exists for appointment {AppointmentId}, skipping (idempotent). InvoiceId={InvoiceId}",
+                integrationEvent.AppointmentId,
+                existingDraft.Value.Id);
+            return;
+        }
 
         var command = new CreateInvoiceCommand(
             integrationEvent.PatientId,
@@ -30,7 +43,8 @@ public sealed class AppointmentCompletedIntegrationEventHandler(
             Currency: "USD",
             IssueDate: null,
             DueDate: null,
-            Description: $"Appointment completed ({integrationEvent.AppointmentId:N})");
+            Description: "Appointment completed",
+            AppointmentId: integrationEvent.AppointmentId);
 
         var result = await mediator.Send(command, cancellationToken);
 

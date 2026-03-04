@@ -1,4 +1,5 @@
 using Healthy.Billing.Application.Commands.CreateInvoice;
+using Healthy.Billing.Application.Tests.Helpers;
 using Healthy.Billing.Domain;
 using Healthy.Billing.Domain.Repositories;
 using Healthy.Shared.Application.Common;
@@ -92,6 +93,26 @@ public class CreateInvoiceCommandHandlerTests
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Internal");
+        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GivenDraftWithAppointmentId_WhenDraftAlreadyExistsForAppointment_ThenReturnsConflict()
+    {
+        var patientId = Guid.NewGuid();
+        var appointmentId = Guid.NewGuid();
+        var command = new CreateInvoiceCommand(patientId, InvoiceStatus.Draft, 100m, "USD", null, null, "Appointment", appointmentId);
+
+        var existingDraft = TestDataBuilder.CreateInvoice(patientId: patientId, status: InvoiceStatus.Draft, appointmentId: appointmentId);
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(existingDraft));
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Conflict");
+        result.Error.Message.ShouldContain("draft invoice already exists");
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

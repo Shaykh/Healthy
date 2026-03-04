@@ -23,7 +23,8 @@ public static class InvoiceMappingExtensions
             Currency = invoice.Currency,
             IssueDate = invoice.IssueDate,
             DueDate = invoice.DueDate,
-            Description = invoice.Description
+            Description = invoice.Description,
+            AppointmentId = invoice.AppointmentId
         };
     }
 

@@ -11,6 +11,11 @@ public interface IInvoiceRepository
 {
     Task<Result<InvoiceAggregate>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Gets the draft invoice linked to the given appointment, if any.
+    /// </summary>
+    Task<Result<InvoiceAggregate>> GetDraftByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default);
+
     Task<Result<IEnumerable<InvoiceAggregate>>> GetAsync(
         Guid? patientId = null,
         InvoiceStatus? status = null,
