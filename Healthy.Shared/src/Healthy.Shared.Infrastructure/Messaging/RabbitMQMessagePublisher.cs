@@ -11,16 +11,20 @@ namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
 /// RabbitMQ implementation of the message publisher.
-/// Uses automatic connection recovery and recreates the channel when closed (e.g. after recovery).
+/// Keeps a connection factory and recreates the connection when it drops (e.g. broker restart, network partition).
+/// Also recreates the channel when closed (e.g. after client-side automatic recovery). Uses Polly retry for publish.
 /// </summary>
 public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
 {
-    private readonly IConnection _connection;
+    private readonly ConnectionFactory _factory;
     private readonly ILogger<RabbitMQMessagePublisher> _logger;
     private readonly string _exchangeName;
     private readonly ResiliencePipeline _publishPipeline;
+    private readonly object _connectionLock = new();
+
+    private IConnection? _connection;
     private IModel? _channel;
-    private readonly object _channelLock = new();
+    private bool _disposed;
 
     public RabbitMQMessagePublisher(IConfiguration configuration, ILogger<RabbitMQMessagePublisher> logger)
     {
@@ -31,7 +35,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
 
         _exchangeName = configuration["RabbitMQ:ExchangeName"] ?? "healthy.exchange";
 
-        var factory = new ConnectionFactory
+        _factory = new ConnectionFactory
         {
             Uri = new Uri(connectionString),
             AutomaticRecoveryEnabled = true,
@@ -39,7 +43,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             RequestedHeartbeat = TimeSpan.FromSeconds(60)
         };
 
-        _connection = factory.CreateConnection();
+        EnsureConnection();
         EnsureChannel();
         DeclareExchange();
 
@@ -61,20 +65,92 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _logger.LogInformation("RabbitMQ connection established. Exchange: {ExchangeName}", _exchangeName);
     }
 
+    private void EnsureConnection()
+    {
+        lock (_connectionLock)
+        {
+            if (_disposed)
+                throw new ObjectDisposedException(nameof(RabbitMQMessagePublisher));
+
+            if (_connection is { IsOpen: true })
+                return;
+
+            TryDisposeChannel();
+            TryDisposeConnection();
+
+            _connection = _factory.CreateConnection();
+            _connection.ConnectionShutdown += OnConnectionShutdown;
+        }
+    }
+
+    private void OnConnectionShutdown(object? sender, ShutdownEventArgs args)
+    {
+        if (args.Initiator == ShutdownInitiator.Application)
+            return;
+        lock (_connectionLock)
+        {
+            if (_disposed)
+                return;
+            TryDisposeChannel();
+        }
+    }
+
+    private void TryDisposeChannel()
+    {
+        try
+        {
+            _channel?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Error disposing channel (may already be closed).");
+        }
+        _channel = null;
+    }
+
+    private void TryDisposeConnection()
+    {
+        try
+        {
+            _connection?.Close();
+            _connection?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Error disposing connection (may already be closed).");
+        }
+        _connection = null;
+    }
+
     private void EnsureChannel()
     {
-        lock (_channelLock)
+        lock (_connectionLock)
         {
+            if (_connection == null || !_connection.IsOpen)
+                return;
             if (_channel is { IsOpen: true })
                 return;
-            _channel?.Dispose();
-            _channel = _connection.CreateModel();
+            TryDisposeChannel();
+            try
+            {
+                _channel = _connection.CreateModel();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to create channel; connection may be closing.");
+                throw;
+            }
         }
     }
 
     private void DeclareExchange()
     {
         var channel = GetChannel();
+        DeclareExchange(channel);
+    }
+
+    private void DeclareExchange(IModel channel)
+    {
         channel.ExchangeDeclare(
             exchange: _exchangeName,
             type: ExchangeType.Topic,
@@ -84,10 +160,17 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
 
     private IModel GetChannel()
     {
+        EnsureConnection();
         EnsureChannel();
-        lock (_channelLock)
+        lock (_connectionLock)
         {
-            return _channel!;
+            if (_channel == null || !_channel.IsOpen)
+            {
+                EnsureChannel();
+            }
+            if (_channel == null)
+                throw new InvalidOperationException("RabbitMQ channel is not available. The connection may be closed.");
+            return _channel;
         }
     }
 
@@ -99,11 +182,12 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             if (channel.IsClosed)
             {
                 _logger.LogWarning("Channel was closed; recreating.");
-                lock (_channelLock)
+                lock (_connectionLock)
                 {
-                    _channel?.Dispose();
-                    _channel = _connection.CreateModel();
-                    DeclareExchange();
+                    TryDisposeChannel();
+                    EnsureChannel();
+                    if (_channel != null)
+                        DeclareExchange(_channel);
                 }
                 channel = GetChannel();
             }
@@ -127,16 +211,15 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         }, cancellationToken);
     }
 
-
     public void Dispose()
     {
-        lock (_channelLock)
+        lock (_connectionLock)
         {
-            _channel?.Close();
-            _channel?.Dispose();
-            _channel = null;
+            if (_disposed)
+                return;
+            _disposed = true;
+            TryDisposeChannel();
+            TryDisposeConnection();
         }
-        _connection?.Close();
-        _connection?.Dispose();
     }
 }
