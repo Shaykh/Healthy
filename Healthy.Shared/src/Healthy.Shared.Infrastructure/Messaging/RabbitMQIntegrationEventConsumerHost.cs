@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
@@ -131,7 +132,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
     private async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IModel channel)
     {
-        var messageId = ea.BasicProperties?.MessageId ?? $"legacy-{sub.QueueName}-{ea.DeliveryTag}";
+        // Use a stable id so retry count and DLQ work across redeliveries. DeliveryTag changes each delivery, so never use it for retry key.
+        var messageId = GetStableMessageId(sub.QueueName, ea);
 
         if (_options.UseIdempotency && _processedMessageStore.HasBeenProcessed(messageId))
         {
@@ -144,7 +146,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         if (attemptCount >= _options.MaxRetryCount)
         {
             _logger.LogWarning(
-                "Message {MessageId} exceeded max retries ({MaxRetry}); sending to DLQ.",
+                "Message {MessageId} exceeded max retries ({MaxRetry}); nacking without requeue → message goes to DLQ.",
                 messageId, _options.MaxRetryCount);
             _retryStore.Remove(messageId);
             channel.BasicNack(ea.DeliveryTag, false, requeue: false);
@@ -195,6 +197,23 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             _retryStore.IncrementAttempt(messageId);
             channel.BasicNack(ea.DeliveryTag, false, requeue: true);
         }
+    }
+
+    /// <summary>
+    /// Returns an identifier that is stable across redeliveries so retry count and DLQ work correctly.
+    /// Uses MessageId when present; otherwise a hash of the body so the same message content gets the same key.
+    /// </summary>
+    private static string GetStableMessageId(string queueName, BasicDeliverEventArgs ea)
+    {
+        var id = ea.BasicProperties?.MessageId?.Trim();
+        if (!string.IsNullOrEmpty(id))
+            return id;
+        var body = ea.Body.ToArray();
+        if (body.Length == 0)
+            return $"empty-{queueName}-{ea.DeliveryTag}";
+        var hash = SHA256.HashData(body);
+        var hex = Convert.ToHexString(hash)[..Math.Min(24, hash.Length * 2)];
+        return $"body-{queueName}-{hex}";
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
