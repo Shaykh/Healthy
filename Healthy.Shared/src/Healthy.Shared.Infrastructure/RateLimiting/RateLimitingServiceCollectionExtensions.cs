@@ -1,24 +1,26 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace Healthy.Gateway.Extensions;
+namespace Healthy.Shared.Infrastructure.RateLimiting;
 
 /// <summary>
-/// Configures rate limiting at the gateway (fixed window per IP or per authenticated user).
-/// Limits apply only to proxied API routes; /health and /swagger are excluded.
+/// Shared rate limiting for gateway and backend APIs. Use so that direct calls to backends are also limited.
+/// Reads from configuration section "RateLimiting". Same policy (fixed window, partition by user or IP) can be used everywhere.
 /// </summary>
-public static class RateLimitExtensions
+public static class RateLimitingServiceCollectionExtensions
 {
     public const string DefaultPolicyName = "default";
 
     /// <summary>
-    /// Adds rate limiting services and the default policy.
-    /// Reads from configuration section "RateLimiting" (optional). When disabled or missing, uses high limits so behavior is effectively off.
+    /// Adds rate limiting with the default policy (fixed window per client: authenticated user id or IP).
+    /// Config: RateLimiting:Disabled (bool), RateLimiting:Default:PermitLimit (int), RateLimiting:Default:WindowSeconds (int).
+    /// When Disabled is true or PermitLimit is 0, uses a high limit so rate limiting is effectively off.
     /// </summary>
-    public static IServiceCollection AddGatewayRateLimiting(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection("RateLimiting");
         var disabled = section.GetValue("Disabled", false);
@@ -28,13 +30,14 @@ public static class RateLimitExtensions
         if (disabled || permitLimit <= 0)
             permitLimit = 100_000;
 
+        var windowSecondsCaptured = windowSeconds;
+
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
             options.AddPolicy(DefaultPolicyName, context =>
             {
-                // Partition by authenticated user (sub) when present, otherwise by client IP
                 var key = context.User?.Identity?.IsAuthenticated == true
                     ? context.User.FindFirst("sub")?.Value
                       ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
@@ -46,7 +49,7 @@ public static class RateLimitExtensions
                 return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = permitLimit,
-                    Window = TimeSpan.FromSeconds(windowSeconds),
+                    Window = TimeSpan.FromSeconds(windowSecondsCaptured),
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                     QueueLimit = 0
                 });
@@ -59,7 +62,7 @@ public static class RateLimitExtensions
 
                 var retryAfterSeconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfterValue)
                     ? (int)retryAfterValue.TotalSeconds
-                    : windowSeconds;
+                    : windowSecondsCaptured;
 
                 context.HttpContext.Response.Headers.RetryAfter = retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
 
@@ -67,7 +70,7 @@ public static class RateLimitExtensions
                 {
                     error = "Too many requests",
                     message = "Rate limit exceeded. Please retry later.",
-                    retryAfterSeconds = retryAfterSeconds
+                    retryAfterSeconds
                 }, cancellationToken);
             };
         });

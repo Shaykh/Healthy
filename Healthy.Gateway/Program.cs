@@ -1,9 +1,9 @@
-using Healthy.Gateway.Extensions;
 using Healthy.Gateway.Middleware;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Caching;
 using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.CorrelationId;
+using Healthy.Shared.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -17,7 +17,7 @@ builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 builder.Services.AddRedisDistributedCache(builder.Configuration);
 builder.Services.AddBackendHealthChecks(builder.Configuration);
 builder.Services.AddGatewaySwagger(builder.Configuration, builder.Environment);
-builder.Services.AddGatewayRateLimiting(builder.Configuration);
+builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddHealthyCors(builder.Configuration);
 
 var app = builder.Build();
@@ -33,7 +33,7 @@ if (app.Environment.IsDevelopment())
     app.UseGatewaySwaggerUI();
 
 app.MapReverseProxy()
-    .RequireRateLimiting(RateLimitExtensions.DefaultPolicyName);
+    .RequireRateLimiting(RateLimitingServiceCollectionExtensions.DefaultPolicyName);
 app.MapGatewaySwaggerEndpoints();
 
 // Aggregated health: probes all backend /health endpoints; returns 200 only if all healthy

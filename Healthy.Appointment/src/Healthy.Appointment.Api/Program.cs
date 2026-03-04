@@ -6,6 +6,7 @@ using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.Middleware;
+using Healthy.Shared.Infrastructure.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +40,7 @@ builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 
 builder.Services.AddHealthyCors(builder.Configuration);
 builder.Services.AddCorrelationId();
+builder.Services.AddApiRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
@@ -56,10 +58,11 @@ app.UseHttpsRedirection();
 app.UseHealthyCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // Map health check endpoint
 app.MapHealthChecks("/health").WithMetadata(new Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute());
 
-app.MapControllers();
+app.MapControllers().RequireRateLimiting(RateLimitingServiceCollectionExtensions.DefaultPolicyName);
 
 await app.RunAsync();
