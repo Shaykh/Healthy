@@ -78,7 +78,7 @@ public sealed class CircuitBreakerForwarderHandler : DelegatingHandler
         return new CircuitBreakerOptions
         {
             FailureRatio = Math.Clamp(opts.FailureRatio, 0.01, 1.0),
-            MinimumThroughput = Math.Max(1, opts.MinimumThroughput),
+            MinimumThroughput = Math.Max(2, opts.MinimumThroughput),
             SamplingDurationSeconds = Math.Max(1, opts.SamplingDurationSeconds),
             BreakDurationSeconds = Math.Max(1, opts.BreakDurationSeconds)
         };

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/api/">
     <Project Path="Healthy.Gateway/Healthy.Gateway.csproj" />
+    <Project Path="Healthy.Gateway/tests/Healthy.Gateway.Tests/Healthy.Gateway.Tests.csproj" />
     <Project Path="Healthy.Patient/src/Healthy.Patient.Api/Healthy.Patient.Api.csproj" />
     <Project Path="Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj" />
     <Project Path="Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj" />

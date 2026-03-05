@@ -14,7 +14,7 @@ public sealed class CircuitBreakerOptions
     public double FailureRatio { get; set; } = 0.5;
 
     /// <summary>
-    /// Minimum number of requests in the sampling window before the circuit can open. Default 5.
+    /// Minimum number of requests in the sampling window before the circuit can open (must be at least 2). Default 5.
     /// </summary>
     public int MinimumThroughput { get; set; } = 5;
 
