@@ -1,4 +1,6 @@
+using Healthy.Gateway.Extensions;
 using Healthy.Gateway.Middleware;
+using Healthy.Gateway.Resilience;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Caching;
 using Healthy.Shared.Infrastructure.Cors;
@@ -13,6 +15,7 @@ builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddTransforms(builderContext => builderContext.AddCorrelationIdForwarding());
 
+builder.Services.AddGatewayCircuitBreaker(builder.Configuration);
 builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
 builder.Services.AddRedisDistributedCache(builder.Configuration);
 builder.Services.AddBackendHealthChecks(builder.Configuration);

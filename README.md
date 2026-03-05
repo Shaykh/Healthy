@@ -164,7 +164,8 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 - **Swagger** (Development): `/swagger` serves a single UI with a dropdown to view each backend’s OpenAPI spec (fetched from backends via gateway).
 - **Rate limiting**: Proxied API routes are rate limited (fixed window per client IP or per authenticated user). **Each backend API also applies the same rate limiting** so direct calls to a service (bypassing the gateway) are limited too. Configure per app in the `RateLimiting` section: `Default:PermitLimit`, `Default:WindowSeconds`; set `Disabled: true` to turn off. `/health` and `/swagger` are not limited.
 - **Caching**: Optional Redis distributed cache. Set `Redis:ConnectionString` (e.g. `localhost:6379`) and optionally `Redis:InstanceName` in `appsettings.json`; leave empty to run without Redis. Uses `Healthy.Shared.Infrastructure.Caching.RedisCacheExtensions.AddRedisDistributedCache`.
-- **Config**: `Healthy.Gateway/appsettings.json` (`ReverseProxy`, `RateLimiting`, `Redis` sections). Start backend services on their configured ports for the gateway to proxy to them.
+- **Circuit breaker**: Proxy requests to each backend cluster go through a Polly circuit breaker (per cluster). When a backend fails repeatedly (connection errors, timeouts, or 5xx responses), the circuit opens and the gateway returns 503 for that cluster until the break duration elapses. Config (optional): `CircuitBreaker` section – `FailureRatio`, `MinimumThroughput`, `SamplingDurationSeconds`, `BreakDurationSeconds`.
+- **Config**: `Healthy.Gateway/appsettings.json` (`ReverseProxy`, `RateLimiting`, `Redis`, optional `CircuitBreaker` sections). Start backend services on their configured ports for the gateway to proxy to them.
 
 ### Healthy.Patient
 
