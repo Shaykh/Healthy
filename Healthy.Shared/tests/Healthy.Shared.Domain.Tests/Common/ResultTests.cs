@@ -73,4 +73,30 @@ public class ResultTests
         result.IsFailure.ShouldBeTrue();
         result.Error.ShouldBe(error);
     }
+
+    [Fact]
+    public void GivenResultType_WhenFromError_ThenReturnsFailedResult()
+    {
+        var error = Error.Validation("FromError test");
+        var result = (Result)Result.FromError(typeof(Result), error);
+        result.IsFailure.ShouldBeTrue();
+        result.Error.ShouldBe(error);
+    }
+
+    [Fact]
+    public void GivenResultOfTType_WhenFromError_ThenReturnsFailedResultOfT()
+    {
+        var error = Error.NotFound("Item", 1);
+        var result = (Result<string>)Result.FromError(typeof(Result<string>), error);
+        result.IsFailure.ShouldBeTrue();
+        result.Error.ShouldBe(error);
+    }
+
+    [Fact]
+    public void GivenInvalidResponseType_WhenFromError_ThenThrowsInvalidOperationException()
+    {
+        var error = Error.Validation("Test");
+        Should.Throw<InvalidOperationException>(() => Result.FromError(typeof(string), error))
+            .Message.ShouldContain("Result or Result<T>");
+    }
 }

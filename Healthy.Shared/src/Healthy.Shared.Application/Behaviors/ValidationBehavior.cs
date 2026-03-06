@@ -43,26 +43,6 @@ public sealed class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidat
 
     private static TResponse GetFailureResult(Error error)
     {
-        if (typeof(TResponse) == typeof(Result))
-        {
-            return (TResponse)(object)Result.Failure(error);
-        }
-
-        if (typeof(TResponse).IsGenericType && typeof(TResponse).GetGenericTypeDefinition() == typeof(Result<>))
-        {
-            var valueType = typeof(TResponse).GetGenericArguments()[0];
-            var failureMethod = typeof(Result)
-                .GetMethods()
-                .First(m => m.Name == nameof(Result.Failure) &&
-                           m.IsGenericMethod &&
-                           m.GetParameters().Length == 1 &&
-                           m.GetParameters()[0].ParameterType == typeof(Error))
-                .MakeGenericMethod(valueType);
-
-            var failureResult = failureMethod.Invoke(null, [error]);
-            return (TResponse)failureResult!;
-        }
-
-        throw new InvalidOperationException($"ValidationBehavior can only handle Result or Result<T> response types, but got {typeof(TResponse).Name}");
+        return (TResponse)Result.FromError(typeof(TResponse), error);
     }
 }
