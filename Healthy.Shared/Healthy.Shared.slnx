@@ -4,10 +4,12 @@
     <Project Path="src/Healthy.Shared.Domain/Healthy.Shared.Domain.csproj" />
     <Project Path="src/Healthy.Shared.Infrastructure/Healthy.Shared.Infrastructure.csproj" />
     <Project Path="src/Healthy.Shared.IntegrationEvents/Healthy.Shared.IntegrationEvents.csproj" />
+    <Project Path="src/Healthy.Shared.Web/Healthy.Shared.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Healthy.Shared.Domain.Tests/Healthy.Shared.Domain.Tests.csproj" />
     <Project Path="tests/Healthy.Shared.Application.Tests/Healthy.Shared.Application.Tests.csproj" />
     <Project Path="tests/Healthy.Shared.Infrastructure.Tests/Healthy.Shared.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Healthy.Shared.Web.Tests/Healthy.Shared.Web.Tests.csproj" />
   </Folder>
 </Solution>

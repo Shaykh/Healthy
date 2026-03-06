@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/api/">
     <Project Path="Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj" />
-    <Project Path="Healthy.Gateway/tests/Healthy.Gateway.Tests/Healthy.Gateway.Tests.csproj" />
     <Project Path="Healthy.Patient/src/Healthy.Patient.Api/Healthy.Patient.Api.csproj" />
     <Project Path="Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj" />
     <Project Path="Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj" />
@@ -9,5 +8,8 @@
     <Project Path="Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Healthy.MedicalRecords.Api.csproj" />
     <Project Path="Healthy.Appointment/src/Healthy.Appointment.Api/Healthy.Appointment.Api.csproj" />
     <Project Path="Healthy.Notification/src/Healthy.Notification.Api/Healthy.Notification.Api.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="Healthy.Shared/src/Healthy.Shared.Web/Healthy.Shared.Web.csproj" />
   </Folder>
 </Solution>
