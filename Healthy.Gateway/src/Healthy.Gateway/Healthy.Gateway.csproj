@@ -9,11 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="tests\**" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

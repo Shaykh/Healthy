@@ -67,7 +67,7 @@ cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database updat
 Run one API and the gateway to verify (from repo root):
 
 ```bash
-dotnet run --project Healthy.Gateway/Healthy.Gateway.csproj
+dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj
 # In another terminal:
 dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj
 ```
@@ -121,7 +121,7 @@ cd ../../..
 Single entry point for all backend APIs:
 
 ```bash
-dotnet run --project Healthy.Gateway/Healthy.Gateway.csproj
+dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj
 ```
 
 - **Gateway**: `https://localhost:7011` or `http://localhost:5160`
@@ -148,7 +148,7 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 
 1. **Start infrastructure** (once): `docker compose up -d`
 2. **Run migrations** (once per service, or when changed): see [Run database migrations](#3-run-database-migrations).
-3. **Run the Gateway** (optional): `dotnet run --project Healthy.Gateway/Healthy.Gateway.csproj`
+3. **Run the Gateway** (optional): `dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj`
 4. **Run the APIs** you need in separate terminals (from repo root):  
    `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api/Healthy.<Service>.Api.csproj`
 5. **Access**: Gateway at `https://localhost:7011`, or each API at its port (see [Microservices](#microservices)). Swagger: `https://localhost:<port>/swagger`.
@@ -165,7 +165,7 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 - **Rate limiting**: Proxied API routes are rate limited (fixed window per client IP or per authenticated user). **Each backend API also applies the same rate limiting** so direct calls to a service (bypassing the gateway) are limited too. Configure per app in the `RateLimiting` section: `Default:PermitLimit`, `Default:WindowSeconds`; set `Disabled: true` to turn off. `/health` and `/swagger` are not limited.
 - **Caching**: Optional Redis distributed cache. Set `Redis:ConnectionString` (e.g. `localhost:6379`) and optionally `Redis:InstanceName` in `appsettings.json`; leave empty to run without Redis. Uses `Healthy.Shared.Infrastructure.Caching.RedisCacheExtensions.AddRedisDistributedCache`.
 - **Circuit breaker**: Proxy requests to each backend cluster go through a Polly circuit breaker (per cluster). When a backend fails repeatedly (connection errors, timeouts, or 5xx responses), the circuit opens and the gateway returns 503 for that cluster until the break duration elapses. Config (optional): `CircuitBreaker` section – `FailureRatio`, `MinimumThroughput`, `SamplingDurationSeconds`, `BreakDurationSeconds`.
-- **Config**: `Healthy.Gateway/appsettings.json` (`ReverseProxy`, `RateLimiting`, `Redis`, optional `CircuitBreaker` sections). Start backend services on their configured ports for the gateway to proxy to them.
+- **Config**: `Healthy.Gateway/src/Healthy.Gateway/appsettings.json` (`ReverseProxy`, `RateLimiting`, `Redis`, optional `CircuitBreaker` sections). Start backend services on their configured ports for the gateway to proxy to them.
 
 ### Healthy.Patient
 

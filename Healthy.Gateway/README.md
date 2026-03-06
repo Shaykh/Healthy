@@ -21,13 +21,21 @@ YARP (Yet Another Reverse Proxy) API gateway for the Healthy hospital management
 
 ## Run
 
+From repo root:
+
+```bash
+dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj
+```
+
+Or from this folder:
+
 ```bash
 cd Healthy.Gateway
-dotnet run
+dotnet run --project src/Healthy.Gateway/Healthy.Gateway.csproj
 ```
 
 Ensure the backend APIs you call are running on the ports above (see each service README). Example: `https://localhost:7011/api/invoices` is proxied to `https://localhost:7012/api/invoices`.
 
 ## Configuration
 
-Backend addresses are in `appsettings.json` under `ReverseProxy` → `Clusters`. Override in `appsettings.Development.json` or environment-specific config as needed.
+Backend addresses are in `src/Healthy.Gateway/appsettings.json` under `ReverseProxy` → `Clusters`. Override in `src/Healthy.Gateway/appsettings.Development.json` or environment-specific config as needed.

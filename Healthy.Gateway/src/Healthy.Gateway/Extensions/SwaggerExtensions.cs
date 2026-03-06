@@ -1,5 +1,4 @@
 using Microsoft.OpenApi.Models;
-using Microsoft.AspNetCore.Hosting;
 
 namespace Healthy.Gateway.Extensions;
 
