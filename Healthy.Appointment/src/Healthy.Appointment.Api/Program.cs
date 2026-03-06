@@ -1,6 +1,6 @@
 using Asp.Versioning;
 using Healthy.Appointment.Application;
-using Healthy.Appointment.Api.Extensions;
+using Healthy.Shared.HealthChecks;
 using Healthy.Appointment.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.CorrelationId;

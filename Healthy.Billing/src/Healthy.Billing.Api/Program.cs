@@ -1,6 +1,6 @@
 using Asp.Versioning;
 using Healthy.Billing.Application;
-using Healthy.Billing.Api.Extensions;
+using Healthy.Shared.HealthChecks;
 using Healthy.Billing.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.CorrelationId;

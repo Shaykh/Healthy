@@ -1,6 +1,6 @@
 using Asp.Versioning;
 using Healthy.Inventory.Application;
-using Healthy.Inventory.Api.Extensions;
+using Healthy.Shared.HealthChecks;
 using Healthy.Inventory.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.CorrelationId;

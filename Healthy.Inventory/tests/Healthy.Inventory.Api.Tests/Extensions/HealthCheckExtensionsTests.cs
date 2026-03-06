@@ -1,4 +1,4 @@
-using Healthy.Inventory.Api.Extensions;
+using Healthy.Shared.HealthChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;

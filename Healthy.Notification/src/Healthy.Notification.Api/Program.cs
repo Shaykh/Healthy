@@ -1,6 +1,6 @@
 using Asp.Versioning;
 using Healthy.Notification.Application;
-using Healthy.Notification.Api.Extensions;
+using Healthy.Shared.HealthChecks;
 using Healthy.Notification.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.CorrelationId;

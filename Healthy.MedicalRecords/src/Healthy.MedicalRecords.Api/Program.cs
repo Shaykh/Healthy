@@ -1,6 +1,6 @@
 using Asp.Versioning;
 using Healthy.MedicalRecords.Application;
-using Healthy.MedicalRecords.Api.Extensions;
+using Healthy.Shared.HealthChecks;
 using Healthy.MedicalRecords.Infrastructure;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.CorrelationId;
