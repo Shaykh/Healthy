@@ -30,6 +30,7 @@ public class HealthCheckExtensionsTests
         var services = new ServiceCollection();
         var configuration = CreateMockConfiguration();
         var result = services.AddApiHealthChecks(configuration).AddLogging();
+        result.ShouldNotBeNull();
         result.ShouldBe(services);
     }
 

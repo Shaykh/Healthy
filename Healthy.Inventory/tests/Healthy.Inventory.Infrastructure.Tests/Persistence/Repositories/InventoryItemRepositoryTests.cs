@@ -124,6 +124,7 @@ public class InventoryItemRepositoryTests : IDisposable
 
         item.Update("Bandages Premium", "Sterile", "Supplies", 150, "pieces", 15);
         var result = await _repository.UpdateAsync(item);
+        await _context.SaveChangesAsync();
 
         result.IsSuccess.ShouldBeTrue();
         _context.ChangeTracker.Clear();
@@ -141,6 +142,7 @@ public class InventoryItemRepositoryTests : IDisposable
         await _context.SaveChangesAsync();
 
         var result = await _repository.DeleteAsync(item);
+        await _context.SaveChangesAsync();
 
         result.IsSuccess.ShouldBeTrue();
         var deleted = await _context.Items.IgnoreQueryFilters().FirstOrDefaultAsync(i => i.Id == item.Id);

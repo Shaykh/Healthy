@@ -36,6 +36,7 @@ public class HealthCheckExtensionsTests
         var result = services.AddApiHealthChecks(configuration)
             .AddLogging();
 
+        result.ShouldNotBeNull();
         result.ShouldBe(services);
     }
 

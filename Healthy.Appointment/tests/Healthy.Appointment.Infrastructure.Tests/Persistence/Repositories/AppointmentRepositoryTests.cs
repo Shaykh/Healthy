@@ -286,6 +286,7 @@ public class AppointmentRepositoryTests : IDisposable
 
         // Act
         var result = await _repository.AddWithCodeGenerationAsync(appointment, staffCode, dateReference);
+        await _context.SaveChangesAsync();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -338,6 +339,7 @@ public class AppointmentRepositoryTests : IDisposable
 
         // Act
         var result = await _repository.DeleteAsync(appointment);
+        await _context.SaveChangesAsync();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();

@@ -47,7 +47,8 @@ public class HealthCheckExtensionsTests
             .AddLogging(); // Test method chaining
 
         // Assert
-        result.ShouldBe(services); // Should return the same instance
+        result.ShouldNotBeNull();
+        result.ShouldBe(services);
     }
 
     [Fact]
