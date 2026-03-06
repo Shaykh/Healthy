@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Behaviors;
+using Healthy.Shared.Application.Logging;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -8,12 +9,20 @@ namespace Healthy.Shared.Application.Tests.Common;
 
 public class LoggingBehaviorTests
 {
+    private static ICorrelationIdProvider CreateCorrelationIdProvider(string? correlationId = null)
+    {
+        var mock = new Mock<ICorrelationIdProvider>();
+        mock.Setup(x => x.GetCorrelationId()).Returns(correlationId);
+        return mock.Object;
+    }
+
     [Fact]
     public async Task GivenRequest_WhenHandling_ThenLogsStartAndEnd()
     {
         // Arrange
         var loggerMock = new Mock<ILogger<LoggingBehavior<TestRequest, TestResponse>>>();
-        var behavior = new LoggingBehavior<TestRequest, TestResponse>(loggerMock.Object);
+        var correlationIdProvider = CreateCorrelationIdProvider("corr-123");
+        var behavior = new LoggingBehavior<TestRequest, TestResponse>(loggerMock.Object, correlationIdProvider);
         var request = new TestRequest();
         var response = new TestResponse { Value = "Test" };
 
@@ -48,7 +57,8 @@ public class LoggingBehaviorTests
     {
         // Arrange
         var loggerMock = new Mock<ILogger<LoggingBehavior<TestRequest, TestResponse>>>();
-        var behavior = new LoggingBehavior<TestRequest, TestResponse>(loggerMock.Object);
+        var correlationIdProvider = CreateCorrelationIdProvider();
+        var behavior = new LoggingBehavior<TestRequest, TestResponse>(loggerMock.Object, correlationIdProvider);
         var request = new TestRequest();
         var exception = new InvalidOperationException("Test exception");
 

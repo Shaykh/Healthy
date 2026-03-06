@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Logging;
 using Healthy.Shared.Domain.Events;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -29,18 +30,18 @@ public sealed class DomainEventDispatcher(
         try
         {
             logger.LogInformation(
-                "Dispatching domain event {EventType} (OccurredOn: {OccurredOn})",
+                "Dispatching domain event {" + LogPropertyNames.EventType + "} (OccurredOn: {OccurredOn})",
                 typeof(T).Name,
                 domainEvent.OccurredOn);
 
             var notification = new DomainEventNotification<T>(domainEvent);
             await mediator.Publish(notification, cancellationToken);
 
-            logger.LogInformation("Successfully dispatched domain event {EventType}", typeof(T).Name);
+            logger.LogInformation("Successfully dispatched domain event {" + LogPropertyNames.EventType + "}", typeof(T).Name);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error dispatching domain event {EventType}", typeof(T).Name);
+            logger.LogError(ex, "Error dispatching domain event {" + LogPropertyNames.EventType + "}", typeof(T).Name);
             throw;
         }
     }
@@ -78,7 +79,7 @@ public sealed class DomainEventDispatcher(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error dispatching domain event {EventType}", domainEvent.GetType().Name);
+            logger.LogError(ex, "Error dispatching domain event {" + LogPropertyNames.EventType + "}", domainEvent.GetType().Name);
             throw;
         }
     }

@@ -1,13 +1,17 @@
 using System.Diagnostics;
+using Healthy.Shared.Application.Logging;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Shared.Application.Behaviors;
 
 /// <summary>
-/// MediatR pipeline behavior for logging requests and responses.
+/// MediatR pipeline behavior for logging requests and responses with structured fields
+/// (RequestName, RequestId, CorrelationId when available, ElapsedMilliseconds).
 /// </summary>
-public sealed class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavior<TRequest, TResponse>> logger) : IPipelineBehavior<TRequest, TResponse>
+public sealed class LoggingBehavior<TRequest, TResponse>(
+    ILogger<LoggingBehavior<TRequest, TResponse>> logger,
+    ICorrelationIdProvider correlationIdProvider) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
 {
     public async Task<TResponse> Handle(
@@ -16,12 +20,14 @@ public sealed class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavior
         CancellationToken cancellationToken)
     {
         var requestName = typeof(TRequest).Name;
-        var requestGuid = Guid.NewGuid().ToString();
+        var requestId = Guid.NewGuid().ToString("N");
+        var correlationId = correlationIdProvider.GetCorrelationId();
 
         logger.LogInformation(
-            "[START] {RequestName} ({RequestGuid})",
+            $"[START] {{{LogPropertyNames.RequestName}}} {{{LogPropertyNames.RequestId}}} {{{LogPropertyNames.CorrelationId}}}",
             requestName,
-            requestGuid);
+            requestId,
+            correlationId);
 
         var stopwatch = Stopwatch.StartNew();
 
@@ -31,9 +37,10 @@ public sealed class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavior
             stopwatch.Stop();
 
             logger.LogInformation(
-                "[END] {RequestName} ({RequestGuid}) - Completed in {ElapsedMilliseconds}ms",
+                $"[END] {{{LogPropertyNames.RequestName}}} {{{LogPropertyNames.RequestId}}} {{{LogPropertyNames.CorrelationId}}} Completed in {{{LogPropertyNames.ElapsedMilliseconds}}}ms",
                 requestName,
-                requestGuid,
+                requestId,
+                correlationId,
                 stopwatch.ElapsedMilliseconds);
 
             return response;
@@ -43,9 +50,10 @@ public sealed class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavior
             stopwatch.Stop();
             logger.LogError(
                 ex,
-                "[ERROR] {RequestName} ({RequestGuid}) - Failed after {ElapsedMilliseconds}ms",
+                $"[ERROR] {{{LogPropertyNames.RequestName}}} {{{LogPropertyNames.RequestId}}} {{{LogPropertyNames.CorrelationId}}} Failed after {{{LogPropertyNames.ElapsedMilliseconds}}}ms",
                 requestName,
-                requestGuid,
+                requestId,
+                correlationId,
                 stopwatch.ElapsedMilliseconds);
             throw;
         }

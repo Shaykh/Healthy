@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using Healthy.Shared.Application.Logging;
+using Healthy.Shared.Infrastructure.CorrelationId;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,17 +11,19 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Shared.Infrastructure.Middleware;
 
 /// <summary>
-/// Global exception handling middleware. Catches unhandled exceptions, logs them,
-/// and returns a consistent RFC 7807 ProblemDetails response.
+/// Global exception handling middleware. Catches unhandled exceptions, logs them
+/// with CorrelationId and returns a consistent RFC 7807 ProblemDetails response.
 /// </summary>
 public sealed class GlobalExceptionMiddleware(
     RequestDelegate next,
     ILogger<GlobalExceptionMiddleware> logger,
-    IHostEnvironment environment)
+    IHostEnvironment environment,
+    ICorrelationIdAccessor correlationIdAccessor)
 {
     private readonly RequestDelegate _next = next;
     private readonly ILogger<GlobalExceptionMiddleware> _logger = logger;
     private readonly IHostEnvironment _environment = environment;
+    private readonly ICorrelationIdAccessor _correlationIdAccessor = correlationIdAccessor;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -34,7 +38,7 @@ public sealed class GlobalExceptionMiddleware(
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unhandled exception: {Message}", ex.Message);
+            _logger.LogError(ex, "Unhandled exception {" + LogPropertyNames.CorrelationId + "}: {Message}", _correlationIdAccessor.GetCorrelationId(), ex.Message);
             await WriteProblemDetailsResponseAsync(context, ex);
         }
     }

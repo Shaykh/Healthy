@@ -1,3 +1,4 @@
+using Healthy.Shared.Application.Logging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -26,7 +27,7 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next, ILogger<Correl
             return Task.CompletedTask;
         });
 
-        using (_logger.BeginScope(new Dictionary<string, object> { ["CorrelationId"] = correlationId }))
+        using (_logger.BeginScope(new Dictionary<string, object> { [LogPropertyNames.CorrelationId] = correlationId }))
         {
             await _next(context);
         }

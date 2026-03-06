@@ -14,7 +14,9 @@ public static class CorrelationIdServiceCollectionExtensions
     public static IServiceCollection AddCorrelationId(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
-        services.AddScoped<ICorrelationIdAccessor, CorrelationIdAccessor>();
+        services.AddScoped<CorrelationIdAccessor>();
+        services.AddScoped<ICorrelationIdAccessor>(sp => sp.GetRequiredService<CorrelationIdAccessor>());
+        services.AddScoped<Healthy.Shared.Application.Logging.ICorrelationIdProvider>(sp => sp.GetRequiredService<CorrelationIdAccessor>());
         return services;
     }
 

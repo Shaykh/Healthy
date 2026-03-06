@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -131,7 +132,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 _consumers.Add(consumer);
 
                 _logger.LogInformation(
-                    "Integration event consumer started: Queue={Queue}, RoutingKey={RoutingKey}, EventType={EventType}, DLQ={UseDlq}",
+                    "Integration event consumer started: Queue={Queue}, RoutingKey={RoutingKey}, " + LogPropertyNames.EventType + "={" + LogPropertyNames.EventType + "}, DLQ={UseDlq}",
                     sub.QueueName, sub.RoutingKey, sub.EventType.Name, _options.UseDeadLetterQueue);
             }
             catch (Exception ex)
@@ -152,7 +153,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         // Claim before processing so only one instance processes this message (avoids duplicate side effects e.g. two draft invoices).
         if (_options.UseIdempotency && !_processedMessageStore.TryClaim(messageId))
         {
-            _logger.LogDebug("Message {MessageId} already claimed or processed; acknowledging without reprocessing.", messageId);
+            _logger.LogDebug("Message {" + LogPropertyNames.MessageId + "} already claimed or processed; acknowledging without reprocessing.", messageId);
             channel.BasicAck(ea.DeliveryTag, false);
             return;
         }
@@ -161,7 +162,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         if (attemptCount >= _options.MaxRetryCount)
         {
             _logger.LogWarning(
-                "Message {MessageId} exceeded max retries ({MaxRetry}); nacking without requeue → message goes to DLQ.",
+                "Message {" + LogPropertyNames.MessageId + "} exceeded max retries ({MaxRetry}); nacking without requeue → message goes to DLQ.",
                 messageId, _options.MaxRetryCount);
             _retryStore.Remove(messageId);
             channel.BasicNack(ea.DeliveryTag, false, requeue: false);
@@ -174,7 +175,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             var evt = JsonSerializer.Deserialize(body, sub.EventType);
             if (evt is null)
             {
-                _logger.LogWarning("Deserialized message was null for {EventType}; skipping.", sub.EventType.Name);
+                _logger.LogWarning("Deserialized message was null for {" + LogPropertyNames.EventType + "}; skipping.", sub.EventType.Name);
                 channel.BasicAck(ea.DeliveryTag, false);
                 return;
             }
@@ -197,7 +198,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing integration event {EventType} (MessageId={MessageId}, Attempt={Attempt}); nacking message.",
+            _logger.LogError(ex, "Error processing integration event {" + LogPropertyNames.EventType + "} (" + LogPropertyNames.MessageId + "={MessageId}, Attempt={Attempt}); nacking message.",
                 sub.EventType.Name, messageId, attemptCount + 1);
             if (_options.UseIdempotency)
                 _processedMessageStore.RemoveClaim(messageId);

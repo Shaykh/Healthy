@@ -1,9 +1,10 @@
 using System.Net;
 using System.Text.Json;
+using Healthy.Shared.Infrastructure.CorrelationId;
+using Healthy.Shared.Infrastructure.Middleware;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Healthy.Shared.Infrastructure.Middleware;
 using Moq;
 using Shouldly;
 
@@ -14,12 +15,15 @@ public sealed class GlobalExceptionMiddlewareTests
     private readonly Mock<RequestDelegate> _nextMock;
     private readonly Mock<ILogger<GlobalExceptionMiddleware>> _loggerMock;
     private readonly Mock<IHostEnvironment> _environmentMock;
+    private readonly Mock<ICorrelationIdAccessor> _correlationIdAccessorMock;
 
     public GlobalExceptionMiddlewareTests()
     {
         _nextMock = new Mock<RequestDelegate>();
         _loggerMock = new Mock<ILogger<GlobalExceptionMiddleware>>();
         _environmentMock = new Mock<IHostEnvironment>();
+        _correlationIdAccessorMock = new Mock<ICorrelationIdAccessor>();
+        _correlationIdAccessorMock.Setup(x => x.GetCorrelationId()).Returns("test-correlation-id");
     }
 
     [Fact]
@@ -33,7 +37,8 @@ public sealed class GlobalExceptionMiddlewareTests
         var sut = new GlobalExceptionMiddleware(
             _nextMock.Object,
             _loggerMock.Object,
-            _environmentMock.Object);
+            _environmentMock.Object,
+            _correlationIdAccessorMock.Object);
 
         await sut.InvokeAsync(context);
 
@@ -55,7 +60,8 @@ public sealed class GlobalExceptionMiddlewareTests
         var sut = new GlobalExceptionMiddleware(
             _nextMock.Object,
             _loggerMock.Object,
-            _environmentMock.Object);
+            _environmentMock.Object,
+            _correlationIdAccessorMock.Object);
 
         await sut.InvokeAsync(context);
 
@@ -81,7 +87,8 @@ public sealed class GlobalExceptionMiddlewareTests
         var sut = new GlobalExceptionMiddleware(
             _nextMock.Object,
             _loggerMock.Object,
-            _environmentMock.Object);
+            _environmentMock.Object,
+            _correlationIdAccessorMock.Object);
 
         await sut.InvokeAsync(context);
 
@@ -101,7 +108,8 @@ public sealed class GlobalExceptionMiddlewareTests
         var sut = new GlobalExceptionMiddleware(
             _nextMock.Object,
             _loggerMock.Object,
-            _environmentMock.Object);
+            _environmentMock.Object,
+            _correlationIdAccessorMock.Object);
 
         await sut.InvokeAsync(context);
 
@@ -127,7 +135,8 @@ public sealed class GlobalExceptionMiddlewareTests
         var sut = new GlobalExceptionMiddleware(
             _nextMock.Object,
             _loggerMock.Object,
-            _environmentMock.Object);
+            _environmentMock.Object,
+            _correlationIdAccessorMock.Object);
 
         await sut.InvokeAsync(context);
 
