@@ -51,7 +51,7 @@ This document summarizes risks and improvement opportunities identified across t
 | --- | --- | --- |
 | **Tracing** | OpenTelemetry is in place for HTTP and messaging; outbox restores trace context. | Consider adding standard resource attributes (e.g. `deployment.environment`) from config for filtering in the backend. |
 | **Logging** | Structured logging with correlation ID and standard property names. | Ensure production log level (e.g. Warning for Microsoft, Information for app) and that logs go to a central sink (see production checklist). |
-| **Metrics** | No OpenTelemetry metrics (Meter) were found. | Optional: add basic metrics (request count, duration, queue depth) for production dashboards. |
+| **Metrics** | *(Addressed)* | OpenTelemetry metrics enabled: ASP.NET Core and HttpClient instrumentation (request count, duration); same OTLP/console export as traces. See README Observability. |
 
 ---
 
@@ -97,4 +97,4 @@ This document summarizes risks and improvement opportunities identified across t
 
 - **High priority:** None critical; production checklist and secrets handling are documented.
 - **Medium priority:** Optional E2E tests and runbooks.
-- **Low priority:** Add metrics; add deployment.environment to tracing; cap outbox batch size.
+- **Low priority:** Add deployment.environment to tracing; cap outbox batch size.
