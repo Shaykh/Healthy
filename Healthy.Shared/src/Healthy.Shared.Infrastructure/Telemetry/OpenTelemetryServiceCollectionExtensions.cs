@@ -21,6 +21,7 @@ public static class OpenTelemetryServiceCollectionExtensions
     /// <summary>
     /// Adds OpenTelemetry tracing and metrics with ASP.NET Core and HttpClient instrumentation.
     /// Service name is read from configuration "OpenTelemetry:ServiceName" or uses the provided <paramref name="serviceName"/>.
+    /// Resource attribute "deployment.environment" is set from "OpenTelemetry:DeploymentEnvironment", or from ASPNETCORE_ENVIRONMENT / DOTNET_ENVIRONMENT when not specified, for filtering in the observability backend.
     /// When "OpenTelemetry:OtlpEndpoint" is set, exports to OTLP; otherwise (or in addition when "OpenTelemetry:EnableConsoleExporter" is true) exports to console.
     /// Metrics: HTTP server request duration and count (and HttpClient when applicable); export same as traces (OTLP and/or console).
     /// </summary>
@@ -37,10 +38,23 @@ public static class OpenTelemetryServiceCollectionExtensions
         var otlpEndpoint = section["OtlpEndpoint"]?.Trim();
         // When OTLP is set, default console off to avoid duplicate output and production console spam
         var enableConsole = section.GetValue<bool?>("EnableConsoleExporter") ?? string.IsNullOrEmpty(otlpEndpoint);
-        var resourceBuilder = ResourceBuilder.CreateDefault().AddService(serviceName: name);
+        var deploymentEnvironment = section["DeploymentEnvironment"]?.Trim()
+            ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+            ?? string.Empty;
+
+        var resourceBuilder = ResourceBuilder.CreateDefault()
+            .AddService(serviceName: name);
+        if (!string.IsNullOrEmpty(deploymentEnvironment))
+            resourceBuilder = resourceBuilder.AddAttributes(new Dictionary<string, object> { ["deployment.environment"] = deploymentEnvironment });
 
         services.AddOpenTelemetry()
-            .ConfigureResource(resource => resource.AddService(serviceName: name))
+            .ConfigureResource(resource =>
+            {
+                resource.AddService(serviceName: name);
+                if (!string.IsNullOrEmpty(deploymentEnvironment))
+                    resource.AddAttributes(new Dictionary<string, object> { ["deployment.environment"] = deploymentEnvironment });
+            })
             .WithTracing(builder =>
             {
                 builder
