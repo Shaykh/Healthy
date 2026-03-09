@@ -27,21 +27,19 @@ public sealed class ErrorResultExtensionsTests
     }
 
     [Fact]
-    public void ToObjectResult_ResponseBodyContainsCodeAndMessage()
+    public void ToObjectResult_ReturnsProblemDetailsWithCodeInExtensionsAndDetail()
     {
         var error = new Error("Validation", "Title is required.");
 
         var result = error.ToObjectResult();
 
         result.StatusCode.ShouldBe(400);
-        result.Value.ShouldNotBeNull();
-        // Value is anonymous type { Code, Message }; verify via reflection
-        var value = result.Value;
-        var codeProp = value.GetType().GetProperty("Code");
-        var messageProp = value.GetType().GetProperty("Message");
-        codeProp.ShouldNotBeNull();
-        messageProp.ShouldNotBeNull();
-        codeProp.GetValue(value).ShouldBe("Validation");
-        messageProp.GetValue(value).ShouldBe("Title is required.");
+        result.ContentTypes.ShouldContain("application/problem+json");
+        var problem = result.Value.ShouldBeOfType<ProblemDetails>();
+        problem.Status.ShouldBe(400);
+        problem.Title.ShouldBe("Bad Request");
+        problem.Detail.ShouldBe("Title is required.");
+        problem.Extensions.ShouldContainKey("code");
+        problem.Extensions["code"].ShouldBe("Validation");
     }
 }

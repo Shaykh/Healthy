@@ -30,7 +30,7 @@ This document summarizes risks and improvement opportunities identified across t
 
 | Item | Risk / gap | Recommendation |
 | --- | --- | --- |
-| **Error response shape** | Controllers use shared `Error.ToObjectResult()` and return `{ Code, Message }`; global middleware returns ProblemDetails for unhandled exceptions. | Consider standardizing: e.g. always return ProblemDetails (with `Code`/`Message` in extensions) for 4xx/5xx so clients have one shape. Optional. |
+| **Error response shape** | *(Addressed)* | All 4xx/5xx errors now return RFC 7807 ProblemDetails (application/problem+json): controllers via `Error.ToObjectResult()`, unhandled exceptions via global middleware. Domain code in `extensions["code"]`, message in `detail`. |
 | **Duplicate MapErrorToStatusCode** | *(Addressed)* Same switch was in each API controller. | Extracted to `Healthy.Shared.Web.ErrorResultExtensions.ToObjectResult(Error)`; all seven APIs use it. |
 | **Pagination** | `PaginationDefaults.MaxPageSize = 100` is enforced in validators; default 20. | Already consistent. Optional: document in API docs that list endpoints accept `page` and `pageSize` (1–100). |
 
@@ -97,4 +97,4 @@ This document summarizes risks and improvement opportunities identified across t
 
 - **High priority:** None critical; production checklist and secrets handling are documented.
 - **Medium priority:** Optional E2E tests and runbooks.
-- **Low priority:** Standardize error response shape; add metrics; add deployment.environment to tracing; cap outbox batch size.
+- **Low priority:** Add metrics; add deployment.environment to tracing; cap outbox batch size.
