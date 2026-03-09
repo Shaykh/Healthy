@@ -10,7 +10,7 @@ This document summarizes risks and improvement opportunities identified across t
 | --- | --- | --- |
 | **Secrets in appsettings** | All API `appsettings.json` files contain `Password=postgres` (and similar) in connection strings. They are dev defaults but are committed. | Keep as-is for local dev; ensure production never uses these files for secrets (env vars or secret manager). Consider adding a one-line comment in each: "Override in production via env/config." |
 | **.env.example** | Contains real-looking defaults (postgres, guest, admin). | Document clearly that these are dev-only; production must override. Already in .gitignore for .env. |
-| **ProblemDetails without CorrelationId** | Global exception middleware returns RFC 7807 ProblemDetails but does not include `X-Correlation-ID` or a `correlationId` extension. | Add `problemDetails.Extensions["correlationId"] = correlationIdAccessor.GetCorrelationId()` (and/or set response header) so clients can correlate 500 errors with logs. |
+| **ProblemDetails correlation ID** | *(Addressed)* Error responses previously had no correlation ID. | Now adds `correlationId` to ProblemDetails and sets `X-Correlation-ID` on the response so clients can correlate 500 errors with logs. |
 | **Auth default** | Empty `Authentication:Authority` disables JWT validation. | Already documented; ensure production checklist is followed (authority and audience set). |
 
 ---
@@ -96,5 +96,5 @@ This document summarizes risks and improvement opportunities identified across t
 ## Summary
 
 - **High priority:** None critical; production checklist and secrets handling are documented.
-- **Medium priority:** Add correlation ID to ProblemDetails; consider shared error mapping; document or configure Gateway/backend timeouts; optional E2E tests and runbooks.
+- **Medium priority:** Consider shared error mapping; document or configure Gateway/backend timeouts; optional E2E tests and runbooks.
 - **Low priority:** Standardize error response shape; add metrics; add deployment.environment to tracing; cap outbox batch size.

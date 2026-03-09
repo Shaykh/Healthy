@@ -45,8 +45,11 @@ public sealed class GlobalExceptionMiddleware(
 
     private async Task WriteProblemDetailsResponseAsync(HttpContext context, Exception exception)
     {
+        var correlationId = _correlationIdAccessor.GetCorrelationId();
+
         context.Response.ContentType = "application/problem+json";
         context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
+        context.Response.Headers[CorrelationIdConstants.HeaderName] = correlationId;
 
         var problemDetails = new ProblemDetails
         {
@@ -57,6 +60,8 @@ public sealed class GlobalExceptionMiddleware(
                 ? exception.Message
                 : "An unexpected error occurred. Please try again later."
         };
+
+        problemDetails.Extensions["correlationId"] = correlationId;
 
         if (_environment.IsDevelopment())
         {
