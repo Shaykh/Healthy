@@ -320,15 +320,38 @@ When adding new integration flows, keep **one transaction per service** and impl
 | InvoiceCreatedIntegrationEvent | Billing | `billing.invoice.created` |
 | InvoiceUpdatedIntegrationEvent | Billing | `billing.invoice.updated` |
 
+### Consumed vs unconsumed events
+
+The table below lists every integration event, whether it has a consumer today, and who consumes it (or that it is for future use). Events with no consumer are still **published** so that downstream systems can subscribe later (e.g. audit, analytics, cache invalidation) without changing publishers.
+
+| Routing key | Publisher | Status | Consumer / intended use |
+| --- | --- | --- | --- |
+| `patient.created` | Patient | **Consumed** | MedicalRecords — creates an initial "Registration" medical record so the patient has a chart. |
+| `patient.updated` | Patient | Unconsumed | Future use: e.g. cache invalidation, audit, sync to search/analytics. |
+| `staff.staff.created` | Staff | Unconsumed | Future use: e.g. Staff or Appointment cache, audit. |
+| `staff.staff.updated` | Staff | Unconsumed | Future use: e.g. cache invalidation, audit. |
+| `appointment.created` | Appointment | Unconsumed | Future use: e.g. calendar sync, analytics. |
+| `appointment.confirmed` | Appointment | Unconsumed | Future use: e.g. notifications, calendar. |
+| `appointment.rescheduled` | Appointment | Unconsumed | Future use: e.g. notifications, calendar. |
+| `appointment.cancelled` | Appointment | **Consumed** | Billing — cancels the draft invoice linked to that appointment (by `AppointmentId`), if any. |
+| `appointment.completed` | Appointment | **Consumed** | Billing — creates a draft invoice for the patient. |
+| `appointment.noshow` | Appointment | Unconsumed | Future use: e.g. billing no-show policy, analytics. |
+| `medicalrecords.record.created` | MedicalRecords | Unconsumed | Future use: e.g. audit, search index. |
+| `medicalrecords.record.updated` | MedicalRecords | Unconsumed | Future use: e.g. audit, search index. |
+| `inventory.item.created` | Inventory | Unconsumed | Future use: e.g. catalog sync, low-stock alerts. |
+| `inventory.item.updated` | Inventory | Unconsumed | Future use: e.g. catalog sync, low-stock alerts. |
+| `billing.invoice.created` | Billing | Unconsumed | Future use: e.g. audit, notifications, reporting. |
+| `billing.invoice.updated` | Billing | Unconsumed | Future use: e.g. audit, notifications, reporting. |
+
+**Summary:** Three events are consumed today (`patient.created`, `appointment.completed`, `appointment.cancelled`). All others are published for consistency and for future consumers; add handlers and subscriptions when you need them (see [Event consumption (how to add a consumer)](#event-consumption-how-to-add-a-consumer)).
+
 ### Event consumers (who is affected)
 
 | Event | Consumer service | Effect |
-| ----- | ---------------- | ------ |
+| --- | --- | --- |
 | `appointment.completed` | Billing | Creates a draft invoice for the patient. |
 | `appointment.cancelled` | Billing | Cancels the draft invoice linked to that appointment (by `AppointmentId`), if any. |
 | `patient.created` | MedicalRecords | Creates an initial "Registration" medical record so the patient has a chart. |
-
-Other events are not yet consumed; they can be used for audit, analytics, or future consumers (e.g. Staff/Appointment cache invalidation, Inventory alerts).
 
 ### Eventual consistency (cross-service flows)
 
