@@ -59,7 +59,7 @@ This document summarizes risks and improvement opportunities identified across t
 
 | Item | Risk / gap | Recommendation |
 | --- | --- | --- |
-| **Integration tests** | Solution has unit tests per service; no end-to-end or cross-service integration tests in the scan. | Consider a minimal E2E suite (e.g. Gateway → one API, or publish event → consumer) to catch config and contract issues. |
+| **Integration tests** | *(Addressed)* | Minimal E2E suite in `Healthy.E2E/`: Gateway health and Gateway → Billing proxy; run against docker compose infra + Gateway + Billing. See [Healthy.E2E README](../Healthy.E2E/README.md).. |
 | **Test config** | Some tests use in-memory config with connection strings (e.g. `Password=postgres`) for health check tests. | Acceptable for unit tests; ensure no test writes real credentials to disk. |
 
 ---
@@ -96,5 +96,5 @@ This document summarizes risks and improvement opportunities identified across t
 ## Summary
 
 - **High priority:** None critical; production checklist and secrets handling are documented.
-- **Medium priority:** Optional E2E tests.
+- **Medium priority:** (None remaining.)
 - **Low priority:** (None remaining.)

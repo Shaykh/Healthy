@@ -19,6 +19,7 @@ This system follows a microservices architecture where each microservice is an i
 Healthy/
 ├── healthy.slnx                    # Root solution (API Gateway + all service API projects)
 ├── Healthy.Gateway/                # YARP reverse proxy – single entry point to all APIs
+├── Healthy.E2E/                    # End-to-end tests (run against live stack; see [Healthy.E2E README](Healthy.E2E/README.md))
 ├── Healthy.Shared/                 # Shared libraries (Domain, Application, Infrastructure, IntegrationEvents)
 ├── Healthy.Patient/                # Patient management microservice
 ├── Healthy.Appointment/            # Appointment scheduling microservice

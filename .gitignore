@@ -117,8 +117,10 @@ ipch/
 *.vspx
 *.sap
 
-# Visual Studio Trace Files
+# Visual Studio Trace Files (do not match our Healthy.E2E project folder)
 *.e2e
+!Healthy.E2E/
+!Healthy.E2E/**
 
 # TFS 2012 Local Workspace
 $tf/

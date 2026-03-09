@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Healthy.E2E.Tests/Healthy.E2E.Tests.csproj" />
+  </Folder>
+</Solution>
