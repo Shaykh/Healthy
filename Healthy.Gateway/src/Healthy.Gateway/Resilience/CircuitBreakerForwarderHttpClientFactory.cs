@@ -26,10 +26,11 @@ public sealed class CircuitBreakerForwarderHttpClientFactory(
 
     private HttpMessageInvoker CreateInvoker(string clusterId)
     {
+        var connectTimeout = TimeSpan.FromSeconds(Math.Max(1, _options.Value.ConnectTimeoutSeconds));
         var socketsHandler = new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-            ConnectTimeout = TimeSpan.FromSeconds(10),
+            ConnectTimeout = connectTimeout,
             AllowAutoRedirect = false,
             UseProxy = false
         };

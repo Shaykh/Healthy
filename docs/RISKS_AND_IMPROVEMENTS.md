@@ -19,7 +19,7 @@ This document summarizes risks and improvement opportunities identified across t
 
 | Item | Risk / gap | Recommendation |
 | --- | --- | --- |
-| **Gateway → backend timeout** | YARP reverse proxy and HttpClient for backends do not show an explicit timeout in the scanned code. | Configure `HttpClient.Timeout` or YARP cluster `HttpRequest` timeout so slow backends do not hold gateway connections indefinitely. |
+| **Gateway → backend timeout** | *(Addressed)* | Per-cluster `HttpRequest:ActivityTimeout` (default 30s) and configurable `CircuitBreaker:ConnectTimeoutSeconds` (default 10s). See Gateway README and `appsettings.json`. |
 | **Health check sensitivity** | `/health` returns 503 if any backend is unhealthy; one failing service takes down the gateway health. | Acceptable for "aggregate" health; consider a separate liveness probe (e.g. no backend calls) so orchestrators do not kill the gateway when one backend is down. Document in README. |
 | **Outbox batch size** | Outbox processor batch size is configurable but not capped in code; very large batch could cause memory or lock issues. | Consider a max cap (e.g. 100) in `OutboxProcessorOptions` or document recommended upper bound. |
 | **Circuit breaker per cluster** | Gateway uses one circuit breaker per cluster; no global "all backends down" handling. | Document; consider a simple "degraded" mode or admin endpoint to inspect circuit state for ops. |
@@ -96,5 +96,5 @@ This document summarizes risks and improvement opportunities identified across t
 ## Summary
 
 - **High priority:** None critical; production checklist and secrets handling are documented.
-- **Medium priority:** Document or configure Gateway/backend timeouts; optional E2E tests and runbooks.
+- **Medium priority:** Optional E2E tests and runbooks.
 - **Low priority:** Standardize error response shape; add metrics; add deployment.environment to tracing; cap outbox batch size.

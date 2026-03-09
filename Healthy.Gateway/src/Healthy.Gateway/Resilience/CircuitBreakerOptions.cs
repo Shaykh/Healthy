@@ -27,4 +27,9 @@ public sealed class CircuitBreakerOptions
     /// Duration in seconds the circuit stays open before attempting half-open. Default 30.
     /// </summary>
     public int BreakDurationSeconds { get; set; } = 30;
+
+    /// <summary>
+    /// TCP connect timeout in seconds when opening connections to backends. Default 10.
+    /// </summary>
+    public int ConnectTimeoutSeconds { get; set; } = 10;
 }

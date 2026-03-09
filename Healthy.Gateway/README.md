@@ -39,3 +39,10 @@ Ensure the backend APIs you call are running on the ports above (see each servic
 ## Configuration
 
 Backend addresses are in `src/Healthy.Gateway/appsettings.json` under `ReverseProxy` → `Clusters`. Override in `src/Healthy.Gateway/appsettings.Development.json` or environment-specific config as needed.
+
+### Timeouts (Gateway → backends)
+
+- **Request activity timeout**: Each cluster has `ReverseProxy:Clusters:<id>:HttpRequest:ActivityTimeout` (default in this repo: `00:00:30`). If there is no activity (no bytes sent/received) for this duration, the proxy cancels the request. Override per cluster if some backends need longer (e.g. long-running reports).
+- **Connect timeout**: TCP connect to the backend is limited by `CircuitBreaker:ConnectTimeoutSeconds` (default: 10). Increase if backends are slow to accept connections (e.g. cold start).
+
+So slow or stuck backends do not hold gateway connections indefinitely; tune these values for your environment.
