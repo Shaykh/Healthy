@@ -27,7 +27,7 @@ Healthy/
 ├── Healthy.Staff/                  # Staff and employee management microservice
 ├── Healthy.Inventory/              # Medical inventory management microservice
 ├── Healthy.Notification/           # Notification microservice (consumes integration events)
-├── docs/                           # Additional documentation (e.g. [Risks and improvements](docs/RISKS_AND_IMPROVEMENTS.md))
+├── docs/                           # Additional documentation ([Risks and improvements](docs/RISKS_AND_IMPROVEMENTS.md), [Runbooks](docs/RUNBOOKS.md))
 │
 └── README.md                       # This file
 ```

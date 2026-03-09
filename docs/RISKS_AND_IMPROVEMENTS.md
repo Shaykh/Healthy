@@ -69,7 +69,7 @@ This document summarizes risks and improvement opportunities identified across t
 | Item | Risk / gap | Recommendation |
 | --- | --- | --- |
 | **Production checklist** | README now includes production/deployment (secrets, CORS, auth, discovery). | Keep checklist updated when new config (e.g. new feature flags) is added. |
-| **Runbooks** | No runbooks for common ops tasks (e.g. "restart outbox processor," "inspect DLQ"). | Optional: add a short `docs/RUNBOOKS.md` with links to RabbitMQ management UI, how to re-publish from DLQ, how to run migrations. |
+| **Runbooks** | *(Addressed)* | Added `docs/RUNBOOKS.md`: RabbitMQ (management UI, inspect DLQ, re-publish from DLQ), outbox processor restart, migrations, Gateway health/timeouts. |
 | **Service discovery** | Documented as "configure explicitly"; no discovery client. | Fine for current scale; if moving to K8s or many instances, consider documenting how to use internal DNS or a discovery mechanism. |
 
 ---
@@ -96,5 +96,5 @@ This document summarizes risks and improvement opportunities identified across t
 ## Summary
 
 - **High priority:** None critical; production checklist and secrets handling are documented.
-- **Medium priority:** Optional E2E tests and runbooks.
+- **Medium priority:** Optional E2E tests.
 - **Low priority:** (None remaining.)
