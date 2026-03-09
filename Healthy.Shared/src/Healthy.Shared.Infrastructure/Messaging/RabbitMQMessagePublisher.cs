@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
@@ -201,6 +202,17 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             properties.Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
             properties.ContentType = "application/json";
 
+            using (var activity = TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.publish", ActivityKind.Producer))
+            {
+                if (activity != null)
+                {
+                    activity.SetTag("messaging.system", "rabbitmq");
+                    activity.SetTag("messaging.destination", exchange);
+                    activity.SetTag("messaging.rabbitmq.routing_key", routingKey);
+                    TraceContextPropagation.Inject(properties);
+                }
+            }
+
             channel.BasicPublish(exchange: exchange, routingKey: routingKey, basicProperties: properties, body: body);
 
             _logger.LogInformation(
@@ -235,6 +247,17 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             properties.MessageId = Guid.NewGuid().ToString();
             properties.Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
             properties.ContentType = "application/json";
+
+            using (var activity = TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.publish", ActivityKind.Producer))
+            {
+                if (activity != null)
+                {
+                    activity.SetTag("messaging.system", "rabbitmq");
+                    activity.SetTag("messaging.destination", exchange);
+                    activity.SetTag("messaging.rabbitmq.routing_key", routingKey);
+                    TraceContextPropagation.Inject(properties);
+                }
+            }
 
             channel.BasicPublish(exchange: exchange, routingKey: routingKey, basicProperties: properties, body: body);
             _logger.LogDebug("Published JSON payload to {Exchange} / {RoutingKey}", exchange, routingKey);

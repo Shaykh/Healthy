@@ -6,11 +6,13 @@ using Healthy.Shared.Infrastructure.Caching;
 using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.RateLimiting;
+using Healthy.Shared.Infrastructure.Telemetry;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddHealthyOpenTelemetry(builder.Configuration, "Healthy.Gateway");
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddTransforms(builderContext => builderContext.AddCorrelationIdForwarding());

@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -57,7 +59,13 @@ public sealed class OutboxProcessorHostedService(
         {
             try
             {
-                await publisher.PublishJsonAsync(message.PayloadJson, message.Exchange, message.RoutingKey, stoppingToken);
+                // Restore trace context from outbox so the publish continues the original request's trace
+                using (TraceContextPropagation.TryParse(message.TraceParent, message.TraceState, out var parentContext)
+                    ? TraceContextPropagation.MessagingActivitySource.StartActivity("outbox.publish", ActivityKind.Producer, parentContext)
+                    : TraceContextPropagation.MessagingActivitySource.StartActivity("outbox.publish", ActivityKind.Producer))
+                {
+                    await publisher.PublishJsonAsync(message.PayloadJson, message.Exchange, message.RoutingKey, stoppingToken);
+                }
                 await store.MarkProcessedAsync(message.Id, stoppingToken);
             }
             catch (Exception ex)

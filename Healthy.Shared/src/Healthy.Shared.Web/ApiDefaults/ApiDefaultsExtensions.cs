@@ -4,6 +4,7 @@ using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.Middleware;
 using Healthy.Shared.Infrastructure.RateLimiting;
+using Healthy.Shared.Infrastructure.Telemetry;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi.Models;
 
@@ -48,6 +49,7 @@ public static class ApiDefaultsExtensions
         services.AddHealthyCors(configuration);
         services.AddCorrelationId();
         services.AddApiRateLimiting(configuration);
+        services.AddHealthyOpenTelemetry(configuration, apiName);
 
         return builder;
     }

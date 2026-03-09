@@ -18,4 +18,8 @@ public sealed class OutboxMessage
     /// </summary>
     public int AttemptCount { get; set; }
     public string? Error { get; set; }
+    /// <summary>W3C traceparent when the message was enqueued (for distributed tracing across outbox publish).</summary>
+    public string? TraceParent { get; set; }
+    /// <summary>W3C tracestate when the message was enqueued.</summary>
+    public string? TraceState { get; set; }
 }

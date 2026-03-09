@@ -17,7 +17,7 @@ public sealed class EfCoreOutboxStore(IHasOutbox context) : IOutboxStore
         var messages = await query
             .OrderBy(m => m.CreatedAtUtc)
             .Take(batchSize)
-            .Select(m => new OutboxMessageRecord(m.Id, m.Exchange, m.RoutingKey, m.PayloadJson))
+            .Select(m => new OutboxMessageRecord(m.Id, m.Exchange, m.RoutingKey, m.PayloadJson, m.TraceParent, m.TraceState))
             .ToListAsync(cancellationToken);
         return messages;
     }

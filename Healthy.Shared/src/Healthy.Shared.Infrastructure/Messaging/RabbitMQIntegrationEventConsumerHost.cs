@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -171,30 +172,47 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
         try
         {
-            var body = Encoding.UTF8.GetString(ea.Body.ToArray());
-            var evt = JsonSerializer.Deserialize(body, sub.EventType);
-            if (evt is null)
+            Activity? receiveActivity = TraceContextPropagation.TryExtract(ea.BasicProperties, out var parentContext)
+                ? TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.consume", ActivityKind.Consumer, parentContext)
+                : TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.consume", ActivityKind.Consumer);
+            if (receiveActivity != null)
             {
-                _logger.LogWarning("Deserialized message was null for {" + LogPropertyNames.EventType + "}; skipping.", sub.EventType.Name);
-                channel.BasicAck(ea.DeliveryTag, false);
-                return;
+                receiveActivity.SetTag("messaging.system", "rabbitmq");
+                receiveActivity.SetTag("messaging.destination", sub.QueueName);
+                receiveActivity.SetTag("messaging.rabbitmq.routing_key", sub.RoutingKey);
             }
 
-            using var scope = _serviceProvider.CreateScope();
-            var handlerType = _handlerTypes[sub.EventType];
-            if (scope.ServiceProvider.GetService(handlerType) is null)
+            try
             {
-                _logger.LogWarning("No handler registered for {EventType}; message acknowledged and skipped.", sub.EventType.Name);
+                var body = Encoding.UTF8.GetString(ea.Body.ToArray());
+                var evt = JsonSerializer.Deserialize(body, sub.EventType);
+                if (evt is null)
+                {
+                    _logger.LogWarning("Deserialized message was null for {" + LogPropertyNames.EventType + "}; skipping.", sub.EventType.Name);
+                    channel.BasicAck(ea.DeliveryTag, false);
+                    return;
+                }
+
+                using var scope = _serviceProvider.CreateScope();
+                var handlerType = _handlerTypes[sub.EventType];
+                if (scope.ServiceProvider.GetService(handlerType) is null)
+                {
+                    _logger.LogWarning("No handler registered for {EventType}; message acknowledged and skipped.", sub.EventType.Name);
+                    channel.BasicAck(ea.DeliveryTag, false);
+                    return;
+                }
+
+                var invoker = _invokers[sub.EventType];
+                await invoker.InvokeAsync(scope.ServiceProvider, evt, CancellationToken.None);
+
+                _processedMessageStore.MarkProcessed(messageId);
+                _retryStore.Remove(messageId);
                 channel.BasicAck(ea.DeliveryTag, false);
-                return;
             }
-
-            var invoker = _invokers[sub.EventType];
-            await invoker.InvokeAsync(scope.ServiceProvider, evt, CancellationToken.None);
-
-            _processedMessageStore.MarkProcessed(messageId);
-            _retryStore.Remove(messageId);
-            channel.BasicAck(ea.DeliveryTag, false);
+            finally
+            {
+                receiveActivity?.Dispose();
+            }
         }
         catch (Exception ex)
         {
