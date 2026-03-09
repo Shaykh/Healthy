@@ -381,6 +381,59 @@ Services can consume events from RabbitMQ by:
 5. **Testing**: Write unit and integration tests for each service
 6. **Documentation**: Keep API documentation up to date
 
+## Production and deployment checklist
+
+Use this checklist when deploying to staging or production. The repo and default config are aimed at local development; production requires explicit configuration and no secrets in source control.
+
+### Secrets and configuration
+
+| Do | Don't |
+| -- | ----- |
+| **Store secrets outside the repo.** Use environment variables, a secret manager (e.g. Azure Key Vault, HashiCorp Vault, Kubernetes secrets), or your platform’s config injection. | Commit connection strings, passwords, or API keys in `appsettings.json` or `.env`. |
+| **Override in production:** `ConnectionStrings:DefaultConnection`, `ConnectionStrings:RabbitMQ`, `Redis:ConnectionString`, `Authentication:Authority`, `Authentication:Audience`, and any other sensitive values. | Rely on defaults (e.g. `localhost`, `postgres/postgres`, `guest:guest`) in production. |
+| Use **strong DB and broker credentials** and restrict network access to PostgreSQL and RabbitMQ. | Use `postgres`/`postgres` or `guest`/`guest` in production. |
+| Prefer **one config source** (e.g. env vars) so you can deploy the same image with different env per environment. | Mix hardcoded production URLs in appsettings with env-only secrets (error-prone). |
+
+**Sensitive settings to externalize:** Database connection strings, RabbitMQ connection string, Redis connection string (if used), Keycloak (or IdP) authority URL and audience, and any API keys or signing keys.
+
+### CORS
+
+| Environment | Configuration |
+| --- | --- |
+| **Development** | `Cors:AllowAnyOrigin: true` or omit CORS (default allows any origin). |
+| **Production** | Set `Cors:AllowAnyOrigin: false` and `Cors:AllowedOrigins: ["https://your-frontend-domain.com", "https://admin.your-domain.com"]` for every API and the Gateway that the browser calls. Do **not** use `*` or allow any origin in production. |
+
+Apply CORS settings to the **Gateway** (browser calls the Gateway) and to any API that might be called directly from the browser (e.g. if you have a separate admin app). Backend-to-backend calls (Gateway → APIs) do not use browser CORS.
+
+### Authentication and authorization
+
+| Item | Action |
+| --- | --- |
+| **Enable auth in production** | Set `Authentication:Authority` to your production Keycloak (or OIDC) URL (e.g. `https://auth.your-domain.com/realms/healthy`) and `Authentication:Audience` to the API audience. Empty authority disables JWT validation (dev-only). |
+| **HTTPS** | Use HTTPS for the Gateway and all APIs. Configure Kestrel or the reverse proxy (e.g. TLS termination at load balancer) and redirect HTTP → HTTPS where appropriate. |
+| **Keycloak / IdP** | Create a production realm and client; ensure roles are included in the access token (realm or client roles) so `[Authorize(Roles = "...")]` works. Restrict Keycloak admin and avoid default credentials. |
+| **Swagger / OpenAPI** | Disable or protect Swagger in production (e.g. don’t enable in non-Development, or put it behind auth / VPN). |
+
+### Service discovery and topology
+
+The system does **not** include a service-discovery client (e.g. Consul, Kubernetes discovery). Backend URLs are configured explicitly.
+
+| Component | What to configure |
+| --- | --- |
+| **Gateway** | `ReverseProxy:Clusters` in the Gateway’s config: each cluster (e.g. `patient-api`, `billing-api`) needs `Destinations:default:Address` set to the **production URL** of that API (e.g. `https://patient-api.your-domain.com` or `https://internal-gateway/svc/patient`). Replace localhost addresses with real endpoints. |
+| **APIs** | Each API must be reachable at the URL the Gateway uses. No discovery protocol is required: use config or env (e.g. `GATEWAY__REVERSEPROXY__CLUSTERS__PATIENT-API__DESTINATIONS__DEFAULT__ADDRESS=https://patient-api.internal`). |
+| **Databases and RabbitMQ** | Each API needs the correct `ConnectionStrings:DefaultConnection` and `ConnectionStrings:RabbitMQ` for the environment (e.g. managed PostgreSQL and RabbitMQ). Ensure network/security groups allow the APIs to reach these. |
+| **Health and probes** | The Gateway’s `/health` probes each backend’s `/health`. Ensure backend URLs in the Gateway config are the same ones used for health checks (and that health endpoints are reachable from the Gateway). |
+
+For Kubernetes or similar: deploy each API and the Gateway as separate workloads; inject config via ConfigMaps and secrets and set cluster addresses to internal service URLs (e.g. `https://patient-api:443`).
+
+### Other production considerations
+
+- **Logging**: Send logs to a central sink (e.g. Elasticsearch, Seq, cloud logging). Use structured logging and the standard property names (see [Configuration](#configuration)); set log level appropriately (e.g. `Information` or `Warning` in production).
+- **Tracing**: Set `OpenTelemetry:OtlpEndpoint` to your OTLP collector (e.g. Jaeger, Grafana Tempo) so traces are exported; leave console exporter off (default when OTLP is set).
+- **Rate limiting**: Review `RateLimiting` section per service; adjust `PermitLimit` and `WindowSeconds` for production load, or set `Disabled: true` only if you handle throttling elsewhere.
+- **Migrations**: Run EF Core migrations as part of your deployment or a dedicated migration job; do not rely on auto-migrate at startup unless that is an explicit choice for your environment.
+
 ## Troubleshooting
 
 ### Port conflicts
@@ -397,9 +450,9 @@ Ports 5432, 5672, 15672, 6379, 8080 must be free for Docker. If in use, stop the
 
 Install the EF Core global tool if needed: `dotnet tool install --global dotnet-ef`. Run migrations from each service’s **Api** project directory with `--project` pointing to the **Infrastructure** project. On Windows, if the multi-command migration block fails, run each `cd ... && dotnet ef database update ...` line separately (or use Git Bash / WSL).
 
-### Service Discovery
+### Service discovery and URLs
 
-For local development, services can be configured with hardcoded URLs. For production, consider implementing service discovery.
+For local development, the Gateway and appsettings use localhost URLs. For production, configure backend addresses explicitly (see [Production and deployment checklist – Service discovery and topology](#service-discovery-and-topology)).
 
 ## Contributing
 
