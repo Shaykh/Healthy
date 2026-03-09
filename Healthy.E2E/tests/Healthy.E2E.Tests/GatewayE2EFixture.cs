@@ -26,7 +26,11 @@ public sealed class GatewayE2EFixture : IDisposable
         if (baseUrl.StartsWith("https", StringComparison.OrdinalIgnoreCase))
             handler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
 
-        HttpClient = new HttpClient(handler) { BaseAddress = new Uri(baseUrl) };
+        HttpClient = new HttpClient(handler)
+        {
+            BaseAddress = new Uri(baseUrl),
+            Timeout = TimeSpan.FromSeconds(10)
+        };
         HttpClient.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
     }
 

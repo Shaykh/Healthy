@@ -49,7 +49,9 @@ End-to-end tests that run against a live stack (Gateway + at least one API). The
 ## What is tested
 
 - **Gateway health:** `GET /health` returns 200 (all backends healthy) or 503 (at least one backend down).
-- **Gateway → Billing proxy:** `GET /api/invoices` returns 200 (auth off) or 401 (auth on), confirming the Gateway proxies to the Billing API.
+- **Gateway → API proxy:** `GET /api/invoices`, `/api/patients`, `/api/staff`, `/api/appointments`, `/api/items`, `/api/medicalrecords`, `/api/notifications` each return 200 (auth off) or 401 (auth on). When 200, response is JSON (Content-Type).
+
+**Note:** Proxy tests for an API will fail (e.g. 502/503 or timeout) if that backend is not running. Start only the APIs you need, or start all seven backends to pass every test.
 
 ## Solution structure
 

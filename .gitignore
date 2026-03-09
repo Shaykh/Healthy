@@ -121,6 +121,12 @@ ipch/
 *.e2e
 !Healthy.E2E/
 !Healthy.E2E/**
+# Re-ignore build output under Healthy.E2E (negation above would otherwise include it)
+Healthy.E2E/**/bin/
+Healthy.E2E/**/obj/
+Healthy.E2E/**/[Ll]og/
+Healthy.E2E/**/[Ll]ogs/
+Healthy.E2E/**/.vs/
 
 # TFS 2012 Local Workspace
 $tf/

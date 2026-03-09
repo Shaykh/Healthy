@@ -29,7 +29,24 @@ public sealed class GatewayE2ETests : IClassFixture<GatewayE2EFixture>
     {
         var response = await _fixture.HttpClient.GetAsync("/api/invoices");
 
-        // 200 when auth is off and Billing API is up; 401 when auth is on
         response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized);
+        if (response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType is { } mt)
+            mt.ShouldContain("json");
+    }
+
+    [Theory]
+    [InlineData("/api/patients")]
+    [InlineData("/api/staff")]
+    [InlineData("/api/appointments")]
+    [InlineData("/api/items")]
+    [InlineData("/api/medicalrecords")]
+    [InlineData("/api/notifications")]
+    public async Task Gateway_ProxiesToApi_Returns200Or401(string path)
+    {
+        var response = await _fixture.HttpClient.GetAsync(path);
+
+        response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized);
+        if (response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType is { } mt)
+            mt.ShouldContain("json");
     }
 }
