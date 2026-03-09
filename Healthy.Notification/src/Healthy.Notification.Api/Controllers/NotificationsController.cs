@@ -4,7 +4,7 @@ using Healthy.Notification.Application.DTOs;
 using Healthy.Notification.Application.Queries.GetNotificationById;
 using Healthy.Notification.Application.Queries.GetNotifications;
 using Healthy.Shared.Application.Pagination;
-using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Web;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,7 +33,7 @@ public sealed class NotificationsController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(query, cancellationToken);
 
         if (result.IsFailure)
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
 
         return Ok(result.Value);
     }
@@ -56,7 +56,7 @@ public sealed class NotificationsController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(query, cancellationToken);
 
         if (result.IsFailure)
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
 
         return Ok(result.Value);
     }
@@ -73,20 +73,9 @@ public sealed class NotificationsController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(command, cancellationToken);
 
         if (result.IsFailure)
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
 
         return NoContent();
     }
 
-    private ObjectResult MapErrorToStatusCode(Error error)
-    {
-        return error.Code switch
-        {
-            "NotFound" => NotFound(new { error.Code, error.Message }),
-            "Conflict" => Conflict(new { error.Code, error.Message }),
-            "Validation" => BadRequest(new { error.Code, error.Message }),
-            "InvalidOperation" => BadRequest(new { error.Code, error.Message }),
-            _ => StatusCode(500, new { error.Code, error.Message })
-        };
-    }
 }

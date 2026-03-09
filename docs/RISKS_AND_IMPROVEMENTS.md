@@ -30,8 +30,8 @@ This document summarizes risks and improvement opportunities identified across t
 
 | Item | Risk / gap | Recommendation |
 | --- | --- | --- |
-| **Error response shape** | Controllers use `MapErrorToStatusCode` and return `{ Code, Message }`; global middleware returns ProblemDetails for unhandled exceptions. | Consider standardizing: e.g. always return ProblemDetails (with `Code`/`Message` in extensions) for 4xx/5xx so clients have one shape. Optional. |
-| **Duplicate MapErrorToStatusCode** | Same switch on `Error.Code` is implemented in each API controller (Appointment, Staff, Patient, Billing, Inventory, MedicalRecords, Notification). | Extract to shared helper (e.g. in Healthy.Shared.Web or a small extension) and reuse to avoid drift when new error codes are added. |
+| **Error response shape** | Controllers use shared `Error.ToObjectResult()` and return `{ Code, Message }`; global middleware returns ProblemDetails for unhandled exceptions. | Consider standardizing: e.g. always return ProblemDetails (with `Code`/`Message` in extensions) for 4xx/5xx so clients have one shape. Optional. |
+| **Duplicate MapErrorToStatusCode** | *(Addressed)* Same switch was in each API controller. | Extracted to `Healthy.Shared.Web.ErrorResultExtensions.ToObjectResult(Error)`; all seven APIs use it. |
 | **Pagination** | `PaginationDefaults.MaxPageSize = 100` is enforced in validators; default 20. | Already consistent. Optional: document in API docs that list endpoints accept `page` and `pageSize` (1–100). |
 
 ---
@@ -78,7 +78,7 @@ This document summarizes risks and improvement opportunities identified across t
 
 | Item | Risk / gap | Recommendation |
 | --- | --- | --- |
-| **Shared error mapping** | Repeated `MapErrorToStatusCode` logic across seven API projects. | Extract to shared helper to reduce duplication and keep status codes consistent. |
+| **Shared error mapping** | *(Addressed)* Repeated logic across seven API projects. | Done: shared `Error.ToObjectResult()` in Healthy.Shared.Web; status codes consistent in one place. |
 | **Nullable reference types** | Solution uses nullable context; no widespread violations observed. | Keep enabling NRT and fix new warnings. |
 | **Dependencies** | OpenTelemetry and other packages are pinned. | Run `dotnet list package --outdated` and security audits periodically; update for vulnerabilities (e.g. GHSA). |
 
@@ -96,5 +96,5 @@ This document summarizes risks and improvement opportunities identified across t
 ## Summary
 
 - **High priority:** None critical; production checklist and secrets handling are documented.
-- **Medium priority:** Consider shared error mapping; document or configure Gateway/backend timeouts; optional E2E tests and runbooks.
+- **Medium priority:** Document or configure Gateway/backend timeouts; optional E2E tests and runbooks.
 - **Low priority:** Standardize error response shape; add metrics; add deployment.environment to tracing; cap outbox batch size.

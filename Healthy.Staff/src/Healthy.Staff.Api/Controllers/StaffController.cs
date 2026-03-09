@@ -7,8 +7,8 @@ using Healthy.Staff.Application.Queries.GetStaff;
 using Healthy.Staff.Application.Queries.GetStaffById;
 using Healthy.Staff.Domain;
 using Healthy.Shared.Application.Pagination;
-using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
+using Healthy.Shared.Web;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +37,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(query, cancellationToken);
 
         if (result.IsFailure)
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
 
         return Ok(result.Value);
     }
@@ -59,7 +59,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(query, cancellationToken);
 
         if (result.IsFailure)
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
 
         return Ok(result.Value);
     }
@@ -89,7 +89,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(command, cancellationToken);
 
         if (result.IsFailure)
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
 
         return CreatedAtAction(
             nameof(GetById),
@@ -124,7 +124,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(command, cancellationToken);
 
         if (result.IsFailure)
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
 
         return Ok(result.Value);
     }
@@ -141,20 +141,9 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(command, cancellationToken);
 
         if (result.IsFailure)
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
 
         return NoContent();
     }
 
-    private ObjectResult MapErrorToStatusCode(Error error)
-    {
-        return error.Code switch
-        {
-            "NotFound" => NotFound(new { error.Code, error.Message }),
-            "Conflict" => Conflict(new { error.Code, error.Message }),
-            "Validation" => BadRequest(new { error.Code, error.Message }),
-            "InvalidOperation" => BadRequest(new { error.Code, error.Message }),
-            _ => StatusCode(500, new { error.Code, error.Message })
-        };
-    }
 }

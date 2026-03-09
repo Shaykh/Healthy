@@ -11,8 +11,8 @@ using Healthy.Appointment.Application.Queries.GetAppointmentById;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByStaffId;
-using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
+using Healthy.Shared.Web;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,7 +45,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return Ok(result.Value);
@@ -66,7 +66,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return Ok(result.Value);
@@ -87,7 +87,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return Ok(result.Value);
@@ -117,7 +117,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return Ok(result.Value);
@@ -150,7 +150,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return CreatedAtAction(
@@ -176,7 +176,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return NoContent();
@@ -203,7 +203,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return NoContent();
@@ -231,7 +231,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return Ok(result.Value);
@@ -258,7 +258,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return NoContent();
@@ -281,7 +281,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return NoContent();
@@ -304,24 +304,10 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
 
         if (result.IsFailure)
         {
-            return MapErrorToStatusCode(result.Error);
+            return result.Error.ToObjectResult();
         }
 
         return NoContent();
     }
 
-    /// <summary>
-    /// Maps domain errors to appropriate HTTP status codes.
-    /// </summary>
-    private ObjectResult MapErrorToStatusCode(Error error)
-    {
-        return error.Code switch
-        {
-            "NotFound" => NotFound(new { error.Code, error.Message }),
-            "Conflict" => Conflict(new { error.Code, error.Message }),
-            "Validation" => BadRequest(new { error.Code, error.Message }),
-            "InvalidOperation" => BadRequest(new { error.Code, error.Message }),
-            _ => StatusCode(500, new { error.Code, error.Message })
-        };
-    }
 }
