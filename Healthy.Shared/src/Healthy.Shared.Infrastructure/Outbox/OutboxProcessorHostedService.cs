@@ -51,7 +51,8 @@ public sealed class OutboxProcessorHostedService(
             return;
 
         var maxAttempts = _options.MaxPublishAttempts > 0 ? _options.MaxPublishAttempts : (int?)null;
-        var pending = await store.GetPendingAsync(_options.BatchSize, maxAttempts, stoppingToken);
+        var batchSize = Math.Clamp(_options.BatchSize, 1, OutboxProcessorOptions.MaxBatchSize);
+        var pending = await store.GetPendingAsync(batchSize, maxAttempts, stoppingToken);
         if (pending.Count == 0)
             return;
 

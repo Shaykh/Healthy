@@ -21,7 +21,7 @@ This document summarizes risks and improvement opportunities identified across t
 | --- | --- | --- |
 | **Gateway → backend timeout** | *(Addressed)* | Per-cluster `HttpRequest:ActivityTimeout` (default 30s) and configurable `CircuitBreaker:ConnectTimeoutSeconds` (default 10s). See Gateway README and `appsettings.json`. |
 | **Health check sensitivity** | `/health` returns 503 if any backend is unhealthy; one failing service takes down the gateway health. | Acceptable for "aggregate" health; consider a separate liveness probe (e.g. no backend calls) so orchestrators do not kill the gateway when one backend is down. Document in README. |
-| **Outbox batch size** | Outbox processor batch size is configurable but not capped in code; very large batch could cause memory or lock issues. | Consider a max cap (e.g. 100) in `OutboxProcessorOptions` or document recommended upper bound. |
+| **Outbox batch size** | *(Addressed)* | Batch size capped at `OutboxProcessorOptions.MaxBatchSize` (100); config values above that are clamped; minimum 1. |
 | **Circuit breaker per cluster** | Gateway uses one circuit breaker per cluster; no global "all backends down" handling. | Document; consider a simple "degraded" mode or admin endpoint to inspect circuit state for ops. |
 
 ---
@@ -97,4 +97,4 @@ This document summarizes risks and improvement opportunities identified across t
 
 - **High priority:** None critical; production checklist and secrets handling are documented.
 - **Medium priority:** Optional E2E tests and runbooks.
-- **Low priority:** Cap outbox batch size.
+- **Low priority:** (None remaining.)
