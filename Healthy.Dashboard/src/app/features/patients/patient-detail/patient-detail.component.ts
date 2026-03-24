@@ -10,6 +10,7 @@ import { EMPTY } from 'rxjs';
 import { catchError, finalize, map, switchMap, tap } from 'rxjs';
 
 import { httpErrorDetail } from '../../../core/http/http-error.util';
+import { BreadcrumbService } from '../../../core/navigation/breadcrumb.service';
 import { PatientApiService } from '../patient-api.service';
 import { PatientFormComponent } from '../patient-form/patient-form.component';
 import type { PatientResponse, PatientWriteRequest } from '../models/patient.models';
@@ -33,6 +34,7 @@ export class PatientDetailComponent {
   private readonly messages = inject(MessageService);
   private readonly confirm = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly breadcrumb = inject(BreadcrumbService);
 
   readonly patient = signal<PatientResponse | null>(null);
   readonly loading = signal(true);
@@ -71,6 +73,7 @@ export class PatientDetailComponent {
         next: (p) => {
           this.patient.set(p);
           this.error.set(null);
+          this.breadcrumb.setDetailLabel(p.fullName);
         },
       });
   }

@@ -5,10 +5,18 @@ import { ToastModule } from 'primeng/toast';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { Policies } from '../../core/auth/policies';
+import { AppBreadcrumbComponent } from '../../core/navigation/app-breadcrumb.component';
 
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, ToastModule],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    ButtonModule,
+    ToastModule,
+    AppBreadcrumbComponent,
+  ],
   templateUrl: './admin-shell.component.html',
   styleUrl: './admin-shell.component.scss',
 })
