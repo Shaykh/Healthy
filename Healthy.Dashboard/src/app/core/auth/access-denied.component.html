@@ -1,13 +1,17 @@
 <section class="access-denied" aria-labelledby="access-denied-title">
-  <h1 id="access-denied-title" class="access-denied__title">Access denied</h1>
+  <h1 id="access-denied-title" class="access-denied__title">{{ 'accessDenied.title' | transloco }}</h1>
   <p class="access-denied__text">
-    Your account does not have permission to open this section of the admin app.
+    {{ 'accessDenied.text' | transloco }}
   </p>
   @if (policy) {
     <p class="access-denied__meta">
-      <span class="access-denied__label">Required policy</span>
+      <span class="access-denied__label">{{ 'accessDenied.requiredPolicy' | transloco }}</span>
       <code class="access-denied__code">{{ policy }}</code>
     </p>
   }
-  <p-button label="Back to dashboard" icon="pi pi-home" routerLink="/" />
+  <p-button
+    [label]="'accessDenied.back' | transloco"
+    icon="pi pi-home"
+    routerLink="/"
+  />
 </section>

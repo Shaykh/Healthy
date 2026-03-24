@@ -1,10 +1,14 @@
 import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@ngneat/transloco';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
+import { startWith } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { Policies } from '../../core/auth/policies';
+import { TRANSLATION_STORAGE_LANG_KEY } from '../../core/i18n/transloco-app.config';
 import { AppBreadcrumbComponent } from '../../core/navigation/app-breadcrumb.component';
 
 @Component({
@@ -16,12 +20,19 @@ import { AppBreadcrumbComponent } from '../../core/navigation/app-breadcrumb.com
     ButtonModule,
     ToastModule,
     AppBreadcrumbComponent,
+    TranslocoPipe,
   ],
   templateUrl: './admin-shell.component.html',
   styleUrl: './admin-shell.component.scss',
 })
 export class AdminShellComponent {
   readonly auth = inject(AuthService);
+  private readonly transloco = inject(TranslocoService);
+
+  readonly activeLang = toSignal(
+    this.transloco.langChanges$.pipe(startWith(this.transloco.getActiveLang())),
+    { initialValue: this.transloco.getActiveLang() },
+  );
 
   /** Mirrors Patients API — RequireReceptionistOrAbove. */
   readonly canAccessPatients = computed(
@@ -29,4 +40,13 @@ export class AdminShellComponent {
       !this.auth.isKeycloakEnabled() ||
       this.auth.satisfiesPolicy(Policies.RequireReceptionistOrAbove),
   );
+
+  onLangChange(event: Event): void {
+    const v = (event.target as HTMLSelectElement).value;
+    if (v === 'en' || v === 'fr') {
+      localStorage.setItem(TRANSLATION_STORAGE_LANG_KEY, v);
+      this.transloco.setActiveLang(v);
+      document.documentElement.lang = v;
+    }
+  }
 }

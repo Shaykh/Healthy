@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@ngneat/transloco';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -23,6 +24,7 @@ import type { PatientResponse, PatientWriteRequest } from '../models/patient.mod
     ButtonModule,
     ConfirmDialogModule,
     PatientFormComponent,
+    TranslocoPipe,
   ],
   templateUrl: './patient-detail.component.html',
   styleUrl: './patient-detail.component.scss',
@@ -35,6 +37,7 @@ export class PatientDetailComponent {
   private readonly confirm = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breadcrumb = inject(BreadcrumbService);
+  private readonly transloco = inject(TranslocoService);
 
   readonly patient = signal<PatientResponse | null>(null);
   readonly loading = signal(true);
@@ -101,7 +104,7 @@ export class PatientDetailComponent {
         error: (err: unknown) => {
           this.messages.add({
             severity: 'error',
-            summary: 'Refresh failed',
+            summary: this.transloco.translate('patientDetail.toast.refreshFailed'),
             detail: httpErrorDetail(err),
             life: 8000,
           });
@@ -127,14 +130,14 @@ export class PatientDetailComponent {
           this.editMode.set(false);
           this.messages.add({
             severity: 'success',
-            summary: 'Patient updated',
+            summary: this.transloco.translate('patientDetail.toast.updateSuccess'),
             detail: p.fullName,
           });
         },
         error: (err: unknown) => {
           this.messages.add({
             severity: 'error',
-            summary: 'Update failed',
+            summary: this.transloco.translate('patientDetail.toast.updateFailed'),
             detail: httpErrorDetail(err),
             life: 8000,
           });
@@ -148,8 +151,8 @@ export class PatientDetailComponent {
       return;
     }
     this.confirm.confirm({
-      message: 'Delete this patient? This cannot be undone.',
-      header: 'Confirm delete',
+      message: this.transloco.translate('patientDetail.confirmDeleteMessage'),
+      header: this.transloco.translate('patientDetail.confirmDeleteHeader'),
       icon: 'pi pi-exclamation-triangle',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
@@ -160,15 +163,15 @@ export class PatientDetailComponent {
             next: () => {
               this.messages.add({
                 severity: 'success',
-                summary: 'Deleted',
-                detail: 'Patient removed.',
+                summary: this.transloco.translate('patientDetail.toast.deleteSuccess'),
+                detail: this.transloco.translate('patientDetail.toast.deleteDetail'),
               });
               void this.router.navigate(['/patients']);
             },
             error: (err: unknown) => {
               this.messages.add({
                 severity: 'error',
-                summary: 'Delete failed',
+                summary: this.transloco.translate('patientDetail.toast.deleteFailed'),
                 detail: httpErrorDetail(err),
                 life: 8000,
               });

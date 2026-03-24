@@ -1,14 +1,18 @@
 <section class="hd-section" aria-labelledby="platform-heading">
-  <h2 id="platform-heading" class="hd-section__title">Platform health &amp; performance</h2>
+  <h2 id="platform-heading" class="hd-section__title">
+    {{ 'dashboard.platform.title' | transloco }}
+  </h2>
   <p class="hd-section__intro">
-    Live data from the Gateway <code>GET /health</code> (aggregated backend probes). Client
-    <strong>round-trip</strong> measures browser → Gateway latency for that request.
+    {{ 'dashboard.platform.intro' | transloco }}
   </p>
 
   @if (loading()) {
     <output class="hd-loading" aria-live="polite" aria-busy="true">
-      <p-progressSpinner strokeWidth="4" aria-label="Loading health" />
-      <span>Loading health…</span>
+      <p-progressSpinner
+        strokeWidth="4"
+        [attr.aria-label]="'dashboard.platform.loadingAria' | transloco"
+      />
+      <span>{{ 'dashboard.platform.loading' | transloco }}</span>
     </output>
   }
 
@@ -17,7 +21,7 @@
       <p class="hd-error">{{ err }}</p>
       <p-button
         class="hd-retry"
-        label="Retry"
+        [label]="'dashboard.platform.retry' | transloco"
         icon="pi pi-refresh"
         severity="secondary"
         type="button"
@@ -30,27 +34,30 @@
     <div class="hd-kpi-row">
       <p-card styleClass="hd-stat-card">
         <ng-template pTemplate="header">
-          <span class="hd-stat-card__label">Overall</span>
+          <span class="hd-stat-card__label">{{ 'dashboard.platform.overall' | transloco }}</span>
         </ng-template>
         <p-tag [value]="h.status" [severity]="severityForStatus(h.status)" />
       </p-card>
       <p-card styleClass="hd-stat-card">
         <ng-template pTemplate="header">
-          <span class="hd-stat-card__label">Gateway health RTT</span>
+          <span class="hd-stat-card__label">{{ 'dashboard.platform.gatewayRtt' | transloco }}</span>
         </ng-template>
         <span class="hd-stat-card__value">{{ healthRoundTripMs() }} ms</span>
-        <span class="hd-stat-card__hint">Browser → Gateway</span>
+        <span class="hd-stat-card__hint">{{ 'dashboard.platform.gatewayRttHint' | transloco }}</span>
       </p-card>
       <p-card styleClass="hd-stat-card">
         <ng-template pTemplate="header">
-          <span class="hd-stat-card__label">Server probe total</span>
+          <span class="hd-stat-card__label">{{ 'dashboard.platform.serverProbe' | transloco }}</span>
         </ng-template>
         <span class="hd-stat-card__value">{{ h.totalDuration | number: '1.0-1' }} ms</span>
-        <span class="hd-stat-card__hint">Reported by Gateway</span>
+        <span class="hd-stat-card__hint">{{ 'dashboard.platform.serverProbeHint' | transloco }}</span>
       </p-card>
     </div>
 
-    <p-card header="Backends" styleClass="hd-table-card">
+    <p-card
+      [header]="'dashboard.platform.backendsHeader' | transloco"
+      styleClass="hd-table-card"
+    >
       <p-table
         [value]="backendRows()"
         [tableStyle]="{ 'min-width': '100%' }"
@@ -58,9 +65,9 @@
       >
         <ng-template pTemplate="header">
           <tr>
-            <th scope="col">Cluster</th>
-            <th scope="col">Status</th>
-            <th scope="col" class="hd-col-numeric">Probe duration</th>
+            <th scope="col">{{ 'dashboard.platform.cluster' | transloco }}</th>
+            <th scope="col">{{ 'dashboard.platform.status' | transloco }}</th>
+            <th scope="col" class="hd-col-numeric">{{ 'dashboard.platform.probeDuration' | transloco }}</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row>
@@ -74,7 +81,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="3">No backend entries returned.</td>
+            <td colspan="3">{{ 'dashboard.platform.backendsEmpty' | transloco }}</td>
           </tr>
         </ng-template>
       </p-table>
@@ -83,7 +90,7 @@
 
   @if (!loading() && !error()) {
     <p-button
-      label="Refresh health"
+      [label]="'dashboard.platform.refreshHealth' | transloco"
       icon="pi pi-refresh"
       [text]="true"
       type="button"
@@ -94,46 +101,44 @@
 </section>
 
 <section class="hd-section" aria-labelledby="kpi-heading">
-  <h2 id="kpi-heading" class="hd-section__title">Business indicators</h2>
+  <h2 id="kpi-heading" class="hd-section__title">{{ 'dashboard.kpi.title' | transloco }}</h2>
   <p class="hd-section__intro">
-    Placeholders for KPIs that will aggregate domain APIs (counts, trends, SLAs). Connect each card
-    to list or reporting endpoints when available.
+    {{ 'dashboard.kpi.intro' | transloco }}
   </p>
   <div class="hd-kpi-row hd-kpi-row--placeholder">
     <p-card styleClass="hd-metric-card">
       <ng-template pTemplate="header">
-        <span class="hd-metric-card__title">Patients</span>
+        <span class="hd-metric-card__title">{{ 'dashboard.kpi.cardPatients' | transloco }}</span>
       </ng-template>
       <div class="hd-metric-placeholder" aria-hidden="true">—</div>
-      <p class="hd-metric-hint">Total / active — <code>/api/v1/patients</code></p>
+      <p class="hd-metric-hint">{{ 'dashboard.kpi.cardPatientsHint' | transloco }}</p>
     </p-card>
     <p-card styleClass="hd-metric-card">
       <ng-template pTemplate="header">
-        <span class="hd-metric-card__title">Appointments</span>
+        <span class="hd-metric-card__title">{{ 'dashboard.kpi.cardAppointments' | transloco }}</span>
       </ng-template>
       <div class="hd-metric-placeholder" aria-hidden="true">—</div>
-      <p class="hd-metric-hint">Today / upcoming — <code>/api/v1/appointments</code></p>
+      <p class="hd-metric-hint">{{ 'dashboard.kpi.cardAppointmentsHint' | transloco }}</p>
     </p-card>
     <p-card styleClass="hd-metric-card">
       <ng-template pTemplate="header">
-        <span class="hd-metric-card__title">Invoices</span>
+        <span class="hd-metric-card__title">{{ 'dashboard.kpi.cardInvoices' | transloco }}</span>
       </ng-template>
       <div class="hd-metric-placeholder" aria-hidden="true">—</div>
-      <p class="hd-metric-hint">Open / revenue — <code>/api/v1/invoices</code></p>
+      <p class="hd-metric-hint">{{ 'dashboard.kpi.cardInvoicesHint' | transloco }}</p>
     </p-card>
   </div>
 </section>
 
 <section class="hd-section hd-section--compact">
-  <p-card header="Overview" styleClass="hd-overview-card">
+  <p-card [header]="'dashboard.overview.header' | transloco" styleClass="hd-overview-card">
     <p class="hd-lead">
-      This dashboard calls the <strong>API Gateway</strong> only. Add feature modules under
-      <code>src/app/features/</code> and route them from the admin shell.
+      {{ 'dashboard.overview.lead' | transloco }}
     </p>
     <ul class="hd-list">
-      <li>Configure <code>gatewayUrl</code> in <code>src/environments/</code></li>
-      <li>Integrate Keycloak / OIDC in <code>AuthService</code> for protected APIs</li>
-      <li>Use <code>HttpClient</code> with paths like <code>/api/v1/...</code></li>
+      <li>{{ 'dashboard.overview.li1' | transloco }}</li>
+      <li>{{ 'dashboard.overview.li2' | transloco }}</li>
+      <li>{{ 'dashboard.overview.li3' | transloco }}</li>
     </ul>
   </p-card>
 </section>

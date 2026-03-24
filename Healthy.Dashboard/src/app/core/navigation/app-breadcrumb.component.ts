@@ -1,9 +1,10 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
+import { TranslocoService, TranslocoPipe } from '@ngneat/transloco';
 import { MenuItem } from 'primeng/api';
 import { BreadcrumbModule } from 'primeng/breadcrumb';
-import { filter } from 'rxjs';
+import { filter, startWith } from 'rxjs';
 
 import { BreadcrumbService } from './breadcrumb.service';
 
@@ -15,32 +16,36 @@ function normalizePath(url: string): string {
   return path || '/';
 }
 
-function buildModel(path: string, detailLabel: string | null): MenuItem[] {
+function buildModel(
+  path: string,
+  detailLabel: string | null,
+  t: (key: string, params?: Record<string, string>) => string,
+): MenuItem[] {
   const u = normalizePath(path);
 
   if (u === '/' || u === '') {
     return [];
   }
   if (u === '/patients') {
-    return [{ label: 'Patients' }];
+    return [{ label: t('breadcrumb.patients') }];
   }
   const patientMatch = /^\/patients\/([^/]+)$/.exec(u);
   if (patientMatch) {
     const id = patientMatch[1];
     return [
-      { label: 'Patients', routerLink: '/patients' },
-      { label: detailLabel ?? `Patient ${id}` },
+      { label: t('breadcrumb.patients'), routerLink: '/patients' },
+      { label: detailLabel ?? t('breadcrumb.patientFallback', { id }) },
     ];
   }
   if (u === '/access-denied') {
-    return [{ label: 'Access denied' }];
+    return [{ label: t('breadcrumb.accessDenied') }];
   }
   return [];
 }
 
 @Component({
   selector: 'app-breadcrumb',
-  imports: [BreadcrumbModule],
+  imports: [BreadcrumbModule, TranslocoPipe],
   templateUrl: './app-breadcrumb.component.html',
   styleUrl: './app-breadcrumb.component.scss',
 })
@@ -48,8 +53,14 @@ export class AppBreadcrumbComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breadcrumbSvc = inject(BreadcrumbService);
+  private readonly transloco = inject(TranslocoService);
 
   private readonly path = signal(normalizePath(this.router.url));
+
+  private readonly langTick = toSignal(
+    this.transloco.langChanges$.pipe(startWith(this.transloco.getActiveLang())),
+    { initialValue: this.transloco.getActiveLang() },
+  );
 
   constructor() {
     this.router.events
@@ -60,14 +71,16 @@ export class AppBreadcrumbComponent {
       .subscribe(() => {
         const p = normalizePath(this.router.url);
         this.path.set(p);
-        // Detail labels (e.g. patient name) are re-set by the target feature after load.
         this.breadcrumbSvc.clearDetailLabel();
       });
   }
 
-  readonly items = computed(() =>
-    buildModel(this.path(), this.breadcrumbSvc.detailLabelReadonly()),
-  );
+  readonly items = computed(() => {
+    this.langTick();
+    return buildModel(this.path(), this.breadcrumbSvc.detailLabelReadonly(), (key, params) =>
+      this.transloco.translate(key, params),
+    );
+  });
 
   readonly home: MenuItem = {
     icon: 'pi pi-home',

@@ -13,6 +13,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { TranslocoPipe } from '@ngneat/transloco';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
@@ -31,7 +32,7 @@ function optionalEmail(): ValidatorFn {
 
 @Component({
   selector: 'app-patient-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule],
+  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TranslocoPipe],
   templateUrl: './patient-form.component.html',
   styleUrl: './patient-form.component.scss',
 })

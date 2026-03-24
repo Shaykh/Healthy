@@ -2,30 +2,18 @@ import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, finalize, switchMap, tap } from 'rxjs';
+import { TranslocoPipe, TranslocoService } from '@ngneat/transloco';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { Subject, finalize, switchMap, tap } from 'rxjs';
 
 import {
   GatewayHealthResponse,
   GatewayHealthService,
 } from '../../../core/platform/gateway-health.service';
-
-function errorMessage(err: unknown): string {
-  if (err instanceof HttpErrorResponse) {
-    if (err.status === 0) {
-      return 'Network error — is the Gateway running and is gatewayUrl correct in src/environments/?';
-    }
-    return err.message || `HTTP ${err.status}`;
-  }
-  if (err && typeof err === 'object' && 'message' in err) {
-    return String((err as { message?: string }).message);
-  }
-  return 'Unable to reach Gateway /health.';
-}
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -36,6 +24,7 @@ function errorMessage(err: unknown): string {
     ProgressSpinnerModule,
     TableModule,
     DecimalPipe,
+    TranslocoPipe,
   ],
   templateUrl: './admin-dashboard.component.html',
   styleUrl: './admin-dashboard.component.scss',
@@ -43,6 +32,7 @@ function errorMessage(err: unknown): string {
 export class AdminDashboardComponent {
   private readonly healthApi = inject(GatewayHealthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
   private readonly refreshTrigger = new Subject<void>();
 
   readonly loading = signal(true);
@@ -87,11 +77,24 @@ export class AdminDashboardComponent {
         error: (err: unknown) => {
           this.health.set(null);
           this.healthRoundTripMs.set(null);
-          this.error.set(errorMessage(err));
+          this.error.set(this.formatHealthError(err));
         },
       });
 
     this.refreshTrigger.next();
+  }
+
+  private formatHealthError(err: unknown): string {
+    if (err instanceof HttpErrorResponse) {
+      if (err.status === 0) {
+        return this.transloco.translate('dashboard.errors.network');
+      }
+      return err.message || `HTTP ${err.status}`;
+    }
+    if (err && typeof err === 'object' && 'message' in err) {
+      return String((err as { message?: string }).message);
+    }
+    return this.transloco.translate('dashboard.errors.unreachable');
   }
 
   refreshHealth(): void {

@@ -96,6 +96,27 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.shell__lang {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.shell__lang-label {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.shell__lang-select {
+  font-size: 0.875rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #0f172a;
 }
 
 .shell__user {

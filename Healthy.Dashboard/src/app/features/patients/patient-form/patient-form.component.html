@@ -1,7 +1,7 @@
 <form class="patient-form" [formGroup]="form" (ngSubmit)="onSubmit()">
   <div class="patient-form__grid">
     <label class="patient-form__field">
-      <span class="patient-form__label">First name *</span>
+      <span class="patient-form__label">{{ 'patientForm.firstName' | transloco }}</span>
       <input
         pInputText
         type="text"
@@ -10,11 +10,11 @@
         class="w-full"
       />
       @if (form.controls.firstName.invalid && form.controls.firstName.touched) {
-        <small class="patient-form__error">Required</small>
+        <small class="patient-form__error">{{ 'patientForm.required' | transloco }}</small>
       }
     </label>
     <label class="patient-form__field">
-      <span class="patient-form__label">Last name *</span>
+      <span class="patient-form__label">{{ 'patientForm.lastName' | transloco }}</span>
       <input
         pInputText
         type="text"
@@ -23,18 +23,18 @@
         class="w-full"
       />
       @if (form.controls.lastName.invalid && form.controls.lastName.touched) {
-        <small class="patient-form__error">Required</small>
+        <small class="patient-form__error">{{ 'patientForm.required' | transloco }}</small>
       }
     </label>
     <label class="patient-form__field">
-      <span class="patient-form__label">Date of birth *</span>
+      <span class="patient-form__label">{{ 'patientForm.dateOfBirth' | transloco }}</span>
       <input type="date" formControlName="dateOfBirth" class="patient-form__date" />
       @if (form.controls.dateOfBirth.invalid && form.controls.dateOfBirth.touched) {
-        <small class="patient-form__error">Required</small>
+        <small class="patient-form__error">{{ 'patientForm.required' | transloco }}</small>
       }
     </label>
     <label class="patient-form__field">
-      <span class="patient-form__label">Email</span>
+      <span class="patient-form__label">{{ 'patientForm.email' | transloco }}</span>
       <input
         pInputText
         type="email"
@@ -43,11 +43,11 @@
         class="w-full"
       />
       @if (form.controls.email.invalid && form.controls.email.touched) {
-        <small class="patient-form__error">Invalid email</small>
+        <small class="patient-form__error">{{ 'patientForm.invalidEmail' | transloco }}</small>
       }
     </label>
     <label class="patient-form__field patient-form__field--wide">
-      <span class="patient-form__label">Phone</span>
+      <span class="patient-form__label">{{ 'patientForm.phone' | transloco }}</span>
       <input
         pInputText
         type="tel"
@@ -59,7 +59,7 @@
   </div>
   <div class="patient-form__actions">
     <p-button
-      label="Cancel"
+      [label]="'patientForm.cancel' | transloco"
       type="button"
       [text]="true"
       severity="secondary"

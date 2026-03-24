@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@ngneat/transloco';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -25,6 +26,7 @@ import type { PatientResponse, PatientWriteRequest } from '../models/patient.mod
     ToolbarModule,
     DialogModule,
     PatientFormComponent,
+    TranslocoPipe,
   ],
   templateUrl: './patient-list.component.html',
   styleUrl: './patient-list.component.scss',
@@ -34,6 +36,7 @@ export class PatientListComponent {
   private readonly router = inject(Router);
   private readonly messages = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly transloco = inject(TranslocoService);
 
   /** Drives list loads; switchMap cancels stale requests when page/search changes quickly. */
   private readonly loadRequest$ = new Subject<{ page: number; pageSize: number }>();
@@ -74,7 +77,7 @@ export class PatientListComponent {
           this.totalCount.set(0);
           this.messages.add({
             severity: 'error',
-            summary: 'Patients',
+            summary: this.transloco.translate('patients.toast.listErrorTitle'),
             detail: httpErrorDetail(err),
             life: 8000,
           });
@@ -121,7 +124,7 @@ export class PatientListComponent {
         next: (p) => {
           this.messages.add({
             severity: 'success',
-            summary: 'Patient created',
+            summary: this.transloco.translate('patients.toast.createSuccessTitle'),
             detail: p.fullName,
           });
           this.createDialogVisible.set(false);
@@ -130,7 +133,7 @@ export class PatientListComponent {
         error: (err: unknown) => {
           this.messages.add({
             severity: 'error',
-            summary: 'Create failed',
+            summary: this.transloco.translate('patients.toast.createErrorTitle'),
             detail: httpErrorDetail(err),
             life: 8000,
           });

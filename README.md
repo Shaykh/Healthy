@@ -156,16 +156,16 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 4. **Run the APIs** you need in separate terminals (from repo root):  
    `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api/Healthy.<Service>.Api.csproj`
 5. **Access**: Gateway at `https://localhost:7011`, or each API at its port (see [Microservices](#microservices)). Swagger: `https://localhost:<port>/swagger`.
-6. **Admin dashboard** (optional): from the repo root, `cd Healthy.Dashboard && npm install && npm start` — SPA at `http://localhost:4200` (uses [PrimeNG](https://primeng.org/) with the Aura theme via `@primeuix/themes`; configure `gatewayUrl` in `src/environments/`). See [Healthy.Dashboard README](Healthy.Dashboard/README.md).
+6. **Admin dashboard** (optional): from the repo root, `cd Healthy.Dashboard && npm install && npm start` — SPA at `http://localhost:4200` (PrimeNG + Keycloak sign-in + Transloco i18n; configure `gatewayUrl` and `keycloak` in `src/environments/`). See [Healthy.Dashboard README](Healthy.Dashboard/README.md).
 
 ## Microservices
 
 ### Healthy.Dashboard (Angular)
 
 - **Purpose**: Browser UI for **system administration** — calls the **API Gateway** only (no direct service URLs). Aligns with [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
-- **Stack**: Angular 19, **PrimeNG** 19 (UI components), **PrimeIcons**, **@primeuix/themes** (Aura preset in `app.config.ts`).
+- **Stack**: Angular 19, **PrimeNG** 19, **PrimeIcons**, **@primeuix/themes** (Aura), **keycloak-js** (OIDC + PKCE), **@ngneat/transloco** (runtime i18n, `public/i18n/*.json`).
 - **Dev server**: `npm start` in `Healthy.Dashboard` → `http://localhost:4200`.
-- **Config**: `src/environments/environment.development.ts` sets `gatewayUrl` (default HTTP gateway `http://localhost:5160`).
+- **Config**: `src/environments/environment.development.ts` — `gatewayUrl` (default `http://localhost:5160`), optional **Keycloak** (`enabled`, `url`, `realm`, `clientId`). RBAC route guards mirror backend policy names; translations: English / French with persisted language.
 
 ### Healthy.Gateway (YARP)
 

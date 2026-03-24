@@ -1,14 +1,34 @@
+import { Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideTransloco, Translation, TranslocoLoader } from '@ngneat/transloco';
+import { of } from 'rxjs';
 
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
+
+@Injectable({ providedIn: 'root' })
+class EmptyTranslocoLoader implements TranslocoLoader {
+  getTranslation(): ReturnType<TranslocoLoader['getTranslation']> {
+    return of({} as Translation);
+  }
+}
 
 describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
-      providers: [provideRouter(routes)],
+      providers: [
+        provideRouter(routes),
+        provideTransloco({
+          config: {
+            availableLangs: ['en'],
+            defaultLang: 'en',
+            reRenderOnLangChange: true,
+          },
+          loader: EmptyTranslocoLoader,
+        }),
+      ],
     }).compileComponents();
   });
 

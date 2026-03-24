@@ -15,6 +15,9 @@ The app is the **single browser entry point** for operators and administrators: 
 | **API access** | `HttpClient` with interceptors: Gateway base URL from `environment`, optional `Authorization: Bearer`, `X-Correlation-ID` per session. |
 | **Configuration** | Per-environment `gatewayUrl` and `keycloak` in `src/environments/` (dev: Gateway on port 5160, Keycloak on 8080). |
 | **Sign-in (Keycloak)** | `keycloak-js` with Authorization Code + PKCE (`check-sso`). `AuthService` runs at app init; shell shows Sign in / Sign out and username when `keycloak.enabled` is true. |
+| **RBAC (UI)** | `authGuard` on the shell; `policyGuard(Policies.…)` on routes (aligned with `Healthy.Shared` policies). `AccessDeniedComponent` at `/access-denied`. Effective JWT roles merge realm + client scopes like the Gateway. |
+| **Navigation** | Breadcrumb bar under the header (`AppBreadcrumbComponent`): home link, contextual trail (e.g. Patients → patient name on detail). Optional last-segment label via `BreadcrumbService`. |
+| **Internationalisation** | **Transloco** (`@ngneat/transloco`): `public/i18n/en.json` and `fr.json`, HTTP loader, language selector in the shell header. Choice persisted under `localStorage` key `healthy.lang`; `document.documentElement.lang` is updated. |
 | **UI** | PrimeNG (Aura theme), PrimeIcons — ready for lists, forms, and dialogs as features are added. |
 | **Stats & performance** | **Platform:** Gateway `GET /health` — overall status, **server-side** total probe duration, **per-backend** probe times (ms). **Client:** **round-trip latency** (ms) for the same request. **Business KPIs:** placeholder cards (appointments, invoices) until more list/report APIs are wired. |
 | **Patients** | Lazy routes `/patients` and `/patients/:id` — **list** (search, server-side pagination), **create** (dialog), **detail** (view / edit / delete with confirm). Uses `GET/POST/PUT/DELETE /api/v1/Patients` via Gateway. Enforced with **`policyGuard(Policies.RequireReceptionistOrAbove)`** (same roles as backend **RequireReceptionistOrAbove**). |
@@ -42,7 +45,7 @@ These map to Healthy microservices behind the Gateway; each will become a **lazy
 | **Billing** | `/api/v1/invoices` | Invoices, statuses (Draft / Issued / Paid / Cancelled); align with `RequireBillingStaff`. |
 | **Inventory** | `/api/v1/items` | Items, categories, stock-oriented screens. |
 | **Notifications** | `/api/v1/notifications` | In-app notification lists and read/unread for configured targets. |
-| **Sign-in** | Keycloak (OIDC) | **Implemented** — login/logout, token refresh, `authGuard` on the admin shell; Bearer token on API calls. Role-based route guards can be added to match backend policies. |
+| **Sign-in & RBAC** | Keycloak (OIDC) | **Implemented** — see [Implemented today](#implemented-today) (guards, policies, access denied). |
 | **Platform health** | Gateway `/health` | **Implemented** on the home dashboard (see [Stats & performance indicators](#stats--performance-indicators)). |
 
 ## UI stack
@@ -50,6 +53,8 @@ These map to Healthy microservices behind the Gateway; each will become a **lazy
 - **[PrimeNG](https://primeng.org/)** — component library (import per component, e.g. `primeng/button`, `primeng/card`).
 - **[@primeuix/themes](https://www.npmjs.com/package/@primeuix/themes)** — Aura theme preset via `providePrimeNG()` in `src/app/app.config.ts`.
 - **[PrimeIcons](https://primeng.org/icons)** — icon font (`pi pi-*`), included in `angular.json` styles.
+- **[keycloak-js](https://www.keycloak.org/docs/latest/securing_apps/#_javascript_adapter)** — browser OIDC client (PKCE).
+- **[@ngneat/transloco](https://ngneat.github.io/transloco/)** — runtime i18n (`transloco` pipe, `TranslocoService.translate()`).
 
 ## Prerequisites
 
@@ -64,7 +69,7 @@ npm install
 npm start
 ```
 
-Open `http://localhost:4200/`. Development builds use `src/environments/environment.development.ts` (`gatewayUrl` defaults to `http://localhost:5160` — HTTP gateway per backend README).
+Open `http://localhost:4200/`. Development builds use `src/environments/environment.development.ts`: `gatewayUrl` defaults to `http://localhost:5160`; `keycloak` points at `http://localhost:8080` (realm `healthy`, client `healthy-api` — see `docker/keycloak/realm-healthy.json`). Set `keycloak.enabled: false` there to run without an IdP. UI language: **English** / **Français** (translations in `public/i18n/`).
 
 ## Build
 
@@ -80,13 +85,17 @@ Production configuration uses `src/environments/environment.ts` (`gatewayUrl` em
 | --- | --- |
 | `src/app/core/auth/` | `AuthService` (Keycloak, `effectiveRoles`, `satisfiesPolicy()`), `authGuard`, `policyGuard`, `Policies` / `Roles` (mirror backend), `AccessDeniedComponent` |
 | `src/app/core/http/` | Interceptors: Gateway base URL, Bearer token, correlation ID |
+| `src/app/core/i18n/` | `provideAppTransloco()`, `TranslocoHttpLoader`, `TRANSLATION_STORAGE_LANG_KEY` |
+| `src/app/core/navigation/` | `AppBreadcrumbComponent`, `BreadcrumbService` |
 | `src/app/core/platform/` | Gateway health client (`GatewayHealthService` → `GET /health`) |
-| `src/app/layout/` | Admin shell (nav + content area) |
+| `public/i18n/` | Translation JSON (`en.json`, `fr.json`) — add keys here when adding UI copy |
+| `src/app/layout/` | Admin shell (nav, language selector, breadcrumbs, content area) |
 | `src/app/features/` | Domain features — **`patients/`** (list, detail, form, API service, models); add other domains alongside. |
 
 See `docs/FRONTEND_ARCHITECTURE.md` at the repo root for API, OIDC, and RBAC alignment.
 
 ## Next steps
 
-1. Add more feature routes and **`policyGuard(Policies.…)`** entries matching each API (e.g. **RequireBillingStaff** for `/invoices`, **RequireMedicalRecords** for medical records screens).
+1. Add more feature routes and **`policyGuard(Policies.…)`** entries matching each API (e.g. **RequireBillingStaff** for billing, **RequireMedicalRecords** for medical records).
 2. Add more domains (Staff, Billing, …) using the same pattern as `features/patients/`.
+3. Optional hardening: align **`LOCALE_ID`** / `DatePipe` with the active Transloco language; configure **PrimeNG** locale for built-in strings (paginator, etc.); translate or map **API error** messages for toasts.

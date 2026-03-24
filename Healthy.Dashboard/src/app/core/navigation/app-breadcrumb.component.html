@@ -1,4 +1,4 @@
-<nav class="app-breadcrumb" aria-label="Breadcrumb">
+<nav class="app-breadcrumb" [attr.aria-label]="'breadcrumb.navAria' | transloco">
   <p-breadcrumb
     [model]="items()"
     [home]="home"

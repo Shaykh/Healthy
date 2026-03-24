@@ -2,7 +2,7 @@
 <div class="patient-detail">
   <div class="patient-detail__toolbar">
     <p-button
-      label="Back to list"
+      [label]="'patientDetail.backToList' | transloco"
       icon="pi pi-arrow-left"
       [text]="true"
       type="button"
@@ -12,12 +12,12 @@
 
   @if (loading()) {
     <p-card>
-      <p>Loading patient…</p>
+      <p>{{ 'patientDetail.loading' | transloco }}</p>
     </p-card>
   } @else if (error()) {
     <p-card>
       <p class="patient-detail__error">{{ error() }}</p>
-      <p-button label="Back" (onClick)="back()" />
+      <p-button [label]="'patientDetail.back' | transloco" (onClick)="back()" />
     </p-card>
   } @else if (patient()) {
     @let p = patient()!;
@@ -27,29 +27,29 @@
     </div>
 
     @if (!editMode()) {
-      <p-card header="Details">
+      <p-card [header]="'patientDetail.detailsCard' | transloco">
         <dl class="patient-detail__dl">
           <div>
-            <dt>Date of birth</dt>
+            <dt>{{ 'patientDetail.dateOfBirth' | transloco }}</dt>
             <dd>{{ p.dateOfBirth }}</dd>
           </div>
           <div>
-            <dt>Email</dt>
+            <dt>{{ 'patientDetail.email' | transloco }}</dt>
             <dd>{{ p.email ?? '—' }}</dd>
           </div>
           <div>
-            <dt>Phone</dt>
+            <dt>{{ 'patientDetail.phone' | transloco }}</dt>
             <dd>{{ p.phoneNumber ?? '—' }}</dd>
           </div>
           <div>
-            <dt>Last activity</dt>
+            <dt>{{ 'patientDetail.lastActivity' | transloco }}</dt>
             <dd>{{ p.lastActivityDate | date: 'medium' }}</dd>
           </div>
         </dl>
         <div class="patient-detail__actions">
-          <p-button label="Edit" icon="pi pi-pencil" (onClick)="startEdit()" />
+          <p-button [label]="'patientDetail.edit' | transloco" icon="pi pi-pencil" (onClick)="startEdit()" />
           <p-button
-            label="Delete"
+            [label]="'patientDetail.delete' | transloco"
             icon="pi pi-trash"
             severity="danger"
             [outlined]="true"
@@ -58,11 +58,11 @@
         </div>
       </p-card>
     } @else {
-      <p-card header="Edit patient">
+      <p-card [header]="'patientDetail.editCard' | transloco">
         <app-patient-form
           [patient]="p"
           [saving]="saving()"
-          submitLabel="Save changes"
+          [submitLabel]="'patients.form.saveChanges' | transloco"
           (save)="onSave($event)"
           (cancelled)="cancelEdit()"
         />
