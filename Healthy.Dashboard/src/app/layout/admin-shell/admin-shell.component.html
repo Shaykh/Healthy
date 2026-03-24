@@ -26,8 +26,38 @@
   </aside>
   <div class="shell__main">
     <p-toast position="top-right" />
+    @if (auth.initError()) {
+      <div class="shell__auth-banner" role="alert">
+        <strong>Sign-in unavailable.</strong>
+        {{ auth.initError() }} Check that Keycloak is running and matches
+        <code>environment.keycloak</code>.
+      </div>
+    }
     <header class="shell__header">
       <h1 class="shell__heading">System administration</h1>
+      @if (auth.isKeycloakEnabled()) {
+        <div class="shell__header-actions">
+          @if (auth.authenticated()) {
+            <span class="shell__user" data-testid="user-display">{{
+              auth.preferredUsername()
+            }}</span>
+            <p-button
+              label="Sign out"
+              icon="pi pi-sign-out"
+              [text]="true"
+              styleClass="shell__auth-btn"
+              (onClick)="auth.logout()"
+            />
+          } @else {
+            <p-button
+              label="Sign in"
+              icon="pi pi-sign-in"
+              styleClass="shell__auth-btn"
+              (onClick)="auth.login()"
+            />
+          }
+        </div>
+      }
     </header>
     <main class="shell__content">
       <router-outlet />

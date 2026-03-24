@@ -13,7 +13,8 @@ The app is the **single browser entry point** for operators and administrators: 
 | **Shell** | Admin layout with sidebar navigation and main content area (`AdminShellComponent`). |
 | **Overview** | Landing page describing how to extend the app (`AdminDashboardComponent`). |
 | **API access** | `HttpClient` with interceptors: Gateway base URL from `environment`, optional `Authorization: Bearer`, `X-Correlation-ID` per session. |
-| **Configuration** | Per-environment `gatewayUrl` in `src/environments/` (dev defaults to HTTP Gateway on port 5160). |
+| **Configuration** | Per-environment `gatewayUrl` and `keycloak` in `src/environments/` (dev: Gateway on port 5160, Keycloak on 8080). |
+| **Sign-in (Keycloak)** | `keycloak-js` with Authorization Code + PKCE (`check-sso`). `AuthService` runs at app init; shell shows Sign in / Sign out and username when `keycloak.enabled` is true. |
 | **UI** | PrimeNG (Aura theme), PrimeIcons — ready for lists, forms, and dialogs as features are added. |
 | **Stats & performance** | **Platform:** Gateway `GET /health` — overall status, **server-side** total probe duration, **per-backend** probe times (ms). **Client:** **round-trip latency** (ms) for the same request. **Business KPIs:** placeholder cards (appointments, invoices) until more list/report APIs are wired. |
 | **Patients** | Lazy routes `/patients` and `/patients/:id` — **list** (search, server-side pagination), **create** (dialog), **detail** (view / edit / delete with confirm). Uses `GET/POST/PUT/DELETE /api/v1/Patients` via Gateway. Requires backend policy **RequireReceptionistOrAbove** (JWT with receptionist, doctor, nurse, or admin role when auth is enabled). |
@@ -41,7 +42,7 @@ These map to Healthy microservices behind the Gateway; each will become a **lazy
 | **Billing** | `/api/v1/invoices` | Invoices, statuses (Draft / Issued / Paid / Cancelled); align with `RequireBillingStaff`. |
 | **Inventory** | `/api/v1/items` | Items, categories, stock-oriented screens. |
 | **Notifications** | `/api/v1/notifications` | In-app notification lists and read/unread for configured targets. |
-| **Sign-in** | Keycloak (OIDC) | Login/logout, token refresh, route guards from JWT roles (`admin`, `doctor`, `nurse`, …). |
+| **Sign-in** | Keycloak (OIDC) | **Implemented** — login/logout, token refresh, `authGuard` on the admin shell; Bearer token on API calls. Role-based route guards can be added to match backend policies. |
 | **Platform health** | Gateway `/health` | **Implemented** on the home dashboard (see [Stats & performance indicators](#stats--performance-indicators)). |
 
 ## UI stack
@@ -77,7 +78,8 @@ Production configuration uses `src/environments/environment.ts` (`gatewayUrl` em
 
 | Path | Purpose |
 | --- | --- |
-| `src/app/core/` | Auth placeholder, HTTP interceptors (Gateway base URL, Bearer token, correlation ID) |
+| `src/app/core/auth/` | `AuthService` (Keycloak init, login/logout, JWT profile signals), `authGuard` |
+| `src/app/core/http/` | Interceptors: Gateway base URL, Bearer token, correlation ID |
 | `src/app/core/platform/` | Gateway health client (`GatewayHealthService` → `GET /health`) |
 | `src/app/layout/` | Admin shell (nav + content area) |
 | `src/app/features/` | Domain features — **`patients/`** (list, detail, form, API service, models); add other domains alongside. |
@@ -86,6 +88,5 @@ See `docs/FRONTEND_ARCHITECTURE.md` at the repo root for API, OIDC, and RBAC ali
 
 ## Next steps
 
-1. Add **angular-oauth2-oidc** or **Keycloak** JS adapter and implement login / token refresh in `AuthService` (Patient API returns **401** without a valid JWT when auth is enabled).
-2. Add **route guards** for roles (`admin`, `billing_staff`, …) matching backend policies.
-3. Add more domains (Staff, Billing, …) using the same pattern as `features/patients/`.
+1. Add **route guards** for roles (`admin`, `billing_staff`, …) matching backend policies (use `AuthService.hasRealmRole()`).
+2. Add more domains (Staff, Billing, …) using the same pattern as `features/patients/`.
