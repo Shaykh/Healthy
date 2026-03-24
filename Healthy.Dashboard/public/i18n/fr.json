@@ -9,6 +9,7 @@
     "brandSub": "Admin",
     "navDashboard": "Tableau de bord",
     "navPatients": "Patients",
+    "navStaff": "Personnel",
     "authBannerStrong": "Connexion indisponible.",
     "authBannerHint": "Vérifiez que Keycloak est démarré et correspond à",
     "heading": "Administration système",
@@ -19,8 +20,10 @@
   "breadcrumb": {
     "navAria": "Fil d’Ariane",
     "patients": "Patients",
+    "staff": "Personnel",
     "accessDenied": "Accès refusé",
-    "patientFallback": "Patient {{id}}"
+    "patientFallback": "Patient {{id}}",
+    "staffFallback": "Personnel {{id}}"
   },
   "accessDenied": {
     "title": "Accès refusé",
@@ -89,6 +92,99 @@
     "required": "Obligatoire",
     "invalidEmail": "E-mail invalide",
     "cancel": "Annuler"
+  },
+  "staff": {
+    "title": "Personnel",
+    "searchPlaceholder": "Rechercher…",
+    "search": "Rechercher",
+    "searchAria": "Rechercher du personnel",
+    "filterStaffTypeAria": "Filtrer par type de personnel",
+    "filterAllTypes": "Tous les types",
+    "roleFilterPlaceholder": "Rôle…",
+    "roleFilterAria": "Filtrer par rôle",
+    "newStaff": "Nouveau membre du personnel",
+    "table": {
+      "employeeNumber": "N° employé",
+      "name": "Nom",
+      "staffType": "Type",
+      "typeMedical": "Médical",
+      "typeNonMedical": "Non médical",
+      "role": "Rôle",
+      "department": "Service",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "actions": "Actions",
+      "viewAria": "Voir le membre du personnel",
+      "empty": "Aucun membre du personnel trouvé.",
+      "pageReport": "Affichage de {first} à {last} sur {totalRecords}"
+    },
+    "dialogNew": "Nouveau membre du personnel",
+    "form": {
+      "create": "Créer",
+      "saveChanges": "Enregistrer les modifications"
+    },
+    "toast": {
+      "listErrorTitle": "Personnel",
+      "createSuccessTitle": "Membre du personnel créé",
+      "createErrorTitle": "Échec de la création"
+    }
+  },
+  "staffForm": {
+    "firstName": "Prénom *",
+    "lastName": "Nom *",
+    "staffType": "Type de personnel *",
+    "typeMedical": "Médical",
+    "typeNonMedical": "Non médical",
+    "role": "Rôle *",
+    "department": "Service",
+    "specialtiesHint": "Spécialités (une par ligne)",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "required": "Obligatoire",
+    "invalidEmail": "E-mail invalide",
+    "cancel": "Annuler",
+    "departmentRequiredMedical": "Le service est obligatoire pour le personnel médical.",
+    "scheduleLegend": "Horaire hebdomadaire",
+    "scheduleHint": "Créneaux récurrents (jour de la semaine et heures locales). Le serveur utilise 0 = dimanche … 6 = samedi.",
+    "dayOfWeek": "Jour",
+    "day0": "Dimanche",
+    "day1": "Lundi",
+    "day2": "Mardi",
+    "day3": "Mercredi",
+    "day4": "Jeudi",
+    "day5": "Vendredi",
+    "day6": "Samedi",
+    "startTime": "Début",
+    "endTime": "Fin",
+    "addSlot": "Ajouter un créneau",
+    "removeSlot": "Supprimer le créneau"
+  },
+  "staffDetail": {
+    "invalidRoute": "Itinéraire invalide.",
+    "backToList": "Retour à la liste",
+    "loading": "Chargement du personnel…",
+    "back": "Retour",
+    "detailsCard": "Détails",
+    "staffType": "Type",
+    "role": "Rôle",
+    "department": "Service",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "specialties": "Spécialités",
+    "schedule": "Horaire",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "editCard": "Modifier le membre du personnel",
+    "confirmDeleteMessage": "Supprimer ce membre du personnel ? Cette action est irréversible.",
+    "confirmDeleteHeader": "Confirmer la suppression",
+    "toast": {
+      "refreshFailed": "Échec du rafraîchissement",
+      "updateSuccess": "Membre du personnel mis à jour",
+      "updateFailed": "Échec de la mise à jour",
+      "deleteSuccess": "Supprimé",
+      "deleteDetail": "Membre du personnel supprimé.",
+      "deleteFailed": "Échec de la suppression"
+    }
   },
   "dashboard": {
     "platform": {

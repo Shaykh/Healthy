@@ -30,6 +30,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'staff',
+        canActivate: [policyGuard(Policies.RequireReceptionistOrAbove)],
+        loadComponent: () =>
+          import('./features/staff/staff-list/staff-list.component').then((m) => m.StaffListComponent),
+      },
+      {
+        path: 'staff/:id',
+        canActivate: [policyGuard(Policies.RequireReceptionistOrAbove)],
+        loadComponent: () =>
+          import('./features/staff/staff-detail/staff-detail.component').then(
+            (m) => m.StaffDetailComponent,
+          ),
+      },
+      {
         path: 'access-denied',
         loadComponent: () =>
           import('./core/auth/access-denied.component').then((m) => m.AccessDeniedComponent),

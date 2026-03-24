@@ -34,12 +34,14 @@ export class AdminShellComponent {
     { initialValue: this.transloco.getActiveLang() },
   );
 
-  /** Mirrors Patients API — RequireReceptionistOrAbove. */
+  /** Mirrors Patients / Staff APIs — RequireReceptionistOrAbove. */
   readonly canAccessPatients = computed(
     () =>
       !this.auth.isKeycloakEnabled() ||
       this.auth.satisfiesPolicy(Policies.RequireReceptionistOrAbove),
   );
+
+  readonly canAccessStaff = computed(() => this.canAccessPatients());
 
   onLangChange(event: Event): void {
     const v = (event.target as HTMLSelectElement).value;

@@ -1,0 +1,122 @@
+<form class="staff-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+  @if (form.errors?.['departmentRequired'] && form.touched) {
+    <p class="staff-form__banner">{{ 'staffForm.departmentRequiredMedical' | transloco }}</p>
+  }
+  <div class="staff-form__grid">
+    <label class="staff-form__field">
+      <span class="staff-form__label">{{ 'staffForm.firstName' | transloco }}</span>
+      <input pInputText type="text" formControlName="firstName" class="w-full" autocomplete="given-name" />
+      @if (form.controls.firstName.invalid && form.controls.firstName.touched) {
+        <small class="staff-form__error">{{ 'staffForm.required' | transloco }}</small>
+      }
+    </label>
+    <label class="staff-form__field">
+      <span class="staff-form__label">{{ 'staffForm.lastName' | transloco }}</span>
+      <input pInputText type="text" formControlName="lastName" class="w-full" autocomplete="family-name" />
+      @if (form.controls.lastName.invalid && form.controls.lastName.touched) {
+        <small class="staff-form__error">{{ 'staffForm.required' | transloco }}</small>
+      }
+    </label>
+    <label class="staff-form__field">
+      <span class="staff-form__label">{{ 'staffForm.staffType' | transloco }}</span>
+      <select formControlName="staffType" class="staff-form__select w-full">
+        <option [value]="StaffType.Medical">{{ 'staffForm.typeMedical' | transloco }}</option>
+        <option [value]="StaffType.NonMedical">{{ 'staffForm.typeNonMedical' | transloco }}</option>
+      </select>
+    </label>
+    <label class="staff-form__field">
+      <span class="staff-form__label">{{ 'staffForm.role' | transloco }}</span>
+      <input pInputText type="text" formControlName="role" class="w-full" />
+      @if (form.controls.role.invalid && form.controls.role.touched) {
+        <small class="staff-form__error">{{ 'staffForm.required' | transloco }}</small>
+      }
+    </label>
+    <label class="staff-form__field staff-form__field--wide">
+      <span class="staff-form__label">{{ 'staffForm.department' | transloco }}</span>
+      <input pInputText type="text" formControlName="department" class="w-full" />
+    </label>
+    <label class="staff-form__field staff-form__field--wide">
+      <span class="staff-form__label">{{ 'staffForm.specialtiesHint' | transloco }}</span>
+      <textarea
+        formControlName="specialtiesText"
+        class="staff-form__textarea w-full"
+        rows="3"
+        [attr.aria-label]="'staffForm.specialtiesHint' | transloco"
+      ></textarea>
+    </label>
+    <label class="staff-form__field">
+      <span class="staff-form__label">{{ 'staffForm.email' | transloco }}</span>
+      <input pInputText type="email" formControlName="email" class="w-full" autocomplete="email" />
+      @if (form.controls.email.invalid && form.controls.email.touched) {
+        <small class="staff-form__error">{{ 'staffForm.invalidEmail' | transloco }}</small>
+      }
+    </label>
+    <label class="staff-form__field">
+      <span class="staff-form__label">{{ 'staffForm.phone' | transloco }}</span>
+      <input pInputText type="tel" formControlName="phoneNumber" class="w-full" autocomplete="tel" />
+    </label>
+  </div>
+
+  <fieldset class="staff-form__schedule">
+    <legend class="staff-form__legend">{{ 'staffForm.scheduleLegend' | transloco }}</legend>
+    <p class="staff-form__hint">{{ 'staffForm.scheduleHint' | transloco }}</p>
+    <div formArrayName="scheduleRows">
+      @for (ctrl of scheduleRows.controls; track $index; let i = $index) {
+        <div class="staff-form__schedule-row" [formGroupName]="i">
+          <label>
+            <span class="staff-form__label">{{ 'staffForm.dayOfWeek' | transloco }}</span>
+            <select formControlName="dayOfWeek" class="staff-form__select">
+              <option [value]="0">{{ 'staffForm.day0' | transloco }}</option>
+              <option [value]="1">{{ 'staffForm.day1' | transloco }}</option>
+              <option [value]="2">{{ 'staffForm.day2' | transloco }}</option>
+              <option [value]="3">{{ 'staffForm.day3' | transloco }}</option>
+              <option [value]="4">{{ 'staffForm.day4' | transloco }}</option>
+              <option [value]="5">{{ 'staffForm.day5' | transloco }}</option>
+              <option [value]="6">{{ 'staffForm.day6' | transloco }}</option>
+            </select>
+          </label>
+          <label>
+            <span class="staff-form__label">{{ 'staffForm.startTime' | transloco }}</span>
+            <input type="time" formControlName="startTime" class="staff-form__time" />
+          </label>
+          <label>
+            <span class="staff-form__label">{{ 'staffForm.endTime' | transloco }}</span>
+            <input type="time" formControlName="endTime" class="staff-form__time" />
+          </label>
+          <p-button
+            type="button"
+            icon="pi pi-trash"
+            [text]="true"
+            severity="danger"
+            [attr.aria-label]="'staffForm.removeSlot' | transloco"
+            (onClick)="removeScheduleRow(i)"
+          />
+        </div>
+      }
+    </div>
+    <p-button
+      type="button"
+      [label]="'staffForm.addSlot' | transloco"
+      icon="pi pi-plus"
+      [text]="true"
+      (onClick)="addScheduleRow()"
+    />
+  </fieldset>
+
+  <div class="staff-form__actions">
+    <p-button
+      [label]="'staffForm.cancel' | transloco"
+      type="button"
+      [text]="true"
+      severity="secondary"
+      (onClick)="cancel()"
+    />
+    <p-button
+      [label]="submitLabel()"
+      type="submit"
+      icon="pi pi-check"
+      [loading]="saving()"
+      [disabled]="form.invalid || saving()"
+    />
+  </div>
+</form>

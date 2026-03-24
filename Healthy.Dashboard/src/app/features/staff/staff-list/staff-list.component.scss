@@ -1,0 +1,35 @@
+.staff-toolbar {
+  margin-bottom: 1rem;
+  border-radius: var(--p-content-border-radius, 8px);
+}
+
+.staff-toolbar__title {
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.staff-toolbar__filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-right: 0.5rem;
+}
+
+.staff-toolbar__select {
+  font-size: 0.9375rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--p-content-border-color, #e2e8f0);
+  border-radius: var(--p-content-border-radius, 6px);
+  background: var(--p-content-background, #fff);
+  min-width: 9rem;
+}
+
+.staff-table__col-actions {
+  width: 4rem;
+  text-align: end;
+}
+
+.staff-table code {
+  font-size: 0.8125rem;
+}

@@ -1,0 +1,116 @@
+<p-confirmDialog />
+<div class="staff-detail">
+  <div class="staff-detail__toolbar">
+    <p-button
+      [label]="'staffDetail.backToList' | transloco"
+      icon="pi pi-arrow-left"
+      [text]="true"
+      type="button"
+      (onClick)="back()"
+    />
+  </div>
+
+  @if (loading()) {
+    <p-card>
+      <p>{{ 'staffDetail.loading' | transloco }}</p>
+    </p-card>
+  } @else if (error()) {
+    <p-card>
+      <p class="staff-detail__error">{{ error() }}</p>
+      <p-button [label]="'staffDetail.back' | transloco" (onClick)="back()" />
+    </p-card>
+  } @else if (staff()) {
+    @let s = staff()!;
+    <div class="staff-detail__header">
+      <h2 class="staff-detail__title">{{ s.fullName }}</h2>
+      <code class="staff-detail__number">{{ s.employeeNumber }}</code>
+    </div>
+
+    @if (!editMode()) {
+      <p-card [header]="'staffDetail.detailsCard' | transloco">
+        <dl class="staff-detail__dl">
+          <div>
+            <dt>{{ 'staffDetail.staffType' | transloco }}</dt>
+            <dd>
+              @if (s.staffType === StaffType.Medical) {
+                {{ 'staff.table.typeMedical' | transloco }}
+              } @else {
+                {{ 'staff.table.typeNonMedical' | transloco }}
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'staffDetail.role' | transloco }}</dt>
+            <dd>{{ s.role }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'staffDetail.department' | transloco }}</dt>
+            <dd>{{ s.department ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'staffDetail.email' | transloco }}</dt>
+            <dd>{{ s.email ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'staffDetail.phone' | transloco }}</dt>
+            <dd>{{ s.phoneNumber ?? '—' }}</dd>
+          </div>
+        </dl>
+
+        @if (s.specialties && s.specialties.length > 0) {
+          <div class="staff-detail__block">
+            <h3 class="staff-detail__subheading">{{ 'staffDetail.specialties' | transloco }}</h3>
+            <ul class="staff-detail__list">
+              @for (sp of s.specialties; track sp) {
+                <li>{{ sp }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (scheduleRows().length) {
+          <div class="staff-detail__block">
+            <h3 class="staff-detail__subheading">{{ 'staffDetail.schedule' | transloco }}</h3>
+            <p-table [value]="scheduleRows()" styleClass="p-datatable-sm staff-detail__schedule-table">
+              <ng-template pTemplate="header">
+                <tr>
+                  <th scope="col">{{ 'staffForm.dayOfWeek' | transloco }}</th>
+                  <th scope="col">{{ 'staffForm.startTime' | transloco }}</th>
+                  <th scope="col">{{ 'staffForm.endTime' | transloco }}</th>
+                </tr>
+              </ng-template>
+              <ng-template pTemplate="body" let-row>
+                <tr>
+                  <td>{{ row.dayKey | transloco }}</td>
+                  <td>{{ row.start }}</td>
+                  <td>{{ row.end }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+        }
+
+        <div class="staff-detail__actions">
+          <p-button [label]="'staffDetail.edit' | transloco" icon="pi pi-pencil" (onClick)="startEdit()" />
+          <p-button
+            [label]="'staffDetail.delete' | transloco"
+            icon="pi pi-trash"
+            severity="danger"
+            [outlined]="true"
+            (onClick)="confirmDelete()"
+          />
+        </div>
+      </p-card>
+    } @else {
+      <p-card [header]="'staffDetail.editCard' | transloco">
+        <app-staff-form
+          [staff]="s"
+          [saving]="saving()"
+          [submitLabel]="'staff.form.saveChanges' | transloco"
+          (save)="onSave($event)"
+          (cancelled)="cancelEdit()"
+        />
+      </p-card>
+    }
+  }
+</div>

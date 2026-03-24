@@ -29,6 +29,17 @@ function buildModel(
   if (u === '/patients') {
     return [{ label: t('breadcrumb.patients') }];
   }
+  if (u === '/staff') {
+    return [{ label: t('breadcrumb.staff') }];
+  }
+  const staffMatch = /^\/staff\/([^/]+)$/.exec(u);
+  if (staffMatch) {
+    const id = staffMatch[1];
+    return [
+      { label: t('breadcrumb.staff'), routerLink: '/staff' },
+      { label: detailLabel ?? t('breadcrumb.staffFallback', { id }) },
+    ];
+  }
   const patientMatch = /^\/patients\/([^/]+)$/.exec(u);
   if (patientMatch) {
     const id = patientMatch[1];

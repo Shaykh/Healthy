@@ -24,6 +24,16 @@
           routerLinkActive="shell__nav-btn--active"
         />
       }
+      @if (canAccessStaff()) {
+        <p-button
+          [label]="'shell.navStaff' | transloco"
+          icon="pi pi-id-card"
+          [text]="true"
+          styleClass="shell__nav-btn w-full justify-start"
+          routerLink="/staff"
+          routerLinkActive="shell__nav-btn--active"
+        />
+      }
     </nav>
   </aside>
   <div class="shell__main">

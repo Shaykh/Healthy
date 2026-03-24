@@ -21,6 +21,7 @@ The app is the **single browser entry point** for operators and administrators: 
 | **UI** | PrimeNG (Aura theme), PrimeIcons — ready for lists, forms, and dialogs as features are added. |
 | **Stats & performance** | **Platform:** Gateway `GET /health` — overall status, **server-side** total probe duration, **per-backend** probe times (ms). **Client:** **round-trip latency** (ms) for the same request. **Business KPIs:** placeholder cards (appointments, invoices) until more list/report APIs are wired. |
 | **Patients** | Lazy routes `/patients` and `/patients/:id` — **list** (search, server-side pagination), **create** (dialog), **detail** (view / edit / delete with confirm). Uses `GET/POST/PUT/DELETE /api/v1/Patients` via Gateway. Enforced with **`policyGuard(Policies.RequireReceptionistOrAbove)`** (same roles as backend **RequireReceptionistOrAbove**). |
+| **Staff** | Lazy routes `/staff` and `/staff/:id` — **list** (search, type/role filters, pagination), **create** (dialog), **detail** (view / edit / delete, schedule table). Uses `GET/POST/PUT/DELETE /api/v1/Staff` via Gateway. Same **`RequireReceptionistOrAbove`** policy as patients. |
 
 ### Stats & performance indicators
 
@@ -39,7 +40,7 @@ These map to Healthy microservices behind the Gateway; each will become a **lazy
 | Feature area | Backend (via Gateway) | Intended dashboard capabilities |
 | --- | --- | --- |
 | **Patients** | `/api/v1/Patients` | **Implemented** in dashboard — list, create, view, edit, delete (see [Implemented today](#implemented-today)). |
-| **Staff** | `/api/v1/staff` | Staff directory, roles, CRUD; same RBAC tier as patients where applicable. |
+| **Staff** | `/api/v1/Staff` | **Implemented** — list, create, view, edit, delete; weekly schedule and specialties on forms (see [Implemented today](#implemented-today)). |
 | **Appointments** | `/api/v1/appointments` | Schedule, list, and manage appointments. |
 | **Medical records** | `/api/v1/medicalrecords` | Patient charts, visits, CRUD; align with `RequireMedicalRecords`. |
 | **Billing** | `/api/v1/invoices` | Invoices, statuses (Draft / Issued / Paid / Cancelled); align with `RequireBillingStaff`. |

@@ -9,6 +9,7 @@
     "brandSub": "Admin",
     "navDashboard": "Dashboard",
     "navPatients": "Patients",
+    "navStaff": "Staff",
     "authBannerStrong": "Sign-in unavailable.",
     "authBannerHint": "Check that Keycloak is running and matches",
     "heading": "System administration",
@@ -19,8 +20,10 @@
   "breadcrumb": {
     "navAria": "Breadcrumb",
     "patients": "Patients",
+    "staff": "Staff",
     "accessDenied": "Access denied",
-    "patientFallback": "Patient {{id}}"
+    "patientFallback": "Patient {{id}}",
+    "staffFallback": "Staff {{id}}"
   },
   "accessDenied": {
     "title": "Access denied",
@@ -89,6 +92,99 @@
     "required": "Required",
     "invalidEmail": "Invalid email",
     "cancel": "Cancel"
+  },
+  "staff": {
+    "title": "Staff",
+    "searchPlaceholder": "Search…",
+    "search": "Search",
+    "searchAria": "Search staff",
+    "filterStaffTypeAria": "Filter by staff type",
+    "filterAllTypes": "All types",
+    "roleFilterPlaceholder": "Role…",
+    "roleFilterAria": "Filter by role",
+    "newStaff": "New staff member",
+    "table": {
+      "employeeNumber": "Employee #",
+      "name": "Name",
+      "staffType": "Type",
+      "typeMedical": "Medical",
+      "typeNonMedical": "Non-medical",
+      "role": "Role",
+      "department": "Department",
+      "email": "Email",
+      "phone": "Phone",
+      "actions": "Actions",
+      "viewAria": "View staff member",
+      "empty": "No staff found.",
+      "pageReport": "Showing {first} to {last} of {totalRecords}"
+    },
+    "dialogNew": "New staff member",
+    "form": {
+      "create": "Create",
+      "saveChanges": "Save changes"
+    },
+    "toast": {
+      "listErrorTitle": "Staff",
+      "createSuccessTitle": "Staff member created",
+      "createErrorTitle": "Create failed"
+    }
+  },
+  "staffForm": {
+    "firstName": "First name *",
+    "lastName": "Last name *",
+    "staffType": "Staff type *",
+    "typeMedical": "Medical",
+    "typeNonMedical": "Non-medical",
+    "role": "Role *",
+    "department": "Department",
+    "specialtiesHint": "Specialties (one per line)",
+    "email": "Email",
+    "phone": "Phone",
+    "required": "Required",
+    "invalidEmail": "Invalid email",
+    "cancel": "Cancel",
+    "departmentRequiredMedical": "Department is required for medical staff.",
+    "scheduleLegend": "Weekly schedule",
+    "scheduleHint": "Recurring slots (day of week and local times). Backend uses 0 = Sunday … 6 = Saturday.",
+    "dayOfWeek": "Day",
+    "day0": "Sunday",
+    "day1": "Monday",
+    "day2": "Tuesday",
+    "day3": "Wednesday",
+    "day4": "Thursday",
+    "day5": "Friday",
+    "day6": "Saturday",
+    "startTime": "Start",
+    "endTime": "End",
+    "addSlot": "Add time slot",
+    "removeSlot": "Remove slot"
+  },
+  "staffDetail": {
+    "invalidRoute": "Invalid route.",
+    "backToList": "Back to list",
+    "loading": "Loading staff…",
+    "back": "Back",
+    "detailsCard": "Details",
+    "staffType": "Type",
+    "role": "Role",
+    "department": "Department",
+    "email": "Email",
+    "phone": "Phone",
+    "specialties": "Specialties",
+    "schedule": "Schedule",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editCard": "Edit staff member",
+    "confirmDeleteMessage": "Delete this staff member? This cannot be undone.",
+    "confirmDeleteHeader": "Confirm delete",
+    "toast": {
+      "refreshFailed": "Refresh failed",
+      "updateSuccess": "Staff member updated",
+      "updateFailed": "Update failed",
+      "deleteSuccess": "Deleted",
+      "deleteDetail": "Staff member removed.",
+      "deleteFailed": "Delete failed"
+    }
   },
   "dashboard": {
     "platform": {
