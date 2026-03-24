@@ -28,7 +28,8 @@ Healthy/
 ├── Healthy.Staff/                  # Staff and employee management microservice
 ├── Healthy.Inventory/              # Medical inventory management microservice
 ├── Healthy.Notification/           # Notification microservice (consumes integration events)
-├── docs/                           # Additional documentation ([Risks and improvements](docs/RISKS_AND_IMPROVEMENTS.md), [Runbooks](docs/RUNBOOKS.md))
+├── Healthy.Dashboard/              # Angular admin SPA (PrimeNG; calls API Gateway only — see [Healthy.Dashboard README](Healthy.Dashboard/README.md))
+├── docs/                           # Additional documentation ([Risks and improvements](docs/RISKS_AND_IMPROVEMENTS.md), [Runbooks](docs/RUNBOOKS.md), [Frontend architecture](docs/FRONTEND_ARCHITECTURE.md))
 │
 └── README.md                       # This file
 ```
@@ -37,6 +38,7 @@ Healthy/
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) or later
 - [Docker Desktop](https://www.docker.com/products/docker-desktop) (required for the standard dev environment: PostgreSQL, RabbitMQ, Keycloak)
+- [Node.js](https://nodejs.org/) LTS (required for **Healthy.Dashboard** — Angular frontend)
 - [Visual Studio 2026](https://visualstudio.microsoft.com/) or [Visual Studio Code](https://code.visualstudio.com/) with C# extension (optional)
 
 ## Quick start (first-time setup)
@@ -154,8 +156,16 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 4. **Run the APIs** you need in separate terminals (from repo root):  
    `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api/Healthy.<Service>.Api.csproj`
 5. **Access**: Gateway at `https://localhost:7011`, or each API at its port (see [Microservices](#microservices)). Swagger: `https://localhost:<port>/swagger`.
+6. **Admin dashboard** (optional): from the repo root, `cd Healthy.Dashboard && npm install && npm start` — SPA at `http://localhost:4200` (uses [PrimeNG](https://primeng.org/) with the Aura theme via `@primeuix/themes`; configure `gatewayUrl` in `src/environments/`). See [Healthy.Dashboard README](Healthy.Dashboard/README.md).
 
 ## Microservices
+
+### Healthy.Dashboard (Angular)
+
+- **Purpose**: Browser UI for **system administration** — calls the **API Gateway** only (no direct service URLs). Aligns with [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
+- **Stack**: Angular 19, **PrimeNG** 19 (UI components), **PrimeIcons**, **@primeuix/themes** (Aura preset in `app.config.ts`).
+- **Dev server**: `npm start` in `Healthy.Dashboard` → `http://localhost:4200`.
+- **Config**: `src/environments/environment.development.ts` sets `gatewayUrl` (default HTTP gateway `http://localhost:5160`).
 
 ### Healthy.Gateway (YARP)
 

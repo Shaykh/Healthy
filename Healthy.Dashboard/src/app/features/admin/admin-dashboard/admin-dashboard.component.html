@@ -1,0 +1,18 @@
+<p-card header="Overview" styleClass="hd-overview-card">
+  <p class="hd-lead">
+    This dashboard calls the <strong>API Gateway</strong> only. Add feature modules (patients, staff,
+    billing, …) under <code>src/app/features/</code> and route them from the admin shell.
+  </p>
+  <ul class="hd-list">
+    <li>Configure <code>gatewayUrl</code> in <code>src/environments/</code></li>
+    <li>Integrate Keycloak / OIDC in <code>AuthService</code> and attach Bearer tokens (interceptor is ready)</li>
+    <li>Use <code>HttpClient</code> with paths like <code>/api/v1/...</code></li>
+  </ul>
+  <p-button
+    label="PrimeNG"
+    icon="pi pi-check-circle"
+    [outlined]="true"
+    severity="secondary"
+    type="button"
+  />
+</p-card>

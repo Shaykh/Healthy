@@ -1,0 +1,28 @@
+<div class="shell">
+  <aside class="shell__sidebar" aria-label="Main navigation">
+    <div class="shell__brand">
+      <span class="shell__brand-title">Healthy</span>
+      <span class="shell__brand-sub">Admin</span>
+    </div>
+    <nav class="shell__nav">
+      <p-button
+        label="Dashboard"
+        icon="pi pi-th-large"
+        [text]="true"
+        styleClass="shell__nav-btn w-full justify-start"
+        routerLink="/"
+        routerLinkActive="shell__nav-btn--active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      />
+      <!-- Add domain routes as modules grow (patients, staff, billing, …) -->
+    </nav>
+  </aside>
+  <div class="shell__main">
+    <header class="shell__header">
+      <h1 class="shell__heading">System administration</h1>
+    </header>
+    <main class="shell__content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

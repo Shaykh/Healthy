@@ -1,0 +1,24 @@
+.hd-lead {
+  margin: 0 0 1rem;
+  line-height: 1.55;
+  color: var(--p-text-muted-color, #64748b);
+}
+
+.hd-list {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+  color: var(--p-text-muted-color, #64748b);
+}
+
+:host ::ng-deep .hd-overview-card .p-card-body {
+  padding-top: 0.5rem;
+}
+
+code {
+  font-size: 0.85em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--p-content-background, #f1f5f9);
+  color: var(--p-text-color, #0f172a);
+}
