@@ -17,7 +17,7 @@ The app is the **single browser entry point** for operators and administrators: 
 | **Sign-in (Keycloak)** | `keycloak-js` with Authorization Code + PKCE (`check-sso`). `AuthService` runs at app init; shell shows Sign in / Sign out and username when `keycloak.enabled` is true. |
 | **UI** | PrimeNG (Aura theme), PrimeIcons — ready for lists, forms, and dialogs as features are added. |
 | **Stats & performance** | **Platform:** Gateway `GET /health` — overall status, **server-side** total probe duration, **per-backend** probe times (ms). **Client:** **round-trip latency** (ms) for the same request. **Business KPIs:** placeholder cards (appointments, invoices) until more list/report APIs are wired. |
-| **Patients** | Lazy routes `/patients` and `/patients/:id` — **list** (search, server-side pagination), **create** (dialog), **detail** (view / edit / delete with confirm). Uses `GET/POST/PUT/DELETE /api/v1/Patients` via Gateway. Requires backend policy **RequireReceptionistOrAbove** (JWT with receptionist, doctor, nurse, or admin role when auth is enabled). |
+| **Patients** | Lazy routes `/patients` and `/patients/:id` — **list** (search, server-side pagination), **create** (dialog), **detail** (view / edit / delete with confirm). Uses `GET/POST/PUT/DELETE /api/v1/Patients` via Gateway. Enforced with **`policyGuard(Policies.RequireReceptionistOrAbove)`** (same roles as backend **RequireReceptionistOrAbove**). |
 
 ### Stats & performance indicators
 
@@ -78,7 +78,7 @@ Production configuration uses `src/environments/environment.ts` (`gatewayUrl` em
 
 | Path | Purpose |
 | --- | --- |
-| `src/app/core/auth/` | `AuthService` (Keycloak init, login/logout, JWT profile signals), `authGuard` |
+| `src/app/core/auth/` | `AuthService` (Keycloak, `effectiveRoles`, `satisfiesPolicy()`), `authGuard`, `policyGuard`, `Policies` / `Roles` (mirror backend), `AccessDeniedComponent` |
 | `src/app/core/http/` | Interceptors: Gateway base URL, Bearer token, correlation ID |
 | `src/app/core/platform/` | Gateway health client (`GatewayHealthService` → `GET /health`) |
 | `src/app/layout/` | Admin shell (nav + content area) |
@@ -88,5 +88,5 @@ See `docs/FRONTEND_ARCHITECTURE.md` at the repo root for API, OIDC, and RBAC ali
 
 ## Next steps
 
-1. Add **route guards** for roles (`admin`, `billing_staff`, …) matching backend policies (use `AuthService.hasRealmRole()`).
+1. Add more feature routes and **`policyGuard(Policies.…)`** entries matching each API (e.g. **RequireBillingStaff** for `/invoices`, **RequireMedicalRecords** for medical records screens).
 2. Add more domains (Staff, Billing, …) using the same pattern as `features/patients/`.

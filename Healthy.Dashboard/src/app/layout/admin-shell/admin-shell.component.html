@@ -14,14 +14,16 @@
         routerLinkActive="shell__nav-btn--active"
         [routerLinkActiveOptions]="{ exact: true }"
       />
-      <p-button
-        label="Patients"
-        icon="pi pi-users"
-        [text]="true"
-        styleClass="shell__nav-btn w-full justify-start"
-        routerLink="/patients"
-        routerLinkActive="shell__nav-btn--active"
-      />
+      @if (canAccessPatients()) {
+        <p-button
+          label="Patients"
+          icon="pi pi-users"
+          [text]="true"
+          styleClass="shell__nav-btn w-full justify-start"
+          routerLink="/patients"
+          routerLinkActive="shell__nav-btn--active"
+        />
+      }
     </nav>
   </aside>
   <div class="shell__main">

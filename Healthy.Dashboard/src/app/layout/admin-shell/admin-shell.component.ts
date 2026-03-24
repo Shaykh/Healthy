@@ -1,9 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { Policies } from '../../core/auth/policies';
 
 @Component({
   selector: 'app-admin-shell',
@@ -13,4 +14,11 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class AdminShellComponent {
   readonly auth = inject(AuthService);
+
+  /** Mirrors Patients API — RequireReceptionistOrAbove. */
+  readonly canAccessPatients = computed(
+    () =>
+      !this.auth.isKeycloakEnabled() ||
+      this.auth.satisfiesPolicy(Policies.RequireReceptionistOrAbove),
+  );
 }
