@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 import {
   authBearerInterceptor,
@@ -29,5 +30,7 @@ export const appConfig: ApplicationConfig = {
         correlationIdInterceptor,
       ]),
     ),
+    MessageService,
+    ConfirmationService,
   ],
 };

@@ -1,0 +1,96 @@
+<p-toolbar styleClass="patient-toolbar">
+  <ng-template pTemplate="start">
+    <span class="patient-toolbar__title">Patients</span>
+  </ng-template>
+  <ng-template pTemplate="end">
+    <div class="patient-toolbar__search">
+      <input
+        pInputText
+        type="search"
+        placeholder="Search…"
+        [value]="searchInput()"
+        (input)="onSearchInput($event)"
+        (keydown.enter)="onSearchSubmit()"
+        aria-label="Search patients"
+      />
+      <p-button label="Search" icon="pi pi-search" (onClick)="onSearchSubmit()" />
+    </div>
+    <p-button label="New patient" icon="pi pi-plus" (onClick)="openCreate()" />
+  </ng-template>
+</p-toolbar>
+
+<p-table
+  [value]="rows()"
+  [lazy]="true"
+  [paginator]="true"
+  [rows]="pageSize()"
+  [totalRecords]="totalCount()"
+  [first]="first()"
+  [loading]="loading()"
+  [rowsPerPageOptions]="[10, 20, 50]"
+  [showCurrentPageReport]="true"
+  currentPageReportTemplate="Showing {first} to {last} of {totalRecords}"
+  dataKey="id"
+  styleClass="p-datatable-sm patient-table"
+  (onLazyLoad)="onLazyLoad($event)"
+>
+  <ng-template pTemplate="header">
+    <tr>
+      <th scope="col">Patient #</th>
+      <th scope="col">Name</th>
+      <th scope="col">Date of birth</th>
+      <th scope="col">Email</th>
+      <th scope="col">Phone</th>
+      <th scope="col">Last activity</th>
+      <th scope="col" class="patient-table__col-actions">Actions</th>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="body" let-row>
+    <tr>
+      <td>
+        <code>{{ row.patientNumber }}</code>
+      </td>
+      <td>{{ row.fullName }}</td>
+      <td>{{ row.dateOfBirth }}</td>
+      <td>{{ row.email ?? '—' }}</td>
+      <td>{{ row.phoneNumber ?? '—' }}</td>
+      <td>{{ row.lastActivityDate | date: 'medium' }}</td>
+      <td class="patient-table__col-actions">
+        <p-button
+          icon="pi pi-eye"
+          [rounded]="true"
+          [text]="true"
+          severity="secondary"
+          type="button"
+          aria-label="View patient"
+          (onClick)="viewPatient(row.id)"
+        />
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="emptymessage">
+    <tr>
+      <td colspan="7">No patients found.</td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<p-dialog
+  header="New patient"
+  [visible]="createDialogVisible()"
+  (visibleChange)="createDialogVisible.set($event)"
+  [modal]="true"
+  [style]="{ width: 'min(32rem, 95vw)' }"
+  [draggable]="false"
+  [resizable]="false"
+>
+  @if (createDialogVisible()) {
+    <app-patient-form
+      [patient]="null"
+      [saving]="createSaving()"
+      submitLabel="Create"
+      (save)="onCreateSave($event)"
+      (cancelled)="onCreateCancelled()"
+    />
+  }
+</p-dialog>

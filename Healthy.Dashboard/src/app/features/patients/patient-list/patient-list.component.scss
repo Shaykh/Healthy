@@ -1,0 +1,25 @@
+.patient-toolbar {
+  margin-bottom: 1rem;
+  border-radius: var(--p-content-border-radius, 8px);
+}
+
+.patient-toolbar__title {
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.patient-toolbar__search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: 0.5rem;
+}
+
+.patient-table__col-actions {
+  width: 4rem;
+  text-align: end;
+}
+
+.patient-table code {
+  font-size: 0.8125rem;
+}

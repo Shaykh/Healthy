@@ -1,0 +1,181 @@
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { EMPTY } from 'rxjs';
+import { catchError, finalize, map, switchMap, tap } from 'rxjs';
+
+import { httpErrorDetail } from '../../../core/http/http-error.util';
+import { PatientApiService } from '../patient-api.service';
+import { PatientFormComponent } from '../patient-form/patient-form.component';
+import type { PatientResponse, PatientWriteRequest } from '../models/patient.models';
+
+@Component({
+  selector: 'app-patient-detail',
+  imports: [
+    DatePipe,
+    CardModule,
+    ButtonModule,
+    ConfirmDialogModule,
+    PatientFormComponent,
+  ],
+  templateUrl: './patient-detail.component.html',
+  styleUrl: './patient-detail.component.scss',
+})
+export class PatientDetailComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly api = inject(PatientApiService);
+  private readonly messages = inject(MessageService);
+  private readonly confirm = inject(ConfirmationService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly patient = signal<PatientResponse | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly editMode = signal(false);
+  readonly saving = signal(false);
+
+  constructor() {
+    this.route.paramMap
+      .pipe(
+        map((pm) => pm.get('id')),
+        tap(() => {
+          this.loading.set(true);
+          this.error.set(null);
+          this.editMode.set(false);
+        }),
+        switchMap((id) => {
+          if (!id) {
+            this.patient.set(null);
+            this.error.set('Invalid route.');
+            this.loading.set(false);
+            return EMPTY;
+          }
+          return this.api.getById(id).pipe(
+            catchError((err: unknown) => {
+              this.patient.set(null);
+              this.error.set(httpErrorDetail(err));
+              return EMPTY;
+            }),
+            finalize(() => this.loading.set(false)),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (p) => {
+          this.patient.set(p);
+          this.error.set(null);
+        },
+      });
+  }
+
+  startEdit(): void {
+    this.editMode.set(true);
+  }
+
+  /** Reload patient without full-page loading (discard edits). */
+  cancelEdit(): void {
+    this.editMode.set(false);
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) {
+      return;
+    }
+    this.api
+      .getById(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (p) => {
+          if (p.id === id) {
+            this.patient.set(p);
+          }
+        },
+        error: (err: unknown) => {
+          this.messages.add({
+            severity: 'error',
+            summary: 'Refresh failed',
+            detail: httpErrorDetail(err),
+            life: 8000,
+          });
+        },
+      });
+  }
+
+  onSave(body: PatientWriteRequest): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) {
+      return;
+    }
+    this.saving.set(true);
+    this.api
+      .update(id, body)
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (p) => {
+          this.patient.set(p);
+          this.editMode.set(false);
+          this.messages.add({
+            severity: 'success',
+            summary: 'Patient updated',
+            detail: p.fullName,
+          });
+        },
+        error: (err: unknown) => {
+          this.messages.add({
+            severity: 'error',
+            summary: 'Update failed',
+            detail: httpErrorDetail(err),
+            life: 8000,
+          });
+        },
+      });
+  }
+
+  confirmDelete(): void {
+    const id = this.route.snapshot.paramMap.get('id');
+    if (!id) {
+      return;
+    }
+    this.confirm.confirm({
+      message: 'Delete this patient? This cannot be undone.',
+      header: 'Confirm delete',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => {
+        this.api
+          .delete(id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.messages.add({
+                severity: 'success',
+                summary: 'Deleted',
+                detail: 'Patient removed.',
+              });
+              void this.router.navigate(['/patients']);
+            },
+            error: (err: unknown) => {
+              this.messages.add({
+                severity: 'error',
+                summary: 'Delete failed',
+                detail: httpErrorDetail(err),
+                life: 8000,
+              });
+            },
+          });
+      },
+    });
+  }
+
+  back(): void {
+    void this.router.navigate(['/patients']);
+  }
+}

@@ -1,0 +1,72 @@
+<p-confirmDialog />
+<div class="patient-detail">
+  <div class="patient-detail__toolbar">
+    <p-button
+      label="Back to list"
+      icon="pi pi-arrow-left"
+      [text]="true"
+      type="button"
+      (onClick)="back()"
+    />
+  </div>
+
+  @if (loading()) {
+    <p-card>
+      <p>Loading patient…</p>
+    </p-card>
+  } @else if (error()) {
+    <p-card>
+      <p class="patient-detail__error">{{ error() }}</p>
+      <p-button label="Back" (onClick)="back()" />
+    </p-card>
+  } @else if (patient()) {
+    @let p = patient()!;
+    <div class="patient-detail__header">
+      <h2 class="patient-detail__title">{{ p.fullName }}</h2>
+      <code class="patient-detail__number">{{ p.patientNumber }}</code>
+    </div>
+
+    @if (!editMode()) {
+      <p-card header="Details">
+        <dl class="patient-detail__dl">
+          <div>
+            <dt>Date of birth</dt>
+            <dd>{{ p.dateOfBirth }}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{{ p.email ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Phone</dt>
+            <dd>{{ p.phoneNumber ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Last activity</dt>
+            <dd>{{ p.lastActivityDate | date: 'medium' }}</dd>
+          </div>
+        </dl>
+        <div class="patient-detail__actions">
+          <p-button label="Edit" icon="pi pi-pencil" (onClick)="startEdit()" />
+          <p-button
+            label="Delete"
+            icon="pi pi-trash"
+            severity="danger"
+            [outlined]="true"
+            (onClick)="confirmDelete()"
+          />
+        </div>
+      </p-card>
+    } @else {
+      <p-card header="Edit patient">
+        <app-patient-form
+          [patient]="p"
+          [saving]="saving()"
+          submitLabel="Save changes"
+          (save)="onSave($event)"
+          (cancelled)="cancelEdit()"
+        />
+      </p-card>
+    }
+  }
+</div>

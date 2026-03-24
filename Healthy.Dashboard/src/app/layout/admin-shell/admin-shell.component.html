@@ -14,10 +14,18 @@
         routerLinkActive="shell__nav-btn--active"
         [routerLinkActiveOptions]="{ exact: true }"
       />
-      <!-- Add domain routes as modules grow (patients, staff, billing, …) -->
+      <p-button
+        label="Patients"
+        icon="pi pi-users"
+        [text]="true"
+        styleClass="shell__nav-btn w-full justify-start"
+        routerLink="/patients"
+        routerLinkActive="shell__nav-btn--active"
+      />
     </nav>
   </aside>
   <div class="shell__main">
+    <p-toast position="top-right" />
     <header class="shell__header">
       <h1 class="shell__heading">System administration</h1>
     </header>
