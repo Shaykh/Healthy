@@ -35,12 +35,11 @@ public sealed class GlobalExceptionMiddlewareTests
             .Returns(Task.CompletedTask);
 
         var sut = new GlobalExceptionMiddleware(
-            _nextMock.Object,
             _loggerMock.Object,
             _environmentMock.Object,
             _correlationIdAccessorMock.Object);
 
-        await sut.InvokeAsync(context);
+        await sut.InvokeAsync(context, _nextMock.Object);
 
         _nextMock.Verify(n => n.Invoke(context), Times.Once);
         context.Response.StatusCode.ShouldBe(200);
@@ -58,12 +57,11 @@ public sealed class GlobalExceptionMiddlewareTests
         _environmentMock.Setup(e => e.EnvironmentName).Returns("Production");
 
         var sut = new GlobalExceptionMiddleware(
-            _nextMock.Object,
             _loggerMock.Object,
             _environmentMock.Object,
             _correlationIdAccessorMock.Object);
 
-        await sut.InvokeAsync(context);
+        await sut.InvokeAsync(context, _nextMock.Object);
 
         context.Response.StatusCode.ShouldBe((int)HttpStatusCode.InternalServerError);
         context.Response.ContentType.ShouldBe("application/problem+json");
@@ -85,12 +83,11 @@ public sealed class GlobalExceptionMiddlewareTests
         _environmentMock.Setup(e => e.EnvironmentName).Returns("Development");
 
         var sut = new GlobalExceptionMiddleware(
-            _nextMock.Object,
             _loggerMock.Object,
             _environmentMock.Object,
             _correlationIdAccessorMock.Object);
 
-        await sut.InvokeAsync(context);
+        await sut.InvokeAsync(context, _nextMock.Object);
 
         var body = await ReadResponseBodyAsync(context);
         var problem = JsonSerializer.Deserialize<JsonElement>(body);
@@ -106,12 +103,11 @@ public sealed class GlobalExceptionMiddlewareTests
         _environmentMock.Setup(e => e.EnvironmentName).Returns("Development");
 
         var sut = new GlobalExceptionMiddleware(
-            _nextMock.Object,
             _loggerMock.Object,
             _environmentMock.Object,
             _correlationIdAccessorMock.Object);
 
-        await sut.InvokeAsync(context);
+        await sut.InvokeAsync(context, _nextMock.Object);
 
         context.Response.StatusCode.ShouldBe((int)HttpStatusCode.InternalServerError);
         context.Response.ContentType.ShouldBe("application/problem+json");
@@ -133,12 +129,11 @@ public sealed class GlobalExceptionMiddlewareTests
         _environmentMock.Setup(e => e.EnvironmentName).Returns("Production");
 
         var sut = new GlobalExceptionMiddleware(
-            _nextMock.Object,
             _loggerMock.Object,
             _environmentMock.Object,
             _correlationIdAccessorMock.Object);
 
-        await sut.InvokeAsync(context);
+        await sut.InvokeAsync(context, _nextMock.Object);
 
         _loggerMock.Verify(
             x => x.Log(

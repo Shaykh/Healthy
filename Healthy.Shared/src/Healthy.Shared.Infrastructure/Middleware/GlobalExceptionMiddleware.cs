@@ -5,6 +5,7 @@ using Healthy.Shared.Infrastructure.CorrelationId;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -14,13 +15,15 @@ namespace Healthy.Shared.Infrastructure.Middleware;
 /// Global exception handling middleware. Catches unhandled exceptions, logs them
 /// with CorrelationId and returns a consistent RFC 7807 ProblemDetails response.
 /// </summary>
+/// <remarks>
+/// Implements <see cref="IMiddleware"/> so scoped dependencies (e.g. <see cref="ICorrelationIdAccessor"/>)
+/// are resolved per request; conventional middleware would activate at pipeline build from the root provider.
+/// </remarks>
 public sealed class GlobalExceptionMiddleware(
-    RequestDelegate next,
     ILogger<GlobalExceptionMiddleware> logger,
     IHostEnvironment environment,
-    ICorrelationIdAccessor correlationIdAccessor)
+    ICorrelationIdAccessor correlationIdAccessor) : IMiddleware
 {
-    private readonly RequestDelegate _next = next;
     private readonly ILogger<GlobalExceptionMiddleware> _logger = logger;
     private readonly IHostEnvironment _environment = environment;
     private readonly ICorrelationIdAccessor _correlationIdAccessor = correlationIdAccessor;
@@ -30,11 +33,11 @@ public sealed class GlobalExceptionMiddleware(
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
         try
         {
-            await _next(context);
+            await next(context);
         }
         catch (Exception ex)
         {
@@ -82,6 +85,16 @@ public sealed class GlobalExceptionMiddleware(
 /// </summary>
 public static class GlobalExceptionMiddlewareExtensions
 {
+    /// <summary>
+    /// Registers <see cref="GlobalExceptionMiddleware"/> for activation per request (required for scoped dependencies).
+    /// Call from service configuration alongside shared API startup.
+    /// </summary>
+    public static IServiceCollection AddGlobalExceptionHandler(this IServiceCollection services)
+    {
+        services.AddTransient<GlobalExceptionMiddleware>();
+        return services;
+    }
+
     /// <summary>
     /// Adds the global exception handling middleware to the pipeline.
     /// Should be registered early so it wraps all subsequent middleware and endpoints.

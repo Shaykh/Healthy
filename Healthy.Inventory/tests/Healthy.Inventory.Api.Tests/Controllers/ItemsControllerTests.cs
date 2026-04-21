@@ -65,7 +65,8 @@ public class ItemsControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -172,7 +173,8 @@ public class ItemsControllerTests
             MinimumQuantity = 5
         }, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var badRequestResult = result.ShouldBeOfType<ObjectResult>();
+        badRequestResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -192,7 +194,8 @@ public class ItemsControllerTests
             MinimumQuantity = 10
         }, CancellationToken.None);
 
-        result.ShouldBeOfType<ConflictObjectResult>();
+        var conflictResult = result.ShouldBeOfType<ObjectResult>();
+        conflictResult.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
     }
 
     #endregion
@@ -248,7 +251,8 @@ public class ItemsControllerTests
             MinimumQuantity = 10
         }, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -290,7 +294,8 @@ public class ItemsControllerTests
 
         var result = await _controller.AdjustQuantity(id, new AdjustItemQuantityRequest { QuantityDelta = 10 }, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -320,7 +325,8 @@ public class ItemsControllerTests
 
         var result = await _controller.Delete(id, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -339,7 +345,8 @@ public class ItemsControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -354,7 +361,8 @@ public class ItemsControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]

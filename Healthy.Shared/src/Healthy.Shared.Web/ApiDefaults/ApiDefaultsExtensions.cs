@@ -48,6 +48,7 @@ public static class ApiDefaultsExtensions
         services.AddKeycloakJwtAuthentication(configuration);
         services.AddHealthyCors(configuration);
         services.AddCorrelationId();
+        services.AddGlobalExceptionHandler();
         services.AddApiRateLimiting(configuration);
         services.AddHealthyOpenTelemetry(configuration, apiName);
 

@@ -81,9 +81,8 @@ public class AppointmentsControllerTests
         var result = await _controller.GetById(appointmentId, CancellationToken.None);
 
         // Assert
-        result.ShouldBeOfType<NotFoundObjectResult>();
-        var notFoundResult = result as NotFoundObjectResult;
-        notFoundResult!.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -254,9 +253,8 @@ public class AppointmentsControllerTests
         var result = await _controller.Create(request, CancellationToken.None);
 
         // Assert
-        result.ShouldBeOfType<BadRequestObjectResult>();
-        var badRequestResult = result as BadRequestObjectResult;
-        badRequestResult!.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
+        var badRequestResult = result.ShouldBeOfType<ObjectResult>();
+        badRequestResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -282,9 +280,8 @@ public class AppointmentsControllerTests
         var result = await _controller.Create(request, CancellationToken.None);
 
         // Assert
-        result.ShouldBeOfType<ConflictObjectResult>();
-        var conflictResult = result as ConflictObjectResult;
-        conflictResult!.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
+        var conflictResult = result.ShouldBeOfType<ObjectResult>();
+        conflictResult.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
     }
 
     #endregion
@@ -325,7 +322,8 @@ public class AppointmentsControllerTests
         var result = await _controller.Confirm(appointmentId, CancellationToken.None);
 
         // Assert
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -410,7 +408,8 @@ public class AppointmentsControllerTests
         var result = await _controller.Reschedule(appointmentId, request, CancellationToken.None);
 
         // Assert
-        result.ShouldBeOfType<ConflictObjectResult>();
+        var conflictResult = result.ShouldBeOfType<ObjectResult>();
+        conflictResult.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
     }
 
     #endregion
@@ -496,7 +495,8 @@ public class AppointmentsControllerTests
         var result = await _controller.GetById(appointmentId, CancellationToken.None);
 
         // Assert
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -514,7 +514,8 @@ public class AppointmentsControllerTests
         var result = await _controller.GetById(appointmentId, CancellationToken.None);
 
         // Assert
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]

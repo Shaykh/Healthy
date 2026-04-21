@@ -60,7 +60,8 @@ public class MedicalRecordsControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -127,7 +128,8 @@ public class MedicalRecordsControllerTests
             RecordDate = DateTime.UtcNow.Date
         }, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var badRequestResult = result.ShouldBeOfType<ObjectResult>();
+        badRequestResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -174,7 +176,8 @@ public class MedicalRecordsControllerTests
             RecordDate = DateTime.UtcNow.Date
         }, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -200,7 +203,8 @@ public class MedicalRecordsControllerTests
 
         var result = await _controller.Delete(id, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -213,7 +217,8 @@ public class MedicalRecordsControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -226,7 +231,8 @@ public class MedicalRecordsControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]

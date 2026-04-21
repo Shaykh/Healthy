@@ -12,6 +12,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
+using System.Net;
 using Xunit;
 
 namespace Healthy.Billing.Api.Tests.Controllers;
@@ -62,7 +63,8 @@ public class InvoicesControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -127,7 +129,8 @@ public class InvoicesControllerTests
             Currency = "USD"
         }, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var badRequestResult = result.ShouldBeOfType<ObjectResult>();
+        badRequestResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -145,7 +148,8 @@ public class InvoicesControllerTests
             Currency = "USD"
         }, CancellationToken.None);
 
-        result.ShouldBeOfType<ConflictObjectResult>();
+        var conflictResult = result.ShouldBeOfType<ObjectResult>();
+        conflictResult.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -192,7 +196,8 @@ public class InvoicesControllerTests
             Currency = "USD"
         }, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -218,7 +223,8 @@ public class InvoicesControllerTests
 
         var result = await _controller.Delete(id, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -244,7 +250,8 @@ public class InvoicesControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -257,7 +264,8 @@ public class InvoicesControllerTests
 
         var result = await _controller.GetById(id, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]

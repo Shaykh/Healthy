@@ -5,6 +5,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
+using System.Net;
 using Xunit;
 
 namespace Healthy.Notification.Api.Tests;
@@ -49,6 +50,7 @@ public sealed class NotificationsControllerTests
 
         var result = await controller.GetById(Guid.NewGuid(), CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 }

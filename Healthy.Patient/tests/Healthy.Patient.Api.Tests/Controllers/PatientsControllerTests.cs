@@ -72,9 +72,8 @@ public class PatientsControllerTests
 
         var result = await _controller.GetById(patientId, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
-        var notFoundResult = result as NotFoundObjectResult;
-        notFoundResult!.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -181,9 +180,8 @@ public class PatientsControllerTests
 
         var result = await _controller.Create(request, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
-        var badRequestResult = result as BadRequestObjectResult;
-        badRequestResult!.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
+        var badRequestResult = result.ShouldBeOfType<ObjectResult>();
+        badRequestResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -203,9 +201,8 @@ public class PatientsControllerTests
 
         var result = await _controller.Create(request, CancellationToken.None);
 
-        result.ShouldBeOfType<ConflictObjectResult>();
-        var conflictResult = result as ConflictObjectResult;
-        conflictResult!.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
+        var conflictResult = result.ShouldBeOfType<ObjectResult>();
+        conflictResult.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
     }
 
     #endregion
@@ -264,7 +261,8 @@ public class PatientsControllerTests
 
         var result = await _controller.Update(patientId, request, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -285,7 +283,8 @@ public class PatientsControllerTests
 
         var result = await _controller.Update(patientId, request, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var badRequestResult = result.ShouldBeOfType<ObjectResult>();
+        badRequestResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     #endregion
@@ -331,7 +330,8 @@ public class PatientsControllerTests
 
         var result = await _controller.UpdateLastActivityDate(patientId, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -366,7 +366,8 @@ public class PatientsControllerTests
 
         var result = await _controller.Delete(patientId, CancellationToken.None);
 
-        result.ShouldBeOfType<NotFoundObjectResult>();
+        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
+        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
     }
 
     #endregion
@@ -385,7 +386,8 @@ public class PatientsControllerTests
 
         var result = await _controller.GetById(patientId, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -400,7 +402,8 @@ public class PatientsControllerTests
 
         var result = await _controller.GetById(patientId, CancellationToken.None);
 
-        result.ShouldBeOfType<BadRequestObjectResult>();
+        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
     }
 
     [Fact]

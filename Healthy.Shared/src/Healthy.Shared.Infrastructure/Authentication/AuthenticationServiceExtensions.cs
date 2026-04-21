@@ -32,7 +32,12 @@ public static class AuthenticationServiceExtensions
         var audience = section["Audience"];
 
         if (string.IsNullOrWhiteSpace(authority))
+        {
+            // Apps still call UseAuthentication/UseAuthorization; register core services when JWT is disabled.
+            services.AddAuthentication();
+            services.AddAuthorization();
             return services;
+        }
 
         var builder = services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
