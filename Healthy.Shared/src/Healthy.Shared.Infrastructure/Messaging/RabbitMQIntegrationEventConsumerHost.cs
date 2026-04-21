@@ -21,7 +21,8 @@ namespace Healthy.Shared.Infrastructure.Messaging;
 public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisposable
 {
     private const string DeadLetterExchangeName = "healthy.dlx";
-    private readonly IConnection _connection;
+    private readonly ConnectionFactory _factory;
+    private IConnection? _connection;
     private readonly IConfiguration _configuration;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<RabbitMQIntegrationEventConsumerHost> _logger;
@@ -29,7 +30,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private readonly IProcessedMessageStore _processedMessageStore;
     private readonly IMessageRetryStore _retryStore;
     private readonly string _exchangeName;
-    private readonly ConcurrentBag<IModel> _channels = [];
+    private readonly ConcurrentBag<IChannel> _channels = [];
     private readonly List<AsyncEventingBasicConsumer> _consumers = [];
     private Dictionary<Type, IIntegrationEventInvoker> _invokers = [];
     private Dictionary<Type, Type> _handlerTypes = [];
@@ -52,22 +53,28 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
         var connectionString = configuration.GetConnectionString("RabbitMQ")
             ?? throw new InvalidOperationException("RabbitMQ connection string is not configured (ConnectionStrings:RabbitMQ).");
-        var factory = new ConnectionFactory
+
+        _factory = new ConnectionFactory
         {
             Uri = new Uri(connectionString),
-            DispatchConsumersAsync = true,
             AutomaticRecoveryEnabled = true,
             NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
         };
-        _connection = factory.CreateConnection();
     }
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    private async Task EnsureConnectionAsync()
     {
+        if (_connection != null)
+            return;
+        _connection = await _factory.CreateConnectionAsync();
+    }
+
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await EnsureConnectionAsync();
         if (_options.Subscriptions.Count == 0)
         {
             _logger.LogInformation("No integration event subscriptions configured; consumer host is idle.");
-            return Task.CompletedTask;
         }
 
         // Build typed invokers and handler types once per event type (no reflection on hot path).
@@ -86,50 +93,58 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         {
             try
             {
-                var channel = _connection.CreateModel();
+                var channel = await _connection!.CreateChannelAsync();
                 _channels.Add(channel);
 
-                channel.ExchangeDeclare(
+                await channel.ExchangeDeclareAsync(
                     exchange: _exchangeName,
                     type: ExchangeType.Topic,
                     durable: true,
-                    autoDelete: false);
+                    autoDelete: false,
+                    cancellationToken: cancellationToken);
 
                 if (_options.UseDeadLetterQueue)
                 {
-                    channel.ExchangeDeclare(
+                    await channel.ExchangeDeclareAsync(
                         exchange: DeadLetterExchangeName,
                         type: ExchangeType.Direct,
                         durable: true,
-                        autoDelete: false);
+                        autoDelete: false,
+                        cancellationToken: cancellationToken);
 
                     var dlqName = sub.QueueName + _options.DeadLetterQueueSuffix;
-                    channel.QueueDeclare(
+                    await channel.QueueDeclareAsync(
                         queue: dlqName,
                         durable: true,
                         exclusive: false,
-                        autoDelete: false);
-                    channel.QueueBind(dlqName, DeadLetterExchangeName, dlqName);
+                        autoDelete: false,
+                        cancellationToken: cancellationToken);
+                    await channel.QueueBindAsync(dlqName, DeadLetterExchangeName, dlqName, cancellationToken: cancellationToken);
                 }
 
-                var queueArguments = new Dictionary<string, object>();
+                var queueArguments = new Dictionary<string, object?>();
                 if (_options.UseDeadLetterQueue)
                 {
                     queueArguments["x-dead-letter-exchange"] = DeadLetterExchangeName;
                     queueArguments["x-dead-letter-routing-key"] = sub.QueueName + _options.DeadLetterQueueSuffix;
                 }
 
-                channel.QueueDeclare(
+                await channel.QueueDeclareAsync(
                     queue: sub.QueueName,
                     durable: true,
                     exclusive: false,
                     autoDelete: false,
-                    arguments: queueArguments.Count > 0 ? queueArguments : null);
-                channel.QueueBind(sub.QueueName, _exchangeName, sub.RoutingKey);
+                    arguments: queueArguments.Count > 0 ? queueArguments : null,
+                    cancellationToken: cancellationToken);
+                await channel.QueueBindAsync(sub.QueueName, _exchangeName, sub.RoutingKey, cancellationToken: cancellationToken);
 
                 var consumer = new AsyncEventingBasicConsumer(channel);
-                consumer.Received += async (_, ea) => await OnMessageReceivedAsync(sub, ea, channel);
-                channel.BasicConsume(queue: sub.QueueName, autoAck: false, consumer: consumer);
+                consumer.ReceivedAsync += async (_, ea) => await OnMessageReceivedAsync(sub, ea, channel);
+                await channel.BasicConsumeAsync(
+                    queue: sub.QueueName,
+                    autoAck: false,
+                    consumer: consumer,
+                    cancellationToken: cancellationToken);
                 _consumers.Add(consumer);
 
                 _logger.LogInformation(
@@ -142,11 +157,9 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 throw;
             }
         }
-
-        return Task.CompletedTask;
     }
 
-    private async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IModel channel)
+    private async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel)
     {
         // Use a stable id so retry count and DLQ work across redeliveries. DeliveryTag changes each delivery, so never use it for retry key.
         var messageId = GetStableMessageId(sub.QueueName, ea);
@@ -155,7 +168,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         if (_options.UseIdempotency && !_processedMessageStore.TryClaim(messageId))
         {
             _logger.LogDebug("Message {" + LogPropertyNames.MessageId + "} already claimed or processed; acknowledging without reprocessing.", messageId);
-            channel.BasicAck(ea.DeliveryTag, false);
+            await channel.BasicAckAsync(ea.DeliveryTag, false);
             return;
         }
 
@@ -166,7 +179,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 "Message {" + LogPropertyNames.MessageId + "} exceeded max retries ({MaxRetry}); nacking without requeue → message goes to DLQ.",
                 messageId, _options.MaxRetryCount);
             _retryStore.Remove(messageId);
-            channel.BasicNack(ea.DeliveryTag, false, requeue: false);
+            await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: false);
             return;
         }
 
@@ -189,7 +202,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 if (evt is null)
                 {
                     _logger.LogWarning("Deserialized message was null for {" + LogPropertyNames.EventType + "}; skipping.", sub.EventType.Name);
-                    channel.BasicAck(ea.DeliveryTag, false);
+                    await channel.BasicAckAsync(ea.DeliveryTag, false);
                     return;
                 }
 
@@ -198,7 +211,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 if (scope.ServiceProvider.GetService(handlerType) is null)
                 {
                     _logger.LogWarning("No handler registered for {EventType}; message acknowledged and skipped.", sub.EventType.Name);
-                    channel.BasicAck(ea.DeliveryTag, false);
+                    await channel.BasicAckAsync(ea.DeliveryTag, false);
                     return;
                 }
 
@@ -207,7 +220,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
                 _processedMessageStore.MarkProcessed(messageId);
                 _retryStore.Remove(messageId);
-                channel.BasicAck(ea.DeliveryTag, false);
+                await channel.BasicAckAsync(ea.DeliveryTag, false);
             }
             finally
             {
@@ -221,7 +234,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             if (_options.UseIdempotency)
                 _processedMessageStore.RemoveClaim(messageId);
             _retryStore.IncrementAttempt(messageId);
-            channel.BasicNack(ea.DeliveryTag, false, requeue: true);
+            await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true);
         }
     }
 
@@ -242,13 +255,17 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         return $"body-{queueName}-{hex}";
     }
 
-    public Task StopAsync(CancellationToken cancellationToken)
+    public async Task StopAsync(CancellationToken cancellationToken)
     {
         foreach (var ch in _channels)
         {
-            try { ch?.Close(); ch?.Dispose(); } catch { /* ignore */ }
+            try
+            {
+                await ch.CloseAsync(cancellationToken);
+                ch.Dispose();
+            }
+            catch { /* ignore */ }
         }
-        return Task.CompletedTask;
     }
 
     public void Dispose()

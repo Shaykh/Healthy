@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 
 namespace Healthy.Shared.Infrastructure.Messaging;
 
@@ -24,8 +25,10 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
     private readonly object _connectionLock = new();
 
     private IConnection? _connection;
-    private IModel? _channel;
+    private IChannel? _channel;
     private bool _disposed;
+    private readonly SemaphoreSlim _connectionSemaphore = new(1, 1);
+    private readonly SemaphoreSlim _channelSemaphore = new(1, 1);
 
     public RabbitMQMessagePublisher(IConfiguration configuration, ILogger<RabbitMQMessagePublisher> logger)
     {
@@ -44,9 +47,9 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             RequestedHeartbeat = TimeSpan.FromSeconds(60)
         };
 
-        EnsureConnection();
-        EnsureChannel();
-        DeclareExchange();
+        EnsureConnectionAsync().GetAwaiter().GetResult();
+        EnsureChannelAsync().GetAwaiter().GetResult();
+        DeclareExchangeAsync().GetAwaiter().GetResult();
 
         _publishPipeline = new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions
@@ -66,9 +69,10 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _logger.LogInformation("RabbitMQ connection established. Exchange: {ExchangeName}", _exchangeName);
     }
 
-    private void EnsureConnection()
+    private async Task EnsureConnectionAsync()
     {
-        lock (_connectionLock)
+        await _connectionSemaphore.WaitAsync();
+        try
         {
             if (_disposed)
                 throw new ObjectDisposedException(nameof(RabbitMQMessagePublisher));
@@ -77,22 +81,31 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 return;
 
             TryDisposeChannel();
-            TryDisposeConnection();
+            await TryDisposeConnectionAsync();
 
-            _connection = _factory.CreateConnection();
-            _connection.ConnectionShutdown += OnConnectionShutdown;
+            _connection = await _factory.CreateConnectionAsync();
+            _connection.ConnectionShutdownAsync += OnConnectionShutdownAsync;
+        }
+        finally
+        {
+            _connectionSemaphore.Release();
         }
     }
 
-    private void OnConnectionShutdown(object? sender, ShutdownEventArgs args)
+    private async Task OnConnectionShutdownAsync(object? sender, ShutdownEventArgs args)
     {
         if (args.Initiator == ShutdownInitiator.Application)
             return;
-        lock (_connectionLock)
+        await _connectionSemaphore.WaitAsync();
+        try
         {
             if (_disposed)
                 return;
             TryDisposeChannel();
+        }
+        finally
+        {
+            _connectionSemaphore.Release();
         }
     }
 
@@ -109,11 +122,12 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _channel = null;
     }
 
-    private void TryDisposeConnection()
+    private async Task TryDisposeConnectionAsync()
     {
         try
         {
-            _connection?.Close();
+            if (_connection is { IsOpen: true })
+                await _connection.CloseAsync();
             _connection?.Dispose();
         }
         catch (Exception ex)
@@ -123,9 +137,10 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _connection = null;
     }
 
-    private void EnsureChannel()
+    private async Task EnsureChannelAsync()
     {
-        lock (_connectionLock)
+        await _channelSemaphore.WaitAsync();
+        try
         {
             if (_connection == null || !_connection.IsOpen)
                 return;
@@ -134,7 +149,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             TryDisposeChannel();
             try
             {
-                _channel = _connection.CreateModel();
+                _channel = await _connection.CreateChannelAsync();
             }
             catch (Exception ex)
             {
@@ -142,65 +157,59 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 throw;
             }
         }
+        finally
+        {
+            _channelSemaphore.Release();
+        }
     }
 
-    private void DeclareExchange()
+    private async Task DeclareExchangeAsync()
     {
-        var channel = GetChannel();
-        DeclareExchange(channel);
+        var channel = await GetChannelAsync();
+        await DeclareExchangeAsync(channel);
     }
 
-    private void DeclareExchange(IModel channel)
+    private async Task DeclareExchangeAsync(IChannel channel)
     {
-        channel.ExchangeDeclare(
+        await channel.ExchangeDeclareAsync(
             exchange: _exchangeName,
             type: ExchangeType.Topic,
             durable: true,
             autoDelete: false);
     }
 
-    private IModel GetChannel()
+    private async Task<IChannel> GetChannelAsync()
     {
-        EnsureConnection();
-        EnsureChannel();
-        lock (_connectionLock)
-        {
-            if (_channel == null || !_channel.IsOpen)
-            {
-                EnsureChannel();
-            }
-            if (_channel == null)
-                throw new InvalidOperationException("RabbitMQ channel is not available. The connection may be closed.");
-            return _channel;
-        }
+        await EnsureConnectionAsync();
+        await EnsureChannelAsync();
+        return _channel!;
     }
 
     public async Task PublishAsync<T>(T message, string exchange, string routingKey, CancellationToken cancellationToken = default) where T : class
     {
         await _publishPipeline.ExecuteAsync(async ct =>
         {
-            var channel = GetChannel();
+            var channel = await GetChannelAsync();
             if (channel.IsClosed)
             {
                 _logger.LogWarning("Channel was closed; recreating.");
-                lock (_connectionLock)
-                {
-                    TryDisposeChannel();
-                    EnsureChannel();
-                    if (_channel != null)
-                        DeclareExchange(_channel);
-                }
-                channel = GetChannel();
+                TryDisposeChannel();
+                await EnsureChannelAsync();
+                if (_channel != null)
+                    await DeclareExchangeAsync(_channel);
+                channel = await GetChannelAsync();
             }
 
             var json = JsonSerializer.Serialize(message);
-            var body = Encoding.UTF8.GetBytes(json);
+            ReadOnlyMemory<byte> body = Encoding.UTF8.GetBytes(json);
 
-            var properties = channel.CreateBasicProperties();
-            properties.Persistent = true;
-            properties.MessageId = Guid.NewGuid().ToString();
-            properties.Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-            properties.ContentType = "application/json";
+            var properties = new BasicProperties
+            {
+                Persistent = true,
+                MessageId = Guid.NewGuid().ToString(),
+                Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
+                ContentType = "application/json"
+            };
 
             using (var activity = TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.publish", ActivityKind.Producer))
             {
@@ -213,7 +222,13 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 }
             }
 
-            channel.BasicPublish(exchange: exchange, routingKey: routingKey, basicProperties: properties, body: body);
+            await channel.BasicPublishAsync(
+                exchange: exchange,
+                routingKey: routingKey,
+                basicProperties: properties,
+                mandatory: false,
+                body: body,
+                cancellationToken: cancellationToken);
 
             _logger.LogInformation(
                 "Message published to exchange: {Exchange}, routing key: {RoutingKey}, message type: {MessageType}",
@@ -227,26 +242,25 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
     {
         await _publishPipeline.ExecuteAsync(async ct =>
         {
-            var channel = GetChannel();
+            var channel = await GetChannelAsync();
             if (channel.IsClosed)
             {
                 _logger.LogWarning("Channel was closed; recreating.");
-                lock (_connectionLock)
-                {
-                    TryDisposeChannel();
-                    EnsureChannel();
-                    if (_channel != null)
-                        DeclareExchange(_channel);
-                }
-                channel = GetChannel();
+                TryDisposeChannel();
+                await EnsureChannelAsync();
+                if (_channel != null)
+                    await DeclareExchangeAsync(_channel);
+                channel = await GetChannelAsync();
             }
 
             var body = Encoding.UTF8.GetBytes(payloadJson);
-            var properties = channel.CreateBasicProperties();
-            properties.Persistent = true;
-            properties.MessageId = Guid.NewGuid().ToString();
-            properties.Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-            properties.ContentType = "application/json";
+            var properties = new BasicProperties
+            {
+                Persistent = true,
+                MessageId = Guid.NewGuid().ToString(),
+                Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
+                ContentType = "application/json"
+            };
 
             using (var activity = TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.publish", ActivityKind.Producer))
             {
@@ -259,7 +273,13 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 }
             }
 
-            channel.BasicPublish(exchange: exchange, routingKey: routingKey, basicProperties: properties, body: body);
+            await channel.BasicPublishAsync(
+                exchange: exchange,
+                routingKey: routingKey,
+                basicProperties: properties,
+                mandatory: false,
+                body: body,
+                cancellationToken: cancellationToken);
             _logger.LogDebug("Published JSON payload to {Exchange} / {RoutingKey}", exchange, routingKey);
             await Task.CompletedTask;
         }, cancellationToken);
@@ -273,7 +293,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 return;
             _disposed = true;
             TryDisposeChannel();
-            TryDisposeConnection();
+            TryDisposeConnectionAsync().GetAwaiter().GetResult();
         }
     }
 }

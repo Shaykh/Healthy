@@ -27,7 +27,7 @@ internal static class TraceContextPropagation
         if (activity == null)
             return;
 
-        properties.Headers ??= new Dictionary<string, object>();
+        properties.Headers ??= new Dictionary<string, object?>();
         var traceParent = activity.Id ?? string.Empty;
         properties.Headers[TraceParentHeader] = System.Text.Encoding.UTF8.GetBytes(traceParent);
         if (!string.IsNullOrEmpty(activity.TraceStateString))
@@ -70,7 +70,7 @@ internal static class TraceContextPropagation
     /// Tries to extract trace context from RabbitMQ message headers and create an ActivityContext.
     /// Returns true if traceparent was present and valid.
     /// </summary>
-    public static bool TryExtract(IBasicProperties? properties, out ActivityContext context)
+    public static bool TryExtract(IReadOnlyBasicProperties properties, out ActivityContext context)
     {
         context = default;
         if (properties?.Headers == null || !properties.Headers.TryGetValue(TraceParentHeader, out var traceParentObj))
