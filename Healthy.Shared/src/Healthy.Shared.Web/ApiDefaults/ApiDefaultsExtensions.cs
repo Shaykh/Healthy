@@ -6,7 +6,7 @@ using Healthy.Shared.Infrastructure.Middleware;
 using Healthy.Shared.Infrastructure.RateLimiting;
 using Healthy.Shared.Infrastructure.Telemetry;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 
 namespace Healthy.Shared.Web;
 
