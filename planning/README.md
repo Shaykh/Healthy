@@ -50,12 +50,12 @@ La **Task 1** de chaque itération crée `docs/realisation/implementation-notes/
 | It. | Sujet | Chantiers couverts | Objectif | Dépend de | Statut |
 | --- | --- | --- | --- | --- | --- |
 | [00](iteration-00-socle-pilotage-et-tests.md) | Socle de pilotage et harnais de tests d'intégration | 5.B.1, socle méthode | `CLAUDE.md`, sous-agents, `docs/realisation/`, catalogue d'événements, projet de tests d'intégration Testcontainers partagé | – | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) |
-| [01](iteration-01-messagerie-fiable.md) | Messagerie fiable | 1 (1.1 à 1.9), 5.B.4 à 5.B.6 | `MessageId` stable, confirmation broker, DLQ rejouable, retry différé, outbox multi-instance, format JSON commun (1.8), exchange configurable (1.9) | 00 | ⬜ |
+| [01](iteration-01-messagerie-fiable.md) | Messagerie fiable (et CI minimale) | 1 (1.1 à 1.9), 5.B.4 à 5.B.6, 6.1 (socle) | CI GitHub Actions minimale d'abord ; `MessageId` stable, confirmation broker, DLQ rejouable, retry différé, outbox multi-instance, format JSON commun (1.8), exchange configurable (1.9) | 00 | ⬜ |
 | [02](iteration-02-idempotence-consommateurs.md) | Idempotence des consommateurs | 2, 5.B.7, 5.B.8, 7.2 à 7.4 | Effet métier unique par événement, store durable partout, échecs non silencieux | 01 | ⬜ |
 | [03](iteration-03-autorisation-et-tests-api.md) | Autorisation et tests d'API | 3, 5.B.2, 5.B.3 | Policies toujours enregistrées, garde-fou production, tests `WebApplicationFactory` sur vrai PostgreSQL | 00 | ⬜ |
 | [04](iteration-04-tests-architecture.md) | Tests d'architecture | 5.A | Règles de dépendance et conventions vérifiées en CI locale, avant la migration MediatR | 00 | ⬜ |
 | [05](iteration-05-remplacement-mediatr.md) | Remplacement de MediatR (bloc unique) | 4.1 à 4.10, 5.A.7 | Caractérisation, décorateurs, dispatcher ; Billing pilote puis 6 services ; MediatR supprimé et interdit | 02, 03, 04 | ⬜ |
-| [06](iteration-06-industrialisation.md) | Industrialisation et dette | 6, 7.1, 7.5, 7.6, 5.C.1, 5.C.2 | CPM, `Directory.Build.props`, CI, Dockerfiles, E2E déterministes, devise XOF | 05 | ⬜ |
+| [06](iteration-06-industrialisation.md) | Industrialisation, chaîne CI/CD et dette | 6 (6.1 complément à 6.11), 7.1, 7.5, 7.6, 5.C.1, 5.C.2 | CPM, `Directory.Build.props`, CI complète avec seuils de qualité, CodeQL, Dependabot, images GHCR scannées et attestées, release par tag, E2E déterministes, devise XOF | 05 | ⬜ |
 | [07](iteration-07-migration-angular.md) | Migration Angular 19 → 22 (bloc unique) | 9.1 à 9.9, 5.C.3 | Filet de tests, 19 → 20 → 21 → 22, `@jsverse/transloco`, `@angular/build`, Vitest | – (parallélisable) | ⬜ |
 | [08](iteration-08-documentation-et-commentaires-fr.md) | Documentation et commentaires XML en français (bloc unique) | 8.1 à 8.3 | 14 fichiers Markdown traduits et mis à jour ; ≈ 1 930 lignes `///` traduites | 06, 07 | ⬜ |
 
@@ -81,7 +81,7 @@ flowchart LR
 
 | It. | 00 | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| j/h | 2 | 4 | 3 | 3 | 1,5 | 7 | 4 | 6 | 6 | **≈ 36,5** |
+| j/h | 2 | 4,5 | 3 | 3 | 1,5 | 7 | 7 | 6 | 6 | **≈ 40** |
 
 ---
 
@@ -106,3 +106,4 @@ flowchart LR
 | 19/11/2026 | Découpage corrigé : MediatR, Angular et documentation/XML chacun en un seul bloc ; 9 itérations (00 à 08). **Découpage validé** ; démarrage de l'itération 00 en attente du feu vert de l'utilisateur après relecture des plans |
 | 19/11/2026 | **Itération 00 close** : revues 1 et 2 traitées (REV-00-001 à REV-00-017), catalogue d'événements validé ; commits `7751928` et `a30780f`. Défauts 1.8 et 1.9 rattachés à l'itération 01, qui peut démarrer |
 | 19/11/2026 | Plan de l'itération 01 amendé avant démarrage (décisions D4, D5, D8 à D11, tests rendus déterministes, CT-01-007 à 010, quatre points d'arrêt) ; voir l'historique du plan |
+| 19/11/2026 | Chaîne CI/CD mise à niveau : CI minimale intégrée à l'itération 01 (Task 1b, D12 à D15, cinq points d'arrêt) ; itération 06 étendue jusqu'au registre d'images (6.7 à 6.11) ; charge totale portée à ≈ 40 j/h |

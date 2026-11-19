@@ -53,8 +53,8 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
 
     /// <summary>
     /// Le payload est ici publié en PascalCase (options par défaut), <b>volontairement</b> : c'est le seul format que le consumer host
-    /// sait lire tant que le défaut 1.8 (REV-00-001) n'est pas corrigé. Voir le test ignoré
-    /// <see cref="Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent"/> pour le format de production.
+    /// sait lire tant que le défaut 1.8 (REV-00-001) n'est pas corrigé. Voir le test
+    /// <see cref="Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent"/> pour le format de production (test rouge du défaut 1.8).
     /// </summary>
     [Fact]
     public Task Given_ConsumerHost_When_EventIsPublished_Then_HandlerIsCalledAndMessageIsRecordedAsProcessed() =>
@@ -77,11 +77,11 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
 
     /// <summary>
     /// Consommation d'un payload au <b>format producteur</b> (camelCase, comme l'écrit l'outbox en production).
-    /// Ignoré tant que le défaut 1.8 (REV-00-001) n'est pas corrigé : le consumer host désérialise avec les options par défaut,
-    /// sensibles à la casse, et le gestionnaire reçoit donc un <c>PatientId</c> vide. Ce test devient le premier test rouge
-    /// de l'itération 01 : retirer <c>Skip</c> au démarrage de cette itération, constater l'échec, puis corriger.
+    /// Test **rouge** du défaut 1.8 (REV-00-001), activé au démarrage de l'itération 01 : le consumer host désérialise avec les options
+    /// par défaut, sensibles à la casse, et le gestionnaire reçoit donc un <c>PatientId</c> vide. Il passe au vert avec
+    /// <c>IntegrationEventJson.Options</c> (Task 6, décision D9).
     /// </summary>
-    [Fact(Skip = "Defect 1.8 (REV-00-001): consumer host cannot read producers' camelCase JSON. Enable at the start of iteration 01 (red test), then fix.")]
+    [Fact]
     public Task Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent() =>
         RunConsumptionScenarioAsync(IntegrationEventPayload.Serialize);
 
@@ -124,7 +124,7 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
     /// <summary>
     /// Consommation par <c>RabbitMQIntegrationEventConsumerHost</c> avec idempotence persistée.
     /// <paramref name="serialize"/> choisit le format du payload : les tests actifs publient en PascalCase, volontairement, tant que le
-    /// défaut 1.8 (REV-00-001) n'est pas corrigé ; le test ignoré utilise le format producteur (camelCase).
+    /// défaut 1.8 (REV-00-001) n'est pas corrigé ; le test du défaut 1.8 utilise le format producteur (camelCase).
     /// </summary>
     private async Task RunConsumptionScenarioAsync(Func<PatientCreatedIntegrationEvent, string> serialize)
     {

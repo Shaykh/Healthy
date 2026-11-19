@@ -30,6 +30,8 @@ docker compose up -d                                                            
 dotnet ef database update --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj   # depuis Healthy.<Service>/src/Healthy.<Service>.Api
 ```
 
+**CI** : `.github/workflows/ci.yml` (jobs `backend` en matrice par solution, `integration` avec Docker, `frontend`) ; le SDK est fixé par `global.json` et lu par la CI. Les actions sont épinglées par SHA de commit complet (version en commentaire). **Les projets de tests d'intégration créés par une itération s'ajoutent au job `integration` de `ci.yml`, dans cette même itération.**
+
 Migrations de tous les services : voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md).
 
 ## Particularités

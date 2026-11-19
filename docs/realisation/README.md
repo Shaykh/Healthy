@@ -39,9 +39,20 @@ Contrats auxquels l'implémentation reste alignée :
 
 Aucun comportement applicatif n'est modifié.
 
+## Iteration 01 - Messagerie fiable
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [catalogue-evenements.md](../events/catalogue-evenements.md) : enveloppe (`MessageId` stable, en-têtes `x-retry-count` et `x-last-error`, JSON camelCase), topologie (files `<file>.retry.<délai>s`, `<file>.dlq`), garanties de livraison, défauts 1.1 à 1.9 ;
+- [RUNBOOKS.md](../RUNBOOKS.md) : rejeu depuis la DLQ, lecture des en-têtes de retry, bail de l'outbox ;
+- `Healthy.Shared` : `RabbitMQMessagePublisher`, `RabbitMQIntegrationEventConsumerHost`, `EfCoreOutboxStore`, `OutboxProcessorHostedService`, `IOutboxWriter`, `IMessagePublisher`.
+
+Note : [implementation-notes/iteration-01.md](implementation-notes/iteration-01.md) ; cahier de recette : [recette/iteration-01.md](recette/iteration-01.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
 | --- | --- | --- | --- |
 | 00 | Socle de pilotage et harnais de tests | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) | [iteration-00](implementation-notes/iteration-00.md) |
-| 01 à 08 | – | ⬜ | – |
+| 01 | Messagerie fiable | 🔄 En cours (tâches 1 à 4 : trace, recette, contrat, tests rouges) | [iteration-01](implementation-notes/iteration-01.md) |
+| 02 à 08 | – | ⬜ | – |

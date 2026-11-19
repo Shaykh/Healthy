@@ -31,10 +31,15 @@ public sealed class RabbitMqTestClient : IAsyncDisposable
     /// <summary>
     /// Déclare l'exchange topic (durable, mêmes paramètres que le code de production) et une file liée par la clé de routage.
     /// </summary>
-    public async Task DeclareBoundQueueAsync(string exchange, string queue, string routingKey)
+    /// <param name="exchange">Exchange topic à déclarer.</param>
+    /// <param name="queue">File à déclarer et à lier.</param>
+    /// <param name="routingKey">Clé de routage de la liaison.</param>
+    /// <param name="queueArguments">Arguments optionnels de la file (par exemple <c>x-max-length</c> et <c>x-overflow</c> pour provoquer un nack).</param>
+    public async Task DeclareBoundQueueAsync(string exchange, string queue, string routingKey,
+        IDictionary<string, object?>? queueArguments = null)
     {
         await _channel.ExchangeDeclareAsync(exchange, ExchangeType.Topic, durable: true, autoDelete: false);
-        await _channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false);
+        await _channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, arguments: queueArguments);
         await _channel.QueueBindAsync(queue, exchange, routingKey);
     }
 

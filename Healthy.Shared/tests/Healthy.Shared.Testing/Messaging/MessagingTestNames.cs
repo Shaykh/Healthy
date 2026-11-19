@@ -14,6 +14,10 @@ public sealed record MessagingTestNames(string Exchange, string Queue, string Ro
     /// <summary>Nom de la file de rebut dérivée (<c>&lt;file&gt;.dlq</c>), créée par le consumer host.</summary>
     public string DeadLetterQueue => $"{Queue}.dlq";
 
+    /// <summary>Nom de la file de retry d'un palier (<c>&lt;file&gt;.retry.&lt;délai en ms&gt;ms</c>, D4 de l'itération 01), créée par le consumer host.</summary>
+    /// <param name="delayMilliseconds">Délai du palier, en millisecondes.</param>
+    public string RetryQueue(int delayMilliseconds) => $"{Queue}.retry.{delayMilliseconds}ms";
+
     /// <summary>Crée un jeu de noms uniques (suffixe aléatoire).</summary>
     public static MessagingTestNames Create()
     {

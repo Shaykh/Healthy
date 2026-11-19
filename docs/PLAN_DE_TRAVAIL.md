@@ -17,7 +17,7 @@
 5. [Chantier 3 – Autorisation lorsque l'authentification est désactivée](#chantier-3--autorisation-lorsque-lauthentification-est-désactivée)
 6. [Chantier 4 – Remplacement de MediatR par le pattern Decorator](#chantier-4--remplacement-de-mediatr-par-le-pattern-decorator)
 7. [Chantier 5 – Tests d'intégration et d'architecture](#chantier-5--tests-dintégration-et-darchitecture)
-8. [Chantier 6 – Industrialisation (CI, packages, conteneurs)](#chantier-6--industrialisation-ci-packages-conteneurs)
+8. [Chantier 6 – Industrialisation (chaîne CI/CD, packages, conteneurs)](#chantier-6--industrialisation-chaîne-cicd-packages-conteneurs)
 9. [Chantier 7 – Dette technique mineure](#chantier-7--dette-technique-mineure)
 10. [Chantier 8 – Documentation et commentaires XML en français](#chantier-8--documentation-et-commentaires-xml-en-français)
 11. [Chantier 9 – Migration Angular 19 → 22](#chantier-9--migration-angular-19--22)
@@ -83,13 +83,14 @@
 | 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | ⬜ |
 | 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | 05 | ⬜ |
 | 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | 00, 01, 02, 03, 04, 06, 07 | ⬜ |
-| 6 | Industrialisation (CI, packages, conteneurs) | 🟡 Moyen | – | 06 | ⬜ |
+| 6 | Industrialisation (chaîne CI/CD, packages, conteneurs) | 🟠 Important | – | 01 (CI minimale), 06 | ⬜ |
 | 7 | Dette technique mineure | 🟢 Faible | – | 02, 06 | ⬜ |
 | 8 | Documentation et commentaires XML en français | 🟡 Moyen | 1 à 7, 9 | 08 | ⬜ |
 | 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | 07 | ⬜ |
 
 **Ordre recommandé :**
 
+0. **CI minimale (6.1, socle)** en tête de l'itération 01 : aucune CI n'existe, et les corrections de fond doivent être protégées dès le départ.
 1. **Chantiers 1 → 2 → 3** : corrections de fond.
 2. **Chantier 5.A** : tests d'architecture, posés avant la migration pour la sécuriser.
 3. **Chantier 4** : migration MediatR.
@@ -267,16 +268,23 @@
 
 ---
 
-## Chantier 6 – Industrialisation (CI, packages, conteneurs)
+## Chantier 6 – Industrialisation (chaîne CI/CD, packages, conteneurs)
+
+Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `global.json` ni de Dockerfile, sur aucune branche). La chaîne est posée en deux temps : un socle à l'itération 01, l'industrialisation complète jusqu'au registre d'images à l'itération 06. Le déploiement vers un environnement est hors périmètre tant qu'aucune cible n'est définie.
 
 | ID | Action | Statut |
 | --- | --- | --- |
-| 6.1 | Pipeline CI : build + tests de chaque solution, tests d'architecture, tests d'intégration (Docker), build Angular, couverture | ⬜ |
+| 6.1 | Pipeline CI GitHub Actions : **socle (itération 01)** = build et tests unitaires des 9 solutions, tests d'intégration Testcontainers, build et tests Angular, `global.json`, permissions minimales, actions épinglées par SHA ; **complément (itération 06)** = E2E, couverture | ⬜ |
 | 6.2 | `Directory.Packages.props` (Central Package Management) : versions aujourd'hui répétées dans environ 40 `.csproj` | ⬜ |
 | 6.3 | `Directory.Build.props` : `Nullable`, `TreatWarningsAsErrors`, `GenerateDocumentationFile`, analyseurs | ⬜ |
 | 6.4 | Dockerfile par API + Gateway + Dashboard ; profil `docker compose` « full stack » | ⬜ |
 | 6.5 | Évaluer la publication de `Healthy.Shared` en packages NuGet versionnés (aujourd'hui `ProjectReference` : une modification de Shared impacte les 7 services, ce qui contredit l'indépendance de déploiement annoncée) | ⬜ |
-| 6.6 | Audit de vulnérabilités des packages (`dotnet list package --vulnerable`, `npm audit`) dans la CI | ⬜ |
+| 6.6 | Audit de vulnérabilités des packages (`dotnet list package --vulnerable`, `npm audit`) dans la CI, **bloquant** au niveau élevé ou critique, exceptions datées et justifiées | ⬜ |
+| 6.7 | Seuils de qualité bloquants : couverture par solution (valeur mesurée, règle du cliquet), `dotnet format --verify-no-changes`, `ng lint` | ⬜ |
+| 6.8 | Sécurité du code : CodeQL (C#, TypeScript), Dependabot (NuGet, npm, Actions, Docker), secret scanning et push protection | ⬜ |
+| 6.9 | Images publiées sur GHCR depuis `develop`, scannées par Trivy (bloquant sur `CRITICAL` / `HIGH` corrigeables), avec SBOM et attestation de provenance | ⬜ |
+| 6.10 | Release par tag SemVer : GitHub Release, changelog généré (git-cliff, Conventional Commits), images versionnées | ⬜ |
+| 6.11 | Durcissement des workflows : permissions minimales par job, actions épinglées par SHA, pas de `pull_request_target`, aucun secret longue durée | ⬜ |
 
 ---
 
@@ -411,4 +419,5 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 | 19/11/2026 | Plan de l'itération 01 amendé avant démarrage : une file de retry par palier (D4), garde de bail de l'outbox (D5), exchange lu par `EfCoreOutboxWriter` et non plus par les gestionnaires (D8), options JSON camelCase avec lecture insensible à la casse (D9), `MaxRetryCount` = nombre de retries après la première tentative (D10), cas limites du consommateur (D11). Pistes des lignes 1.2, 1.4, 1.5 et 1.9 alignées en conséquence | Analyse du plan de l'itération 01, validée par l'utilisateur |
 | 19/11/2026 | Messages de commit **en anglais** (Conventional Commits) ; documentation, commentaires XML et notes en français | Choix du projet |
 | 19/11/2026 | Migration MediatR, migration Angular et documentation + commentaires XML réalisées chacune **en un seul bloc** (itérations 05, 07, 08) | Choix de pilotage du projet |
+| 19/11/2026 | Chaîne CI/CD mise à niveau : **CI minimale intégrée à l'itération 01** (GitHub Actions confirmé, `global.json`) ; itération 06 étendue à la CD **jusqu'au registre** (GHCR, pas de déploiement), aux seuils de qualité, à la sécurité du code et à celle des images (6.7 à 6.11) ; chantier 6 relevé à « Important » | Constat de l'utilisateur : aucune CI dans le dépôt |
 | | | |
