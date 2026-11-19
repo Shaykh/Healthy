@@ -1,0 +1,46 @@
+# CLAUDE.md – Healthy
+
+Plateforme de santé en microservices .NET 10 (Patient, Staff, Appointment, Billing, Inventory, MedicalRecords, Notification), Gateway YARP, Dashboard Angular, messagerie RabbitMQ, PostgreSQL.
+
+## Organisation
+
+- **Fait foi** : [README.md](README.md) et [docs/events/catalogue-evenements.md](docs/events/catalogue-evenements.md) (contrat des événements). Si le code diverge, corriger d'abord le contrat.
+- **Pilotage** : [docs/PLAN_DE_TRAVAIL.md](docs/PLAN_DE_TRAVAIL.md) (9 chantiers) et [planning/](planning/README.md) (itérations 00 à 08).
+- **Trace** : [docs/realisation/](docs/realisation/README.md) (notes, revues, recette).
+
+## Structure d'un service
+
+`Healthy.<Service>/src/` : `Domain`, `Application`, `Infrastructure`, `Api` ; tests dans `tests/`. Les services référencent `Healthy.Shared` par `ProjectReference`. Solution par service : `Healthy.<Service>/Healthy.<Service>.slnx`.
+
+## Conventions
+
+- `Result` / `Error` plutôt que des exceptions métier ; validation par FluentValidation.
+- **Outbox obligatoire** : un gestionnaire d'événement de domaine écrit via `IOutboxWriter`, jamais via `IMessagePublisher`.
+- Tests : xUnit + Shouldly + Moq, nommage `Given_When_Then`.
+- Tests d'intégration : `[Trait("Category", "Integration")]`, `[Collection("Integration")]`, noms d'exchange et de file uniques (`MessagingTestNames`), jamais `healthy.exchange`.
+- **Langue** : documentation, commentaires XML (`///`) et notes en **français** pour tout code nouveau ou modifié ; noms de code, messages de log et d'exception en **anglais**.
+
+## Commandes
+
+```powershell
+dotnet build Healthy.Shared/Healthy.Shared.slnx
+dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integration"   # sans Docker
+dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"          # Docker requis
+docker compose up -d                                                                     # PostgreSQL, RabbitMQ, Redis, Keycloak
+dotnet ef database update --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj   # depuis Healthy.<Service>/src/Healthy.<Service>.Api
+```
+
+Migrations de tous les services : voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md).
+
+## Particularités
+
+- Poste Windows, shell PowerShell (Bash disponible). Préserver les **fins de ligne** et l'encodage des fichiers modifiés par script.
+- Docker est requis pour les tests d'intégration (Testcontainers). Sur ce poste il n'est disponible que sous **WSL** : copier le dépôt hors de `/mnt/c` sans `bin`/`obj` (`rsync -a --exclude bin --exclude obj`), puis `wsl bash -lc 'cd ~/hs-it/Healthy.Shared && dotnet test tests/Healthy.Shared.Infrastructure.IntegrationTests --filter "Category=Integration"'`.
+
+## Façon de travailler
+
+1. **Aucun commit sans relecture explicite** ; l'accord pour un lot ne vaut pas pour le suivant.
+2. **Messages de commit en anglais**, Conventional Commits (`feat(messaging): …`), corps `Iteration NN (tasks x to y)`.
+3. S'arrêter aux **points d'arrêt** du plan d'itération.
+4. Toute décision ou écart au plan est consigné dans la note `docs/realisation/implementation-notes/iteration-NN.md`, dans la même tâche.
+5. Un correctif commence par un test rouge ; aucun test existant n'est supprimé ni affaibli sans justification écrite.

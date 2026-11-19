@@ -11,5 +11,7 @@
     <Project Path="tests/Healthy.Shared.Application.Tests/Healthy.Shared.Application.Tests.csproj" />
     <Project Path="tests/Healthy.Shared.Infrastructure.Tests/Healthy.Shared.Infrastructure.Tests.csproj" />
     <Project Path="tests/Healthy.Shared.Web.Tests/Healthy.Shared.Web.Tests.csproj" />
+    <Project Path="tests/Healthy.Shared.Testing/Healthy.Shared.Testing.csproj" />
+    <Project Path="tests/Healthy.Shared.Infrastructure.IntegrationTests/Healthy.Shared.Infrastructure.IntegrationTests.csproj" />
   </Folder>
 </Solution>

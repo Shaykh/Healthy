@@ -1,0 +1,414 @@
+# Plan de travail – Fiabilisation et évolution de la solution Healthy
+
+> Document de suivi issu de l'analyse de la solution du 19/11/2026.
+> Mettre à jour les cases à cocher et la colonne **Statut** au fil de l'avancement.
+> **Planning détaillé par itérations** (tâches, fichiers, commandes, points d'arrêt) : [planning/README.md](../planning/README.md). Méthode : skill *projet-de-a-a-z*.
+
+**Légende des statuts :** ⬜ À faire · 🟨 En cours · ✅ Terminé · ⛔ Bloqué
+
+---
+
+## Sommaire
+
+1. [Contexte et état des lieux](#1-contexte-et-état-des-lieux)
+2. [Tableau de bord](#2-tableau-de-bord)
+3. [Chantier 1 – Fiabilisation de la messagerie](#chantier-1--fiabilisation-de-la-messagerie)
+4. [Chantier 2 – Idempotence des handlers d'intégration](#chantier-2--idempotence-des-handlers-dintégration)
+5. [Chantier 3 – Autorisation lorsque l'authentification est désactivée](#chantier-3--autorisation-lorsque-lauthentification-est-désactivée)
+6. [Chantier 4 – Remplacement de MediatR par le pattern Decorator](#chantier-4--remplacement-de-mediatr-par-le-pattern-decorator)
+7. [Chantier 5 – Tests d'intégration et d'architecture](#chantier-5--tests-dintégration-et-darchitecture)
+8. [Chantier 6 – Industrialisation (CI, packages, conteneurs)](#chantier-6--industrialisation-ci-packages-conteneurs)
+9. [Chantier 7 – Dette technique mineure](#chantier-7--dette-technique-mineure)
+10. [Chantier 8 – Documentation et commentaires XML en français](#chantier-8--documentation-et-commentaires-xml-en-français)
+11. [Chantier 9 – Migration Angular 19 → 22](#chantier-9--migration-angular-19--22)
+12. [Journal des décisions](#journal-des-décisions)
+
+---
+
+## 1. Contexte et état des lieux
+
+### Architecture
+
+| Élément | Contenu |
+| --- | --- |
+| Backend | .NET 10, 7 microservices (Patient, Appointment, MedicalRecords, Billing, Staff, Inventory, Notification), chacun découpé en Domain / Application / Infrastructure / Api |
+| Point d'entrée | Passerelle YARP : rate limiting, circuit breaker Polly par cluster, health check et Swagger agrégés |
+| Code partagé | `Healthy.Shared` : Result/Error, MediatR (behaviors Logging / Validation / Retry), outbox, consommateur RabbitMQ (DLQ, idempotence), OpenTelemetry, correlation ID, Keycloak/RBAC |
+| Données | Une base PostgreSQL par service (instance unique), RabbitMQ pour les événements d'intégration, Redis optionnel |
+| Front | Angular 19 + PrimeNG + Keycloak + Transloco ; seules les fonctionnalités Patients et Staff sont implémentées |
+| Outil | Anonymisation de dumps PostgreSQL en Python (`Healthy.Tools/Anomysation`) |
+
+### Points forts
+
+- Découpage DDD / Clean Architecture et CQRS appliqués de façon homogène.
+- Outbox transactionnelle, DLQ et propagation du contexte de trace jusque dans l'outbox.
+- Factorisation du code transverse (`ApiDefaultsExtensions`), `Program.cs` de 15 lignes.
+- Documentation abondante (README, runbooks, risques, checklist de production).
+
+### État des tests (au 19/11/2026)
+
+**812 tests, tous au vert**, répartis ainsi :
+
+| Solution | Domain | Application | Infrastructure | Api | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Appointment | 68 | 83 | 32 | 24 | 207 |
+| Shared | 50 | 16 | 52 | 11 (Web) | 129 |
+| Patient | 8 | 50 | 33 | 22 | 113 |
+| Staff | 17 | 35 | 22 | 17 | 91 |
+| Inventory | 7 | 34 | 25 | 21 | 87 |
+| Billing | 8 | 45 | 13 | 17 | 83 |
+| MedicalRecords | 4 | 30 | 17 | 17 | 68 |
+| Notification | 2 | 18 | 1 | 2 | 23 |
+| Gateway | – | – | – | 11 | 11 |
+
+**Nature des tests :**
+
+- **Tests unitaires uniquement.** Les tests « Api » instancient les contrôleurs avec un `Mock<IMediator>` ; aucun test ne démarre réellement une API.
+- **Pas de vrais tests d'intégration.**
+  - `Microsoft.AspNetCore.Mvc.Testing` est référencé dans 4 projets (Appointment, Inventory, MedicalRecords, Patient), mais `WebApplicationFactory` n'est jamais utilisé.
+  - Les tests Infrastructure utilisent `EF Core InMemory` (18 fichiers), qui ne reproduit ni les transactions, ni les contraintes d'unicité, ni le SQL PostgreSQL. Le comportement « clé dupliquée » de `ProcessedMessageStoreEfCore`, par exemple, n'est donc jamais réellement testé.
+  - Aucun usage de Testcontainers (PostgreSQL / RabbitMQ).
+- **Pas de tests d'architecture** (ni NetArchTest, ni ArchUnitNET).
+- **E2E (`Healthy.E2E`)** : ils nécessitent la stack lancée manuellement. Leurs assertions sont très permissives (`OK` ou `401` ou `503` acceptés, retours anticipés), et les scénarios événementiels sont marqués `Skip`.
+- **Front** : un seul fichier `.spec.ts` (composant racine).
+
+---
+
+## 2. Tableau de bord
+
+| # | Chantier | Gravité | Dépend de | Itérations | Statut |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Fiabilisation de la messagerie | 🔴 Critique | – | 01 | ⬜ |
+| 2 | Idempotence des handlers d'intégration | 🔴 Critique | 1 | 02 | ⬜ |
+| 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | ⬜ |
+| 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | 05 | ⬜ |
+| 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | 00, 01, 02, 03, 04, 06, 07 | ⬜ |
+| 6 | Industrialisation (CI, packages, conteneurs) | 🟡 Moyen | – | 06 | ⬜ |
+| 7 | Dette technique mineure | 🟢 Faible | – | 02, 06 | ⬜ |
+| 8 | Documentation et commentaires XML en français | 🟡 Moyen | 1 à 7, 9 | 08 | ⬜ |
+| 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | 07 | ⬜ |
+
+**Ordre recommandé :**
+
+1. **Chantiers 1 → 2 → 3** : corrections de fond.
+2. **Chantier 5.A** : tests d'architecture, posés avant la migration pour la sécuriser.
+3. **Chantier 4** : migration MediatR.
+4. **Chantier 5.B** : tests d'intégration.
+5. **Chantiers 6 et 7.**
+6. **Chantier 9** (front) : peut être mené en parallèle des chantiers backend par une autre personne.
+7. **Chantier 8** en dernier, pour que la documentation décrive l'état final et ne soit pas traduite deux fois.
+
+---
+
+## Chantier 1 – Fiabilisation de la messagerie
+
+**Objectif :** garantir réellement « au moins une fois, sans doublon d'effet », comme l'annonce le README.
+
+| ID | Problème | Fichier | Correctif | Statut |
+| --- | --- | --- | --- | --- |
+| 1.1 | `MessageId = Guid.NewGuid()` à chaque publication : une republication par l'outbox produit un nouvel identifiant et contourne la déduplication du consommateur | `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs` (`PublishJsonAsync`, `PublishAsync`) | Ajouter un paramètre `messageId` à `IMessagePublisher.PublishJsonAsync` ; l'`OutboxProcessorHostedService` passe l'`Id` de la ligne d'outbox | ⬜ |
+| 1.2 | Pas de *publisher confirms* : `BasicPublishAsync` rend la main sans accusé du broker, l'outbox marque « traité » un message éventuellement perdu | `RabbitMQMessagePublisher.cs` | Créer le canal avec `CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true)` ; un nack fait échouer la publication. `mandatory: false` conservé : 8 événements n'ont pas de consommateur (itération 01, D3) | ⬜ |
+| 1.3 | Un message dépassant `MaxRetryCount` part en DLQ sans libération du claim ; une republication depuis la DLQ (procédure du runbook) est acquittée et jetée silencieusement pendant 24 h | `Messaging/RabbitMQIntegrationEventConsumerHost.cs` (≈ l. 160-178) | Appeler `RemoveClaim(messageId)` avant le `BasicNackAsync(requeue: false)`, ou vérifier le compteur avant le `TryClaim` | ⬜ |
+| 1.4 | Retry consommateur sans délai (`requeue: true` immédiat) : 3 tentatives en quelques ms, une coupure BDD de 2 s envoie en DLQ | `RabbitMQIntegrationEventConsumerHost.cs` | Retry différé : une file d'attente par palier (5 s, 30 s, 2 min), TTL fixé sur la file + dead-letter vers la file d'origine (itération 01, D4 ; une file unique à TTL par message bloquerait les délais courts derrière les longs) | ⬜ |
+| 1.5 | Compteur de tentatives en mémoire, propre à chaque instance (perdu au redémarrage) | `Messaging/MessageRetryStoreInMemory.cs` | Compteur porté par le message : en-tête `x-retry-count` posé par le consommateur à chaque republication (itération 01, D4) ; `x-death` / `x-delivery-count` écartés (republication explicite, pas de passage aux quorum queues) | ⬜ |
+| 1.6 | Outbox non sûre en multi-instance : aucun verrouillage, deux instances publient les mêmes lignes | `Outbox/EfCoreOutboxStore.cs` | `SELECT … FOR UPDATE SKIP LOCKED` (SQL brut PostgreSQL) ou colonne de bail (`LockedUntilUtc`, `LockedBy`) | ⬜ |
+| 1.7 | Span `rabbitmq.publish` clôturée avant l'envoi effectif ; aucun en-tête de trace injecté si aucun listener n'écoute | `RabbitMQMessagePublisher.cs` | Englober `BasicPublishAsync` dans le `using` de l'activité ; injecter `Activity.Current` en repli | ⬜ |
+| 1.8 | **Format JSON incompatible (camelCase / PascalCase)** : les 16 gestionnaires producteurs sérialisent avec `JsonNamingPolicy.CamelCase` ; le consumer host désérialise sans options (sensible à la casse). Les champs propres aux événements consommés arrivent vides (`Guid.Empty`, chaînes vides) chez Billing, MedicalRecords et Notification : par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`. Altération silencieuse des données inter-services. Découvert par la revue 1 de l'itération 00 (REV-00-001) ; masqué par le test de fumée, qui publie en PascalCase | `Messaging/RabbitMQIntegrationEventConsumerHost.cs` (≈ l. 201, `JsonSerializer.Deserialize(body, sub.EventType)`) ; `Healthy.*/src/*Application/DomainEvents/Handlers/*.cs` (`JsonNamingPolicy.CamelCase`) | Options partagées `IntegrationEventJson.Options` (une seule politique de nommage), utilisées par les producteurs **et** par le consumer host. Commencer par un test rouge de consommation d'un payload au format producteur (`IntegrationEventPayload.Serialize`, test `Given_ProducerFormatPayload_…` ignoré en attendant) | ⬜ |
+| 1.9 | **Exchange codé en dur côté producteurs** : les 16 gestionnaires écrivent `"healthy.exchange"` dans la ligne d'outbox ; `RabbitMQ:ExchangeName` ne change que l'exchange déclaré par le publisher et celui auquel le consommateur lie ses files, donc le surcharger casse le routage. L'isolation D7 des tests ne couvre pas les flux traversant un vrai gestionnaire producteur. Découvert par la revue 1 de l'itération 00 (REV-00-003) | `Healthy.*/src/*Application/DomainEvents/Handlers/*.cs` ; `Outbox/OutboxProcessorHostedService.cs` | Les producteurs lisent le nom d'exchange configuré (`RabbitMQ:ExchangeName`, défaut `healthy.exchange`) au lieu du littéral : `IOutboxWriter.EnqueueAsync` perd son paramètre `exchange`, `EfCoreOutboxWriter` lit `RabbitMQ:ExchangeName` (défaut `healthy.exchange`) (itération 01, D8, Task 6) | ⬜ |
+
+**Critères d'acceptation :**
+
+- [ ] Un même événement republié par l'outbox porte le même `MessageId`.
+- [ ] Un broker arrêté pendant la publication laisse la ligne d'outbox non traitée.
+- [ ] Un message rejoué depuis la DLQ est bien retraité.
+- [ ] Une indisponibilité transitoire de la BDD du consommateur (< 30 s) n'envoie aucun message en DLQ.
+- [ ] Deux instances d'un même service ne publient pas deux fois une ligne d'outbox.
+- [ ] Un événement publié au format producteur (camelCase) est consommé avec tous ses champs renseignés (défaut 1.8).
+- [ ] Le nom d'exchange écrit par les producteurs est celui qui est configuré (défaut 1.9, itération 01).
+- [ ] Tests d'intégration Testcontainers couvrant chaque point (voir chantier 5.B).
+
+---
+
+## Chantier 2 – Idempotence des handlers d'intégration
+
+| ID | Problème | Fichier | Correctif | Statut |
+| --- | --- | --- | --- | --- |
+| 2.1 | `PatientCreated` → MedicalRecords crée un dossier « Registration » à chaque réception, sans vérifier l'existant | `Healthy.MedicalRecords/src/Healthy.MedicalRecords.Application/IntegrationEvents/PatientCreatedIntegrationEventHandler.cs` | Vérifier l'existence d'un dossier « Registration » pour le patient ; index unique `(PatientId, RecordType)` filtré | ⬜ |
+| 2.2 | MedicalRecords et Notification utilisent le store d'idempotence **en mémoire** | `DependencyInjection.cs` (Infrastructure) des deux services | Ajouter la table `ProcessedIntegrationMessages` + migration et `.WithProcessedMessageStore<ProcessedMessageStoreEfCore>()` | ⬜ |
+| 2.3 | `AppointmentCompleted` → Billing ne cherche qu'une facture **en brouillon** : si elle a déjà été émise, un événement rejoué crée un second brouillon | `Healthy.Billing/src/Healthy.Billing.Application/IntegrationEvents/AppointmentCompletedIntegrationEventHandler.cs` | Rechercher toute facture liée à l'`AppointmentId`, quel que soit son statut ; index unique sur `AppointmentId` | ⬜ |
+| 2.4 | En cas d'échec métier (`result.IsFailure`), le handler se contente de logguer : le message est acquitté, l'effet est perdu | Handlers Billing et MedicalRecords | Distinguer échec définitif (log + DLQ explicite) et échec transitoire (exception → retry) | ⬜ |
+| 2.5 | Vérifier l'idempotence des 8 handlers de Notification | `Healthy.Notification/src/Healthy.Notification.Application/` | Clé d'unicité `(SourceEventId, TargetId, Type)` | ⬜ |
+
+**Critères d'acceptation :**
+
+- [ ] Livrer deux fois le même événement (même `MessageId` ou non) ne produit qu'un seul effet métier.
+- [ ] Un échec métier n'est jamais acquitté silencieusement.
+
+---
+
+## Chantier 3 – Autorisation lorsque l'authentification est désactivée
+
+| ID | Problème | Fichier | Correctif | Statut |
+| --- | --- | --- | --- | --- |
+| 3.1 | Quand `Authentication:Authority` est vide (valeur par défaut), aucune policy n'est enregistrée alors que les contrôleurs portent `[Authorize(Policy = …)]`. ASP.NET Core lève `InvalidOperationException` (« policy not found ») → **500 probable sur tous les endpoints métier**. *À confirmer par un test.* | `Healthy.Shared/src/Healthy.Shared.Infrastructure/Authentication/AuthenticationServiceExtensions.cs` | Toujours enregistrer les policies ; en mode « auth désactivée », utiliser un schéma de développement qui authentifie avec tous les rôles, **uniquement si `IsDevelopment()`** | ⬜ |
+| 3.2 | `[Authorize]` sans schéma par défaut sur `NotificationsController` | `Healthy.Notification/src/Healthy.Notification.Api/Controllers/NotificationsController.cs` | Couvert par 3.1 ; ajouter une policy dédiée cohérente avec les autres services | ⬜ |
+| 3.3 | Garde-fou production | `AuthenticationServiceExtensions.cs` | Refuser le démarrage hors `Development` si `Authority` est vide | ⬜ |
+
+**Critères d'acceptation :**
+
+- [ ] Test d'intégration (`WebApplicationFactory`) : GET `/api/invoices` sans auth en Development → 200.
+- [ ] Test d'intégration avec auth : sans jeton → 401 ; jeton sans rôle adéquat → 403.
+- [ ] Démarrage en `Production` sans `Authority` → échec explicite.
+
+---
+
+## Chantier 4 – Remplacement de MediatR par le pattern Decorator
+
+**Motivations :**
+
+- MediatR est sous licence commerciale depuis la v13, et la solution utilise la **14.1.0**.
+- MediatR cache le lien entre un contrôleur et son handler ; avec des décorateurs, ce lien est direct, visible et vérifié à la compilation.
+- Pipeline explicite et testable.
+
+### Périmètre mesuré
+
+| Élément | Volume |
+| --- | ---: |
+| Fichiers de handlers commande / requête | 43 |
+| Handlers d'événements de domaine (`INotificationHandler`) | 16 |
+| Fichiers utilisant `IMediator` / `ISender` (contrôleurs, handlers d'intégration) | 28 |
+| Pipeline behaviors à convertir (Logging, Validation, ApplicationRetry) | 3 |
+| `DependencyInjection.cs` Application à réécrire | 7 |
+| Fichiers de tests dépendant de MediatR | 21 |
+
+### Conception cible
+
+1. **Abstractions sans MediatR** dans `Healthy.Shared.Application/Common` :
+   - `ICommand<TResult>`, `ICommand` (renvoie `Result`), `IQuery<TResult>` : simples interfaces marqueurs ;
+   - `ICommandHandler<TCommand, TResult>`, `IQueryHandler<TQuery, TResult>` : `Task<TResult> HandleAsync(TCommand command, CancellationToken ct)` ;
+   - `IDomainEventHandler<TEvent> where TEvent : IDomainEvent`.
+2. **Décorateurs** dans `Healthy.Shared.Application/Decorators`, chaque décorateur implémentant la même interface que le handler qu'il enveloppe :
+
+   | Décorateur | Commandes | Requêtes | Remplace |
+   | --- | :---: | :---: | --- |
+   | `LoggingCommandHandlerDecorator` / `LoggingQueryHandlerDecorator` | ✅ | ✅ | `LoggingBehavior` |
+   | `ValidationCommandHandlerDecorator` / `ValidationQueryHandlerDecorator` | ✅ | ✅ | `ValidationBehavior` |
+   | `RetryCommandHandlerDecorator` | ✅ | ❌ | `ApplicationRetryBehavior` |
+
+   Ordre d'exécution à conserver à l'identique de l'ordre actuel des behaviors (à relever dans les `DependencyInjection.cs` avant migration).
+3. **Enregistrement** : Scrutor (licence MIT) `Scan(...).AddClasses(c => c.AssignableTo(typeof(ICommandHandler<,>)))` puis `Decorate(typeof(ICommandHandler<,>), typeof(...Decorator<,>))`. Une extension maison est possible si l'on veut éviter toute dépendance. Le dernier décorateur enregistré est le plus externe.
+4. **Contrôleurs** : injection du handler dans l'action via `[FromServices] ICommandHandler<CreateInvoiceCommand, Result<InvoiceResponse>> handler`. Pas de médiateur central.
+5. **Événements de domaine** : `DomainEventDispatcher` résout `IEnumerable<IDomainEventHandler<T>>` et les invoque ; suppression de `DomainEventNotification<T>`.
+6. **Handlers d'intégration** (Billing, MedicalRecords) : injection directe du `ICommandHandler` au lieu de `IMediator`.
+7. **Suppression** des références au package `MediatR` dans tous les `.csproj`.
+
+### Étapes
+
+| ID | Étape | Statut |
+| --- | --- | --- |
+| 4.1 | Relever l'ordre actuel des behaviors et figer le comportement par des tests de caractérisation (log, validation → `Error.Validation`, retry sur transitoire) | ⬜ |
+| 4.2 | `Healthy.Shared` : nouvelles abstractions, décorateurs, extensions d'enregistrement, dispatcher d'événements de domaine + tests | ⬜ |
+| 4.3 | Service pilote **Billing** (handlers, contrôleur, handlers d'intégration, DI, tests) | ⬜ |
+| 4.4 | Patient | ⬜ |
+| 4.5 | Staff | ⬜ |
+| 4.6 | Inventory | ⬜ |
+| 4.7 | MedicalRecords | ⬜ |
+| 4.8 | Appointment (le plus volumineux) | ⬜ |
+| 4.9 | Notification | ⬜ |
+| 4.10 | Suppression de MediatR de `Healthy.Shared` et de tous les `.csproj` ; règle d'architecture interdisant toute référence à `MediatR` (voir 5.A) | ⬜ |
+
+**Critères d'acceptation :**
+
+- [ ] Aucune référence à `MediatR` dans la solution (`git grep MediatR` vide hors historique).
+- [ ] Tous les tests existants au vert (812 au départ, adaptés).
+- [ ] Tests `DependencyInjectionTests` vérifiant l'ordre de décoration.
+- [ ] Comportements de log, validation et retry identiques (tests de caractérisation de 4.1).
+
+---
+
+## Chantier 5 – Tests d'intégration et d'architecture
+
+### 5.A – Tests d'architecture (à poser avant le chantier 4)
+
+**Outil proposé :** NetArchTest.Rules (MIT) ou ArchUnitNET (Apache 2.0). Un projet `Healthy.<Service>.ArchitectureTests` par service, ou un projet commun paramétré.
+
+| ID | Règle | Statut |
+| --- | --- | --- |
+| 5.A.1 | `Domain` ne dépend ni d'`Application`, ni d'`Infrastructure`, ni d'`Api`, ni d'EF Core | ⬜ |
+| 5.A.2 | `Application` ne dépend ni d'`Infrastructure` ni d'`Api` | ⬜ |
+| 5.A.3 | Aucun service ne référence le code d'un autre service (seulement `Healthy.Shared.*`) | ⬜ |
+| 5.A.4 | Les handlers d'événements de domaine n'injectent pas `IMessagePublisher` (outbox obligatoire) | ⬜ |
+| 5.A.5 | Chaque commande / requête a un validateur | ⬜ |
+| 5.A.6 | Conventions de nommage (`*CommandHandler`, `*QueryHandler`, `*Validator`) ; handlers `sealed` | ⬜ |
+| 5.A.7 | Après le chantier 4 : aucune référence à `MediatR` | ⬜ |
+
+### 5.B – Tests d'intégration
+
+**Outils :** `WebApplicationFactory` (déjà référencé via `Microsoft.AspNetCore.Mvc.Testing`), Testcontainers (`Testcontainers.PostgreSql`, `Testcontainers.RabbitMq`).
+
+| ID | Test | Statut |
+| --- | --- | --- |
+| 5.B.1 | Fixture partagée : conteneurs PostgreSQL + RabbitMQ, application des migrations EF | 🟡 partiel (fixtures et helper `MigrateAsync<TContext>()` livrés ; application des migrations des services en itération 03) |
+| 5.B.2 | API par service : CRUD bout en bout via `WebApplicationFactory` sur vrai PostgreSQL (remplace l'usage d'EF InMemory pour les repositories) | ⬜ |
+| 5.B.3 | Autorisation : 200 / 401 / 403 selon configuration (chantier 3) | ⬜ |
+| 5.B.4 | Outbox : écriture dans la même transaction que les données ; rollback → pas de ligne d'outbox | ⬜ |
+| 5.B.5 | Publication : `MessageId` stable, confirmation broker, verrouillage multi-instance (chantier 1) | ⬜ |
+| 5.B.6 | Consommation : idempotence (double livraison), DLQ après N échecs, rejeu depuis DLQ (chantiers 1 et 2) | ⬜ |
+| 5.B.7 | `ProcessedMessageStoreEfCore` : détection réelle de la clé dupliquée PostgreSQL (23505) | ⬜ |
+| 5.B.8 | Flux inter-services : `appointment.completed` → facture brouillon Billing ; `patient.created` → dossier MedicalRecords | ⬜ |
+
+### 5.C – Renforcement des E2E et du front
+
+| ID | Action | Statut |
+| --- | --- | --- |
+| 5.C.1 | Assertions E2E déterministes (un statut attendu par configuration, plus de `ShouldBeOneOf` large ni de retour anticipé) | ⬜ |
+| 5.C.2 | Activer les scénarios `Skip` (événementiels, timeout) grâce aux fixtures 5.B | ⬜ |
+| 5.C.3 | Tests unitaires Angular pour les services API, guards et intercepteurs | ⬜ |
+
+---
+
+## Chantier 6 – Industrialisation (CI, packages, conteneurs)
+
+| ID | Action | Statut |
+| --- | --- | --- |
+| 6.1 | Pipeline CI : build + tests de chaque solution, tests d'architecture, tests d'intégration (Docker), build Angular, couverture | ⬜ |
+| 6.2 | `Directory.Packages.props` (Central Package Management) : versions aujourd'hui répétées dans environ 40 `.csproj` | ⬜ |
+| 6.3 | `Directory.Build.props` : `Nullable`, `TreatWarningsAsErrors`, `GenerateDocumentationFile`, analyseurs | ⬜ |
+| 6.4 | Dockerfile par API + Gateway + Dashboard ; profil `docker compose` « full stack » | ⬜ |
+| 6.5 | Évaluer la publication de `Healthy.Shared` en packages NuGet versionnés (aujourd'hui `ProjectReference` : une modification de Shared impacte les 7 services, ce qui contredit l'indépendance de déploiement annoncée) | ⬜ |
+| 6.6 | Audit de vulnérabilités des packages (`dotnet list package --vulnerable`, `npm audit`) dans la CI | ⬜ |
+
+---
+
+## Chantier 7 – Dette technique mineure
+
+| ID | Problème | Fichier | Statut |
+| --- | --- | --- | --- |
+| 7.1 | Connexion RabbitMQ synchrone dans le constructeur du publisher (`GetAwaiter().GetResult()`) : démarrage bloquant / en échec si le broker est indisponible | `RabbitMQMessagePublisher.cs` | ⬜ |
+| 7.2 | `ProcessedMessageStoreEfCore` : appels BDD synchrones dans un consommateur asynchrone | `ProcessedMessageStoreEfCore.cs` | ⬜ |
+| 7.3 | Détection de clé dupliquée par recherche de texte (`"unique"`, `"Duplicate"`) au lieu de `PostgresException.SqlState == "23505"` | `ProcessedMessageStoreEfCore.cs` | ⬜ |
+| 7.4 | Lignes expirées de `ProcessedIntegrationMessages` jamais purgées ; un `TryClaim` sur une ligne expirée échoue quand même (clé primaire) | `ProcessedMessageStoreEfCore.cs` | ⬜ |
+| 7.5 | Devise `"USD"` et montant `0` codés en dur à la création du brouillon de facture | `AppointmentCompletedIntegrationEventHandler.cs` (Billing) | ⬜ |
+| 7.6 | Health check de la Gateway : ajouter une sonde de *liveness* sans appel aux backends | `Healthy.Gateway/src/Healthy.Gateway/Extensions/HealthCheckExtensions.cs` | ⬜ |
+
+---
+
+## Chantier 8 – Documentation et commentaires XML en français
+
+**Règles de rédaction :**
+
+- Les termes techniques d'usage restent en anglais : outbox, DLQ, circuit breaker, health check, rate limiting, claim, etc.
+- Les noms de code, de clés de configuration, de routes et les commandes ne sont pas traduits.
+- **Mettre à jour en traduisant**, ne pas se contenter de traduire : plusieurs contenus actuels sont faux (voir 8.3).
+
+### 8.1 – Documentation Markdown (14 fichiers, ≈ 1 750 lignes)
+
+| Fichier | Lignes | Statut |
+| --- | ---: | --- |
+| `README.md` | 506 | ⬜ |
+| `Healthy.Appointment/README.md` | 210 | ⬜ |
+| `docs/FRONTEND_ARCHITECTURE.md` | 201 | ⬜ |
+| `Healthy.Dashboard/README.md` | 102 | ⬜ |
+| `docs/RISKS_AND_IMPROVEMENTS.md` | 100 | ⬜ |
+| `Healthy.Tools/Anomysation/README.md` | 94 | ⬜ |
+| `docs/RUNBOOKS.md` | 89 | ⬜ |
+| `Healthy.E2E/README.md` | 84 | ⬜ |
+| `Healthy.Inventory/README.md` | 66 | ⬜ |
+| `Healthy.Billing/README.md` | 63 | ⬜ |
+| `Healthy.MedicalRecords/README.md` | 63 | ⬜ |
+| `Healthy.Staff/README.md` | 63 | ⬜ |
+| `Healthy.Patient/README.md` | 59 | ⬜ |
+| `Healthy.Gateway/README.md` | 48 | ⬜ |
+
+### 8.2 – Commentaires XML (`///`)
+
+Environ **1 930 lignes** réparties dans **361 fichiers `.cs`**. Traitement par solution, en même temps que la relecture du code :
+
+| Solution | Statut |
+| --- | --- |
+| Healthy.Shared | ⬜ |
+| Healthy.Gateway | ⬜ |
+| Healthy.Patient | ⬜ |
+| Healthy.Staff | ⬜ |
+| Healthy.Billing | ⬜ |
+| Healthy.Inventory | ⬜ |
+| Healthy.MedicalRecords | ⬜ |
+| Healthy.Appointment | ⬜ |
+| Healthy.Notification | ⬜ |
+| Healthy.E2E | ⬜ |
+
+Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent dans Swagger et que les commentaires manquants remontent en avertissement.
+
+### 8.3 – Contenus à corriger pendant la traduction
+
+| ID | Contenu erroné / obsolète | Statut |
+| --- | --- | --- |
+| 8.3.1 | README : « trois événements consommés ». Notification en consomme 8 (`patient.created`, `billing.invoice.created`, `appointment.*`) | ⬜ |
+| 8.3.2 | README : garanties d'idempotence et de non-perte, à réécrire selon l'état réel après les chantiers 1 et 2 | ⬜ |
+| 8.3.3 | README : pipeline MediatR, à remplacer par la description du pipeline à décorateurs (chantier 4) | ⬜ |
+| 8.3.4 | README : section Tests, à décrire (unitaires, architecture, intégration, E2E) et compléter avec les commandes | ⬜ |
+| 8.3.5 | `RISKS_AND_IMPROVEMENTS.md` : « aucun risque restant » est inexact ; renvoyer vers le présent plan | ⬜ |
+| 8.3.6 | `RUNBOOKS.md` : procédure de rejeu DLQ, à revalider après 1.3 | ⬜ |
+| 8.3.7 | README : mode « auth désactivée », à revalider après le chantier 3 | ⬜ |
+| 8.3.8 | README racine, `Healthy.Dashboard/README.md` et `FRONTEND_ARCHITECTURE.md` : versions Angular / PrimeNG / Transloco et outil de test après le chantier 9 | ⬜ |
+
+---
+
+## Chantier 9 – Migration Angular 19 → 22
+
+**Constat :** `Healthy.Dashboard` est en Angular **19.2**, dont le support a pris fin. La dernière version stable est **22.3.0** (vérifié sur npm le 19/11/2026).
+
+### Versions cibles (npm, 19/11/2026)
+
+| Package | Actuel | Cible | Remarque |
+| --- | --- | --- | --- |
+| `@angular/*`, `@angular/cli` | 19.2 | 22.3.x | Migration **une version majeure à la fois** : 19 → 20 → 21 → 22 |
+| `@angular-devkit/build-angular` | 19.2 | `@angular/build` 22.x | Le builder `application` (esbuild) est déjà utilisé ; basculer vers le package `@angular/build` |
+| `primeng` | 19.1 | 22.x | Suivre les guides de migration PrimeNG de chaque version majeure |
+| `@primeuix/themes` | 2.0 | 3.1.x | Vérifier la compatibilité du preset Aura |
+| `@ngneat/transloco` | 6.0 | `@jsverse/transloco` 8.x | **Package déprécié** : changement de scope (imports à renommer) |
+| `keycloak-js` | 26.2 | 26.2.x (à jour) | Vérifier si `keycloak-angular` est souhaité |
+| `typescript` | 5.7 | version exigée par Angular 22 | Imposée par `ng update` |
+| Karma / Jasmine | 6.4 / 5.6 | Vitest | Karma est déprécié ; Vitest est l'outil par défaut des nouveaux projets Angular |
+| Node.js | 24.22 (poste) | `^22.22.3 \|\| ^24.15.0 \|\| >=26` | Compatible ; aligner la CI |
+
+### Étapes de la migration Angular
+
+| ID | Étape | Statut |
+| --- | --- | --- |
+| 9.1 | Filet de sécurité : tests unitaires minimum des services API, guards (`auth.guard`, `policy.guard`) et intercepteurs (lié à 5.C.3) ; recette manuelle de référence (connexion Keycloak, listes / détails / formulaires Patients et Staff, changement de langue) | ⬜ |
+| 9.2 | `ng update @angular/core@20 @angular/cli@20` + migrations automatiques ; PrimeNG 20 ; build + tests + recette | ⬜ |
+| 9.3 | `ng update @angular/core@21 @angular/cli@21` ; PrimeNG 21 ; build + tests + recette | ⬜ |
+| 9.4 | `ng update @angular/core@22 @angular/cli@22` ; PrimeNG 22 ; `@primeuix/themes` 3 ; build + tests + recette | ⬜ |
+| 9.5 | Remplacer `@ngneat/transloco` par `@jsverse/transloco` (imports, `transloco-app.config.ts`, `transloco-http.loader.ts`) | ⬜ |
+| 9.6 | Passer de `@angular-devkit/build-angular` à `@angular/build` dans `angular.json` | ⬜ |
+| 9.7 | Remplacer Karma/Jasmine par Vitest (schematic de migration Angular, `angular.json`, `package.json`) | ⬜ |
+| 9.8 | Modernisation optionnelle : application *zoneless* (suppression de `zone.js`), signaux / `input()` / `output()`, nouveau control flow (`@if`, `@for`) si pas déjà en place, schematics de migration associés | ⬜ |
+| 9.9 | `npm audit` sans vulnérabilité haute ou critique ; mise à jour de `package-lock.json` | ⬜ |
+
+**Critères d'acceptation :**
+
+- [ ] `npm run build` (production) sans erreur ni avertissement de dépréciation.
+- [ ] Tests front au vert sous Vitest.
+- [ ] Recette 9.1 rejouée à l'identique : connexion Keycloak (PKCE), garde RBAC, CRUD Patients et Staff, i18n FR/EN persistée, correlation ID transmis.
+- [ ] Plus aucune dépendance dépréciée (`@ngneat/transloco`, Karma).
+
+---
+
+## Journal des décisions
+
+| Date | Décision | Motif |
+| --- | --- | --- |
+| 19/11/2026 | Remplacer MediatR par le pattern Decorator | Licence commerciale MediatR ≥ v13 ; pipeline explicite |
+| 19/11/2026 | Documentation **et** commentaires XML en français | Demande du projet |
+| 19/11/2026 | Documentation traduite en dernier | Éviter une double traduction après les évolutions de code |
+| 19/11/2026 | Migrer le Dashboard vers Angular 22, une version majeure à la fois | Angular 19 n'est plus supporté ; `ng update` ne gère qu'un saut de version majeure à la fois |
+| 19/11/2026 | Hypothèses H1 à H7 du planning validées (code en place, trace dans `docs/realisation/`, Conventional Commits, une branche par itération) | Adaptation de la méthode à un projet existant |
+| 19/11/2026 | API Notifications protégée par la nouvelle policy `RequireStaffMember` (admin, doctor, nurse, receptionist, billing_staff) | Données relatives aux patients |
+| 19/11/2026 | Devise par défaut des brouillons de facture : **XOF**, configurable | Contexte du projet ; XOF n'a pas de décimales |
+| 19/11/2026 | Défauts 1.8 (format JSON camelCase / PascalCase) et 1.9 (exchange codé en dur côté producteurs) ajoutés au chantier 1 après la revue 1 de l'itération 00 ; 1.8 rattaché à l'itération 01 (test rouge d'abord) ; 1.9 rattaché d'abord à l'itération 03, puis ramené à l'itération 01 par décision de l'utilisateur (les 16 gestionnaires y sont déjà modifiés pour 1.8). Aucun correctif applicatif en itération 00 (D5) | Revue 1 de l'itération 00 (REV-00-001, REV-00-003) |
+| 19/11/2026 | Défaut 1.9 (exchange codé en dur) traité en **itération 01** et non plus en 03 : l'itération 01 modifie déjà les 16 gestionnaires producteurs pour le défaut 1.8, ce qui évite de les reprendre en 03 ; l'itération 03 en bénéficie (isolation par exchange unique des tests de services) | Décision de l'utilisateur, après la revue 2 de l'itération 00 (REV-00-012) |
+| 19/11/2026 | Plan de l'itération 01 amendé avant démarrage : une file de retry par palier (D4), garde de bail de l'outbox (D5), exchange lu par `EfCoreOutboxWriter` et non plus par les gestionnaires (D8), options JSON camelCase avec lecture insensible à la casse (D9), `MaxRetryCount` = nombre de retries après la première tentative (D10), cas limites du consommateur (D11). Pistes des lignes 1.2, 1.4, 1.5 et 1.9 alignées en conséquence | Analyse du plan de l'itération 01, validée par l'utilisateur |
+| 19/11/2026 | Messages de commit **en anglais** (Conventional Commits) ; documentation, commentaires XML et notes en français | Choix du projet |
+| 19/11/2026 | Migration MediatR, migration Angular et documentation + commentaires XML réalisées chacune **en un seul bloc** (itérations 05, 07, 08) | Choix de pilotage du projet |
+| | | |

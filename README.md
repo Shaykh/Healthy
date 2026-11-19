@@ -339,24 +339,24 @@ The table below lists every integration event, whether it has a consumer today, 
 
 | Routing key | Publisher | Status | Consumer / intended use |
 | --- | --- | --- | --- |
-| `patient.created` | Patient | **Consumed** | MedicalRecords — creates an initial "Registration" medical record so the patient has a chart. |
+| `patient.created` | Patient | **Consumed** | MedicalRecords — creates an initial "Registration" medical record so the patient has a chart. Notification — notifies on patient creation. |
 | `patient.updated` | Patient | Unconsumed | Future use: e.g. cache invalidation, audit, sync to search/analytics. |
 | `staff.staff.created` | Staff | Unconsumed | Future use: e.g. Staff or Appointment cache, audit. |
 | `staff.staff.updated` | Staff | Unconsumed | Future use: e.g. cache invalidation, audit. |
-| `appointment.created` | Appointment | Unconsumed | Future use: e.g. calendar sync, analytics. |
-| `appointment.confirmed` | Appointment | Unconsumed | Future use: e.g. notifications, calendar. |
-| `appointment.rescheduled` | Appointment | Unconsumed | Future use: e.g. notifications, calendar. |
-| `appointment.cancelled` | Appointment | **Consumed** | Billing — cancels the draft invoice linked to that appointment (by `AppointmentId`), if any. |
-| `appointment.completed` | Appointment | **Consumed** | Billing — creates a draft invoice for the patient. |
-| `appointment.noshow` | Appointment | Unconsumed | Future use: e.g. billing no-show policy, analytics. |
+| `appointment.created` | Appointment | **Consumed** | Notification — appointment-created notification. |
+| `appointment.confirmed` | Appointment | **Consumed** | Notification — appointment-confirmed notification. |
+| `appointment.rescheduled` | Appointment | **Consumed** | Notification — appointment-rescheduled notification. |
+| `appointment.cancelled` | Appointment | **Consumed** | Billing — cancels the draft invoice linked to that appointment (by `AppointmentId`), if any. Notification — appointment-cancelled notification. |
+| `appointment.completed` | Appointment | **Consumed** | Billing — creates a draft invoice for the patient. Notification — appointment-completed notification. |
+| `appointment.noshow` | Appointment | **Consumed** | Notification — no-show notification. |
 | `medicalrecords.record.created` | MedicalRecords | Unconsumed | Future use: e.g. audit, search index. |
 | `medicalrecords.record.updated` | MedicalRecords | Unconsumed | Future use: e.g. audit, search index. |
 | `inventory.item.created` | Inventory | Unconsumed | Future use: e.g. catalog sync, low-stock alerts. |
 | `inventory.item.updated` | Inventory | Unconsumed | Future use: e.g. catalog sync, low-stock alerts. |
-| `billing.invoice.created` | Billing | Unconsumed | Future use: e.g. audit, notifications, reporting. |
+| `billing.invoice.created` | Billing | **Consumed** | Notification — invoice-created notification. |
 | `billing.invoice.updated` | Billing | Unconsumed | Future use: e.g. audit, notifications, reporting. |
 
-**Summary:** Three events are consumed today (`patient.created`, `appointment.completed`, `appointment.cancelled`). All others are published for consistency and for future consumers; add handlers and subscriptions when you need them (see [Event consumption (how to add a consumer)](#event-consumption-how-to-add-a-consumer)).
+**Summary:** Eight events are consumed today by at least one service: `patient.created` (MedicalRecords, Notification), `appointment.completed` and `appointment.cancelled` (Billing, Notification), and `appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.noshow`, `billing.invoice.created` (Notification). The other eight are published for consistency and for future consumers; add handlers and subscriptions when you need them (see [Event consumption (how to add a consumer)](#event-consumption-how-to-add-a-consumer)).
 
 ### Event consumers (who is affected)
 
@@ -365,6 +365,9 @@ The table below lists every integration event, whether it has a consumer today, 
 | `appointment.completed` | Billing | Creates a draft invoice for the patient. |
 | `appointment.cancelled` | Billing | Cancels the draft invoice linked to that appointment (by `AppointmentId`), if any. |
 | `patient.created` | MedicalRecords | Creates an initial "Registration" medical record so the patient has a chart. |
+| `patient.created`, `appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.completed`, `appointment.noshow`, `billing.invoice.created` | Notification | 8 subscriptions, one per routing key (notifications). |
+
+The authoritative list of routing keys, queues, subscriptions and known delivery limits (including the JSON casing mismatch between producers and consumers, and the hard-coded `healthy.exchange` in producers) is the [event catalogue](docs/events/catalogue-evenements.md) (routing and subscriptions: section 2; delivery guarantees and known limits: section 5).
 
 ### Eventual consistency (cross-service flows)
 
