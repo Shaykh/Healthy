@@ -2,7 +2,7 @@
 
 Périmètre : défauts 1.1 à 1.9 du chantier 1 et caractérisation 5.B.4. Plan : [planning/iteration-01-messagerie-fiable.md](../../../planning/iteration-01-messagerie-fiable.md). Contrat : [catalogue des événements](../../events/catalogue-evenements.md).
 
-Statut de la campagne : **à exécuter** (Task 11). Les colonnes « Résultat » sont renseignées à la clôture.
+Statut de la campagne : **jouée le 19/11/2026** par l'implémenteur sur le poste de développement (Windows, Docker sous WSL), **hors CI** (jamais exécutée) et **sans validation par l'utilisateur** : le résultat ci-dessous est un constat de réalisation, pas un procès-verbal de recette. Neuf CT sur dix sont joués ; **CT-01-006 n'est pas exécuté**.
 
 ## Prérequis de l'environnement de recette
 
@@ -70,4 +70,19 @@ Automatisé : voir le tableau. Manuel :
 
 | CT | Résultat | Date | Observations |
 | --- | --- | --- | --- |
-| CT-01-001 à CT-01-010 | À exécuter | | |
+| CT-01-001 | OK | 19/11/2026 | Automatisé, suite d'intégration sous WSL : 12 réussis, 0 échec, 0 ignoré. Vérifié en plus à la main : `message_id` reçu = `Id` de la ligne d'outbox (voir CT-01-009) |
+| CT-01-002 | OK | 19/11/2026 | Automatisé (même exécution) |
+| CT-01-003 | OK (automatisé) ; manuel **partiel** | 19/11/2026 | Automatisé vert. Manuel : le message de départ a été rendu **illisible** (corps JSON invalide) au lieu de provoquer une panne de base, car aucun gestionnaire existant ne propage une panne de base (voir observations) ; il est parti directement en `notification.patient.created.dlq` avec `x-retry-count` = 0 et `x-last-error` renseigné ; rejeu selon le runbook (corps corrigé, même `MessageId`, sans `x-retry-count`) : message traité (`Consumed PatientCreated`, notification créée), DLQ vidée. **Non joué à la main** : un échec de gestionnaire avec passage par les files `.retry.<ms>ms` (couvert par le test automatisé 1.4) |
+| CT-01-004 | OK | 19/11/2026 | Automatisé (même exécution) |
+| CT-01-005 | OK | 19/11/2026 | Automatisé, 200 messages, 200 `MessageId` distincts |
+| CT-01-006 | **Non exécuté** | 19/11/2026 | La requête HTTP n'a pas pu être jouée : l'API Patient exige un jeton (sans `Authentication:Authority`, la politique `RequireReceptionistOrAbove` n'est pas enregistrée et `POST /api/patients` répond 500) ; la création d'un utilisateur Keycloak de test n'a pas été autorisée. Observation partielle, **non probante pour le CT** : sur une ligne d'outbox insérée en SQL, la console montre un même `TraceId` pour `outbox.publish` et `rabbitmq.publish` (Patient) puis `rabbitmq.consume` (Notification) ; le maillon HTTP n'est pas observé |
+| CT-01-007 | OK | 19/11/2026 | Automatisé (même exécution) |
+| CT-01-008 | OK | 19/11/2026 | Automatisé : `ProducerExchangeConfigurationTests` verts dans Patient (34 tests du projet Infrastructure) et Appointment (33) ; `git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"` vide |
+| CT-01-009 | OK, **avec écart de mode opératoire** | 19/11/2026 | Patient et Notification démarrés, courtier arrêté (`docker stop`) après le démarrage. La ligne d'outbox a été **insérée en SQL** (même format que l'événement `patient.created`) au lieu d'un `POST /api/patients` (jeton indisponible). Constats : ligne à `ProcessedAtUtc` nul ; bail posé pendant la tentative (jusqu'à environ 1 min de nouvelles tentatives du publisher, `AttemptCount` encore 0 après 25 s) puis `AttemptCount` = 1, `Error` = `None of the specified endpoints were reachable`, bail libéré. Redémarrage du courtier : ligne publiée et marquée traitée (`AttemptCount` = 4 à la publication, `Error` vidée), événement consommé par Notification. `MessageId` vérifié sur une file d'écoute liée à `healthy.exchange` : `message_id` = `Id` de la ligne |
+| CT-01-010 | OK | 19/11/2026 | Automatisé (même exécution) |
+
+Observations de campagne :
+
+- **Panne de base côté consommateur** : les gestionnaires d'intégration de Notification (constaté) et de MedicalRecords (code relu) attrapent l'échec d'écriture, le journalisent en avertissement (`Failed to create notification for patient …`) et laissent le message être acquitté : aucune panne de base ne produit donc de retry ni de DLQ. Constaté en arrêtant PostgreSQL pendant le traitement d'un `patient.created` : message acquitté, aucune file de retry ni DLQ utilisée. Hors périmètre de l'itération 01 (« échecs non silencieux » : itération 02) ; le chemin de retry est prouvé par les tests automatisés.
+- **Routing key des copies en DLQ** : la copie est publiée via l'exchange par défaut ; sa routing key est celle de la DLQ. La routing key d'origine se lit sur la liaison de la file principale (runbook mis à jour).
+- **Redis** : `docker compose up -d` sous WSL échoue pour `healthy-redis` (port 6379 déjà pris par un autre conteneur du poste, `redis-extranet`) ; PostgreSQL, RabbitMQ et Keycloak sont démarrés, ce qui suffit à la campagne.

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Staff.Domain.Events;
+using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Staff;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -12,8 +13,6 @@ public sealed class StaffUpdatedEventHandler(
     ILogger<StaffUpdatedEventHandler> logger)
     : INotificationHandler<DomainEventNotification<StaffUpdatedEvent>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-
     public async Task Handle(DomainEventNotification<StaffUpdatedEvent> notification, CancellationToken cancellationToken)
     {
         var domainEvent = notification.DomainEvent;
@@ -36,9 +35,8 @@ public sealed class StaffUpdatedEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, JsonOptions);
+        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
         await outboxWriter.EnqueueAsync(
-            "healthy.exchange",
             "staff.staff.updated",
             typeof(StaffUpdatedIntegrationEvent).FullName!,
             payloadJson,

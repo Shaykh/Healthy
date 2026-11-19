@@ -8,6 +8,7 @@ using Healthy.Shared.Testing;
 using Healthy.Shared.Testing.Containers;
 using Healthy.Shared.Testing.Messaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -25,6 +26,11 @@ namespace Healthy.Shared.Infrastructure.IntegrationTests;
 [Collection(IntegrationCollection.Name)]
 public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbit)
 {
+    /// <summary>Exchange lu par <c>EfCoreOutboxWriter</c> (D8).</summary>
+    private static readonly IConfiguration OutboxConfiguration = new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["RabbitMQ:ExchangeName"] = "smoke.test" })
+        .Build();
+
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     [Fact]
@@ -39,13 +45,14 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
         await using (var context = new TestMessagingDbContext(options))
         {
             await context.Database.EnsureCreatedAsync();
-            var writer = new EfCoreOutboxWriter(context);
-            await writer.EnqueueAsync("exchange", "routing.key", "SomeEvent", "{\"a\":1}");
+            var writer = new EfCoreOutboxWriter(context, OutboxConfiguration);
+            await writer.EnqueueAsync("routing.key", "SomeEvent", "{\"a\":1}");
             await context.SaveChangesAsync();
         }
 
         await using var verification = new TestMessagingDbContext(options);
         var row = await verification.OutboxMessages.SingleAsync();
+        row.Exchange.ShouldBe("smoke.test");
         row.RoutingKey.ShouldBe("routing.key");
         row.PayloadJson.ShouldBe("{\"a\":1}");
         row.ProcessedAtUtc.ShouldBeNull();

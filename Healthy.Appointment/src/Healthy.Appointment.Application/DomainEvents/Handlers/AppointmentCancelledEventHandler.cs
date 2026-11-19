@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Appointment.Domain.Events;
+using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -12,8 +13,6 @@ public sealed class AppointmentCancelledEventHandler(
     ILogger<AppointmentCancelledEventHandler> logger)
     : INotificationHandler<DomainEventNotification<AppointmentCancelledEvent>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-
     public async Task Handle(DomainEventNotification<AppointmentCancelledEvent> notification, CancellationToken cancellationToken)
     {
         var domainEvent = notification.DomainEvent;
@@ -29,9 +28,8 @@ public sealed class AppointmentCancelledEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, JsonOptions);
+        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
         await outboxWriter.EnqueueAsync(
-            "healthy.exchange",
             "appointment.cancelled",
             typeof(AppointmentCancelledIntegrationEvent).FullName!,
             payloadJson,

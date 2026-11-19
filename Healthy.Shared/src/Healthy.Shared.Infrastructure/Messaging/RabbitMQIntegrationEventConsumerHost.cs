@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Logging;
+using Healthy.Shared.IntegrationEvents;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -16,11 +17,15 @@ namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
 /// Hosted service that consumes integration events from RabbitMQ and dispatches them to registered handlers.
-/// Supports dead-letter queues, max retry count, and idempotency by MessageId.
+/// Supports dead-letter queues, delayed retries (one TTL queue per delay step, counter carried by the <c>x-retry-count</c> header)
+/// and idempotency by MessageId.
 /// </summary>
 public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisposable
 {
     private const string DeadLetterExchangeName = "healthy.dlx";
+    private const string RetryCountHeader = "x-retry-count";
+    private const string LastErrorHeader = "x-last-error";
+    private const int MaxLastErrorLength = 1000;
     private readonly ConnectionFactory _factory;
     private IConnection? _connection;
     private readonly IConfiguration _configuration;
@@ -28,7 +33,6 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private readonly ILogger<RabbitMQIntegrationEventConsumerHost> _logger;
     private readonly IntegrationEventConsumerOptions _options;
     private readonly IProcessedMessageStore _processedMessageStore;
-    private readonly IMessageRetryStore _retryStore;
     private readonly string _exchangeName;
     private readonly ConcurrentBag<IChannel> _channels = [];
     private readonly List<AsyncEventingBasicConsumer> _consumers = [];
@@ -40,15 +44,13 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         IServiceProvider serviceProvider,
         ILogger<RabbitMQIntegrationEventConsumerHost> logger,
         IntegrationEventConsumerOptions options,
-        IProcessedMessageStore processedMessageStore,
-        IMessageRetryStore retryStore)
+        IProcessedMessageStore processedMessageStore)
     {
         _configuration = configuration;
         _serviceProvider = serviceProvider;
         _logger = logger;
         _options = options;
         _processedMessageStore = processedMessageStore;
-        _retryStore = retryStore;
         _exchangeName = configuration["RabbitMQ:ExchangeName"] ?? "healthy.exchange";
 
         var connectionString = configuration.GetConnectionString("RabbitMQ")
@@ -93,7 +95,9 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         {
             try
             {
-                var channel = await _connection!.CreateChannelAsync();
+                var channel = await _connection!.CreateChannelAsync(
+                    new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
+                    cancellationToken);
                 _channels.Add(channel);
 
                 await channel.ExchangeDeclareAsync(
@@ -138,6 +142,23 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                     cancellationToken: cancellationToken);
                 await channel.QueueBindAsync(sub.QueueName, _exchangeName, sub.RoutingKey, cancellationToken: cancellationToken);
 
+                // One retry queue per distinct delay (TTL fixed on the queue); expired messages return to the main queue via the default exchange.
+                foreach (var delay in _options.RetryDelays.Distinct())
+                {
+                    await channel.QueueDeclareAsync(
+                        queue: RetryQueueName(sub.QueueName, delay),
+                        durable: true,
+                        exclusive: false,
+                        autoDelete: false,
+                        arguments: new Dictionary<string, object?>
+                        {
+                            ["x-message-ttl"] = (int)delay.TotalMilliseconds,
+                            ["x-dead-letter-exchange"] = string.Empty,
+                            ["x-dead-letter-routing-key"] = sub.QueueName
+                        },
+                        cancellationToken: cancellationToken);
+                }
+
                 var consumer = new AsyncEventingBasicConsumer(channel);
                 consumer.ReceivedAsync += async (_, ea) => await OnMessageReceivedAsync(sub, ea, channel);
                 await channel.BasicConsumeAsync(
@@ -161,7 +182,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
     private async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel)
     {
-        // Use a stable id so retry count and DLQ work across redeliveries. DeliveryTag changes each delivery, so never use it for retry key.
+        // Use a stable id so the claim (idempotency) survives redeliveries and retry copies. DeliveryTag changes each delivery, so never use it.
         var messageId = GetStableMessageId(sub.QueueName, ea);
 
         // Claim before processing so only one instance processes this message (avoids duplicate side effects e.g. two draft invoices).
@@ -172,16 +193,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             return;
         }
 
-        var attemptCount = _retryStore.GetAttemptCount(messageId);
-        if (attemptCount >= _options.MaxRetryCount)
-        {
-            _logger.LogWarning(
-                "Message {" + LogPropertyNames.MessageId + "} exceeded max retries ({MaxRetry}); nacking without requeue → message goes to DLQ.",
-                messageId, _options.MaxRetryCount);
-            _retryStore.Remove(messageId);
-            await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: false);
-            return;
-        }
+        // The retry counter travels with the message (header), not in memory: it survives restarts and works across instances.
+        var retryCount = ReadRetryCount(ea.BasicProperties);
 
         try
         {
@@ -197,12 +210,26 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
             try
             {
-                var body = Encoding.UTF8.GetString(ea.Body.ToArray());
-                var evt = JsonSerializer.Deserialize(body, sub.EventType);
+                object? evt;
+                try
+                {
+                    var body = Encoding.UTF8.GetString(ea.Body.ToArray());
+                    evt = JsonSerializer.Deserialize(body, sub.EventType, IntegrationEventJson.Options);
+                }
+                catch (JsonException ex)
+                {
+                    // An unreadable message does not heal with time: straight to the DLQ, no retry (D11).
+                    _logger.LogError(ex, "Message {" + LogPropertyNames.MessageId + "} could not be deserialized as {" + LogPropertyNames.EventType + "}.",
+                        messageId, sub.EventType.Name);
+                    await DeadLetterAsync(sub, ea, channel, messageId, ex);
+                    return;
+                }
+
                 if (evt is null)
                 {
-                    _logger.LogWarning("Deserialized message was null for {" + LogPropertyNames.EventType + "}; skipping.", sub.EventType.Name);
-                    await channel.BasicAckAsync(ea.DeliveryTag, false);
+                    _logger.LogError("Deserialized message {" + LogPropertyNames.MessageId + "} was null for {" + LogPropertyNames.EventType + "}.",
+                        messageId, sub.EventType.Name);
+                    await DeadLetterAsync(sub, ea, channel, messageId, new InvalidOperationException("Deserialized message was null."));
                     return;
                 }
 
@@ -219,7 +246,6 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 await invoker.InvokeAsync(scope.ServiceProvider, evt, CancellationToken.None);
 
                 _processedMessageStore.MarkProcessed(messageId);
-                _retryStore.Remove(messageId);
                 await channel.BasicAckAsync(ea.DeliveryTag, false);
             }
             finally
@@ -229,13 +255,98 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error processing integration event {" + LogPropertyNames.EventType + "} (" + LogPropertyNames.MessageId + "={MessageId}, Attempt={Attempt}); nacking message.",
-                sub.EventType.Name, messageId, attemptCount + 1);
+            _logger.LogError(ex, "Error processing integration event {" + LogPropertyNames.EventType + "} (" + LogPropertyNames.MessageId + "={MessageId}, Attempt={Attempt}).",
+                sub.EventType.Name, messageId, retryCount + 1);
+            // Release the claim first: the retry or DLQ copy keeps the same MessageId and must be processed when it comes back.
             if (_options.UseIdempotency)
                 _processedMessageStore.RemoveClaim(messageId);
-            _retryStore.IncrementAttempt(messageId);
+
+            if (retryCount < _options.MaxRetryCount)
+            {
+                var delay = _options.RetryDelays[Math.Min(retryCount, _options.RetryDelays.Count - 1)];
+                _logger.LogWarning("Message {" + LogPropertyNames.MessageId + "} will be retried in {Delay} (retry {Retry}/{MaxRetry}).",
+                    messageId, delay, retryCount + 1, _options.MaxRetryCount);
+                await ForwardAsync(ea, channel, RetryQueueName(sub.QueueName, delay), retryCount + 1, ex);
+            }
+            else
+            {
+                _logger.LogWarning("Message {" + LogPropertyNames.MessageId + "} exceeded max retries ({MaxRetry}); moving it to the dead-letter queue.",
+                    messageId, _options.MaxRetryCount);
+                await DeadLetterAsync(sub, ea, channel, messageId, ex);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Sends the message to the dead-letter queue (or drops it with an error log when the DLQ is disabled). The claim is released first
+    /// so a replay of the same MessageId is processed again (defect 1.3).
+    /// </summary>
+    private async Task DeadLetterAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel, string messageId, Exception error)
+    {
+        if (_options.UseIdempotency)
+            _processedMessageStore.RemoveClaim(messageId);
+
+        if (!_options.UseDeadLetterQueue)
+        {
+            _logger.LogError(error, "Message {" + LogPropertyNames.MessageId + "} is dropped: no retry left and the dead-letter queue is disabled.", messageId);
+            await channel.BasicAckAsync(ea.DeliveryTag, false);
+            return;
+        }
+
+        await ForwardAsync(ea, channel, sub.QueueName + _options.DeadLetterQueueSuffix, ReadRetryCount(ea.BasicProperties), error);
+    }
+
+    /// <summary>
+    /// Publishes a copy of the message (same body and properties, hence same MessageId and trace headers) to <paramref name="targetQueue"/>
+    /// through the default exchange, waits for the broker confirmation, then acknowledges the original. If the copy cannot be confirmed,
+    /// the original is rejected with requeue so that no message is lost (D11).
+    /// </summary>
+    private async Task ForwardAsync(BasicDeliverEventArgs ea, IChannel channel, string targetQueue, int retryCount, Exception error)
+    {
+        try
+        {
+            var properties = new BasicProperties(ea.BasicProperties);
+            var headers = ea.BasicProperties.Headers is null
+                ? new Dictionary<string, object?>()
+                : new Dictionary<string, object?>(ea.BasicProperties.Headers);
+            headers[RetryCountHeader] = retryCount;
+            var message = error.Message;
+            headers[LastErrorHeader] = message.Length > MaxLastErrorLength ? message[..MaxLastErrorLength] : message;
+            properties.Headers = headers;
+
+            await channel.BasicPublishAsync(
+                exchange: string.Empty,
+                routingKey: targetQueue,
+                mandatory: false,
+                basicProperties: properties,
+                body: ea.Body);
+            await channel.BasicAckAsync(ea.DeliveryTag, false);
+        }
+        catch (Exception publishError)
+        {
+            _logger.LogError(publishError, "Could not publish the copy to {Queue}; requeueing the original message.", targetQueue);
             await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true);
         }
+    }
+
+    /// <summary>Name of the retry queue of a delay step: <c>&lt;queue&gt;.retry.&lt;delay in ms&gt;ms</c>.</summary>
+    private static string RetryQueueName(string queueName, TimeSpan delay) =>
+        $"{queueName}.retry.{(long)delay.TotalMilliseconds}ms";
+
+    /// <summary>Reads <c>x-retry-count</c> (0 when absent); accepts the numeric AMQP types and a textual byte[] value.</summary>
+    private static int ReadRetryCount(IReadOnlyBasicProperties? properties)
+    {
+        if (properties?.Headers is null || !properties.Headers.TryGetValue(RetryCountHeader, out var value))
+            return 0;
+        return value switch
+        {
+            int i => i,
+            long l => (int)Math.Min(l, int.MaxValue),
+            short s => s,
+            byte b => b,
+            byte[] bytes when int.TryParse(Encoding.UTF8.GetString(bytes), out var parsed) => parsed,
+            _ => 0
+        };
     }
 
     /// <summary>

@@ -251,11 +251,11 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Outbox/OutboxProcessorHostedService.cs`
 - Modify: `Healthy.Shared/tests/Healthy.Shared.Infrastructure.Tests/Messaging/RabbitMQMessagePublisherTests.cs`
 
-- [ ] **Step 1:** Signature `PublishJsonAsync(string payloadJson, string exchange, string routingKey, string? messageId = null, CancellationToken ct = default)`. Si `messageId` est null, générer un GUID (compatibilité).
-- [ ] **Step 2:** `OutboxProcessorHostedService` passe `message.Id.ToString()`.
-- [ ] **Step 3:** Créer le canal avec `new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true)`. Laisser remonter `PublishException` pour que l'outbox appelle `MarkFailedAsync`. Ne pas retenter dans la pipeline Polly un nack (`PublishException`) : Polly ne retente que les erreurs de connexion ou de canal.
-- [ ] **Step 4:** (1.7) Englober `BasicPublishAsync` dans le `using` de l'activité `rabbitmq.publish`. Injecter le contexte de `Activity.Current` quand l'activité est null.
-- [ ] **Step 5: Vérifier**
+- [x] **Step 1:** Signature `PublishJsonAsync(string payloadJson, string exchange, string routingKey, string? messageId = null, CancellationToken ct = default)`. Si `messageId` est null, générer un GUID (compatibilité).
+- [x] **Step 2:** `OutboxProcessorHostedService` passe `message.Id.ToString()`.
+- [x] **Step 3:** Créer le canal avec `new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true)`. Laisser remonter `PublishException` pour que l'outbox appelle `MarkFailedAsync`. Ne pas retenter dans la pipeline Polly un nack (`PublishException`) : Polly ne retente que les erreurs de connexion ou de canal.
+- [x] **Step 4:** (1.7) Englober `BasicPublishAsync` dans le `using` de l'activité `rabbitmq.publish`. Injecter le contexte de `Activity.Current` quand l'activité est null.
+- [x] **Step 5: Vérifier**
   Run : `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"`, puis la suite d'intégration sous WSL.
   Expected : tests 1.1 et 1.2 verts ; tous les tests unitaires de Shared verts.
 
@@ -269,9 +269,9 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 - Modify: `Healthy.*/src/*.Application/DomainEvents/Handlers/*.cs` (16 gestionnaires producteurs)
 - Modify: les tests unitaires des 6 services producteurs et de Shared qui construisent `EfCoreOutboxWriter` ou simulent `IOutboxWriter`
 
-- [ ] **Step 1:** (1.8) Introduire `IntegrationEventJson.Options` (D9) dans **`Healthy.Shared.IntegrationEvents`** et non dans `Healthy.Shared.Infrastructure` : les 16 gestionnaires producteurs vivent dans les projets `*.Application`, qui ne référencent que `Healthy.Shared.Application`, `Healthy.Shared.Domain` et `Healthy.Shared.IntegrationEvents` ; une référence Application → Infrastructure violerait la règle 5.A.2 (itération 04). `Healthy.Shared.Infrastructure` y accède transitivement. L'utiliser dans le consumer host (`JsonSerializer.Deserialize`), dans `PublishAsync<T>` et dans les 16 gestionnaires producteurs, à la place des options locales `JsonNamingPolicy.CamelCase`. Le test du Step 5b passe au vert, le test de fumée PascalCase reste vert.
-- [ ] **Step 2:** (1.9, D8) Retirer le paramètre `exchange` de `IOutboxWriter.EnqueueAsync` ; `EfCoreOutboxWriter` reçoit `IConfiguration` et lit `RabbitMQ:ExchangeName` (défaut `healthy.exchange`). Retirer le littéral des 16 gestionnaires. Les tests du Step 5c passent au vert. Les tests de services de l'itération 03 en bénéficient : `ApiFactoryBase` pourra injecter l'exchange unique de `MessagingTestNames`.
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** (1.8) Introduire `IntegrationEventJson.Options` (D9) dans **`Healthy.Shared.IntegrationEvents`** et non dans `Healthy.Shared.Infrastructure` : les 16 gestionnaires producteurs vivent dans les projets `*.Application`, qui ne référencent que `Healthy.Shared.Application`, `Healthy.Shared.Domain` et `Healthy.Shared.IntegrationEvents` ; une référence Application → Infrastructure violerait la règle 5.A.2 (itération 04). `Healthy.Shared.Infrastructure` y accède transitivement. L'utiliser dans le consumer host (`JsonSerializer.Deserialize`), dans `PublishAsync<T>` et dans les 16 gestionnaires producteurs, à la place des options locales `JsonNamingPolicy.CamelCase`. Le test du Step 5b passe au vert, le test de fumée PascalCase reste vert.
+- [x] **Step 2:** (1.9, D8) Retirer le paramètre `exchange` de `IOutboxWriter.EnqueueAsync` ; `EfCoreOutboxWriter` reçoit `IConfiguration` et lit `RabbitMQ:ExchangeName` (défaut `healthy.exchange`). Retirer le littéral des 16 gestionnaires. Les tests du Step 5c passent au vert. Les tests de services de l'itération 03 en bénéficient : `ApiFactoryBase` pourra injecter l'exchange unique de `MessagingTestNames`.
+- [x] **Step 3: Vérifier**
   Run : `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` et, pour chaque service producteur (Appointment, Billing, Inventory, MedicalRecords, Patient, Staff) :
   ```
   dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integration"
@@ -289,19 +289,19 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 - Modify: la configuration EF de `OutboxMessage` dans chacun des 6 DbContext producteurs (index `(ProcessedAtUtc, LockedUntilUtc, CreatedAtUtc)`)
 - Create: migration `AddOutboxLease` dans les 6 services
 
-- [ ] **Step 1:** Renommer `GetPendingAsync` en `ClaimPendingAsync(batchSize, maxAttempts, instanceId, leaseDuration, ct)`.
+- [x] **Step 1:** Renommer `GetPendingAsync` en `ClaimPendingAsync(batchSize, maxAttempts, instanceId, leaseDuration, ct)`.
   - Requête : `FromSql` avec `UPDATE … SET "LockedUntilUtc" = now() + @lease, "LockedBy" = @instance WHERE "Id" IN (SELECT "Id" … WHERE "ProcessedAtUtc" IS NULL AND ("LockedUntilUtc" IS NULL OR "LockedUntilUtc" < now()) [AND "AttemptCount" < @max] ORDER BY "CreatedAtUtc" LIMIT @n FOR UPDATE SKIP LOCKED) RETURNING *`.
   - SQL non composable : `AsNoTracking()` puis matérialisation (`ToListAsync`) **avant** toute projection vers `OutboxMessageRecord`.
   - Noms de table, de schéma et de colonnes lus depuis le modèle EF (`context.Model.FindEntityType(typeof(OutboxMessage))`), jamais codés en dur.
-- [ ] **Step 2:** `MarkProcessedAsync` / `MarkFailedAsync` remettent `LockedUntilUtc` à null.
-- [ ] **Step 3:** (D5) Garde de bail dans `OutboxProcessorHostedService` : mémoriser l'instant de réservation ; avant chaque publication, si plus de la moitié de `LeaseSeconds` s'est écoulée, journaliser un avertissement et arrêter le lot. Valider au démarrage que `LeaseSeconds` > 0.
-- [ ] **Step 4:** Générer les 6 migrations :
+- [x] **Step 2:** `MarkProcessedAsync` / `MarkFailedAsync` remettent `LockedUntilUtc` à null.
+- [x] **Step 3:** (D5) Garde de bail dans `OutboxProcessorHostedService` : mémoriser l'instant de réservation ; avant chaque publication, si plus de la moitié de `LeaseSeconds` s'est écoulée, journaliser un avertissement et arrêter le lot. Valider au démarrage que `LeaseSeconds` > 0.
+- [x] **Step 4:** Générer les 6 migrations :
   ```
   cd Healthy.<Service>/src/Healthy.<Service>.Api
   dotnet ef migrations add AddOutboxLease --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj
   ```
   Relire chaque migration : uniquement l'ajout de 2 colonnes nullables et d'un index.
-- [ ] **Step 5: Vérifier**
+- [x] **Step 5: Vérifier**
   Run : suite d'intégration sous WSL ; `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"`.
   Expected : test 1.6 vert (200 messages, 200 MessageId distincts) ; test unitaire de la garde de bail vert.
 
@@ -314,44 +314,45 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 - Delete: `Messaging/IMessageRetryStore.cs`, `Messaging/MessageRetryStoreInMemory.cs`, `tests/.../MessageRetryStoreInMemoryTests.cs` (suppression justifiée par D6 : le comportement testé disparaît, il est couvert par les tests des Steps 3 et 4 de la Task 4)
 - Modify: `Messaging/IntegrationEventConsumerServiceCollectionExtensions.cs` (retrait de l'enregistrement du store)
 
-- [ ] **Step 1:** Créer les canaux de consommation avec publisher confirms (D11). À la déclaration de chaque abonnement, déclarer une file par palier distinct de `RetryDelays` : `<file>.retry.<délai en ms>ms` (durable, `x-message-ttl` = délai en ms, `x-dead-letter-exchange = ""`, `x-dead-letter-routing-key = <file>`). **Ne pas modifier** les arguments de `<file>` (compatibilité avec les files existantes).
-- [ ] **Step 2:** Lire `x-retry-count` (0 si absent ; accepter les types numériques AMQP `int`, `long`, `byte[]`).
+- [x] **Step 1:** Créer les canaux de consommation avec publisher confirms (D11). À la déclaration de chaque abonnement, déclarer une file par palier distinct de `RetryDelays` : `<file>.retry.<délai en ms>ms` (durable, `x-message-ttl` = délai en ms, `x-dead-letter-exchange = ""`, `x-dead-letter-routing-key = <file>`). **Ne pas modifier** les arguments de `<file>` (compatibilité avec les files existantes).
+- [x] **Step 2:** Lire `x-retry-count` (0 si absent ; accepter les types numériques AMQP `int`, `long`, `byte[]`).
   - Échec de désérialisation ou résultat null : `RemoveClaim(messageId)`, copie dans `<file>.dlq` avec `x-last-error`, puis ack (D11).
   - Échec du handler et `count < MaxRetryCount` : **`RemoveClaim(messageId)`** (sinon la copie, qui garde le même `MessageId`, serait acquittée sans traitement à son retour), puis republier dans `<file>.retry.<RetryDelays[min(count, last)]>` en copiant **les `BasicProperties` d'origine** (`MessageId`, `ContentType`, `Timestamp`, en-têtes dont `traceparent`) avec `x-retry-count = count + 1`, attendre la confirmation, puis acquitter l'original.
   - Échec du handler et `count >= MaxRetryCount` : `RemoveClaim(messageId)`, republier dans `<file>.dlq` avec les mêmes propriétés et l'en-tête `x-last-error` (tronqué à 1 000 caractères), attendre la confirmation, puis acquitter. Si `UseDeadLetterQueue = false` : journaliser en `Error` et acquitter (D11).
   - Échec de la republication : `BasicNackAsync(requeue: true)` de l'original (D11).
-- [ ] **Step 3:** Supprimer le `nack(requeue: true)` immédiat après un échec du handler.
-- [ ] **Step 4:** Mettre à jour `IntegrationEventConsumerBuilderTests` pour les nouvelles options.
-- [ ] **Step 5: Vérifier**
+- [x] **Step 3:** Supprimer le `nack(requeue: true)` immédiat après un échec du handler.
+- [x] **Step 4:** Mettre à jour `IntegrationEventConsumerBuilderTests` pour les nouvelles options.
+- [x] **Step 5: Vérifier**
   Run : `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"`, puis la suite d'intégration sous WSL.
   Expected : tests 1.3 et 1.4 verts ; l'ensemble de la solution Shared au vert.
 
 ### Task 9: Non-régression des services
 
-- [ ] **Step 1:** Compiler et tester les 7 services et la Gateway (signatures d'`IMessagePublisher` et d'`IOutboxWriter` modifiées : adapter les mocks si besoin).
+- [x] **Step 1:** Compiler et tester les 7 services et la Gateway (signatures d'`IMessagePublisher` et d'`IOutboxWriter` modifiées : adapter les mocks si besoin).
   Run :
   ```
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
   ```
   Expected : 0 échec ; nombre de tests consigné dans la note et comparé aux 812 de l'itération 00 (écart expliqué : tests supprimés au titre de D6, tests ajoutés).
-- [ ] **Step 2:** Appliquer les migrations sur l'environnement local (`docker compose up -d` sous WSL, puis `dotnet ef database update` pour les 6 services, voir « Exécution des tests d'intégration »).
+- [x] **Step 2:** Appliquer les migrations sur l'environnement local (`docker compose up -d` sous WSL, puis `dotnet ef database update` pour les 6 services, voir « Exécution des tests d'intégration »).
 
 ### Task 10: Mettre à jour le runbook
 
 **Files:** Modify `docs/RUNBOOKS.md`
 
-- [ ] **Step 1:** Mettre à jour la section DLQ :
+- [x] **Step 1:** Mettre à jour la section DLQ :
   - files `.retry.<délai en ms>ms` (une par palier) ; suppression manuelle des files d'un palier abandonné après un changement de `RetryDelays` ;
   - lecture de `x-retry-count` et `x-last-error` ;
   - **rejeu** : republier le corps, la routing key et le `MessageId` **sans** `x-retry-count`.
-- [ ] **Step 2:** Section outbox : colonnes `LockedUntilUtc` / `LockedBy` ; débloquer une ligne en remettant `LockedUntilUtc` à null ; message « lease guard » dans les journaux (lot interrompu, reprise automatique).
+- [x] **Step 2:** Section outbox : colonnes `LockedUntilUtc` / `LockedBy` ; débloquer une ligne en remettant `LockedUntilUtc` à null ; message « lease guard » dans les journaux (lot interrompu, reprise automatique).
 
 ### Task 11: Jouer la campagne de recette et clôturer
 
 **Files:** Modify `docs/realisation/recette/iteration-01.md`, `matrice-tracabilite.md`, la note `iteration-01.md`, `planning/README.md`, `docs/PLAN_DE_TRAVAIL.md` (statuts 1.1 à 1.9, 5.B.4 à 5.B.6, 6.1 « socle livré »)
 
 - [ ] **Step 1:** Exécuter les CT automatisés et les CT manuels 003, 006 et 009 ; renseigner la campagne.
-- [ ] **Step 2:** Compléter « État constaté », « Limites restantes » (ordre non garanti, constructeur bloquant du publisher), « Décision de sortie ».
+  **Partiel (19/11/2026)** : CT automatisés et CT manuels 003 (partiel) et 009 joués ; **CT-01-006 non exécuté** (aucun jeton d'authentification disponible pour appeler l'API Patient). Voir la recette et la note.
+- [x] **Step 2:** Compléter « État constaté », « Limites restantes » (ordre non garanti, constructeur bloquant du publisher), « Décision de sortie ».
 
 ## Dépendances
 

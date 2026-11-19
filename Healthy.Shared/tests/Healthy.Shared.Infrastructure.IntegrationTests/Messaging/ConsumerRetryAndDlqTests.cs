@@ -156,7 +156,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
             services.AddIntegrationEventConsumer(b => b
                 .AddSubscription<PatientCreatedIntegrationEvent>(names.Queue, names.RoutingKey)
                 .WithProcessedMessageStore<ProcessedMessageStoreEfCore>()
-                .WithRetryDelaysWhenAvailable(retryDelays));
+                .WithRetryDelays(retryDelays));
 
             var provider = services.BuildServiceProvider();
             var host = provider.GetServices<IHostedService>().OfType<RabbitMQIntegrationEventConsumerHost>().Single();

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Billing.Domain.Events;
+using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Billing;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -12,8 +13,6 @@ public sealed class InvoiceUpdatedEventHandler(
     ILogger<InvoiceUpdatedEventHandler> logger)
     : INotificationHandler<DomainEventNotification<InvoiceUpdatedEvent>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-
     public async Task Handle(DomainEventNotification<InvoiceUpdatedEvent> notification, CancellationToken cancellationToken)
     {
         var domainEvent = notification.DomainEvent;
@@ -34,9 +33,8 @@ public sealed class InvoiceUpdatedEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, JsonOptions);
+        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
         await outboxWriter.EnqueueAsync(
-            "healthy.exchange",
             "billing.invoice.updated",
             typeof(InvoiceUpdatedIntegrationEvent).FullName!,
             payloadJson,

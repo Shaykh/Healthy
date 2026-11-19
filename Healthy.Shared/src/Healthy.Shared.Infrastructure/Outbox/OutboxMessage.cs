@@ -22,4 +22,11 @@ public sealed class OutboxMessage
     public string? TraceParent { get; set; }
     /// <summary>W3C tracestate when the message was enqueued.</summary>
     public string? TraceState { get; set; }
+    /// <summary>
+    /// Fin du bail (UTC) pris par un processeur sur cette ligne. Tant qu'elle est dans le futur, aucune autre instance ne la réserve ;
+    /// remise à null par <c>MarkProcessedAsync</c> et <c>MarkFailedAsync</c>. Null = ligne libre.
+    /// </summary>
+    public DateTime? LockedUntilUtc { get; set; }
+    /// <summary>Identifiant de l'instance de processeur qui détient (ou a détenu en dernier) le bail ; informatif, utile à l'exploitation.</summary>
+    public string? LockedBy { get; set; }
 }

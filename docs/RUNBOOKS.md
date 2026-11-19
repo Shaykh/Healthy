@@ -28,31 +28,51 @@ rabbitmqctl list_exchanges name type
 
 ### Inspect the dead-letter queue (DLQ)
 
-Failed messages (after max retries) are sent to a **dead-letter queue** per consumer queue.
+Un message dont le traitement échoue est réessayé avec délai, puis copié dans une **file morte** (DLQ) propre à chaque file de consommation. Contrat : [catalogue des événements](events/catalogue-evenements.md).
 
-- **Dead-letter exchange:** `healthy.dlx`
-- **DLQ naming:** main queue name + `.dlq` (e.g. `billing.appointment.completed.dlq`)
+- **Dead-letter exchange :** `healthy.dlx` (la file `<file>.dlq` y reste liée).
+- **Nommage de la DLQ :** nom de la file principale + `.dlq` (ex. `billing.appointment.completed.dlq`).
+- **Files de retry :** une file par palier distinct de `RetryDelays`, nommée `<file>.retry.<délai en ms>ms` (valeurs par défaut : `<file>.retry.5000ms`, `<file>.retry.30000ms`, `<file>.retry.120000ms`). Chaque file de retry est durable, porte un `x-message-ttl` égal à son délai et renvoie les messages expirés vers `<file>` (dead-letter vers l'exchange par défaut, routing key = `<file>`). Un message n'y reste donc que le temps du palier, puis revient dans la file principale.
+- **Politique :** 1 tentative initiale puis `MaxRetryCount` retries (3 par défaut, soit 4 appels au plus). Au-delà, ou si le message est illisible (JSON invalide), le message est copié dans `<file>.dlq`, puis acquitté.
 
-In the Management UI:
+Dans la console de management :
 
-1. Open **Queues** and find the queue whose name ends with `.dlq`.
-2. Click the queue → **Get messages** to inspect payload and headers.
-3. Use the message body and headers to decide whether to fix and re-publish or discard.
+1. Ouvrir **Queues** et repérer la file dont le nom se termine par `.dlq`.
+2. Cliquer sur la file, puis **Get messages** (mode `Nack message requeue true` pour ne pas la vider) pour lire le corps et les en-têtes.
+3. Relever, dans les **Headers** :
+   - `x-retry-count` : nombre de retries déjà effectués au moment de la copie (une valeur égale à `MaxRetryCount` indique un échec persistant ; absent ou `0` pour un message illisible mis directement en DLQ) ;
+   - `x-last-error` : message de la dernière exception, tronqué à 1 000 caractères ;
+   - `traceparent` : contexte de trace d'origine (utile pour retrouver la requête à l'origine).
+4. Relever aussi les propriétés **MessageId** et **Timestamp**. La routing key affichée sur la copie est celle de la DLQ elle-même (la copie est publiée par l'exchange par défaut) : la **routing key d'origine** est celle de la liaison de la file principale, lisible dans la console (**Queues** puis `<file>` puis **Bindings**, ligne `healthy.exchange` -> `<routing key>`, ex. `appointment.completed`) ou dans le catalogue des événements.
+5. Corriger la cause (base de données indisponible, donnée invalide, bogue) avant tout rejeu.
 
 ### Re-publish a message from the DLQ
 
-1. **Inspect** the message in the DLQ (Management UI → Queues → `<queuename>.dlq` → Get messages). Note the **routing key** and **payload** (and any headers if your consumers use them).
-2. **Optional:** Fix or trim the payload if the failure was due to bad data.
-3. **Publish back to the main flow:**
-   - In the UI: go to **Exchanges** → `healthy.exchange` (or your configured `RabbitMQ:ExchangeName`).
-   - Click **Publish message**.
-   - Set **Payload** to the (possibly corrected) JSON body.
-   - Set **Routing key** to the original routing key (e.g. `appointment.completed`).
-   - **Properties** (optional): add `Content-Type: application/json` if your consumer expects it.
-   - Publish.
-4. **Remove the message from the DLQ** (Management UI: open the DLQ → **Purge messages** for the whole queue, or get/ack the single message after you have re-published it so it is not processed twice).
+**Rejeu : republier le corps, la routing key et le `MessageId` d'origine, sans l'en-tête `x-retry-count`.** Un message republié avec `x-retry-count = MaxRetryCount` retournerait immédiatement en DLQ au premier échec, et un `MessageId` différent contournerait l'idempotence du consommateur.
 
-If you re-publish without removing from the DLQ, the message will be processed once from the main queue; you can purge or ack the copy in the DLQ to avoid confusion.
+1. **Inspecter** le message dans la DLQ (voir ci-dessus) et noter le **corps**, la **routing key** et le **MessageId**.
+2. **Rétablir la cause** de l'échec ; corriger au besoin le corps (donnée invalide).
+3. **Publier dans le flux principal** :
+   - console : **Exchanges** puis `healthy.exchange` (ou la valeur de `RabbitMQ:ExchangeName`) puis **Publish message** ;
+   - **Routing key** : la routing key d'origine (liaison de la file principale, voir ci-dessus) ;
+   - **Properties** : `message_id=<MessageId d'origine>` et `content_type=application/json` ;
+   - **Headers** : ne **pas** ajouter `x-retry-count`, `x-last-error` ni `x-dotnet-pub-seq-no` (ne pas copier les en-têtes de la DLQ) ; `traceparent` peut être repris pour garder la trace ;
+   - **Payload** : le corps JSON (camelCase), éventuellement corrigé ;
+   - publier.
+4. **Vérifier** que le gestionnaire a traité le message (effet métier constaté, journal du service).
+5. **Retirer la copie de la DLQ** : Get messages en mode **Ack message requeue false** (message unique), ou **Purge messages** si toute la file est traitée. Sans cela, la copie resterait en DLQ.
+
+Si le message n'est pas retraité alors que la cause est rétablie, vérifier que le `MessageId` n'a pas déjà été traité avec succès (claim d'idempotence : un doublon est acquitté sans traitement, c'est le comportement voulu).
+
+### Changer `RetryDelays` : supprimer les files d'un palier abandonné
+
+Les files de retry sont déclarées au démarrage du consommateur pour chaque palier **courant** ; le changement de `RetryDelays` ne supprime pas les files des anciens paliers. Après modification :
+
+1. Redémarrer les services consommateurs (les nouvelles files `<file>.retry.<ms>ms` sont créées).
+2. Pour chaque palier abandonné, vérifier que sa file `<file>.retry.<ancien ms>ms` est vide (messages en attente d'expiration de leur TTL), attendre le délai du palier si nécessaire.
+3. Supprimer la file : console (**Queues** puis la file puis **Delete**) ou `rabbitmqctl delete_queue <file>.retry.<ancien ms>ms`.
+
+Une file supprimée alors qu'elle contient encore des messages perd ces messages : ne la supprimer qu'une fois vide. Ne jamais modifier les arguments de `<file>` ni de `<file>.dlq` (le courtier répond `PRECONDITION_FAILED` ; en cas de besoin, vider puis supprimer la file concernée avant de la laisser se recréer).
 
 ---
 
@@ -61,7 +81,25 @@ If you re-publish without removing from the DLQ, the message will be processed o
 The outbox processor runs **inside each API process** that uses the outbox (Appointment, Billing, Patient, Staff, Inventory, MedicalRecords). It is a hosted service that polls the outbox table and publishes to RabbitMQ.
 
 - **“Restart the outbox processor”** = restart the API host (e.g. restart the app, pod, or container). There is no separate process.
-- **Config:** `OutboxProcessor` section: `BatchSize` (capped at 100), `IntervalSeconds`, `MaxPublishAttempts`. See [README – Outbox failure policy](../README.md#communication-between-services) and each API’s `appsettings.json`.
+- **Config:** `OutboxProcessor` section: `BatchSize` (capped at 100), `IntervalSeconds`, `MaxPublishAttempts`, `LeaseSeconds` (durée du bail, 60 par défaut, doit être > 0). See [README – Outbox failure policy](../README.md#communication-between-services) and each API’s `appsettings.json`.
+
+### Bail des lignes (`LockedUntilUtc` / `LockedBy`)
+
+Plusieurs instances d'un même service peuvent tourner côte à côte : chaque lot est **réservé** par un bail avant publication (`UPDATE … FOR UPDATE SKIP LOCKED`), ce qui évite la double publication.
+
+- Table `OutboxMessages` de chaque service producteur, colonnes ajoutées par la migration `AddOutboxLease` :
+  - `LockedUntilUtc` : fin du bail (nul = ligne libre) ;
+  - `LockedBy` : identifiant de l'instance (`<MachineName>:<guid>`), pour diagnostic.
+- Une ligne est publiable si `ProcessedAtUtc` est nul, que `AttemptCount` est sous `MaxPublishAttempts` (si configuré) et que `LockedUntilUtc` est nul ou échu. Après une publication, réussie ou non, le bail est remis à nul.
+- **Si une instance est tuée en plein lot**, ses lignes se débloquent seules à l'expiration du bail (`LeaseSeconds`). Pour les débloquer sans attendre, remettre `LockedUntilUtc` à nul :
+
+```sql
+UPDATE "OutboxMessages" SET "LockedUntilUtc" = NULL, "LockedBy" = NULL
+WHERE "ProcessedAtUtc" IS NULL AND "LockedUntilUtc" IS NOT NULL;
+```
+
+- **Message « Lease guard » dans les journaux** : `Lease guard: batch interrupted after N/M messages …` (niveau Warning). Le lot a dépassé la moitié du bail ; le processeur s'arrête pour ne pas publier des lignes qu'une autre instance pourrait réserver. **Aucune action requise** : les lignes restantes sont reprises automatiquement à l'expiration du bail. Si le message est fréquent, augmenter `LeaseSeconds` ou réduire `BatchSize` (la publication est plus lente que prévu : courtier ou réseau dégradé).
+- Lignes en échec : `AttemptCount` augmente et `Error` porte la dernière erreur ; à la reprise du courtier, la ligne est republiée avec le même `MessageId` (= `Id` de la ligne).
 
 ---
 

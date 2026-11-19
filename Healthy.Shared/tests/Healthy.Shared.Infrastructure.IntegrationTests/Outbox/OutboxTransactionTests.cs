@@ -2,6 +2,7 @@ using Healthy.Shared.Infrastructure.IntegrationTests.Infrastructure;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Testing.Containers;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Shouldly;
 
 namespace Healthy.Shared.Infrastructure.IntegrationTests.Outbox;
@@ -14,6 +15,11 @@ namespace Healthy.Shared.Infrastructure.IntegrationTests.Outbox;
 [Collection(IntegrationCollection.Name)]
 public sealed class OutboxTransactionTests(PostgreSqlFixture postgres)
 {
+    /// <summary>Exchange lu par <c>EfCoreOutboxWriter</c> (D8) : valeur de test, jamais <c>healthy.exchange</c>.</summary>
+    private static readonly IConfiguration OutboxConfiguration = new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["RabbitMQ:ExchangeName"] = "outbox.transaction.test" })
+        .Build();
+
     [Fact]
     public async Task Given_RolledBackTransaction_When_EnqueuingOutboxMessage_Then_NoOutboxRow()
     {
@@ -22,12 +28,12 @@ public sealed class OutboxTransactionTests(PostgreSqlFixture postgres)
 
         await using (var context = new TestMessagingDbContext(OutboxTestData.Options(connectionString)))
         {
-            var writer = new EfCoreOutboxWriter(context);
+            var writer = new EfCoreOutboxWriter(context, OutboxConfiguration);
 
             // Transaction annulée : aucune ligne ne doit subsister, même après un SaveChanges.
             await using (var rolledBack = await context.Database.BeginTransactionAsync())
             {
-                await writer.EnqueueAsync("exchange", "rolled.back", "SomeEvent", "{\"a\":1}");
+                await writer.EnqueueAsync("rolled.back", "SomeEvent", "{\"a\":1}");
                 await context.SaveChangesAsync();
                 await rolledBack.RollbackAsync();
             }
@@ -35,7 +41,7 @@ public sealed class OutboxTransactionTests(PostgreSqlFixture postgres)
             // Témoin : une transaction validée persiste bien sa ligne (le test n'est pas trivialement vert).
             await using (var committed = await context.Database.BeginTransactionAsync())
             {
-                await writer.EnqueueAsync("exchange", "committed", "SomeEvent", "{\"a\":2}");
+                await writer.EnqueueAsync("committed", "SomeEvent", "{\"a\":2}");
                 await context.SaveChangesAsync();
                 await committed.CommitAsync();
             }

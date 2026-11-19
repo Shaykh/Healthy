@@ -7,7 +7,7 @@ namespace Healthy.Shared.Infrastructure.IntegrationTests.Infrastructure;
 /// Décorateur générique d'interface (<see cref="DispatchProxy"/>) : exécute un point d'interception asynchrone avant chaque appel,
 /// puis délègue à l'objet réel. Il sert à injecter un échec ou un délai (<c>MarkProcessedAsync</c> qui échoue une fois,
 /// publication ralentie) sans dépendre de la signature exacte des méthodes de l'interface décorée : les tests restent
-/// compilables quand ces signatures évoluent (renommage <c>GetPendingAsync</c> en <c>ClaimPendingAsync</c>, paramètre <c>messageId</c>).
+/// compilables quand ces signatures évoluent (renommage de <c>GetPendingAsync</c> en <c>ClaimPendingAsync</c>, paramètre <c>messageId</c>).
 /// Les méthodes décorées doivent renvoyer <see cref="Task"/> ou <see cref="Task{TResult}"/>.
 /// </summary>
 public class InterceptingProxy : DispatchProxy

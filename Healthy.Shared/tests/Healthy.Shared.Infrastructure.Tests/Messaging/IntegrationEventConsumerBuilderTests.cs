@@ -18,6 +18,7 @@ public sealed class IntegrationEventConsumerBuilderTests
         options.Subscriptions[0].RoutingKey.ShouldBe("appointment.completed");
         options.Subscriptions[0].EventType.ShouldBe(typeof(AppointmentCompletedIntegrationEvent));
         options.MaxRetryCount.ShouldBe(3);
+        options.RetryDelays.ShouldBe([TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2)]);
         options.UseDeadLetterQueue.ShouldBeTrue();
         options.DeadLetterQueueSuffix.ShouldBe(".dlq");
         options.UseIdempotency.ShouldBeTrue();
@@ -75,5 +76,34 @@ public sealed class IntegrationEventConsumerBuilderTests
         options.Subscriptions.Count.ShouldBe(2);
         options.Subscriptions[0].QueueName.ShouldBe("q1");
         options.Subscriptions[1].QueueName.ShouldBe("q2");
+    }
+
+    [Fact]
+    public void Build_WhenWithRetryDelays_ReturnsConfiguredDelays()
+    {
+        var builder = new IntegrationEventConsumerBuilder();
+        builder.AddSubscription<AppointmentCompletedIntegrationEvent>("q", "rk")
+            .WithRetryDelays(TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(1));
+        var options = builder.Build();
+
+        options.RetryDelays.ShouldBe([TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(1)]);
+    }
+
+    [Fact]
+    public void WithRetryDelays_WhenNoDelay_Throws()
+    {
+        var builder = new IntegrationEventConsumerBuilder();
+
+        Should.Throw<ArgumentException>(() => builder.WithRetryDelays());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1000)]
+    public void WithRetryDelays_WhenNonPositiveDelay_Throws(int milliseconds)
+    {
+        var builder = new IntegrationEventConsumerBuilder();
+
+        Should.Throw<ArgumentException>(() => builder.WithRetryDelays(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(milliseconds)));
     }
 }

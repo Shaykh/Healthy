@@ -12,6 +12,7 @@ public interface IMessagePublisher
 
     /// <summary>
     /// Publishes a pre-serialized JSON payload (e.g. from outbox). Used by the outbox processor.
+    /// <paramref name="messageId"/> devient le <c>MessageId</c> AMQP (l'Id de la ligne d'outbox, stable dés republications) ; un GUID est généré s'il est nul.
     /// </summary>
-    Task PublishJsonAsync(string payloadJson, string exchange, string routingKey, CancellationToken cancellationToken = default);
+    Task PublishJsonAsync(string payloadJson, string exchange, string routingKey, string? messageId = null, CancellationToken cancellationToken = default);
 }
