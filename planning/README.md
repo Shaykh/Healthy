@@ -49,7 +49,7 @@ La **Task 1** de chaque itération crée `docs/realisation/implementation-notes/
 
 | It. | Sujet | Chantiers couverts | Objectif | Dépend de | Statut |
 | --- | --- | --- | --- | --- | --- |
-| [00](iteration-00-socle-pilotage-et-tests.md) | Socle de pilotage et harnais de tests d'intégration | 5.B.1, socle méthode | `CLAUDE.md`, sous-agents, `docs/realisation/`, catalogue d'événements, projet de tests d'intégration Testcontainers partagé | – | ⬜ Prête à démarrer |
+| [00](iteration-00-socle-pilotage-et-tests.md) | Socle de pilotage et harnais de tests d'intégration | 5.B.1, socle méthode | `CLAUDE.md`, sous-agents, `docs/realisation/`, catalogue d'événements, projet de tests d'intégration Testcontainers partagé | – | 🟡 Code livré, validation Docker et relecture en attente |
 | [01](iteration-01-messagerie-fiable.md) | Messagerie fiable | 1 (1.1 à 1.7), 5.B.4 à 5.B.6 | `MessageId` stable, confirmation broker, DLQ rejouable, retry différé, outbox multi-instance | 00 | ⬜ |
 | [02](iteration-02-idempotence-consommateurs.md) | Idempotence des consommateurs | 2, 5.B.7, 5.B.8, 7.2 à 7.4 | Effet métier unique par événement, store durable partout, échecs non silencieux | 01 | ⬜ |
 | [03](iteration-03-autorisation-et-tests-api.md) | Autorisation et tests d'API | 3, 5.B.2, 5.B.3 | Policies toujours enregistrées, garde-fou production, tests `WebApplicationFactory` sur vrai PostgreSQL | 00 | ⬜ |

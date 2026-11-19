@@ -244,7 +244,7 @@
 
 | ID | Test | Statut |
 | --- | --- | --- |
-| 5.B.1 | Fixture partagée : conteneurs PostgreSQL + RabbitMQ, application des migrations EF | ⬜ |
+| 5.B.1 | Fixture partagée : conteneurs PostgreSQL + RabbitMQ, application des migrations EF | 🟡 partiel (fixtures et helper `MigrateAsync<TContext>()` livrés ; application des migrations des services en itération 03) |
 | 5.B.2 | API par service : CRUD bout en bout via `WebApplicationFactory` sur vrai PostgreSQL (remplace l'usage d'EF InMemory pour les repositories) | ⬜ |
 | 5.B.3 | Autorisation : 200 / 401 / 403 selon configuration (chantier 3) | ⬜ |
 | 5.B.4 | Outbox : écriture dans la même transaction que les données ; rollback → pas de ligne d'outbox | ⬜ |

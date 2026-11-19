@@ -1,0 +1,47 @@
+# Réalisation – Healthy
+
+Ce dossier contient la **trace de réalisation** des itérations définies dans [planning/](../../planning/README.md). Le code reste dans les dossiers `Healthy.*/` ; ici se trouvent les notes, les revues et les cahiers de recette.
+
+## Structure
+
+| Dossier | Contenu |
+| --- | --- |
+| `implementation-notes/` | Une note par itération (`iteration-NN.md`) : décisions, avancement par tâche, état constaté, limites restantes |
+| `revues/` | Revues du relecteur : `iteration-NN-gG-revue-R.md` (points `REV-NN-xxx`) |
+| `recette/` | Cahiers de recette `iteration-NN.md` (cas `CT-NN-xxx`) et matrice de traçabilité |
+
+## Références obligatoires
+
+- [docs/PLAN_DE_TRAVAIL.md](../PLAN_DE_TRAVAIL.md) : les 9 chantiers et leurs critères d'acceptation ;
+- [planning/](../../planning/README.md) : le découpage et le plan de chaque itération ;
+- [docs/events/catalogue-evenements.md](../events/catalogue-evenements.md) : contrat des événements d'intégration ;
+- [README.md](../../README.md) et [docs/RUNBOOKS.md](../RUNBOOKS.md) : comportement attendu et procédures d'exploitation ;
+- [CLAUDE.md](../../CLAUDE.md) : conventions et façon de travailler.
+
+## Règles de réalisation
+
+1. Aucune route exposée sans apparaître dans le Swagger du service et être couverte par un test d'API.
+2. Aucun événement publié sans entrée au [catalogue d'événements](../events/catalogue-evenements.md), mis à jour **avant** l'implémentation.
+3. Toute migration de base est reproductible, versionnée et testable en local.
+4. Aucun secret commité : variables d'environnement ou coffre de secrets. Les valeurs par défaut de développement (`guest`, `postgres`) ne servent jamais en production.
+5. Rôles et claims restent alignés avec Keycloak et les politiques d'autorisation de `Healthy.Shared`.
+6. Chaque endpoint et chaque événement critique a un test de contrat ; un correctif de bug commence par un test rouge qui le reproduit.
+7. Suivre les conventions existantes avant d'introduire une nouvelle abstraction.
+8. Dépendances externes sous licence libre (MIT, Apache 2.0, BSD), sauf décision consignée dans la note d'itération.
+
+## Iteration 00 - Socle de pilotage et harnais de tests
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [catalogue-evenements.md](../events/catalogue-evenements.md) : topologie (`healthy.exchange`, `healthy.dlx`, `<file>.dlq`) et comportement actuel du consommateur ;
+- `Healthy.Shared` : `RabbitMQMessagePublisher`, `RabbitMQIntegrationEventConsumerHost`, `ProcessedMessageStoreEfCore`, `IHasOutbox` ;
+- [docker-compose.yml](../../docker-compose.yml) : images `postgres:16-alpine` et `rabbitmq:3-management-alpine`, reprises à l'identique par les fixtures (D4).
+
+Aucun comportement applicatif n'est modifié.
+
+## Statut
+
+| Itération | Sujet | Statut | Note |
+| --- | --- | --- | --- |
+| 00 | Socle de pilotage et harnais de tests | 🟡 Code livré ; tests d'intégration à exécuter avec Docker | [iteration-00](implementation-notes/iteration-00.md) |
+| 01 à 08 | – | ⬜ | – |
