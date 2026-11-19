@@ -1,6 +1,6 @@
 # Catalogue des événements d'intégration
 
-Contrat asynchrone de référence de la solution Healthy. Il a décrit l'**existant** à l'itération 00 (base `21f70db`) ; l'itération 01 (base `d68b040`) y consigne l'**état cible** de la messagerie fiable (défauts 1.1 à 1.9) **avant** le code : tant que les tâches 5 à 8 du plan ne sont pas livrées, les comportements marqués « cible » ne sont pas encore ceux du code (statut réel : note `docs/realisation/implementation-notes/iteration-01.md`). Toute évolution d'un événement, d'une file ou d'une garantie de livraison est d'abord consignée ici, puis implémentée (règle 2 de [planning/README.md](../../planning/README.md)).
+Contrat asynchrone de référence de la solution Healthy. Il a décrit l'**existant** à l'itération 00 (base `21f70db`) ; l'itération 01 (base `d68b040`) y a consigné la messagerie fiable (défauts 1.1 à 1.9) **avant** le code, désormais livré (statut réel de chaque défaut : note `docs/realisation/implementation-notes/iteration-01.md`). Toute évolution d'un événement, d'une file ou d'une garantie de livraison est d'abord consignée ici, puis implémentée (règle 2 de [planning/README.md](../../planning/README.md)).
 
 ## Sommaire
 
@@ -21,13 +21,13 @@ Contrat asynchrone de référence de la solution Healthy. Il a décrit l'**exist
 | Exchange de rebut (DLX) | `healthy.dlx` : type `direct`, durable. Nom **constant** dans `RabbitMQIntegrationEventConsumerHost`. |
 | Files | Une file durable par abonnement, liée à `healthy.exchange` par la clé de routage de l'abonnement. |
 | Files de rebut (DLQ) | `<file>.dlq` (suffixe `.dlq` configurable), liée à `healthy.dlx` avec pour clé son propre nom. La file principale porte `x-dead-letter-exchange=healthy.dlx` et `x-dead-letter-routing-key=<file>.dlq` (arguments **inchangés** par l'itération 01, pour ne pas provoquer de `PRECONDITION_FAILED` sur les files existantes). |
-| Files de retry (cible, D4) | Une file durable **par palier** de délai : `<file>.retry.<délai en ms>ms` (le nom est dérivé du délai en **millisecondes**, ce qui évite les collisions de noms pour des délais inférieurs à 1 s : `<file>.retry.5000ms`, `<file>.retry.30000ms`, `<file>.retry.120000ms`), avec `x-message-ttl` = délai en millisecondes, `x-dead-letter-exchange` = exchange par défaut (chaîne vide) et `x-dead-letter-routing-key` = `<file>`. À l'expiration du TTL, le message revient donc dans la file d'origine. Les délais sont ceux de `RetryDelays` (défaut 5 s, 30 s, 2 min) ; changer les délais crée de nouvelles files, les anciennes sont supprimées à la main (voir [RUNBOOKS](../RUNBOOKS.md)). |
-| Publication | Uniquement par **outbox transactionnelle** : un gestionnaire d'événement de domaine écrit dans `OutboxMessages` (même transaction que les données), puis `OutboxProcessorHostedService` publie. Aucun gestionnaire de domaine n'utilise `IMessagePublisher`. La publication se fait sur un canal à **publisher confirms** (cible, D2) ; `mandatory: false` est conservé (D3 : huit événements n'ont pas de consommateur, par conception). |
-| Outbox multi-instance (cible, D5) | Chaque ligne porte un **bail** (`LockedUntilUtc`, `LockedBy`) posé par une réservation atomique (`FOR UPDATE SKIP LOCKED`) ; une instance ne publie une ligne que s'il reste au moins la moitié du bail (garde de bail). Deux instances d'un même service ne publient plus les mêmes lignes. |
+| Files de retry (D4) | Une file durable **par palier** de délai : `<file>.retry.<délai en ms>ms` (le nom est dérivé du délai en **millisecondes**, ce qui évite les collisions de noms pour des délais inférieurs à 1 s : `<file>.retry.5000ms`, `<file>.retry.30000ms`, `<file>.retry.120000ms`), avec `x-message-ttl` = délai en millisecondes, `x-dead-letter-exchange` = exchange par défaut (chaîne vide) et `x-dead-letter-routing-key` = `<file>`. À l'expiration du TTL, le message revient donc dans la file d'origine. Les délais sont ceux de `RetryDelays` (défaut 5 s, 30 s, 2 min) ; changer les délais crée de nouvelles files, les anciennes sont supprimées à la main (voir [RUNBOOKS](../RUNBOOKS.md)). |
+| Publication | Uniquement par **outbox transactionnelle** : un gestionnaire d'événement de domaine écrit dans `OutboxMessages` (même transaction que les données), puis `OutboxProcessorHostedService` publie. Aucun gestionnaire de domaine n'utilise `IMessagePublisher`. La publication se fait sur un canal à **publisher confirms** (D2) ; `mandatory: false` est conservé (D3 : huit événements n'ont pas de consommateur, par conception). |
+| Outbox multi-instance (D5) | Chaque ligne porte un **bail** (`LockedUntilUtc`, `LockedBy`) posé par une réservation atomique (`FOR UPDATE SKIP LOCKED`). La garde de bail borne le lot **et** chaque publication : une instance ne démarre une publication que s'il reste plus de la moitié du bail, et la publication en cours est annulée (jeton, propagé jusqu'aux attentes de sémaphore, à la connexion et au canal du publisher ; seule la fermeture d'une ancienne connexion rompue n'est pas bornée, REV-01-016) à la mi-bail ; une publication annulée n'est pas comptée en échec, la ligne est reprise à l'expiration du bail. Les écritures de fin de traitement (`MarkFailedAsync` : `AttemptCount`, `Error`, libération du bail) ne s'appliquent que si la ligne est encore détenue par l'instance (`LockedBy`) et non traitée ; `MarkProcessedAsync` marque toujours la ligne traitée mais ne libère que son propre bail. Deux instances d'un même service ne publient plus les mêmes lignes. |
 | Producteurs | Appointment, Billing, Inventory, MedicalRecords, Patient, Staff (6 services). |
 | Consommateurs | Billing, MedicalRecords, Notification. |
 
-Les événements sont définis dans `Healthy.Shared/src/Healthy.Shared.IntegrationEvents/` et sérialisés en JSON (`System.Text.Json`) avec des **options communes** `IntegrationEventJson.Options` (cible, défaut 1.8 corrigé, décision D9), définies dans `Healthy.Shared.IntegrationEvents` :
+Les événements sont définis dans `Healthy.Shared/src/Healthy.Shared.IntegrationEvents/` et sérialisés en JSON (`System.Text.Json`) avec des **options communes** `IntegrationEventJson.Options` (défaut 1.8 corrigé, décision D9), définies dans `Healthy.Shared.IntegrationEvents` :
 
 - **écriture** (gestionnaires producteurs, `PublishAsync<T>`) : corps JSON en **camelCase** (`JsonNamingPolicy.CamelCase`), écrit dans l'outbox puis republié tel quel par l'outbox ;
 - **lecture** (consommateur) : mêmes options, avec `PropertyNameCaseInsensitive = true` : un message camelCase (format producteur) ou PascalCase est lu avec tous ses champs.
@@ -83,7 +83,7 @@ Chaque abonnement a sa DLQ : `<file>.dlq` (11 DLQ).
 
 Il n'existe pas d'enveloppe applicative : le corps AMQP est directement le JSON de l'événement.
 
-### 3.1 Propriétés AMQP posées à la publication (cible)
+### 3.1 Propriétés AMQP posées à la publication
 
 | Propriété | Valeur actuelle |
 | --- | --- |
@@ -93,8 +93,8 @@ Il n'existe pas d'enveloppe applicative : le corps AMQP est directement le JSON 
 | `DeliveryMode` | Persistant |
 | En-tête `traceparent` | Contexte W3C capturé à l'écriture dans l'outbox, restauré à la publication ; à défaut d'activité propre, repli sur `Activity.Current`. La span `rabbitmq.publish` englobe l'envoi effectif (défaut 1.7 corrigé). |
 | En-tête `tracestate` | Idem, optionnel |
-| En-tête `x-retry-count` | Posé **par le consommateur** à chaque republication dans une file de retry ou dans la DLQ : nombre de retries déjà effectués (absent ou 0 à la première livraison). Lu au type numérique AMQP `int`, `long` ou `byte[]`. Il remplace le compteur en mémoire (défaut 1.5, D6). Absent d'un message publié par l'outbox ou rejoué à la main (D7). |
-| En-tête `x-last-error` | Posé par le consommateur lors d'une republication en DLQ : message de la dernière erreur, tronqué à 1 000 caractères. |
+| En-tête `x-retry-count` | Posé **par le consommateur** à chaque republication dans une file de retry ou dans la DLQ : nombre de retries déjà effectués (absent ou 0 à la première livraison). Lu au type numérique AMQP `int`, `long`, `short`, `byte` ou `byte[]` ; toute valeur négative est ramenée à 0. Il remplace le compteur en mémoire (défaut 1.5, D6). Absent d'un message publié par l'outbox ou rejoué à la main (D7). |
+| En-tête `x-last-error` | Posé par le consommateur sur **chaque copie** (file de retry comme DLQ) : message de la dernière erreur, tronqué à 1 000 caractères. La copie est publiée par l'exchange par défaut : sa routing key est le **nom de la file cible** (limite connue, voir la note d'itération). |
 
 ### 3.2 Champs de la classe de base `IntegrationEvent`
 
@@ -203,11 +203,11 @@ Le contenu du dossier (`Content`) **ne figure pas** dans l'événement.
 
 ## 5. Garanties de livraison
 
-Le README annonce « au moins une fois, sans doublon d'effet ». À partir de l'itération 01 (état **cible** tant que les tâches 5 à 8 ne sont pas livrées) :
+Le README annonce « au moins une fois, sans doublon d'effet ». À partir de l'itération 01 :
 
 - **At-least-once à la publication** : l'outbox ne marque une ligne « traitée » qu'après la **confirmation du courtier** (publisher confirms, D2). Un nack ou une erreur laisse la ligne en attente, `AttemptCount` est incrémenté, et la publication est retentée ; `MessageId` est stable (D1). Les instances multiples ne publient pas les mêmes lignes (bail, D5).
 - **Retry à la consommation** : une **première tentative puis 3 retries** (D10), à 5 s, 30 s puis 2 min (`RetryDelays`, files `<file>.retry.<délai en ms>ms`, D4). Le gestionnaire est appelé **au plus 4 fois** (`MaxRetryCount` = 3 = nombre de retries après la première tentative). Le compteur voyage dans l'en-tête `x-retry-count`.
-- **DLQ** : au-delà de `MaxRetryCount`, le message est copié dans `<file>.dlq` avec `x-last-error`, puis acquitté. Un message **non désérialisable** (`JsonException` ou résultat null) part **directement** en DLQ, sans retry (D11). Si `UseDeadLetterQueue = false`, un message qui épuise ses retries est journalisé en `Error` puis acquitté (perdu). La copie vers une file de retry ou la DLQ est publiée sur un canal à confirms **avant** l'ack de l'original ; si cette publication échoue, l'original est rejeté avec `requeue: true` (D11).
+- **DLQ** : au-delà de `MaxRetryCount`, le message est copié dans `<file>.dlq` avec `x-last-error`, puis acquitté. Un message **non désérialisable** (`JsonException` ou résultat null) part **directement** en DLQ, sans retry (D11). Si `UseDeadLetterQueue = false`, un message qui épuise ses retries est journalisé en `Error` puis acquitté (perdu). La copie vers une file de retry ou la DLQ est publiée sur un canal à confirms **avant** l'ack de l'original ; si cette publication échoue, l'original est rejeté avec `requeue: true` (D11). La copie est publiée avec `mandatory: true` : si la file cible n'existe pas (supprimée à la main, ancien palier), le courtier renvoie le message et la publication lève une exception ; l'hôte **redéclare alors la file cible** (idempotent, mêmes arguments) et retente la copie **une seule fois**. Si la copie reste non confirmée (redéclaration impossible, nack), l'original n'est jamais acquitté : l'erreur est journalisée en `Critical`, puis, après une attente de 1 s, il est remis en file, ce qui limite la redélivrance à environ une par seconde pour la file sur l'instance (le dispatcher d'un canal est séquentiel) au lieu de boucler. **Cas du canal fermé** : si la redéclaration échoue au niveau du canal (par exemple `PRECONDITION_FAILED`), le courtier ferme le canal et le `nack` échoue à son tour ; l'hôte journalise l'échec en `Critical` sans le propager, le courtier remet l'original en file à la fermeture du canal (aucune perte), mais **le consommateur de cette file reste arrêté sur l'instance jusqu'à son redémarrage** (le canal n'est pas recréé) (REV-01-002, REV-01-015, REV-01-019).
 - **Rejeu DLQ** : republier le corps, la routing key et le `MessageId` **sans** `x-retry-count` (D7, procédure du [runbook](../RUNBOOKS.md)) ; le claim ayant été libéré, le message est retraité.
 - **Effet métier** : « sans doublon d'effet » repose en plus sur l'idempotence des gestionnaires (itération 02).
 
@@ -215,17 +215,17 @@ Défauts du chantier 1 (état de l'existant avant l'itération 01 et traitement)
 
 | ID | Limite constatée à l'itération 00 | Traitement par l'itération 01 | Statut |
 | --- | --- | --- | --- |
-| 1.1 | `MessageId` régénéré à chaque publication : une republication par l'outbox contourne la déduplication du consommateur | `MessageId` = `Id` de la ligne d'outbox (D1) | Corrigé (cible, Task 5) |
-| 1.2 | Pas de *publisher confirms* : l'outbox peut marquer « traité » un message que le courtier n'a pas reçu (perte silencieuse) | Confirms activés, un nack lève une exception (D2, D3) | Corrigé (cible, Task 5) |
-| 1.3 | Le claim n'est pas libéré avant l'envoi en DLQ : un message rejoué est acquitté et ignoré pendant 24 h | `RemoveClaim` à chaque échec et avant la DLQ | Corrigé (cible, Task 8) |
-| 1.4 | Retry immédiat (`requeue: true`, sans délai) : trois tentatives en quelques millisecondes | Files de retry par palier (D4), D10 | Corrigé (cible, Task 8) |
-| 1.5 | Compteur de tentatives en mémoire, par instance | En-tête `x-retry-count` (D4), `IMessageRetryStore` supprimé (D6) | Corrigé (cible, Task 8) |
-| 1.6 | Outbox non sûre en multi-instance : doublons de publication | Bail et `FOR UPDATE SKIP LOCKED`, garde de bail (D5) | Corrigé (cible, Task 7) |
-| 1.7 | `traceparent` absent sans listener ; span `rabbitmq.publish` close avant l'envoi effectif | Span englobant l'envoi, repli sur `Activity.Current` | Corrigé (cible, Task 5) |
-| 1.8 | **Format JSON incompatible** (REV-00-001) : producteurs en camelCase, consommateur sensible à la casse ; champs vides côté Billing, MedicalRecords et Notification (par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`) | `IntegrationEventJson.Options` partagées : camelCase en écriture, lecture insensible à la casse (D9) | Corrigé (cible, Task 6) ; commence par le test rouge `Given_ProducerFormatPayload_…` |
-| 1.9 | **Exchange figé côté producteurs** (REV-00-003) : `"healthy.exchange"` écrit en dur dans les 16 gestionnaires ; `RabbitMQ:ExchangeName` ne change que la déclaration et la liaison | `EfCoreOutboxWriter` lit `RabbitMQ:ExchangeName` ; `IOutboxWriter.EnqueueAsync` perd son paramètre `exchange` (D8) | Corrigé (cible, Task 6) ; commence par les tests rouges de Patient et Appointment |
+| 1.1 | `MessageId` régénéré à chaque publication : une republication par l'outbox contourne la déduplication du consommateur | `MessageId` = `Id` de la ligne d'outbox (D1) | Corrigé (itération 01, test `Given_OutboxMessage_When_PublishedTwice_Then_MessageIdIsIdentical`) |
+| 1.2 | Pas de *publisher confirms* : l'outbox peut marquer « traité » un message que le courtier n'a pas reçu (perte silencieuse) | Confirms activés, un nack lève une exception (D2, D3) | Corrigé (itération 01, test `Given_BrokerNack_When_Publishing_Then_OutboxRowStaysPending`) |
+| 1.3 | Le claim n'est pas libéré avant l'envoi en DLQ : un message rejoué est acquitté et ignoré pendant 24 h | `RemoveClaim` à chaque échec et avant la DLQ | Corrigé (itération 01, test `Given_MessageInDlq_When_Replayed_Then_HandlerIsInvoked`) |
+| 1.4 | Retry immédiat (`requeue: true`, sans délai) : trois tentatives en quelques millisecondes | Files de retry par palier (D4), D10 | Corrigé (itération 01, tests `Given_TransientHandlerFailure_…` et `Given_PermanentHandlerFailure_…`) |
+| 1.5 | Compteur de tentatives en mémoire, par instance | En-tête `x-retry-count` (D4), `IMessageRetryStore` supprimé (D6) | Corrigé (itération 01, mêmes tests : compteur porté par l'en-tête) |
+| 1.6 | Outbox non sûre en multi-instance : doublons de publication | Bail et `FOR UPDATE SKIP LOCKED`, garde de bail (D5) | Corrigé (itération 01, tests `Given_TwoProcessors_…`, `OutboxProcessorLeaseGuardTests`, `OutboxStoreLeaseOwnershipTests`) |
+| 1.7 | `traceparent` absent sans listener ; span `rabbitmq.publish` close avant l'envoi effectif | Span englobant l'envoi, repli sur `Activity.Current` ; l'activité `outbox.publish` est créée localement quand aucun listener n'écoute | Code livré. Maillon outbox vers message prouvé par `Given_OutboxRowWithTraceParent_When_Published_Then_MessageCarriesSameTraceId` ; maillon HTTP : CT-01-006 non exécuté (réserve) |
+| 1.8 | **Format JSON incompatible** (REV-00-001) : producteurs en camelCase, consommateur sensible à la casse ; champs vides côté Billing, MedicalRecords et Notification (par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`) | `IntegrationEventJson.Options` partagées : camelCase en écriture, lecture insensible à la casse (D9) | Corrigé (itération 01, test `Given_ProducerFormatPayload_…`) |
+| 1.9 | **Exchange figé côté producteurs** (REV-00-003) : `"healthy.exchange"` écrit en dur dans les 16 gestionnaires ; `RabbitMQ:ExchangeName` ne change que la déclaration et la liaison | `EfCoreOutboxWriter` lit `RabbitMQ:ExchangeName` ; `IOutboxWriter.EnqueueAsync` perd son paramètre `exchange` (D8) | Corrigé (itération 01, tests `ProducerExchangeConfigurationTests` de Patient et Appointment) |
 
-« Corrigé (cible) » signifie : contrat à jour, code en cours de livraison ; le statut réel de chaque défaut est tenu par la note d'itération et par `docs/PLAN_DE_TRAVAIL.md`.
+Le statut réel de chaque défaut est tenu par la note d'itération et par `docs/PLAN_DE_TRAVAIL.md`.
 
 Limites complémentaires constatées pour le catalogue (hors défauts 1.x) :
 

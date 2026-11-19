@@ -24,10 +24,13 @@ public sealed class IntegrationEventConsumerOptions
     public IReadOnlyList<TimeSpan> RetryDelays { get; init; } = DefaultRetryDelays;
 
     /// <summary>Délais de retry par défaut : 5 s, 30 s, 2 min.</summary>
-    public static readonly TimeSpan[] DefaultRetryDelays = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2)];
+    public static readonly IReadOnlyList<TimeSpan> DefaultRetryDelays =
+        Array.AsReadOnly([TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2)]);
 
     /// <summary>
-    /// When true, main queues are declared with x-dead-letter-exchange so failed messages (after max retries) go to a DLQ. Default true.
+    /// Si vrai (défaut), les messages en échec définitif sont envoyés en file morte : une copie confirmée est publiée dans
+    /// <c>&lt;file&gt;.dlq</c> avant l'acquittement de l'original (décision D11). Les files principales continuent d'être déclarées avec
+    /// l'argument <c>x-dead-letter-exchange</c> (DLX <c>healthy.dlx</c>) uniquement pour rester compatibles avec les files déjà existantes.
     /// </summary>
     public bool UseDeadLetterQueue { get; init; } = true;
 

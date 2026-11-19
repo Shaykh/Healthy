@@ -79,7 +79,7 @@ public sealed class IntegrationEventConsumerBuilderTests
     }
 
     [Fact]
-    public void Build_WhenWithRetryDelays_ReturnsConfiguredDelays()
+    public void Given_RetryDelays_When_Building_Then_OptionsCarryConfiguredDelays()
     {
         var builder = new IntegrationEventConsumerBuilder();
         builder.AddSubscription<AppointmentCompletedIntegrationEvent>("q", "rk")
@@ -90,7 +90,7 @@ public sealed class IntegrationEventConsumerBuilderTests
     }
 
     [Fact]
-    public void WithRetryDelays_WhenNoDelay_Throws()
+    public void Given_NoDelay_When_ConfiguringRetryDelays_Then_Throws()
     {
         var builder = new IntegrationEventConsumerBuilder();
 
@@ -100,10 +100,32 @@ public sealed class IntegrationEventConsumerBuilderTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1000)]
-    public void WithRetryDelays_WhenNonPositiveDelay_Throws(int milliseconds)
+    public void Given_NonPositiveDelay_When_ConfiguringRetryDelays_Then_Throws(int milliseconds)
     {
         var builder = new IntegrationEventConsumerBuilder();
 
         Should.Throw<ArgumentException>(() => builder.WithRetryDelays(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(milliseconds)));
+    }
+
+    /// <summary>REV-01-014 : les délais par défaut sont partagés par référence ; ils ne doivent pas être modifiables.</summary>
+    [Fact]
+    public void Given_DefaultOptions_When_MutatingDefaultRetryDelays_Then_NotPossible()
+    {
+        var shared = (IList<TimeSpan>)IntegrationEventConsumerOptions.DefaultRetryDelays;
+
+        Should.Throw<NotSupportedException>(() => shared[0] = TimeSpan.Zero);
+    }
+
+    /// <summary>REV-01-014 : <c>WithRetryDelays</c> copie les délais reçus ; modifier le tableau de l'appelant après coup n'a aucun effet.</summary>
+    [Fact]
+    public void Given_CallerArray_When_MutatedAfterConfiguring_Then_OptionsAreUnchanged()
+    {
+        var delays = new[] { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2) };
+        var builder = new IntegrationEventConsumerBuilder();
+        builder.WithRetryDelays(delays);
+
+        delays[0] = TimeSpan.Zero;
+
+        builder.Build().RetryDelays[0].ShouldBe(TimeSpan.FromSeconds(1));
     }
 }

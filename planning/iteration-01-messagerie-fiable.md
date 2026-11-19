@@ -42,6 +42,8 @@ Docker n'est disponible que sous WSL sur le poste de développement. Toute comma
 wsl bash -lc 'rsync -a --delete --exclude bin --exclude obj /mnt/c/Cheick/healthy/ ~/hs-it/ && cd ~/hs-it/Healthy.Shared && dotnet test tests/Healthy.Shared.Infrastructure.IntegrationTests --filter "Category=Integration"'
 ```
 
+**Prérequis WSL** : le SDK exigé par `global.json` (10.0.403) doit être installé sous WSL, sans quoi `dotnet` échoue dans la copie (le SDK 10.0.115 du paquet Ubuntu ne convient pas : `latestFeature` ne descend pas de la bande 4xx à la bande 1xx). Installation utilisateur : `wsl bash -lc 'curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version 10.0.403 --install-dir ~/.dotnet'`, puis exporter `DOTNET_ROOT=$HOME/.dotnet` et `PATH=$HOME/.dotnet:$PATH` (fait dans `~/.profile` sur ce poste : `wsl bash -lc 'cd /mnt/c/Cheick/healthy && dotnet --version'` affiche `10.0.403`). Ne pas supprimer `global.json` dans la copie : cela ferait tourner les tests locaux sur un autre SDK que la CI (décision D14).
+
 Il en va de même de `docker compose up -d` (Task 9). Vérifier ensuite que `dotnet ef database update`, lancé depuis Windows, atteint le PostgreSQL de WSL (`localhost:5432`) ; sinon, l'exécuter depuis WSL.
 
 Une fois la Task 1b livrée, la CI (job `integration`, runner `ubuntu-latest` avec Docker) **fait foi** pour les tests d'intégration ; l'exécution sous WSL reste le moyen d'itérer en local.
@@ -377,7 +379,7 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 ```
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
 foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
-git grep -n "IMessageRetryStore\|MessageRetryStoreInMemory"   # attendu : vide
+git grep -n "IMessageRetryStore\|MessageRetryStoreInMemory" -- ':!docs' ':!planning'   # attendu : vide
 ```
 
 Suite d'intégration : sous WSL (voir « Exécution des tests d'intégration ») pendant l'itération ; en CI (job `integration`) pour la clôture.

@@ -14,13 +14,13 @@ Décisions du plan (amendé le 19/11/2026 avant démarrage : D4 par palier, gard
 | D2 | Publisher confirms activés ; `BasicPublishAsync` lève une exception sur nack | Standard RabbitMQ pour la fiabilité côté producteur |
 | D3 | `mandatory: false` conservé | 8 événements n'ont pas de consommateur : par conception, ils seraient tous rejetés |
 | D4 | Retry différé par **une file de retry par palier** (`<file>.retry.5000ms`, `.30000ms`, `.120000ms`, nommage en millisecondes validé le 19/11/2026), TTL fixé sur la file, dead-letter vers `<file>` ; compteur dans l'en-tête `x-retry-count` ; au-delà de `MaxRetryCount`, copie dans `<file>.dlq` | Délais réels égaux aux délais configurés, aucun plugin, arguments des files principales inchangés, compteur porté par le message |
-| D5 | Bail sur l'outbox (`LockedUntilUtc`, `LockedBy`), réservation atomique `FOR UPDATE SKIP LOCKED`, **garde de bail** à mi-bail | Sûr en multi-instance, sans transaction longue ; la garde évite les doublons quand un lot dépasse le bail |
+| D5 | Bail sur l'outbox (`LockedUntilUtc`, `LockedBy`), réservation atomique `FOR UPDATE SKIP LOCKED`, **garde de bail** à mi-bail, **appliquée au lot et à chaque publication** (jeton annulé à la mi-bail, ligne non comptée en échec) ; écritures de fin de traitement **conditionnées à la propriété du bail** (`LockedBy`) (amendé par la revue 1, REV-01-001 ; jeton propagé jusqu'aux sémaphores, à la connexion et au canal du publisher, REV-01-016) | Sûr en multi-instance, sans transaction longue ; la garde évite les doublons quand un lot ou une seule publication dépasse le bail |
 | D6 | `MessageRetryStoreInMemory` et `IMessageRetryStore` supprimés | Remplacés par `x-retry-count` |
 | D7 | Rejeu DLQ : republier **sans** `x-retry-count` (procédure du runbook) | Suffisant à ce stade |
 | D8 | (1.9) `IOutboxWriter.EnqueueAsync` perd son paramètre `exchange` ; `EfCoreOutboxWriter` lit `RabbitMQ:ExchangeName` | Un seul point de lecture ; aucune dépendance Application vers Infrastructure |
 | D9 | (1.8) `IntegrationEventJson.Options` dans `Healthy.Shared.IntegrationEvents` : camelCase en écriture, lecture insensible à la casse | Messages en file déjà en camelCase ; le test de fumée PascalCase reste valide |
 | D10 | `MaxRetryCount` = nombre de retries après la première tentative (4 appels au plus avec la valeur 3) | Aligne le compteur sur les paliers de `RetryDelays` |
-| D11 | Message illisible directement en DLQ ; `UseDeadLetterQueue = false` : journalisé en `Error` puis acquitté ; copie confirmée **avant** l'ack, échec de copie : `nack(requeue: true)` | Un message illisible ne guérit pas ; aucun message perdu entre la copie et l'ack |
+| D11 | Message illisible directement en DLQ ; `UseDeadLetterQueue = false` : journalisé en `Error` puis acquitté ; copie confirmée **avant** l'ack, échec de copie : `nack(requeue: true)` ; copie publiée avec `mandatory: true` (une file cible absente fait renvoyer la copie : l'hôte redéclare la file cible et retente une fois, puis, si la copie reste non confirmée, attend 1 s avant le requeue ; si le `nack` échoue (canal fermé), l'échec est journalisé et le courtier remet le message en file, mais le consommateur de la file reste arrêté sur l'instance : amendé par les revues 1 et 2, REV-01-002 et REV-01-015, écart à D3 qui ne concernait que le publisher) | Un message illisible ne guérit pas ; aucun message perdu entre la copie et l'ack, même si la file cible a disparu |
 
 ## Validations attendues
 
@@ -28,7 +28,7 @@ Décisions du plan (amendé le 19/11/2026 avant démarrage : D4 par palier, gard
 dotnet build Healthy.Shared/Healthy.Shared.slnx
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
 foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
-git grep -n "IMessageRetryStore\|MessageRetryStoreInMemory"   # attendu : vide
+git grep -n "IMessageRetryStore\|MessageRetryStoreInMemory" -- ':!docs' ':!planning'   # attendu : vide
 git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"   # attendu : vide
 ```
 
@@ -46,9 +46,9 @@ Livré : `docs/realisation/recette/iteration-01.md` (CT-01-001 à CT-01-010, ét
 
 Livré (steps 1 à 3b) : `docs/events/catalogue-evenements.md` mis à jour **avant le code** : enveloppe (`MessageId` stable, en-têtes `x-retry-count` et `x-last-error`, JSON camelCase lu sans tenir compte de la casse), topologie (files `<file>.retry.<délai en ms>ms`, `<file>.dlq`), garanties (at-least-once avec confirms, 1 tentative + 3 retries, DLQ, message illisible), défauts 1.8 et 1.9 passés à « corrigé » (cible), exchange configurable.
 
-**Step 4 non cochée** : validation du contrat et des décisions D4, D5, D8 à D11 par l'utilisateur, au point d'arrêt 1 (soumise par l'orchestrateur).
+**Step 4 cochée** : le contrat et les décisions D4 à D11 ont été validés par l'utilisateur au point d'arrêt 1 (voir « Écarts au plan (Task 4) », arbitrage du 19/11/2026). *(Note corrigée par la revue 1, REV-01-007.)*
 
-Convention adoptée dans le catalogue : les sections décrivent l'état **cible** de l'itération 01 ; les lignes du §5 portent la mention « corrigé par l'itération 01 (cible, voir note) » tant que les tâches 5 à 8 ne sont pas livrées. Le statut réel est tenu par cette note et par le plan de travail.
+Convention adoptée dans le catalogue pendant la Task 3 : les sections décrivaient l'état **cible** de l'itération 01, avec la mention « Corrigé (cible, Task n) » tant que les tâches 5 à 8 n'étaient pas livrées. Ces tâches étant livrées, la mention « cible » a été retirée du catalogue par la revue 1 (REV-01-006) ; le statut réel reste tenu par cette note et par le plan de travail.
 
 ## Avancement Task 4
 
@@ -125,7 +125,7 @@ Node : 22 (LTS, compatible Angular 19.2 : ^18.19.1 || ^20.11.1 || >=22). Ni `.nv
 
 ## Avancement Tasks 5 et 6
 
-Réalisées le 19/11/2026 (steps cochés dans le plan). Point d'arrêt 3 atteint, rien n'est commité.
+Réalisées le 19/11/2026 (steps cochés dans le plan). Point d'arrêt 3 atteint (commité dans `3d89823`).
 
 ### Livré
 
@@ -150,7 +150,7 @@ Réalisées le 19/11/2026 (steps cochés dans le plan). Point d'arrêt 3 atteint
 
 ## Avancement Tasks 7 et 8
 
-Réalisées le 19/11/2026 (steps cochés dans le plan). Point d'arrêt 4 atteint, rien n'est commité.
+Réalisées le 19/11/2026 (steps cochés dans le plan). Point d'arrêt 4 atteint (commité dans `3d89823`).
 
 ### Livré
 
@@ -179,7 +179,7 @@ Réalisées le 19/11/2026 (steps cochés dans le plan). Point d'arrêt 4 atteint
 
 ## Avancement Tasks 9 à 11
 
-Réalisées le 19/11/2026 (steps 1 et 2 des Tasks 9 et 10 cochés ; Task 11 : step 2 coché, **step 1 partiel**, voir plus bas). Point d'arrêt 5 : **non clos**, la PR de clôture et l'exécution de la CI sont en attente d'accord de l'utilisateur. Rien n'est commité.
+Réalisées le 19/11/2026 (steps 1 et 2 des Tasks 9 et 10 cochés ; Task 11 : step 2 coché, **step 1 partiel**, voir plus bas). Point d'arrêt 5 : **non clos**, la PR de clôture et l'exécution de la CI sont en attente d'accord de l'utilisateur. Commité dans `3d89823`.
 
 ### Task 9 : non-régression
 
@@ -200,7 +200,7 @@ Réalisées le 19/11/2026 (steps 1 et 2 des Tasks 9 et 10 cochés ; Task 11 : st
 
 Écart avec les **812** de l'itération 00 (Shared 129, services et Gateway 683) : **+4**. Shared : 129 - 6 (`MessageRetryStoreInMemoryTests`, D6) + 4 (`IntegrationEventConsumerBuilderTests`) + 4 (`OutboxProcessorLeaseGuardTests`, `Theory` comprise) = 131. Services et Gateway : 683 + 2 (`ProducerExchangeConfigurationTests`, Patient et Appointment) = 685. Total : 131 + 685 = 816.
 
-Autres vérifications : `git grep -n "IMessageRetryStore\|MessageRetryStoreInMemory"` hors `docs/` et `planning/` : vide ; `git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"` : vide. Suite d'intégration sous WSL (copie fraîche, sans `global.json`) : **12 réussis, 0 échec, 0 ignoré** (32 s).
+Autres vérifications : `git grep -n "IMessageRetryStore\|MessageRetryStoreInMemory" -- ':!docs' ':!planning'` : vide ; `git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"` : vide. Suite d'intégration sous WSL (copie fraîche, sans `global.json`) : **12 réussis, 0 échec, 0 ignoré** (32 s).
 
 **Step 2 (migrations locales)** : `docker compose up -d` sous WSL (PostgreSQL 16, RabbitMQ 3, Keycloak ; `healthy-redis` n'a pas démarré, port 6379 déjà occupé par un conteneur étranger du poste, `redis-extranet`, non touché). `localhost:5432` est joignable depuis Windows : `dotnet ef database update` lancé depuis Windows pour les 6 services producteurs (Patient, Staff, Billing, Inventory, MedicalRecords, Appointment), migration `AddOutboxLease` appliquée sur chacun. Contrôle SQL sur les 6 bases : colonnes `LockedUntilUtc` et `LockedBy` présentes, un index sur `LockedUntilUtc`, une entrée `AddOutboxLease` dans `__EFMigrationsHistory`. Notification (hors liste du plan, sans outbox) a aussi été migrée (`InitialCreate`) pour pouvoir démarrer le service pendant la recette. À l'arrêt des travaux, les conteneurs sont **arrêtés** (`docker compose stop`) ; les volumes, donc les migrations, sont conservés.
 
@@ -222,18 +222,115 @@ Détail et résultats dans [recette/iteration-01.md](../recette/iteration-01.md)
 - **Redis** : conflit de port sur le poste (voir Step 2) ; hors périmètre de la recette.
 - **Migration de Notification** appliquée en plus des 6 services du plan (nécessaire pour démarrer le service).
 - Poste WSL : même contournement qu'aux Tasks 5 à 8 (`global.json` supprimé dans la copie `~/hs-it/` uniquement).
-- `CLAUDE.md` non modifié (consigne) : la procédure WSL sans `global.json` reste à y reporter par l'utilisateur.
+- `CLAUDE.md` non modifié (consigne) : la procédure WSL sans `global.json` reste à y reporter par l'utilisateur. *(Traité par la revue 1, REV-01-005 : le SDK 10.0.403 est désormais installé sous WSL et la procédure est corrigée dans le plan et la recette ; le texte proposé pour `CLAUDE.md` figure dans la section « Revue 1 ».)*
 - **Non fait, en attente d'accord de l'utilisateur** : PR de clôture vers `develop` et exécution du workflow `ci.yml` (Task 1b steps 4 et 5, critère d'acceptation CI).
 
-## État constaté (19/11/2026, arbre de travail, non commité)
+## État constaté (19/11/2026, commit `3d89823`, avant les corrections de la revue 1)
 
 - Tests unitaires : 816 réussis, 0 échec (Shared 131, services et Gateway 685) ; écart avec l'itération 00 expliqué ci-dessus.
 - Tests d'intégration sous WSL : 12 réussis, 0 échec, 0 ignoré. Les 6 tests rouges de la Task 4 (1.1, 1.2, 1.3, 1.4/1.5, 1.6, 1.8) sont verts ; 5.B.4 et la garde de harnais sont restés verts.
-- Défauts 1.1 à 1.6, 1.8 et 1.9 : corrigés dans le code et prouvés par un test vert. **1.7** (span englobant l'envoi, `traceparent` injecté même sans listener) : code livré, **sans test automatisé** ; CT-01-006 non exécuté.
+- Défauts 1.1 à 1.6, 1.8 et 1.9 : corrigés dans le code et prouvés par un test vert. **1.7** (span englobant l'envoi, `traceparent` injecté même sans listener) : code livré, **sans test automatisé** ; CT-01-006 non exécuté. *(Depuis la revue 1 : maillon outbox vers message prouvé par un test, et défaut de propagation sans listener corrigé, voir REV-01-011.)*
 - Migrations : appliquées sur l'environnement local pour les 6 services producteurs.
 - Runbook et catalogue à jour ; **validation du runbook par l'utilisateur en attente**.
 - **CI : jamais exécutée.** Le workflow `.github/workflows/ci.yml` n'a pas été poussé ; sa syntaxe n'est pas validée par GitHub ; les jobs `backend`, `integration` et `frontend` n'ont donc jamais tourné. Le critère d'acceptation CI reste ouvert.
-- Rien n'est commité ; aucune revue indépendante des Tasks 5 à 11 n'a eu lieu.
+- Commité (`90809f7`, `3d89823`) ; la revue 1 (REV-01-001 à 014) a été rendue ensuite : voir la section « Revue 1 » ci-dessous.
+
+## Revue 1 (19/11/2026) : traitement des constats
+
+Document : [revues/iteration-01-revue-1.md](../revues/iteration-01-revue-1.md) (REV-01-001 à REV-01-014, verdict « Corrections requises »). Corrections appliquées dans l'arbre de travail, **non commitées** (relecture de l'utilisateur d'abord). Les correctifs de code ont commencé par un test rouge (voir la colonne « Preuve »).
+
+| Constat | Gravité | Traitement | Preuve |
+| --- | --- | --- | --- |
+| REV-01-001 | Majeur | **Corrigé.** `OutboxProcessorHostedService` : chaque publication reçoit un jeton lié, annulé à `lease/2 - temps écoulé` ; à l'annulation (jeton du lot non annulé), journal `Warning`, arrêt du lot, **sans** `MarkFailedAsync`. `IOutboxStore` : `MarkProcessedAsync(id, instanceId, ct)` et `MarkFailedAsync(id, instanceId, error, ct)` (signatures changées, tests Moq adaptés sans affaiblissement). `EfCoreOutboxStore` : `ExecuteUpdateAsync` ; `MarkFailedAsync` seulement si `LockedBy = instanceId` et `ProcessedAtUtc IS NULL` ; `MarkProcessedAsync` marque toujours la ligne mais ne libère que son propre bail. D5, catalogue (§1) et runbook mis à jour | Test unitaire `Given_PublicationOutlastingHalfLease_…` **rouge puis vert** (échec constaté : la publication n'était jamais annulée) ; tests d'intégration `OutboxStoreLeaseOwnershipTests` (5 tests). Écart : ces 5 tests d'intégration n'ont pas été observés rouges (la signature a changé avec le correctif, ils ne compilent pas contre l'ancien code) |
+| REV-01-002 | Majeur | **Corrigé.** `ForwardAsync` publie avec `mandatory: true` ; `PublishReturnException` est attrapée par le `catch` existant (requeue, journal). Écart à D3 (qui ne concernait que le publisher) consigné dans D11. Runbook : ne supprimer une ancienne file qu'une fois toutes les instances redémarrées | Test d'intégration `Given_MissingRetryQueue_…` : **rouge** avec `mandatory: false` (message perdu), vert avec `true`. Complété par REV-01-015 (boucle de requeue, voir « Revue 2 ») |
+| REV-01-003 | Majeur | **Corrigé.** `///` traduits en français : consumer host, `EfCoreOutboxStore`, `IOutboxStore`, `OutboxProcessorHostedService`, `IMessagePublisher`, `IOutboxWriter` (résumés entièrement réécrits) ; coquille « dés » corrigée ; `IOutboxStore` réécrit en français pour toute l'interface | `dotnet build` : 0 erreur |
+| REV-01-004 | Majeur | **Corrigé** (voir écart de langue). `README.md` : retry différé par palier, `MaxRetryCount`, DLQ par copie confirmée, message illisible, `WithRetryDelays`, renvoi vers le catalogue §5 et le runbook ; `LeaseSeconds` et multi-instance dans la politique d'outbox | `grep` : plus de « nack'd with requeue » ni de « max delivery attempts » |
+| REV-01-005 | Majeur | **Corrigé par l'option recommandée, sauf `CLAUDE.md`.** SDK 10.0.403 installé sous WSL en espace utilisateur (`dotnet-install.sh --install-dir ~/.dotnet`, aucun `sudo`) ; plan (« Exécution des tests d'intégration ») et prérequis 1 du cahier de recette complétés. **`CLAUDE.md` non modifié** (la revue exige l'accord de l'utilisateur) : texte proposé ci-dessous | La suite d'intégration a été exécutée sous WSL **avec** `global.json` (`dotnet --version` : 10.0.403), sans suppression du fichier. **Soldé hors dépôt le 19/11/2026** : l'utilisateur a ajouté l'export de `DOTNET_ROOT` et du `PATH` vers `~/.dotnet` dans `~/.profile` sous WSL ; la commande de `CLAUDE.md` fonctionne telle quelle (`dotnet --version` : 10.0.403). |
+| REV-01-006 | Mineur | **Corrigé.** Mention « cible » retirée du catalogue ; 1.1 à 1.6, 1.8, 1.9 « Corrigé (itération 01, test …) » ; 1.7 « Code livré, maillon HTTP : CT-01-006 non exécuté (réserve) » ; `x-last-error` posé sur chaque copie, routing key de la copie = file cible | `grep cible` : seules les occurrences du mot « cible » (file cible) restent |
+| REV-01-007 | Mineur | **Corrigé.** Statuts « commité (`3d89823`), revue 1 en cours » (note, `docs/realisation/README.md`, `planning/README.md`, `PLAN_DE_TRAVAIL.md`) ; Step 4 de la Task 3 corrigée ; nommage `<file>.retry.<délai en ms>ms` ; commande `git grep` corrigée (`-- ':!docs' ':!planning'`) dans la note et le plan | `git grep` corrigé : vide |
+| REV-01-008 | Mineur | **Corrigé.** `ReadRetryCount` renvoie `Math.Max(0, …)` ; il est `internal` (`InternalsVisibleTo` pour `Healthy.Shared.Infrastructure.Tests`) ; le constructeur du consumer host lève `InvalidOperationException` si `MaxRetryCount > 0` et `RetryDelays` est vide ou contient un délai ≤ 0 | Tests `RabbitMQIntegrationEventConsumerHostTests` (9 cas), dont `Given_NegativeRetryCountHeader_…` et `Given_EmptyRetryDelays_…` (compilation rouge avant correctif) |
+| REV-01-009 | Mineur | **Corrigé dans cette itération** (pas de report). Le gestionnaire reste dans le `try` d'échec ; `MarkProcessed` puis l'ack passent dans `CompleteAfterSuccessAsync`, qui journalise un échec sans `RemoveClaim` ni retry | Test d'intégration `Given_HandlerSucceededButMarkProcessedFails_…` : **rouge** (gestionnaire appelé deux fois) avant, vert après |
+| REV-01-010 | Mineur | **Corrigé.** Trois tests ajoutés à `ConsumerRetryAndDlqTests` : `Given_PermanentHandlerFailure_…` (4 appels, `x-retry-count` = 3), `Given_UnreadableBody_…` (aucun appel, files de retry vides, `x-retry-count` = 0, `x-last-error`), `Given_ExistingQueuesFromPreviousVersion_…` (files à DLX historique, pas de `PRECONDITION_FAILED`). Le chemin `UseDeadLetterQueue = false` n'est **pas** testé (le constat ne le demandait pas dans la correction attendue). Aide ajoutée : `RabbitMqTestClient.DeclareQueueAsync` | Suite d'intégration : 12 initiaux + 11 nouveaux (voir ci-dessous) ; tests verts dès l'écriture (comportement déjà correct, caractérisation) |
+| REV-01-011 | Mineur | **Corrigé, et défaut réel trouvé.** Test `Given_OutboxRowWithTraceParent_…` ajouté (`OutboxTestData.SeedAsync` accepte un `traceParent`) : il était **rouge**. Sans listener, `StartActivity("outbox.publish")` renvoie `null` et le `trace-id` de la ligne était perdu (le repli sur `Activity.Current` du publisher ne voyait rien). Correctif (hors texte de la revue, nécessaire à la preuve) : `StartPublishActivity` crée une `Activity` locale, fille du contexte stocké, quand la source n'a pas de listener. Matrice : 1.7 passe à « Auto (partiel) + Manuel » ; la réserve CT-01-006 ne porte plus que sur le maillon HTTP | Rouge constaté sous WSL (en-tête `traceparent` absent), vert après correctif |
+| REV-01-012 | Mineur | **Corrigé.** Runbook : requête de déblocage filtrée par `LockedBy`, avertissement, requête de relevé des identifiants | `grep '"LockedBy" = ' docs/RUNBOOKS.md` |
+| REV-01-013 | Mineur | **Corrigé.** Les 3 tests du builder renommés selon la convention (`Given_RetryDelays_When_Building_Then_OptionsCarryConfiguredDelays`, `Given_NoDelay_When_ConfiguringRetryDelays_Then_Throws`, `Given_NonPositiveDelay_When_ConfiguringRetryDelays_Then_Throws`) | Aucun test supprimé ni affaibli |
+| REV-01-014 | Mineur | **Corrigé.** `DefaultRetryDelays` exposé en `IReadOnlyList<TimeSpan>` (`Array.AsReadOnly`), `WithRetryDelays` copie les délais ; `IntegrationEventJson.Options` figé par `MakeReadOnly(populateMissingResolver: true)` ; XML de `UseDeadLetterQueue` réécrit en français (copie confirmée, DLX conservé pour compatibilité) | Tests `Given_DefaultOptions_When_MutatingDefaultRetryDelays_Then_NotPossible`, `Given_CallerArray_When_MutatedAfterConfiguring_Then_OptionsAreUnchanged`, `Given_SharedJsonOptions_When_Read_Then_AreReadOnly` |
+
+### Validations après corrections
+
+- `dotnet build Healthy.Shared/Healthy.Shared.slnx` : 0 erreur.
+- `dotnet test <solution> --filter "Category!=Integration"` sur les 9 solutions : **829 réussis, 0 échec** (Shared 144 = 50 / 16 / 67 / 11, soit +13 ; services et Gateway inchangés, 685).
+- Suite d'intégration sous WSL (SDK 10.0.403, `global.json` conservé) : **23 réussis, 0 échec** (12 initiaux + 11 nouveaux).
+
+### Écarts et décisions de la revue 1
+
+- **Signatures de `IOutboxStore`** : `instanceId` ajouté aux deux méthodes (`MarkProcessedAsync` aussi, pour ne libérer que son propre bail) ; les mocks du test de garde de bail ont été adaptés (aucun affaiblissement).
+- **Langue du paragraphe README** : arbitrée par l'utilisateur le 19/11/2026 ; les deux puces de messagerie (politique d'échec de l'outbox, consommateur) du `README.md` sont passées en français (voir « Revue 2 »).
+- **REV-01-005 soldé hors dépôt** (19/11/2026) : l'utilisateur a ajouté l'export de `DOTNET_ROOT=$HOME/.dotnet` et de `PATH=$HOME/.dotnet:$PATH` dans `~/.profile` sous WSL ; `wsl bash -lc 'cd /mnt/c/Cheick/healthy && dotnet --version'` renvoie 10.0.403 et la commande de `CLAUDE.md` fonctionne telle quelle. `CLAUDE.md` n'est donc pas modifié, et le contournement (export dans la commande) n'a plus lieu d'être.
+- **Installation du SDK sous WSL** : `~/.dotnet` (espace utilisateur), exporté par `~/.profile` (voir ci-dessus).
+- **Pas de nouveau projet de tests d'intégration** : `ci.yml` inchangé (les nouveaux tests sont dans le projet déjà couvert par le job `integration`).
+- **Test `Given_MissingRetryQueue_…`** : l'assertion `>= 2` appels, qui figeait la boucle de requeue, est remplacée (REV-01-015, voir « Revue 2 ») par une assertion bornée ; justification écrite ci-dessous.
+- **Hors périmètre non traité** : Task 1b steps 4 et 5 (CI) ; chemin `UseDeadLetterQueue = false` non testé. Réserves de recette acceptées par l'utilisateur le 19/11/2026 (voir « Revue 2 »).
+
+## Revue 2 (19/11/2026) : traitement des constats
+
+Document : [revues/iteration-01-revue-2.md](../revues/iteration-01-revue-2.md) (REV-01-015 à REV-01-018). Décisions de l'utilisateur intégrées au même lot : langue du README, réserves de recette, REV-01-005 (voir ci-dessous).
+
+| Constat | Gravité | Traitement | Preuve |
+| --- | --- | --- | --- |
+| REV-01-015 | Majeur | **Corrigé** par la correction proposée. `RabbitMQIntegrationEventConsumerHost` : la déclaration de la file de retry (`DeclareRetryQueueAsync`) et celle de la DLQ avec son exchange et sa liaison (`DeclareDeadLetterQueueAsync`) sont extraites de `StartAsync` (mêmes arguments, appelées aussi au démarrage). `ForwardAsync` reçoit un délégué de redéclaration : sur `PublishReturnException`, il redéclare la file cible puis retente la copie **une seule fois**, puis acquitte l'original si la copie est confirmée. Si la copie reste non confirmée (redéclaration impossible, nack, canal fermé), l'original n'est jamais acquitté (D11) : journal `Critical`, attente bornée de 1 s (`RequeueDelayOnCopyFailure`), puis `nack(requeue: true)`. Runbook, catalogue §5 et D11 mis à jour | `Given_MissingRetryQueue_…` (renommé `…_QueueIsRecreatedAndHandlerCalledMaxRetryPlusOneTimes`) et nouveau `Given_MissingDeadLetterQueue_When_RetriesExhausted_Then_DlqIsRecreatedAndHandlerCalledMaxRetryPlusOneTimes` : **rouges** avant le correctif (boucle : le premier échoue à l'attente d'une DLQ à 1 message, le second sur une DLQ absente), **verts** après ; rouges de nouveau si l'appel de redéclaration est neutralisé (mutation, copie WSL) |
+| REV-01-016 | Mineur | **Corrigé.** `RabbitMQMessagePublisher` : le jeton est propagé de `PublishCoreAsync` (jeton du rappel Polly) à `GetChannelAsync`, `EnsureConnectionAsync`, `EnsureChannelAsync`, `WaitAsync` des deux sémaphores, `CreateConnectionAsync`, `CreateChannelAsync` et `ExchangeDeclareAsync`. Les appels du constructeur n'ont pas de jeton (démarrage). **Limite résiduelle consignée** : `TryDisposeConnectionAsync` (fermeture d'une ancienne connexion rompue, `CloseAsync`) et le gestionnaire `OnConnectionShutdownAsync` ne sont pas bornés par le jeton ; leur durée relève du délai propre au client. Catalogue (ligne « Outbox multi-instance (D5) ») mis à jour | `grep -nE "WaitAsync\(\)\|CreateConnectionAsync\(\)\|async _ =>"` : seule reste l'attente de `OnConnectionShutdownAsync` (hors chemin de publication) ; suites unitaires et d'intégration vertes. Pas de test dédié : le délai de connexion du client ne se simule pas sans courtier injoignable |
+| REV-01-017 | Mineur | **Corrigé.** `///` de `RetryQueueName` traduit en français | Relecture du diff |
+| REV-01-018 | Mineur | **Corrigé.** `docs/PLAN_DE_TRAVAIL.md` : statuts 1.1 à 1.6, 1.8 et 1.9 « commité (`3d89823`), revue 1 traitée ; en attente de CI » ; journal : « pas de PR » | `grep -n "en attente de revue, de commit\|ni PR ni commit" docs/PLAN_DE_TRAVAIL.md` : vide |
+
+### Écarts et décisions de la revue 2
+
+- **Assertion `>= 2` remplacée (justification écrite, règle 5)** : l'assertion de `Given_MissingRetryQueue_…` exigeait que le gestionnaire soit rappelé « au moins deux fois », c'est-à-dire qu'elle figeait la boucle de requeue sans limite (REV-01-015) : elle contredisait D10 (au plus `MaxRetryCount + 1` appels). Elle est remplacée par une assertion bornée : exactement 4 appels, message en DLQ, file de retry recréée, file principale vide. Le test est renommé en conséquence. Ce n'est pas un affaiblissement : la garantie vérifiée (aucun message perdu) est conservée et complétée.
+- **Test de la DLQ absente** : le client de test ne sonde pas la DLQ avant sa recréation (un sondage passif d'une file absente ferme son canal, 404) ; il attend les 4 appels, laisse 2 s à une éventuelle boucle, puis vérifie 1 message en DLQ avec `x-retry-count` = 3.
+- **Cas résiduel sans test** : l'échec de la redéclaration elle-même (`PRECONDITION_FAILED`) n'est pas couvert par un test d'intégration ; il est borné par le code (`Critical`, 1 s, requeue) et décrit dans le runbook et le catalogue.
+- **Attente de 1 s dans le consommateur** : elle occupe le consommateur de la file concernée pendant ce délai (prefetch), uniquement dans le cas résiduel ci-dessus.
+- **Piège de l'environnement de test** : la copie WSL conserve `bin`/`obj` entre deux `rsync` ; une mutation y laissait un binaire plus récent que les sources restaurées, d'où une exécution sur du code muté. Les `bin`/`obj` du projet Infrastructure sont supprimés avant chaque exécution.
+- **Langue du README (décision de l'utilisateur, 19/11/2026)** : les deux puces de messagerie du `README.md` (politique d'échec de l'outbox, consommateur) sont traduites en français ; le reste du README n'est pas modifié. Elles décrivent aussi la redéclaration de la file cible.
+- **Réserves de recette acceptées (décision de l'utilisateur, 19/11/2026)** : CT-01-003 (manuel partiel), CT-01-006 (non exécuté) et CT-01-009 (ligne d'outbox insérée en SQL). Consigné dans la recette. Le **step 1 de la Task 11 n'est pas coché** au-delà de ce qui est fait : CT-01-006 reste non exécuté, sa réserve est seulement acceptée.
+- **REV-01-005 soldé hors dépôt (décision de l'utilisateur, 19/11/2026)** : voir « Écarts et décisions de la revue 1 ». Le plan et la recette ne présentent plus l'export comme un contournement.
+
+### Validations après corrections de la revue 2
+
+- `dotnet build Healthy.Shared/Healthy.Shared.slnx` : 0 erreur (4 avertissements `NU1903` préexistants).
+- `dotnet test <solution> --filter "Category!=Integration"` sur les 9 solutions : **829 réussis, 0 échec** (inchangé : aucun test unitaire ajouté ou retiré).
+- Suite d'intégration sous WSL (SDK 10.0.403, `global.json` conservé) : **24 réussis, 0 échec** (23 + 1 nouveau test).
+
+## Revue 3 (19/11/2026) : traitement des constats
+
+| Constat | Gravité | Traitement | Preuve |
+| --- | --- | --- | --- |
+| REV-01-019 | Mineur | **Corrigé par l'option 1 (code), sans recréation du canal.** Dans `ForwardAsync`, le `nack` (après l'attente de 1 s) est protégé par un `try/catch` : un échec (canal fermé) est journalisé en `Critical` (`Could not nack the original message after a failed copy to …; the channel is closed …`) et n'est plus propagé hors du gestionnaire. `ForwardAsync` passe de `private` à `internal` pour être testable (`InternalsVisibleTo` existant). XML, catalogue §5, runbook et D11 décrivent le comportement réel ; « par message » remplacé par « pour la file, sur l'instance » | `Given_CopyReturnedTwiceAndClosedChannel_…` (Moq : `BasicPublishAsync` lève `PublishReturnException`, `BasicNackAsync` lève `AlreadyClosedException`) : **rouge** sans le `try/catch` (l'exception sort de `ForwardAsync`), **vert** avec. `Given_CopyReturnedTwiceAndOpenChannel_…` : `nack` émis avec requeue après au moins 900 ms. Mutation M4 (suppression de `Task.Delay`) : **les deux tests rouges** (l'attente de 1 s est désormais couverte) |
+| REV-01-020 | Mineur | **Corrigé** : index (`docs/realisation/README.md`, `planning/README.md` aux deux endroits) et journal de `PLAN_DE_TRAVAIL.md` mentionnent les revues 1, 2 et 3 ; CT-01-006 n'est plus une condition de clôture (réserve acceptée) ; matrice 5.B.6 cite `Given_MissingDeadLetterQueue_…` | `grep` de la revue |
+| REV-01-021 | Mineur | **Corrigé** : un point ajouté avant chacune des quatre mentions en gras (recette `:75`, `:78`, `:81` ; note `:248`) | `grep` de la revue vide |
+
+### Écarts et décisions de la revue 3
+
+- **Limite honnête, sans recréation du canal** : si la redéclaration ferme le canal, le consommateur de la file ne reprend pas seul sur cet abonnement (le canal n'est recréé nulle part). Le courtier remet le message en file à la fermeture du canal : aucune perte, aucun original acquitté. Le journal `Critical` le signale ; l'action est dans le runbook (corriger la file, redémarrer l'instance). Ni recréation du canal ni arrêt de l'application n'ont été ajoutés : ils ne figurent pas au plan (choix d'architecture à décider), et le déclencheur reste théorique.
+- **Test de l'attente de 1 s** : tests unitaires (Moq) avec une borne basse de 900 ms mesurée à l'horloge ; l'attente de 1 s n'est pas injectable (constante), le test dure donc environ 1 s chacun.
+- **Cas du canal fermé non couvert en intégration** : provoquer une erreur de canal sur redéclaration d'une file absente n'est pas possible sans conditions artificielles ; le test unitaire simule le canal fermé.
+
+### Validations après corrections de la revue 3
+
+- `dotnet build Healthy.Shared/Healthy.Shared.slnx` : 0 erreur (4 avertissements `NU1903` préexistants).
+- `dotnet test <solution> --filter "Category!=Integration"` sur les 9 solutions : **831 réussis, 0 échec** (829 + 2 nouveaux tests ; Shared Infrastructure.Tests : 69).
+- Suite d'intégration sous WSL (commande de `CLAUDE.md` telle quelle, `rsync --delete`, `bin`/`obj` supprimés) : **24 réussis, 0 échec** (inchangée).
+
+## Revue 4 (19/11/2026) : traitement des constats
+
+| Constat | Gravité | Traitement | Preuve |
+| --- | --- | --- | --- |
+| REV-01-022 | Mineur | **Corrigé** : `docs/RUNBOOKS.md` ne cite plus `PRECONDITION_FAILED` pour le canal ouvert ; il figure uniquement dans le cas du canal fermé, avec la mention des deux journaux `Critical` successifs. Alignement sur le catalogue §5 | `grep -c PRECONDITION_FAILED docs/RUNBOOKS.md` = 2 (cas du canal fermé et file à arguments modifiés) ; CR = LF |
+| REV-01-023 | Mineur | **Corrigé** : le second test vérifie `BasicNackAsync(7, false, true, …)` `Times.Once` ; résumé de classe complété ; `using System.Diagnostics` replacé ; `CreateHost` accepte un journal optionnel, réutilisé par les tests de `ForwardAsync` | Mutation `requeue: false` rejouée : T1 et T2 rouges (fichier restauré, `cmp` identique) |
+| REV-01-024 | Mineur | **Corrigé par l'option 1 (code)** : un `CancellationTokenSource _stopping`, annulé en tête de `StopAsync`, rend l'attente de 1 s interruptible ; si l'arrêt est demandé, l'échec du `nack` est journalisé en `Information` (`the host is stopping`) au lieu du `Critical` « consumer … stopped ». Le `nack` reste tenté. Le jeton d'arrêt de l'hôte n'étant pas disponible dans `ForwardAsync` (appelé depuis un gestionnaire d'événements RabbitMQ), l'indicateur est propre à l'hôte ; il est libéré dans `Dispose` | `Given_HostStoppedDuringRequeueDelay_…` : **rouge** sur le code précédent (durée de 1 s, journal `Critical`), **vert** ensuite. T1 et T2 restent verts |
+
+### Décision de l'utilisateur (19/11/2026)
+
+La limite « consommateur arrêté sur l'instance après fermeture du canal » est **acceptée explicitement** pour clore l'itération 01 (condition de clôture 2 de la revue 4). Reprise automatique rattachée à l'itération 06 : `planning/iteration-06-industrialisation.md` (Task 3, Step 3) et `docs/PLAN_DE_TRAVAIL.md` (7.7).
 
 ## Limites restantes
 
@@ -244,6 +341,7 @@ Détail et résultats dans [recette/iteration-01.md](../recette/iteration-01.md)
 - **`PublishAsync<T>`** garde un `MessageId` généré (non utilisé par les producteurs, qui passent par l'outbox).
 - Polly : liste d'exclusion (`PublishException`, annulation) plutôt que liste blanche ; l'effet est celui du plan.
 - `mandatory: false` conservé (D3) : une publication sans file liée n'échoue pas.
+- **Canal fermé pendant la redéclaration** : le consommateur de la file concernée reste arrêté sur l'instance jusqu'à son redémarrage (REV-01-019) ; l'attente de 1 s n'est pas injectable.
 - Tout changement de `RetryDelays` laisse les anciennes files de retry en place (suppression manuelle, runbook).
 - Authentification désactivée = 500 sur les routes à politique (chantier 3).
 - Aucune CI exécutée ; durée et coût des jobs non mesurés.
@@ -254,9 +352,9 @@ Proposition, **à valider par l'utilisateur** : l'itération 01 peut être décl
 
 1. le diff (Tasks 1b à 11) a été relu, puis commité sur accord explicite ;
 2. la PR vers `develop` est ouverte et les jobs `backend`, `integration` et `frontend` sont verts (critère d'acceptation CI, D12) ;
-3. CT-01-006 est joué (jeton Keycloak ou environnement avec authentification adaptée), ou sa réserve est acceptée explicitement ;
-4. les réserves de recette sont acceptées : CT-01-003 manuel partiel, CT-01-009 par ligne d'outbox SQL ;
+3. CT-01-006 est joué (jeton Keycloak ou environnement avec authentification adaptée), ou sa réserve est acceptée explicitement (**acceptée le 19/11/2026**) ;
+4. les réserves de recette sont acceptées : CT-01-003 manuel partiel, CT-01-009 par ligne d'outbox SQL (**acceptées le 19/11/2026**) ;
 5. le runbook et le catalogue sont validés ;
-6. les limites ci-dessus sont acceptées (ordre, constructeur du publisher, échecs silencieux reportés à l'itération 02).
+6. les limites ci-dessus sont acceptées (ordre, constructeur du publisher, échecs silencieux reportés à l'itération 02) ; en particulier la limite « le consommateur d'une file ne reprend pas seul après la fermeture de son canal (aucun message perdu, le courtier remet en file ; redémarrage de l'instance requis) » : **acceptée par l'utilisateur le 19/11/2026**, reprise automatique reportée à l'itération 06 (7.7).
 
 L'itération 02 s'appuie sur des `MessageId` stables et sur un claim libéré à chaque retry et avant la DLQ.

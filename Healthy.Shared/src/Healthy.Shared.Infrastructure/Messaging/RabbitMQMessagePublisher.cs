@@ -73,9 +73,9 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _logger.LogInformation("RabbitMQ connection established. Exchange: {ExchangeName}", _exchangeName);
     }
 
-    private async Task EnsureConnectionAsync()
+    private async Task EnsureConnectionAsync(CancellationToken cancellationToken = default)
     {
-        await _connectionSemaphore.WaitAsync();
+        await _connectionSemaphore.WaitAsync(cancellationToken);
         try
         {
             if (_disposed)
@@ -87,7 +87,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             TryDisposeChannel();
             await TryDisposeConnectionAsync();
 
-            _connection = await _factory.CreateConnectionAsync();
+            _connection = await _factory.CreateConnectionAsync(cancellationToken);
             _connection.ConnectionShutdownAsync += OnConnectionShutdownAsync;
         }
         finally
@@ -141,9 +141,9 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _connection = null;
     }
 
-    private async Task EnsureChannelAsync()
+    private async Task EnsureChannelAsync(CancellationToken cancellationToken = default)
     {
-        await _channelSemaphore.WaitAsync();
+        await _channelSemaphore.WaitAsync(cancellationToken);
         try
         {
             if (_connection == null || !_connection.IsOpen)
@@ -154,7 +154,8 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             try
             {
                 _channel = await _connection.CreateChannelAsync(
-                    new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true));
+                    new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
+                    cancellationToken);
             }
             catch (Exception ex)
             {
@@ -174,19 +175,20 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         await DeclareExchangeAsync(channel);
     }
 
-    private async Task DeclareExchangeAsync(IChannel channel)
+    private async Task DeclareExchangeAsync(IChannel channel, CancellationToken cancellationToken = default)
     {
         await channel.ExchangeDeclareAsync(
             exchange: _exchangeName,
             type: ExchangeType.Topic,
             durable: true,
-            autoDelete: false);
+            autoDelete: false,
+            cancellationToken: cancellationToken);
     }
 
-    private async Task<IChannel> GetChannelAsync()
+    private async Task<IChannel> GetChannelAsync(CancellationToken cancellationToken = default)
     {
-        await EnsureConnectionAsync();
-        await EnsureChannelAsync();
+        await EnsureConnectionAsync(cancellationToken);
+        await EnsureChannelAsync(cancellationToken);
         return _channel!;
     }
 
@@ -207,17 +209,17 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
     /// </summary>
     private async Task PublishCoreAsync(byte[] body, string exchange, string routingKey, string messageId, CancellationToken cancellationToken)
     {
-        await _publishPipeline.ExecuteAsync(async _ =>
+        await _publishPipeline.ExecuteAsync(async ct =>
         {
-            var channel = await GetChannelAsync();
+            var channel = await GetChannelAsync(ct);
             if (channel.IsClosed)
             {
                 _logger.LogWarning("Channel was closed; recreating.");
                 TryDisposeChannel();
-                await EnsureChannelAsync();
+                await EnsureChannelAsync(ct);
                 if (_channel != null)
-                    await DeclareExchangeAsync(_channel);
-                channel = await GetChannelAsync();
+                    await DeclareExchangeAsync(_channel, ct);
+                channel = await GetChannelAsync(ct);
             }
 
             var properties = new BasicProperties
@@ -246,7 +248,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 basicProperties: properties,
                 mandatory: false,
                 body: body,
-                cancellationToken: cancellationToken);
+                cancellationToken: ct);
 
             _logger.LogDebug("Published message {MessageId} to {Exchange} / {RoutingKey}", messageId, exchange, routingKey);
         }, cancellationToken);

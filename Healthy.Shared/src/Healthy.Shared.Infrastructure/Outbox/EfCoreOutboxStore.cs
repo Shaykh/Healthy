@@ -4,9 +4,10 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Healthy.Shared.Infrastructure.Outbox;
 
 /// <summary>
-/// Outbox store using a DbContext that implements IHasOutbox.
-/// Rows are reserved with a lease (<c>LockedUntilUtc</c>/<c>LockedBy</c>) through an atomic PostgreSQL
-/// <c>UPDATE ... FOR UPDATE SKIP LOCKED ... RETURNING</c>, so several instances never publish the same row.
+/// Store d'outbox s'appuyant sur un DbContext qui implémente <c>IHasOutbox</c>.
+/// Les lignes sont réservées par un bail (<c>LockedUntilUtc</c>/<c>LockedBy</c>) au moyen d'un
+/// <c>UPDATE ... FOR UPDATE SKIP LOCKED ... RETURNING</c> PostgreSQL atomique : plusieurs instances ne publient donc jamais la même ligne.
+/// Les écritures de fin de traitement sont conditionnées à la propriété du bail (<c>LockedBy</c>).
 /// </summary>
 public sealed class EfCoreOutboxStore(IHasOutbox context) : IOutboxStore
 {
@@ -55,28 +56,35 @@ public sealed class EfCoreOutboxStore(IHasOutbox context) : IOutboxStore
             .ToList();
     }
 
-    public async Task MarkProcessedAsync(Guid id, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public async Task MarkProcessedAsync(Guid id, string instanceId, CancellationToken cancellationToken = default)
     {
-        var message = await context.OutboxMessages.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
-        if (message != null)
-        {
-            message.ProcessedAtUtc = DateTime.UtcNow;
-            message.Error = null;
-            message.LockedUntilUtc = null;
-            await ((DbContext)context).SaveChangesAsync(cancellationToken);
-        }
+        var now = DateTime.UtcNow;
+        // Inconditionnel (la publication a eu lieu), mais le bail n'est libéré que s'il appartient encore à cette instance.
+        await context.OutboxMessages
+            .Where(m => m.Id == id)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(m => m.ProcessedAtUtc, now)
+                    .SetProperty(m => m.Error, (string?)null)
+                    .SetProperty(m => m.LockedUntilUtc, m => m.LockedBy == instanceId ? null : m.LockedUntilUtc),
+                cancellationToken);
     }
 
-    public async Task MarkFailedAsync(Guid id, string error, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public async Task MarkFailedAsync(Guid id, string instanceId, string error, CancellationToken cancellationToken = default)
     {
-        var message = await context.OutboxMessages.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
-        if (message != null)
-        {
-            message.AttemptCount++;
-            message.Error = error.Length > 2000 ? error[..2000] : error;
-            message.LockedUntilUtc = null;
-            await ((DbContext)context).SaveChangesAsync(cancellationToken);
-        }
+        var truncated = error.Length > 2000 ? error[..2000] : error;
+        // Conditionné à la propriété du bail : une instance qui a perdu son bail ne doit ni effacer celui d'une autre
+        // ni écrire une erreur sur une ligne déjà traitée.
+        await context.OutboxMessages
+            .Where(m => m.Id == id && m.LockedBy == instanceId && m.ProcessedAtUtc == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(m => m.AttemptCount, m => m.AttemptCount + 1)
+                    .SetProperty(m => m.Error, truncated)
+                    .SetProperty(m => m.LockedUntilUtc, (DateTime?)null),
+                cancellationToken);
     }
 
     private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";

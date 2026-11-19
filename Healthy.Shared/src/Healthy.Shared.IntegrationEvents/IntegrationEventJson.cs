@@ -8,10 +8,17 @@ namespace Healthy.Shared.IntegrationEvents;
 /// </summary>
 public static class IntegrationEventJson
 {
-    /// <summary>Options de sérialisation partagées. Instance unique, à ne pas modifier après usage.</summary>
-    public static readonly JsonSerializerOptions Options = new()
+    /// <summary>Options de sérialisation partagées. Instance unique, figée (lecture seule) dès l'initialisation.</summary>
+    public static readonly JsonSerializerOptions Options = CreateOptions();
+
+    private static JsonSerializerOptions CreateOptions()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true
-    };
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNameCaseInsensitive = true
+        };
+        options.MakeReadOnly(populateMissingResolver: true);
+        return options;
+    }
 }

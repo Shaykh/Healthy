@@ -30,7 +30,7 @@ Réaliser 6.1 (complément), 6.2 à 6.11, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 - Dockerfiles, compose « full », images publiées sur GHCR, scan Trivy, SBOM, attestation de provenance ;
 - release par tag SemVer avec changelog ;
 - E2E déterministes ;
-- dette 7.1, 7.5, 7.6 ;
+- dette 7.1, 7.5, 7.6 et 7.7 (reprise du consommateur après fermeture du canal) ;
 - évaluation documentée de 6.5 (NuGet pour Shared) ;
 - documentation de la chaîne (`docs/CHAINE_CI_CD.md`).
 
@@ -99,6 +99,7 @@ Réaliser 6.1 (complément), 6.2 à 6.11, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 
 - [ ] **Step 1:** Supprimer les `GetAwaiter().GetResult()` du constructeur : initialisation paresseuse et asynchrone à la première publication (la méthode `GetChannelAsync` existe déjà), déclaration de l'exchange une fois par canal.
 - [ ] **Step 2:** Test : l'API démarre et répond à `/health` (Degraded) avec RabbitMQ arrêté.
+- [ ] **Step 3 (7.7, report de l'itération 01) :** reprise automatique du consommateur après fermeture de son canal (aujourd'hui : consommateur arrêté sur l'instance jusqu'au redémarrage, aucun message perdu ; limite acceptée par l'utilisateur le 19/11/2026). Choix à trancher : recréation du canal et du consommateur, ou `IHostApplicationLifetime.StopApplication`. Test d'intégration avec fermeture forcée du canal.
 
 ### Task 4: Devise et montant du brouillon de facture (7.5)
 

@@ -94,6 +94,245 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
         }
     }
 
+    /// <summary>
+    /// D10 (REV-01-010) : un échec permanent appelle le gestionnaire au plus <c>MaxRetryCount + 1</c> fois (4 avec la valeur par défaut),
+    /// puis le message arrive en DLQ avec <c>x-retry-count</c> égal à 3.
+    /// </summary>
+    [Fact]
+    public async Task Given_PermanentHandlerFailure_When_RetriesExhausted_Then_HandlerCalledMaxRetryPlusOneTimesAndMessageInDlq()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: int.MaxValue);
+        await using var scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe, TimeSpan.FromMilliseconds(100));
+        try
+        {
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey,
+                IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid() }),
+                Guid.NewGuid().ToString());
+
+            await Eventually.AssertAsync(async () => await scenario.Client.GetQueueDepthAsync(names.DeadLetterQueue) >= 1, Timeout);
+
+            var deadLettered = await scenario.Client.GetMessageAsync(names.DeadLetterQueue, TimeSpan.FromSeconds(5));
+            deadLettered.ShouldNotBeNull();
+            probe.AttemptTimes.Count.ShouldBe(4, "the handler is called MaxRetryCount + 1 times (D10)");
+            HeaderInt(deadLettered, "x-retry-count").ShouldBe(3);
+        }
+        finally
+        {
+            await scenario.StopAsync();
+            await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(100));
+        }
+    }
+
+    /// <summary>
+    /// D11 (REV-01-010) : un message illisible part directement en DLQ, sans appel du gestionnaire ni passage par une file de retry,
+    /// avec <c>x-retry-count</c> égal à 0 et <c>x-last-error</c> renseigné.
+    /// </summary>
+    [Fact]
+    public async Task Given_UnreadableBody_When_Consumed_Then_MessageGoesToDlqWithoutRetry()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: 0);
+        await using var scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe, TimeSpan.FromMilliseconds(100));
+        try
+        {
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey, "this is { not json", Guid.NewGuid().ToString());
+
+            await Eventually.AssertAsync(async () => await scenario.Client.GetQueueDepthAsync(names.DeadLetterQueue) >= 1, Timeout);
+
+            (await scenario.Client.GetQueueDepthAsync(names.RetryQueue(100))).ShouldBe(0u, "an unreadable message must not go through a retry queue");
+            var deadLettered = await scenario.Client.GetMessageAsync(names.DeadLetterQueue, TimeSpan.FromSeconds(5));
+            deadLettered.ShouldNotBeNull();
+            probe.AttemptTimes.Count.ShouldBe(0, "the handler must never be called for an unreadable message");
+            HeaderInt(deadLettered, "x-retry-count").ShouldBe(0);
+            HeaderText(deadLettered, "x-last-error").ShouldNotBeNullOrWhiteSpace();
+        }
+        finally
+        {
+            await scenario.StopAsync();
+            await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(100));
+        }
+    }
+
+    /// <summary>
+    /// Risque « files existantes avec des arguments différents » (REV-01-010) : les files principale et DLQ créées par la version
+    /// précédente (DLX historique) existent déjà ; le démarrage de l'hôte ne doit pas échouer en <c>PRECONDITION_FAILED</c>.
+    /// </summary>
+    [Fact]
+    public async Task Given_ExistingQueuesFromPreviousVersion_When_ConsumerStarts_Then_NoPreconditionFailed()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: 0);
+        ConsumerScenario? scenario = null;
+        try
+        {
+            scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe,
+                prepare: async client =>
+                {
+                    // Arguments historiques de la version précédente : DLX healthy.dlx, clé de routage = nom de la DLQ.
+                    await client.DeclareQueueAsync(names.DeadLetterQueue);
+                    await client.DeclareBoundQueueAsync(names.Exchange, names.Queue, names.RoutingKey, new Dictionary<string, object?>
+                    {
+                        ["x-dead-letter-exchange"] = "healthy.dlx",
+                        ["x-dead-letter-routing-key"] = names.DeadLetterQueue
+                    });
+                },
+                retryDelays: [TimeSpan.FromMilliseconds(100)]);
+
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey,
+                IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid() }),
+                Guid.NewGuid().ToString());
+            var succeeded = await Task.WhenAny(probe.Succeeded.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+            (succeeded == probe.Succeeded.Task).ShouldBeTrue("the host must consume normally from the pre-existing queue");
+        }
+        finally
+        {
+            if (scenario is not null)
+            {
+                await scenario.StopAsync();
+                await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(100));
+                await scenario.DisposeAsync();
+            }
+        }
+    }
+
+    /// <summary>
+    /// REV-01-002 puis REV-01-015 : si la file de retry cible n'existe pas (supprimée à la main, ancienne configuration), la copie
+    /// publiée avec <c>mandatory: true</c> est renvoyée par le courtier ; l'hôte redéclare la file et retente la copie une fois.
+    /// Le message n'est pas perdu et le gestionnaire est appelé exactement <c>MaxRetryCount + 1</c> fois (D10), au lieu de boucler.
+    /// </summary>
+    [Fact]
+    public async Task Given_MissingRetryQueue_When_HandlerFails_Then_QueueIsRecreatedAndHandlerCalledMaxRetryPlusOneTimes()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: int.MaxValue);
+        await using var scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe, TimeSpan.FromMilliseconds(100));
+        try
+        {
+            await scenario.Client.DeleteQueueAsync(names.RetryQueue(100));
+
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey,
+                IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid() }),
+                Guid.NewGuid().ToString());
+
+            await Eventually.AssertAsync(async () => await scenario.Client.GetQueueDepthAsync(names.DeadLetterQueue) == 1, Timeout);
+            await Task.Delay(TimeSpan.FromSeconds(2)); // laisse à une éventuelle boucle le temps de rappeler le gestionnaire
+
+            probe.AttemptTimes.Count.ShouldBe(4, "the handler must be called MaxRetryCount + 1 times, not in an unbounded loop (D10)");
+            (await scenario.Client.GetQueueDepthAsync(names.Queue)).ShouldBe(0u);
+            (await scenario.Client.GetQueueDepthAsync(names.RetryQueue(100))).ShouldBe(0u, "the retry queue must have been recreated (passive declare must succeed)");
+        }
+        finally
+        {
+            await scenario.StopAsync();
+            await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(100));
+        }
+    }
+
+    /// <summary>
+    /// REV-01-015 : même garantie quand c'est la DLQ qui est absente à l'épuisement des retries : l'hôte redéclare la DLQ (et sa liaison),
+    /// la copie y arrive, et le gestionnaire n'a été appelé que <c>MaxRetryCount + 1</c> fois.
+    /// </summary>
+    [Fact]
+    public async Task Given_MissingDeadLetterQueue_When_RetriesExhausted_Then_DlqIsRecreatedAndHandlerCalledMaxRetryPlusOneTimes()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: int.MaxValue);
+        await using var scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe, TimeSpan.FromMilliseconds(100));
+        try
+        {
+            await scenario.Client.DeleteQueueAsync(names.DeadLetterQueue);
+
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey,
+                IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid() }),
+                Guid.NewGuid().ToString());
+
+            // Pas de sondage passif de la DLQ avant sa recréation : une file absente ferme le canal du client de test (404).
+            await Eventually.AssertAsync(() => Task.FromResult(probe.AttemptTimes.Count >= 4), Timeout);
+            await Task.Delay(TimeSpan.FromSeconds(2)); // laisse à une éventuelle boucle le temps de rappeler le gestionnaire
+            (await scenario.Client.GetQueueDepthAsync(names.DeadLetterQueue)).ShouldBe(1u, "the DLQ must have been recreated and hold the copy");
+
+            probe.AttemptTimes.Count.ShouldBe(4, "the handler must be called MaxRetryCount + 1 times, not in an unbounded loop (D10)");
+            (await scenario.Client.GetQueueDepthAsync(names.Queue)).ShouldBe(0u);
+            var deadLettered = await scenario.Client.GetMessageAsync(names.DeadLetterQueue, TimeSpan.FromSeconds(5));
+            deadLettered.ShouldNotBeNull();
+            HeaderInt(deadLettered, "x-retry-count").ShouldBe(3);
+        }
+        finally
+        {
+            await scenario.StopAsync();
+            await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(100));
+        }
+    }
+
+    /// <summary>
+    /// REV-01-009 : si <c>MarkProcessed</c> échoue après un gestionnaire réussi, le gestionnaire ne doit pas être rappelé
+    /// (ni claim supprimé, ni retry) : l'effet métier ne doit pas être dupliqué.
+    /// </summary>
+    [Fact]
+    public async Task Given_HandlerSucceededButMarkProcessedFails_When_Consuming_Then_HandlerIsNotInvokedAgain()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: 0);
+        await using var scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe,
+            prepare: null,
+            retryDelays: [TimeSpan.FromMilliseconds(100)],
+            decorateStore: store => new FailingMarkProcessedStore(store));
+        try
+        {
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey,
+                IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid() }),
+                Guid.NewGuid().ToString());
+
+            await Eventually.AssertAsync(() => Task.FromResult(probe.Succeeded.Task.IsCompleted), Timeout);
+            await Task.Delay(TimeSpan.FromSeconds(2)); // laisse à un retry fautif (délai 100 ms) le temps de rappeler le gestionnaire
+
+            probe.AttemptTimes.Count.ShouldBe(1, "the handler already succeeded: a MarkProcessed failure must not trigger a retry");
+            (await scenario.Client.GetQueueDepthAsync(names.Queue)).ShouldBe(0u, "the message must be acknowledged");
+            (await scenario.Client.GetQueueDepthAsync(names.DeadLetterQueue)).ShouldBe(0u);
+        }
+        finally
+        {
+            await scenario.StopAsync();
+            await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(100));
+        }
+    }
+
+    private static int HeaderInt(ReceivedMessage message, string name) =>
+        message.Properties.Headers!.TryGetValue(name, out var value)
+            ? value switch
+            {
+                int i => i,
+                long l => (int)l,
+                byte[] bytes => int.Parse(System.Text.Encoding.UTF8.GetString(bytes)),
+                _ => throw new InvalidOperationException($"Unexpected header type for {name}.")
+            }
+            : throw new InvalidOperationException($"Header {name} is missing.");
+
+    private static string? HeaderText(ReceivedMessage message, string name) =>
+        message.Properties.Headers!.TryGetValue(name, out var value)
+            ? value is byte[] bytes ? System.Text.Encoding.UTF8.GetString(bytes) : value?.ToString()
+            : null;
+
+    /// <summary>Magasin d'idempotence décoré : le premier <c>MarkProcessed</c> échoue (base indisponible juste après le gestionnaire).</summary>
+    private sealed class FailingMarkProcessedStore(IProcessedMessageStore inner) : IProcessedMessageStore
+    {
+        private int _markProcessedCalls;
+
+        public bool HasBeenProcessed(string messageId) => inner.HasBeenProcessed(messageId);
+
+        public bool TryClaim(string messageId, TimeSpan? ttl = null) => inner.TryClaim(messageId, ttl);
+
+        public void RemoveClaim(string messageId) => inner.RemoveClaim(messageId);
+
+        public void MarkProcessed(string messageId, TimeSpan? ttl = null)
+        {
+            if (Interlocked.Increment(ref _markProcessedCalls) == 1)
+                throw new InvalidOperationException("Simulated MarkProcessed failure.");
+            inner.MarkProcessed(messageId, ttl);
+        }
+    }
+
     /// <summary>Gestionnaire scripté : échoue tant que le nombre d'appels est inférieur ou égal à <see cref="FailuresBeforeSuccess"/>.</summary>
     private sealed class ScriptedProbe(int failuresBeforeSuccess)
     {
@@ -140,9 +379,19 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
 
         public RabbitMqTestClient Client { get; }
 
+        public static Task<ConsumerScenario> StartAsync(
+            PostgreSqlFixture postgres, RabbitMqFixture rabbit, MessagingTestNames names, ScriptedProbe probe, params TimeSpan[] retryDelays) =>
+            StartAsync(postgres, rabbit, names, probe, prepare: null, retryDelays, decorateStore: null);
+
+        /// <param name="prepare">Étape exécutée avant le démarrage de l'hôte (par exemple déclarer des files préexistantes).</param>
+        /// <param name="decorateStore">Décore le magasin d'idempotence réel (injection d'un échec).</param>
         public static async Task<ConsumerScenario> StartAsync(
-            PostgreSqlFixture postgres, RabbitMqFixture rabbit, MessagingTestNames names, ScriptedProbe probe, params TimeSpan[] retryDelays)
+            PostgreSqlFixture postgres, RabbitMqFixture rabbit, MessagingTestNames names, ScriptedProbe probe,
+            Func<RabbitMqTestClient, Task>? prepare, TimeSpan[] retryDelays, Func<IProcessedMessageStore, IProcessedMessageStore>? decorateStore = null)
         {
+            var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
+            if (prepare is not null)
+                await prepare(client);
             var connectionString = await postgres.CreateDatabaseAsync("consumer_retry");
             await OutboxTestData.EnsureSchemaAsync(connectionString);
 
@@ -157,11 +406,16 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
                 .AddSubscription<PatientCreatedIntegrationEvent>(names.Queue, names.RoutingKey)
                 .WithProcessedMessageStore<ProcessedMessageStoreEfCore>()
                 .WithRetryDelays(retryDelays));
+            if (decorateStore is not null)
+            {
+                // La dernière inscription l'emporte : le décorateur enveloppe le magasin EF réel.
+                services.AddSingleton<IProcessedMessageStore>(sp =>
+                    decorateStore(ActivatorUtilities.CreateInstance<ProcessedMessageStoreEfCore>(sp)));
+            }
 
             var provider = services.BuildServiceProvider();
             var host = provider.GetServices<IHostedService>().OfType<RabbitMQIntegrationEventConsumerHost>().Single();
             await host.StartAsync(CancellationToken.None);
-            var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
             return new ConsumerScenario(provider, host, client);
         }
 

@@ -12,13 +12,14 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// Hosted service that consumes integration events from RabbitMQ and dispatches them to registered handlers.
-/// Supports dead-letter queues, delayed retries (one TTL queue per delay step, counter carried by the <c>x-retry-count</c> header)
-/// and idempotency by MessageId.
+/// Service hébergé qui consomme les événements d'intégration RabbitMQ et les distribue aux gestionnaires enregistrés.
+/// Gère les files mortes (DLQ), les retries différés (une file à TTL par palier de délai, compteur porté par l'en-tête <c>x-retry-count</c>)
+/// et l'idempotence par <c>MessageId</c>.
 /// </summary>
 public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisposable
 {
@@ -26,6 +27,10 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private const string RetryCountHeader = "x-retry-count";
     private const string LastErrorHeader = "x-last-error";
     private const int MaxLastErrorLength = 1000;
+
+    /// <summary>Attente avant de remettre en file un original dont la copie n'a pu être confirmée même après redéclaration (REV-01-015).</summary>
+    private static readonly TimeSpan RequeueDelayOnCopyFailure = TimeSpan.FromSeconds(1);
+
     private readonly ConnectionFactory _factory;
     private IConnection? _connection;
     private readonly IConfiguration _configuration;
@@ -35,6 +40,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private readonly IProcessedMessageStore _processedMessageStore;
     private readonly string _exchangeName;
     private readonly ConcurrentBag<IChannel> _channels = [];
+    /// <summary>Annulé en tête de <see cref="StopAsync"/> : interrompt l'attente avant requeue et distingue un arrêt normal d'un canal fermé (REV-01-024).</summary>
+    private readonly CancellationTokenSource _stopping = new();
     private readonly List<AsyncEventingBasicConsumer> _consumers = [];
     private Dictionary<Type, IIntegrationEventInvoker> _invokers = [];
     private Dictionary<Type, Type> _handlerTypes = [];
@@ -49,7 +56,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         _configuration = configuration;
         _serviceProvider = serviceProvider;
         _logger = logger;
-        _options = options;
+        _options = ValidateOptions(options);
         _processedMessageStore = processedMessageStore;
         _exchangeName = configuration["RabbitMQ:ExchangeName"] ?? "healthy.exchange";
 
@@ -62,6 +69,17 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             AutomaticRecoveryEnabled = true,
             NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
         };
+    }
+
+    /// <summary>
+    /// Valide les options au démarrage : si des retries sont permis, les délais doivent exister et être strictement positifs
+    /// (sinon le <c>catch</c> du traitement lèverait lui-même une exception et le message resterait non acquitté).
+    /// </summary>
+    private static IntegrationEventConsumerOptions ValidateOptions(IntegrationEventConsumerOptions options)
+    {
+        if (options.MaxRetryCount > 0 && (options.RetryDelays.Count == 0 || options.RetryDelays.Any(d => d <= TimeSpan.Zero)))
+            throw new InvalidOperationException("IntegrationEventConsumerOptions.RetryDelays must contain at least one delay and every delay must be positive when MaxRetryCount is greater than zero.");
+        return options;
     }
 
     private async Task EnsureConnectionAsync()
@@ -108,23 +126,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                     cancellationToken: cancellationToken);
 
                 if (_options.UseDeadLetterQueue)
-                {
-                    await channel.ExchangeDeclareAsync(
-                        exchange: DeadLetterExchangeName,
-                        type: ExchangeType.Direct,
-                        durable: true,
-                        autoDelete: false,
-                        cancellationToken: cancellationToken);
-
-                    var dlqName = sub.QueueName + _options.DeadLetterQueueSuffix;
-                    await channel.QueueDeclareAsync(
-                        queue: dlqName,
-                        durable: true,
-                        exclusive: false,
-                        autoDelete: false,
-                        cancellationToken: cancellationToken);
-                    await channel.QueueBindAsync(dlqName, DeadLetterExchangeName, dlqName, cancellationToken: cancellationToken);
-                }
+                    await DeclareDeadLetterQueueAsync(channel, sub, cancellationToken);
 
                 var queueArguments = new Dictionary<string, object?>();
                 if (_options.UseDeadLetterQueue)
@@ -144,20 +146,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
                 // One retry queue per distinct delay (TTL fixed on the queue); expired messages return to the main queue via the default exchange.
                 foreach (var delay in _options.RetryDelays.Distinct())
-                {
-                    await channel.QueueDeclareAsync(
-                        queue: RetryQueueName(sub.QueueName, delay),
-                        durable: true,
-                        exclusive: false,
-                        autoDelete: false,
-                        arguments: new Dictionary<string, object?>
-                        {
-                            ["x-message-ttl"] = (int)delay.TotalMilliseconds,
-                            ["x-dead-letter-exchange"] = string.Empty,
-                            ["x-dead-letter-routing-key"] = sub.QueueName
-                        },
-                        cancellationToken: cancellationToken);
-                }
+                    await DeclareRetryQueueAsync(channel, sub, delay, cancellationToken);
 
                 var consumer = new AsyncEventingBasicConsumer(channel);
                 consumer.ReceivedAsync += async (_, ea) => await OnMessageReceivedAsync(sub, ea, channel);
@@ -179,6 +168,47 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             }
         }
     }
+
+    /// <summary>
+    /// Déclare l'exchange de file morte, la DLQ <c>&lt;file&gt;.dlq</c> et sa liaison. Idempotent : utilisé au démarrage et pour recréer
+    /// une DLQ supprimée (REV-01-015).
+    /// </summary>
+    private async Task DeclareDeadLetterQueueAsync(IChannel channel, SubscriptionRegistration sub, CancellationToken cancellationToken)
+    {
+        await channel.ExchangeDeclareAsync(
+            exchange: DeadLetterExchangeName,
+            type: ExchangeType.Direct,
+            durable: true,
+            autoDelete: false,
+            cancellationToken: cancellationToken);
+
+        var dlqName = sub.QueueName + _options.DeadLetterQueueSuffix;
+        await channel.QueueDeclareAsync(
+            queue: dlqName,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+            cancellationToken: cancellationToken);
+        await channel.QueueBindAsync(dlqName, DeadLetterExchangeName, dlqName, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Déclare la file de retry d'un palier de délai (TTL fixé sur la file ; à l'expiration, le message revient dans la file principale
+    /// par l'exchange par défaut). Idempotent : utilisé au démarrage et pour recréer une file supprimée (REV-01-015).
+    /// </summary>
+    private static Task DeclareRetryQueueAsync(IChannel channel, SubscriptionRegistration sub, TimeSpan delay, CancellationToken cancellationToken) =>
+        channel.QueueDeclareAsync(
+            queue: RetryQueueName(sub.QueueName, delay),
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+            arguments: new Dictionary<string, object?>
+            {
+                ["x-message-ttl"] = (int)delay.TotalMilliseconds,
+                ["x-dead-letter-exchange"] = string.Empty,
+                ["x-dead-letter-routing-key"] = sub.QueueName
+            },
+            cancellationToken: cancellationToken);
 
     private async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel)
     {
@@ -245,8 +275,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 var invoker = _invokers[sub.EventType];
                 await invoker.InvokeAsync(scope.ServiceProvider, evt, CancellationToken.None);
 
-                _processedMessageStore.MarkProcessed(messageId);
-                await channel.BasicAckAsync(ea.DeliveryTag, false);
+                // Le gestionnaire a réussi : les étapes suivantes n'entrent plus dans la logique d'échec du gestionnaire (REV-01-009).
+                await CompleteAfterSuccessAsync(ea, channel, messageId);
             }
             finally
             {
@@ -266,7 +296,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 var delay = _options.RetryDelays[Math.Min(retryCount, _options.RetryDelays.Count - 1)];
                 _logger.LogWarning("Message {" + LogPropertyNames.MessageId + "} will be retried in {Delay} (retry {Retry}/{MaxRetry}).",
                     messageId, delay, retryCount + 1, _options.MaxRetryCount);
-                await ForwardAsync(ea, channel, RetryQueueName(sub.QueueName, delay), retryCount + 1, ex);
+                await ForwardAsync(ea, channel, RetryQueueName(sub.QueueName, delay), retryCount + 1, ex,
+                    () => DeclareRetryQueueAsync(channel, sub, delay, CancellationToken.None));
             }
             else
             {
@@ -278,8 +309,34 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     }
 
     /// <summary>
-    /// Sends the message to the dead-letter queue (or drops it with an error log when the DLQ is disabled). The claim is released first
-    /// so a replay of the same MessageId is processed again (defect 1.3).
+    /// Étapes qui suivent un gestionnaire réussi : marquage « traité » puis acquittement. Un échec de l'une ou l'autre est journalisé
+    /// mais ne supprime <b>pas</b> le claim et ne déclenche aucun retry : le gestionnaire a réussi et ne doit pas être rappelé.
+    /// Si l'acquittement échoue, la redélivrance éventuelle est dédupliquée par le claim, toujours présent.
+    /// </summary>
+    private async Task CompleteAfterSuccessAsync(BasicDeliverEventArgs ea, IChannel channel, string messageId)
+    {
+        try
+        {
+            _processedMessageStore.MarkProcessed(messageId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Handler succeeded but marking message {" + LogPropertyNames.MessageId + "} as processed failed; the claim is kept and no retry is scheduled.", messageId);
+        }
+
+        try
+        {
+            await channel.BasicAckAsync(ea.DeliveryTag, false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Handler succeeded but acknowledging message {" + LogPropertyNames.MessageId + "} failed; a redelivery will be deduplicated by the claim.", messageId);
+        }
+    }
+
+    /// <summary>
+    /// Envoie le message en file morte (ou l'abandonne avec un log d'erreur si la DLQ est désactivée). Le claim est libéré d'abord,
+    /// afin qu'un rejeu du même MessageId soit retraité (défaut 1.3).
     /// </summary>
     private async Task DeadLetterAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel, string messageId, Exception error)
     {
@@ -293,15 +350,25 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             return;
         }
 
-        await ForwardAsync(ea, channel, sub.QueueName + _options.DeadLetterQueueSuffix, ReadRetryCount(ea.BasicProperties), error);
+        await ForwardAsync(ea, channel, sub.QueueName + _options.DeadLetterQueueSuffix, ReadRetryCount(ea.BasicProperties), error,
+            () => DeclareDeadLetterQueueAsync(channel, sub, CancellationToken.None));
     }
 
     /// <summary>
-    /// Publishes a copy of the message (same body and properties, hence same MessageId and trace headers) to <paramref name="targetQueue"/>
-    /// through the default exchange, waits for the broker confirmation, then acknowledges the original. If the copy cannot be confirmed,
-    /// the original is rejected with requeue so that no message is lost (D11).
+    /// Publie une copie du message (mêmes corps et propriétés, donc mêmes MessageId et en-têtes de trace) vers <paramref name="targetQueue"/>
+    /// par l'exchange par défaut, attend la confirmation du courtier, puis acquitte l'original. La copie est publiée avec <c>mandatory: true</c> :
+    /// si la file cible n'existe pas, le courtier renvoie le message (basic.return) et une <see cref="PublishReturnException"/> est levée.
+    /// L'hôte redéclare alors la file cible (<paramref name="redeclareTarget"/>, idempotent) et retente la copie <b>une seule fois</b>
+    /// (REV-01-015). Si la copie reste non confirmée (redéclaration impossible, nack, canal fermé), l'original n'est jamais acquitté :
+    /// après une attente bornée de <see cref="RequeueDelayOnCopyFailure"/>, il est rejeté avec requeue, ce qui borne la fréquence de
+    /// redélivrance au lieu de le faire boucler (D11, REV-01-002, REV-01-015). Si le canal est fermé (par exemple par le courtier lors de
+    /// la redéclaration), le rejet échoue : l'échec est journalisé en <c>Critical</c> et n'est pas propagé. Aucun message n'est perdu, le
+    /// courtier remet en file tout message non acquitté à la fermeture du canal, mais le consommateur de cette file reste arrêté sur
+    /// l'instance jusqu'à son redémarrage, car le canal n'est pas recréé (REV-01-019).
+    /// Si l'hôte s'arrête pendant l'attente (<see cref="StopAsync"/>), l'attente est interrompue et l'échec du rejet est journalisé en <c>Information</c> (REV-01-024).
     /// </summary>
-    private async Task ForwardAsync(BasicDeliverEventArgs ea, IChannel channel, string targetQueue, int retryCount, Exception error)
+    internal async Task ForwardAsync(
+        BasicDeliverEventArgs ea, IChannel channel, string targetQueue, int retryCount, Exception error, Func<Task> redeclareTarget)
     {
         try
         {
@@ -314,44 +381,88 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             headers[LastErrorHeader] = message.Length > MaxLastErrorLength ? message[..MaxLastErrorLength] : message;
             properties.Headers = headers;
 
-            await channel.BasicPublishAsync(
-                exchange: string.Empty,
-                routingKey: targetQueue,
-                mandatory: false,
-                basicProperties: properties,
-                body: ea.Body);
+            try
+            {
+                await PublishCopyAsync(channel, targetQueue, properties, ea.Body);
+            }
+            catch (PublishReturnException)
+            {
+                _logger.LogWarning("Target queue {Queue} does not exist (copy returned by the broker); redeclaring it and retrying the copy once.", targetQueue);
+                await redeclareTarget();
+                await PublishCopyAsync(channel, targetQueue, properties, ea.Body);
+            }
+
             await channel.BasicAckAsync(ea.DeliveryTag, false);
         }
         catch (Exception publishError)
         {
-            _logger.LogError(publishError, "Could not publish the copy to {Queue}; requeueing the original message.", targetQueue);
-            await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true);
+            _logger.LogCritical(publishError,
+                "Could not publish the copy to {Queue}; requeueing the original message after {Delay}.", targetQueue, RequeueDelayOnCopyFailure);
+            try
+            {
+                await Task.Delay(RequeueDelayOnCopyFailure, _stopping.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Host stopping: skip the remaining wait, the nack below is still attempted.
+            }
+
+            try
+            {
+                await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true);
+            }
+            catch (Exception nackError) when (_stopping.IsCancellationRequested)
+            {
+                _logger.LogInformation(nackError,
+                    "Could not nack the original message after a failed copy to {Queue}; the host is stopping. The broker requeues the message.",
+                    targetQueue);
+            }
+            catch (Exception nackError)
+            {
+                // The channel is closed (e.g. closed by the broker while redeclaring the target queue): the broker requeues every
+                // unacknowledged message on channel closure, so nothing is lost, but this consumer cannot resume on that channel (REV-01-019).
+                _logger.LogCritical(nackError,
+                    "Could not nack the original message after a failed copy to {Queue}; the channel is closed. The broker requeues the message, but the consumer of this subscription is stopped on this instance until the application restarts.",
+                    targetQueue);
+            }
         }
     }
 
-    /// <summary>Name of the retry queue of a delay step: <c>&lt;queue&gt;.retry.&lt;delay in ms&gt;ms</c>.</summary>
+    private static ValueTask PublishCopyAsync(IChannel channel, string targetQueue, BasicProperties properties, ReadOnlyMemory<byte> body) =>
+        channel.BasicPublishAsync(
+            exchange: string.Empty,
+            routingKey: targetQueue,
+            mandatory: true,
+            basicProperties: properties,
+            body: body);
+
+    /// <summary>Nom de la file de retry d'un palier de délai : <c>&lt;file&gt;.retry.&lt;délai en ms&gt;ms</c>.</summary>
     private static string RetryQueueName(string queueName, TimeSpan delay) =>
         $"{queueName}.retry.{(long)delay.TotalMilliseconds}ms";
 
-    /// <summary>Reads <c>x-retry-count</c> (0 when absent); accepts the numeric AMQP types and a textual byte[] value.</summary>
-    private static int ReadRetryCount(IReadOnlyBasicProperties? properties)
+    /// <summary>
+    /// Lit <c>x-retry-count</c> (0 si absent) ; accepte les types numériques AMQP et une valeur texte <c>byte[]</c>.
+    /// Toute valeur négative est ramenée à 0 (REV-01-008). Interne pour être testable.
+    /// </summary>
+    internal static int ReadRetryCount(IReadOnlyBasicProperties? properties)
     {
         if (properties?.Headers is null || !properties.Headers.TryGetValue(RetryCountHeader, out var value))
             return 0;
-        return value switch
+        var count = value switch
         {
             int i => i,
-            long l => (int)Math.Min(l, int.MaxValue),
+            long l => (int)Math.Clamp(l, int.MinValue, int.MaxValue),
             short s => s,
             byte b => b,
             byte[] bytes when int.TryParse(Encoding.UTF8.GetString(bytes), out var parsed) => parsed,
             _ => 0
         };
+        return Math.Max(0, count);
     }
 
     /// <summary>
-    /// Returns an identifier that is stable across redeliveries so retry count and DLQ work correctly.
-    /// Uses MessageId when present; otherwise a hash of the body so the same message content gets the same key.
+    /// Renvoie un identifiant stable d'une redélivrance à l'autre, pour que le compteur de retry et la DLQ fonctionnent correctement.
+    /// Utilise le MessageId s'il est présent ; sinon un hachage du corps, de sorte qu'un même contenu obtienne la même clé.
     /// </summary>
     private static string GetStableMessageId(string queueName, BasicDeliverEventArgs ea)
     {
@@ -368,6 +479,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        await _stopping.CancelAsync();
         foreach (var ch in _channels)
         {
             try
@@ -384,5 +496,6 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         foreach (var ch in _channels)
             ch?.Dispose();
         _connection?.Dispose();
+        _stopping.Dispose();
     }
 }

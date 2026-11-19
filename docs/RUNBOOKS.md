@@ -72,6 +72,8 @@ Les files de retry sont déclarées au démarrage du consommateur pour chaque pa
 2. Pour chaque palier abandonné, vérifier que sa file `<file>.retry.<ancien ms>ms` est vide (messages en attente d'expiration de leur TTL), attendre le délai du palier si nécessaire.
 3. Supprimer la file : console (**Queues** puis la file puis **Delete**) ou `rabbitmqctl delete_queue <file>.retry.<ancien ms>ms`.
 
+**Ne supprimer une ancienne file qu'une fois toutes les instances redémarrées** : pendant un redémarrage progressif, une instance encore sur l'ancienne configuration publie sa copie vers l'ancienne file. Si celle-ci a déjà été supprimée, le courtier renvoie la copie (`mandatory: true`) : l'instance journalise un avertissement (`Target queue … does not exist (copy returned by the broker); redeclaring it and retrying the copy once.`), **recrée la file** (déclaration idempotente, mêmes arguments) et retente la copie une seule fois. Aucun message n'est perdu et le nombre d'appels du gestionnaire reste borné (au plus `MaxRetryCount + 1`). L'ancienne file réapparaît donc tant qu'une instance tourne encore sur l'ancienne configuration : la supprimer de nouveau une fois toutes les instances redémarrées. Une DLQ supprimée est recréée de la même façon (avec sa liaison à `healthy.dlx`). Si la redéclaration échoue aussi sans fermer le canal, l'original n'est jamais acquitté : l'instance journalise en `Critical` (`Could not publish the copy to …; requeueing the original message after …`), attend 1 s puis le remet en file (au plus environ une redélivrance par seconde pour la file, sur l'instance). Si l'échec ferme le canal (cas d'une erreur de déclaration, par exemple `PRECONDITION_FAILED` sur des arguments différents), les deux journaux `Critical` apparaissent à la suite et le `nack` échoue aussi : l'instance journalise en `Critical` (`Could not nack the original message after a failed copy to …; the channel is closed …`), le courtier remet le message en file (aucune perte), mais **le consommateur de cette file reste arrêté sur l'instance jusqu'à son redémarrage**. Corriger alors la file en cause à la main (la vider puis la supprimer pour la laisser se recréer), puis **redémarrer l'instance**. Si l'hôte s'arrête pendant l'attente de 1 s (déploiement, redémarrage), l'attente est interrompue et l'échec du `nack` est journalisé en `Information` (`…the host is stopping…`) : sans objet.
+
 Une file supprimée alors qu'elle contient encore des messages perd ces messages : ne la supprimer qu'une fois vide. Ne jamais modifier les arguments de `<file>` ni de `<file>.dlq` (le courtier répond `PRECONDITION_FAILED` ; en cas de besoin, vider puis supprimer la file concernée avant de la laisser se recréer).
 
 ---
@@ -90,15 +92,25 @@ Plusieurs instances d'un même service peuvent tourner côte à côte : chaque l
 - Table `OutboxMessages` de chaque service producteur, colonnes ajoutées par la migration `AddOutboxLease` :
   - `LockedUntilUtc` : fin du bail (nul = ligne libre) ;
   - `LockedBy` : identifiant de l'instance (`<MachineName>:<guid>`), pour diagnostic.
-- Une ligne est publiable si `ProcessedAtUtc` est nul, que `AttemptCount` est sous `MaxPublishAttempts` (si configuré) et que `LockedUntilUtc` est nul ou échu. Après une publication, réussie ou non, le bail est remis à nul.
-- **Si une instance est tuée en plein lot**, ses lignes se débloquent seules à l'expiration du bail (`LeaseSeconds`). Pour les débloquer sans attendre, remettre `LockedUntilUtc` à nul :
+- Une ligne est publiable si `ProcessedAtUtc` est nul, que `AttemptCount` est sous `MaxPublishAttempts` (si configuré) et que `LockedUntilUtc` est nul ou échu. Après une publication, réussie ou non, l'instance qui détient le bail le remet à nul ; une instance qui a perdu son bail (repris par une autre) ne touche ni au bail ni aux compteurs de la ligne (`MarkFailedAsync` est conditionné à `LockedBy`).
+- **Si une instance est tuée en plein lot**, ses lignes se débloquent seules à l'expiration du bail (`LeaseSeconds`). Pour les débloquer sans attendre, relever d'abord l'identifiant de l'instance **arrêtée** :
+
+```sql
+SELECT DISTINCT "LockedBy" FROM "OutboxMessages"
+WHERE "ProcessedAtUtc" IS NULL AND "LockedUntilUtc" > now();
+```
+
+puis remettre à nul **uniquement** ses lignes (l'identifiant `<MachineName>:<guid>` est celui de l'instance morte ; le `<guid>` change à chaque démarrage, une instance redémarrée a donc un nouvel identifiant) :
 
 ```sql
 UPDATE "OutboxMessages" SET "LockedUntilUtc" = NULL, "LockedBy" = NULL
-WHERE "ProcessedAtUtc" IS NULL AND "LockedUntilUtc" IS NOT NULL;
+WHERE "ProcessedAtUtc" IS NULL AND "LockedUntilUtc" IS NOT NULL
+  AND "LockedBy" = '<MachineName>:<guid de l''instance arrêtée>';
 ```
 
-- **Message « Lease guard » dans les journaux** : `Lease guard: batch interrupted after N/M messages …` (niveau Warning). Le lot a dépassé la moitié du bail ; le processeur s'arrête pour ne pas publier des lignes qu'une autre instance pourrait réserver. **Aucune action requise** : les lignes restantes sont reprises automatiquement à l'expiration du bail. Si le message est fréquent, augmenter `LeaseSeconds` ou réduire `BatchSize` (la publication est plus lente que prévu : courtier ou réseau dégradé).
+**Ne jamais exécuter cette requête sans le filtre `LockedBy` quand d'autres instances tournent** : elle libérerait aussi les lignes qu'une instance vivante est en train de publier, qu'une autre instance publierait alors une seconde fois (doublon que le bail doit empêcher).
+
+- **Message « Lease guard » dans les journaux** : `Lease guard: batch interrupted after N/M messages …` (niveau Warning). Le lot a dépassé la moitié du bail ; le processeur s'arrête pour ne pas publier des lignes qu'une autre instance pourrait réserver. Un message voisin, `Lease guard: publication of outbox message … exceeded the remaining half lease`, indique qu'**une seule publication** a dépassé la mi-bail (courtier dégradé) : elle est annulée, n'est pas comptée en échec (`AttemptCount` inchangé) et la ligne est reprise à l'expiration du bail. **Aucune action requise** : les lignes restantes sont reprises automatiquement à l'expiration du bail. Si le message est fréquent, augmenter `LeaseSeconds` ou réduire `BatchSize` (la publication est plus lente que prévu : courtier ou réseau dégradé).
 - Lignes en échec : `AttemptCount` augmente et `Error` porte la dernière erreur ; à la reprise du courtier, la ligne est republiée avec le même `MessageId` (= `Id` de la ligne).
 
 ---

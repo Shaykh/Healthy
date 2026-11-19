@@ -23,7 +23,11 @@ public static class OutboxTestData
     /// Insère <paramref name="count"/> lignes d'outbox en attente, vers l'exchange et la clé de routage de <paramref name="names"/>.
     /// Les dates de création sont strictement croissantes (ordre de lecture déterministe). Renvoie les identifiants des lignes.
     /// </summary>
-    public static async Task<IReadOnlyList<Guid>> SeedAsync(string connectionString, MessagingTestNames names, int count)
+    /// <param name="connectionString">Base PostgreSQL contenant l'outbox.</param>
+    /// <param name="names">Noms RabbitMQ uniques du test.</param>
+    /// <param name="count">Nombre de lignes à insérer.</param>
+    /// <param name="traceParent">En-tête W3C <c>traceparent</c> optionnel posé sur chaque ligne (propagation de trace).</param>
+    public static async Task<IReadOnlyList<Guid>> SeedAsync(string connectionString, MessagingTestNames names, int count, string? traceParent = null)
     {
         var start = DateTime.UtcNow.AddMinutes(-5);
         var ids = new List<Guid>(count);
@@ -39,7 +43,8 @@ public static class OutboxTestData
                 RoutingKey = names.RoutingKey,
                 EventTypeName = typeof(PatientCreatedIntegrationEvent).FullName!,
                 PayloadJson = IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid(), FirstName = "Ada" }),
-                CreatedAtUtc = start.AddMilliseconds(i)
+                CreatedAtUtc = start.AddMilliseconds(i),
+                TraceParent = traceParent
             });
         }
 

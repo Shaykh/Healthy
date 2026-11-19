@@ -43,6 +43,15 @@ public sealed class RabbitMqTestClient : IAsyncDisposable
         await _channel.QueueBindAsync(queue, exchange, routingKey);
     }
 
+    /// <summary>
+    /// Déclare une file durable sans la lier à un exchange, avec des arguments optionnels. Sert à reproduire des files créées par une
+    /// version précédente du code (arguments historiques) avant le démarrage de l'hôte testé.
+    /// </summary>
+    /// <param name="queue">File à déclarer.</param>
+    /// <param name="queueArguments">Arguments optionnels de la file.</param>
+    public Task DeclareQueueAsync(string queue, IDictionary<string, object?>? queueArguments = null) =>
+        _channel.QueueDeclareAsync(queue, durable: true, exclusive: false, autoDelete: false, arguments: queueArguments);
+
     /// <summary>Publie un corps texte brut ; le <c>MessageId</c> AMQP est posé s'il est fourni.</summary>
     public async Task PublishRawAsync(string exchange, string routingKey, string body, string? messageId = null)
     {

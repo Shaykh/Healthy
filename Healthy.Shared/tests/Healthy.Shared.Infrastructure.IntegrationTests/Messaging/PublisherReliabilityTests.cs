@@ -136,6 +136,46 @@ public sealed class PublisherReliabilityTests(PostgreSqlFixture postgres, Rabbit
         }
     }
 
+    /// <summary>
+    /// Défaut 1.7 (REV-01-011), moitié automatisable : une ligne d'outbox portant un <c>traceparent</c> connu est publiée sans aucun
+    /// <c>ActivityListener</c> enregistré ; le message doit porter un en-tête <c>traceparent</c> du même <c>trace-id</c>.
+    /// Le maillon HTTP (requête authentifiée vers l'outbox) reste couvert par CT-01-006.
+    /// </summary>
+    [Fact]
+    public async Task Given_OutboxRowWithTraceParent_When_Published_Then_MessageCarriesSameTraceId()
+    {
+        const string traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+        var names = MessagingTestNames.Create();
+        var connectionString = await postgres.CreateDatabaseAsync("publisher_traceparent");
+        await OutboxTestData.EnsureSchemaAsync(connectionString);
+        await OutboxTestData.SeedAsync(connectionString, names, 1, traceParent: $"00-{traceId}-00f067aa0ba902b7-01");
+
+        var processor = OutboxProcessorInstance.Create(
+            connectionString,
+            names.ToConfiguration(rabbit.ConnectionString),
+            new OutboxProcessorOptions { IntervalSeconds = 1 });
+        await using var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
+        try
+        {
+            await client.DeclareBoundQueueAsync(names.Exchange, names.Queue, names.RoutingKey);
+            await processor.StartAsync();
+
+            var message = await client.GetMessageAsync(names.Queue, Timeout);
+
+            message.ShouldNotBeNull();
+            message.Properties.Headers.ShouldNotBeNull("the published message must carry trace headers");
+            message.Properties.Headers.TryGetValue("traceparent", out var header).ShouldBeTrue("a traceparent header is expected");
+            var traceParent = header is byte[] bytes ? System.Text.Encoding.UTF8.GetString(bytes) : header?.ToString();
+            traceParent.ShouldNotBeNull();
+            traceParent.Split('-')[1].ShouldBe(traceId, "the message must continue the trace stored in the outbox row");
+        }
+        finally
+        {
+            await processor.DisposeAsync();
+            await client.CleanupAsync(names.Exchange, names.Queue);
+        }
+    }
+
     private static Dictionary<string, object?> RejectingQueueArguments => new()
     {
         ["x-max-length"] = 0,
