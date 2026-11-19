@@ -31,6 +31,10 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     /// Un suffixe aléatoire est ajouté au nom pour éviter toute collision.
     /// </summary>
     /// <param name="name">Préfixe lisible du nom de base (nettoyé et tronqué pour PostgreSQL).</param>
+    /// <remarks>
+    /// Les bases créées ne sont jamais supprimées : le nettoyage repose sur la durée de vie du conteneur (éphémère, détruit par Ryuk).
+    /// Si la réutilisation des conteneurs Testcontainers est activée un jour, ajouter une suppression explicite.
+    /// </remarks>
     public async Task<string> CreateDatabaseAsync(string name)
     {
         var safe = Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9_]", "_");

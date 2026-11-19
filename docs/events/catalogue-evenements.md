@@ -1,6 +1,6 @@
 # Catalogue des événements d'intégration
 
-Contrat asynchrone de référence de la solution Healthy. Il décrit l'**existant** (itération 00, base `21f70db`). Toute évolution d'un événement, d'une file ou d'une garantie de livraison est d'abord consignée ici, puis implémentée (règle 3 de [planning/README.md](../../planning/README.md)).
+Contrat asynchrone de référence de la solution Healthy. Il décrit l'**existant** (itération 00, base `21f70db`). Toute évolution d'un événement, d'une file ou d'une garantie de livraison est d'abord consignée ici, puis implémentée (règle 2 de [planning/README.md](../../planning/README.md)).
 
 ## Sommaire
 
@@ -17,7 +17,7 @@ Contrat asynchrone de référence de la solution Healthy. Il décrit l'**existan
 | Élément | Valeur |
 | --- | --- |
 | Courtier | RabbitMQ (`rabbitmq:3-management-alpine`) |
-| Exchange principal | `healthy.exchange` : type `topic`, durable, sans suppression automatique. Nom surchargeable par `RabbitMQ:ExchangeName`. |
+| Exchange principal | `healthy.exchange` : type `topic`, durable, sans suppression automatique. Côté **producteurs**, le nom est **figé** à `healthy.exchange` : chaque gestionnaire d'événement de domaine écrit ce littéral dans la ligne d'outbox, et `OutboxProcessorHostedService` publie vers cette valeur. `RabbitMQ:ExchangeName` n'agit que sur l'exchange déclaré par le publisher et sur celui auquel le consommateur lie ses files : le surcharger casse le routage entre producteurs et consommateurs (voir défaut 1.9, §5). |
 | Exchange de rebut (DLX) | `healthy.dlx` : type `direct`, durable. Nom **constant** dans `RabbitMQIntegrationEventConsumerHost`. |
 | Files | Une file durable par abonnement, liée à `healthy.exchange` par la clé de routage de l'abonnement. |
 | Files de rebut (DLQ) | `<file>.dlq` (suffixe `.dlq` configurable), liée à `healthy.dlx` avec pour clé son propre nom. La file principale porte `x-dead-letter-exchange=healthy.dlx` et `x-dead-letter-routing-key=<file>.dlq`. |
@@ -25,7 +25,12 @@ Contrat asynchrone de référence de la solution Healthy. Il décrit l'**existan
 | Producteurs | Appointment, Billing, Inventory, MedicalRecords, Patient, Staff (6 services). |
 | Consommateurs | Billing, MedicalRecords, Notification. |
 
-Les événements sont définis dans `Healthy.Shared/src/Healthy.Shared.IntegrationEvents/` et sérialisés en JSON (`System.Text.Json`, options par défaut).
+Les événements sont définis dans `Healthy.Shared/src/Healthy.Shared.IntegrationEvents/` et sérialisés en JSON (`System.Text.Json`) :
+
+- **côté producteurs** : corps JSON en **camelCase** (`JsonNamingPolicy.CamelCase`), produit par le gestionnaire d'événement de domaine et écrit dans l'outbox, puis republié tel quel par l'outbox ;
+- **côté consommateur** : désérialisation avec les options **par défaut**, donc **sensibles à la casse** (PascalCase attendu).
+
+Ces deux côtés sont incompatibles : les champs propres aux événements consommés arrivent à leur valeur par défaut (`Guid.Empty`, chaînes vides). Voir le défaut 1.8, §5.
 
 ## 2. Table de routage
 
@@ -50,7 +55,7 @@ Les événements sont définis dans `Healthy.Shared/src/Healthy.Shared.Integrati
 | `staff.staff.created` | `StaffCreatedIntegrationEvent` | Staff | `StaffCreatedEventHandler` | aucun |
 | `staff.staff.updated` | `StaffUpdatedIntegrationEvent` | Staff | `StaffUpdatedEventHandler` | aucun |
 
-Six événements sont consommés par plusieurs services ; huit ne sont consommés par personne (publiés pour usage futur).
+Huit événements sont consommés par au moins un service, dont trois par plusieurs services (`appointment.cancelled`, `appointment.completed`, `patient.created`) ; huit ne sont consommés par personne (publiés pour usage futur).
 
 ### 2.2 Abonnements (11)
 
@@ -84,7 +89,7 @@ Il n'existe pas d'enveloppe applicative : le corps AMQP est directement le JSON 
 | `Timestamp` | Heure UTC de publication (secondes Unix) |
 | `ContentType` | `application/json` |
 | `DeliveryMode` | Persistant |
-| En-tête `traceparent` | Contexte W3C capturé à l'écriture dans l'outbox, restauré à la publication (si une activité est active) |
+| En-tête `traceparent` | Contexte W3C capturé à l'écriture dans l'outbox, restauré à la publication (si une activité est active ; absent sinon, voir défaut 1.7) |
 | En-tête `tracestate` | Idem, optionnel |
 
 ### 3.2 Champs de la classe de base `IntegrationEvent`
@@ -92,13 +97,13 @@ Il n'existe pas d'enveloppe applicative : le corps AMQP est directement le JSON 
 | Champ | Type | Description |
 | --- | --- | --- |
 | `EventId` | `Guid` | Identifiant de l'événement, généré à la construction (`Guid.NewGuid()`). N'est **pas** utilisé pour la déduplication. |
-| `OccurredOn` | `DateTime` | Date UTC de construction de l'événement. |
+| `OccurredOn` | `DateTime` | Date UTC de l'événement. Les gestionnaires producteurs remplacent la valeur posée à la construction par la date de l'événement de domaine d'origine. |
 
 Aucun champ de version, de producteur, de corrélation ni de classification n'existe dans l'enveloppe actuelle.
 
 ### 3.3 Identifiant de déduplication côté consommateur
 
-Le consommateur utilise `MessageId` AMQP (nettoyé) ; à défaut, un hachage SHA-256 du corps préfixé par `body-<file>-`. Les doublons sont détectés par `TryClaim(messageId)` avant traitement.
+Le consommateur utilise `MessageId` AMQP (nettoyé) ; à défaut, un hachage SHA-256 du corps préfixé par `body-<file>-`. Pour un corps vide, l'identifiant vaut `empty-<file>-<deliveryTag>`, qui **n'est pas stable** entre deux livraisons. Les doublons sont détectés par `TryClaim(messageId)` avant traitement.
 
 ## 4. Fiches des événements
 
@@ -203,11 +208,16 @@ Le README annonce « au moins une fois, sans doublon d'effet ». L'état actuel 
 | 1.3 | Le claim n'est pas libéré avant l'envoi en DLQ | Un message rejoué depuis la DLQ est acquitté et ignoré pendant 24 h (TTL du magasin) | 01 |
 | 1.4 | Retry immédiat (`requeue: true`, sans délai) | Trois tentatives en quelques millisecondes : une panne de base de 2 s envoie en DLQ | 01 |
 | 1.5 | Compteur de tentatives en mémoire, par instance | Perdu au redémarrage ; non partagé entre instances | 01 |
+| 1.6 | Outbox non sûre en multi-instance (aucun verrouillage) | Deux instances d'un même service publient les mêmes lignes : doublons de publication | 01 |
+| 1.7 | En-tête `traceparent` absent si aucun listener d'activité n'est actif ; span `rabbitmq.publish` close avant l'envoi effectif | La continuité de trace décrite en §3.1 n'est pas garantie | 01 |
+| 1.8 | **Format JSON incompatible** (REV-00-001) : les producteurs sérialisent en camelCase, le consumer host désérialise avec les options par défaut (sensibles à la casse) | Champs vides côté consommateur (`Guid.Empty`, chaînes vides) chez Billing, MedicalRecords et Notification : effets métier erronés, par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`. Altération silencieuse des données inter-services | 01 (commence par un test rouge de consommation d'un payload camelCase) |
+| 1.9 | **Exchange figé côté producteurs** (REV-00-003) : les gestionnaires écrivent `"healthy.exchange"` en dur dans l'outbox ; `RabbitMQ:ExchangeName` ne change que la déclaration et la liaison | Surcharger la clé casse le routage ; les flux traversant un vrai gestionnaire producteur ne peuvent pas être isolés par exchange unique (isolation D7 limitée aux tests qui maîtrisent l'exchange) | 01 (Task 5, Step 4c : les 16 gestionnaires producteurs sont déjà modifiés pour 1.8 ; les tests de services de l'itération 03 en bénéficient) |
 
 Limites complémentaires constatées pour le catalogue (hors défauts 1.x) :
 
 - Notification et MedicalRecords utilisent le magasin d'idempotence **en mémoire** : après redémarrage, un doublon est retraité (traité par l'itération 02).
 - Le DLX `healthy.dlx` est partagé par tous les services ; seules les DLQ sont isolées par le nom de file.
+- Les tests d'intégration de bout en bout qui passent par un gestionnaire producteur réel publient sur `healthy.exchange` (défaut 1.9) tant que l'itération 01 n'a pas corrigé ce défaut ; seuls les tests qui écrivent eux-mêmes la ligne d'outbox ou publient directement maîtrisent l'exchange.
 - Les événements ne portent ni version, ni producteur, ni identifiant de corrélation applicatif.
 - Plusieurs événements contiennent des données personnelles ou de santé en clair, sans marquage de classification dans l'enveloppe.
 

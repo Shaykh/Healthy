@@ -11,13 +11,15 @@ L'itération 00 fournit :
 
 - `PostgreSqlFixture`, `RabbitMqFixture` et `RabbitMqTestClient` ;
 - un `TestMessagingDbContext` implémentant `IHasOutbox` et `IProcessedMessageStoreDbContext` ;
-- le catalogue d'événements, qui décrit l'existant et ses limites 1.1 à 1.5.
+- le catalogue d'événements, qui décrit l'existant et ses limites 1.1 à 1.9 ;
+- `IntegrationEventPayload.Serialize` (format producteur, camelCase), `Eventually.AssertAsync` (attente active) et les helpers `DeleteQueueAsync` / `DeleteExchangeAsync` dans `Healthy.Shared.Testing` ;
+- un test de fumée ignoré, `Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent`, qui reproduit le défaut 1.8 (revue 1 de l'itération 00, REV-00-001).
 
 *(À compléter avec l'état constaté réel de l'itération 00 avant de démarrer.)*
 
 ## Objectif
 
-Corriger les défauts 1.1 à 1.7 du plan de travail, chacun prouvé par un test d'intégration rouge, puis vert.
+Corriger les défauts 1.1 à 1.9 du plan de travail, chacun prouvé par un test rouge (d'intégration, ou unitaire pour 1.9), puis vert. Le défaut 1.9 (exchange codé en dur côté producteurs) est traité ici et non en itération 03 : l'itération 01 modifie déjà les 16 gestionnaires producteurs pour le défaut 1.8.
 
 ## Périmètre
 
@@ -29,6 +31,8 @@ Corriger les défauts 1.1 à 1.7 du plan de travail, chacun prouvé par un test 
 - retry différé avec compteur porté par le message ;
 - bail sur l'outbox ;
 - span de publication ;
+- format JSON commun aux producteurs et au consommateur (défaut 1.8) ;
+- exchange configurable côté producteurs (défaut 1.9, décision utilisateur du 19/11/2026 : rattaché à 01 car les 16 gestionnaires sont déjà modifiés pour 1.8) ;
 - runbook DLQ ;
 - catalogue.
 
@@ -44,7 +48,7 @@ Corriger les défauts 1.1 à 1.7 du plan de travail, chacun prouvé par un test 
 | --- | --- | --- | --- |
 | D1 | `MessageId` AMQP = `Id` de la ligne d'outbox | `EventId` de l'`IntegrationEvent` (oblige à désérialiser le payload) | L'Id d'outbox est unique par événement et déjà disponible dans `OutboxMessageRecord` |
 | D2 | Publisher confirms activés (`CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true)`) ; `BasicPublishAsync` lève une exception sur nack | Transactions AMQP (lentes, dépréciées dans l'usage) | Standard RabbitMQ pour la fiabilité côté producteur |
-| D3 | `mandatory: false` conservé | `mandatory: true` | 13 événements n'ont pas de consommateur : par conception (README), ils seraient tous rejetés |
+| D3 | `mandatory: false` conservé | `mandatory: true` | 8 événements n'ont pas de consommateur (catalogue §2.1) : par conception (README), ils seraient tous rejetés |
 | D4 | Retry différé par **file de retry à TTL** : en cas d'échec, le consommateur republie une copie dans `<file>.retry` avec `Expiration` = backoff (5 s, 30 s, 2 min) et l'en-tête `x-retry-count` incrémenté, puis acquitte l'original. `<file>.retry` dead-letter vers l'exchange par défaut avec routing key `<file>`. Au-delà de `MaxRetryCount`, copie dans `<file>.dlq` puis ack. | Plugin `rabbitmq_delayed_message_exchange` (plugin à installer, non présent dans l'image) ; quorum queues + `x-delivery-limit` (changer le type de file impose de recréer les files existantes, PRECONDITION_FAILED) | Aucun plugin ; les arguments des files existantes ne changent pas ; le compteur voyage avec le message (fin du store en mémoire, défaut 1.5) |
 | D5 | Bail sur l'outbox : colonnes `LockedUntilUtc` et `LockedBy` ; réservation atomique `UPDATE … WHERE "Id" IN (SELECT … FOR UPDATE SKIP LOCKED LIMIT n) RETURNING …` | Transaction ouverte pendant toute la publication (verrous longs) ; verrou applicatif distribué (Redis optionnel) | Sûr en multi-instance, pas de transaction longue, PostgreSQL uniquement (seul SGBD du projet) |
 | D6 | `MessageRetryStoreInMemory` et `IMessageRetryStore` supprimés | Les conserver | Remplacés par l'en-tête `x-retry-count` (D4) |
@@ -91,9 +95,12 @@ Corriger les défauts 1.1 à 1.7 du plan de travail, chacun prouvé par un test 
 
 **Files:** Modify `docs/events/catalogue-evenements.md`
 
+Le catalogue (§1 et §5) documente déjà les défauts 1.6 à 1.9 comme limites de l'existant ; cette tâche les fait évoluer.
+
 - [ ] **Step 1:** Enveloppe : `MessageId` = Id d'outbox (stable) ; en-tête `x-retry-count`.
 - [ ] **Step 2:** Topologie : files `<file>.retry` (TTL par message, DLX = exchange par défaut, routing key = `<file>`) et `<file>.dlq`.
 - [ ] **Step 3:** Garanties : at-least-once avec confirms, retry 5 s / 30 s / 2 min, puis DLQ ; limites restantes (ordre non garanti entre instances).
+- [ ] **Step 3b:** Défaut 1.9 : exchange configuré côté producteurs ; le défaut passe de « limite de l'existant » à « corrigé » dans le §1 et le §5.
 - [ ] **Step 4:** Faire valider le contrat par l'utilisateur (**point d'arrêt**).
 
 ### Task 4: Écrire les tests rouges
@@ -118,31 +125,43 @@ Corriger les défauts 1.1 à 1.7 du plan de travail, chacun prouvé par un test 
 - [ ] **Step 5: `Given_TwoProcessors_When_ProcessingSameOutbox_Then_EachMessagePublishedOnce`** (1.6)
   - 2 instances d'`OutboxProcessorHostedService` sur la même base, 200 lignes ;
   - compter les messages reçus : exactement 200, `MessageId` tous distincts.
+- [ ] **Step 5b: Test rouge du défaut 1.8** (format JSON) : retirer le `Skip` du test `Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent` (publie un payload camelCase produit par `IntegrationEventPayload.Serialize`, comme l'outbox). Il doit échouer avec `received.PatientId` à `Guid.Empty`. **Ce défaut commence par ce test rouge**, avant tout correctif.
+- [ ] **Step 5c: Test rouge du défaut 1.9** (exchange configurable, décision utilisateur du 19/11/2026) : dans les tests unitaires d'au moins un service producteur par type de gestionnaire (un gestionnaire réel, `IOutboxWriter` simulé), vérifier que l'exchange écrit dans l'outbox est l'exchange configuré (`RabbitMQ:ExchangeName`, par exemple `test.exchange`). Il doit échouer parce que le gestionnaire écrit le littéral `healthy.exchange`. **Ce défaut commence par ce test rouge**, avant tout correctif.
 - [ ] **Step 6: Vérifier que les tests sont rouges pour la bonne raison**
   Run:
   ```
   dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"
   ```
-  Expected: les 5 nouveaux tests échouent avec un message lié au défaut visé ; les 2 tests de fumée passent. Consigner les sorties dans la note.
+  Expected: les 6 nouveaux tests d'intégration (dont celui du défaut 1.8) et le test unitaire du défaut 1.9 échouent avec un message lié au défaut visé ; les tests de fumée actifs passent. Consigner les sorties dans la note.
 
-### Task 5: `MessageId` stable et publisher confirms (1.1, 1.2, 1.7)
+### Task 5: `MessageId` stable, publisher confirms, span, format JSON commun et exchange configurable (1.1, 1.2, 1.7, 1.8, 1.9)
 
 **Files:**
 - Modify: `Healthy.Shared/src/Healthy.Shared.Application/Common/IMessagePublisher.cs`
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs`
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Outbox/OutboxProcessorHostedService.cs`
 - Modify: `Healthy.Shared/tests/Healthy.Shared.Infrastructure.Tests/Messaging/RabbitMQMessagePublisherTests.cs`
+- Create: `Healthy.Shared/src/Healthy.Shared.IntegrationEvents/IntegrationEventJson.cs` (options JSON communes, 1.8)
+- Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs` (désérialisation avec `IntegrationEventJson.Options`, 1.8)
+- Modify: `Healthy.*/src/*.Application/DomainEvents/Handlers/*.cs` (16 gestionnaires producteurs : sérialisation avec `IntegrationEventJson.Options` pour 1.8, exchange configurable pour 1.9)
+- Modify: les tests unitaires des 6 services producteurs concernés par les gestionnaires (test rouge 1.9, adaptation des constructeurs)
 
 - [ ] **Step 1:** Signature `PublishJsonAsync(string payloadJson, string exchange, string routingKey, string? messageId = null, CancellationToken ct = default)`. Si `messageId` est null, générer un GUID (compatibilité).
 - [ ] **Step 2:** `OutboxProcessorHostedService` passe `message.Id.ToString()`.
 - [ ] **Step 3:** Créer le canal avec `new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true)`. Laisser remonter `PublishException` pour que l'outbox appelle `MarkFailedAsync`. Ne pas retenter dans la pipeline Polly un nack définitif (exchange inexistant).
 - [ ] **Step 4:** (1.7) Englober `BasicPublishAsync` dans le `using` de l'activité `rabbitmq.publish`. Injecter le contexte de `Activity.Current` quand l'activité est null.
-- [ ] **Step 5: Vérifier**
+- [ ] **Step 4b:** (1.8) Introduire `IntegrationEventJson.Options` (nommage unique) dans **`Healthy.Shared.IntegrationEvents`** (`Healthy.Shared/src/Healthy.Shared.IntegrationEvents/IntegrationEventJson.cs`) et non dans `Healthy.Shared.Infrastructure` : les 16 gestionnaires producteurs vivent dans les projets `*.Application`, qui ne référencent que `Healthy.Shared.Application`, `Healthy.Shared.Domain` et `Healthy.Shared.IntegrationEvents` ; une référence Application → Infrastructure violerait la règle 5.A.2 (itération 04). `Healthy.Shared.Infrastructure` y accède transitoirement. L'utiliser dans le consumer host (`JsonSerializer.Deserialize`) et dans les 16 gestionnaires producteurs à la place des options locales `JsonNamingPolicy.CamelCase`. Option à arbitrer et à consigner : `PropertyNameCaseInsensitive = true` côté lecture pour la période de transition (messages PascalCase déjà en file). Le catalogue §1 et §5 est mis à jour en conséquence (Task 3). Le test du Step 5b passe au vert.
+- [ ] **Step 4c:** (1.9, décision utilisateur du 19/11/2026 : traité en 01 et non en 03, car les 16 gestionnaires sont déjà modifiés au Step 4b) **Test rouge du Step 5c d'abord**, puis faire lire aux 16 gestionnaires producteurs le nom d'exchange configuré (défaut `healthy.exchange` si la clé est absente) au lieu du littéral. Mécanisme à arbitrer au démarrage de la tâche et à consigner dans la note : il doit être accessible depuis les projets `*.Application` sans dépendre de `*.Infrastructure` (règle 5.A.2), et rester compatible avec l'enregistrement existant des gestionnaires. Mettre à jour le catalogue §1 et §5 (Task 3). Les tests de services de l'itération 03 en bénéficient : `ApiFactoryBase` pourra injecter l'exchange unique de `MessagingTestNames`.- [ ] **Step 5: Vérifier**
   Run:
   ```
   dotnet test Healthy.Shared/Healthy.Shared.slnx
   ```
-  Expected: les tests 1.1 et 1.2 sont verts ; tous les tests unitaires restent verts.
+  Expected: les tests 1.1, 1.2, 1.8 et 1.9 sont verts ; tous les tests unitaires restent verts.
+  Les Steps 4b et 4c modifient les gestionnaires de 6 services : relancer aussi, pour chaque service producteur (Appointment, Billing, Inventory, MedicalRecords, Patient, Staff) :
+  ```
+  dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integration"
+  ```
+  Expected: 0 échec sur les 6 services ; `git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"` ne renvoie plus rien.
 
 ### Task 6: Bail sur l'outbox (1.6)
 
@@ -194,7 +213,7 @@ Corriger les défauts 1.1 à 1.7 du plan de travail, chacun prouvé par un test 
 
 ### Task 8: Non-régression des services
 
-- [ ] **Step 1:** Compiler et tester les 7 services (la signature d'`IMessagePublisher` a changé : adapter les mocks si besoin).
+- [ ] **Step 1:** Compiler et tester les 7 services (la signature d'`IMessagePublisher` a changé : adapter les mocks si besoin). Les gestionnaires producteurs ont aussi changé (1.8 et 1.9) : adapter leurs tests unitaires si besoin.
   Run:
   ```
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
@@ -231,6 +250,8 @@ Corriger les défauts 1.1 à 1.7 du plan de travail, chacun prouvé par un test 
 - [ ] Un message rejoué depuis la DLQ est retraité (CT-01-003).
 - [ ] Indisponibilité transitoire de moins de 30 s → aucun message en DLQ (CT-01-004).
 - [ ] Deux processeurs → chaque ligne publiée une seule fois (CT-01-005).
+- [ ] Un événement publié au format producteur (camelCase) arrive au gestionnaire avec tous ses champs renseignés (défaut 1.8).
+- [ ] Les gestionnaires producteurs écrivent dans l'outbox l'exchange configuré (`RabbitMQ:ExchangeName`) et non le littéral `healthy.exchange` (défaut 1.9) ; `git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"` est vide ; les tests unitaires des 6 services producteurs sont verts.
 - [ ] Aucune référence à `IMessageRetryStore` restante ; 812 tests unitaires (ajustés) au vert.
 
 ## Tests et validations

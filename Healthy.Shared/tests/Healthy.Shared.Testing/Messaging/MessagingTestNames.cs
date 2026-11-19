@@ -11,6 +11,9 @@ namespace Healthy.Shared.Testing.Messaging;
 /// <param name="RoutingKey">Clé de routage unique (<c>test.&lt;suffixe&gt;</c>).</param>
 public sealed record MessagingTestNames(string Exchange, string Queue, string RoutingKey)
 {
+    /// <summary>Nom de la file de rebut dérivée (<c>&lt;file&gt;.dlq</c>), créée par le consumer host.</summary>
+    public string DeadLetterQueue => $"{Queue}.dlq";
+
     /// <summary>Crée un jeu de noms uniques (suffixe aléatoire).</summary>
     public static MessagingTestNames Create()
     {
@@ -25,8 +28,14 @@ public sealed record MessagingTestNames(string Exchange, string Queue, string Ro
     /// <param name="rabbitConnectionString">Chaîne de connexion <c>amqp://</c> du courtier de test.</param>
     /// <param name="postgresConnectionString">Chaîne PostgreSQL optionnelle, exposée sous <c>ConnectionStrings:DefaultConnection</c>.</param>
     /// <remarks>
-    /// Limite connue : le DLX <c>healthy.dlx</c> est une constante du consumer host et reste partagé ;
-    /// les DLQ restent isolées car dérivées du nom de file unique.
+    /// Limites connues :
+    /// <list type="bullet">
+    /// <item>le DLX <c>healthy.dlx</c> est une constante du consumer host et reste partagé ; les DLQ restent isolées car dérivées du nom de file unique ;</item>
+    /// <item>cette isolation ne vaut que pour les flux dont le test maîtrise l'exchange (publisher, consumer host, lignes d'outbox écrites par le test).
+    /// Les gestionnaires d'événements de domaine des services écrivent le littéral <c>healthy.exchange</c> dans l'outbox
+    /// (<c>RabbitMQ:ExchangeName</c> n'agit que sur la déclaration et la liaison) : un flux traversant un vrai gestionnaire producteur
+    /// n'est donc <b>pas</b> isolé tant que le défaut 1.9 du plan de travail n'est pas corrigé (itération 01).</item>
+    /// </list>
     /// </remarks>
     public IConfiguration ToConfiguration(string rabbitConnectionString, string? postgresConnectionString = null)
     {

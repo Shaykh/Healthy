@@ -4,6 +4,7 @@ using Healthy.Shared.Infrastructure.IntegrationTests.Infrastructure;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.Testing;
 using Healthy.Shared.Testing.Containers;
 using Healthy.Shared.Testing.Messaging;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,8 @@ namespace Healthy.Shared.Infrastructure.IntegrationTests;
 /// <summary>
 /// Tests de fumée du harnais : prouvent que les conteneurs démarrent et que le code de production
 /// (publisher, outbox, consumer host) peut être piloté contre un vrai PostgreSQL et un vrai RabbitMQ.
-/// Chaque test utilise des noms RabbitMQ uniques (décision D7) et ne touche jamais <c>healthy.exchange</c>.
+/// Chaque test utilise des noms RabbitMQ uniques (décision D7), ne touche jamais <c>healthy.exchange</c>
+/// et supprime en fin de scénario les files et exchanges qu'il a créés.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(IntegrationCollection.Name)]
@@ -26,27 +28,7 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     [Fact]
-    public async Task Given_Containers_When_PublishingThroughPublisher_Then_MessageIsReceived()
-    {
-        var names = MessagingTestNames.Create();
-        // Le constructeur du publisher se connecte de façon synchrone : l'instancier après le démarrage de la fixture.
-        using var publisher = new RabbitMQMessagePublisher(
-            names.ToConfiguration(rabbit.ConnectionString),
-            NullLogger<RabbitMQMessagePublisher>.Instance);
-        await using var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
-        await client.DeclareBoundQueueAsync(names.Exchange, names.Queue, names.RoutingKey);
-
-        var patientId = Guid.NewGuid();
-        await publisher.PublishAsync(new PatientCreatedIntegrationEvent { PatientId = patientId, FirstName = "Ada" },
-            names.Exchange, names.RoutingKey);
-
-        var message = await client.GetMessageAsync(names.Queue, Timeout);
-
-        message.ShouldNotBeNull();
-        message.RoutingKey.ShouldBe(names.RoutingKey);
-        message.Properties.MessageId.ShouldNotBeNullOrWhiteSpace();
-        JsonSerializer.Deserialize<PatientCreatedIntegrationEvent>(message.Body)!.PatientId.ShouldBe(patientId);
-    }
+    public Task Given_Containers_When_PublishingThroughPublisher_Then_MessageIsReceived() => RunPublicationScenarioAsync();
 
     [Fact]
     public async Task Given_TestDbContext_When_WritingOutboxMessage_Then_RowIsPersisted()
@@ -69,8 +51,82 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
         row.ProcessedAtUtc.ShouldBeNull();
     }
 
+    /// <summary>
+    /// Le payload est ici publié en PascalCase (options par défaut), <b>volontairement</b> : c'est le seul format que le consumer host
+    /// sait lire tant que le défaut 1.8 (REV-00-001) n'est pas corrigé. Voir le test ignoré
+    /// <see cref="Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent"/> pour le format de production.
+    /// </summary>
     [Fact]
-    public async Task Given_ConsumerHost_When_EventIsPublished_Then_HandlerIsCalledAndMessageIsRecordedAsProcessed()
+    public Task Given_ConsumerHost_When_EventIsPublished_Then_HandlerIsCalledAndMessageIsRecordedAsProcessed() =>
+        RunConsumptionScenarioAsync(PascalCasePayload);
+
+    /// <summary>
+    /// Rejoue deux fois, dans la même collection et sur les mêmes conteneurs (sans les redémarrer), les scénarios de
+    /// publication et de consommation : prouve l'isolation par noms uniques (D7) et le nettoyage des ressources.
+    /// Le scénario de consommation utilise le payload PascalCase (voir REV-00-001).
+    /// </summary>
+    [Fact]
+    public async Task Given_SameContainers_When_ScenariosAreRunTwice_Then_BothRunsPassIndependently()
+    {
+        for (var run = 1; run <= 2; run++)
+        {
+            await RunPublicationScenarioAsync();
+            await RunConsumptionScenarioAsync(PascalCasePayload);
+        }
+    }
+
+    /// <summary>
+    /// Consommation d'un payload au <b>format producteur</b> (camelCase, comme l'écrit l'outbox en production).
+    /// Ignoré tant que le défaut 1.8 (REV-00-001) n'est pas corrigé : le consumer host désérialise avec les options par défaut,
+    /// sensibles à la casse, et le gestionnaire reçoit donc un <c>PatientId</c> vide. Ce test devient le premier test rouge
+    /// de l'itération 01 : retirer <c>Skip</c> au démarrage de cette itération, constater l'échec, puis corriger.
+    /// </summary>
+    [Fact(Skip = "Defect 1.8 (REV-00-001): consumer host cannot read producers' camelCase JSON. Enable at the start of iteration 01 (red test), then fix.")]
+    public Task Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent() =>
+        RunConsumptionScenarioAsync(IntegrationEventPayload.Serialize);
+
+    /// <summary>Publication via <c>PublishJsonAsync</c>, le chemin réellement emprunté par l'outbox, avec un payload au format producteur.</summary>
+    private async Task RunPublicationScenarioAsync()
+    {
+        var names = MessagingTestNames.Create();
+        // Le constructeur du publisher se connecte de façon synchrone : l'instancier après le démarrage de la fixture.
+        using var publisher = new RabbitMQMessagePublisher(
+            names.ToConfiguration(rabbit.ConnectionString),
+            NullLogger<RabbitMQMessagePublisher>.Instance);
+        await using var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
+        try
+        {
+            await client.DeclareBoundQueueAsync(names.Exchange, names.Queue, names.RoutingKey);
+
+            var patientId = Guid.NewGuid();
+            var payload = IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = patientId, FirstName = "Ada" });
+            await publisher.PublishJsonAsync(payload, names.Exchange, names.RoutingKey);
+
+            var message = await client.GetMessageAsync(names.Queue, Timeout);
+
+            message.ShouldNotBeNull();
+            message.RoutingKey.ShouldBe(names.RoutingKey);
+            message.Properties.MessageId.ShouldNotBeNullOrWhiteSpace();
+            // Le corps est relu au format producteur (camelCase) : il est republié tel quel par l'outbox.
+            using var document = JsonDocument.Parse(message.Body);
+            document.RootElement.GetProperty("patientId").GetGuid().ShouldBe(patientId);
+        }
+        finally
+        {
+            // Nettoyage non masquant (REV-00-016) : une erreur AMQP du scénario ne doit pas être remplacée par celle du nettoyage.
+            await client.CleanupAsync(names.Exchange, names.Queue);
+        }
+    }
+
+    /// <summary>Sérialisation avec les options par défaut (PascalCase) : seul format que le consumer host sait lire aujourd'hui.</summary>
+    private static string PascalCasePayload(PatientCreatedIntegrationEvent integrationEvent) => JsonSerializer.Serialize(integrationEvent);
+
+    /// <summary>
+    /// Consommation par <c>RabbitMQIntegrationEventConsumerHost</c> avec idempotence persistée.
+    /// <paramref name="serialize"/> choisit le format du payload : les tests actifs publient en PascalCase, volontairement, tant que le
+    /// défaut 1.8 (REV-00-001) n'est pas corrigé ; le test ignoré utilise le format producteur (camelCase).
+    /// </summary>
+    private async Task RunConsumptionScenarioAsync(Func<PatientCreatedIntegrationEvent, string> serialize)
     {
         var names = MessagingTestNames.Create();
         var connectionString = await postgres.CreateDatabaseAsync("consumer_smoke");
@@ -93,29 +149,46 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
 
         await using var provider = services.BuildServiceProvider();
         var host = provider.GetServices<IHostedService>().OfType<RabbitMQIntegrationEventConsumerHost>().Single();
+        var stopped = false;
+        async Task StopOnceAsync()
+        {
+            if (stopped)
+                return;
+            stopped = true;
+            await host.StopAsync(CancellationToken.None);
+        }
+
         await host.StartAsync(CancellationToken.None);
+        await using var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
+        using var management = new RabbitMqManagementClient(rabbit.ManagementUri, rabbit.ConnectionString);
         try
         {
             var messageId = Guid.NewGuid().ToString();
             var patientId = Guid.NewGuid();
-            await using var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
             await client.PublishRawAsync(names.Exchange, names.RoutingKey,
-                JsonSerializer.Serialize(new PatientCreatedIntegrationEvent { PatientId = patientId }), messageId);
+                serialize(new PatientCreatedIntegrationEvent { PatientId = patientId }), messageId);
 
             var received = await probe.Received.Task.WaitAsync(Timeout);
             received.PatientId.ShouldBe(patientId);
 
-            // Laisse le consommateur acquitter, puis l'arrête : un message non acquitté retournerait dans la file.
-            await Task.Delay(500);
-            await host.StopAsync(CancellationToken.None);
+            // Le consommateur écrit la ligne ProcessedIntegrationMessages (TryClaim) AVANT d'appeler le gestionnaire, puis acquitte
+            // (BasicAck) après lui : ni le signal du gestionnaire ni cette ligne ne prouvent l'acquittement. Le seul signal fiable est
+            // côté courtier : au moins un acquittement enregistré, plus aucun message prêt ni non acquitté. On attend ce signal
+            // avant d'arrêter l'hôte, car un message non acquitté retournerait dans la file à la fermeture du canal.
+            await management.WaitForAcknowledgementAsync(names.Queue, Timeout);
+            await StopOnceAsync();
 
+            // La ligne d'idempotence existe (posée par le claim) : critère de la Task 6, step 3b.
             await using var verification = new TestMessagingDbContext(dbOptions);
             (await verification.ProcessedIntegrationMessages.AnyAsync(p => p.MessageId == messageId)).ShouldBeTrue();
+
             (await client.GetQueueDepthAsync(names.Queue)).ShouldBe(0u);
         }
         finally
         {
-            await host.StopAsync(CancellationToken.None);
+            await StopOnceAsync();
+            // Nettoyage non masquant (REV-00-016), DLQ comprise.
+            await client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue);
         }
     }
 

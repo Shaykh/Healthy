@@ -113,6 +113,8 @@
 | 1.5 | Compteur de tentatives en mémoire, propre à chaque instance (perdu au redémarrage) | `Messaging/MessageRetryStoreInMemory.cs` | S'appuyer sur l'en-tête `x-death` / `x-delivery-count` (quorum queues) plutôt qu'un store local | ⬜ |
 | 1.6 | Outbox non sûre en multi-instance : aucun verrouillage, deux instances publient les mêmes lignes | `Outbox/EfCoreOutboxStore.cs` | `SELECT … FOR UPDATE SKIP LOCKED` (SQL brut PostgreSQL) ou colonne de bail (`LockedUntilUtc`, `LockedBy`) | ⬜ |
 | 1.7 | Span `rabbitmq.publish` clôturée avant l'envoi effectif ; aucun en-tête de trace injecté si aucun listener n'écoute | `RabbitMQMessagePublisher.cs` | Englober `BasicPublishAsync` dans le `using` de l'activité ; injecter `Activity.Current` en repli | ⬜ |
+| 1.8 | **Format JSON incompatible (camelCase / PascalCase)** : les 16 gestionnaires producteurs sérialisent avec `JsonNamingPolicy.CamelCase` ; le consumer host désérialise sans options (sensible à la casse). Les champs propres aux événements consommés arrivent vides (`Guid.Empty`, chaînes vides) chez Billing, MedicalRecords et Notification : par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`. Altération silencieuse des données inter-services. Découvert par la revue 1 de l'itération 00 (REV-00-001) ; masqué par le test de fumée, qui publie en PascalCase | `Messaging/RabbitMQIntegrationEventConsumerHost.cs` (≈ l. 201, `JsonSerializer.Deserialize(body, sub.EventType)`) ; `Healthy.*/src/*Application/DomainEvents/Handlers/*.cs` (`JsonNamingPolicy.CamelCase`) | Options partagées `IntegrationEventJson.Options` (une seule politique de nommage), utilisées par les producteurs **et** par le consumer host. Commencer par un test rouge de consommation d'un payload au format producteur (`IntegrationEventPayload.Serialize`, test `Given_ProducerFormatPayload_…` ignoré en attendant) | ⬜ |
+| 1.9 | **Exchange codé en dur côté producteurs** : les 16 gestionnaires écrivent `"healthy.exchange"` dans la ligne d'outbox ; `RabbitMQ:ExchangeName` ne change que l'exchange déclaré par le publisher et celui auquel le consommateur lie ses files, donc le surcharger casse le routage. L'isolation D7 des tests ne couvre pas les flux traversant un vrai gestionnaire producteur. Découvert par la revue 1 de l'itération 00 (REV-00-003) | `Healthy.*/src/*Application/DomainEvents/Handlers/*.cs` ; `Outbox/OutboxProcessorHostedService.cs` | Les producteurs lisent le nom d'exchange configuré (`RabbitMQ:ExchangeName`, défaut `healthy.exchange`) au lieu du littéral ; mécanisme à arbitrer au démarrage de l'itération 01 (Task 5, Step 4c), car les 16 gestionnaires y sont déjà modifiés pour le défaut 1.8 | ⬜ |
 
 **Critères d'acceptation :**
 
@@ -121,6 +123,8 @@
 - [ ] Un message rejoué depuis la DLQ est bien retraité.
 - [ ] Une indisponibilité transitoire de la BDD du consommateur (< 30 s) n'envoie aucun message en DLQ.
 - [ ] Deux instances d'un même service ne publient pas deux fois une ligne d'outbox.
+- [ ] Un événement publié au format producteur (camelCase) est consommé avec tous ses champs renseignés (défaut 1.8).
+- [ ] Le nom d'exchange écrit par les producteurs est celui qui est configuré (défaut 1.9, itération 01).
 - [ ] Tests d'intégration Testcontainers couvrant chaque point (voir chantier 5.B).
 
 ---
@@ -402,6 +406,8 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 | 19/11/2026 | Hypothèses H1 à H7 du planning validées (code en place, trace dans `docs/realisation/`, Conventional Commits, une branche par itération) | Adaptation de la méthode à un projet existant |
 | 19/11/2026 | API Notifications protégée par la nouvelle policy `RequireStaffMember` (admin, doctor, nurse, receptionist, billing_staff) | Données relatives aux patients |
 | 19/11/2026 | Devise par défaut des brouillons de facture : **XOF**, configurable | Contexte du projet ; XOF n'a pas de décimales |
+| 19/11/2026 | Défauts 1.8 (format JSON camelCase / PascalCase) et 1.9 (exchange codé en dur côté producteurs) ajoutés au chantier 1 après la revue 1 de l'itération 00 ; 1.8 rattaché à l'itération 01 (test rouge d'abord) ; 1.9 rattaché d'abord à l'itération 03, puis ramené à l'itération 01 par décision de l'utilisateur (les 16 gestionnaires y sont déjà modifiés pour 1.8). Aucun correctif applicatif en itération 00 (D5) | Revue 1 de l'itération 00 (REV-00-001, REV-00-003) |
+| 19/11/2026 | Défaut 1.9 (exchange codé en dur) traité en **itération 01** et non plus en 03 : l'itération 01 modifie déjà les 16 gestionnaires producteurs pour le défaut 1.8, ce qui évite de les reprendre en 03 ; l'itération 03 en bénéficie (isolation par exchange unique des tests de services) | Décision de l'utilisateur, après la revue 2 de l'itération 00 (REV-00-012) |
 | 19/11/2026 | Messages de commit **en anglais** (Conventional Commits) ; documentation, commentaires XML et notes en français | Choix du projet |
 | 19/11/2026 | Migration MediatR, migration Angular et documentation + commentaires XML réalisées chacune **en un seul bloc** (itérations 05, 07, 08) | Choix de pilotage du projet |
 | | | |

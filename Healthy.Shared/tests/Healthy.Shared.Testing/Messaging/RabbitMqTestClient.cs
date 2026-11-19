@@ -76,6 +76,37 @@ public sealed class RabbitMqTestClient : IAsyncDisposable
         return declared.MessageCount;
     }
 
+    /// <summary>
+    /// Supprime la file (sans effet si elle n'existe pas). À appeler en fin de test, y compris pour la file de rebut <c>&lt;file&gt;.dlq</c>.
+    /// </summary>
+    public Task DeleteQueueAsync(string queue) => _channel.QueueDeleteAsync(queue, ifUnused: false, ifEmpty: false);
+
+    /// <summary>Supprime l'exchange (sans effet s'il n'existe pas). À appeler en fin de test.</summary>
+    public Task DeleteExchangeAsync(string exchange) => _channel.ExchangeDeleteAsync(exchange, ifUnused: false);
+
+    /// <summary>
+    /// Nettoyage de fin de test qui ne masque jamais l'échec d'origine : ouvre un canal dédié (le canal principal peut avoir été
+    /// fermé par une erreur AMQP, par exemple une file absente) et avale toute erreur de suppression au lieu de la propager.
+    /// À appeler dans un <c>finally</c>.
+    /// </summary>
+    /// <param name="exchange">Exchange à supprimer.</param>
+    /// <param name="queues">Files à supprimer (y compris la file de rebut <c>&lt;file&gt;.dlq</c>).</param>
+    public async Task CleanupAsync(string exchange, params string[] queues)
+    {
+        try
+        {
+            await using var channel = await _connection.CreateChannelAsync();
+            foreach (var queue in queues)
+                await channel.QueueDeleteAsync(queue, ifUnused: false, ifEmpty: false);
+            await channel.ExchangeDeleteAsync(exchange, ifUnused: false);
+        }
+        catch (Exception exception)
+        {
+            // Les erreurs de nettoyage sont volontairement ignorées : les noms sont uniques et le conteneur est éphémère.
+            Console.Error.WriteLine($"RabbitMQ test cleanup failed and was ignored: {exception.Message}");
+        }
+    }
+
     /// <summary>Vide la file et renvoie le nombre de messages supprimés.</summary>
     public Task<uint> PurgeAsync(string queue) => _channel.QueuePurgeAsync(queue);
 
