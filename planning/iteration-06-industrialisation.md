@@ -1,70 +1,88 @@
-# Iteration 06 - Industrialisation et dette technique
+# Iteration 06 - Industrialisation, chaîne CI/CD et dette technique
 
-**Goal:** Builds reproductibles et versions centralisées, une CI qui exécute toutes les familles de tests, des images Docker par composant et des E2E déterministes ; résorber la dette mineure restante.
-**Architecture:** `Directory.Build.props` et `Directory.Packages.props` à la racine ; `global.json` ; workflows GitHub Actions ; un Dockerfile multi-étapes par API, pour la Gateway et pour le Dashboard ; profil `docker compose` « full ».
-**Tech Stack:** .NET 10 SDK, NuGet Central Package Management, GitHub Actions (dépôt hébergé sur GitHub), Docker, Testcontainers.
-**Reference executable:** racine du dépôt, `Healthy.*/src/*.Api/`, `Healthy.Gateway/`, `Healthy.Dashboard/`, `Healthy.E2E/` ; contrats : `docs/PLAN_DE_TRAVAIL.md` § chantiers 6 et 7, `README.md` § production.
+**Goal:** Une chaîne CI/CD complète jusqu'au registre d'images : builds reproductibles et versions centralisées, toutes les familles de tests exécutées, seuils de qualité bloquants, contrôles de sécurité du code et des images, images versionnées publiées sur GHCR et release par tag. Résorber la dette mineure restante.
+**Architecture:** `Directory.Build.props` et `Directory.Packages.props` à la racine ; workflows GitHub Actions `ci.yml` (étendu), `codeql.yml`, `images.yml`, `release.yml` ; `.github/dependabot.yml` ; un Dockerfile multi-étapes par API, pour la Gateway et pour le Dashboard ; profil `docker compose` « full ».
+**Tech Stack:** .NET 10 SDK, NuGet Central Package Management, GitHub Actions, GHCR, Docker Buildx, Testcontainers, coverlet et ReportGenerator, CodeQL, Dependabot, Trivy, SBOM SPDX, attestations de provenance GitHub, git-cliff.
+**Reference executable:** racine du dépôt, `.github/`, `Healthy.*/src/*.Api/`, `Healthy.Gateway/`, `Healthy.Dashboard/`, `Healthy.E2E/` ; contrats : `docs/PLAN_DE_TRAVAIL.md` § chantiers 6 et 7, `README.md` § production.
 
 ## Analyse de l'itération 05
 
-MediatR est retiré ; 4 familles de tests existent (unitaires, intégration, architecture, E2E), mais rien ne les exécute automatiquement.
+MediatR est retiré ; 4 familles de tests existent (unitaires, intégration, architecture, E2E). La CI minimale de l'itération 01 (`ci.yml` : jobs `backend`, `integration`, `frontend`) exécute les trois premières à chaque PR vers `develop`, mais :
 
-*(À compléter.)*
+- aucun seuil de qualité (couverture, formatage, lint, avertissements) ;
+- aucun contrôle de sécurité (dépendances vulnérables, analyse statique, secrets, images) ;
+- aucun artefact livrable : pas de Dockerfile, pas d'image, pas de version ni de release ;
+- E2E non exécutés automatiquement.
+
+*(À compléter au démarrage : durée actuelle de la CI, projets ajoutés au job `integration` par les itérations 02 et 03, état de la protection de `develop`.)*
 
 ## Objectif
 
-Réaliser 6.1 à 6.6, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
+Réaliser 6.1 (complément), 6.2 à 6.11, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 
 ## Périmètre
 
 **Inclus :**
 
-- CPM ;
-- `Directory.Build.props` ;
-- `global.json` ;
-- CI ;
-- Dockerfiles ;
-- compose « full » ;
-- E2E en CI ;
-- dette 7.1, 7.5, 7.6 ;
-- évaluation documentée de 6.5 (NuGet pour Shared).
+- CPM et `Directory.Build.props` ;
+- CI complète : E2E, couverture avec seuil, formatage, lint, audit des vulnérabilités ;
+- sécurité du code : CodeQL, Dependabot, secret scanning ;
+- Dockerfiles, compose « full », images publiées sur GHCR, scan Trivy, SBOM, attestation de provenance ;
+- release par tag SemVer avec changelog ;
+- E2E déterministes ;
+- dette 7.1, 7.5, 7.6 et 7.7 (reprise du consommateur après fermeture du canal) ;
+- évaluation documentée de 6.5 (NuGet pour Shared) ;
+- documentation de la chaîne (`docs/CHAINE_CI_CD.md`).
 
 **Exclus :**
 
-- déploiement vers un environnement cible (non défini) ;
-- publication effective de packages NuGet (décision 6.5 seulement).
+- **déploiement** vers un environnement (aucune cible définie ; décision du 19/11/2026 : la CD s'arrête au registre) ;
+- publication effective de packages NuGet (décision 6.5 seulement) ;
+- protection des branches : réglage GitHub laissé à l'appréciation de l'utilisateur (recommandé, non exigé).
 
 ### Choix de cadrage
 
 | ID | Décision | Alternatives | Justification |
 | --- | --- | --- | --- |
-| D1 | GitHub Actions | Azure DevOps, GitLab CI | Dépôt hébergé sur GitHub (`origin`). **À confirmer** si une autre plateforme est imposée par le client |
-| D2 | Un workflow `ci.yml` avec une matrice par solution (9 entrées) : build, tests unitaires, architecture et intégration (Testcontainers sur `ubuntu-latest`, Docker disponible) ; un job front ; un job E2E sur la stack compose | Un job unique séquentiel | Parallélisme, diagnostic par service |
+| D1 | GitHub Actions (**confirmé le 19/11/2026**) | Azure DevOps, GitLab CI | Dépôt hébergé sur GitHub ; Docker sur les runners ; GHCR et attestations intégrés |
+| D2 | `ci.yml` de l'itération 01 **étendu**, pas réécrit : ajout des jobs `quality`, `audit` et `e2e` ; chaque job a ses propres permissions minimales | Un workflow par famille de tests | Une seule liste de checks à rendre obligatoires ; historique conservé |
 | D3 | `TreatWarningsAsErrors` activé progressivement : `WarningsAsErrors` limité aux avertissements de nullabilité au départ | Tout en erreur d'emblée | Éviter une itération noyée dans les avertissements existants |
 | D4 | `GenerateDocumentationFile=true` avec `NoWarn` sur CS1591 pour l'instant | CS1591 actif | La documentation XML est traitée à l'itération 08, qui retirera ce `NoWarn` pour Shared |
 | D5 | Shared reste en `ProjectReference` ; la décision 6.5 est documentée sous forme d'ADR courte | Publier les packages maintenant | Coût (feed, versionnage) sans besoin immédiat de déploiement indépendant ; décision à revoir avant la mise en production |
-| D6 | Images de base `mcr.microsoft.com/dotnet/aspnet:10.0` (exécution) et `sdk:10.0` (build), utilisateur non root | Images chiseled | Simplicité ; chiseled envisageable plus tard |
+| D6 | Images de base `mcr.microsoft.com/dotnet/aspnet:10.0` (exécution) et `sdk:10.0` (build), utilisateur non root ; images de base épinglées par digest, mises à jour par Dependabot | Images chiseled | Simplicité ; chiseled envisageable plus tard. Le digest rend le build reproductible |
+| D7 | Couverture : coverlet (déjà référencé) + ReportGenerator ; **seuil bloquant par solution fixé à la valeur mesurée au démarrage, arrondie à l'entier inférieur**, et règle du cliquet : le seuil ne baisse jamais, il est relevé à chaque itération qui l'améliore ; rapport résumé publié dans le résumé du job | Seuil unique arbitraire (80 %) ; couverture non bloquante | Un seuil arbitraire bloque ou ne protège rien ; le cliquet empêche la régression sans réécrire des tests |
+| D8 | Formatage et lint bloquants : `dotnet format --verify-no-changes` par solution (après un commit de formatage initial isolé) ; `ng lint` avec `angular-eslint` côté Dashboard | Avertissements seulement | Revue centrée sur le fond ; le commit de formatage initial est séparé pour ne pas polluer l'historique |
+| D9 | Audit des vulnérabilités (6.6) **bloquant** au niveau élevé ou critique : `dotnet list package --vulnerable --include-transitive` (échec si `High` ou `Critical`), `npm audit --audit-level=high` ; exception possible seulement par un fichier d'exceptions daté et justifié (`.github/audit-exceptions.md`) | Audit informatif | Une vulnérabilité connue ne doit pas atteindre `develop` sans décision écrite |
+| D10 | Sécurité du code : CodeQL (`csharp` en `build-mode: none`, `javascript-typescript`) sur chaque PR et chaque semaine ; Dependabot (`nuget`, `npm`, `github-actions`, `docker`) hebdomadaire, mises à jour mineures et correctives **groupées** par écosystème ; secret scanning et push protection activés dans les réglages du dépôt | SonarQube / SonarCloud ; Renovate | Natifs GitHub, sans service tiers ni secret à gérer. **À vérifier** : si le dépôt est privé, CodeQL et secret scanning exigent GitHub Advanced Security ; à défaut, consigner l'écart et retenir une alternative (Semgrep CE, gitleaks) |
+| D11 | Images : `images.yml` construit les 9 images (7 API, Gateway, Dashboard) ; publication sur **GHCR** (`ghcr.io/<owner>/healthy-<composant>`) sur `push` vers `develop` (tag `sha-<court>` et `develop`) et sur tag de version (D12) ; sur PR, construction et scan **sans publication** | Docker Hub ; registre cloud | GHCR s'authentifie avec `GITHUB_TOKEN` : aucun secret longue durée |
+| D12 | Scan **Trivy** de chaque image, bloquant sur `CRITICAL` et `HIGH` ayant un correctif (`ignore-unfixed`) ; **SBOM SPDX** générée par Buildx et jointe à l'image ; **attestation de provenance** (`actions/attest-build-provenance`) | Grype ; scan non bloquant | Une image publiée doit être traçable (SBOM, provenance) et exempte de vulnérabilité grave corrigeable |
+| D13 | Release : tag `vX.Y.Z` posé sur `main` → `release.yml` : images taguées `X.Y.Z` et `X.Y`, GitHub Release avec changelog généré par **git-cliff** à partir des Conventional Commits (`cliff.toml`) ; **une version unique pour tout le dépôt** | Version par composant ; notes de version rédigées à la main | Shared en `ProjectReference` (D5) lie les composants : une version unique est cohérente. Les Conventional Commits (H4) rendent le changelog automatique |
+| D14 | Durcissement des workflows : permissions minimales par job (`packages: write`, `id-token: write`, `attestations: write` uniquement dans les jobs qui publient) ; actions épinglées par SHA (D13 de l'itération 01) et tenues à jour par Dependabot ; jamais de `pull_request_target` ; aucun secret exposé aux PR venant de forks | – | Chaîne d'approvisionnement : la CI ne doit pas devenir le point d'entrée d'une attaque |
+| D15 | Durée cible : PR complète (hors `images`) en moins de 20 min ; cache NuGet, npm et couches Docker (`cache-from: type=gha`) | – | Un retour lent pousse à contourner la CI |
 
 ## Livrables
 
 | Livrable | Chemin cible | Résultat attendu |
 | --- | --- | --- |
-| Build commun | `global.json`, `Directory.Build.props`, `Directory.Packages.props` | Versions centralisées, `.csproj` sans `Version=` |
-| CI | `.github/workflows/ci.yml` | Exécution sur chaque pull request vers `develop` |
-| Conteneurs | `Healthy.<S>/src/Healthy.<S>.Api/Dockerfile` (×7), `Healthy.Gateway/src/Healthy.Gateway/Dockerfile`, `Healthy.Dashboard/Dockerfile`, `docker-compose.full.yml` | Stack complète démarrable par `docker compose -f docker-compose.yml -f docker-compose.full.yml up` |
+| Build commun | `Directory.Build.props`, `Directory.Packages.props` (`global.json` existe depuis l'itération 01) | Versions centralisées, `.csproj` sans `Version=` |
+| CI complète | `.github/workflows/ci.yml` | Jobs `backend`, `integration`, `frontend`, `quality`, `audit`, `e2e` sur chaque PR vers `develop` et `main` |
+| Sécurité du code | `.github/workflows/codeql.yml`, `.github/dependabot.yml`, `.github/audit-exceptions.md` | Analyses vertes ; mises à jour proposées chaque semaine |
+| Conteneurs | `Healthy.<S>/src/Healthy.<S>.Api/Dockerfile` (×7), `Healthy.Gateway/src/Healthy.Gateway/Dockerfile`, `Healthy.Dashboard/Dockerfile`, `.dockerignore`, `docker-compose.full.yml` | Stack complète démarrable par `docker compose -f docker-compose.yml -f docker-compose.full.yml up` |
+| Images publiées | `.github/workflows/images.yml` | 9 images sur GHCR, scannées, avec SBOM et attestation |
+| Release | `.github/workflows/release.yml`, `cliff.toml`, `CHANGELOG.md` | Un tag `vX.Y.Z` produit une GitHub Release et des images versionnées |
 | E2E déterministes | `Healthy.E2E/tests/**` | Un statut attendu par scénario ; scénarios `Skip` activés |
 | Dette | publisher (7.1), Billing (7.5), Gateway (7.6) | Voir les tâches |
-| ADR | `docs/adr/0001-shared-en-project-reference.md` | Décision 6.5 |
+| Documentation | `docs/CHAINE_CI_CD.md`, `docs/adr/0001-shared-en-project-reference.md` | Chaîne décrite (déclencheurs, jobs, seuils, exceptions, release) ; décision 6.5 |
 
 ## Tâches principales
 
 ### Task 1: Initialiser la trace de réalisation de l'itération 06
 
-- [ ] **Step 1:** Note `iteration-06.md`, avec confirmation de D1 par l'utilisateur.
+- [ ] **Step 1:** Note `iteration-06.md` : décisions D1 à D15, durée actuelle de la CI (référence), visibilité du dépôt (publique ou privée) et conséquence sur D10.
 
 ### Task 2: Central Package Management et propriétés communes (6.2, 6.3)
 
-**Files:** Create `global.json`, `Directory.Build.props`, `Directory.Packages.props` ; Modify tous les `.csproj` (≈ 45)
+**Files:** Create `Directory.Build.props`, `Directory.Packages.props` ; Modify tous les `.csproj` (≈ 45)
 
 - [ ] **Step 1:** Inventaire des versions :
   ```
@@ -72,9 +90,8 @@ Réaliser 6.1 à 6.6, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
   ```
   En cas de versions divergentes pour un même package, retenir la plus haute et consigner le choix.
 - [ ] **Step 2:** `Directory.Packages.props` (`ManagePackageVersionsCentrally=true`) ; retirer les attributs `Version` des `.csproj` par script, en préservant les fins de ligne (CRLF/LF d'origine).
-- [ ] **Step 3:** `Directory.Build.props` : `TargetFramework`, `Nullable`, `ImplicitUsings`, `LangVersion`, `GenerateDocumentationFile` (D4), `WarningsAsErrors=nullable` (D3), analyseurs .NET.
-- [ ] **Step 4:** `global.json` : version du SDK .NET 10 installée, `rollForward: latestFeature`.
-- [ ] **Step 5: Vérifier** : toutes les solutions compilent et sont vertes ; `git grep -n 'Version="' -- "*.csproj"` ne renvoie que des exceptions motivées.
+- [ ] **Step 3:** `Directory.Build.props` : `TargetFramework`, `Nullable`, `ImplicitUsings`, `LangVersion`, `GenerateDocumentationFile` (D4), `WarningsAsErrors=nullable` (D3), analyseurs .NET, `ContinuousIntegrationBuild=true` quand `GITHUB_ACTIONS` vaut `true` (builds déterministes).
+- [ ] **Step 4: Vérifier** : toutes les solutions compilent et sont vertes ; `git grep -n 'Version="' -- "*.csproj"` ne renvoie que des exceptions motivées ; la CI reste verte.
 
 ### Task 3: Dette du publisher (7.1)
 
@@ -82,6 +99,7 @@ Réaliser 6.1 à 6.6, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 
 - [ ] **Step 1:** Supprimer les `GetAwaiter().GetResult()` du constructeur : initialisation paresseuse et asynchrone à la première publication (la méthode `GetChannelAsync` existe déjà), déclaration de l'exchange une fois par canal.
 - [ ] **Step 2:** Test : l'API démarre et répond à `/health` (Degraded) avec RabbitMQ arrêté.
+- [ ] **Step 3 (7.7, report de l'itération 01) :** reprise automatique du consommateur après fermeture de son canal (aujourd'hui : consommateur arrêté sur l'instance jusqu'au redémarrage, aucun message perdu ; limite acceptée par l'utilisateur le 19/11/2026). Choix à trancher : recréation du canal et du consommateur, ou `IHostApplicationLifetime.StopApplication`. Test d'intégration avec fermeture forcée du canal.
 
 ### Task 4: Devise et montant du brouillon de facture (7.5)
 
@@ -106,8 +124,8 @@ Réaliser 6.1 à 6.6, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 
 **Files:** Create les 9 Dockerfiles, `docker-compose.full.yml`, `.dockerignore`
 
-- [ ] **Step 1:** Dockerfile multi-étapes. Le contexte de build est la **racine du dépôt** (nécessaire à cause des `ProjectReference` vers Shared et des fichiers `Directory.*`). Utilisateur non root.
-- [ ] **Step 2:** Dashboard : build Angular puis `nginx:alpine` servant `dist/`, configuration d'environnement injectée au démarrage (`env.js`).
+- [ ] **Step 1:** Dockerfile multi-étapes. Le contexte de build est la **racine du dépôt** (nécessaire à cause des `ProjectReference` vers Shared et des fichiers `Directory.*`). Utilisateur non root ; images de base épinglées par digest (D6) ; `HEALTHCHECK` sur `/health/live` ; étiquettes OCI (`org.opencontainers.image.source`, `revision`, `version`).
+- [ ] **Step 2:** Dashboard : build Angular puis `nginx:alpine` (non root) servant `dist/`, configuration d'environnement injectée au démarrage (`env.js`).
 - [ ] **Step 3:** `docker-compose.full.yml` : 7 API, Gateway et Dashboard ; dépendances `service_healthy` ; job de migration (`dotnet ef migrations bundle`) exécuté avant les API.
 - [ ] **Step 4: Vérifier**
   ```
@@ -126,36 +144,81 @@ Réaliser 6.1 à 6.6, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
   - événement `appointment.completed` → facture visible via la Gateway (polling 15 s).
 - [ ] **Step 3:** Jeton Keycloak obtenu par *password grant* sur un utilisateur de test du realm (à ajouter dans `docker/keycloak/realm-healthy.json`, sans secret réel).
 
-### Task 8: CI (6.1, 6.6)
+### Task 8: Compléter la CI (6.1, 6.6, 6.7)
 
-**Files:** Create `.github/workflows/ci.yml`
+**Files:** Modify `.github/workflows/ci.yml` ; Create `.github/audit-exceptions.md`, `coverage-thresholds.json` (ou propriété MSBuild par solution) ; Modify `Healthy.Dashboard/package.json`, `angular.json` (angular-eslint)
 
-- [ ] **Step 1:** Jobs :
-  - `backend` : matrice des 9 solutions ; `dotnet test` complet ; collecte de la couverture (coverlet, déjà référencé) ;
-  - `frontend` : `npm ci`, `npm run build`, tests ;
-  - `e2e` : compose « full », puis `dotnet test Healthy.E2E` ; dépend de `backend` ;
-  - `audit` : `dotnet list package --vulnerable --include-transitive` et `npm audit --audit-level=high`, en échec si vulnérabilité haute ou critique.
-- [ ] **Step 2:** Déclencheurs : `pull_request` vers `develop` et `main`, `push` sur `develop`.
-- [ ] **Step 3:** Ouvrir une PR de test et vérifier que tous les jobs sont verts. Temps total cible : moins de 20 min.
+- [ ] **Step 1:** Couverture (D7) : collecte coverlet dans `backend` et `integration`, fusion par ReportGenerator, résumé dans `$GITHUB_STEP_SUMMARY`. Mesurer, fixer les seuils par solution, consigner les valeurs dans la note. Échec du job sous le seuil.
+- [ ] **Step 2:** Job `quality` (D8) :
+  - commit de formatage initial isolé (`style: apply dotnet format`), relu à part ;
+  - `dotnet format <solution> --verify-no-changes` pour chaque solution ;
+  - `ng lint` (ajout d'`angular-eslint` à la version compatible avec l'Angular en place ; si l'itération 07 est déjà close, reprendre sa configuration).
+- [ ] **Step 3:** Job `audit` (D9) : NuGet et npm, échec au niveau élevé ou critique, sauf exception listée dans `.github/audit-exceptions.md` (package, CVE, justification, date de réexamen).
+- [ ] **Step 4:** Job `e2e` : dépend de `backend` ; compose « full » construit sur le runner, attente du `/health` de la Gateway, `dotnet test Healthy.E2E/Healthy.E2E.slnx`, journaux des conteneurs publiés en artefact en cas d'échec.
+- [ ] **Step 5: Vérifier** : PR de test ; tous les jobs verts ; une PR volontairement fautive (fichier mal formaté, package vulnérable connu, test supprimé faisant baisser la couverture) fait échouer respectivement `quality`, `audit` et `backend`. Durée totale consignée (D15).
 
-### Task 9: ADR 6.5 et clôture
+### Task 9: Sécurité du code (6.8)
+
+**Files:** Create `.github/workflows/codeql.yml`, `.github/dependabot.yml`
+
+- [ ] **Step 1:** Vérifier la visibilité du dépôt et la disponibilité de CodeQL et du secret scanning (D10) ; consigner. Si indisponibles : Semgrep CE pour l'analyse statique, gitleaks pour les secrets, avec les mêmes déclencheurs.
+- [ ] **Step 2:** `codeql.yml` : langages `csharp` (`build-mode: none`) et `javascript-typescript` ; sur PR vers `develop` et `main`, et chaque semaine (`schedule`) ; permissions `security-events: write` sur ce seul job.
+- [ ] **Step 3:** `dependabot.yml` : écosystèmes `nuget` (racine, grâce à CPM), `npm` (`/Healthy.Dashboard`), `github-actions`, `docker` (dossiers des Dockerfiles) ; fréquence hebdomadaire ; groupes `minor-and-patch` par écosystème ; préfixe de commit `chore(deps)` (Conventional Commits, H4).
+- [ ] **Step 4:** Demander à l'utilisateur d'activer dans les réglages du dépôt : alertes Dependabot, secret scanning et push protection (réglages GitHub, hors dépôt). Consigner l'état.
+- [ ] **Step 5: Vérifier** : première analyse CodeQL terminée ; alertes triées (corrigées, ou rejetées avec justification dans la note) ; au moins une PR Dependabot ouverte et verte.
+
+### Task 10: Images, scan et traçabilité (6.9)
+
+**Files:** Create `.github/workflows/images.yml`
+
+- [ ] **Step 1:** Matrice des 9 composants ; `docker/setup-buildx-action`, `docker/metadata-action` (tags `sha-<court>`, `develop`, et `X.Y.Z`, `X.Y` sur tag), `docker/build-push-action` avec `sbom: true`, `provenance: mode=max`, cache `type=gha`.
+- [ ] **Step 2:** Déclencheurs (D11) : PR → build et scan sans `push` ; `push` sur `develop` → publication ; appel depuis `release.yml` (`workflow_call`) pour les tags.
+- [ ] **Step 3:** Trivy (D12) sur l'image construite, `severity: CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: 1` ; résultats SARIF envoyés à l'onglet Sécurité si disponible (D10).
+- [ ] **Step 4:** `actions/attest-build-provenance` sur chaque image publiée ; permissions `packages: write`, `id-token: write`, `attestations: write` limitées à ce job (D14).
+- [ ] **Step 5: Vérifier**
+  ```
+  docker pull ghcr.io/<owner>/healthy-billing-api:develop
+  gh attestation verify oci://ghcr.io/<owner>/healthy-billing-api:develop --owner <owner>
+  docker buildx imagetools inspect ghcr.io/<owner>/healthy-billing-api:develop --format "{{ json .SBOM }}"
+  ```
+  Expected : image téléchargeable, attestation valide, SBOM présente ; visibilité des paquets GHCR décidée par l'utilisateur (privée par défaut).
+
+### Task 11: Release par tag (6.10)
+
+**Files:** Create `.github/workflows/release.yml`, `cliff.toml`, `CHANGELOG.md`
+
+- [ ] **Step 1:** `cliff.toml` : groupes par type Conventional Commits (`feat`, `fix`, `perf`, `refactor`, `docs`, `chore`…), titres de section en français, commits `chore(deps)` regroupés.
+- [ ] **Step 2:** `release.yml` (D13) : déclenché par un tag `v*.*.*` ; vérifie que le commit tagué appartient à `main` ; appelle `images.yml` ; génère les notes avec git-cliff ; crée la GitHub Release ; met à jour `CHANGELOG.md` par une PR (jamais de push direct sur `main`).
+- [ ] **Step 3:** Documenter la règle de version (SemVer : `feat` → mineure, `fix` → corrective, `!` ou `BREAKING CHANGE` → majeure) et la procédure de release dans `docs/CHAINE_CI_CD.md`.
+- [ ] **Step 4: Vérifier** : tag de pré-version `v0.1.0-rc.1` (accord explicite de l'utilisateur : action visible sur GitHub) ; release créée en pré-version, images `0.1.0-rc.1` publiées et attestées.
+
+### Task 12: Documentation, ADR et clôture
 
 - [ ] **Step 1:** `docs/adr/0001-shared-en-project-reference.md` : contexte, options (ProjectReference, NuGet interne, sous-module), décision D5, conditions de révision.
-- [ ] **Step 2:** `README.md` : section démarrage avec le compose « full » (la traduction vient à l'itération 08) ; `CLAUDE.md` (commandes CI et Docker).
-- [ ] **Step 3:** Note, statuts (6.x, 7.1, 7.5, 7.6, 5.C.1, 5.C.2).
+- [ ] **Step 2:** `docs/CHAINE_CI_CD.md` : schéma de la chaîne (Mermaid), déclencheurs, jobs et checks, seuils et règle du cliquet, gestion des exceptions d'audit, traitement des PR Dependabot, procédure de release, vérification d'une image (attestation, SBOM).
+- [ ] **Step 3:** `README.md` : section démarrage avec le compose « full » et badges de CI (la traduction vient à l'itération 08) ; `CLAUDE.md` : commandes CI, Docker et release.
+- [ ] **Step 4:** Recommander à l'utilisateur de rendre obligatoires les checks `backend`, `integration`, `frontend`, `quality`, `audit`, `e2e` et CodeQL sur `develop` et `main` ; consigner sa décision.
+- [ ] **Step 5:** Note, statuts (6.1 à 6.11, 7.1, 7.5, 7.6, 5.C.1, 5.C.2).
 
 ## Dépendances
 
 - Itération 05 close.
-- Confirmation de D1 (plateforme de CI). Devise : XOF (validée).
+- CI minimale de l'itération 01 en place.
+- Visibilité du dépôt connue (conditionne D10).
+- Devise : XOF (validée).
 
 ## Critères d'acceptation
 
 - [ ] Aucune version de package en dehors de `Directory.Packages.props` (sauf exception motivée).
-- [ ] CI verte sur une PR, tous les jobs en moins de 20 min.
+- [ ] CI verte sur une PR, tous les jobs en moins de 20 min (hors `images`).
+- [ ] Une PR qui dégrade le formatage, introduit une vulnérabilité élevée ou fait baisser la couverture sous le seuil est bloquée.
+- [ ] CodeQL (ou l'alternative consignée) exécuté sur chaque PR ; Dependabot actif sur les 4 écosystèmes.
+- [ ] 9 images publiées sur GHCR depuis `develop`, sans vulnérabilité `CRITICAL` ou `HIGH` corrigeable, avec SBOM et attestation vérifiable.
+- [ ] Un tag de version produit une GitHub Release avec changelog et des images versionnées.
 - [ ] Stack complète démarrable en une commande, Gateway `/health` à 200.
 - [ ] E2E sans assertion permissive, exécutés en CI.
 - [ ] Une API démarre sans RabbitMQ (7.1).
+- [ ] Toutes les actions des workflows épinglées par SHA ; aucun job avec plus de permissions que nécessaire.
 
 ## Tests et validations
 
@@ -163,22 +226,43 @@ Réaliser 6.1 à 6.6, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 foreach ($s in git ls-files '*.slnx' | ? { $_ -ne 'healthy.slnx' }) { dotnet test $s }
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 dotnet test Healthy.E2E/Healthy.E2E.slnx
+git grep -nE "uses: [^@]+@(v[0-9]|main|master)" -- .github/workflows   # attendu : vide (actions épinglées par SHA)
 ```
+
+Validation sur GitHub : PR de test (Task 8, Step 5), image vérifiée (Task 10, Step 5), pré-release (Task 11, Step 4).
 
 ## Risques
 
 | Risque | Impact | Mitigation |
 | --- | --- | --- |
 | Conflits de versions lors de la centralisation | Build cassé | Inventaire préalable (Task 2, Step 1), passage service par service |
-| Durée de la CI (Testcontainers ×9) | Retour lent | Cache NuGet, matrice parallèle, images préchargées |
+| Durée de la CI (Testcontainers, E2E, 9 images) | Retour lent | Caches NuGet, npm et Docker ; matrices parallèles ; `images` hors du chemin critique des PR |
 | Avertissements de nullabilité devenus erreurs | Itération rallongée | D3 : périmètre réduit, liste consignée |
+| Fonctions de sécurité GitHub payantes sur dépôt privé | CodeQL ou secret scanning indisponibles | D10 : alternative Semgrep CE et gitleaks, écart consigné |
+| Vulnérabilités existantes révélées par l'audit ou Trivy | CI rouge dès l'activation | Triage initial dans la note ; corrections ou exceptions datées (D9) ; jamais de désactivation silencieuse |
+| Flot de PR Dependabot | Charge de revue | Groupes hebdomadaires ; mises à jour majeures traitées une par une |
+| Commit de formatage massif | Historique et fusions pénibles | Commit isolé, relu à part, quand peu de branches sont ouvertes |
 
 ## Décision de sortie
 
-Clôture quand la CI est verte et protège `develop` (règle de branche à activer par l'utilisateur sur GitHub).
+Clôture quand :
+
+- la CI est verte et bloque les régressions de qualité et de sécurité ;
+- les images de `develop` sont publiées, scannées et attestées ;
+- une pré-release a été produite de bout en bout ;
+- la chaîne est documentée.
+
+Le déploiement vers un environnement fera l'objet d'une itération dédiée quand une cible sera définie : il consommera les images versionnées et attestées produites ici.
 
 ## Exécution proposée
 
 - **Point d'arrêt 1 : tâches 1 à 5** (build commun, dette).
 - **Point d'arrêt 2 : tâches 6 et 7** (conteneurs, E2E).
-- **Point d'arrêt 3 : tâches 8 et 9** (CI, ADR).
+- **Point d'arrêt 3 : tâches 8 et 9** (CI complète, sécurité du code).
+- **Point d'arrêt 4 : tâches 10 à 12** (images, release, documentation).
+
+## Historique du plan
+
+| Date | Modification | Origine |
+| --- | --- | --- |
+| 19/11/2026 | Chaîne CI/CD renforcée : CI minimale avancée à l'itération 01 (`global.json` compris) ; ajout des seuils de qualité (6.7), de la sécurité du code (6.8), des images publiées, scannées et attestées (6.9), de la release par tag (6.10) et du durcissement des workflows (6.11) ; D1 confirmé ; décisions D7 à D15 ; tâches 8 à 12 ; quatre points d'arrêt | Constat de l'utilisateur : la chaîne CI/CD doit être sérieusement mise à niveau. Choix : CD jusqu'au registre, contrôles de sécurité du code, seuils de qualité et sécurité des images |

@@ -9,7 +9,7 @@ public static class IntegrationEventConsumerServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the RabbitMQ integration event consumer host and configures subscriptions.
-    /// Registers in-memory <see cref="IProcessedMessageStore"/> and <see cref="IMessageRetryStore"/> for idempotency and retry/DLQ.
+    /// Registers in-memory <see cref="IProcessedMessageStore"/> for idempotency ; le compteur de retry voyage dans l'en-tête <c>x-retry-count</c> du message.
     /// For each subscription, register an <see cref="Healthy.Shared.Application.Common.IIntegrationEventHandler{TEvent}"/> in the same service collection.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -26,7 +26,6 @@ public static class IntegrationEventConsumerServiceCollectionExtensions
             services.AddSingleton(typeof(IProcessedMessageStore), options.ProcessedMessageStoreType);
         else
             services.AddSingleton<IProcessedMessageStore, ProcessedMessageStoreInMemory>();
-        services.AddSingleton<IMessageRetryStore, MessageRetryStoreInMemory>();
         services.AddHostedService<RabbitMQIntegrationEventConsumerHost>();
         return services;
     }

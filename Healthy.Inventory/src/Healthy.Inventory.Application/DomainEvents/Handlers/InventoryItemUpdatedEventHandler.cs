@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Inventory.Domain.Events;
+using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Inventory;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -12,8 +13,6 @@ public sealed class InventoryItemUpdatedEventHandler(
     ILogger<InventoryItemUpdatedEventHandler> logger)
     : INotificationHandler<DomainEventNotification<InventoryItemUpdatedEvent>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-
     public async Task Handle(DomainEventNotification<InventoryItemUpdatedEvent> notification, CancellationToken cancellationToken)
     {
         var domainEvent = notification.DomainEvent;
@@ -31,9 +30,8 @@ public sealed class InventoryItemUpdatedEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, JsonOptions);
+        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
         await outboxWriter.EnqueueAsync(
-            "healthy.exchange",
             "inventory.item.updated",
             typeof(ItemUpdatedIntegrationEvent).FullName!,
             payloadJson,

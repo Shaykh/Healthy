@@ -11,12 +11,26 @@ public sealed class IntegrationEventConsumerOptions
     public IReadOnlyList<SubscriptionRegistration> Subscriptions { get; init; } = [];
 
     /// <summary>
-    /// Maximum number of delivery attempts before the message is sent to the dead-letter queue. Default 3.
+    /// Nombre maximal de <b>retries après la première tentative</b> (décision D10) : le gestionnaire est appelé au plus
+    /// <c>MaxRetryCount + 1</c> fois (4 avec la valeur par défaut) avant l'envoi du message en file morte (DLQ). Le compteur est porté
+    /// par l'en-tête <c>x-retry-count</c> du message. Défaut 3.
     /// </summary>
     public int MaxRetryCount { get; init; } = 3;
 
     /// <summary>
-    /// When true, main queues are declared with x-dead-letter-exchange so failed messages (after max retries) go to a DLQ. Default true.
+    /// Délais des paliers de retry (un palier par valeur distincte). Au retry <c>n</c> (à partir de 0), le message attend
+    /// <c>RetryDelays[min(n, dernier)]</c> dans la file <c>&lt;file&gt;.retry.&lt;délai en ms&gt;ms</c>. Défaut 5 s, 30 s, 2 min.
+    /// </summary>
+    public IReadOnlyList<TimeSpan> RetryDelays { get; init; } = DefaultRetryDelays;
+
+    /// <summary>Délais de retry par défaut : 5 s, 30 s, 2 min.</summary>
+    public static readonly IReadOnlyList<TimeSpan> DefaultRetryDelays =
+        Array.AsReadOnly([TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2)]);
+
+    /// <summary>
+    /// Si vrai (défaut), les messages en échec définitif sont envoyés en file morte : une copie confirmée est publiée dans
+    /// <c>&lt;file&gt;.dlq</c> avant l'acquittement de l'original (décision D11). Les files principales continuent d'être déclarées avec
+    /// l'argument <c>x-dead-letter-exchange</c> (DLX <c>healthy.dlx</c>) uniquement pour rester compatibles avec les files déjà existantes.
     /// </summary>
     public bool UseDeadLetterQueue { get; init; } = true;
 

@@ -2,11 +2,13 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.IntegrationEvents;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Exceptions;
 using RabbitMQ.Client.Events;
 
 namespace Healthy.Shared.Infrastructure.Messaging;
@@ -54,6 +56,8 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _publishPipeline = new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions
             {
+                // Un nack du courtier (PublishException) n'est pas retenté ici : il remonte à l'outbox (MarkFailedAsync, AttemptCount).
+                ShouldHandle = new PredicateBuilder().Handle<Exception>(ex => ex is not PublishException and not OperationCanceledException),
                 MaxRetryAttempts = 3,
                 Delay = TimeSpan.FromMilliseconds(500),
                 BackoffType = DelayBackoffType.Exponential,
@@ -69,9 +73,9 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _logger.LogInformation("RabbitMQ connection established. Exchange: {ExchangeName}", _exchangeName);
     }
 
-    private async Task EnsureConnectionAsync()
+    private async Task EnsureConnectionAsync(CancellationToken cancellationToken = default)
     {
-        await _connectionSemaphore.WaitAsync();
+        await _connectionSemaphore.WaitAsync(cancellationToken);
         try
         {
             if (_disposed)
@@ -83,7 +87,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             TryDisposeChannel();
             await TryDisposeConnectionAsync();
 
-            _connection = await _factory.CreateConnectionAsync();
+            _connection = await _factory.CreateConnectionAsync(cancellationToken);
             _connection.ConnectionShutdownAsync += OnConnectionShutdownAsync;
         }
         finally
@@ -137,9 +141,9 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         _connection = null;
     }
 
-    private async Task EnsureChannelAsync()
+    private async Task EnsureChannelAsync(CancellationToken cancellationToken = default)
     {
-        await _channelSemaphore.WaitAsync();
+        await _channelSemaphore.WaitAsync(cancellationToken);
         try
         {
             if (_connection == null || !_connection.IsOpen)
@@ -149,7 +153,9 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             TryDisposeChannel();
             try
             {
-                _channel = await _connection.CreateChannelAsync();
+                _channel = await _connection.CreateChannelAsync(
+                    new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
+                    cancellationToken);
             }
             catch (Exception ex)
             {
@@ -169,109 +175,72 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         await DeclareExchangeAsync(channel);
     }
 
-    private async Task DeclareExchangeAsync(IChannel channel)
+    private async Task DeclareExchangeAsync(IChannel channel, CancellationToken cancellationToken = default)
     {
         await channel.ExchangeDeclareAsync(
             exchange: _exchangeName,
             type: ExchangeType.Topic,
             durable: true,
-            autoDelete: false);
+            autoDelete: false,
+            cancellationToken: cancellationToken);
     }
 
-    private async Task<IChannel> GetChannelAsync()
+    private async Task<IChannel> GetChannelAsync(CancellationToken cancellationToken = default)
     {
-        await EnsureConnectionAsync();
-        await EnsureChannelAsync();
+        await EnsureConnectionAsync(cancellationToken);
+        await EnsureChannelAsync(cancellationToken);
         return _channel!;
     }
 
-    public async Task PublishAsync<T>(T message, string exchange, string routingKey, CancellationToken cancellationToken = default) where T : class
+    /// <inheritdoc />
+    public Task PublishAsync<T>(T message, string exchange, string routingKey, CancellationToken cancellationToken = default) where T : class
     {
-        await _publishPipeline.ExecuteAsync(async ct =>
-        {
-            var channel = await GetChannelAsync();
-            if (channel.IsClosed)
-            {
-                _logger.LogWarning("Channel was closed; recreating.");
-                TryDisposeChannel();
-                await EnsureChannelAsync();
-                if (_channel != null)
-                    await DeclareExchangeAsync(_channel);
-                channel = await GetChannelAsync();
-            }
-
-            var json = JsonSerializer.Serialize(message);
-            ReadOnlyMemory<byte> body = Encoding.UTF8.GetBytes(json);
-
-            var properties = new BasicProperties
-            {
-                Persistent = true,
-                MessageId = Guid.NewGuid().ToString(),
-                Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
-                ContentType = "application/json"
-            };
-
-            using (var activity = TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.publish", ActivityKind.Producer))
-            {
-                if (activity != null)
-                {
-                    activity.SetTag("messaging.system", "rabbitmq");
-                    activity.SetTag("messaging.destination", exchange);
-                    activity.SetTag("messaging.rabbitmq.routing_key", routingKey);
-                    TraceContextPropagation.Inject(properties);
-                }
-            }
-
-            await channel.BasicPublishAsync(
-                exchange: exchange,
-                routingKey: routingKey,
-                basicProperties: properties,
-                mandatory: false,
-                body: body,
-                cancellationToken: cancellationToken);
-
-            _logger.LogInformation(
-                "Message published to exchange: {Exchange}, routing key: {RoutingKey}, message type: {MessageType}",
-                exchange, routingKey, typeof(T).Name);
-
-            await Task.CompletedTask;
-        }, cancellationToken);
+        var json = JsonSerializer.Serialize(message, IntegrationEventJson.Options);
+        return PublishCoreAsync(Encoding.UTF8.GetBytes(json), exchange, routingKey, Guid.NewGuid().ToString(), cancellationToken);
     }
 
-    public async Task PublishJsonAsync(string payloadJson, string exchange, string routingKey, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public Task PublishJsonAsync(string payloadJson, string exchange, string routingKey, string? messageId = null, CancellationToken cancellationToken = default)
+        => PublishCoreAsync(Encoding.UTF8.GetBytes(payloadJson), exchange, routingKey, messageId ?? Guid.NewGuid().ToString(), cancellationToken);
+
+    /// <summary>
+    /// Publie sur un canal à confirmations : <c>BasicPublishAsync</c> n'aboutit qu'une fois l'ack du courtier reçu et lève une
+    /// <see cref="PublishException"/> sur nack. L'exception remonte à l'appelant (l'outbox appelle alors <c>MarkFailedAsync</c>).
+    /// </summary>
+    private async Task PublishCoreAsync(byte[] body, string exchange, string routingKey, string messageId, CancellationToken cancellationToken)
     {
         await _publishPipeline.ExecuteAsync(async ct =>
         {
-            var channel = await GetChannelAsync();
+            var channel = await GetChannelAsync(ct);
             if (channel.IsClosed)
             {
                 _logger.LogWarning("Channel was closed; recreating.");
                 TryDisposeChannel();
-                await EnsureChannelAsync();
+                await EnsureChannelAsync(ct);
                 if (_channel != null)
-                    await DeclareExchangeAsync(_channel);
-                channel = await GetChannelAsync();
+                    await DeclareExchangeAsync(_channel, ct);
+                channel = await GetChannelAsync(ct);
             }
 
-            var body = Encoding.UTF8.GetBytes(payloadJson);
             var properties = new BasicProperties
             {
                 Persistent = true,
-                MessageId = Guid.NewGuid().ToString(),
+                MessageId = messageId,
                 Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
                 ContentType = "application/json"
             };
 
-            using (var activity = TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.publish", ActivityKind.Producer))
+            // La publication (et l'attente de la confirmation) s'exécute dans le span : sa durée est celle de l'envoi réel.
+            using var activity = TraceContextPropagation.MessagingActivitySource.StartActivity("rabbitmq.publish", ActivityKind.Producer);
+            if (activity != null)
             {
-                if (activity != null)
-                {
-                    activity.SetTag("messaging.system", "rabbitmq");
-                    activity.SetTag("messaging.destination", exchange);
-                    activity.SetTag("messaging.rabbitmq.routing_key", routingKey);
-                    TraceContextPropagation.Inject(properties);
-                }
+                activity.SetTag("messaging.system", "rabbitmq");
+                activity.SetTag("messaging.destination", exchange);
+                activity.SetTag("messaging.rabbitmq.routing_key", routingKey);
             }
+
+            // Sans listener, l'activité est nulle : le contexte de Activity.Current (par ex. outbox.publish) est tout de même propagé.
+            TraceContextPropagation.Inject(properties);
 
             await channel.BasicPublishAsync(
                 exchange: exchange,
@@ -279,9 +248,9 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 basicProperties: properties,
                 mandatory: false,
                 body: body,
-                cancellationToken: cancellationToken);
-            _logger.LogDebug("Published JSON payload to {Exchange} / {RoutingKey}", exchange, routingKey);
-            await Task.CompletedTask;
+                cancellationToken: ct);
+
+            _logger.LogDebug("Published message {MessageId} to {Exchange} / {RoutingKey}", messageId, exchange, routingKey);
         }, cancellationToken);
     }
 

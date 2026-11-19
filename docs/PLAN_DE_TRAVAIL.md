@@ -17,7 +17,7 @@
 5. [Chantier 3 – Autorisation lorsque l'authentification est désactivée](#chantier-3--autorisation-lorsque-lauthentification-est-désactivée)
 6. [Chantier 4 – Remplacement de MediatR par le pattern Decorator](#chantier-4--remplacement-de-mediatr-par-le-pattern-decorator)
 7. [Chantier 5 – Tests d'intégration et d'architecture](#chantier-5--tests-dintégration-et-darchitecture)
-8. [Chantier 6 – Industrialisation (CI, packages, conteneurs)](#chantier-6--industrialisation-ci-packages-conteneurs)
+8. [Chantier 6 – Industrialisation (chaîne CI/CD, packages, conteneurs)](#chantier-6--industrialisation-chaîne-cicd-packages-conteneurs)
 9. [Chantier 7 – Dette technique mineure](#chantier-7--dette-technique-mineure)
 10. [Chantier 8 – Documentation et commentaires XML en français](#chantier-8--documentation-et-commentaires-xml-en-français)
 11. [Chantier 9 – Migration Angular 19 → 22](#chantier-9--migration-angular-19--22)
@@ -83,13 +83,14 @@
 | 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | ⬜ |
 | 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | 05 | ⬜ |
 | 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | 00, 01, 02, 03, 04, 06, 07 | ⬜ |
-| 6 | Industrialisation (CI, packages, conteneurs) | 🟡 Moyen | – | 06 | ⬜ |
+| 6 | Industrialisation (chaîne CI/CD, packages, conteneurs) | 🟠 Important | – | 01 (CI minimale), 06 | ⬜ |
 | 7 | Dette technique mineure | 🟢 Faible | – | 02, 06 | ⬜ |
 | 8 | Documentation et commentaires XML en français | 🟡 Moyen | 1 à 7, 9 | 08 | ⬜ |
 | 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | 07 | ⬜ |
 
 **Ordre recommandé :**
 
+0. **CI minimale (6.1, socle)** en tête de l'itération 01 : aucune CI n'existe, et les corrections de fond doivent être protégées dès le départ.
 1. **Chantiers 1 → 2 → 3** : corrections de fond.
 2. **Chantier 5.A** : tests d'architecture, posés avant la migration pour la sécuriser.
 3. **Chantier 4** : migration MediatR.
@@ -106,15 +107,15 @@
 
 | ID | Problème | Fichier | Correctif | Statut |
 | --- | --- | --- | --- | --- |
-| 1.1 | `MessageId = Guid.NewGuid()` à chaque publication : une republication par l'outbox produit un nouvel identifiant et contourne la déduplication du consommateur | `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs` (`PublishJsonAsync`, `PublishAsync`) | Ajouter un paramètre `messageId` à `IMessagePublisher.PublishJsonAsync` ; l'`OutboxProcessorHostedService` passe l'`Id` de la ligne d'outbox | ⬜ |
-| 1.2 | Pas de *publisher confirms* : `BasicPublishAsync` rend la main sans accusé du broker, l'outbox marque « traité » un message éventuellement perdu | `RabbitMQMessagePublisher.cs` | Créer le canal avec `CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true)` ; un nack fait échouer la publication. `mandatory: false` conservé : 8 événements n'ont pas de consommateur (itération 01, D3) | ⬜ |
-| 1.3 | Un message dépassant `MaxRetryCount` part en DLQ sans libération du claim ; une republication depuis la DLQ (procédure du runbook) est acquittée et jetée silencieusement pendant 24 h | `Messaging/RabbitMQIntegrationEventConsumerHost.cs` (≈ l. 160-178) | Appeler `RemoveClaim(messageId)` avant le `BasicNackAsync(requeue: false)`, ou vérifier le compteur avant le `TryClaim` | ⬜ |
-| 1.4 | Retry consommateur sans délai (`requeue: true` immédiat) : 3 tentatives en quelques ms, une coupure BDD de 2 s envoie en DLQ | `RabbitMQIntegrationEventConsumerHost.cs` | Retry différé : une file d'attente par palier (5 s, 30 s, 2 min), TTL fixé sur la file + dead-letter vers la file d'origine (itération 01, D4 ; une file unique à TTL par message bloquerait les délais courts derrière les longs) | ⬜ |
-| 1.5 | Compteur de tentatives en mémoire, propre à chaque instance (perdu au redémarrage) | `Messaging/MessageRetryStoreInMemory.cs` | Compteur porté par le message : en-tête `x-retry-count` posé par le consommateur à chaque republication (itération 01, D4) ; `x-death` / `x-delivery-count` écartés (republication explicite, pas de passage aux quorum queues) | ⬜ |
-| 1.6 | Outbox non sûre en multi-instance : aucun verrouillage, deux instances publient les mêmes lignes | `Outbox/EfCoreOutboxStore.cs` | `SELECT … FOR UPDATE SKIP LOCKED` (SQL brut PostgreSQL) ou colonne de bail (`LockedUntilUtc`, `LockedBy`) | ⬜ |
-| 1.7 | Span `rabbitmq.publish` clôturée avant l'envoi effectif ; aucun en-tête de trace injecté si aucun listener n'écoute | `RabbitMQMessagePublisher.cs` | Englober `BasicPublishAsync` dans le `using` de l'activité ; injecter `Activity.Current` en repli | ⬜ |
-| 1.8 | **Format JSON incompatible (camelCase / PascalCase)** : les 16 gestionnaires producteurs sérialisent avec `JsonNamingPolicy.CamelCase` ; le consumer host désérialise sans options (sensible à la casse). Les champs propres aux événements consommés arrivent vides (`Guid.Empty`, chaînes vides) chez Billing, MedicalRecords et Notification : par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`. Altération silencieuse des données inter-services. Découvert par la revue 1 de l'itération 00 (REV-00-001) ; masqué par le test de fumée, qui publie en PascalCase | `Messaging/RabbitMQIntegrationEventConsumerHost.cs` (≈ l. 201, `JsonSerializer.Deserialize(body, sub.EventType)`) ; `Healthy.*/src/*Application/DomainEvents/Handlers/*.cs` (`JsonNamingPolicy.CamelCase`) | Options partagées `IntegrationEventJson.Options` (une seule politique de nommage), utilisées par les producteurs **et** par le consumer host. Commencer par un test rouge de consommation d'un payload au format producteur (`IntegrationEventPayload.Serialize`, test `Given_ProducerFormatPayload_…` ignoré en attendant) | ⬜ |
-| 1.9 | **Exchange codé en dur côté producteurs** : les 16 gestionnaires écrivent `"healthy.exchange"` dans la ligne d'outbox ; `RabbitMQ:ExchangeName` ne change que l'exchange déclaré par le publisher et celui auquel le consommateur lie ses files, donc le surcharger casse le routage. L'isolation D7 des tests ne couvre pas les flux traversant un vrai gestionnaire producteur. Découvert par la revue 1 de l'itération 00 (REV-00-003) | `Healthy.*/src/*Application/DomainEvents/Handlers/*.cs` ; `Outbox/OutboxProcessorHostedService.cs` | Les producteurs lisent le nom d'exchange configuré (`RabbitMQ:ExchangeName`, défaut `healthy.exchange`) au lieu du littéral : `IOutboxWriter.EnqueueAsync` perd son paramètre `exchange`, `EfCoreOutboxWriter` lit `RabbitMQ:ExchangeName` (défaut `healthy.exchange`) (itération 01, D8, Task 6) | ⬜ |
+| 1.1 | `MessageId = Guid.NewGuid()` à chaque publication : une republication par l'outbox produit un nouvel identifiant et contourne la déduplication du consommateur | `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs` (`PublishJsonAsync`, `PublishAsync`) | Ajouter un paramètre `messageId` à `IMessagePublisher.PublishJsonAsync` ; l'`OutboxProcessorHostedService` passe l'`Id` de la ligne d'outbox | 🟡 corrigé localement, test vert (WSL, 19/11/2026) ; commité (`3d89823`), revue 1 traitée ; en attente de CI |
+| 1.2 | Pas de *publisher confirms* : `BasicPublishAsync` rend la main sans accusé du broker, l'outbox marque « traité » un message éventuellement perdu | `RabbitMQMessagePublisher.cs` | Créer le canal avec `CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true)` ; un nack fait échouer la publication. `mandatory: false` conservé : 8 événements n'ont pas de consommateur (itération 01, D3) | 🟡 corrigé localement, test vert (WSL, 19/11/2026) ; commité (`3d89823`), revue 1 traitée ; en attente de CI |
+| 1.3 | Un message dépassant `MaxRetryCount` part en DLQ sans libération du claim ; une republication depuis la DLQ (procédure du runbook) est acquittée et jetée silencieusement pendant 24 h | `Messaging/RabbitMQIntegrationEventConsumerHost.cs` (≈ l. 160-178) | Appeler `RemoveClaim(messageId)` avant le `BasicNackAsync(requeue: false)`, ou vérifier le compteur avant le `TryClaim` | 🟡 corrigé localement, test vert (WSL, 19/11/2026) ; commité (`3d89823`), revue 1 traitée ; en attente de CI ; CT manuel de rejeu partiel |
+| 1.4 | Retry consommateur sans délai (`requeue: true` immédiat) : 3 tentatives en quelques ms, une coupure BDD de 2 s envoie en DLQ | `RabbitMQIntegrationEventConsumerHost.cs` | Retry différé : une file d'attente par palier (5 s, 30 s, 2 min), TTL fixé sur la file + dead-letter vers la file d'origine (itération 01, D4 ; une file unique à TTL par message bloquerait les délais courts derrière les longs) | 🟡 corrigé localement, test vert (WSL, 19/11/2026) ; commité (`3d89823`), revue 1 traitée ; en attente de CI |
+| 1.5 | Compteur de tentatives en mémoire, propre à chaque instance (perdu au redémarrage) | `Messaging/MessageRetryStoreInMemory.cs` | Compteur porté par le message : en-tête `x-retry-count` posé par le consommateur à chaque republication (itération 01, D4) ; `x-death` / `x-delivery-count` écartés (republication explicite, pas de passage aux quorum queues) | 🟡 corrigé localement, test vert (WSL, 19/11/2026) ; commité (`3d89823`), revue 1 traitée ; en attente de CI |
+| 1.6 | Outbox non sûre en multi-instance : aucun verrouillage, deux instances publient les mêmes lignes | `Outbox/EfCoreOutboxStore.cs` | `SELECT … FOR UPDATE SKIP LOCKED` (SQL brut PostgreSQL) ou colonne de bail (`LockedUntilUtc`, `LockedBy`) | 🟡 corrigé localement, test vert (WSL, 19/11/2026) ; commité (`3d89823`), revue 1 traitée ; en attente de CI |
+| 1.7 | Span `rabbitmq.publish` clôturée avant l'envoi effectif ; aucun en-tête de trace injecté si aucun listener n'écoute | `RabbitMQMessagePublisher.cs` | Englober `BasicPublishAsync` dans le `using` de l'activité ; injecter `Activity.Current` en repli | 🟡 code livré (span englobant l'envoi, `traceparent` injecté) ; maillon outbox vers message prouvé par `Given_OutboxRowWithTraceParent_When_Published_Then_MessageCarriesSameTraceId` (REV-01-011) ; maillon HTTP : CT-01-006 non exécuté ; en attente de CI |
+| 1.8 | **Format JSON incompatible (camelCase / PascalCase)** : les 16 gestionnaires producteurs sérialisent avec `JsonNamingPolicy.CamelCase` ; le consumer host désérialise sans options (sensible à la casse). Les champs propres aux événements consommés arrivent vides (`Guid.Empty`, chaînes vides) chez Billing, MedicalRecords et Notification : par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`. Altération silencieuse des données inter-services. Découvert par la revue 1 de l'itération 00 (REV-00-001) ; masqué par le test de fumée, qui publie en PascalCase | `Messaging/RabbitMQIntegrationEventConsumerHost.cs` (≈ l. 201, `JsonSerializer.Deserialize(body, sub.EventType)`) ; `Healthy.*/src/*Application/DomainEvents/Handlers/*.cs` (`JsonNamingPolicy.CamelCase`) | Options partagées `IntegrationEventJson.Options` (une seule politique de nommage), utilisées par les producteurs **et** par le consumer host. Commencer par un test rouge de consommation d'un payload au format producteur (`IntegrationEventPayload.Serialize`, test `Given_ProducerFormatPayload_…` ignoré en attendant) | 🟡 corrigé localement, test vert (WSL, 19/11/2026) ; commité (`3d89823`), revue 1 traitée ; en attente de CI |
+| 1.9 | **Exchange codé en dur côté producteurs** : les 16 gestionnaires écrivent `"healthy.exchange"` dans la ligne d'outbox ; `RabbitMQ:ExchangeName` ne change que l'exchange déclaré par le publisher et celui auquel le consommateur lie ses files, donc le surcharger casse le routage. L'isolation D7 des tests ne couvre pas les flux traversant un vrai gestionnaire producteur. Découvert par la revue 1 de l'itération 00 (REV-00-003) | `Healthy.*/src/*Application/DomainEvents/Handlers/*.cs` ; `Outbox/OutboxProcessorHostedService.cs` | Les producteurs lisent le nom d'exchange configuré (`RabbitMQ:ExchangeName`, défaut `healthy.exchange`) au lieu du littéral : `IOutboxWriter.EnqueueAsync` perd son paramètre `exchange`, `EfCoreOutboxWriter` lit `RabbitMQ:ExchangeName` (défaut `healthy.exchange`) (itération 01, D8, Task 6) | 🟡 corrigé localement, test vert (WSL, 19/11/2026) ; commité (`3d89823`), revue 1 traitée ; en attente de CI |
 
 **Critères d'acceptation :**
 
@@ -251,9 +252,9 @@
 | 5.B.1 | Fixture partagée : conteneurs PostgreSQL + RabbitMQ, application des migrations EF | 🟡 partiel (fixtures et helper `MigrateAsync<TContext>()` livrés ; application des migrations des services en itération 03) |
 | 5.B.2 | API par service : CRUD bout en bout via `WebApplicationFactory` sur vrai PostgreSQL (remplace l'usage d'EF InMemory pour les repositories) | ⬜ |
 | 5.B.3 | Autorisation : 200 / 401 / 403 selon configuration (chantier 3) | ⬜ |
-| 5.B.4 | Outbox : écriture dans la même transaction que les données ; rollback → pas de ligne d'outbox | ⬜ |
-| 5.B.5 | Publication : `MessageId` stable, confirmation broker, verrouillage multi-instance (chantier 1) | ⬜ |
-| 5.B.6 | Consommation : idempotence (double livraison), DLQ après N échecs, rejeu depuis DLQ (chantiers 1 et 2) | ⬜ |
+| 5.B.4 | Outbox : écriture dans la même transaction que les données ; rollback → pas de ligne d'outbox | 🟡 test de caractérisation vert (garantie déjà acquise, protégée) ; en attente de revue et de CI |
+| 5.B.5 | Publication : `MessageId` stable, confirmation broker, verrouillage multi-instance (chantier 1) | 🟡 `MessageId` stable, confirmation, bail multi-instance : tests verts ; en attente de revue et de CI |
+| 5.B.6 | Consommation : idempotence (double livraison), DLQ après N échecs, rejeu depuis DLQ (chantiers 1 et 2) | 🟡 retry différé et DLQ rejouable corrigés, tests verts ; idempotence hors itération 01 (itération 02) ; en attente de revue et de CI |
 | 5.B.7 | `ProcessedMessageStoreEfCore` : détection réelle de la clé dupliquée PostgreSQL (23505) | ⬜ |
 | 5.B.8 | Flux inter-services : `appointment.completed` → facture brouillon Billing ; `patient.created` → dossier MedicalRecords | ⬜ |
 
@@ -267,16 +268,23 @@
 
 ---
 
-## Chantier 6 – Industrialisation (CI, packages, conteneurs)
+## Chantier 6 – Industrialisation (chaîne CI/CD, packages, conteneurs)
+
+Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `global.json` ni de Dockerfile, sur aucune branche). La chaîne est posée en deux temps : un socle à l'itération 01, l'industrialisation complète jusqu'au registre d'images à l'itération 06. Le déploiement vers un environnement est hors périmètre tant qu'aucune cible n'est définie.
 
 | ID | Action | Statut |
 | --- | --- | --- |
-| 6.1 | Pipeline CI : build + tests de chaque solution, tests d'architecture, tests d'intégration (Docker), build Angular, couverture | ⬜ |
+| 6.1 | Pipeline CI GitHub Actions : **socle (itération 01)** = build et tests unitaires des 9 solutions, tests d'intégration Testcontainers, build et tests Angular, `global.json`, permissions minimales, actions épinglées par SHA ; **complément (itération 06)** = E2E, couverture | 🟡 socle livré (`global.json`, `ci.yml` : `backend`, `integration`, `frontend`), **jamais exécuté** (non poussé) ; complément en itération 06 |
 | 6.2 | `Directory.Packages.props` (Central Package Management) : versions aujourd'hui répétées dans environ 40 `.csproj` | ⬜ |
 | 6.3 | `Directory.Build.props` : `Nullable`, `TreatWarningsAsErrors`, `GenerateDocumentationFile`, analyseurs | ⬜ |
 | 6.4 | Dockerfile par API + Gateway + Dashboard ; profil `docker compose` « full stack » | ⬜ |
 | 6.5 | Évaluer la publication de `Healthy.Shared` en packages NuGet versionnés (aujourd'hui `ProjectReference` : une modification de Shared impacte les 7 services, ce qui contredit l'indépendance de déploiement annoncée) | ⬜ |
-| 6.6 | Audit de vulnérabilités des packages (`dotnet list package --vulnerable`, `npm audit`) dans la CI | ⬜ |
+| 6.6 | Audit de vulnérabilités des packages (`dotnet list package --vulnerable`, `npm audit`) dans la CI, **bloquant** au niveau élevé ou critique, exceptions datées et justifiées | ⬜ |
+| 6.7 | Seuils de qualité bloquants : couverture par solution (valeur mesurée, règle du cliquet), `dotnet format --verify-no-changes`, `ng lint` | ⬜ |
+| 6.8 | Sécurité du code : CodeQL (C#, TypeScript), Dependabot (NuGet, npm, Actions, Docker), secret scanning et push protection | ⬜ |
+| 6.9 | Images publiées sur GHCR depuis `develop`, scannées par Trivy (bloquant sur `CRITICAL` / `HIGH` corrigeables), avec SBOM et attestation de provenance | ⬜ |
+| 6.10 | Release par tag SemVer : GitHub Release, changelog généré (git-cliff, Conventional Commits), images versionnées | ⬜ |
+| 6.11 | Durcissement des workflows : permissions minimales par job, actions épinglées par SHA, pas de `pull_request_target`, aucun secret longue durée | ⬜ |
 
 ---
 
@@ -290,6 +298,7 @@
 | 7.4 | Lignes expirées de `ProcessedIntegrationMessages` jamais purgées ; un `TryClaim` sur une ligne expirée échoue quand même (clé primaire) | `ProcessedMessageStoreEfCore.cs` | ⬜ |
 | 7.5 | Devise `"USD"` et montant `0` codés en dur à la création du brouillon de facture | `AppointmentCompletedIntegrationEventHandler.cs` (Billing) | ⬜ |
 | 7.6 | Health check de la Gateway : ajouter une sonde de *liveness* sans appel aux backends | `Healthy.Gateway/src/Healthy.Gateway/Extensions/HealthCheckExtensions.cs` | ⬜ |
+| 7.7 | Le consommateur d'une file ne reprend pas seul après la fermeture de son canal (limite acceptée par l'utilisateur le 19/11/2026, itération 01, REV-01-019) : recréer le canal et le consommateur, ou arrêter l'application, au lieu d'exiger un redémarrage de l'instance | `RabbitMQIntegrationEventConsumerHost.cs` | ⬜ (itération 06) |
 
 ---
 
@@ -411,4 +420,6 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 | 19/11/2026 | Plan de l'itération 01 amendé avant démarrage : une file de retry par palier (D4), garde de bail de l'outbox (D5), exchange lu par `EfCoreOutboxWriter` et non plus par les gestionnaires (D8), options JSON camelCase avec lecture insensible à la casse (D9), `MaxRetryCount` = nombre de retries après la première tentative (D10), cas limites du consommateur (D11). Pistes des lignes 1.2, 1.4, 1.5 et 1.9 alignées en conséquence | Analyse du plan de l'itération 01, validée par l'utilisateur |
 | 19/11/2026 | Messages de commit **en anglais** (Conventional Commits) ; documentation, commentaires XML et notes en français | Choix du projet |
 | 19/11/2026 | Migration MediatR, migration Angular et documentation + commentaires XML réalisées chacune **en un seul bloc** (itérations 05, 07, 08) | Choix de pilotage du projet |
+| 19/11/2026 | Chaîne CI/CD mise à niveau : **CI minimale intégrée à l'itération 01** (GitHub Actions confirmé, `global.json`) ; itération 06 étendue à la CD **jusqu'au registre** (GHCR, pas de déploiement), aux seuils de qualité, à la sécurité du code et à celle des images (6.7 à 6.11) ; chantier 6 relevé à « Important » | Constat de l'utilisateur : aucune CI dans le dépôt |
+| 19/11/2026 | Itération 01, tâches 9 à 11 réalisées (commitées dans `3d89823` ; revues 1, 2 et 3 rendues, corrections appliquées ensuite dans l'arbre de travail) : 816 tests unitaires verts, 12 tests d'intégration verts (WSL), migrations appliquées en local, runbook mis à jour, recette jouée sauf CT-01-006. Statuts 1.1 à 1.9, 5.B.4 à 5.B.6 et 6.1 passés à « 🟡 corrigé localement » : la CI n'a jamais été exécutée et la validation par l'utilisateur est en attente ; pas de PR | Clôture technique de l'itération 01 (hors PR) |
 | | | |

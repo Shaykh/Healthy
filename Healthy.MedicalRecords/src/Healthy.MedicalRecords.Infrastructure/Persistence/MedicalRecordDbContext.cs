@@ -32,6 +32,7 @@ public sealed class MedicalRecordDbContext(DbContextOptions<MedicalRecordDbConte
             e.Property(x => x.CreatedAtUtc).IsRequired();
             e.Property(x => x.AttemptCount).IsRequired();
             e.Property(x => x.Error).HasMaxLength(2000);
+            e.HasIndex(x => new { x.ProcessedAtUtc, x.LockedUntilUtc, x.CreatedAtUtc });
         });
     }
 }

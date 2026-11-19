@@ -9,6 +9,7 @@ public sealed class IntegrationEventConsumerBuilder
 {
     private readonly List<SubscriptionRegistration> _subscriptions = [];
     private int _maxRetryCount = 3;
+    private IReadOnlyList<TimeSpan> _retryDelays = IntegrationEventConsumerOptions.DefaultRetryDelays;
     private bool _useDeadLetterQueue = true;
     private string _deadLetterQueueSuffix = ".dlq";
     private bool _useIdempotency = true;
@@ -27,11 +28,24 @@ public sealed class IntegrationEventConsumerBuilder
     }
 
     /// <summary>
-    /// Sets the maximum number of delivery attempts before sending the message to the DLQ. Default 3.
+    /// Définit le nombre maximal de retries après la première tentative avant l'envoi en DLQ (le gestionnaire est appelé au plus <c>count + 1</c> fois). Défaut 3.
     /// </summary>
     public IntegrationEventConsumerBuilder WithMaxRetryCount(int count)
     {
         _maxRetryCount = count;
+        return this;
+    }
+
+    /// <summary>
+    /// Définit les délais des paliers de retry (un palier par valeur distincte, voir <see cref="IntegrationEventConsumerOptions.RetryDelays"/>). Défaut 5 s, 30 s, 2 min.
+    /// </summary>
+    /// <exception cref="ArgumentException">Aucun délai, ou un délai inférieur ou égal à zéro.</exception>
+    public IntegrationEventConsumerBuilder WithRetryDelays(params TimeSpan[] delays)
+    {
+        ArgumentNullException.ThrowIfNull(delays);
+        if (delays.Length == 0 || delays.Any(d => d <= TimeSpan.Zero || d.TotalMilliseconds > int.MaxValue))
+            throw new ArgumentException("At least one retry delay is required and every delay must be positive.", nameof(delays));
+        _retryDelays = Array.AsReadOnly(delays.ToArray());
         return this;
     }
 
@@ -80,6 +94,7 @@ public sealed class IntegrationEventConsumerBuilder
         {
             Subscriptions = _subscriptions,
             MaxRetryCount = _maxRetryCount,
+            RetryDelays = _retryDelays,
             UseDeadLetterQueue = _useDeadLetterQueue,
             DeadLetterQueueSuffix = _deadLetterQueueSuffix,
             UseIdempotency = _useIdempotency,

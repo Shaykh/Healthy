@@ -7,13 +7,13 @@ namespace Healthy.Shared.Application.Common;
 public interface IOutboxWriter
 {
     /// <summary>
-    /// Enqueues an event to the outbox. Must be called within the same unit of work as the business operation;
-    /// commit (SaveChanges) will persist both in one transaction.
+    /// Met un événement en file dans l'outbox. À appeler dans la même unité de travail que l'opération métier :
+    /// le commit (SaveChanges) persiste les deux dans une seule transaction.
+    /// L'exchange cible n'est plus fourni par l'appelant : l'implémentation le lit dans la configuration (<c>RabbitMQ:ExchangeName</c>, défaut <c>healthy.exchange</c>).
     /// </summary>
-    /// <param name="exchange">Target exchange (e.g. healthy.exchange).</param>
-    /// <param name="routingKey">Routing key (e.g. patient.created).</param>
-    /// <param name="eventTypeName">Assembly-qualified or simple type name of the event (for deserialization).</param>
-    /// <param name="payloadJson">Serialized event payload (JSON).</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    Task EnqueueAsync(string exchange, string routingKey, string eventTypeName, string payloadJson, CancellationToken cancellationToken = default);
+    /// <param name="routingKey">Clé de routage (par exemple <c>patient.created</c>).</param>
+    /// <param name="eventTypeName">Nom du type de l'événement, qualifié par l'assembly ou simple (pour la désérialisation).</param>
+    /// <param name="payloadJson">Charge utile de l'événement sérialisée (JSON).</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    Task EnqueueAsync(string routingKey, string eventTypeName, string payloadJson, CancellationToken cancellationToken = default);
 }
