@@ -105,7 +105,15 @@ Les 812 tests unitaires de l'ensemble des services n'ont pas été relancés : a
 
 ## Decision de sortie
 
-**Itération 00 non close.** Le code et les corrections des revues 1 et 2 sont appliqués (revue 2 faite, corrections appliquées, en attente de relecture) ; les tests d'intégration sont verts sous WSL. Le commit `7751928` (tâches 1 à 7) existe déjà : il a été créé avant la revue, à la demande de l'utilisateur, ce qui déroge à l'ordre « revue puis commit » prévu initialement. Les corrections des revues 1 et 2 ne sont **pas** commitées. Le catalogue d'événements est validé par l'utilisateur (19/11/2026). Restent : relecture des corrections par l'utilisateur, puis commit. L'itération 01 démarre ensuite.
+**Itération 00 close le 19/11/2026.** Critères d'acceptation remplis et catalogue d'événements validé par l'utilisateur (condition de sortie du plan). Commits : `7751928` (tâches 1 à 7, créé avant la revue à la demande de l'utilisateur, ce qui déroge à l'ordre « revue puis commit » prévu initialement) et `a30780f` (corrections des revues 1 et 2, REV-00-001 à REV-00-017, relues par l'utilisateur). Tests d'intégration verts sous WSL (4 réussis, 1 ignoré au titre du défaut 1.8).
+
+Écarts acceptés à la clôture, non bloquants :
+
+- Task 3 step 2 (`/agents`) non vérifiée : nécessite une session interactive ;
+- Task 2 step 2 : `docker compose up -d` et `dotnet ef database update` non exécutés (hôte Docker WSL partagé, ports fixes) ;
+- défauts 1.8 et 1.9 documentés et reportés à l'itération 01.
+
+L'itération 01 peut démarrer : elle dispose du harnais pour écrire ses tests rouges.
 
 ## Revue 1 (REV-00-001 à REV-00-009)
 

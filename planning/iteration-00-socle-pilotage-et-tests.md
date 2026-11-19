@@ -216,7 +216,7 @@ Disposer avant tout correctif :
 
 ## Critères d'acceptation
 
-- [ ] `CLAUDE.md`, sous-agents, `docs/realisation/` et catalogue d'événements présents et relus.
+- [x] `CLAUDE.md`, sous-agents, `docs/realisation/` et catalogue d'événements présents et relus (relecture et validation du catalogue par l'utilisateur le 19/11/2026, commit `a30780f`).
 - [x] Le catalogue liste les 11 abonnements existants (Notification 8, Billing 2, MedicalRecords 1).
 - [x] `dotnet test ... --filter "Category=Integration"` passe sur un poste avec Docker (3 tests, dont la consommation par `RabbitMQIntegrationEventConsumerHost`).
 - [x] Aucun test d'intégration n'utilise `healthy.exchange` ni un nom de file fixe (D7).

@@ -43,5 +43,5 @@ Aucun comportement applicatif n'est modifié.
 
 | Itération | Sujet | Statut | Note |
 | --- | --- | --- | --- |
-| 00 | Socle de pilotage et harnais de tests | 🟡 Implémentée ; revues 1 et 2 faites, corrections appliquées ; tests d'intégration verts sous WSL ; catalogue validé ; en attente de relecture et commit | [iteration-00](implementation-notes/iteration-00.md) |
+| 00 | Socle de pilotage et harnais de tests | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) | [iteration-00](implementation-notes/iteration-00.md) |
 | 01 à 08 | – | ⬜ | – |

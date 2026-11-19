@@ -49,7 +49,7 @@ La **Task 1** de chaque itération crée `docs/realisation/implementation-notes/
 
 | It. | Sujet | Chantiers couverts | Objectif | Dépend de | Statut |
 | --- | --- | --- | --- | --- | --- |
-| [00](iteration-00-socle-pilotage-et-tests.md) | Socle de pilotage et harnais de tests d'intégration | 5.B.1, socle méthode | `CLAUDE.md`, sous-agents, `docs/realisation/`, catalogue d'événements, projet de tests d'intégration Testcontainers partagé | – | 🟡 Implémentée ; revues 1 et 2 faites, corrections appliquées ; tests d'intégration verts sous WSL ; catalogue validé ; en attente de relecture et commit |
+| [00](iteration-00-socle-pilotage-et-tests.md) | Socle de pilotage et harnais de tests d'intégration | 5.B.1, socle méthode | `CLAUDE.md`, sous-agents, `docs/realisation/`, catalogue d'événements, projet de tests d'intégration Testcontainers partagé | – | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) |
 | [01](iteration-01-messagerie-fiable.md) | Messagerie fiable | 1 (1.1 à 1.9), 5.B.4 à 5.B.6 | `MessageId` stable, confirmation broker, DLQ rejouable, retry différé, outbox multi-instance, format JSON commun (1.8), exchange configurable (1.9) | 00 | ⬜ |
 | [02](iteration-02-idempotence-consommateurs.md) | Idempotence des consommateurs | 2, 5.B.7, 5.B.8, 7.2 à 7.4 | Effet métier unique par événement, store durable partout, échecs non silencieux | 01 | ⬜ |
 | [03](iteration-03-autorisation-et-tests-api.md) | Autorisation et tests d'API | 3, 5.B.2, 5.B.3 | Policies toujours enregistrées, garde-fou production, tests `WebApplicationFactory` sur vrai PostgreSQL | 00 | ⬜ |
@@ -104,3 +104,4 @@ flowchart LR
 | 19/11/2026 | Découpage et plans d'itération rédigés |
 | 19/11/2026 | Hypothèses H1 à H7 validées ; D6 de l'itération 03 (`RequireStaffMember`) et devise XOF (itération 06) arbitrées |
 | 19/11/2026 | Découpage corrigé : MediatR, Angular et documentation/XML chacun en un seul bloc ; 9 itérations (00 à 08). **Découpage validé** ; démarrage de l'itération 00 en attente du feu vert de l'utilisateur après relecture des plans |
+| 19/11/2026 | **Itération 00 close** : revues 1 et 2 traitées (REV-00-001 à REV-00-017), catalogue d'événements validé ; commits `7751928` et `a30780f`. Défauts 1.8 et 1.9 rattachés à l'itération 01, qui peut démarrer |
