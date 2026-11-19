@@ -103,7 +103,7 @@ Corriger les défauts 1.1 à 1.9 du plan de travail, chacun prouvé par un test 
 
 **Files:** Create `docs/realisation/implementation-notes/iteration-01.md` ; Modify `docs/realisation/README.md`
 
-- [ ] **Step 1:** Note d'itération : référence de base, décisions D1-D11 (dont l'amendement du plan du 19/11/2026 : D4 par palier, garde de bail D5, D8 à D11), validations attendues.
+- [ ] **Step 1:** Note d'itération : référence de base `d68b040` (merge de `chore/mise_a_niveau` dans `develop`, branche `iteration/01-messagerie-fiable`), décisions D1-D11 (dont l'amendement du plan du 19/11/2026 : D4 par palier, garde de bail D5, D8 à D11), validations attendues.
 - [ ] **Step 2:** Section « Iteration 01 - Messagerie fiable » dans `docs/realisation/README.md` : contrats concernés (catalogue, runbook).
 
 ### Task 2: Rédiger le cahier de recette
@@ -147,6 +147,8 @@ Le catalogue (§1 et §5) documente déjà les défauts 1.6 à 1.9 comme limites
 - `Outbox/OutboxProcessorConcurrencyTests.cs`
 - `Outbox/OutboxTransactionTests.cs`
 
+et, pour le défaut 1.9, `Outbox/ProducerExchangeConfigurationTests.cs` dans `Healthy.Patient.Infrastructure.Tests` et `Healthy.Appointment.Infrastructure.Tests`.
+
 Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (et non par erreur de compilation, de délai ou d'environnement), et consigner la sortie dans la note.
 
 - [ ] **Step 1: `Given_OutboxMessage_When_PublishedTwice_Then_MessageIdIsIdentical`** (1.1)
@@ -174,9 +176,9 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
   - Rouge attendu aujourd'hui : plus de 200 messages. Si le test est vert avant correctif, renforcer le chevauchement : un test rouge n'est pas optionnel.
 - [ ] **Step 5b: Test rouge du défaut 1.8** (format JSON) : retirer le `Skip` du test `Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent` (publie un payload camelCase produit par `IntegrationEventPayload.Serialize`, comme l'outbox). Il doit échouer avec `received.PatientId` à `Guid.Empty`. **Ce défaut commence par ce test rouge**, avant tout correctif.
 - [ ] **Step 5c: Test rouge du défaut 1.9** (exchange configurable, décision utilisateur du 19/11/2026)
-  - dans les tests unitaires de **Patient** (`PatientCreatedEventHandler`) et d'**Appointment** (`AppointmentCancelledEventHandler`) ;
-  - le gestionnaire réel et `EfCoreOutboxWriter` sont résolus par un `ServiceCollection` (configuration `RabbitMQ:ExchangeName = test.exchange`, `IHasOutbox` simulé ou EF InMemory) : le test compile **avant et après** le changement de signature D8 ;
-  - vérifier que la ligne d'outbox ajoutée porte `Exchange = test.exchange`.
+  - dans les projets **`Healthy.Patient/tests/Healthy.Patient.Infrastructure.Tests`** (`PatientCreatedEventHandler`) et **`Healthy.Appointment/tests/Healthy.Appointment.Infrastructure.Tests`** (`AppointmentCancelledEventHandler`), fichier `Outbox/ProducerExchangeConfigurationTests.cs`. Ces projets référencent Application, Infrastructure et `Microsoft.EntityFrameworkCore.InMemory` ; les projets `*.Application.Tests` ne voient pas `EfCoreOutboxWriter` et ne conviennent pas ;
+  - le gestionnaire réel et `EfCoreOutboxWriter` sont résolus par un `ServiceCollection` : `IConfiguration` (`RabbitMQ:ExchangeName = test.exchange`), DbContext du service sur EF InMemory (base nommée par test) enregistré comme `IHasOutbox`, `ILogger<>` ; le test compile **avant et après** le changement de signature D8 (aucun appel direct au constructeur d'`EfCoreOutboxWriter`) ;
+  - appeler `Handle`, puis `SaveChangesAsync` ; vérifier que l'unique ligne d'`OutboxMessages` porte `Exchange = test.exchange`.
   - Rouge attendu aujourd'hui : `healthy.exchange`, écrit en dur par le gestionnaire. **Ce défaut commence par ce test rouge**, avant tout correctif.
 - [ ] **Step 5d: `Given_RolledBackTransaction_When_EnqueuingOutboxMessage_Then_NoOutboxRow`** (5.B.4, caractérisation) : écrire une ligne d'outbox dans une transaction annulée ; vérifier qu'aucune ligne n'est persistée. **Vert attendu dès l'écriture** : ce n'est pas un défaut, mais une garantie à protéger contre la régression ; le consigner comme tel.
 - [ ] **Step 6: Vérifier que les tests sont rouges pour la bonne raison**
@@ -365,3 +367,4 @@ L'itération 02 s'appuie sur des `MessageId` stables et sur un claim fiable.
 | Date | Modification | Origine |
 | --- | --- | --- |
 | 19/11/2026 | Amendement avant démarrage : section d'analyse de l'itération 00 complétée ; exécution des tests sous WSL ; D4 (une file de retry par palier au lieu d'une file à TTL par message), garde de bail (D5), D8 (exchange lu par `EfCoreOutboxWriter`), D9 (options JSON), D10 (sens de `MaxRetryCount`), D11 (cas limites du consommateur) ; claim libéré à chaque retry ; tests 1.2, 1.4, 1.6 et 1.9 rendus déterministes et ciblés ; test de caractérisation 5.B.4 ; CT-01-007 à CT-01-010 ; Task 5 scindée (5 : publisher, 6 : format et exchange) et quatrième point d'arrêt ; statuts de clôture 1.1 à 1.9 | Analyse du plan avant démarrage, demandée par l'utilisateur |
+| 19/11/2026 | Plan finalisé : projets et mode opératoire du test rouge 1.9 précisés (Task 4, Step 5c : `*.Infrastructure.Tests` de Patient et Appointment, EF InMemory, résolution par `ServiceCollection`) ; référence de base `d68b040` et branche `iteration/01-messagerie-fiable` créée depuis `develop` après fusion de l'itération 00 (H5 respectée) | Vérification de l'état de préparation |
