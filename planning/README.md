@@ -1,0 +1,106 @@
+# Planning – Healthy
+
+Ce dossier **pilote** le travail : il découpe en itérations les 9 chantiers issus de l'analyse du 19/11/2026 ([docs/PLAN_DE_TRAVAIL.md](../docs/PLAN_DE_TRAVAIL.md)). Le code reste à sa place (`Healthy.*/`). La trace de réalisation (notes, revues, recette) est rangée dans [docs/realisation/](../docs/realisation/).
+
+Méthode : skill **projet-de-a-a-z** (modèle SIPOL-CI), adapté à un projet existant.
+
+---
+
+## 1. Adaptations au projet existant (hypothèses à valider)
+
+| # | Hypothèse | Justification |
+| --- | --- | --- |
+| H1 | Les phases 0 à 3 (cadrage, architecture, documentation technique, spécifications fonctionnelles) **ne sont pas refaites**. Les documents existants (`README.md`, `docs/*.md`, README des services) servent de référence. | Le projet est en cours ; les 9 chantiers sont techniques et ne créent pas de nouvelles fonctionnalités métier. |
+| H2 | Pas de dossier `realisation/` : le code reste dans `Healthy.*/`. Les notes de réalisation, revues et cahiers de recette vont dans `docs/realisation/`. | Déplacer le code casserait l'historique et les chemins de build. |
+| H3 | Contrats : l'itération 00 crée le **catalogue d'événements** (`docs/events/catalogue-evenements.md`) à partir des tableaux du README. Le contrat REST reste l'OpenAPI **généré** par chaque service (pas de `openapi.yaml` de référence écrit à la main). | Les chantiers touchent fortement la messagerie, pas les routes REST. Écrire un OpenAPI de référence pour 7 services est hors périmètre. |
+| H4 | Commits **en anglais**, convention existante (*Conventional Commits*, ex. `fix(messaging): use outbox id as stable MessageId`). Le numéro d'itération et les tâches figurent dans le corps : `Iteration NN (tasks x to y)`. Les documents du projet restent en français. | Cohérence avec l'historique du dépôt ; choix du projet (19/11/2026). |
+| H5 | Une branche par itération depuis `develop` (`iteration/NN-<sujet>`), fusionnée par pull request après la recette. | Les itérations restent isolées et relisibles. |
+| H6 | Recette : les chantiers n'ont pas de user stories. Les cas de test (`CT-NN-xxx`) sont dérivés des **critères d'acceptation** du plan de travail. La plupart sont automatisés ; les cas manuels couvrent la console RabbitMQ, Keycloak et le Dashboard. | Le skill dérive normalement la recette des US ; ici, les critères d'acceptation jouent ce rôle. |
+| H7 | Réalisation : Opus orchestre et relit, un sous-agent Sonnet (`implementeur`) exécute, un sous-agent Opus en contexte vierge (`relecteur`) revoit. Les deux agents sont créés à l'itération 00. | Méthode du skill. |
+
+---
+
+## 2. Canevas d'une itération
+
+Chaque fichier `iteration-NN-<sujet>.md` suit le canevas :
+
+`Goal` · `Architecture` · `Tech Stack` · `Reference executable` · Analyse de l'itération précédente · Objectif · Périmètre (inclus / exclus, décisions D1..Dn) · Livrables · Tâches (fichiers, étapes cochables, commandes de vérification) · Dépendances · Critères d'acceptation · Tests et validations · Risques · Décision de sortie · Exécution proposée (points d'arrêt).
+
+La **Task 1** de chaque itération crée `docs/realisation/implementation-notes/iteration-NN.md`. Les itérations dont le comportement est observable ont une tâche « cahier de recette » juste après, et une tâche « campagne de recette » en dernier.
+
+> Les plans des itérations 02 et suivantes sont détaillés dès maintenant à la demande du projet. Conformément à la méthode, **chacun sera relu et ajusté juste avant sa réalisation**, en commençant par l'analyse de l'itération précédente.
+
+---
+
+## 3. Règles de planification
+
+1. Une itération produit un incrément vérifiable, mergeable seul sur `develop`.
+2. Le catalogue d'événements est mis à jour **avant** toute modification d'un événement, d'une file ou d'une garantie de livraison.
+3. Les dépendances bloquantes sont levées avant le démarrage.
+4. Les critères d'acceptation sont testables. Un correctif de bug commence par un test qui le reproduit (rouge), puis le corrige (vert).
+5. Aucun test existant n'est supprimé ou affaibli sans justification écrite dans la note de réalisation.
+6. Une itération n'est terminée que si ses validations sont exécutées ou ses écarts documentés.
+7. Dépendances externes : licence libre (MIT, Apache 2.0, BSD) uniquement, sauf décision consignée.
+8. Aucun commit sans relecture explicite de l'utilisateur ; un accord pour un lot ne vaut pas pour le suivant.
+
+---
+
+## 4. Découpage
+
+| It. | Sujet | Chantiers couverts | Objectif | Dépend de | Statut |
+| --- | --- | --- | --- | --- | --- |
+| [00](iteration-00-socle-pilotage-et-tests.md) | Socle de pilotage et harnais de tests d'intégration | 5.B.1, socle méthode | `CLAUDE.md`, sous-agents, `docs/realisation/`, catalogue d'événements, projet de tests d'intégration Testcontainers partagé | – | ⬜ Prête à démarrer |
+| [01](iteration-01-messagerie-fiable.md) | Messagerie fiable | 1 (1.1 à 1.7), 5.B.4 à 5.B.6 | `MessageId` stable, confirmation broker, DLQ rejouable, retry différé, outbox multi-instance | 00 | ⬜ |
+| [02](iteration-02-idempotence-consommateurs.md) | Idempotence des consommateurs | 2, 5.B.7, 5.B.8, 7.2 à 7.4 | Effet métier unique par événement, store durable partout, échecs non silencieux | 01 | ⬜ |
+| [03](iteration-03-autorisation-et-tests-api.md) | Autorisation et tests d'API | 3, 5.B.2, 5.B.3 | Policies toujours enregistrées, garde-fou production, tests `WebApplicationFactory` sur vrai PostgreSQL | 00 | ⬜ |
+| [04](iteration-04-tests-architecture.md) | Tests d'architecture | 5.A | Règles de dépendance et conventions vérifiées en CI locale, avant la migration MediatR | 00 | ⬜ |
+| [05](iteration-05-remplacement-mediatr.md) | Remplacement de MediatR (bloc unique) | 4.1 à 4.10, 5.A.7 | Caractérisation, décorateurs, dispatcher ; Billing pilote puis 6 services ; MediatR supprimé et interdit | 02, 03, 04 | ⬜ |
+| [06](iteration-06-industrialisation.md) | Industrialisation et dette | 6, 7.1, 7.5, 7.6, 5.C.1, 5.C.2 | CPM, `Directory.Build.props`, CI, Dockerfiles, E2E déterministes, devise XOF | 05 | ⬜ |
+| [07](iteration-07-migration-angular.md) | Migration Angular 19 → 22 (bloc unique) | 9.1 à 9.9, 5.C.3 | Filet de tests, 19 → 20 → 21 → 22, `@jsverse/transloco`, `@angular/build`, Vitest | – (parallélisable) | ⬜ |
+| [08](iteration-08-documentation-et-commentaires-fr.md) | Documentation et commentaires XML en français (bloc unique) | 8.1 à 8.3 | 14 fichiers Markdown traduits et mis à jour ; ≈ 1 930 lignes `///` traduites | 06, 07 | ⬜ |
+
+```mermaid
+flowchart LR
+  I00[00 Socle] --> I01[01 Messagerie] --> I02[02 Idempotence]
+  I00 --> I03[03 Autorisation]
+  I00 --> I04[04 Tests d'archi]
+  I02 --> I05[05 Remplacement MediatR]
+  I03 --> I05
+  I04 --> I05
+  I05 --> I06[06 Industrialisation]
+  I07[07 Migration Angular] --> I08[08 Doc et XML en FR]
+  I06 --> I08
+```
+
+**Parallélisation possible :**
+
+- 03 et 04 peuvent se dérouler en parallèle de 01-02.
+- 07 (front) est indépendante du backend et peut démarrer à tout moment.
+
+**Charge indicative** (jours-homme, développement + revue + recette) :
+
+| It. | 00 | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| j/h | 2 | 4 | 3 | 3 | 1,5 | 7 | 4 | 6 | 6 | **≈ 36,5** |
+
+---
+
+## 5. Références
+
+| Référence | Rôle |
+| --- | --- |
+| [docs/PLAN_DE_TRAVAIL.md](../docs/PLAN_DE_TRAVAIL.md) | Constats, identifiants de chantier (1.1, 4.3…), critères d'acceptation, journal des décisions |
+| [README.md](../README.md) | Architecture, messagerie, configuration (fait foi jusqu'à l'itération 08) |
+| [docs/RUNBOOKS.md](../docs/RUNBOOKS.md) | Procédures d'exploitation (DLQ, outbox) |
+| `docs/events/catalogue-evenements.md` | Contrat asynchrone (créé à l'itération 00) |
+| `CLAUDE.md` | Conventions et façon de travailler (créé à l'itération 00) |
+
+---
+
+## 6. Statut
+
+| Date | Événement |
+| --- | --- |
+| 19/11/2026 | Découpage et plans d'itération rédigés |
+| 19/11/2026 | Hypothèses H1 à H7 validées ; D6 de l'itération 03 (`RequireStaffMember`) et devise XOF (itération 06) arbitrées |
+| 19/11/2026 | Découpage corrigé : MediatR, Angular et documentation/XML chacun en un seul bloc ; 9 itérations (00 à 08). **Découpage validé** ; démarrage de l'itération 00 en attente du feu vert de l'utilisateur après relecture des plans |

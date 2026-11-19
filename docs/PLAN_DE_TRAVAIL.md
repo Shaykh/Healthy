@@ -2,6 +2,7 @@
 
 > Document de suivi issu de l'analyse de la solution du 19/11/2026.
 > Mettre à jour les cases à cocher et la colonne **Statut** au fil de l'avancement.
+> **Planning détaillé par itérations** (tâches, fichiers, commandes, points d'arrêt) : [planning/README.md](../planning/README.md). Méthode : skill *projet-de-a-a-z*.
 
 **Légende des statuts :** ⬜ À faire · 🟨 En cours · ✅ Terminé · ⛔ Bloqué
 
@@ -75,17 +76,17 @@
 
 ## 2. Tableau de bord
 
-| # | Chantier | Gravité | Dépend de | Statut |
-| --- | --- | --- | --- | --- |
-| 1 | Fiabilisation de la messagerie | 🔴 Critique | – | ⬜ |
-| 2 | Idempotence des handlers d'intégration | 🔴 Critique | 1 | ⬜ |
-| 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | ⬜ |
-| 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | ⬜ |
-| 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | ⬜ |
-| 6 | Industrialisation (CI, packages, conteneurs) | 🟡 Moyen | – | ⬜ |
-| 7 | Dette technique mineure | 🟢 Faible | – | ⬜ |
-| 8 | Documentation et commentaires XML en français | 🟡 Moyen | 1 à 7, 9 | ⬜ |
-| 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | ⬜ |
+| # | Chantier | Gravité | Dépend de | Itérations | Statut |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Fiabilisation de la messagerie | 🔴 Critique | – | 01 | ⬜ |
+| 2 | Idempotence des handlers d'intégration | 🔴 Critique | 1 | 02 | ⬜ |
+| 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | ⬜ |
+| 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | 05 | ⬜ |
+| 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | 00, 01, 02, 03, 04, 06, 07 | ⬜ |
+| 6 | Industrialisation (CI, packages, conteneurs) | 🟡 Moyen | – | 06 | ⬜ |
+| 7 | Dette technique mineure | 🟢 Faible | – | 02, 06 | ⬜ |
+| 8 | Documentation et commentaires XML en français | 🟡 Moyen | 1 à 7, 9 | 08 | ⬜ |
+| 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | 07 | ⬜ |
 
 **Ordre recommandé :**
 
@@ -398,4 +399,9 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 | 19/11/2026 | Documentation **et** commentaires XML en français | Demande du projet |
 | 19/11/2026 | Documentation traduite en dernier | Éviter une double traduction après les évolutions de code |
 | 19/11/2026 | Migrer le Dashboard vers Angular 22, une version majeure à la fois | Angular 19 n'est plus supporté ; `ng update` ne gère qu'un saut de version majeure à la fois |
+| 19/11/2026 | Hypothèses H1 à H7 du planning validées (code en place, trace dans `docs/realisation/`, Conventional Commits, une branche par itération) | Adaptation de la méthode à un projet existant |
+| 19/11/2026 | API Notifications protégée par la nouvelle policy `RequireStaffMember` (admin, doctor, nurse, receptionist, billing_staff) | Données relatives aux patients |
+| 19/11/2026 | Devise par défaut des brouillons de facture : **XOF**, configurable | Contexte du projet ; XOF n'a pas de décimales |
+| 19/11/2026 | Messages de commit **en anglais** (Conventional Commits) ; documentation, commentaires XML et notes en français | Choix du projet |
+| 19/11/2026 | Migration MediatR, migration Angular et documentation + commentaires XML réalisées chacune **en un seul bloc** (itérations 05, 07, 08) | Choix de pilotage du projet |
 | | | |
