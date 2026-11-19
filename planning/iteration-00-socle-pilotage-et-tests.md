@@ -37,7 +37,8 @@ Disposer avant tout correctif :
 
 - tout correctif applicatif ;
 - la CI (itération 06) ;
-- les tests d'intégration des services (itération 03).
+- les tests d'intégration des services (itération 03) ;
+- l'application effective des migrations EF des services (itération 03) : seul le helper `MigrateAsync<TContext>()` est livré ici.
 
 ### Choix de cadrage
 
@@ -48,6 +49,8 @@ Disposer avant tout correctif :
 | D3 | Les tests d'intégration portent `[Trait("Category", "Integration")]` | Boucle rapide sans Docker : `dotnet test --filter "Category!=Integration"` |
 | D4 | Images épinglées identiques au `docker-compose.yml` : `postgres:16-alpine`, `rabbitmq:3-management-alpine` | Parité dev / test |
 | D5 | Le catalogue d'événements décrit l'**existant** ; les évolutions (MessageId stable, retry différé) y sont ajoutées dans l'itération qui les réalise | Le contrat doit refléter la réalité à chaque instant |
+| D6 | `PostgreSqlFixture` expose dès maintenant `MigrateAsync<TContext>()`, sans l'appeler ; les tests Shared créent leur schéma par `EnsureCreatedAsync()` (le DbContext de test n'a pas de migrations) | L'API de la fixture est stable avant l'itération 03, qui applique les migrations réelles des services ; 5.B.1 n'est déclaré « fait » qu'à ce moment-là |
+| D7 | Isolation RabbitMQ par test : exchange, file et routing key uniques (suffixe aléatoire), injectés via `RabbitMQ:ExchangeName` | Le broker est partagé par la collection (D2) ; sans isolation, un message publié par un test peut être routé vers la file d'un autre |
 
 ## Livrables
 
@@ -57,8 +60,8 @@ Disposer avant tout correctif :
 | Sous-agents | `.claude/agents/implementeur.md`, `.claude/agents/relecteur.md` | Modèles du skill adaptés (chemins `docs/realisation/`, commandes `dotnet test`) |
 | Trace de réalisation | `docs/realisation/README.md`, `docs/realisation/implementation-notes/iteration-00.md` | Règles de réalisation, statut |
 | Catalogue d'événements | `docs/events/catalogue-evenements.md` | 16 événements, producteurs, consommateurs, files, enveloppe actuelle |
-| Bibliothèque de fixtures | `Healthy.Shared/tests/Healthy.Shared.Testing/` | `PostgreSqlFixture`, `RabbitMqFixture`, helpers |
-| Tests d'intégration Shared | `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/` | Test de fumée : base migrée + publication/consommation d'un message |
+| Bibliothèque de fixtures | `Healthy.Shared/tests/Healthy.Shared.Testing/` | `PostgreSqlFixture` (avec `MigrateAsync<TContext>()`), `RabbitMqFixture`, `MessagingTestNames`, helpers |
+| Tests d'intégration Shared | `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/` | 3 tests de fumée : publication, écriture outbox, consommation par `RabbitMQIntegrationEventConsumerHost` avec idempotence persistée |
 
 ## Tâches principales
 
@@ -133,13 +136,15 @@ Disposer avant tout correctif :
 - Create: `Healthy.Shared/tests/Healthy.Shared.Testing/Containers/PostgreSqlFixture.cs`
 - Create: `Healthy.Shared/tests/Healthy.Shared.Testing/Containers/RabbitMqFixture.cs`
 - Create: `Healthy.Shared/tests/Healthy.Shared.Testing/Messaging/RabbitMqTestClient.cs`
+- Create: `Healthy.Shared/tests/Healthy.Shared.Testing/Messaging/MessagingTestNames.cs`
 - Modify: `Healthy.Shared/Healthy.Shared.slnx`
 
-- [ ] **Step 1: Références** : `Testcontainers.PostgreSql` 4.17.0, `Testcontainers.RabbitMq` 4.17.0, `RabbitMQ.Client` 7.2.1, `xunit`.
+- [ ] **Step 1: Références** : `Testcontainers.PostgreSql` 4.17.0, `Testcontainers.RabbitMq` 4.17.0, `RabbitMQ.Client` 7.2.1, `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.1 (pour `MigrateAsync<TContext>()`), `xunit`.
 - [ ] **Step 2: `PostgreSqlFixture : IAsyncLifetime`**
   - démarre `postgres:16-alpine` ;
   - expose `ConnectionString` ;
-  - fournit `CreateDatabaseAsync(string name)`, qui renvoie une chaîne de connexion vers une base neuve et garantit l'isolation entre classes de test.
+  - fournit `CreateDatabaseAsync(string name)`, qui renvoie une chaîne de connexion vers une base neuve et garantit l'isolation entre classes de test ;
+  - fournit `MigrateAsync<TContext>(string connectionString, Func<DbContextOptions<TContext>, TContext> factory) where TContext : DbContext`, qui construit le contexte avec Npgsql sur la base donnée et appelle `Database.MigrateAsync()` (D6). Ce helper n'est **pas appelé** dans cette itération ; il sera utilisé par l'itération 03 avec les DbContext des services.
 - [ ] **Step 3: `RabbitMqFixture : IAsyncLifetime`**
   - démarre `rabbitmq:3-management-alpine` ;
   - expose `ConnectionString` au format `amqp://`.
@@ -147,7 +152,12 @@ Disposer avant tout correctif :
   - `PublishRawAsync(exchange, routingKey, body, messageId?)` ;
   - `GetMessageAsync(queue, timeout)` via `BasicGet`, en boucle avec délai d'attente ;
   - `GetQueueDepthAsync(queue)` ;
-  - `PurgeAsync(queue)`.
+  - `PurgeAsync(queue)` ;
+  - `DeclareBoundQueueAsync(exchange, queue, routingKey)` : déclare l'exchange topic et une file liée.
+- [ ] **Step 4b: `MessagingTestNames`** (D7)
+  - `MessagingTestNames.Create()` renvoie un jeu de noms uniques : `Exchange` (`test.exchange.<suffixe>`), `Queue` (`test.queue.<suffixe>`), `RoutingKey` (`test.<suffixe>`) ;
+  - `ToConfiguration(string rabbitConnectionString, string? postgresConnectionString = null)` produit un `IConfiguration` en mémoire avec `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName`, directement utilisable par `RabbitMQMessagePublisher` et `RabbitMQIntegrationEventConsumerHost`.
+  - Limite connue : le DLX `healthy.dlx` est une constante du consumer host et reste partagé ; les DLQ restent isolées car dérivées du nom de file unique.
 - [ ] **Step 5: Vérifier**
   Run:
   ```
@@ -166,11 +176,20 @@ Disposer avant tout correctif :
 
 - [ ] **Step 1:** `TestMessagingDbContext` configure `OutboxMessages` et `ProcessedIntegrationMessages` avec Npgsql ; la base est créée par `EnsureCreatedAsync()`.
 - [ ] **Step 2: Test `Given_Containers_When_PublishingThroughPublisher_Then_MessageIsReceived`**
-  - instancie `RabbitMQMessagePublisher` sur la fixture ;
-  - déclare une file liée à `healthy.exchange` ;
+  - obtient des noms uniques par `MessagingTestNames.Create()` (D7) ;
+  - instancie `RabbitMQMessagePublisher` **après** le démarrage de la fixture, avec la configuration de `ToConfiguration(...)` (son constructeur se connecte de façon synchrone) ;
+  - déclare une file liée à l'exchange unique ;
   - publie, puis lit le message avec `RabbitMqTestClient`.
 - [ ] **Step 3: Test `Given_TestDbContext_When_WritingOutboxMessage_Then_RowIsPersisted`**.
-- [ ] **Step 4:** Les deux tests portent `[Trait("Category", "Integration")]` et `[Collection("Integration")]`.
+- [ ] **Step 3b: Test `Given_ConsumerHost_When_EventIsPublished_Then_HandlerIsCalledAndMessageIsRecordedAsProcessed`**
+  - base neuve par `CreateDatabaseAsync`, schéma par `EnsureCreatedAsync()` ;
+  - `ServiceCollection` : `TestMessagingDbContext` (Npgsql) enregistré comme `IProcessedMessageStoreDbContext`, `AddIntegrationEventConsumer(b => b.AddSubscription<PatientCreatedIntegrationEvent>(names.Queue, names.RoutingKey).WithProcessedMessageStore<ProcessedMessageStoreEfCore>())`, un handler de test `IIntegrationEventHandler<PatientCreatedIntegrationEvent>` qui signale la réception (`TaskCompletionSource`) ;
+  - démarre `RabbitMQIntegrationEventConsumerHost` (`StartAsync`) sur l'exchange unique ;
+  - publie un événement avec un `MessageId` connu via `RabbitMqTestClient.PublishRawAsync` ;
+  - vérifie que le handler est appelé (délai max 10 s), qu'une ligne `ProcessedIntegrationMessages` existe pour ce `MessageId` et que la file est vide ;
+  - arrête l'hôte (`StopAsync`) en fin de test.
+  - Ce test prouve que le harnais pilote le consommateur, cible des défauts 1.3 à 1.5 (itérations 01-02).
+- [ ] **Step 4:** Les trois tests portent `[Trait("Category", "Integration")]` et `[Collection("Integration")]`.
 - [ ] **Step 5: Vérifier**
   Run:
   ```
@@ -178,7 +197,7 @@ Disposer avant tout correctif :
   dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
   ```
   Expected:
-  - 2 tests d'intégration réussis (Docker démarré) ;
+  - 3 tests d'intégration réussis (Docker démarré), y compris en exécutions répétées sans redémarrer les conteneurs ;
   - les 129 tests unitaires existants restent au vert.
 
 ### Task 7: Clôturer l'itération
@@ -187,7 +206,7 @@ Disposer avant tout correctif :
 - Modify: `docs/realisation/implementation-notes/iteration-00.md`, `docs/realisation/README.md`, `planning/README.md`, `docs/PLAN_DE_TRAVAIL.md` (statut 5.B.1)
 
 - [ ] **Step 1:** Compléter « État constaté », « Limites restantes », « Décision de sortie ».
-- [ ] **Step 2:** Mettre à jour les statuts.
+- [ ] **Step 2:** Mettre à jour les statuts. La ligne 5.B.1 passe à « 🟡 partiel » (fixtures et helper `MigrateAsync<TContext>()` livrés ; application des migrations des services en itération 03), pas à « fait » (D6).
 
 ## Dépendances
 
@@ -198,7 +217,9 @@ Disposer avant tout correctif :
 
 - [ ] `CLAUDE.md`, sous-agents, `docs/realisation/` et catalogue d'événements présents et relus.
 - [ ] Le catalogue liste les 11 abonnements existants (Notification 8, Billing 2, MedicalRecords 1).
-- [ ] `dotnet test ... --filter "Category=Integration"` passe sur un poste avec Docker.
+- [ ] `dotnet test ... --filter "Category=Integration"` passe sur un poste avec Docker (3 tests, dont la consommation par `RabbitMQIntegrationEventConsumerHost`).
+- [ ] Aucun test d'intégration n'utilise `healthy.exchange` ni un nom de file fixe (D7).
+- [ ] `PostgreSqlFixture.MigrateAsync<TContext>()` compile et est documenté ; 5.B.1 est marqué partiel (D6).
 - [ ] Aucun test existant modifié ; 812 tests unitaires toujours au vert.
 
 ## Tests et validations
@@ -216,6 +237,8 @@ git grep -n "AddSubscription<" -- "*/src/*.cs"
 | Docker indisponible sur certains postes ou en CI | Tests d'intégration non exécutables | Filtre `Category!=Integration` ; CI avec runner Docker (itération 06) |
 | Proxy d'entreprise bloquant Docker Hub | Échec de récupération des images | Miroir de registre interne, variable `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` |
 | Temps de démarrage des conteneurs | Tests lents | Fixtures partagées par collection (D2) |
+| Interférences entre tests sur le broker partagé | Tests instables, messages consommés par la mauvaise file | Noms uniques par test (D7) ; DLX `healthy.dlx` partagé mais DLQ isolées |
+| `MigrateAsync<TContext>()` livré sans être exercé | Défaut découvert seulement en itération 03 | Signature volontairement minimale ; premier appel couvert par les tests de l'itération 03 |
 
 ## Décision de sortie
 
