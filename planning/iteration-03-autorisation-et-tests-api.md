@@ -106,7 +106,7 @@ Corriger 3.1 à 3.3, poser la matrice des droits comme contrat, et livrer 5.B.2 
   - remplace le schéma par `TestAuthenticationHandler` ;
   - désactive le rate limiting (`RateLimiting:Disabled = true`) ;
   - désactive les hosted services de messagerie si `ConnectionStrings:RabbitMQ` est absent.
-> **Renvoi (défaut 1.9, décision utilisateur du 19/11/2026)** : le défaut 1.9 (exchange `healthy.exchange` codé en dur dans les gestionnaires producteurs) est corrigé en **itération 01** (Task 5, Step 4c), qui modifie déjà ces gestionnaires pour le défaut 1.8. Cette itération n'a rien à corriger : si l'itération 01 est passée, `ApiFactoryBase` injecte l'exchange unique de `MessagingTestNames` (`RabbitMQ:ExchangeName`) et les tests de services qui traversent un gestionnaire producteur sont isolés. Sinon (03 jouée en parallèle avant 01), ces tests publient sur `healthy.exchange` et ne sont pas isolés ; le consigner dans la note.
+> **Renvoi (défaut 1.9, décision utilisateur du 19/11/2026)** : le défaut 1.9 (exchange `healthy.exchange` codé en dur dans les gestionnaires producteurs) est corrigé en **itération 01** (Task 6, Step 2, décision D8), qui modifie déjà ces gestionnaires pour le défaut 1.8. Cette itération n'a rien à corriger : si l'itération 01 est passée, `ApiFactoryBase` injecte l'exchange unique de `MessagingTestNames` (`RabbitMQ:ExchangeName`) et les tests de services qui traversent un gestionnaire producteur sont isolés. Sinon (03 jouée en parallèle avant 01), ces tests publient sur `healthy.exchange` et ne sont pas isolés ; le consigner dans la note.
 
 ### Task 6: Tests d'API des 7 services
 

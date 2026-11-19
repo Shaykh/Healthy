@@ -105,3 +105,4 @@ flowchart LR
 | 19/11/2026 | Hypothèses H1 à H7 validées ; D6 de l'itération 03 (`RequireStaffMember`) et devise XOF (itération 06) arbitrées |
 | 19/11/2026 | Découpage corrigé : MediatR, Angular et documentation/XML chacun en un seul bloc ; 9 itérations (00 à 08). **Découpage validé** ; démarrage de l'itération 00 en attente du feu vert de l'utilisateur après relecture des plans |
 | 19/11/2026 | **Itération 00 close** : revues 1 et 2 traitées (REV-00-001 à REV-00-017), catalogue d'événements validé ; commits `7751928` et `a30780f`. Défauts 1.8 et 1.9 rattachés à l'itération 01, qui peut démarrer |
+| 19/11/2026 | Plan de l'itération 01 amendé avant démarrage (décisions D4, D5, D8 à D11, tests rendus déterministes, CT-01-007 à 010, quatre points d'arrêt) ; voir l'historique du plan |
