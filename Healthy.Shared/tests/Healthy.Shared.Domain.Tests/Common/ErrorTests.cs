@@ -34,6 +34,16 @@ public class ErrorTests
     }
 
     [Fact]
+    public void GivenMessage_WhenCreatingDuplicateError_ThenCorrectErrorIsReturned()
+    {
+        var message = "Invoice already exists for this appointment";
+        var error = Error.Duplicate(message);
+        error.Code.ShouldBe("Duplicate");
+        error.Message.ShouldBe(message);
+        error.ShouldNotBe(Error.Conflict(message));
+    }
+
+    [Fact]
     public void GivenMessage_WhenCreatingValidationError_ThenCorrectErrorIsReturned()
     {
         var message = "Invalid input data";

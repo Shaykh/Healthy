@@ -35,7 +35,9 @@ public sealed class InvoiceCreatedIntegrationEventHandler(
 
         if (result.IsSuccess)
             logger.LogInformation("Notification created for invoice: NotificationId={NotificationId}", notification.Id);
+        else if (IntegrationEventFailure.IsDuplicate(result.Error))
+            logger.LogInformation("Notification already exists for invoice {InvoiceId}; skipping (idempotent).", integrationEvent.InvoiceId);
         else
-            logger.LogWarning("Failed to create notification for invoice {InvoiceId}: {Error}", integrationEvent.InvoiceId, result.Error);
+            throw IntegrationEventFailure.ToException(result.Error, $"Failed to create notification for invoice {integrationEvent.InvoiceId}");
     }
 }

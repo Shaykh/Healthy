@@ -130,25 +130,25 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 
 **Files:** Modify `IProcessedMessageStore.cs`, `ProcessedMessageStoreEfCore.cs`, `ProcessedMessageStoreInMemory.cs`, `RabbitMQIntegrationEventConsumerHost.cs`, `IntegrationEventConsumerServiceCollectionExtensions.cs` ; Create `ProcessedMessagePurgeHostedService.cs` ; tests Shared associés
 
-- [ ] **Step 1:** Interface asynchrone ; adapter les deux implémentations et le consommateur.
-- [ ] **Step 2:** `TryClaimAsync` en SQL `ON CONFLICT` (D4) ; `IsDuplicateKey` remplacé par `SqlState == "23505"`.
-- [ ] **Step 3:** Purge horaire des lignes `ExpiresAtUtc < now()`. Ajouter les options `ProcessedMessages:PurgeIntervalMinutes`, `ClaimTtlMinutes` (5) et `ProcessedTtlDays` (7) (D4) ; enregistrer le service de purge dans `AddIntegrationEventConsumer`.
-- [ ] **Step 4:** Test 5.B.7 dans `Healthy.Shared.Infrastructure.IntegrationTests` : claim concurrent depuis 10 tâches → un seul `true` ; claim expiré → réclamable ; `MarkProcessedAsync` prolonge l'expiration à la durée « traité ». Exécution sous WSL (voir « Particularités » de CLAUDE.md).
-- [ ] **Step 5:** Enregistrement par défaut du store durable (D7) : détection de `IProcessedMessageStoreDbContext` dans la `IServiceCollection`, `InvalidOperationException` au démarrage s'il est absent et qu'aucun store n'est demandé explicitement. Tests unitaires : enregistré → `ProcessedMessageStoreEfCore` ; absent → exception ; `WithProcessedMessageStore<ProcessedMessageStoreInMemory>()` explicite → store en mémoire.
-- [ ] **Step 6: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
+- [x] **Step 1:** Interface asynchrone ; adapter les deux implémentations et le consommateur.
+- [x] **Step 2:** `TryClaimAsync` en SQL `ON CONFLICT` (D4) ; `IsDuplicateKey` remplacé par `SqlState == "23505"`.
+- [x] **Step 3:** Purge horaire des lignes `ExpiresAtUtc < now()`. Ajouter les options `ProcessedMessages:PurgeIntervalMinutes`, `ClaimTtlMinutes` (5) et `ProcessedTtlDays` (7) (D4) ; enregistrer le service de purge dans `AddIntegrationEventConsumer`.
+- [x] **Step 4:** Test 5.B.7 dans `Healthy.Shared.Infrastructure.IntegrationTests` : claim concurrent depuis 10 tâches → un seul `true` ; claim expiré → réclamable ; `MarkProcessedAsync` prolonge l'expiration à la durée « traité ». Exécution sous WSL (voir « Particularités » de CLAUDE.md).
+- [x] **Step 5:** Enregistrement par défaut du store durable (D7) : détection de `IProcessedMessageStoreDbContext` dans la `IServiceCollection`, `InvalidOperationException` au démarrage s'il est absent et qu'aucun store n'est demandé explicitement. Tests unitaires : enregistré → `ProcessedMessageStoreEfCore` ; absent → exception ; `WithProcessedMessageStore<ProcessedMessageStoreInMemory>()` explicite → store en mémoire.
+- [x] **Step 6: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
 
 ### Task 6: Échec définitif (D5, 2.4)
 
 **Files:** Create `PermanentIntegrationEventException.cs`, `UniqueConstraintViolationException.cs` ; Modify `Error.cs` (+ `Duplicate`), `ErrorResultExtensions.cs` (`Duplicate` → 409), le consommateur, `BillingUnitOfWork.cs`, `MedicalRecordUnitOfWork.cs`, `CreateInvoiceCommandHandler.cs`, `CreateMedicalRecordCommandHandler.cs`, `NotificationRepository.cs` ; Modify les handlers Billing (×2), MedicalRecords (×1), Notification (×8)
 
-- [ ] **Step 1:** Dans le consommateur, intercepter `PermanentIntegrationEventException` : libérer le claim, envoyer directement en `<file>.dlq` avec `x-last-error`, puis acquitter.
-- [ ] **Step 2:** Dans chaque handler, classement sur `Error.Code` : `Validation` → lever `PermanentIntegrationEventException` ; `Duplicate` (D9) → journaliser en Information et sortir ; tout autre code (`NotFound`, `Conflict`, `Internal`, …) → lever une exception ordinaire (retry différé puis DLQ). Passer les handlers Billing en une seule passe avec la Task 7 (même fichier `AppointmentCompleted`).
-- [ ] **Step 3:** Conversion `23505` (D8, D9), avec d'abord un test rouge de course concurrente par service (deux insertions simultanées → une seule ligne, aucune exception, le perdant reçoit `Duplicate`) :
+- [x] **Step 1:** Dans le consommateur, intercepter `PermanentIntegrationEventException` : libérer le claim, envoyer directement en `<file>.dlq` avec `x-last-error`, puis acquitter.
+- [x] **Step 2:** Dans chaque handler, classement sur `Error.Code` : `Validation` → lever `PermanentIntegrationEventException` ; `Duplicate` (D9) → journaliser en Information et sortir ; tout autre code (`NotFound`, `Conflict`, `Internal`, …) → lever une exception ordinaire (retry différé puis DLQ). Passer les handlers Billing en une seule passe avec la Task 7 (même fichier `AppointmentCompleted`).
+- [x] **Step 3:** Conversion `23505` (D8, D9), avec d'abord un test rouge de course concurrente par service (deux insertions simultanées → une seule ligne, aucune exception, le perdant reçoit `Duplicate`) :
   - `Error.Duplicate` et son mappage 409 ; `UniqueConstraintViolationException(ConstraintName)` ;
   - `BillingUnitOfWork` / `MedicalRecordUnitOfWork` : `DbUpdateException` dont l'inner est `PostgresException { SqlState: "23505" }` → `UniqueConstraintViolationException` ; les autres exceptions remontent telles quelles ;
   - `CreateInvoiceCommandHandler` / `CreateMedicalRecordCommandHandler` : interceptent `UniqueConstraintViolationException` ; index d'idempotence → `Error.Duplicate`, autre contrainte (ex. numéro de facture) → `Error.Conflict` ;
-  - `NotificationRepository.AddAsync` : `23505` sur l'index d'idempotence → `Error.Duplicate` ; **toute autre `DbUpdateException` n'est plus convertie en Conflict** (→ erreur `Internal`, donc réessayée). Test rouge : une `DbUpdateException` non `23505` ne donne pas `Conflict`.
-- [ ] **Step 4:** Tests unitaires des handlers mis à jour (le comportement attendu change). **Lister dans la note chaque test modifié avec sa justification** (règle 5 de CLAUDE.md : aucun test affaibli sans justification écrite).
+  - `NotificationRepository.AddAsync` : `23505` sur l'index d'idempotence → `Error.Duplicate` ; **toute autre `DbUpdateException` n'est plus convertie en Conflict** (→ erreur `Internal`, donc réessayée). Test rouge : une `DbUpdateException` non `23505` ne donne pas `Conflict`. *(Test de course Notification reporté à la tâche 9 : sans `SourceEventId` ni index d'idempotence, aucune course ne peut produire `Duplicate` ; la conversion est couverte par les tests unitaires du repository. Voir la note.)*
+- [x] **Step 4:** Tests unitaires des handlers mis à jour (le comportement attendu change). **Lister dans la note chaque test modifié avec sa justification** (règle 5 de CLAUDE.md : aucun test affaibli sans justification écrite).
 
 ### Task 7: Billing idempotent (2.3, D6)
 

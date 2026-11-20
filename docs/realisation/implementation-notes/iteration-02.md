@@ -133,3 +133,93 @@ Constat : `20260217200000_InitialCreate.cs` et `20260302120000_AddAppointmentIdT
 - **D7 (révisée)**, **D8** et **D9** (voir tableau ci-dessus).
 - Le **contrat** `docs/events/catalogue-evenements.md` (§2.3, §3.2, §3.3, §5, y compris la contrainte « une facture par rendez-vous », D6).
 - Validé le 20/11/2026 : contrat, D7 (révisée), D8, D9, correctif des migrations Billing, écarts sur les tests verts d'emblée (CT-02-001, CT-02-006 Billing) et sur CT-02-005 sans cas Notification.
+
+## Avancement Task 5 (store durable asynchrone, purge, enregistrement par défaut)
+
+Livré (`Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/`) :
+
+- `IProcessedMessageStore` asynchrone : `HasBeenProcessedAsync`, `TryClaimAsync`, `RemoveClaimAsync`, `MarkProcessedAsync` (tous avec `CancellationToken`). `ProcessedMessageStoreInMemory` adapté (claim expiré réclamable par `TryUpdate`, durées 5 min / 7 jours) ; `RabbitMQIntegrationEventConsumerHost` appelle la version asynchrone (store appelé sans jeton d'annulation, comme l'invocation du gestionnaire).
+- `ProcessedMessageStoreEfCore` : `TryClaimAsync` = `INSERT … ON CONFLICT ("MessageId") DO UPDATE … WHERE "ProcessedIntegrationMessages"."ExpiresAtUtc" < now()` (une instruction atomique, nombre de lignes affectées = claim obtenu), `MarkProcessedAsync` = upsert qui prolonge l'expiration à la durée « traité » (et recrée la ligne si le claim a été purgé), `RemoveClaimAsync` = `ExecuteDeleteAsync`. Expiration calculée avec l'horloge de la base (`now() + make_interval(secs => …)`). L'ancien `IsDuplicateKey` (recherche de texte) est supprimé ; `TryClaimAsync` n'attrape plus qu'une `PostgresException` de `SqlState` `23505` (D3, `PostgresErrorCodes.UniqueViolation`) qui ne peut venir que d'une autre contrainte d'unicité de la table que la clé primaire.
+- `ProcessedMessageOptions` (section `ProcessedMessages` : `ClaimTtlMinutes` 5, `ProcessedTtlDays` 7, `PurgeIntervalMinutes` 60, validées strictement positives) ; `ProcessedMessagePurgeHostedService` (purge horaire `ExpiresAtUtc < now`, méthode publique `PurgeExpiredAsync`).
+- `AddIntegrationEventConsumer` (D7) : magasin demandé explicitement → utilisé tel quel ; sinon `ProcessedMessageStoreEfCore` si `IProcessedMessageStoreDbContext` est enregistré dans la `IServiceCollection` ; sinon `InvalidOperationException`. Avec `ProcessedMessageStoreEfCore`, enregistrement des options (`BindConfiguration("ProcessedMessages")`) et du service de purge.
+- README (contrat) : paragraphe « Consumer – Idempotency » mis à jour (magasin durable par défaut, durées, échec définitif).
+
+Tests : unitaires Shared (`ProcessedMessageStoreInMemoryTests` async, `IntegrationEventConsumerRegistrationTests` : D7 enregistré / absent / explicite en mémoire / explicite durable / idempotence désactivée, options) ; intégration 5.B.7 (`ProcessedMessageStoreEfCoreTests`, 8 tests : 10 claims concurrents → un seul `true`, claim actif refusé, claim expiré repris une seule fois, `MarkProcessedAsync` prolonge à 7 jours, upsert sans claim, `RemoveClaimAsync`, durées configurées, purge qui ne supprime que les lignes expirées).
+
+## Avancement Task 6 (échec définitif, Duplicate, conversion 23505)
+
+Livré :
+
+- `Error.Duplicate` (code `Duplicate`) et mappage HTTP 409 (`ErrorResultExtensions`).
+- Shared.Application : `PermanentIntegrationEventException`, `UniqueConstraintViolationException(ConstraintName)`, `IntegrationEventFailure` (classement sur `Error.Code`, voir décision 3).
+- Consommateur : `catch (PermanentIntegrationEventException)` → journal d'erreur, `DeadLetterAsync` (claim libéré, copie confirmée dans `<file>.dlq` avec `x-retry-count` courant et `x-last-error`, acquittement de l'original), sans retry.
+- Shared.Infrastructure : `UniqueViolationTranslation.TryTranslate` / `SaveChangesTranslatingUniqueViolationsAsync` (voir décision 4) ; `BillingUnitOfWork` et `MedicalRecordUnitOfWork` l'utilisent (`IUnitOfWork` inchangé).
+- Handlers d'intégration : Billing (`AppointmentCompleted`, `AppointmentCancelled`), MedicalRecords (`PatientCreated`), Notification (8) : succès → log ; `Duplicate` → log Information et sortie ; `Validation` → `PermanentIntegrationEventException` ; tout autre code → exception ordinaire (`InvalidOperationException`). `AppointmentCancelled` : un `NotFound` de lecture reste « aucun brouillon à annuler » (inchangé), tout autre échec de lecture lève.
+- `CreateInvoiceCommandHandler` et `CreateMedicalRecordCommandHandler` interceptent `UniqueConstraintViolationException` : index d'idempotence → `Duplicate`, autre contrainte → `Conflict`. `NotificationRepository.AddAsync` : `23505` sur `IX_Notifications_SourceEventId_TargetId_Type_Unique` → `Duplicate` ; toute autre erreur (y compris `DbUpdateException`) → `Internal` (plus de `Conflict`).
+- Greps d'acceptation : voir « Vérifications ».
+
+### Décisions de la tâche 6
+
+1. **Notification : pas de test de course en tâche 6.** Sans colonne `SourceEventId` ni index d'idempotence (tâche 9), deux insertions simultanées créent deux lignes et aucune `23505` ne peut se produire : le test ne pourrait ni être rouge pour la bonne raison, ni vert. La conversion est prouvée par 3 tests unitaires de `NotificationRepository` (intercepteur de sauvegarde qui lève une `DbUpdateException` portant une `PostgresException`) : `23505` sur l'index d'idempotence → `Duplicate` ; `23505` sur une autre contrainte → `Internal` ; autre `DbUpdateException` → `Internal` (jamais `Conflict`). Le test de course Notification est à écrire en tâche 9.
+2. **Courses Billing et MedicalRecords** (`CreateInvoiceConcurrencyTests`, `CreateMedicalRecordConcurrencyTests`, 8 créations simultanées par la `IMediator` du service réel, chacune dans sa portée) : une ligne, aucune exception, un succès, les perdants `Duplicate`. Billing est vert (l'index actuel `IX_Invoices_AppointmentId_Draft_Unique` suffit tant que le brouillon existe) ; MedicalRecords est **rouge** (`records should be 1` : pas d'index tant que la tâche 8 n'est pas faite).
+3. **Helper `IntegrationEventFailure`** (Shared.Application, `IsDuplicate`, `ToException`) : non listé dans le plan ; il évite de répéter le `switch` sur `Error.Code` dans 11 handlers. Aucun comportement au-delà de D5 et D9.
+4. **Helper `UniqueViolationTranslation`** (Shared.Infrastructure) : non listé dans le plan ; évite de dupliquer la traduction `DbUpdateException` / `23505` dans `BillingUnitOfWork` et `MedicalRecordUnitOfWork`, et sert aussi à `NotificationRepository`.
+5. **Collision de numéro de facture pendant une course (écart de fond à valider).** `CreateInvoiceCommandHandler` génère le numéro par « dernier numéro + 1 » : deux créations simultanées calculent le même numéro et PostgreSQL signale la collision de `IX_Invoices_InvoiceNumber` **avant** l'index du rendez-vous. Appliquer la règle D9 telle quelle renverrait `Conflict` au perdant, donc le test de course (« le perdant reçoit `Duplicate` ») ne pouvait pas passer. Le handler rejoue donc le **pré-contrôle par clé métier** après une `UniqueConstraintViolationException` sur une autre contrainte : positif → `Duplicate` (c'est exactement « pré-contrôle par clé métier positif » de D9, le gagnant a déjà commité), négatif → `Conflict` (transitoire). Sans cela le comportement restait correct (le `Conflict` était réessayé et le pré-contrôle trouvait alors le brouillon), mais avec un aller-retour de retry inutile.
+6. **`CreateInvoiceCommandHandler` : pré-contrôle positif → `Duplicate`** dès la tâche 6 (le plan le prévoit en tâche 7 Step 1, avec l'extension à tous les statuts). Raison : D9 réserve `Duplicate` au pré-contrôle positif et le handler d'intégration traite `Conflict` comme transitoire. La tâche 7 n'a plus qu'à élargir le pré-contrôle (`GetByAppointmentIdAsync`, tous statuts).
+7. **Index d'idempotence Billing reconnu sous deux noms** (`IX_Invoices_AppointmentId_Unique` cible de D6, et l'actuel `IX_Invoices_AppointmentId_Draft_Unique`) jusqu'à la tâche 7. Les index MedicalRecords et Notification sont reconnus par leur nom cible (créés en tâches 8 et 9).
+8. **D7 et services sans store durable (écart nécessaire, tâches 8 et 9).** `AddIntegrationEventConsumer` lève maintenant une exception sans `IProcessedMessageStoreDbContext` : MedicalRecords et Notification (DbContext sans table de messages traités avant les tâches 8 et 9) demandent donc **explicitement** `WithProcessedMessageStore<ProcessedMessageStoreInMemory>()`, avec un commentaire « Provisoire » ; ces lignes sont à supprimer en tâches 8 et 9 (le critère d'acceptation « `git grep ProcessedMessageStoreInMemory -- "*/src/*"` limité à Shared » est donc **non atteint** à ce stade). Billing garde sa demande explicite du magasin EF.
+9. **`WithIdempotency(false)` sans magasin** : `AddIntegrationEventConsumer` enregistre alors le magasin en mémoire (jamais appelé) au lieu de lever l'exception de D7, le magasin n'étant pas utilisé.
+10. **Tests écrits avec ou après le code (règle 5).** Les tests du store durable (5.B.7), de la traduction, du consommateur (`PermanentIntegrationEventException`) et des courses ont été écrits avec le code, sans exécution rouge préalable consignée ; les tests de handlers (Notification ×8) ont été adaptés après la modification des handlers. Les courses Billing/MedicalRecords et les tests Notification d'intégration ont ensuite été exécutés (voir sorties).
+
+### Tests modifiés (tâche 6 Step 4 et tâche 5) et justification
+
+| Test | Modification | Justification |
+| --- | --- | --- |
+| `ProcessedMessageStoreInMemoryTests` (8 tests : `HasBeenProcessed_WhenNeverMarked_ReturnsFalse`, `…_WhenMarked_ReturnsTrue`, `…_WhenNullOrEmpty_ReturnsFalse`, `MarkProcessed_WhenNullOrEmpty_DoesNotThrow`, `HasBeenProcessed_WhenDifferentMessageId_ReturnsFalse`, `TryClaim_WhenFirstTime_ReturnsTrue`, `TryClaim_WhenAlreadyClaimed_ReturnsFalse`, `RemoveClaim_AllowsClaimAgain`) | Passés en `async` (API asynchrone D2) et renommés `Given_…_When_…_Then_…` ; mêmes scénarios et mêmes assertions | D2 ; convention de nommage. 2 tests ajoutés (claim expiré repris, 10 claims concurrents) |
+| `ConsumerRetryAndDlqTests.FailingMarkProcessedStore` (classe d'aide des tests d'intégration Shared) | Signatures asynchrones | D2 ; le scénario (premier `MarkProcessed` en échec, gestionnaire non rappelé) est inchangé |
+| `AppointmentCompletedIntegrationEventHandlerTests.GivenAppointmentCompletedEvent_WhenCreateInvoiceFails_ThenHandlerDoesNotThrow` (Billing) | Renommé `…WhenCreateInvoiceFailsWithValidation_ThenThrowsPermanentFailure` ; l'assertion « ne lève pas » devient « lève `PermanentIntegrationEventException` » | D5 : un échec `Validation` est définitif ; l'acquittement silencieux est le défaut 2.4 |
+| `CreateInvoiceCommandHandlerTests.GivenDraftWithAppointmentId_WhenDraftAlreadyExistsForAppointment_ThenReturnsConflict` (Billing) | Renommé `…ThenReturnsDuplicate` ; code attendu `Conflict` → `Duplicate` | D9 : un pré-contrôle par clé métier positif est un doublon (décision 6) |
+| `PatientCreatedIntegrationEventHandlerTests.GivenPatientCreatedEvent_WhenCreateMedicalRecordFails_ThenHandlerDoesNotThrow` (MedicalRecords) | Renommé `…FailsWithValidation_ThenThrowsPermanentFailure` ; « ne lève pas » → « lève `PermanentIntegrationEventException` » | D5 |
+| `HandleAsync_WhenRepositoryFails_DoesNotThrow` ×8 (Notification) | Renommé `Given_RepositoryReturnsNotFound_When_Handling_Then_ThrowsSoTheMessageIsRetried` ; « ne lève pas » → « lève `InvalidOperationException` » | D5 : un `NotFound` est transitoire et réessayé (plus acquitté en silence). Un test `Given_RepositoryReturnsDuplicate_When_Handling_Then_TreatedAsSuccess` est ajouté dans chaque fichier |
+
+Tests ajoutés (aucun supprimé) : `ErrorTests` (+1), `ErrorResultExtensionsTests` (+1 cas), `IntegrationEventFailureTests` (+12 cas), `UniqueViolationTranslationTests` (+4 cas), `IntegrationEventConsumerRegistrationTests` (+9 cas), tests de handlers Billing (Completed +4 cas, Cancelled +5 cas), `CreateInvoiceCommandHandlerTests` (+5 cas), MedicalRecords (handler +4 cas, commande +3), Notification (+8 handlers, +3 repository), intégration Shared (+8 store, +1 `Given_PermanentFailure_When_Consumed_Then_StraightToDlqWithoutRetryAndClaimReleased`), intégration Billing (+1 course), intégration MedicalRecords (+1 course).
+
+### Vérifications (20/11/2026 sur le poste, WSL pour l'intégration)
+
+**Unitaires (`--filter "Category!=Integration"`, 9 solutions) : 893 tests, 0 échec** (baseline 832, +61 : aucune baisse).
+
+| Solution | Avant | Après |
+| --- | --- | --- |
+| Shared | 147 | **176** (51 Domain / 28 Application / 12 Web / 85 Infrastructure) |
+| Appointment | 208 | 208 |
+| Billing | 83 | **97** |
+| Inventory | 87 | 87 |
+| MedicalRecords | 68 | **75** |
+| Notification | 23 | **34** |
+| Patient | 114 | 114 |
+| Staff | 91 | 91 |
+| Gateway | 11 | 11 |
+
+**Intégration Shared (WSL) : 33 réussis, 0 échec** (24 existants + 8 tests 5.B.7 + 1 échec définitif).
+
+**Intégration des services (WSL, état attendu avant les tâches 7 à 9) :**
+
+| Service | Résultat | Détail |
+| --- | --- | --- |
+| Billing | 4 réussis, 1 échec / 5 | Réussis : CT-02-001, CT-02-005 (DLQ directe, était rouge), CT-02-006, course `CreateInvoiceConcurrencyTests`. Échec : CT-02-002 (`invoices` : second brouillon après émission, tâche 7 : index tous statuts) |
+| MedicalRecords | 1 réussi, 3 échecs / 4 | Réussi : **CT-02-005** (DLQ directe, était rouge). Échecs : CT-02-003, CT-02-006 (`records should be 1`) et la course (pas d'index unique, tâche 8 ; store durable, tâche 8) |
+| Notification | 0 réussi, 9 échecs / 9 | CT-02-004 (×8) et CT-02-006 : `notifications should be 1` (pas de `SourceEventId` ni d'index, tâche 9 ; store en mémoire provisoire) |
+
+**Greps d'acceptation :**
+
+- `git grep -nE "SaveChanges\(\)|\.(TryClaim|MarkProcessed|RemoveClaim)\(" -- "Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/*"` : **vide**.
+- `git grep '"Conflict"' -- '*/src/*'` : seules occurrences, la fabrique `Error.Conflict` et le mappage 409 de `ErrorResultExtensions` (aucun appelant de production ne teste `Code == "Conflict"`). Les tests qui testent `Conflict` (Appointment, Inventory, Patient, Staff, Billing numéro de facture) restent valides.
+- `git grep ProcessedMessageStoreInMemory -- "*/src/*"` : Shared (définition, doc, D7) **et** les deux demandes explicites provisoires de MedicalRecords et Notification (décision 8).
+
+## Points à valider (point d'arrêt 2)
+
+- Décision 5 (rejeu du pré-contrôle après collision de numéro) et décision 6 (pré-contrôle positif → `Duplicate` dès la tâche 6).
+- Décision 8 (magasin en mémoire explicite et provisoire pour MedicalRecords et Notification jusqu'aux tâches 8 et 9) et décision 9.
+- Décisions 3 et 4 (deux helpers non listés dans le plan).
+- Décision 1 (test de course Notification reporté à la tâche 9).
+- Durées du store lues dans `ProcessedMessages:*` : à documenter dans `docs/RUNBOOKS.md` (tâche 10 Step 1b) ; aucune clé n'est ajoutée aux `appsettings.json` (valeurs par défaut du code).

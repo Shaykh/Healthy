@@ -45,7 +45,10 @@ public static class DependencyInjection
         // Integration event consumption: MedicalRecords reacts to patient.created
         services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();
         services.AddIntegrationEventConsumer(config => config
-            .AddSubscription<PatientCreatedIntegrationEvent>("medicalrecords.patient.created", "patient.created"));
+            .AddSubscription<PatientCreatedIntegrationEvent>("medicalrecords.patient.created", "patient.created")
+            // Provisoire (itération 02, tâche 6) : D7 refuse le magasin en mémoire par défaut. Le magasin durable (DbContext implémentant
+            // IProcessedMessageStoreDbContext) arrive avec la tâche 8 ; cette ligne disparaît alors.
+            .WithProcessedMessageStore<ProcessedMessageStoreInMemory>());
 
         return services;
     }

@@ -97,7 +97,7 @@ public class CreateInvoiceCommandHandlerTests
     }
 
     [Fact]
-    public async Task GivenDraftWithAppointmentId_WhenDraftAlreadyExistsForAppointment_ThenReturnsConflict()
+    public async Task GivenDraftWithAppointmentId_WhenDraftAlreadyExistsForAppointment_ThenReturnsDuplicate()
     {
         var patientId = Guid.NewGuid();
         var appointmentId = Guid.NewGuid();
@@ -111,8 +111,84 @@ public class CreateInvoiceCommandHandlerTests
         var result = await _handler.Handle(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Conflict");
+        result.Error.Code.ShouldBe("Duplicate");
         result.Error.Message.ShouldContain("draft invoice already exists");
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private void SetupAddAndSaveFailure(Exception saveException)
+    {
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", id)));
+        _repositoryMock
+            .Setup(r => r.GetNextInvoiceNumberInYearAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(1));
+        _repositoryMock
+            .Setup(r => r.ExistsByInvoiceNumberAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(false));
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((InvoiceAggregate i, CancellationToken _) => Result.Success(i));
+        _eventDispatcherMock
+            .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        _unitOfWorkMock
+            .Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(saveException);
+    }
+
+    [Theory]
+    [InlineData("IX_Invoices_AppointmentId_Unique")]
+    [InlineData("IX_Invoices_AppointmentId_Draft_Unique")]
+    public async Task GivenUniqueViolationOnAppointmentIndex_WhenHandling_ThenReturnsDuplicate(string constraintName)
+    {
+        SetupAddAndSaveFailure(new UniqueConstraintViolationException(constraintName, new InvalidOperationException("23505")));
+        var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 0m, "USD", null, null, "Appointment completed", Guid.NewGuid());
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Duplicate");
+    }
+
+    [Fact]
+    public async Task GivenInvoiceNumberCollisionWhileDraftNowExistsForAppointment_WhenHandling_ThenReturnsDuplicate()
+    {
+        // Course : le gagnant a créé le brouillon entre le pré-contrôle et l'enregistrement ; PostgreSQL signale d'abord le numéro de facture.
+        var appointmentId = Guid.NewGuid();
+        SetupAddAndSaveFailure(new UniqueConstraintViolationException("IX_Invoices_InvoiceNumber", new InvalidOperationException("23505")));
+        var winner = TestDataBuilder.CreateInvoice(status: InvoiceStatus.Draft, appointmentId: appointmentId);
+        _repositoryMock
+            .SetupSequence(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)))
+            .ReturnsAsync(Result.Success(winner));
+        var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 0m, "USD", null, null, "Appointment completed", appointmentId);
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Duplicate");
+    }
+
+    [Fact]
+    public async Task GivenUniqueViolationOnInvoiceNumber_WhenHandling_ThenReturnsConflictNotDuplicate()
+    {
+        SetupAddAndSaveFailure(new UniqueConstraintViolationException("IX_Invoices_InvoiceNumber", new InvalidOperationException("23505")));
+        var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 100m, "USD", null, null, null);
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Conflict");
+    }
+
+    [Fact]
+    public async Task GivenOtherSaveFailure_WhenHandling_ThenExceptionIsNotSwallowed()
+    {
+        SetupAddAndSaveFailure(new InvalidOperationException("connection lost"));
+        var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 100m, "USD", null, null, null);
+
+        await Should.ThrowAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
     }
 }

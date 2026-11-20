@@ -45,8 +45,8 @@ public sealed class IntegrationEventConsumerOptions
     public bool UseIdempotency { get; init; } = true;
 
     /// <summary>
-    /// When set, this type is registered as <see cref="IProcessedMessageStore"/> (singleton). When null, in-memory store is used.
-    /// Use <see cref="ProcessedMessageStoreEfCore"/> for durable, shared idempotency across restarts and instances.
+    /// Type enregistré comme <see cref="IProcessedMessageStore"/> (singleton) quand il est demandé explicitement. Quand il est nul,
+    /// <c>AddIntegrationEventConsumer</c> choisit <see cref="ProcessedMessageStoreEfCore"/> si <see cref="IProcessedMessageStoreDbContext"/> est enregistré (D7), sinon il échoue.
     /// </summary>
     public Type? ProcessedMessageStoreType { get; init; }
 }

@@ -10,6 +10,7 @@ public sealed class ErrorResultExtensionsTests
     [Theory]
     [InlineData("NotFound", 404)]
     [InlineData("Conflict", 409)]
+    [InlineData("Duplicate", 409)]
     [InlineData("Validation", 400)]
     [InlineData("InvalidOperation", 400)]
     [InlineData("Internal", 500)]

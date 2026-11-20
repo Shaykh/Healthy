@@ -3,6 +3,7 @@ using Healthy.Billing.Application.IntegrationEvents;
 using Healthy.Billing.Application.Tests.Helpers;
 using Healthy.Billing.Domain;
 using Healthy.Billing.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using MediatR;
@@ -79,7 +80,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
     }
 
     [Fact]
-    public async Task GivenAppointmentCompletedEvent_WhenCreateInvoiceFails_ThenHandlerDoesNotThrow()
+    public async Task GivenAppointmentCompletedEvent_WhenCreateInvoiceFailsWithValidation_ThenThrowsPermanentFailure()
     {
         var appointmentId = Guid.NewGuid();
         var patientId = Guid.NewGuid();
@@ -98,11 +99,46 @@ public class AppointmentCompletedIntegrationEventHandlerTests
             .Setup(m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(Error.Validation("Validation failed")));
 
-        await _handler.HandleAsync(integrationEvent, CancellationToken.None).ShouldNotThrowAsync();
+        await Should.ThrowAsync<PermanentIntegrationEventException>(() => _handler.HandleAsync(integrationEvent, CancellationToken.None));
 
         _mediatorMock.Verify(
             m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Theory]
+    [InlineData("NotFound")]
+    [InlineData("Conflict")]
+    [InlineData("Internal")]
+    public async Task GivenAppointmentCompletedEvent_WhenCreateInvoiceFailsWithTransientCode_ThenThrowsOrdinaryException(string code)
+    {
+        var appointmentId = Guid.NewGuid();
+        var integrationEvent = new AppointmentCompletedIntegrationEvent { AppointmentId = appointmentId, PatientId = Guid.NewGuid(), OccurredOn = DateTime.UtcNow };
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(new Error(code, "transient failure")));
+
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(integrationEvent, CancellationToken.None));
+
+        exception.ShouldNotBeOfType<PermanentIntegrationEventException>();
+    }
+
+    [Fact]
+    public async Task GivenAppointmentCompletedEvent_WhenCreateInvoiceReturnsDuplicate_ThenTreatedAsSuccess()
+    {
+        var appointmentId = Guid.NewGuid();
+        var integrationEvent = new AppointmentCompletedIntegrationEvent { AppointmentId = appointmentId, PatientId = Guid.NewGuid(), OccurredOn = DateTime.UtcNow };
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(Error.Duplicate("An invoice already exists for this appointment.")));
+
+        await _handler.HandleAsync(integrationEvent, CancellationToken.None).ShouldNotThrowAsync();
     }
 
     [Fact]

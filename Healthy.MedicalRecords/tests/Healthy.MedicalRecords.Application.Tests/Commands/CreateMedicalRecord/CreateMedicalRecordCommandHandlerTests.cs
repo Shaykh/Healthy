@@ -49,4 +49,51 @@ public class CreateMedicalRecordCommandHandlerTests
         result.Value.RecordType.ShouldBe("Diagnosis");
         result.Value.Title.ShouldBe("Checkup");
     }
+
+    private void SetupAddAndSaveFailure(Exception saveException)
+    {
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<MedicalRecordAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((MedicalRecordAggregate r, CancellationToken _) => Result.Success(r));
+        _eventDispatcherMock
+            .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        _unitOfWorkMock
+            .Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(saveException);
+    }
+
+    [Fact]
+    public async Task GivenUniqueViolationOnRegistrationIndex_WhenHandling_ThenReturnsDuplicate()
+    {
+        SetupAddAndSaveFailure(new UniqueConstraintViolationException(
+            "IX_MedicalRecords_PatientId_Registration_Unique", new InvalidOperationException("23505")));
+        var command = new CreateMedicalRecordCommand(Guid.NewGuid(), "Registration", "Patient registered", "Content", DateTime.UtcNow.Date);
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Duplicate");
+    }
+
+    [Fact]
+    public async Task GivenUniqueViolationOnOtherConstraint_WhenHandling_ThenReturnsConflict()
+    {
+        SetupAddAndSaveFailure(new UniqueConstraintViolationException("PK_MedicalRecords", new InvalidOperationException("23505")));
+        var command = new CreateMedicalRecordCommand(Guid.NewGuid(), "Diagnosis", "Checkup", "Content", DateTime.UtcNow.Date);
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Conflict");
+    }
+
+    [Fact]
+    public async Task GivenOtherSaveFailure_WhenHandling_ThenExceptionIsNotSwallowed()
+    {
+        SetupAddAndSaveFailure(new InvalidOperationException("connection lost"));
+        var command = new CreateMedicalRecordCommand(Guid.NewGuid(), "Diagnosis", "Checkup", "Content", DateTime.UtcNow.Date);
+
+        await Should.ThrowAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
+    }
 }

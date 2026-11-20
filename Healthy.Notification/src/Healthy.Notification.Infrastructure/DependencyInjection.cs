@@ -48,7 +48,10 @@ public static class DependencyInjection
             .AddSubscription<AppointmentCreatedIntegrationEvent>("notification.appointment.created", "appointment.created")
             .AddSubscription<AppointmentConfirmedIntegrationEvent>("notification.appointment.confirmed", "appointment.confirmed")
             .AddSubscription<AppointmentRescheduledIntegrationEvent>("notification.appointment.rescheduled", "appointment.rescheduled")
-            .AddSubscription<AppointmentNoShowIntegrationEvent>("notification.appointment.noshow", "appointment.noshow"));
+            .AddSubscription<AppointmentNoShowIntegrationEvent>("notification.appointment.noshow", "appointment.noshow")
+            // Provisoire (itération 02, tâche 6) : D7 refuse le magasin en mémoire par défaut. Le magasin durable (DbContext implémentant
+            // IProcessedMessageStoreDbContext) arrive avec la tâche 9 ; cette ligne disparaît alors.
+            .WithProcessedMessageStore<ProcessedMessageStoreInMemory>());
 
         return services;
     }

@@ -18,12 +18,9 @@ public sealed class CreateInvoiceCommandHandler(
 {
     public async Task<Result<InvoiceResponse>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
     {
-        if (request.Status == InvoiceStatus.Draft && request.AppointmentId.HasValue)
-        {
-            var existingDraft = await repository.GetDraftByAppointmentIdAsync(request.AppointmentId.Value, cancellationToken);
-            if (existingDraft.IsSuccess && existingDraft.Value is not null)
-                return Result.Failure<InvoiceResponse>(Error.Conflict("A draft invoice already exists for this appointment."));
-        }
+        // D9 : un pré-contrôle par clé métier positif est un doublon (effet d'idempotence déjà présent), pas un conflit.
+        if (await AppointmentAlreadyInvoicedAsync(request, cancellationToken))
+            return Result.Failure<InvoiceResponse>(Error.Duplicate("A draft invoice already exists for this appointment."));
 
         var year = DateTime.UtcNow.Year;
         var nextNumberResult = await repository.GetNextInvoiceNumberInYearAsync(year, cancellationToken);
@@ -60,8 +57,44 @@ public sealed class CreateInvoiceCommandHandler(
 
         await eventDispatcher.DispatchAsync(invoice.DomainEvents, cancellationToken);
         invoice.ClearDomainEvents();
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (UniqueConstraintViolationException ex)
+        {
+            // D8, D9 : un index d'idempotence (une facture par rendez-vous) signale un doublon concurrent. Deux créations simultanées lisent
+            // le même numéro de facture : PostgreSQL peut alors signaler la collision de numéro avant l'index du rendez-vous. Dans ce cas,
+            // on rejoue le pré-contrôle par clé métier : s'il est positif, le gagnant a déjà créé la facture (Duplicate) ; sinon la contrainte
+            // est un conflit transitoire, réessayé par le consommateur.
+            if (IsAppointmentIndex(ex.ConstraintName) || await AppointmentAlreadyInvoicedAsync(request, cancellationToken))
+                return Result.Failure<InvoiceResponse>(Error.Duplicate("An invoice already exists for this appointment."));
+
+            return Result.Failure<InvoiceResponse>(
+                Error.Conflict($"Invoice could not be created because of a uniqueness conflict ({ex.ConstraintName ?? "unknown"})."));
+        }
 
         return Result.Success(invoice.ToResponse());
     }
+
+    /// <summary>
+    /// Pré-contrôle par clé métier : vrai si la commande crée un brouillon lié à un rendez-vous qui a déjà un brouillon.
+    /// La tâche 7 l'étend à une facture de n'importe quel statut.
+    /// </summary>
+    private async Task<bool> AppointmentAlreadyInvoicedAsync(CreateInvoiceCommand request, CancellationToken cancellationToken)
+    {
+        if (request.Status != InvoiceStatus.Draft || !request.AppointmentId.HasValue)
+            return false;
+
+        var existingDraft = await repository.GetDraftByAppointmentIdAsync(request.AppointmentId.Value, cancellationToken);
+        return existingDraft.IsSuccess && existingDraft.Value is not null;
+    }
+
+    /// <summary>
+    /// Index d'idempotence « une facture par rendez-vous ». <c>IX_Invoices_AppointmentId_Draft_Unique</c> est l'index actuel (brouillons seuls) ;
+    /// la tâche 7 le remplace par <c>IX_Invoices_AppointmentId_Unique</c> (tous statuts).
+    /// </summary>
+    private static bool IsAppointmentIndex(string? constraintName) =>
+        constraintName is "IX_Invoices_AppointmentId_Unique" or "IX_Invoices_AppointmentId_Draft_Unique";
 }

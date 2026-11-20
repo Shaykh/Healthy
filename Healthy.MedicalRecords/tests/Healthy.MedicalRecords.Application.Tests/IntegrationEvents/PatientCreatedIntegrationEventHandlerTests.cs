@@ -1,6 +1,7 @@
 using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
 using Healthy.MedicalRecords.Application.IntegrationEvents;
 using Healthy.MedicalRecords.Application.DTOs;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Patient;
 using MediatR;
@@ -67,7 +68,7 @@ public class PatientCreatedIntegrationEventHandlerTests
     }
 
     [Fact]
-    public async Task GivenPatientCreatedEvent_WhenCreateMedicalRecordFails_ThenHandlerDoesNotThrow()
+    public async Task GivenPatientCreatedEvent_WhenCreateMedicalRecordFailsWithValidation_ThenThrowsPermanentFailure()
     {
         var patientId = Guid.NewGuid();
         var integrationEvent = new PatientCreatedIntegrationEvent
@@ -85,10 +86,44 @@ public class PatientCreatedIntegrationEventHandlerTests
             .Setup(m => m.Send(It.IsAny<CreateMedicalRecordCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<MedicalRecordResponse>(Error.Validation("Validation failed")));
 
-        await _handler.HandleAsync(integrationEvent, CancellationToken.None).ShouldNotThrowAsync();
+        await Should.ThrowAsync<PermanentIntegrationEventException>(() => _handler.HandleAsync(integrationEvent, CancellationToken.None));
 
         _mediatorMock.Verify(
             m => m.Send(It.IsAny<CreateMedicalRecordCommand>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    private static PatientCreatedIntegrationEvent NewEvent() => new()
+    {
+        PatientId = Guid.NewGuid(),
+        FirstName = "Jane",
+        LastName = "Doe",
+        DateOfBirth = new DateOnly(1985, 6, 20),
+        OccurredOn = DateTime.UtcNow
+    };
+
+    [Theory]
+    [InlineData("NotFound")]
+    [InlineData("Conflict")]
+    [InlineData("Internal")]
+    public async Task GivenPatientCreatedEvent_WhenCreateMedicalRecordFailsWithTransientCode_ThenThrowsOrdinaryException(string code)
+    {
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreateMedicalRecordCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<MedicalRecordResponse>(new Error(code, "transient failure")));
+
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(NewEvent(), CancellationToken.None));
+
+        exception.ShouldNotBeOfType<PermanentIntegrationEventException>();
+    }
+
+    [Fact]
+    public async Task GivenPatientCreatedEvent_WhenCreateMedicalRecordReturnsDuplicate_ThenTreatedAsSuccess()
+    {
+        _mediatorMock
+            .Setup(m => m.Send(It.IsAny<CreateMedicalRecordCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<MedicalRecordResponse>(Error.Duplicate("A registration record already exists.")));
+
+        await _handler.HandleAsync(NewEvent(), CancellationToken.None).ShouldNotThrowAsync();
     }
 }

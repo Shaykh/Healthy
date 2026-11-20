@@ -34,7 +34,9 @@ public sealed class PatientCreatedIntegrationEventHandler(
 
         if (result.IsSuccess)
             logger.LogInformation("Notification created for patient: NotificationId={NotificationId}", notification.Id);
+        else if (IntegrationEventFailure.IsDuplicate(result.Error))
+            logger.LogInformation("Notification already exists for patient {PatientId}; skipping (idempotent).", integrationEvent.PatientId);
         else
-            logger.LogWarning("Failed to create notification for patient {PatientId}: {Error}", integrationEvent.PatientId, result.Error);
+            throw IntegrationEventFailure.ToException(result.Error, $"Failed to create notification for patient {integrationEvent.PatientId}");
     }
 }

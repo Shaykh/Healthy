@@ -32,7 +32,9 @@ public sealed class PatientCreatedIntegrationEventHandler(
 
         if (result.IsSuccess)
             logger.LogInformation("Initial medical record created for patient: RecordId={RecordId}", result.Value.Id);
+        else if (IntegrationEventFailure.IsDuplicate(result.Error))
+            logger.LogInformation("Registration record already exists for patient {PatientId}; skipping (idempotent).", integrationEvent.PatientId);
         else
-            logger.LogWarning("Failed to create initial record for patient {PatientId}: {Error}", integrationEvent.PatientId, result.Error);
+            throw IntegrationEventFailure.ToException(result.Error, $"Failed to create initial record for patient {integrationEvent.PatientId}");
     }
 }

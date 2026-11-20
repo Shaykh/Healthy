@@ -298,6 +298,44 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
         }
     }
 
+    /// <summary>
+    /// D5 (tâche 6) : un <see cref="PermanentIntegrationEventException"/> envoie le message directement en DLQ, sans retry (gestionnaire appelé
+    /// une seule fois, <c>x-retry-count</c> égal à 0, <c>x-last-error</c> renseigné), et libère le claim : un rejeu du même <c>MessageId</c> est retraité.
+    /// </summary>
+    [Fact]
+    public async Task Given_PermanentFailure_When_Consumed_Then_StraightToDlqWithoutRetryAndClaimReleased()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: int.MaxValue) { PermanentFailure = true };
+        await using var scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe, TimeSpan.FromMilliseconds(100));
+        try
+        {
+            var messageId = Guid.NewGuid().ToString();
+            var body = IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid() });
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey, body, messageId);
+
+            await Eventually.AssertAsync(async () => await scenario.Client.GetQueueDepthAsync(names.DeadLetterQueue) >= 1, Timeout);
+
+            (await scenario.Client.GetQueueDepthAsync(names.RetryQueue(100))).ShouldBe(0u, "a permanent failure must not go through a retry queue");
+            probe.AttemptTimes.Count.ShouldBe(1, "the handler is called once: no retry for a permanent failure");
+            var deadLettered = await scenario.Client.GetMessageAsync(names.DeadLetterQueue, TimeSpan.FromSeconds(5));
+            deadLettered.ShouldNotBeNull();
+            HeaderInt(deadLettered, "x-retry-count").ShouldBe(0);
+            HeaderText(deadLettered, "x-last-error").ShouldContain("Simulated permanent handler failure.");
+
+            // Le claim est libéré avant la DLQ : un rejeu du même MessageId est retraité.
+            probe.FailuresBeforeSuccess = 0;
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey, body, messageId);
+            var succeeded = await Task.WhenAny(probe.Succeeded.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+            (succeeded == probe.Succeeded.Task).ShouldBeTrue("the claim must be released before the DLQ so a replay is handled");
+        }
+        finally
+        {
+            await scenario.StopAsync();
+            await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(100));
+        }
+    }
+
     private static int HeaderInt(ReceivedMessage message, string name) =>
         message.Properties.Headers!.TryGetValue(name, out var value)
             ? value switch
@@ -319,17 +357,20 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
     {
         private int _markProcessedCalls;
 
-        public bool HasBeenProcessed(string messageId) => inner.HasBeenProcessed(messageId);
+        public Task<bool> HasBeenProcessedAsync(string messageId, CancellationToken cancellationToken = default) =>
+            inner.HasBeenProcessedAsync(messageId, cancellationToken);
 
-        public bool TryClaim(string messageId, TimeSpan? ttl = null) => inner.TryClaim(messageId, ttl);
+        public Task<bool> TryClaimAsync(string messageId, TimeSpan? ttl = null, CancellationToken cancellationToken = default) =>
+            inner.TryClaimAsync(messageId, ttl, cancellationToken);
 
-        public void RemoveClaim(string messageId) => inner.RemoveClaim(messageId);
+        public Task RemoveClaimAsync(string messageId, CancellationToken cancellationToken = default) =>
+            inner.RemoveClaimAsync(messageId, cancellationToken);
 
-        public void MarkProcessed(string messageId, TimeSpan? ttl = null)
+        public Task MarkProcessedAsync(string messageId, TimeSpan? ttl = null, CancellationToken cancellationToken = default)
         {
             if (Interlocked.Increment(ref _markProcessedCalls) == 1)
                 throw new InvalidOperationException("Simulated MarkProcessed failure.");
-            inner.MarkProcessed(messageId, ttl);
+            return inner.MarkProcessedAsync(messageId, ttl, cancellationToken);
         }
     }
 
@@ -340,6 +381,9 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
 
         public int FailuresBeforeSuccess { get; set; } = failuresBeforeSuccess;
 
+        /// <summary>Si vrai, l'échec simulé est définitif (<see cref="PermanentIntegrationEventException"/>) : DLQ directe, sans retry (D5).</summary>
+        public bool PermanentFailure { get; set; }
+
         public List<DateTime> AttemptTimes { get; } = [];
 
         public TaskCompletionSource Succeeded { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -349,7 +393,9 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
             lock (AttemptTimes)
                 AttemptTimes.Add(DateTime.UtcNow);
             if (Interlocked.Increment(ref _calls) <= FailuresBeforeSuccess)
-                throw new InvalidOperationException("Simulated transient handler failure.");
+                throw PermanentFailure
+                    ? new PermanentIntegrationEventException("Simulated permanent handler failure.")
+                    : new InvalidOperationException("Simulated transient handler failure.");
             Succeeded.TrySetResult();
         }
     }

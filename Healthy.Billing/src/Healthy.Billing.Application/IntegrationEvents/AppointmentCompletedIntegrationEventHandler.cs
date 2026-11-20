@@ -12,6 +12,7 @@ namespace Healthy.Billing.Application.IntegrationEvents;
 /// Handles AppointmentCompletedIntegrationEvent from the Appointment service.
 /// Creates a draft invoice for the patient when an appointment is completed.
 /// Idempotent: if a draft already exists for this appointment (e.g. duplicate event), skips creation.
+/// Échec : <c>Duplicate</c> vaut succès, <c>Validation</c> est définitif (DLQ directe), tout autre code lève une exception ordinaire (retry puis DLQ).
 /// </summary>
 public sealed class AppointmentCompletedIntegrationEventHandler(
     IInvoiceRepository repository,
@@ -50,7 +51,9 @@ public sealed class AppointmentCompletedIntegrationEventHandler(
 
         if (result.IsSuccess)
             logger.LogInformation("Draft invoice created for completed appointment: InvoiceId={InvoiceId}", result.Value.Id);
+        else if (IntegrationEventFailure.IsDuplicate(result.Error))
+            logger.LogInformation("Invoice already exists for appointment {AppointmentId}; skipping (idempotent).", integrationEvent.AppointmentId);
         else
-            logger.LogWarning("Failed to create draft invoice for appointment {AppointmentId}: {Error}", integrationEvent.AppointmentId, result.Error);
+            throw IntegrationEventFailure.ToException(result.Error, $"Failed to create draft invoice for appointment {integrationEvent.AppointmentId}");
     }
 }

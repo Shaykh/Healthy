@@ -36,7 +36,9 @@ public sealed class AppointmentCancelledIntegrationEventHandler(
 
         if (result.IsSuccess)
             logger.LogInformation("Notification created for cancelled appointment: NotificationId={NotificationId}", notification.Id);
+        else if (IntegrationEventFailure.IsDuplicate(result.Error))
+            logger.LogInformation("Notification already exists for appointment {AppointmentId}; skipping (idempotent).", integrationEvent.AppointmentId);
         else
-            logger.LogWarning("Failed to create notification for appointment {AppointmentId}: {Error}", integrationEvent.AppointmentId, result.Error);
+            throw IntegrationEventFailure.ToException(result.Error, $"Failed to create notification for appointment {integrationEvent.AppointmentId}");
     }
 }

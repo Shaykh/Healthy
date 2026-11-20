@@ -86,6 +86,13 @@ public sealed class BillingScenario : IAsyncDisposable
         return await work(scope.ServiceProvider.GetRequiredService<BillingDbContext>());
     }
 
+    /// <summary>Exécute <paramref name="work"/> avec les services d'une portée dédiée du service en cours (par exemple pour envoyer une commande MediatR).</summary>
+    public async Task<T> WithScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        using var scope = _factory!.Services.CreateScope();
+        return await work(scope.ServiceProvider);
+    }
+
     private void StartService()
     {
         _factory = new BillingApiFactory(DatabaseConnectionString, _rabbitConnectionString, Names.Exchange);

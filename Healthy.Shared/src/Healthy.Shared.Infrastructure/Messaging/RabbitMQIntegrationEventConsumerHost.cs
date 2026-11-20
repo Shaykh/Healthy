@@ -216,7 +216,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         var messageId = GetStableMessageId(sub.QueueName, ea);
 
         // Claim before processing so only one instance processes this message (avoids duplicate side effects e.g. two draft invoices).
-        if (_options.UseIdempotency && !_processedMessageStore.TryClaim(messageId))
+        if (_options.UseIdempotency && !await _processedMessageStore.TryClaimAsync(messageId))
         {
             _logger.LogDebug("Message {" + LogPropertyNames.MessageId + "} already claimed or processed; acknowledging without reprocessing.", messageId);
             await channel.BasicAckAsync(ea.DeliveryTag, false);
@@ -283,13 +283,20 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 receiveActivity?.Dispose();
             }
         }
+        catch (PermanentIntegrationEventException ex)
+        {
+            // Échec définitif (D5) : le payload ne guérira pas, DLQ directe sans retry. DeadLetterAsync libère le claim puis acquitte l'original.
+            _logger.LogError(ex, "Permanent failure processing integration event {" + LogPropertyNames.EventType + "} (" + LogPropertyNames.MessageId + "={MessageId}); moving it straight to the dead-letter queue without retry.",
+                sub.EventType.Name, messageId);
+            await DeadLetterAsync(sub, ea, channel, messageId, ex);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error processing integration event {" + LogPropertyNames.EventType + "} (" + LogPropertyNames.MessageId + "={MessageId}, Attempt={Attempt}).",
                 sub.EventType.Name, messageId, retryCount + 1);
             // Release the claim first: the retry or DLQ copy keeps the same MessageId and must be processed when it comes back.
             if (_options.UseIdempotency)
-                _processedMessageStore.RemoveClaim(messageId);
+                await _processedMessageStore.RemoveClaimAsync(messageId);
 
             if (retryCount < _options.MaxRetryCount)
             {
@@ -317,7 +324,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     {
         try
         {
-            _processedMessageStore.MarkProcessed(messageId);
+            await _processedMessageStore.MarkProcessedAsync(messageId);
         }
         catch (Exception ex)
         {
@@ -341,7 +348,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private async Task DeadLetterAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel, string messageId, Exception error)
     {
         if (_options.UseIdempotency)
-            _processedMessageStore.RemoveClaim(messageId);
+            await _processedMessageStore.RemoveClaimAsync(messageId);
 
         if (!_options.UseDeadLetterQueue)
         {
