@@ -13,7 +13,7 @@ public sealed class CreateMedicalRecordCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>>
 {
-    /// <summary>Index unique d'idempotence sur <c>PatientId</c>, filtré sur le type Registration (créé par la tâche 8 de l'itération 02).</summary>
+    /// <summary>Index unique d'idempotence sur <c>PatientId</c>, filtré sur le type Registration.</summary>
     private const string RegistrationIndexName = "IX_MedicalRecords_PatientId_Registration_Unique";
 
     public async Task<Result<MedicalRecordResponse>> Handle(CreateMedicalRecordCommand request, CancellationToken cancellationToken)

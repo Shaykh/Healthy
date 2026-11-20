@@ -160,36 +160,36 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 - Modify: `.../Application/Commands/CreateInvoice/CreateInvoiceCommandHandler.cs` (pré-contrôle ligne 25, aujourd'hui limité aux brouillons)
 - Create: migration `InvoiceAppointmentIdUnique`
 
-- [ ] **Step 1:** Le handler **et `CreateInvoiceCommandHandler`** (création via l'API, D6) cherchent une facture liée à l'`AppointmentId`, **quel que soit son statut** (`GetByAppointmentIdAsync`). Si elle existe, la commande renvoie `Error.Duplicate` (409 côté API, succès côté handler d'intégration).
-- [ ] **Step 2:** **Avant d'écrire la migration**, exécuter sur la base locale le contrôle de doublons (`SELECT "AppointmentId", count(*) … HAVING count(*) > 1`) et consigner le résultat. En présence de doublons, **s'arrêter** et faire arbitrer l'utilisateur (une migration ne peut pas demander d'arbitrage). Sinon, créer la migration avec l'index. Documenter dans le runbook le même contrôle pour les autres environnements.
-- [ ] **Step 3:** Le handler `AppointmentCancelled` reste limité aux brouillons (comportement inchangé, test existant conservé).
+- [x] **Step 1:** Le handler **et `CreateInvoiceCommandHandler`** (création via l'API, D6) cherchent une facture liée à l'`AppointmentId`, **quel que soit son statut** (`GetByAppointmentIdAsync`). Si elle existe, la commande renvoie `Error.Duplicate` (409 côté API, succès côté handler d'intégration).
+- [x] **Step 2:** **Avant d'écrire la migration**, exécuter sur la base locale le contrôle de doublons (`SELECT "AppointmentId", count(*) … HAVING count(*) > 1`) et consigner le résultat. En présence de doublons, **s'arrêter** et faire arbitrer l'utilisateur (une migration ne peut pas demander d'arbitrage). Sinon, créer la migration avec l'index. Documenter dans le runbook le même contrôle pour les autres environnements.
+- [x] **Step 3:** Le handler `AppointmentCancelled` reste limité aux brouillons (comportement inchangé, test existant conservé).
 
 ### Task 8: MedicalRecords idempotent et store durable (2.1, 2.2)
 
 **Files:** handler `PatientCreatedIntegrationEventHandler.cs`, `IMedicalRecordRepository.cs`, `MedicalRecordRepository.cs`, `MedicalRecordConfiguration.cs`, `MedicalRecordDbContext.cs` (implémente `IProcessedMessageStoreDbContext`), `Infrastructure/DependencyInjection.cs` ; migrations `RegistrationRecordUnique` et `AddProcessedIntegrationMessages`
 
-- [ ] **Step 1:** `ExistsRegistrationForPatientAsync(patientId)` ; le handler sort si le dossier existe.
-- [ ] **Step 2:** Index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` sur `("PatientId") WHERE "RecordType" = 'Registration'`, avec contrôle préalable des doublons exécuté avant la migration, comme en Task 7 (Step 2).
-- [ ] **Step 3:** Table `ProcessedIntegrationMessages` et store durable.
+- [x] **Step 1:** `ExistsRegistrationForPatientAsync(patientId)` ; le handler sort si le dossier existe.
+- [x] **Step 2:** Index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` sur `("PatientId") WHERE "RecordType" = 'Registration'`, avec contrôle préalable des doublons exécuté avant la migration, comme en Task 7 (Step 2).
+- [x] **Step 3:** Table `ProcessedIntegrationMessages` et store durable.
 
 ### Task 9: Notification idempotent et store durable (2.2, 2.5)
 
 **Files:** entité `Notification` (Domain), configuration EF, 8 handlers d'intégration, `NotificationDbContext`, `Infrastructure/DependencyInjection.cs` ; migrations `AddNotificationSourceEventId` et `AddProcessedIntegrationMessages`
 
-- [ ] **Step 1:** Ajouter `SourceEventId` (Guid, nullable pour l'historique) ; index unique `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` filtré sur `SourceEventId IS NOT NULL`.
-- [ ] **Step 2:** Chaque handler renseigne `SourceEventId = integrationEvent.EventId` et traite `Duplicate` comme un succès (D9) ; tout autre échec lève une exception.
-- [ ] **Step 3:** Store durable.
+- [x] **Step 1:** Ajouter `SourceEventId` (Guid, nullable pour l'historique) ; index unique `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` filtré sur `SourceEventId IS NOT NULL`.
+- [x] **Step 2:** Chaque handler renseigne `SourceEventId = integrationEvent.EventId` et traite `Duplicate` comme un succès (D9) ; tout autre échec lève une exception.
+- [x] **Step 3:** Store durable.
 
 ### Task 10: Valider, jouer la recette et clôturer
 
-- [ ] **Step 1:** Exécuter toutes les solutions. Unitaires (PowerShell, sans Docker) :
+- [x] **Step 1:** Exécuter toutes les solutions. Unitaires (PowerShell, sans Docker) :
   ```
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
   ```
   Intégration : sous WSL, solution par solution (Shared, Billing, MedicalRecords, Notification), comme en Task 4 Step 4. Expected: 0 échec ; le nombre de tests unitaires ne baisse pas sous la baseline de la note, sauf justification écrite.
-- [ ] **Step 1b:** Mettre à jour `docs/RUNBOOKS.md` : rejeu depuis la DLQ des échecs définitifs, contrôle de doublons avant les migrations d'index, options `ProcessedMessages:*`. Validation par l'utilisateur.
+- [x] **Step 1b:** Mettre à jour `docs/RUNBOOKS.md` : rejeu depuis la DLQ des échecs définitifs, contrôle de doublons avant les migrations d'index, options `ProcessedMessages:*`. Validation par l'utilisateur.
 - [ ] **Step 2:** Appliquer les migrations en local et jouer CT-02-007.
-- [ ] **Step 3:** Campagne, matrice, note (état constaté, limites, décision), statuts dans `planning/README.md` et `docs/PLAN_DE_TRAVAIL.md` (2.x, 5.B.7, 5.B.8, 7.2 à 7.4).
+- [x] **Step 3:** Campagne, matrice, note (état constaté, limites, décision), statuts dans `planning/README.md` et `docs/PLAN_DE_TRAVAIL.md` (2.x, 5.B.7, 5.B.8, 7.2 à 7.4).
 
 ## Dépendances
 
@@ -197,11 +197,11 @@ Itération 01 close (`MessageId` stable, claim libéré avant DLQ).
 
 ## Critères d'acceptation
 
-- [ ] Deux livraisons du même événement → un seul effet métier, quel que soit le `MessageId` (CT-02-001 à 004).
-- [ ] Un échec de validation va en DLQ sans retry ; un échec transitoire (dont NotFound et Conflict) est réessayé (CT-02-005) ; seul `Duplicate` est acquitté comme un succès.
-- [ ] Les trois consommateurs utilisent le store durable (`git grep ProcessedMessageStoreInMemory -- "*/src/*"` limité à Shared).
-- [ ] Aucun appel synchrone à `SaveChanges` ni à `TryClaim(` / `MarkProcessed(` / `RemoveClaim(` dans `Messaging/`.
-- [ ] Les 3 projets d'intégration sont dans `ci.yml` (job `integration`) et dans leur `.slnx`.
+- [x] Deux livraisons du même événement → un seul effet métier, quel que soit le `MessageId` (CT-02-001 à 004).
+- [x] Un échec de validation va en DLQ sans retry ; un échec transitoire (dont NotFound et Conflict) est réessayé (CT-02-005) ; seul `Duplicate` est acquitté comme un succès.
+- [x] Les trois consommateurs utilisent le store durable (`git grep ProcessedMessageStoreInMemory -- "*/src/*"` limité à Shared).
+- [x] Aucun appel synchrone à `SaveChanges` ni à `TryClaim(` / `MarkProcessed(` / `RemoveClaim(` dans `Messaging/`.
+- [x] Les 3 projets d'intégration sont dans `ci.yml` (job `integration`) et dans leur `.slnx`.
 
 ## Tests et validations
 

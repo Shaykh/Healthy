@@ -56,6 +56,10 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
             .HasColumnName("ReadAt")
             .IsRequired(false);
 
+        builder.Property(n => n.SourceEventId)
+            .HasColumnName("SourceEventId")
+            .IsRequired(false);
+
         builder.Property(n => n.CreatedAt)
             .HasColumnName("CreatedAt")
             .IsRequired();
@@ -83,5 +87,11 @@ internal sealed class NotificationConfiguration : IEntityTypeConfiguration<Notif
 
         builder.HasIndex(n => new { n.TargetId, n.OccurredAt })
             .HasDatabaseName("IX_Notifications_TargetId_OccurredAt");
+
+        // Idempotence métier (D1, 2.5) : une seule notification par événement source, cible et type (l'historique sans SourceEventId est exclu).
+        builder.HasIndex(n => new { n.SourceEventId, n.TargetId, n.Type })
+            .IsUnique()
+            .HasDatabaseName("IX_Notifications_SourceEventId_TargetId_Type_Unique")
+            .HasFilter("\"SourceEventId\" IS NOT NULL");
     }
 }

@@ -44,7 +44,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
         };
 
         _repositoryMock
-            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
 
         var expectedInvoiceId = Guid.NewGuid();
@@ -92,7 +92,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
         };
 
         _repositoryMock
-            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
 
         _mediatorMock
@@ -115,7 +115,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
         var appointmentId = Guid.NewGuid();
         var integrationEvent = new AppointmentCompletedIntegrationEvent { AppointmentId = appointmentId, PatientId = Guid.NewGuid(), OccurredOn = DateTime.UtcNow };
         _repositoryMock
-            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()))
@@ -132,7 +132,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
         var appointmentId = Guid.NewGuid();
         var integrationEvent = new AppointmentCompletedIntegrationEvent { AppointmentId = appointmentId, PatientId = Guid.NewGuid(), OccurredOn = DateTime.UtcNow };
         _repositoryMock
-            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
         _mediatorMock
             .Setup(m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()))
@@ -159,7 +159,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
             appointmentId: appointmentId);
 
         _repositoryMock
-            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(existingDraft));
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
@@ -167,5 +167,21 @@ public class AppointmentCompletedIntegrationEventHandlerTests
         _mediatorMock.Verify(
             m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Fact]
+    public async Task GivenAppointmentCompletedEvent_WhenInvoiceAlreadyIssuedForAppointment_ThenDoesNotSendCreateInvoiceCommand()
+    {
+        var appointmentId = Guid.NewGuid();
+        var patientId = Guid.NewGuid();
+        var integrationEvent = new AppointmentCompletedIntegrationEvent { AppointmentId = appointmentId, PatientId = patientId, OccurredOn = DateTime.UtcNow };
+        var issued = TestDataBuilder.CreateInvoice(patientId: patientId, status: InvoiceStatus.Issued, appointmentId: appointmentId);
+        _repositoryMock
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(issued));
+
+        await _handler.HandleAsync(integrationEvent, CancellationToken.None);
+
+        _mediatorMock.Verify(m => m.Send(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

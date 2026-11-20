@@ -12,6 +12,11 @@ public interface IInvoiceRepository
     Task<Result<InvoiceAggregate>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets the invoice linked to the given appointment, whatever its status (business key of the idempotency, D6).
+    /// </summary>
+    Task<Result<InvoiceAggregate>> GetByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets the draft invoice linked to the given appointment, if any.
     /// </summary>
     Task<Result<InvoiceAggregate>> GetDraftByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default);

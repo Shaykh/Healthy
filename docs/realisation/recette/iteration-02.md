@@ -2,7 +2,7 @@
 
 Périmètre : défauts 2.1 à 2.5 du chantier 2, dette 7.2 à 7.4 du store EF, tests 5.B.7 et 5.B.8. Plan : [planning/iteration-02-idempotence-consommateurs.md](../../../planning/iteration-02-idempotence-consommateurs.md). Contrat : [catalogue des événements](../../events/catalogue-evenements.md) (§2.3, §3.3, §5).
 
-Statut de la campagne : **à exécuter**. Les tests automatisés CT-02-001 à CT-02-006 sont écrits (tâche 4) ; au point d'arrêt 1 ils sont **rouges**, à l'exception des tests de caractérisation Billing CT-02-001 et CT-02-006 (voir la [note de l'itération](../implementation-notes/iteration-02.md)). La synthèse de campagne est complétée à la clôture (tâche 10).
+Statut de la campagne : **partielle** (20/11/2026). Les tests automatisés CT-02-001 à CT-02-006 sont **verts en local** (sous WSL, après les tâches 7 à 9) ; CT-02-007 (manuel) est **à jouer par l'utilisateur**. Le résultat en CI n'est pas encore connu (aucun commit). Voir la [note de l'itération](../implementation-notes/iteration-02.md).
 
 ## Prérequis de l'environnement de recette
 
@@ -57,14 +57,16 @@ Avant correctif (au point d'arrêt 1), les tests de doublon et d'échec définit
 
 ## Synthèse de campagne
 
-À compléter à la clôture de l'itération (tâche 10).
+Campagne du 20/11/2026 sur le poste de développement (unitaires sous Windows, intégration sous WSL : copie `rsync` dans `~/hs-it`, Docker et Testcontainers). Résultat en CI : à constater après commit.
 
 | CT | Résultat | Date | Observations |
 | --- | --- | --- | --- |
-| CT-02-001 | À exécuter | – | Test de caractérisation côté Billing |
-| CT-02-002 | À exécuter | – | Rouge au point d'arrêt 1 |
-| CT-02-003 | À exécuter | – | Rouge au point d'arrêt 1 |
-| CT-02-004 | À exécuter | – | Rouge au point d'arrêt 1 (8 cas) |
-| CT-02-005 | À exécuter | – | Rouge au point d'arrêt 1 (Billing, MedicalRecords) ; sans objet pour Notification |
-| CT-02-006 | À exécuter | – | Rouge au point d'arrêt 1 (MedicalRecords, Notification) ; caractérisation côté Billing |
-| CT-02-007 | À exécuter | – | Manuel |
+| CT-02-001 | OK (local) | 20/11/2026 | Billing : 5 tests d'intégration verts (CT-02-001, 002, 005, 006 et la course `CreateInvoiceConcurrencyTests`) ; caractérisation devenue preuve de D6 |
+| CT-02-002 | OK (local) | 20/11/2026 | Index `IX_Invoices_AppointmentId_Unique` (tous statuts) et pré-contrôle `GetByAppointmentIdAsync` |
+| CT-02-003 | OK (local) | 20/11/2026 | MedicalRecords : 4 tests d'intégration verts (CT-02-003, 005, 006 et la course) ; index `IX_MedicalRecords_PatientId_Registration_Unique` |
+| CT-02-004 | OK (local) | 20/11/2026 | Notification : 10 tests d'intégration verts (8 cas, CT-02-006 et la course `NotificationConcurrencyTests`) ; `SourceEventId` et index unique |
+| CT-02-005 | OK (local) | 20/11/2026 | Billing et MedicalRecords : DLQ directe sans retry ; sans objet pour Notification (aucun chemin `Validation`) |
+| CT-02-006 | OK (local) | 20/11/2026 | Store durable `ProcessedMessageStoreEfCore` dans les trois services |
+| CT-02-007 | À jouer par l'utilisateur | – | Manuel : non exécuté par l'agent ; migrations appliquées en local (Billing, MedicalRecords, Notification), Appointment non concerné |
+
+**Décision de campagne** : CT-02-001 à 006 conformes en local ; **la campagne n'est pas close** tant que CT-02-007 n'est pas joué par l'utilisateur et que la CI n'a pas confirmé les tests d'intégration. Aucune réserve à ce stade.

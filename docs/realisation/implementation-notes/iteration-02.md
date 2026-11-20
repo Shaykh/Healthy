@@ -128,6 +128,18 @@ Constat : `20260217200000_InitialCreate.cs` et `20260302120000_AddAppointmentIdT
 
 **Risque résiduel** : sur une base où `Invoices` existe déjà sans ligne dans `__EFMigrationsHistory`, `CREATE TABLE "Invoices"` échouerait. À documenter dans `docs/RUNBOOKS.md` (Task 10 Step 1b) : vérifier l'historique, ou y insérer les deux identifiants avant `dotnet ef database update`.
 
+## Traitement des warnings de build (20/11/2026)
+
+Relevé : `dotnet build --no-incremental` sur les 9 solutions de services (hors `healthy.slnx` et `Healthy.E2E`), puis vérification sur une copie propre sous WSL (`~/hs-it`, sans `bin`/`obj`).
+
+| Warning | Origine | Traitement |
+| --- | --- | --- |
+| `NU1903` (×5) `Microsoft.OpenApi` 2.4.1, GHSA-v5pm-xwqc-g5wc (gravité élevée : références circulaires interrompant l'analyse OpenAPI) | Dépendance transitive de `Swashbuckle.AspNetCore` 10.1.7 (`Healthy.Shared.Web`, `Healthy.Gateway`) | **Corrigé** : référence directe `Microsoft.OpenApi` 2.7.5 (première version corrigée de la branche 2.x, compatible avec Swashbuckle 10) dans `Healthy.Shared.Web.csproj` et `Healthy.Gateway.csproj`, avec commentaire. À retirer quand Swashbuckle embarquera une version corrigée. |
+| `CS8604` (×1) `ConsumerRetryAndDlqTests.cs` ligne 324 : argument possiblement nul (`HeaderText` renvoie `string?`) | Test d'intégration Shared, masqué par les compilations incrémentales | **Corrigé** : `.ShouldNotBeNull()` avant `.ShouldContain(...)`. L'assertion est renforcée, pas affaiblie. |
+| `MSB3026` / `MSB3061` / `MSB3021` / `MSB3027` (verrouillage de DLL) | Processus `dotnet run` d'API en cours d'exécution pendant la compilation | **Sans objet** (pas de défaut de code) : disparaissent une fois les API arrêtées. Non reproduits sur la copie WSL. |
+
+Résultat : **0 avertissement, 0 erreur** sur les 9 solutions (copie propre WSL). Aucun `NoWarn` ni suppression ajoutés.
+
 ## Points à valider par l'utilisateur au point d'arrêt 1
 
 - **D7 (révisée)**, **D8** et **D9** (voir tableau ci-dessus).
@@ -223,3 +235,116 @@ Tests ajoutés (aucun supprimé) : `ErrorTests` (+1), `ErrorResultExtensionsTest
 - Décisions 3 et 4 (deux helpers non listés dans le plan).
 - Décision 1 (test de course Notification reporté à la tâche 9).
 - Durées du store lues dans `ProcessedMessages:*` : à documenter dans `docs/RUNBOOKS.md` (tâche 10 Step 1b) ; aucune clé n'est ajoutée aux `appsettings.json` (valeurs par défaut du code).
+
+## Avancement Task 7 (Billing idempotent, D6)
+
+Livré :
+
+- `IInvoiceRepository.GetByAppointmentIdAsync` (toute facture liée au rendez-vous, quel que soit son statut) ; `GetDraftByAppointmentIdAsync` est conservée pour `AppointmentCancelled` (Step 3, comportement inchangé).
+- `AppointmentCompletedIntegrationEventHandler` et `CreateInvoiceCommandHandler` utilisent le pré-contrôle tous statuts : facture existante → la commande renvoie `Duplicate` (409 côté API), le handler d'intégration sort sans effet. Le pré-contrôle de la commande ne dépend plus du statut demandé (`Status == Draft` n'est plus exigé : l'index couvre tous les statuts).
+- `InvoiceConfiguration` : `IX_Invoices_AppointmentId_Draft_Unique` remplacé par `IX_Invoices_AppointmentId_Unique` (filtre `"AppointmentId" IS NOT NULL`). Migration `20261120100226_InvoiceAppointmentIdUnique` (avec Designer et snapshot, générée par `dotnet ef migrations add`).
+- **Reconnaissance de l'ancien nom d'index retirée** de `CreateInvoiceCommandHandler.IsAppointmentIndex` (seul `IX_Invoices_AppointmentId_Unique` reste) : l'ancien index n'existe plus après la migration (suite de la décision 7 de la tâche 6).
+- Message de l'erreur `Duplicate` : « An invoice already exists for this appointment. » (n'est plus limité au brouillon).
+
+Tests modifiés (règle 5) :
+
+| Test | Modification | Justification |
+| --- | --- | --- |
+| Tests de `CreateInvoiceCommandHandlerTests` et `AppointmentCompletedIntegrationEventHandlerTests` qui simulaient `GetDraftByAppointmentIdAsync` | Simulent désormais `GetByAppointmentIdAsync` (mêmes scénarios, mêmes assertions) | Le pré-contrôle change de méthode (tous statuts, D6) |
+| `CreateInvoiceCommandHandlerTests.GivenDraftWithAppointmentId_WhenDraftAlreadyExistsForAppointment_ThenReturnsDuplicate` | Assertion de message : `draft invoice already exists` devient `invoice already exists` | Le message n'est plus limité au brouillon |
+| `CreateInvoiceCommandHandlerTests.GivenUniqueViolationOnAppointmentIndex_WhenHandling_ThenReturnsDuplicate` | Un `InlineData` retiré : `IX_Invoices_AppointmentId_Draft_Unique` | L'ancien index est supprimé par la migration ; le cas `IX_Invoices_AppointmentId_Unique` est conservé |
+
+Tests ajoutés : `GivenInvoiceOfAnyStatusLinkedToAppointment_WhenCreating_ThenReturnsDuplicate` (2 cas : Draft, Issued) et `GivenAppointmentCompletedEvent_WhenInvoiceAlreadyIssuedForAppointment_ThenDoesNotSendCreateInvoiceCommand`. Test d'intégration CT-02-002 (rouge au point d'arrêt 2) : **vert**.
+
+### Contrôle de doublons avant la migration Billing (Task 7 Step 2)
+
+Base locale (conteneur `healthy-postgres`, redémarré sous WSL, volume `hs-it_healthy_postgres_data`, base `HealthyBilling`), exécuté **avant** d'écrire la migration (20/11/2026) : **la table `Invoices` n'existe pas** dans cette base (historique EF limité aux migrations d'outbox : conséquence directe du défaut des migrations non attribuées). La requête `SELECT "AppointmentId", count(*) … HAVING count(*) > 1` échoue donc avec `relation "Invoices" does not exist` : **aucun doublon possible, rien à arbitrer** ; ce n'est pas un résultat « 0 ligne » sur des données. Aucune base d'un autre environnement n'a été contrôlée : le contrôle est documenté dans le runbook.
+
+## Avancement Task 8 (MedicalRecords idempotent et store durable)
+
+Livré :
+
+- `IMedicalRecordRepository.ExistsRegistrationForPatientAsync(patientId)` ; l'implémentation utilise `IgnoreQueryFilters()` : l'index unique ne tient pas compte de la suppression logique (voir écart 2).
+- `PatientCreatedIntegrationEventHandler` (nouveau paramètre `IMedicalRecordRepository`) : dossier existant → sortie en Information ; échec du pré-contrôle → exception ordinaire (réessayée), classée par `IntegrationEventFailure`.
+- `MedicalRecordConfiguration` : index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` sur `("PatientId") WHERE "RecordType" = 'Registration'`. L'index est déclaré **nommé** (`HasIndex(r => r.PatientId, "<nom>")`) : sans nom, EF réutilise l'index `PatientId` existant et le renomme (migration erronée constatée puis supprimée, voir écart 1).
+- `MedicalRecordDbContext` implémente `IProcessedMessageStoreDbContext` (table `ProcessedIntegrationMessages`) ; `DependencyInjection` enregistre `IProcessedMessageStoreDbContext` et **la ligne provisoire `WithProcessedMessageStore<ProcessedMessageStoreInMemory>()` est supprimée** (le store durable est choisi par défaut, D7).
+- Migrations `20261120100454_RegistrationRecordUnique` et `20261120100509_AddProcessedIntegrationMessages` (Designer et snapshot générés).
+
+Tests ajoutés : repository (3 : existe, absent / autre type / autre patient, supprimé logiquement), configuration (index unique filtré, non fusionné avec l'index simple), handler (dossier existant → pas de commande ; échec du pré-contrôle → exception ordinaire). Les tests existants du handler reçoivent seulement le nouveau paramètre `IMedicalRecordRepository` du constructeur. Intégration : CT-02-003, 005, 006 et la course : **verts** (4 tests).
+
+### Contrôle de doublons avant la migration MedicalRecords (Task 8 Step 2)
+
+Base locale `HealthyMedicalRecords` (20/11/2026, avant la migration) : `SELECT "PatientId", count(*) FROM "MedicalRecords" WHERE "RecordType" = 'Registration' GROUP BY 1 HAVING count(*) > 1` → **0 ligne** ; la table contient **0 enregistrement** (base de développement vide). Résultat réel, mais non représentatif d'un autre environnement : voir le runbook.
+
+## Avancement Task 9 (Notification idempotent et store durable)
+
+Livré :
+
+- Entité `Notification` : `SourceEventId` (`Guid?`, nul pour l'historique), paramètre optionnel `sourceEventId` de `Create`. Configuration : colonne nullable et index unique `IX_Notifications_SourceEventId_TargetId_Type_Unique` filtré sur `"SourceEventId" IS NOT NULL`.
+- Les 8 handlers renseignent `sourceEventId: integrationEvent.EventId` ; `Duplicate` vaut succès et tout autre échec lève (déjà livré en tâche 6).
+- `NotificationDbContext` implémente `IProcessedMessageStoreDbContext` ; `DependencyInjection` enregistre le store durable et **supprime la ligne provisoire** `WithProcessedMessageStore<ProcessedMessageStoreInMemory>()`.
+- Migrations `20261120100749_AddNotificationSourceEventId` et `20261120100758_AddProcessedIntegrationMessages`.
+- Course concurrente Notification reportée de la tâche 6 (décision 1) : `NotificationConcurrencyTests` (8 insertions simultanées par le `INotificationRepository` réel, 3 tours : une ligne, aucune exception, perdants `Duplicate`). Ajout de `NotificationScenario.WithScopeAsync` (pendant de celui de Billing et MedicalRecords).
+
+Tests ajoutés : domaine (2), `NotificationSourceEventIdTests` (8 cas, un par handler), `NotificationConfigurationTests` (3 : index, colonne nullable, table de store). Intégration : CT-02-004 (8 cas), CT-02-006 et la course : **verts** (10 tests).
+
+**Contrôle de doublons Notification** : sans objet. La colonne `SourceEventId` est ajoutée nulle et l'index unique exclut les lignes sans `SourceEventId` : aucune donnée existante ne peut le violer.
+
+**Rouge avant vert.** Les tests d'intégration Billing, MedicalRecords et Notification étaient rouges au point d'arrêt 2 (sorties ci-dessus) ; les tests unitaires ajoutés ne compilaient pas avant l'ajout de `GetByAppointmentIdAsync`, `ExistsRegistrationForPatientAsync` et `sourceEventId` (rouge de compilation, pas d'exécution rouge consignée). La course Notification n'a pas d'exécution rouge consignée : sans index d'unicité elle ne peut pas être rouge pour la bonne raison (voir décision 1 de la tâche 6) ; elle est écrite avec la colonne et l'index.
+
+## Avancement Task 10 (validation, recette, clôture)
+
+### Step 1 : exécution de toutes les solutions (20/11/2026)
+
+**Unitaires (`--filter "Category!=Integration"`, 9 solutions) : 914 tests, 0 échec** (baseline de la note : 832 ; point d'arrêt 2 : 893 ; +21 : aucune baisse).
+
+| Solution | Baseline | Point d'arrêt 2 | Final |
+| --- | --- | --- | --- |
+| Shared | 147 | 176 | 176 |
+| Appointment | 208 | 208 | 208 |
+| Billing | 83 | 97 | **99** |
+| Inventory | 87 | 87 | 87 |
+| MedicalRecords | 68 | 75 | **81** |
+| Notification | 23 | 34 | **47** |
+| Patient | 114 | 114 | 114 |
+| Staff | 91 | 91 | 91 |
+| Gateway | 11 | 11 | 11 |
+| **Total** | **832** | **893** | **914** |
+
+**Intégration (WSL, `bash -lc`, solution par solution, copie `rsync -a --delete --exclude bin --exclude obj --exclude .git`)** : Shared **33** réussis ; Billing **5** réussis ; MedicalRecords **4** réussis ; Notification **10** réussis ; 0 échec (**52** tests).
+
+**Greps d'acceptation** :
+
+- `git grep -nE "SaveChanges\(\)|\.(TryClaim|MarkProcessed|RemoveClaim)\(" -- "Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/*"` : **vide**.
+- `git grep ProcessedMessageStoreInMemory -- "*/src/*"` : **uniquement Shared** (définition, documentation, branche « explicite » de D7). Les deux lignes provisoires de MedicalRecords et Notification sont supprimées.
+- `ci.yml` : les **3 projets d'intégration** des services (et celui de Shared) y figurent (job `integration`, une étape chacun) ; chaque projet est dans son `.slnx`.
+- `git grep "Draft_Unique" -- '*.cs'` hors migrations : aucun.
+
+### Step 1b : runbook
+
+`docs/RUNBOOKS.md` mis à jour (**validation par l'utilisateur requise**, step non coché) : rejeu des échecs définitifs depuis la DLQ (corps à corriger, claim libéré), options `ProcessedMessages:*` (tableau, diagnostic, purge d'un `MessageId`), nouvelle section « Itération 02 : contrôle de doublons avant les migrations d'index uniques » (requêtes Billing et MedicalRecords, arrêt et arbitrage en cas de doublon) et, pour Billing, l'historique EF des deux anciennes migrations désormais attribuées (base sans `Invoices` : rien à faire ; base avec `Invoices` mais sans lignes d'historique : `INSERT` des deux identifiants après vérification de la structure).
+
+### Step 2 : migrations en local, CT-02-007
+
+`dotnet ef database update` appliqué sur le conteneur local `healthy-postgres` (WSL, port 5432) pour Billing (`InitialCreate`, `AddAppointmentIdToInvoices`, `InvoiceAppointmentIdUnique`), MedicalRecords (2 migrations) et Notification (2 migrations) ; index vérifiés dans `pg_indexes` (`IX_Invoices_AppointmentId_Unique`, `IX_MedicalRecords_PatientId_Registration_Unique`, `IX_Notifications_SourceEventId_TargetId_Type_Unique`, tables `ProcessedIntegrationMessages`). Pour Billing, c'est la première création de la table `Invoices` sur cette base locale. **CT-02-007 (manuel) n'est pas joué** : à jouer par l'utilisateur (Swagger Appointment, Billing, Notification) ; step non coché.
+
+### Step 3 : campagne, matrice, statuts
+
+Cahier de recette (`docs/realisation/recette/iteration-02.md`) : CT-02-001 à 006 « OK (local) », CT-02-007 « À jouer par l'utilisateur » ; matrice de traçabilité mise à jour ; `planning/README.md` (itération 02 toujours « en cours ») et `docs/PLAN_DE_TRAVAIL.md` (2.1 à 2.5, 5.B.7, 5.B.8, 7.2 à 7.4 : « 🟡 corrigé, tests verts en local, clôture en attente »). **Rien n'est marqué « clôturé »** : ni la CI, ni CT-02-007, ni la revue n'ont eu lieu.
+
+## Ecarts et decisions (Tasks 7 à 10)
+
+1. **Index MedicalRecords : migration erronée évitée.** Le premier essai (`HasIndex(r => r.PatientId)` + `HasDatabaseName`) a fusionné la nouvelle définition avec l'index existant `IX_MedicalRecords_PatientId` : la migration générée supprimait l'index simple et recréait tout dans une seule migration. Migrations supprimées (`dotnet ef migrations remove --force`), configuration corrigée par un index **nommé**, test de configuration ajouté (l'index simple subsiste, non unique et sans filtre), puis les deux migrations prévues régénérées **séparément** (pour obtenir les deux fichiers du plan, la table de messages a été exclue du modèle le temps de générer la première, puis rétablie ; aucun résidu dans le code). Le même découpage a été appliqué à Notification.
+2. **`ExistsRegistrationForPatientAsync` avec `IgnoreQueryFilters()`** : cohérent avec l'index unique qui ignore la suppression logique ; sans cela, un dossier supprimé logiquement ferait échouer l'insertion par `23505` (donc `Duplicate`, acquitté de toute façon : le comportement reste correct, le pré-contrôle évite seulement l'aller-retour).
+3. **Pré-contrôle de `CreateInvoiceCommandHandler` indépendant du statut demandé** (le plan décrit « quel que soit son statut » pour la facture existante ; la condition `Status == Draft` sur la commande est sans objet avec l'index tous statuts). Conséquence : toute création via l'API avec un `AppointmentId` déjà facturé renvoie 409 `Duplicate`, comme D6 le prévoit.
+4. **Pas de contrôle sur une base représentative.** La seule base locale joignable est vide (Billing : sans table ; MedicalRecords : 0 enregistrement). Les contrôles sont donc réels mais sans portée sur les autres environnements ; documentés dans le runbook.
+5. **Conteneur `healthy-postgres` redémarré** (arrêté depuis 19 h) pour les contrôles et les migrations ; laissé démarré.
+6. **WSL** : la commande de la recette `wsl bash -lc 'cd ~/hs-it && dotnet test …'` exige un shell de connexion (`-lc`) pour trouver le SDK 10.0.403 ; avec `wsl bash` simple, le SDK 10.0.115 système est utilisé et `global.json` échoue.
+7. **Hors périmètre : politiques d'autorisation absentes sans Keycloak.** Création d'un patient via Swagger en local : 500 `The AuthorizationPolicy named: 'RequireReceptionistOrAbove' was not found`. Cause : `AddKeycloakJwtAuthentication` (Shared) n'enregistrait aucune politique nommée quand `Authentication:Authority` est vide, alors que les contrôleurs les référencent. Correctif (test rouge d'abord, `AuthenticationServiceExtensionsTests`) : dans ce mode, les 5 politiques sont enregistrées en version permissive (`RequireAssertion(_ => true)`) ; comportement avec Keycloak inchangé. Sans lien avec l'idempotence des consommateurs, consigné pour traçabilité ; à committer séparément (`fix(auth): …`).
+
+## Points à valider (point d'arrêt 3)
+
+- **Runbook** `docs/RUNBOOKS.md` (Step 1b) : rejeu des échecs définitifs, contrôle de doublons, historique EF Billing, options `ProcessedMessages:*`.
+- **CT-02-007** (manuel) à jouer par l'utilisateur, puis clôture de la recette.
+- **Clôture** : retrait des mentions « Cible (itération 02) » du catalogue des événements (§5, tableau des défauts), passage de l'itération 02 à « close » dans `planning/README.md` et `docs/PLAN_DE_TRAVAIL.md`, après revue, commit et CI verte. Non faits par l'agent.
+- Écart 1 (migrations MedicalRecords et Notification régénérées séparément), écart 3 (pré-contrôle sans condition de statut) et écart 4 (pas de base représentative).

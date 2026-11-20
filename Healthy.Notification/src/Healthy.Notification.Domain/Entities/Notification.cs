@@ -17,6 +17,12 @@ public sealed class Notification : Entity
     public DateTime OccurredAt { get; private set; }
     public DateTime? ReadAt { get; private set; }
 
+    /// <summary>
+    /// Identifiant (<c>EventId</c>) de l'événement d'intégration à l'origine de la notification : clé d'idempotence métier (D1).
+    /// Nul pour l'historique antérieur à l'itération 02 et pour les notifications créées sans événement.
+    /// </summary>
+    public Guid? SourceEventId { get; private set; }
+
     private Notification()
     {
     }
@@ -30,7 +36,8 @@ public sealed class Notification : Entity
         string type,
         string source,
         Guid? relatedEntityId,
-        DateTime occurredAt)
+        DateTime occurredAt,
+        Guid? sourceEventId)
     {
         Id = id;
         TargetId = targetId;
@@ -41,6 +48,7 @@ public sealed class Notification : Entity
         Source = source;
         RelatedEntityId = relatedEntityId;
         OccurredAt = occurredAt;
+        SourceEventId = sourceEventId;
     }
 
     public static Notification Create(
@@ -51,7 +59,8 @@ public sealed class Notification : Entity
         string type,
         string source,
         Guid? relatedEntityId,
-        DateTime? occurredAt = null)
+        DateTime? occurredAt = null,
+        Guid? sourceEventId = null)
     {
         return new Notification(
             Guid.NewGuid(),
@@ -62,7 +71,8 @@ public sealed class Notification : Entity
             type.Trim(),
             source.Trim(),
             relatedEntityId,
-            occurredAt ?? DateTime.UtcNow);
+            occurredAt ?? DateTime.UtcNow,
+            sourceEventId);
     }
 
     public void MarkAsRead()

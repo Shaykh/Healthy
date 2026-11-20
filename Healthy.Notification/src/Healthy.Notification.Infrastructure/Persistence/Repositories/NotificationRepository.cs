@@ -11,7 +11,7 @@ namespace Healthy.Notification.Infrastructure.Persistence.Repositories;
 /// </summary>
 public sealed class NotificationRepository(NotificationDbContext context) : INotificationRepository
 {
-    /// <summary>Nom de l'index unique d'idempotence <c>(SourceEventId, TargetId, Type)</c> (créé par la tâche 9 de l'itération 02).</summary>
+    /// <summary>Nom de l'index unique d'idempotence <c>(SourceEventId, TargetId, Type)</c> (D1, D9).</summary>
     internal const string IdempotencyIndexName = "IX_Notifications_SourceEventId_TargetId_Type_Unique";
 
     private readonly NotificationDbContext _context = context;

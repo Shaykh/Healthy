@@ -29,7 +29,8 @@ public sealed class InvoiceCreatedIntegrationEventHandler(
             "InvoiceCreated",
             "Billing",
             integrationEvent.InvoiceId,
-            integrationEvent.OccurredOn);
+            integrationEvent.OccurredOn,
+            sourceEventId: integrationEvent.EventId);
 
         var result = await repository.AddAsync(notification, cancellationToken);
 

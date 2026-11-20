@@ -321,7 +321,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
             var deadLettered = await scenario.Client.GetMessageAsync(names.DeadLetterQueue, TimeSpan.FromSeconds(5));
             deadLettered.ShouldNotBeNull();
             HeaderInt(deadLettered, "x-retry-count").ShouldBe(0);
-            HeaderText(deadLettered, "x-last-error").ShouldContain("Simulated permanent handler failure.");
+            HeaderText(deadLettered, "x-last-error").ShouldNotBeNull().ShouldContain("Simulated permanent handler failure.");
 
             // Le claim est libéré avant la DLQ : un rejeu du même MessageId est retraité.
             probe.FailuresBeforeSuccess = 0;

@@ -134,11 +134,11 @@
 
 | ID | Problème | Fichier | Correctif | Statut |
 | --- | --- | --- | --- | --- |
-| 2.1 | `PatientCreated` → MedicalRecords crée un dossier « Registration » à chaque réception, sans vérifier l'existant | `Healthy.MedicalRecords/src/Healthy.MedicalRecords.Application/IntegrationEvents/PatientCreatedIntegrationEventHandler.cs` | Vérifier l'existence d'un dossier « Registration » pour le patient ; index unique `(PatientId, RecordType)` filtré | ⬜ |
-| 2.2 | MedicalRecords et Notification utilisent le store d'idempotence **en mémoire** | `DependencyInjection.cs` (Infrastructure) des deux services | Ajouter la table `ProcessedIntegrationMessages` + migration et `.WithProcessedMessageStore<ProcessedMessageStoreEfCore>()` | ⬜ |
-| 2.3 | `AppointmentCompleted` → Billing ne cherche qu'une facture **en brouillon** : si elle a déjà été émise, un événement rejoué crée un second brouillon | `Healthy.Billing/src/Healthy.Billing.Application/IntegrationEvents/AppointmentCompletedIntegrationEventHandler.cs` | Rechercher toute facture liée à l'`AppointmentId`, quel que soit son statut ; index unique sur `AppointmentId` | ⬜ |
-| 2.4 | En cas d'échec métier (`result.IsFailure`), le handler se contente de logguer : le message est acquitté, l'effet est perdu | Handlers Billing et MedicalRecords | Distinguer échec définitif (log + DLQ explicite) et échec transitoire (exception → retry) | ⬜ |
-| 2.5 | Vérifier l'idempotence des 8 handlers de Notification | `Healthy.Notification/src/Healthy.Notification.Application/` | Clé d'unicité `(SourceEventId, TargetId, Type)` | ⬜ |
+| 2.1 | `PatientCreated` → MedicalRecords crée un dossier « Registration » à chaque réception, sans vérifier l'existant | `Healthy.MedicalRecords/src/Healthy.MedicalRecords.Application/IntegrationEvents/PatientCreatedIntegrationEventHandler.cs` | Vérifier l'existence d'un dossier « Registration » pour le patient ; index unique `(PatientId, RecordType)` filtré | 🟡 corrigé (index unique + pré-contrôle) ; CT-02-003 vert en local (20/11/2026), clôture en attente (revue, CI) |
+| 2.2 | MedicalRecords et Notification utilisent le store d'idempotence **en mémoire** | `DependencyInjection.cs` (Infrastructure) des deux services | Ajouter la table `ProcessedIntegrationMessages` + migration et `.WithProcessedMessageStore<ProcessedMessageStoreEfCore>()` | 🟡 corrigé (store durable partout) ; CT-02-006 vert en local (20/11/2026), clôture en attente (revue, CI) |
+| 2.3 | `AppointmentCompleted` → Billing ne cherche qu'une facture **en brouillon** : si elle a déjà été émise, un événement rejoué crée un second brouillon | `Healthy.Billing/src/Healthy.Billing.Application/IntegrationEvents/AppointmentCompletedIntegrationEventHandler.cs` | Rechercher toute facture liée à l'`AppointmentId`, quel que soit son statut ; index unique sur `AppointmentId` | 🟡 corrigé (index tous statuts, D6) ; CT-02-001 et 002 verts en local (20/11/2026), clôture en attente (revue, CI, CT-02-007 manuel) |
+| 2.4 | En cas d'échec métier (`result.IsFailure`), le handler se contente de logguer : le message est acquitté, l'effet est perdu | Handlers Billing et MedicalRecords | Distinguer échec définitif (log + DLQ explicite) et échec transitoire (exception → retry) | 🟡 corrigé (DLQ directe, D5) ; CT-02-005 vert en local (20/11/2026), clôture en attente (revue, CI) |
+| 2.5 | Vérifier l'idempotence des 8 handlers de Notification | `Healthy.Notification/src/Healthy.Notification.Application/` | Clé d'unicité `(SourceEventId, TargetId, Type)` | 🟡 corrigé (`SourceEventId` + index unique) ; CT-02-004 vert en local (20/11/2026), clôture en attente (revue, CI, CT-02-007 manuel) |
 
 **Critères d'acceptation :**
 
@@ -255,8 +255,8 @@
 | 5.B.4 | Outbox : écriture dans la même transaction que les données ; rollback → pas de ligne d'outbox | ✅ caractérisation verte ; CI verte sur la PR #3, fusionné (`61bac0d`) |
 | 5.B.5 | Publication : `MessageId` stable, confirmation broker, verrouillage multi-instance (chantier 1) | ✅ tests verts ; CI verte sur la PR #3, fusionné (`61bac0d`) |
 | 5.B.6 | Consommation : idempotence (double livraison), DLQ après N échecs, rejeu depuis DLQ (chantiers 1 et 2) | 🟡 retry différé et DLQ rejouable : tests verts, CI verte, fusionné (`61bac0d`) ; idempotence hors itération 01 (itération 02) |
-| 5.B.7 | `ProcessedMessageStoreEfCore` : détection réelle de la clé dupliquée PostgreSQL (23505) | ⬜ |
-| 5.B.8 | Flux inter-services : `appointment.completed` → facture brouillon Billing ; `patient.created` → dossier MedicalRecords | ⬜ |
+| 5.B.7 | `ProcessedMessageStoreEfCore` : détection réelle de la clé dupliquée PostgreSQL (23505) | 🟡 tests verts en local (Shared, 20/11/2026) ; clôture en attente (CI) |
+| 5.B.8 | Flux inter-services : `appointment.completed` → facture brouillon Billing ; `patient.created` → dossier MedicalRecords | 🟡 tests verts en local (CT-02-001 et 003, 20/11/2026) ; clôture en attente (CI) |
 
 ### 5.C – Renforcement des E2E et du front
 
@@ -293,9 +293,9 @@ Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `gl
 | ID | Problème | Fichier | Statut |
 | --- | --- | --- | --- |
 | 7.1 | Connexion RabbitMQ synchrone dans le constructeur du publisher (`GetAwaiter().GetResult()`) : démarrage bloquant / en échec si le broker est indisponible | `RabbitMQMessagePublisher.cs` | ⬜ |
-| 7.2 | `ProcessedMessageStoreEfCore` : appels BDD synchrones dans un consommateur asynchrone | `ProcessedMessageStoreEfCore.cs` | ⬜ |
-| 7.3 | Détection de clé dupliquée par recherche de texte (`"unique"`, `"Duplicate"`) au lieu de `PostgresException.SqlState == "23505"` | `ProcessedMessageStoreEfCore.cs` | ⬜ |
-| 7.4 | Lignes expirées de `ProcessedIntegrationMessages` jamais purgées ; un `TryClaim` sur une ligne expirée échoue quand même (clé primaire) | `ProcessedMessageStoreEfCore.cs` | ⬜ |
+| 7.2 | `ProcessedMessageStoreEfCore` : appels BDD synchrones dans un consommateur asynchrone | `ProcessedMessageStoreEfCore.cs` | 🟡 corrigé (store asynchrone) ; tests verts en local (20/11/2026), clôture en attente (CI) |
+| 7.3 | Détection de clé dupliquée par recherche de texte (`"unique"`, `"Duplicate"`) au lieu de `PostgresException.SqlState == "23505"` | `ProcessedMessageStoreEfCore.cs` | 🟡 corrigé (`SqlState` 23505) ; tests verts en local (20/11/2026), clôture en attente (CI) |
+| 7.4 | Lignes expirées de `ProcessedIntegrationMessages` jamais purgées ; un `TryClaim` sur une ligne expirée échoue quand même (clé primaire) | `ProcessedMessageStoreEfCore.cs` | 🟡 corrigé (purge, deux durées) ; tests verts en local (20/11/2026), clôture en attente (CI) |
 | 7.5 | Devise `"USD"` et montant `0` codés en dur à la création du brouillon de facture | `AppointmentCompletedIntegrationEventHandler.cs` (Billing) | ⬜ |
 | 7.6 | Health check de la Gateway : ajouter une sonde de *liveness* sans appel aux backends | `Healthy.Gateway/src/Healthy.Gateway/Extensions/HealthCheckExtensions.cs` | ⬜ |
 | 7.7 | Le consommateur d'une file ne reprend pas seul après la fermeture de son canal (limite acceptée par l'utilisateur le 19/11/2026, itération 01, REV-01-019) : recréer le canal et le consommateur, ou arrêter l'application, au lieu d'exiger un redémarrage de l'instance | `RabbitMQIntegrationEventConsumerHost.cs` | ⬜ (itération 06) |

@@ -35,7 +35,13 @@ public static class AuthenticationServiceExtensions
         {
             // Apps still call UseAuthentication/UseAuthorization; register core services when JWT is disabled.
             services.AddAuthentication();
-            services.AddAuthorization();
+            // Les politiques nommées doivent exister (les contrôleurs les référencent) ; sans Keycloak elles sont permissives.
+            services.AddAuthorizationBuilder()
+                .AddPolicy(Policies.RequireAdmin, p => p.RequireAssertion(_ => true))
+                .AddPolicy(Policies.RequireDoctorOrNurse, p => p.RequireAssertion(_ => true))
+                .AddPolicy(Policies.RequireBillingStaff, p => p.RequireAssertion(_ => true))
+                .AddPolicy(Policies.RequireReceptionistOrAbove, p => p.RequireAssertion(_ => true))
+                .AddPolicy(Policies.RequireMedicalRecords, p => p.RequireAssertion(_ => true));
             return services;
         }
 

@@ -30,7 +30,8 @@ public sealed class AppointmentCreatedIntegrationEventHandler(
             "AppointmentCreated",
             "Appointment",
             integrationEvent.AppointmentId,
-            integrationEvent.OccurredOn);
+            integrationEvent.OccurredOn,
+            sourceEventId: integrationEvent.EventId);
 
         var result = await repository.AddAsync(notification, cancellationToken);
 

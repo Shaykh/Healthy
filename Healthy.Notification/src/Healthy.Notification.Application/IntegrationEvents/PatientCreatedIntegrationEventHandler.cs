@@ -28,7 +28,8 @@ public sealed class PatientCreatedIntegrationEventHandler(
             "PatientCreated",
             "MedicalRecords",
             integrationEvent.PatientId,
-            integrationEvent.OccurredOn);
+            integrationEvent.OccurredOn,
+            sourceEventId: integrationEvent.EventId);
 
         var result = await repository.AddAsync(notification, cancellationToken);
 

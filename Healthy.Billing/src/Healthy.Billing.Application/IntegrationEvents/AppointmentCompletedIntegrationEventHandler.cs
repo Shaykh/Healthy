@@ -11,7 +11,7 @@ namespace Healthy.Billing.Application.IntegrationEvents;
 /// <summary>
 /// Handles AppointmentCompletedIntegrationEvent from the Appointment service.
 /// Creates a draft invoice for the patient when an appointment is completed.
-/// Idempotent: if a draft already exists for this appointment (e.g. duplicate event), skips creation.
+/// Idempotent: if an invoice (whatever its status) already exists for this appointment (e.g. duplicate event), skips creation.
 /// Échec : <c>Duplicate</c> vaut succès, <c>Validation</c> est définitif (DLQ directe), tout autre code lève une exception ordinaire (retry puis DLQ).
 /// </summary>
 public sealed class AppointmentCompletedIntegrationEventHandler(
@@ -27,13 +27,14 @@ public sealed class AppointmentCompletedIntegrationEventHandler(
             integrationEvent.AppointmentId,
             integrationEvent.PatientId);
 
-        var existingDraft = await repository.GetDraftByAppointmentIdAsync(integrationEvent.AppointmentId, cancellationToken);
-        if (existingDraft.IsSuccess && existingDraft.Value is not null)
+        var existingInvoice = await repository.GetByAppointmentIdAsync(integrationEvent.AppointmentId, cancellationToken);
+        if (existingInvoice.IsSuccess && existingInvoice.Value is not null)
         {
             logger.LogInformation(
-                "Draft invoice already exists for appointment {AppointmentId}, skipping (idempotent). InvoiceId={InvoiceId}",
+                "Invoice already exists for appointment {AppointmentId}, skipping (idempotent). InvoiceId={InvoiceId}, Status={Status}",
                 integrationEvent.AppointmentId,
-                existingDraft.Value.Id);
+                existingInvoice.Value.Id,
+                existingInvoice.Value.Status);
             return;
         }
 

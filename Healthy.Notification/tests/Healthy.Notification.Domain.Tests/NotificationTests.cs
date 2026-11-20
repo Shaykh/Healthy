@@ -30,6 +30,25 @@ public sealed class NotificationTests
     }
 
     [Fact]
+    public void Given_SourceEventId_When_Creating_Then_ItIsKept()
+    {
+        var sourceEventId = Guid.NewGuid();
+
+        var notification = NotificationEntity.Create(
+            Guid.NewGuid(), "Patient", "Title", "Body", "Type", "Source", null, sourceEventId: sourceEventId);
+
+        notification.SourceEventId.ShouldBe(sourceEventId);
+    }
+
+    [Fact]
+    public void Given_NoSourceEventId_When_Creating_Then_ItIsNull()
+    {
+        var notification = NotificationEntity.Create(Guid.NewGuid(), "Patient", "Title", "Body", "Type", "Source", null);
+
+        notification.SourceEventId.ShouldBeNull();
+    }
+
+    [Fact]
     public void MarkAsRead_SetsReadAt()
     {
         var notification = NotificationEntity.Create(

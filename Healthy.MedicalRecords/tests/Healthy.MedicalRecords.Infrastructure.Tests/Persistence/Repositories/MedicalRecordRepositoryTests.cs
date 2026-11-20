@@ -115,6 +115,49 @@ public class MedicalRecordRepositoryTests : IDisposable
         deleted!.DeletedAt.ShouldNotBeNull();
     }
 
+    [Fact]
+    public async Task Given_RegistrationRecordExists_When_CheckingRegistration_Then_ReturnsTrue()
+    {
+        var patientId = Guid.NewGuid();
+        await _context.MedicalRecords.AddAsync(CreateTestRecord(patientId, "Registration"));
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.ExistsRegistrationForPatientAsync(patientId);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Given_OnlyOtherRecordTypeOrOtherPatient_When_CheckingRegistration_Then_ReturnsFalse()
+    {
+        var patientId = Guid.NewGuid();
+        await _context.MedicalRecords.AddAsync(CreateTestRecord(patientId, "Diagnosis"));
+        await _context.MedicalRecords.AddAsync(CreateTestRecord(Guid.NewGuid(), "Registration"));
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.ExistsRegistrationForPatientAsync(patientId);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_SoftDeletedRegistrationRecord_When_CheckingRegistration_Then_ReturnsTrueBecauseTheUniqueIndexStillApplies()
+    {
+        var patientId = Guid.NewGuid();
+        var record = CreateTestRecord(patientId, "Registration");
+        await _context.MedicalRecords.AddAsync(record);
+        await _context.SaveChangesAsync();
+        await _repository.DeleteAsync(record);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.ExistsRegistrationForPatientAsync(patientId);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBeTrue();
+    }
+
     private static MedicalRecordAggregate CreateTestRecord(Guid? patientId = null, string recordType = "Diagnosis")
     {
         var result = MedicalRecordAggregate.Create(

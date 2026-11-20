@@ -20,7 +20,7 @@ public sealed class CreateInvoiceCommandHandler(
     {
         // D9 : un pré-contrôle par clé métier positif est un doublon (effet d'idempotence déjà présent), pas un conflit.
         if (await AppointmentAlreadyInvoicedAsync(request, cancellationToken))
-            return Result.Failure<InvoiceResponse>(Error.Duplicate("A draft invoice already exists for this appointment."));
+            return Result.Failure<InvoiceResponse>(Error.Duplicate("An invoice already exists for this appointment."));
 
         var year = DateTime.UtcNow.Year;
         var nextNumberResult = await repository.GetNextInvoiceNumberInYearAsync(year, cancellationToken);
@@ -79,22 +79,20 @@ public sealed class CreateInvoiceCommandHandler(
     }
 
     /// <summary>
-    /// Pré-contrôle par clé métier : vrai si la commande crée un brouillon lié à un rendez-vous qui a déjà un brouillon.
-    /// La tâche 7 l'étend à une facture de n'importe quel statut.
+    /// Pré-contrôle par clé métier (D6) : vrai si la commande est liée à un rendez-vous qui a déjà une facture, quel que soit son statut.
     /// </summary>
     private async Task<bool> AppointmentAlreadyInvoicedAsync(CreateInvoiceCommand request, CancellationToken cancellationToken)
     {
-        if (request.Status != InvoiceStatus.Draft || !request.AppointmentId.HasValue)
+        if (!request.AppointmentId.HasValue)
             return false;
 
-        var existingDraft = await repository.GetDraftByAppointmentIdAsync(request.AppointmentId.Value, cancellationToken);
-        return existingDraft.IsSuccess && existingDraft.Value is not null;
+        var existing = await repository.GetByAppointmentIdAsync(request.AppointmentId.Value, cancellationToken);
+        return existing.IsSuccess && existing.Value is not null;
     }
 
     /// <summary>
-    /// Index d'idempotence « une facture par rendez-vous ». <c>IX_Invoices_AppointmentId_Draft_Unique</c> est l'index actuel (brouillons seuls) ;
-    /// la tâche 7 le remplace par <c>IX_Invoices_AppointmentId_Unique</c> (tous statuts).
+    /// Index d'idempotence « une facture par rendez-vous » (tous statuts, D6).
     /// </summary>
     private static bool IsAppointmentIndex(string? constraintName) =>
-        constraintName is "IX_Invoices_AppointmentId_Unique" or "IX_Invoices_AppointmentId_Draft_Unique";
+        constraintName is "IX_Invoices_AppointmentId_Unique";
 }

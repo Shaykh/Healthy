@@ -33,7 +33,7 @@ Un message dont le traitement échoue est réessayé avec délai, puis copié da
 - **Dead-letter exchange :** `healthy.dlx` (la file `<file>.dlq` y reste liée).
 - **Nommage de la DLQ :** nom de la file principale + `.dlq` (ex. `billing.appointment.completed.dlq`).
 - **Files de retry :** une file par palier distinct de `RetryDelays`, nommée `<file>.retry.<délai en ms>ms` (valeurs par défaut : `<file>.retry.5000ms`, `<file>.retry.30000ms`, `<file>.retry.120000ms`). Chaque file de retry est durable, porte un `x-message-ttl` égal à son délai et renvoie les messages expirés vers `<file>` (dead-letter vers l'exchange par défaut, routing key = `<file>`). Un message n'y reste donc que le temps du palier, puis revient dans la file principale.
-- **Politique :** 1 tentative initiale puis `MaxRetryCount` retries (3 par défaut, soit 4 appels au plus). Au-delà, ou si le message est illisible (JSON invalide), le message est copié dans `<file>.dlq`, puis acquitté.
+- **Politique :** 1 tentative initiale puis `MaxRetryCount` retries (3 par défaut, soit 4 appels au plus). Au-delà, ou si le message est illisible (JSON invalide), le message est copié dans `<file>.dlq`, puis acquitté. **Échec définitif** (itération 02, D5) : si le gestionnaire lève une `PermanentIntegrationEventException` (un `Result` en échec de code `Validation`, donc une donnée jamais guérissable par un retry), le message va **directement** en `<file>.dlq`, sans retry ; son `x-retry-count` est celui du moment (souvent `0`) et `x-last-error` commence par le code d'erreur (`[Validation] …`). Un `NotFound`, un `Conflict` ou une erreur `Internal` restent des échecs transitoires (retry puis DLQ à l'épuisement) ; seul `Duplicate` est acquitté comme un succès.
 
 Dans la console de management :
 
@@ -51,7 +51,7 @@ Dans la console de management :
 **Rejeu : republier le corps, la routing key et le `MessageId` d'origine, sans l'en-tête `x-retry-count`.** Un message republié avec `x-retry-count = MaxRetryCount` retournerait immédiatement en DLQ au premier échec, et un `MessageId` différent contournerait l'idempotence du consommateur.
 
 1. **Inspecter** le message dans la DLQ (voir ci-dessus) et noter le **corps**, la **routing key** et le **MessageId**.
-2. **Rétablir la cause** de l'échec ; corriger au besoin le corps (donnée invalide).
+2. **Rétablir la cause** de l'échec ; corriger au besoin le corps (donnée invalide). **Échec définitif** (message arrivé en DLQ sans retry, `x-last-error` de code `Validation`) : le rejeu à l'identique échouera de nouveau de la même façon ; corriger le corps (par exemple un identifiant vide) avant de republier, ou abandonner le message. Un `MessageId` déjà traité avec succès n'est pas rejoué (claim du store, voir ci-dessous) ; un échec définitif libère son claim, il peut donc être republié avec son `MessageId` d'origine une fois le corps corrigé.
 3. **Publier dans le flux principal** :
    - console : **Exchanges** puis `healthy.exchange` (ou la valeur de `RabbitMQ:ExchangeName`) puis **Publish message** ;
    - **Routing key** : la routing key d'origine (liaison de la file principale, voir ci-dessus) ;
@@ -62,7 +62,19 @@ Dans la console de management :
 4. **Vérifier** que le gestionnaire a traité le message (effet métier constaté, journal du service).
 5. **Retirer la copie de la DLQ** : Get messages en mode **Ack message requeue false** (message unique), ou **Purge messages** si toute la file est traitée. Sans cela, la copie resterait en DLQ.
 
-Si le message n'est pas retraité alors que la cause est rétablie, vérifier que le `MessageId` n'a pas déjà été traité avec succès (claim d'idempotence : un doublon est acquitté sans traitement, c'est le comportement voulu).
+Si le message n'est pas retraité alors que la cause est rétablie, vérifier que le `MessageId` n'a pas déjà été traité avec succès (claim d'idempotence : un doublon est acquitté sans traitement, c'est le comportement voulu). Même avec un autre `MessageId`, un événement dont l'effet métier existe déjà (même `EventId`, ou même clé naturelle : un rendez-vous pour Billing, un patient pour MedicalRecords) est acquitté sans second effet (idempotence métier, itération 02).
+
+### Store d'idempotence des consommateurs : options `ProcessedMessages:*`
+
+Chaque consommateur (Billing, MedicalRecords, Notification) enregistre les messages dans la table `ProcessedIntegrationMessages` de **sa** base (store durable, partagé entre instances et conservé au redémarrage). Un claim « en cours » expire vite, un message « traité » est conservé plus longtemps ; une purge supprime les lignes expirées. Section `ProcessedMessages` (valeurs par défaut du code, aucune clé n'est dans les `appsettings.json` ; toutes doivent être strictement positives) :
+
+| Clé | Défaut | Effet |
+| --- | --- | --- |
+| `ProcessedMessages:ClaimTtlMinutes` | 5 | Durée d'un claim « en cours ». Un claim abandonné (instance tuée) redevient réclamable après ce délai. À garder supérieure à la durée d'un traitement. |
+| `ProcessedMessages:ProcessedTtlDays` | 7 | Durée de conservation d'un message « traité » (au-delà, seule la clé métier empêche le double effet). |
+| `ProcessedMessages:PurgeIntervalMinutes` | 60 | Période de la purge des lignes expirées (`ProcessedMessagePurgeHostedService`). |
+
+Diagnostic : `SELECT count(*) FROM "ProcessedIntegrationMessages" WHERE "ExpiresAtUtc" < now();` (lignes en attente de purge). Pour forcer le retraitement d'un `MessageId` précis (cas exceptionnel, après avoir vérifié l'effet métier) : `DELETE FROM "ProcessedIntegrationMessages" WHERE "MessageId" = '<MessageId>';`.
 
 ### Changer `RetryDelays` : supprimer les files d'un palier abandonné
 
@@ -130,6 +142,35 @@ cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database updat
 ```
 
 Requires the EF Core tool: `dotnet tool install --global dotnet-ef`. Ensure the correct connection string (env or config) for the environment before running.
+
+### Itération 02 : contrôle de doublons avant les migrations d'index uniques
+
+Quatre migrations de l'itération 02 créent des **index uniques** (`InvoiceAppointmentIdUnique` pour Billing, `RegistrationRecordUnique` pour MedicalRecords) ou des tables (`AddProcessedIntegrationMessages` pour MedicalRecords et Notification, `AddNotificationSourceEventId` pour Notification). Une migration d'index unique **échoue** si la table contient déjà des doublons, et elle ne peut pas demander d'arbitrage : **exécuter les contrôles ci-dessous sur chaque environnement avant `dotnet ef database update`**. Aucun résultat attendu ; en présence de lignes, **ne rien supprimer automatiquement** : faire arbitrer par le métier quelle ligne conserver (en général la plus ancienne, après vérification de ce qu'elle référence), puis corriger à la main et relancer.
+
+```sql
+-- Base HealthyBilling : plusieurs factures pour un même rendez-vous (D6 : une seule facture par rendez-vous, tous statuts)
+SELECT "AppointmentId", count(*) FROM "Invoices"
+WHERE "AppointmentId" IS NOT NULL GROUP BY "AppointmentId" HAVING count(*) > 1;
+
+-- Base HealthyMedicalRecords : plusieurs dossiers « Registration » pour un même patient (suppression logique comprise : l'index la compte)
+SELECT "PatientId", count(*) FROM "MedicalRecords"
+WHERE "RecordType" = 'Registration' GROUP BY "PatientId" HAVING count(*) > 1;
+```
+
+Notification : aucun contrôle nécessaire (la colonne `SourceEventId` est ajoutée nulle et l'index unique exclut les lignes sans `SourceEventId`).
+
+**Billing : historique EF des deux anciennes migrations.** `20260217200000_InitialCreate` et `20260302120000_AddAppointmentIdToInvoices` n'étaient pas attribuées à `BillingDbContext` (ni `[DbContext]` ni `[Migration]`) : EF Core ne les découvrait pas et ne les inscrivait jamais dans `__EFMigrationsHistory`. Elles sont désormais attribuées. Deux cas :
+
+- **Base sans table `Invoices`** (par exemple une base locale créée avant la correction : l'historique ne contient que les migrations d'outbox) : rien à faire, `dotnet ef database update` crée la table, puis applique `InvoiceAppointmentIdUnique`.
+- **Base où `Invoices` existe déjà** (créée par un autre moyen) mais dont l'historique n'a pas ces deux lignes : `CREATE TABLE "Invoices"` échouerait. Vérifier d'abord (`SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY 1;` et `\d "Invoices"`), puis, **si la structure correspond bien à ces deux migrations** (colonne `AppointmentId` et index `IX_Invoices_AppointmentId_Draft_Unique` présents), inscrire les deux identifiants avant la mise à jour :
+
+```sql
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
+  ('20260217200000_InitialCreate', '10.0.6'),
+  ('20260302120000_AddAppointmentIdToInvoices', '10.0.6');
+```
+
+Contrôler le résultat avec les contrôles de doublons ci-dessus **avant** `dotnet ef database update` (l'ancien index `IX_Invoices_AppointmentId_Draft_Unique` est supprimé et remplacé par `IX_Invoices_AppointmentId_Unique` sur tous les statuts).
 
 ---
 

@@ -105,21 +105,42 @@ public class CreateInvoiceCommandHandlerTests
 
         var existingDraft = TestDataBuilder.CreateInvoice(patientId: patientId, status: InvoiceStatus.Draft, appointmentId: appointmentId);
         _repositoryMock
-            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(existingDraft));
 
         var result = await _handler.Handle(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Duplicate");
-        result.Error.Message.ShouldContain("draft invoice already exists");
+        result.Error.Message.ShouldContain("invoice already exists");
+        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(InvoiceStatus.Draft)]
+    [InlineData(InvoiceStatus.Issued)]
+    public async Task GivenInvoiceOfAnyStatusLinkedToAppointment_WhenCreating_ThenReturnsDuplicate(InvoiceStatus existingStatus)
+    {
+        // D6 : une seule facture par rendez-vous, quel que soit son statut (y compris via l'API).
+        var patientId = Guid.NewGuid();
+        var appointmentId = Guid.NewGuid();
+        var command = new CreateInvoiceCommand(patientId, InvoiceStatus.Draft, 100m, "USD", null, null, "Appointment", appointmentId);
+        var existing = TestDataBuilder.CreateInvoice(patientId: patientId, status: existingStatus, appointmentId: appointmentId);
+        _repositoryMock
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(existing));
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Duplicate");
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private void SetupAddAndSaveFailure(Exception saveException)
     {
         _repositoryMock
-            .Setup(r => r.GetDraftByAppointmentIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByAppointmentIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Guid id, CancellationToken _) => Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", id)));
         _repositoryMock
             .Setup(r => r.GetNextInvoiceNumberInYearAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -140,7 +161,6 @@ public class CreateInvoiceCommandHandlerTests
 
     [Theory]
     [InlineData("IX_Invoices_AppointmentId_Unique")]
-    [InlineData("IX_Invoices_AppointmentId_Draft_Unique")]
     public async Task GivenUniqueViolationOnAppointmentIndex_WhenHandling_ThenReturnsDuplicate(string constraintName)
     {
         SetupAddAndSaveFailure(new UniqueConstraintViolationException(constraintName, new InvalidOperationException("23505")));
@@ -160,7 +180,7 @@ public class CreateInvoiceCommandHandlerTests
         SetupAddAndSaveFailure(new UniqueConstraintViolationException("IX_Invoices_InvoiceNumber", new InvalidOperationException("23505")));
         var winner = TestDataBuilder.CreateInvoice(status: InvoiceStatus.Draft, appointmentId: appointmentId);
         _repositoryMock
-            .SetupSequence(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .SetupSequence(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)))
             .ReturnsAsync(Result.Success(winner));
         var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 0m, "USD", null, null, "Appointment completed", appointmentId);

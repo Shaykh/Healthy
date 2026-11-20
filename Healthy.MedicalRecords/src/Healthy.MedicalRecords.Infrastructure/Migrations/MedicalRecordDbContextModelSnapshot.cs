@@ -84,7 +84,29 @@ namespace Healthy.MedicalRecords.Infrastructure.Migrations
                     b.HasIndex("PatientId", "RecordType")
                         .HasDatabaseName("IX_MedicalRecords_PatientId_RecordType");
 
+                    b.HasIndex(new[] { "PatientId" }, "IX_MedicalRecords_PatientId_Registration_Unique")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MedicalRecords_PatientId_Registration_Unique")
+                        .HasFilter("\"RecordType\" = 'Registration'");
+
                     b.ToTable("MedicalRecords", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Shared.Infrastructure.Messaging.ProcessedIntegrationMessage", b =>
+                {
+                    b.Property<string>("MessageId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("MessageId");
+
+                    b.ToTable("ProcessedIntegrationMessages", (string)null);
                 });
 
             modelBuilder.Entity("Healthy.Shared.Infrastructure.Outbox.OutboxMessage", b =>

@@ -96,8 +96,8 @@ namespace Healthy.Billing.Infrastructure.Migrations
 
                     b.HasIndex("AppointmentId")
                         .IsUnique()
-                        .HasDatabaseName("IX_Invoices_AppointmentId_Draft_Unique")
-                        .HasFilter("\"AppointmentId\" IS NOT NULL AND \"Status\" = 0");
+                        .HasDatabaseName("IX_Invoices_AppointmentId_Unique")
+                        .HasFilter("\"AppointmentId\" IS NOT NULL");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique()

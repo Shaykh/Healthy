@@ -27,6 +27,23 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
     }
 
+    public async Task<Result<bool>> ExistsRegistrationForPatientAsync(Guid patientId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // IgnoreQueryFilters : l'index unique ne tient pas compte de la suppression logique.
+            var exists = await _context.MedicalRecords
+                .IgnoreQueryFilters()
+                .AnyAsync(r => r.PatientId == patientId && r.RecordType == "Registration", cancellationToken);
+
+            return Result.Success(exists);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<bool>(new Error("Internal", $"Error checking registration record: {ex.Message}"));
+        }
+    }
+
     public async Task<Result<IEnumerable<MedicalRecordAggregate>>> GetByPatientIdAsync(
         Guid patientId,
         string? recordType = null,

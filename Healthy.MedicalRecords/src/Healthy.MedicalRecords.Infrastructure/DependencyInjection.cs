@@ -34,6 +34,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, MedicalRecordUnitOfWork>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<MedicalRecordDbContext>());
+        services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<MedicalRecordDbContext>());
         services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
         services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<MedicalRecordDbContext>()));
         services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
@@ -45,10 +46,7 @@ public static class DependencyInjection
         // Integration event consumption: MedicalRecords reacts to patient.created
         services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();
         services.AddIntegrationEventConsumer(config => config
-            .AddSubscription<PatientCreatedIntegrationEvent>("medicalrecords.patient.created", "patient.created")
-            // Provisoire (itération 02, tâche 6) : D7 refuse le magasin en mémoire par défaut. Le magasin durable (DbContext implémentant
-            // IProcessedMessageStoreDbContext) arrive avec la tâche 8 ; cette ligne disparaît alors.
-            .WithProcessedMessageStore<ProcessedMessageStoreInMemory>());
+            .AddSubscription<PatientCreatedIntegrationEvent>("medicalrecords.patient.created", "patient.created"));
 
         return services;
     }
