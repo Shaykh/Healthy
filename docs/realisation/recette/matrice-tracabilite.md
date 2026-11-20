@@ -33,3 +33,13 @@ Identifiant du plan de travail, cas de recette, test automatisé. Statuts rensei
 | 7.2 | Store EF asynchrone | – | Tests de la tâche 5 | Tests verts en local (20/11/2026) ; itération close le 20/11/2026 ; CI à constater sur la PR |
 | 7.3 | Doublon détecté par `SqlState == "23505"` | – | Tests de la tâche 5 | Tests verts en local (20/11/2026) ; itération close le 20/11/2026 ; CI à constater sur la PR |
 | 7.4 | Purge des lignes expirées, claim expiré réclamable | – | Tests de la tâche 5 | Tests verts en local (20/11/2026) ; itération close le 20/11/2026 ; CI à constater sur la PR |
+
+## Iteration 03 - Autorisation et tests d'API
+
+| Identifiant | Exigence | CT | Test automatisé | Statut |
+| --- | --- | --- | --- | --- |
+| 3.1 | Les policies existent et s'appliquent dans tous les modes (Development sans Authority : identité à rôles configurables, D1 et D2) | CT-03-001, CT-03-007, CT-03-006 | `AuthorizationModeTests.Given_DevelopmentWithoutAuthority_When_GetInvoices_Then_200` (vert, non-régression : 500 déjà corrigé par REV-02-003 de façon permissive) ; `AuthorizationModeTests.Given_DevelopmentWithReceptionistRole_When_GetInvoices_Then_403` ; CT-03-006 manuel | Test rouge (CT-03-007) ; correctif à faire (Task 4) |
+| 3.2 | `NotificationsController` : policy dédiée `RequireStaffMember` (D6) au lieu de `[Authorize]` nu | CT-03-003, CT-03-004 | `NotificationsAuthorizationTests` (matrice : `user` refusé, 5 rôles du personnel acceptés) | À faire (Task 4 et 6) |
+| 3.3 | Garde hors Development : `Authority` vide fait échouer le démarrage | CT-03-005 | Tests unitaires de la garde (REV-02-003) ; démarrage `Production` via la fabrique d'API (Task 5 et 6) | Code livré par REV-02-003 (tests unitaires verts) ; test de démarrage à faire |
+| 5.B.2 | API par service : cycle de vie des endpoints sur PostgreSQL via `WebApplicationFactory` (D8) | – | `<Ressource>ApiTests` dans les 7 projets `IntegrationTests` | À faire (Task 6) |
+| 5.B.3 | Autorisation : 200 / 401 / 403 selon la matrice de [SECURITE.md](../../SECURITE.md) | CT-03-002, CT-03-003, CT-03-004 | `<Ressource>AuthorizationTests` dans les 7 projets `IntegrationTests` | À faire (Task 6) |

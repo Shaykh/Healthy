@@ -1,0 +1,66 @@
+using System.Net;
+using Healthy.Billing.Infrastructure.Persistence;
+using Healthy.Billing.IntegrationTests.Infrastructure;
+using Healthy.Shared.Testing.Containers;
+using Healthy.Shared.Testing.Messaging;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Shouldly;
+
+namespace Healthy.Billing.IntegrationTests.Api;
+
+/// <summary>
+/// Mode d'authentification de développement (itération 03, tâche 3) : l'API Billing démarre en <c>Development</c> sans
+/// <c>Authentication:Authority</c>, sur une base PostgreSQL neuve et migrée avant le démarrage de l'hôte.
+/// Le schéma de test (<c>TestAuthenticationHandler</c>) n'est volontairement pas utilisé : on exerce la configuration réelle de l'API.
+/// </summary>
+[Trait("Category", "Integration")]
+[Collection(IntegrationCollection.Name)]
+public sealed class AuthorizationModeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbit)
+{
+    /// <summary>CT-03-001 : test de non-régression (le défaut 3.1, policies introuvables, est corrigé par REV-02-003).</summary>
+    [Fact]
+    public async Task Given_DevelopmentWithoutAuthority_When_GetInvoices_Then_200()
+    {
+        await using var host = await StartHostAsync(roles: null);
+
+        var response = await host.Client.GetAsync("/api/invoices");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>CT-03-007 : avec le rôle <c>receptionist</c>, la policy <c>RequireBillingStaff</c> doit refuser l'accès.</summary>
+    [Fact]
+    public async Task Given_DevelopmentWithReceptionistRole_When_GetInvoices_Then_403()
+    {
+        await using var host = await StartHostAsync(roles: "receptionist");
+
+        var response = await host.Client.GetAsync("/api/invoices");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden, await response.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>Crée une base migrée et un exchange unique, puis démarre l'API ; <paramref name="roles"/> alimente <c>Authentication:Development:Roles</c> quand il est renseigné.</summary>
+    private async Task<ApiHost> StartHostAsync(string? roles)
+    {
+        var names = MessagingTestNames.Create();
+        var databaseConnectionString = await postgres.CreateDatabaseAsync("billing_authz_it");
+        await PostgreSqlFixture.MigrateAsync<BillingDbContext>(databaseConnectionString, options => new BillingDbContext(options));
+
+        var factory = new BillingApiFactory(databaseConnectionString, rabbit.ConnectionString, names.Exchange);
+        WebApplicationFactory<Program> configured = roles is null
+            ? factory
+            : factory.WithWebHostBuilder(builder => builder.UseSetting("Authentication:Development:Roles", roles));
+        return new ApiHost(factory, configured.CreateClient());
+    }
+
+    private sealed class ApiHost(BillingApiFactory factory, HttpClient client) : IAsyncDisposable
+    {
+        public HttpClient Client { get; } = client;
+
+        public async ValueTask DisposeAsync()
+        {
+            Client.Dispose();
+            await factory.DisposeAsync();
+        }
+    }
+}

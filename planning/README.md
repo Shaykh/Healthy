@@ -52,7 +52,7 @@ La **Task 1** de chaque itération crée `docs/realisation/implementation-notes/
 | [00](iteration-00-socle-pilotage-et-tests.md) | Socle de pilotage et harnais de tests d'intégration | 5.B.1, socle méthode | `CLAUDE.md`, sous-agents, `docs/realisation/`, catalogue d'événements, projet de tests d'intégration Testcontainers partagé | – | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) |
 | [01](iteration-01-messagerie-fiable.md) | Messagerie fiable (et CI minimale) | 1 (1.1 à 1.9), 5.B.4 à 5.B.6, 6.1 (socle) | CI GitHub Actions minimale d'abord ; `MessageId` stable, confirmation broker, DLQ rejouable, retry différé, outbox multi-instance, format JSON commun (1.8), exchange configurable (1.9) | 00 | ✅ **Close le 20/11/2026** : PR #3 fusionnée dans `develop` (`61bac0d`), CI verte ; revues 1 à 4 soldées (« Conforme ») ; réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; runbook et catalogue validés ; reste à l'utilisateur : checks obligatoires sur `develop` |
 | [02](iteration-02-idempotence-consommateurs.md) | Idempotence des consommateurs | 2, 5.B.7, 5.B.8, 7.2 à 7.4 | Effet métier unique par événement, store durable partout, échecs non silencieux | 01 | ✅ **Close le 20/11/2026** avec réserves : revue 1 soldée (`9617d20`) ; 946 tests unitaires et 57 tests d'intégration verts en local ; runbook et catalogue validés ; CT-02-007 non joué (réserve acceptée) ; reste à l'utilisateur : PR vers `develop` et CI |
-| [03](iteration-03-autorisation-et-tests-api.md) | Autorisation et tests d'API | 3, 5.B.2, 5.B.3 | Policies toujours enregistrées, garde-fou production, tests `WebApplicationFactory` sur vrai PostgreSQL | 00 | ⬜ |
+| [03](iteration-03-autorisation-et-tests-api.md) | Autorisation et tests d'API | 3, 5.B.2, 5.B.3 | Policies toujours enregistrées, garde-fou production, tests `WebApplicationFactory` sur vrai PostgreSQL | 00, 01, 02 | 🟡 En cours (démarrée le 20/11/2026) |
 | [04](iteration-04-tests-architecture.md) | Tests d'architecture | 5.A | Règles de dépendance et conventions vérifiées en CI locale, avant la migration MediatR | 00 | ⬜ |
 | [05](iteration-05-remplacement-mediatr.md) | Remplacement de MediatR (bloc unique) | 4.1 à 4.10, 5.A.7 | Caractérisation, décorateurs, dispatcher ; Billing pilote puis 6 services ; MediatR supprimé et interdit | 02, 03, 04 | ⬜ |
 | [06](iteration-06-industrialisation.md) | Industrialisation, chaîne CI/CD et dette | 6 (6.1 complément à 6.11), 7.1, 7.5, 7.6, 5.C.1, 5.C.2 | CPM, `Directory.Build.props`, CI complète avec seuils de qualité, CodeQL, Dependabot, images GHCR scannées et attestées, release par tag, E2E déterministes, devise XOF | 05 | ⬜ |
@@ -62,7 +62,7 @@ La **Task 1** de chaque itération crée `docs/realisation/implementation-notes/
 ```mermaid
 flowchart LR
   I00[00 Socle] --> I01[01 Messagerie] --> I02[02 Idempotence]
-  I00 --> I03[03 Autorisation]
+  I02 --> I03[03 Autorisation]
   I00 --> I04[04 Tests d'archi]
   I02 --> I05[05 Remplacement MediatR]
   I03 --> I05
@@ -74,7 +74,7 @@ flowchart LR
 
 **Parallélisation possible :**
 
-- 03 et 04 peuvent se dérouler en parallèle de 01-02.
+- 04 peut se dérouler en parallèle de 01-02 ; 03 dépend de 02 depuis la révision de son plan (20/11/2026).
 - 07 (front) est indépendante du backend et peut démarrer à tout moment.
 
 **Charge indicative** (jours-homme, développement + revue + recette) :
