@@ -107,6 +107,7 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 ### Task 4: Créer les projets de tests d'intégration des 3 services et écrire les tests rouges
 
 **Files:**
+
 - Create: `Healthy.<S>/tests/Healthy.<S>.IntegrationTests/` pour Billing, MedicalRecords, Notification. Chaque projet référence `Healthy.Shared.Testing` et `Microsoft.AspNetCore.Mvc.Testing`.
 - Create: `.../<S>ApiFactory.cs` : `WebApplicationFactory<Program>` qui remplace `ConnectionStrings:DefaultConnection` et `ConnectionStrings:RabbitMQ` par ceux des fixtures, **et `RabbitMQ:ExchangeName` par un exchange unique issu de `MessagingTestNames`** (lu par le consommateur, `RabbitMQIntegrationEventConsumerHost` ligne 61), applique les migrations EF au démarrage du test et désactive le rate limiting.
 - Modify: `Healthy.<S>/src/Healthy.<S>.Api/Program.cs` : ajouter `public partial class Program;` si nécessaire.
@@ -119,11 +120,13 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 - [x] **Step 3:** Ajouter les 3 projets de tests d'intégration au job `integration` de `.github/workflows/ci.yml` (même étape que celle de Shared : `dotnet test <projet> --filter "Category=Integration"` avec un `--logger trx` distinct par projet). Obligatoire dans cette itération (CLAUDE.md).
 - [x] **Step 4: Vérifier** (Docker n'existe que sous WSL : copier le dépôt hors de `/mnt/c` sans `bin`/`obj`, puis lancer sous WSL)
   Run (dans `~/hs-it`, après `rsync -a --exclude bin --exclude obj`) :
-  ```
+
+  ```powershell
   wsl bash -lc 'cd ~/hs-it && dotnet test Healthy.Billing/Healthy.Billing.slnx --filter "Category=Integration"'
   wsl bash -lc 'cd ~/hs-it && dotnet test Healthy.MedicalRecords/Healthy.MedicalRecords.slnx --filter "Category=Integration"'
   wsl bash -lc 'cd ~/hs-it && dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category=Integration"'
   ```
+
   Expected: les tests de doublon et d'échec définitif sont rouges ; consigner les sorties dans la note.
 
 ### Task 5: Store durable asynchrone et purge (D2 à D4, 7.2 à 7.4)
@@ -153,6 +156,7 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 ### Task 7: Billing idempotent (2.3, D6)
 
 **Files:**
+
 - Modify: `Healthy.Billing/src/Healthy.Billing.Domain/Repositories/IInvoiceRepository.cs` (+ `GetByAppointmentIdAsync`)
 - Modify: `.../Persistence/Repositories/InvoiceRepository.cs`
 - Modify: `.../Persistence/Configurations/InvoiceConfiguration.cs` (remplace `IX_Invoices_AppointmentId_Draft_Unique` par `IX_Invoices_AppointmentId_Unique`, filtre `"AppointmentId" IS NOT NULL`)
@@ -183,9 +187,11 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 ### Task 10: Valider, jouer la recette et clôturer
 
 - [x] **Step 1:** Exécuter toutes les solutions. Unitaires (PowerShell, sans Docker) :
-  ```
+
+  ```powershell
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
   ```
+
   Intégration : sous WSL, solution par solution (Shared, Billing, MedicalRecords, Notification), comme en Task 4 Step 4. Expected: 0 échec ; le nombre de tests unitaires ne baisse pas sous la baseline de la note, sauf justification écrite.
 - [x] **Step 1b:** Mettre à jour `docs/RUNBOOKS.md` : rejeu depuis la DLQ des échecs définitifs, contrôle de doublons avant les migrations d'index, options `ProcessedMessages:*`. Validation par l'utilisateur.
 - [ ] **Step 2:** Appliquer les migrations en local et jouer CT-02-007.
@@ -205,7 +211,7 @@ Itération 01 close (`MessageId` stable, claim libéré avant DLQ).
 
 ## Tests et validations
 
-```
+```powershell
 foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s }
 git grep -nE "SaveChanges\(\)|\.(TryClaim|MarkProcessed|RemoveClaim)\(" -- "Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/*"   # attendu : vide
 ```

@@ -116,14 +116,17 @@ Méthode : octets CR et LF comptés par `tr` dans l'arbre de travail, `git ls-fi
 ## Points
 
 ### REV-01-019 — Cas résiduel « canal fermé » : le `nack` lève une exception et le consommateur de la file s'arrête silencieusement ; l'attente de 1 s n'est pas testée
+
 **Gravite** : Mineur
 **Emplacement** :
+
 - code : `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs:391-397` (`BasicNackAsync` hors de tout `try`, dans le `catch`), `:150` (gestionnaire `ReceivedAsync`), `:360-362` (XML : « canal fermé … rejeté avec requeue ») ;
 - documents : `docs/events/catalogue-evenements.md:210` (« redéclaration impossible, par exemple `PRECONDITION_FAILED`, ou canal fermé … il est remis en file … une par seconde ») ; `docs/RUNBOOKS.md:75` (« canal fermé … attend 1 s puis le remet en file (au plus une redélivrance par seconde et par message) ») ; note `docs/realisation/implementation-notes/iteration-01.md:23` (D11), `:281`, `:290-291`.
 
 **Reference** : REV-01-015, correction attendue 2 (« borner le cas résiduel … ou consigner explicitement la limite ») ; D11 ; catalogue §5 (fait foi : `CLAUDE.md`, « Organisation ») ; règle 5 de `CLAUDE.md`
 
 **Constat** :
+
 - **Enchaînement** : si la redéclaration échoue au niveau du canal (`PRECONDITION_FAILED`, `ACCESS_REFUSED`, `RESOURCE_LOCKED`), le courtier ferme le canal.
   1. Le `catch` (`:391`) journalise en `Critical` « requeueing the original message after 1 s », puis attend 1 s.
   2. `BasicNackAsync` (`:396`) lève alors une exception, faute de canal ouvert. Elle sort de `ForwardAsync`, du `catch` de `OnMessageReceivedAsync` et du gestionnaire `ReceivedAsync`.
@@ -144,20 +147,24 @@ Méthode : octets CR et LF comptés par `tr` dans l'arbre de travail, `git ls-fi
 - **Couverture** : sans `Task.Delay` (mutation M4), les deux tests restent verts. L'attente de 1 s, partie du correctif, n'est prouvée par aucun test. L'écart est consigné (note `:290`) et la revue 2 n'exigeait de test que pour le cas nominal.
 
 **Correction attendue** (au choix) :
+
 1. **Code** : protéger le `nack` de `:396` par un `try/catch`. En cas d'échec (canal fermé), journaliser en `Critical` que le consommateur de `<file>` est arrêté sur cette instance et que le courtier a remis le message en file. Au mieux, recréer le canal et le consommateur de l'abonnement, ou arrêter l'application (`IHostApplicationLifetime.StopApplication`) pour que l'orchestrateur la redémarre. Ajouter un test unitaire : `IChannel` simulé (Moq), `BasicPublishAsync` qui lève `PublishReturnException` deux fois, `BasicNackAsync` qui lève `AlreadyClosedException`. Vérifier l'absence d'exception propagée et le journal `Critical`.
 2. **Ou documentation seule** : dans le catalogue `:210`, le runbook `:75`, le XML `:360-362` et D11 (note `:23`), remplacer « ou canal fermé … remis en file après 1 s » par la description exacte. Si la redéclaration ferme le canal, le message est remis en file par le courtier, mais **le consommateur de la file s'arrête sur l'instance jusqu'à son redémarrage**. Action du runbook : corriger la file, puis redémarrer l'instance. Remplacer aussi « par message » par « pour la file, sur l'instance » (`:75`), et ajouter la limite à « Limites restantes » de la note.
 
 Dans les deux cas, consigner dans la note que l'attente de 1 s n'est pas couverte par un test (`:290` le dit déjà pour la redéclaration, pas pour l'attente).
 
 **Verification** :
+
 - Option 1 : le nouveau test unitaire est rouge sans le `try/catch` et vert avec ; la suite d'intégration reste à 24 tests verts au moins.
 - Option 2 : `grep -n "canal fermé" docs/events/catalogue-evenements.md docs/RUNBOOKS.md Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs` ne renvoie que des lignes qui mentionnent l'arrêt du consommateur. `grep -n "par seconde et par message" docs/RUNBOOKS.md` est vide.
 
 **Decision** : A corriger
 
 ### REV-01-020 — Statuts d'index et matrice non mis à jour après la revue 2
+
 **Gravite** : Mineur
 **Emplacement** :
+
 - `docs/realisation/README.md:57` ;
 - `planning/README.md:53` et `:110` ;
 - `docs/PLAN_DE_TRAVAIL.md:423` ;
@@ -165,24 +172,29 @@ Dans les deux cas, consigner dans la note que l'attente de 1 s n'est pas couvert
 
 **Reference** : règle 4 de `CLAUDE.md` (« Façon de travailler ») ; REV-01-007 et REV-01-018 (même nature) ; décisions de l'utilisateur du 19/11/2026 (réserves acceptées)
 **Constat** :
+
 - **Revue 2 absente des index** : les trois index ne mentionnent que « revue 1 rendue (REV-01-001 à 014), corrections appliquées ». Ni la revue 2 (REV-01-015 à 018) ni son traitement n'y figurent.
 - **CT-01-006 toujours bloquant** : `docs/realisation/README.md:57` et `planning/README.md:53` le citent encore comme condition de clôture en attente (« CT-01-006 non exécuté »). Or sa réserve est acceptée (recette `:5`, `:78` ; note `:322`, « acceptée le 19/11/2026 »). Le fait reste exact, mais il n'est plus une condition de clôture.
 - **Matrice incomplète** : la ligne 5.B.6 cite `Given_MissingRetryQueue_…` « (copie `mandatory`) », mais pas le nouveau test `Given_MissingDeadLetterQueue_When_RetriesExhausted_Then_DlqIsRecreatedAndHandlerCalledMaxRetryPlusOneTimes`. Elle ne mentionne pas non plus la redéclaration.
 
 **Correction attendue** :
+
 - **Index** (`docs/realisation/README.md:57`, `planning/README.md:53`) : écrire « revues 1 et 2 rendues (REV-01-001 à 018), corrections appliquées dans l'arbre de travail (non commitées) ; réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; clôture en attente : relecture et commit, CI jamais exécutée, PR vers `develop` ».
 - **Journaux** (`planning/README.md:110`, `PLAN_DE_TRAVAIL.md:423`) : ajouter « revues 1 et 2 ».
 - **Matrice** (ligne 5.B.6) : remplacer « `Given_MissingRetryQueue_…` (copie `mandatory`) » par « `Given_MissingRetryQueue_…` et `Given_MissingDeadLetterQueue_…` (copie `mandatory`, file cible recréée, D10) ».
 
 **Verification** :
+
 - `grep -n "revue 1 rendue" docs/realisation/README.md planning/README.md` est vide ;
 - `grep -c "MissingDeadLetterQueue" docs/realisation/recette/matrice-tracabilite.md` renvoie `1`.
 
 **Decision** : A corriger
 
 ### REV-01-021 — Mentions ajoutées sans ponctuation, collées à la phrase précédente
+
 **Gravite** : Mineur
 **Emplacement** :
+
 - `docs/realisation/recette/iteration-01.md:75` (« (couvert par le test automatisé 1.4) **Réserve acceptée… ») ;
 - `:78` (« le maillon HTTP n'est pas observé **Réserve acceptée… ») ;
 - `:81` (« = `Id` de la ligne **Réserve acceptée… ») ;

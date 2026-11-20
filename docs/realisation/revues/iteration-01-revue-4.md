@@ -110,7 +110,7 @@ Méthode : octets CR et LF comptés par `tr`, `git ls-files --eol`, 3 premiers o
 | --- | --- | --- |
 | REV-01-019 (cas « canal fermé » : `nack` qui lève, consommateur arrêté silencieusement ; attente de 1 s non testée) | **Levé** (option 1, sans recréation du canal ; limite acceptable, voir la synthèse) ; reliquats mineurs : REV-01-022 à 024 | Détail ci-dessous |
 | REV-01-020 (index, journaux, matrice) | **Levé** | `docs/realisation/README.md:57` et `planning/README.md:53` : « revues 1, 2 et 3 rendues (REV-01-001 à 021) … réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; clôture en attente : relecture et commit, CI jamais exécutée, PR vers `develop` ». CT-01-006 n'y figure plus comme condition. Journaux `planning/README.md:110` et `PLAN_DE_TRAVAIL.md:423` : « revues 1, 2 et 3 ». Matrice `:20` : « `Given_MissingRetryQueue_…` et `Given_MissingDeadLetterQueue_…` (copie `mandatory`, file cible recréée, D10) ». Les deux `grep` de vérification sont conformes (vide ; `1`) |
-| REV-01-021 (ponctuation) | **Levé** | Recette `:75` « (couvert par le test automatisé 1.4). **Réserve… », `:78` « n'est pas observé. **Réserve… », `:81` « = `Id` de la ligne. **Réserve… » ; note `:248` « sans suppression du fichier. **Soldé… ». `grep` de vérification vide ; CRLF préservé (CR = LF dans les deux fichiers) |
+| REV-01-021 (ponctuation) | **Levé** | Recette `:75` « (couvert par le test automatisé 1.4). \*\*Réserve… », `:78` « n'est pas observé. \*\*Réserve… », `:81` « = `Id` de la ligne. \*\*Réserve… » ; note `:248` « sans suppression du fichier. \*\*Soldé… ». `grep` de vérification vide ; CRLF préservé (CR = LF dans les deux fichiers) |
 
 Détail de REV-01-019 :
 
@@ -132,10 +132,12 @@ Détail de REV-01-019 :
 ## Points
 
 ### REV-01-022 — Runbook : `PRECONDITION_FAILED` donné comme exemple du cas où le canal reste ouvert
+
 **Gravite** : Mineur
 **Emplacement** : `docs/RUNBOOKS.md:75` (« Si la redéclaration échoue aussi (par exemple `PRECONDITION_FAILED` sur des arguments différents), l'original n'est jamais acquitté : l'instance journalise en `Critical` (`Could not publish the copy …`), attend 1 s puis le remet en file (au plus environ une redélivrance par seconde pour la file, sur l'instance). Si l'échec ferme le canal, … »)
 **Reference** : REV-01-019 (alignement du runbook sur le comportement réel) ; catalogue §5 `:210`, qui fait foi (`CLAUDE.md`, « Organisation ») ; AMQP 0-9-1 (`PRECONDITION_FAILED`, code 406, est une exception de canal)
 **Constat** :
+
 - **Erreur de canal** : `PRECONDITION_FAILED` sur `queue.declare` est une exception de **canal**. Le courtier ferme toujours le canal, et le `nack` qui suit échoue. Le relecteur ne l'a pas mesuré dans cette revue, mais la revue 3 l'a mesuré (mutation M3 : consommateur arrêté, deux messages prêts).
 - **Effet** : le runbook présente ce cas comme une redélivrance d'environ une par seconde. Il n'en ajoute qu'ensuite une variante « si l'échec ferme le canal ». Un exploitant qui lit l'exemple attend un message qui boucle. Il trouvera en fait une file **non consommée**, et pourrait ne pas redémarrer l'instance.
 - **Contradiction avec le catalogue** : le catalogue (`:210`) range correctement `PRECONDITION_FAILED` dans le « Cas du canal fermé ». Les deux documents se contredisent.
@@ -143,6 +145,7 @@ Détail de REV-01-019 :
 
 **Correction attendue** : dans `docs/RUNBOOKS.md:75`, retirer « (par exemple `PRECONDITION_FAILED` sur des arguments différents) » de la phrase sur le canal ouvert. Remplacer « Si l'échec ferme le canal » par « Si l'échec ferme le canal (cas d'une erreur de déclaration, par exemple `PRECONDITION_FAILED` sur des arguments différents) », et ajouter que les deux journaux `Critical` apparaissent alors à la suite. Préserver le CRLF du fichier.
 **Verification** :
+
 - `grep -n "par exemple \`PRECONDITION_FAILED\` sur des arguments différents), l'original" docs/RUNBOOKS.md` est vide ;
 - `grep -c "PRECONDITION_FAILED" docs/RUNBOOKS.md` renvoie au moins `1`, sur la phrase du canal fermé ;
 - le nombre de CR de `docs/RUNBOOKS.md` reste égal à son nombre de LF.
@@ -150,8 +153,10 @@ Détail de REV-01-019 :
 **Decision** : A corriger
 
 ### REV-01-023 — Second test : le nom promet un `nack` avec requeue que le test ne vérifie pas ; résumé de classe périmé
+
 **Gravite** : Mineur
 **Emplacement** : `Healthy.Shared/tests/Healthy.Shared.Infrastructure.Tests/Messaging/RabbitMQIntegrationEventConsumerHostTests.cs` :
+
 - `:149` (nom `…_Then_NackedWithRequeueAfterOneSecondDelay`) ;
 - `:164` (`BasicNackAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<bool>(), …)`) ;
 - `:171-172` (assertions : délai et absence d'ack seulement) ;
@@ -161,16 +166,19 @@ Détail de REV-01-019 :
 
 **Reference** : conventions de test de `CLAUDE.md` (`Given_When_Then` : le `Then` décrit ce qui est vérifié) ; règle 5 ; lisibilité
 **Constat** :
+
 - **Assertion manquante** : T2 configure le `nack` avec `It.IsAny<bool>()` pour `requeue` et ne vérifie que l'instant du `nack` et l'absence d'ack. Avec la mutation M3 (`requeue: false`), T2 reste **vert**. Le comportement est néanmoins couvert par T1 (`:140`, `Verify(BasicNackAsync(7, false, true))`), qui devient rouge : aucun trou de couverture, mais le nom de T2 promet une vérification qu'il ne fait pas.
 - **Résumé périmé** : le résumé de classe (`:16`) annonce seulement « Robustesse du consommateur (REV-01-008) : en-tête de compteur de retry hors norme et options incohérentes ». La classe couvre désormais aussi `ForwardAsync` (REV-01-019).
 - **Détails de forme** : `using System.Diagnostics;` est mal placé, et T1 duplique la construction de configuration de `CreateHost` au lieu d'accepter un journal en paramètre.
 
 **Correction attendue** :
+
 - dans T2, ajouter `channel.Verify(c => c.BasicNackAsync(7, false, true, It.IsAny<CancellationToken>()), Times.Once);` ;
 - compléter le résumé `:16`, par exemple : « … et transfert d'une copie en échec (REV-01-019 : attente avant le `nack`, canal fermé) » ;
 - facultatif : déplacer le `using`, et donner à `CreateHost` un paramètre `ILogger<…>? logger = null` réutilisé par T1 et T2.
 
 **Verification** :
+
 - `grep -c "BasicNackAsync(7, false, true" Healthy.Shared/tests/Healthy.Shared.Infrastructure.Tests/Messaging/RabbitMQIntegrationEventConsumerHostTests.cs` renvoie `2` ;
 - en remplaçant localement `requeue: true` par `requeue: false` à `RabbitMQIntegrationEventConsumerHost.cs:401`, T1 **et** T2 sont rouges (puis restaurer) ;
 - `grep -n "REV-01-019" …/RabbitMQIntegrationEventConsumerHostTests.cs` renvoie la ligne du résumé de classe en plus de `:110` et `:146` ;
@@ -179,8 +187,10 @@ Détail de REV-01-019 :
 **Decision** : A corriger
 
 ### REV-01-024 — Arrêt de l'hôte pendant l'attente de 1 s : journal `Critical` trompeur
+
 **Gravite** : Mineur
 **Emplacement** :
+
 - `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs:398` (`Task.Delay` sans jeton) ;
 - `:403-409` (second `Critical` : « the consumer of this subscription is stopped on this instance until the application restarts ») ;
 - `:463-474` (`StopAsync` ferme les canaux) ;
@@ -188,6 +198,7 @@ Détail de REV-01-019 :
 
 **Reference** : REV-01-019 (le journal doit décrire l'état réel) ; revue 3, « Points vérifiés » (arrêt de l'hôte)
 **Constat** :
+
 - **Enchaînement** : si `StopAsync` survient pendant l'attente de 1 s (cas résiduel en cours pendant un déploiement), il ferme le canal de l'abonnement (`:469`). L'attente n'est pas annulable, et le `nack` qui la suit vise un canal fermé.
 - **Avant le correctif** : l'exception sortait silencieusement.
 - **Depuis le correctif** : le second `Critical` annonce un consommateur « arrêté jusqu'au redémarrage de l'application », alors que l'application **est** en train de s'arrêter normalement.
@@ -195,10 +206,12 @@ Détail de REV-01-019 :
 - **Mesure** : non faite par le relecteur. L'analyse repose sur la lecture du code et sur l'ordre de fermeture mesuré par la revue 3.
 
 **Correction attendue** (au choix) :
+
 1. **Code** : poser un indicateur d'arrêt dans `StopAsync` (par exemple un `CancellationTokenSource _stopping` annulé en tête de `StopAsync`). Le passer à `Task.Delay(RequeueDelayOnCopyFailure, _stopping.Token)`, en attrapant `OperationCanceledException`. Dans le `catch` du `nack`, journaliser en `Information` (« host stopping; the broker requeues the message ») si l'arrêt est demandé, sinon en `Critical` comme aujourd'hui. Ajouter un test unitaire : `StopAsync` appelé pendant `ForwardAsync`, puis aucun journal `Critical` « consumer of », et une durée nettement inférieure à 1 s.
 2. **Ou documentation seule** : ajouter au runbook (`:75`) que ce second `Critical`, émis pendant un arrêt ou un redémarrage de l'instance, est sans objet. Consigner l'écart dans la note (« Écarts et décisions de la revue 3 »).
 
 **Verification** :
+
 - option 1 : le nouveau test est rouge sur le code actuel et vert après ; T1 et T2 restent verts ; la suite d'intégration reste à 24 tests verts ;
 - option 2 : `grep -n "arrêt" docs/RUNBOOKS.md` renvoie une ligne qui cite le journal `Could not nack`.
 

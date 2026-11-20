@@ -2,6 +2,7 @@
 
 **Goal:** Remplacer MediatR dans toute la solution par des handlers injectés directement, avec un pipeline transverse (Logging, Validation, Retry) porté par des décorateurs, sans changement de comportement, puis interdire MediatR par une règle d'architecture.
 **Architecture:**
+
 - Nouvelles abstractions CQRS sans dépendance dans `Healthy.Shared` ;
 - décorateurs ;
 - enregistrement par scan et décoration ;
@@ -31,7 +32,7 @@ Périmètre mesuré :
 | Behaviors à convertir | 3 |
 | Fichiers de tests concernés | 21 |
 
-*(À compléter avec l'état constaté réel des itérations 02 à 04.)*
+(À compléter avec l'état constaté réel des itérations 02 à 04.)
 
 ## Objectif
 
@@ -104,6 +105,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   - Validation : reprend le mécanisme actuel de construction du `Result` d'échec.
   - Retry : utilise `IApplicationRetryPipeline`.
 - [ ] **Step 3:** `AddCqrsHandlers(Assembly assembly)` :
+
   ```csharp
   services.Scan(s => s.FromAssemblies(assembly)
       .AddClasses(c => c.AssignableTo(typeof(ICommandHandler<,>)), publicOnly: false).AsImplementedInterfaces().WithScopedLifetime()
@@ -115,6 +117,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   services.TryDecorate(typeof(ICommandHandler<,>), typeof(LoggingCommandHandlerDecorator<,>));
   // idem IQueryHandler<,> selon le périmètre relevé en Task 2
   ```
+
 - [ ] **Step 4:** Rejouer les tests de caractérisation contre les décorateurs (mêmes assertions).
 - [ ] **Step 5:** Test d'ordre : résoudre `ICommandHandler<X, Result>` et parcourir la chaîne `Logging → Validation → Retry → handler`.
 - [ ] **Step 6: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
@@ -142,11 +145,13 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   - handlers d'intégration avec un `ICommandHandler` simulé.
 - [ ] **Step 4: Vérifier**
   Run:
-  ```
+
+  ```powershell
   dotnet test Healthy.Billing/Healthy.Billing.slnx
   git grep -n "MediatR" -- "Healthy.Billing/*"
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s }
   ```
+
   Expected:
   - Billing vert (unitaires, intégration, architecture) ;
   - `git grep` vide ;
@@ -169,14 +174,17 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 ### Task 12: Vérifier qu'aucun service n'utilise encore MediatR
 
 - [ ] **Step 1:** Vérifications :
-  ```
+
+  ```powershell
   git grep -n "INotificationHandler\|IRequestHandler\|IMediator\|ISender" -- "Healthy.*/src/*.cs" ":!Healthy.Shared/*"
   ```
+
   Expected: vide.
 
 ### Task 13: Nettoyer Healthy.Shared et activer la règle (4.10)
 
 **Files:**
+
 - Delete: `Healthy.Shared/src/Healthy.Shared.Application/Behaviors/*.cs`, les anciennes `Common/{ICommand,ICommandHandler,IQuery,IQueryHandler}.cs`, `Common/DomainEventNotification.cs`, `tests/.../Common/*BehaviorTests.cs`
 - Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR), `Healthy.Shared.*.csproj` (retrait du package), tests de caractérisation (retrait de la variante MediatR), tests d'architecture 5.A.7 (retrait du `Skip`)
 
@@ -184,11 +192,13 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 - [ ] **Step 2:** Décision au point d'arrêt : garder l'espace de noms `Cqrs` ou déplacer les abstractions dans `Common`.
 - [ ] **Step 3: Vérifier**
   Run:
-  ```
+
+  ```powershell
   git grep -n "MediatR" -- "*.cs" "*.csproj"
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s }
   dotnet build healthy.slnx
   ```
+
   Expected: `git grep` vide ; tout vert ; solution racine compilable.
 
 ### Task 14: Recette de bout en bout et clôture

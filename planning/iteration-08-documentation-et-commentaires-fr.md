@@ -4,6 +4,7 @@
 **Architecture:** Aucun changement de comportement : seuls les documents et les commentaires changent. La documentation XML de la bibliothèque partagée est contrôlée à la compilation (CS1591).
 **Tech Stack:** Markdown, Mermaid, C# (`///`), MSBuild, Swagger.
 **Reference executable:**
+
 - les 14 fichiers Markdown du § 8.1 de `docs/PLAN_DE_TRAVAIL.md` ;
 - environ 1 930 lignes `///` dans 361 fichiers `.cs` (mesure du 19/11/2026, à refaire au démarrage) ;
 - sources de vérité : code, `docs/events/catalogue-evenements.md`, `docs/SECURITE.md`, notes de réalisation 00 à 07.
@@ -69,9 +70,11 @@ Réaliser 8.1, 8.2 et 8.3.
 - [ ] **Step 1:** Note `iteration-08.md` et section dans `docs/realisation/README.md`.
 - [ ] **Step 2:** Glossaire (D1), validé par l'utilisateur (**point d'arrêt**).
 - [ ] **Step 3:** Mesure des `///` par solution :
-  ```
+
+  ```powershell
   git ls-files "*.cs" | ? { $_ -notmatch "Migrations" } | % { $n = (Select-String -Path $_ -Pattern "^\s*///").Count; if ($n) { [pscustomobject]@{ S = ($_ -split '/')[0]; N = $n } } } | Group-Object S | % { "$($_.Name) : $(($_.Group | Measure-Object N -Sum).Sum)" }
   ```
+
 - [ ] **Step 3 bis:** Script de contrôle : marqueurs anglais fréquents (`the`, `and`, `should`, `which`, `Gets`, `Returns`, `Represents`, `Adds`, `Creates`, `when`, `of`), hors blocs de code Markdown et hors attributs `cref` / `name` ; sortie `fichier:ligne`.
 
 ### Task 2: README racine (8.1, 8.3)
@@ -119,11 +122,13 @@ Une tâche par solution, dans l'ordre : Gateway, Patient, Staff, Billing, Invent
 
 - [ ] **Step 1:** Traduire les `///`.
 - [ ] **Step 2:** Vérification d'un lot XML :
-  ```
+
+  ```powershell
   dotnet build Healthy.<S>/Healthy.<S>.slnx
   pwsh docs/realisation/scripts/controle-anglais.ps1 Healthy.<S>
   git diff -U0 -- "Healthy.<S>/*.cs" | Select-String "^[+-](?![+-])" | Select-String -NotMatch "^[+-]\s*///"   # attendu : vide
   ```
+
   Expected:
   - build sans nouvel avertissement ;
   - zéro marqueur anglais non justifié ;

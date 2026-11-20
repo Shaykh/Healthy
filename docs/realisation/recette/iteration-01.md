@@ -8,19 +8,25 @@ Statut de la campagne : **close le 20/11/2026**. Jouée le 19/11/2026 par l'impl
 
 1. Poste Windows avec .NET SDK 10 ; Docker disponible **sous WSL uniquement** (Ubuntu). **Le SDK exigé par `global.json` (10.0.403) doit aussi être installé sous WSL** (le SDK 10.0.115 du paquet Ubuntu ne suffit pas : `rollForward: latestFeature` ne descend pas de la bande 4xx à la bande 1xx). Installation utilisateur, sans `sudo` : `wsl bash -lc 'curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version 10.0.403 --install-dir ~/.dotnet'`, puis exporter `DOTNET_ROOT=$HOME/.dotnet` et `PATH=$HOME/.dotnet:$PATH` (fait dans `~/.profile` sur ce poste, ce qui rend les commandes `wsl bash -lc '… dotnet …'` exactes telles qu'écrites). Contrôle : `wsl bash -lc 'cd /mnt/c/Cheick/healthy && dotnet --version'` affiche `10.0.403`.
 2. Copie du dépôt sous WSL, hors `/mnt/c`, sans `bin` ni `obj` :
-   ```
+
+   ```powershell
    wsl bash -lc 'rsync -a --delete --exclude bin --exclude obj /mnt/c/Cheick/healthy/ ~/hs-it/'
    ```
+
 3. Tests automatisés d'intégration (Testcontainers, aucun état à préparer) :
-   ```
+
+   ```powershell
    wsl bash -lc 'cd ~/hs-it/Healthy.Shared && dotnet test tests/Healthy.Shared.Infrastructure.IntegrationTests --filter "Category=Integration"'
    ```
+
 4. Tests unitaires (Windows) :
-   ```
+
+   ```powershell
    dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
    dotnet test Healthy.Patient/Healthy.Patient.slnx --filter "Category!=Integration"
    dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "Category!=Integration"
    ```
+
 5. Cas manuels (CT-01-003 partie manuelle, CT-01-006, CT-01-009) : environnement local complet sous WSL (`docker compose up -d` : PostgreSQL, RabbitMQ, Redis, Keycloak), migrations appliquées pour les six services producteurs (`dotnet ef database update`, voir [RUNBOOKS](../../RUNBOOKS.md)), services Patient et Notification démarrés, console RabbitMQ sur `http://localhost:15672` (`guest` / `guest`).
 
 ## Cas de test

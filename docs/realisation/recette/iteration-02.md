@@ -8,20 +8,26 @@ Statut de la campagne : **partielle** (20/11/2026). Les tests automatisés CT-02
 
 1. Poste Windows avec .NET SDK 10 ; Docker disponible **sous WSL uniquement** (Ubuntu), avec le SDK exigé par `global.json` (10.0.403) installé sous WSL : voir les prérequis du [cahier de l'itération 01](iteration-01.md).
 2. Copie du dépôt sous WSL, hors `/mnt/c`, sans `bin` ni `obj` :
-   ```
+
+   ```powershell
    wsl bash -lc 'rsync -a --delete --exclude bin --exclude obj /mnt/c/Cheick/healthy/ ~/hs-it/'
    ```
+
 3. Tests automatisés d'intégration (Testcontainers : PostgreSQL et RabbitMQ éphémères, aucun état à préparer ; les services démarrent dans le test via `WebApplicationFactory`) :
-   ```
+
+   ```powershell
    wsl bash -lc 'cd ~/hs-it && dotnet test Healthy.Billing/Healthy.Billing.slnx --filter "Category=Integration"'
    wsl bash -lc 'cd ~/hs-it && dotnet test Healthy.MedicalRecords/Healthy.MedicalRecords.slnx --filter "Category=Integration"'
    wsl bash -lc 'cd ~/hs-it && dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category=Integration"'
    wsl bash -lc 'cd ~/hs-it && dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"'
    ```
+
 4. Tests unitaires (Windows), sans Docker :
-   ```
+
+   ```powershell
    foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
    ```
+
 5. Cas manuel (CT-02-007) : environnement local complet (`docker compose up -d` : PostgreSQL, RabbitMQ, Redis, Keycloak sous WSL), migrations appliquées pour Appointment, Billing et Notification (`dotnet ef database update`, voir [RUNBOOKS](../../RUNBOOKS.md)), services Appointment, Billing et Notification démarrés, console RabbitMQ sur `http://localhost:15672` (`guest` / `guest`). Les API exigent un jeton Keycloak (voir les réserves de CT-01-006 pour l'itération 01) : prévoir un utilisateur de test avec les rôles nécessaires.
 
 ## Cas de test

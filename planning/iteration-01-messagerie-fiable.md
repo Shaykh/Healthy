@@ -38,7 +38,7 @@ Constat sur la chaîne de livraison (19/11/2026) : **aucune CI** sur aucune bran
 
 Docker n'est disponible que sous WSL sur le poste de développement. Toute commande de ce plan portant `--filter "Category=Integration"` s'exécute ainsi :
 
-```
+```powershell
 wsl bash -lc 'rsync -a --delete --exclude bin --exclude obj /mnt/c/Cheick/healthy/ ~/hs-it/ && cd ~/hs-it/Healthy.Shared && dotnet test tests/Healthy.Shared.Infrastructure.IntegrationTests --filter "Category=Integration"'
 ```
 
@@ -125,6 +125,7 @@ Corriger les défauts 1.1 à 1.9 du plan de travail, chacun prouvé par un test 
 
 - [x] **Step 1:** `global.json` (D14) : version du SDK installé (`dotnet --version`, 10.0.403 le 19/11/2026), `rollForward: latestFeature`. Vérifier que les 9 solutions compilent.
 - [x] **Step 2:** `ci.yml` (D12, D13), structure attendue :
+
   ```yaml
   name: ci
   on:
@@ -148,12 +149,15 @@ Corriger les défauts 1.1 à 1.9 du plan de travail, chacun prouvé par un test 
       steps: setup-node (version de .nvmrc ou de package.json), npm ci, npx ng build,
              npx ng test --watch=false --browsers=ChromeHeadless
   ```
+
   Chaque action référencée par son SHA de commit complet, avec la version en commentaire (`actions/checkout@<sha> # v4.x.y`).
 - [x] **Step 3:** Les projets d'intégration créés plus tard (itérations 02 et 03) sont ajoutés au job `integration` par l'itération qui les crée ; le consigner dans `CLAUDE.md`.
 - [x] **Step 4: Vérifier** sur l'**état de départ** (avant tout test rouge) : pousser la branche (accord explicite de l'utilisateur, action visible sur GitHub), puis lancer le workflow à la main.
-  ```
+
+  ```powershell
   git push -u origin iteration/01-messagerie-fiable
   ```
+
   puis, dans GitHub : Actions → ci → Run workflow sur `iteration/01-messagerie-fiable`.
   Expected : les 3 jobs sont verts ; 812 tests unitaires (même nombre qu'à l'itération 00) ; intégration : 4 réussis, 1 ignoré ; durée totale consignée dans la note (cible : moins de 15 min).
   **Fait avec écart (20/11/2026)** : la branche a été poussée et la CI a tourné sur la **PR #3**, donc sur l'état final de l'itération et non sur l'état de départ (aucune exécution manuelle du workflow avant les tests rouges). Les jobs `backend`, `integration` et `frontend` y sont verts (fait communiqué par l'utilisateur). Les nombres de tests par job et la durée totale ne sont pas consignés : non vérifiés ici.
@@ -196,6 +200,7 @@ Le catalogue (§1 et §5) documente déjà les défauts 1.6 à 1.9 comme limites
 ### Task 4: Écrire les tests rouges
 
 **Files:** Create, dans `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/` :
+
 - `Messaging/PublisherReliabilityTests.cs`
 - `Messaging/ConsumerRetryAndDlqTests.cs`
 - `Outbox/OutboxProcessorConcurrencyTests.cs`
@@ -237,19 +242,24 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 - [x] **Step 5d: `Given_RolledBackTransaction_When_EnqueuingOutboxMessage_Then_NoOutboxRow`** (5.B.4, caractérisation) : écrire une ligne d'outbox dans une transaction annulée ; vérifier qu'aucune ligne n'est persistée. **Vert attendu dès l'écriture** : ce n'est pas un défaut, mais une garantie à protéger contre la régression ; le consigner comme tel.
 - [x] **Step 6: Vérifier que les tests sont rouges pour la bonne raison**
   Run (WSL, voir « Exécution des tests d'intégration ») :
-  ```
+
+  ```powershell
   dotnet test tests/Healthy.Shared.Infrastructure.IntegrationTests --filter "Category=Integration"
   ```
+
   Run (Windows) :
-  ```
+
+  ```powershell
   dotnet test Healthy.Patient/Healthy.Patient.slnx --filter "Category!=Integration"
   dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "Category!=Integration"
   ```
+
   Expected : les 6 tests d'intégration des défauts 1.1 à 1.4, 1.6 et 1.8 échouent avec un message lié au défaut visé ; les 2 tests unitaires 1.9 échouent sur `healthy.exchange` ; le test 5.B.4 et les tests de fumée actifs passent.
 
 ### Task 5: `MessageId` stable, publisher confirms, span (1.1, 1.2, 1.7)
 
 **Files:**
+
 - Modify: `Healthy.Shared/src/Healthy.Shared.Application/Common/IMessagePublisher.cs`
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs`
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Outbox/OutboxProcessorHostedService.cs`
@@ -266,6 +276,7 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 ### Task 6: Format JSON commun et exchange configurable (1.8, 1.9)
 
 **Files:**
+
 - Create: `Healthy.Shared/src/Healthy.Shared.IntegrationEvents/IntegrationEventJson.cs`
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs` (désérialisation)
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs` (`PublishAsync<T>`)
@@ -277,15 +288,18 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 - [x] **Step 2:** (1.9, D8) Retirer le paramètre `exchange` de `IOutboxWriter.EnqueueAsync` ; `EfCoreOutboxWriter` reçoit `IConfiguration` et lit `RabbitMQ:ExchangeName` (défaut `healthy.exchange`). Retirer le littéral des 16 gestionnaires. Les tests du Step 5c passent au vert. Les tests de services de l'itération 03 en bénéficient : `ApiFactoryBase` pourra injecter l'exchange unique de `MessagingTestNames`.
 - [x] **Step 3: Vérifier**
   Run : `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` et, pour chaque service producteur (Appointment, Billing, Inventory, MedicalRecords, Patient, Staff) :
-  ```
+
+  ```powershell
   dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integration"
   ```
+
   Puis la suite d'intégration sous WSL.
   Expected : 0 échec ; tests 1.8 et 1.9 verts ; `git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"` ne renvoie plus rien.
 
 ### Task 7: Bail sur l'outbox (1.6)
 
 **Files:**
+
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Outbox/OutboxMessage.cs` (+ `LockedUntilUtc`, `LockedBy`)
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Outbox/IOutboxStore.cs`, `EfCoreOutboxStore.cs`
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Outbox/OutboxProcessorHostedService.cs` (garde de bail)
@@ -300,10 +314,12 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 - [x] **Step 2:** `MarkProcessedAsync` / `MarkFailedAsync` remettent `LockedUntilUtc` à null.
 - [x] **Step 3:** (D5) Garde de bail dans `OutboxProcessorHostedService` : mémoriser l'instant de réservation ; avant chaque publication, si plus de la moitié de `LeaseSeconds` s'est écoulée, journaliser un avertissement et arrêter le lot. Valider au démarrage que `LeaseSeconds` > 0.
 - [x] **Step 4:** Générer les 6 migrations :
-  ```
+
+  ```powershell
   cd Healthy.<Service>/src/Healthy.<Service>.Api
   dotnet ef migrations add AddOutboxLease --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj
   ```
+
   Relire chaque migration : uniquement l'ajout de 2 colonnes nullables et d'un index.
 - [x] **Step 5: Vérifier**
   Run : suite d'intégration sous WSL ; `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"`.
@@ -312,6 +328,7 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 ### Task 8: Retry différé, compteur porté par le message, claim libéré (1.3, 1.4, 1.5)
 
 **Files:**
+
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs`
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/IntegrationEventConsumerOptions.cs` (+ `RetryDelays`, défaut `[5s, 30s, 2min]` ; XML de `MaxRetryCount` réécrit selon D10)
 - Modify: `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/IntegrationEventConsumerBuilder.cs` (+ `WithRetryDelays(params TimeSpan[])`)
@@ -334,9 +351,11 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 
 - [x] **Step 1:** Compiler et tester les 7 services et la Gateway (signatures d'`IMessagePublisher` et d'`IOutboxWriter` modifiées : adapter les mocks si besoin).
   Run :
-  ```
+
+  ```powershell
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
   ```
+
   Expected : 0 échec ; nombre de tests consigné dans la note et comparé aux 812 de l'itération 00 (écart expliqué : tests supprimés au titre de D6, tests ajoutés).
 - [x] **Step 2:** Appliquer les migrations sur l'environnement local (`docker compose up -d` sous WSL, puis `dotnet ef database update` pour les 6 services, voir « Exécution des tests d'intégration »).
 
@@ -379,7 +398,7 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 
 ## Tests et validations
 
-```
+```powershell
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
 foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
 git grep -n "IMessageRetryStore\|MessageRetryStoreInMemory" -- ':!docs' ':!planning'   # attendu : vide

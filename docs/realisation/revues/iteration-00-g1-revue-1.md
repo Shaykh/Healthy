@@ -28,10 +28,12 @@ Validations exécutées par le relecteur (Windows, 19/11/2026) :
 ## Points
 
 ### REV-00-001 — Format réel des messages (camelCase) absent du catalogue ; défaut de désérialisation non répertorié
+
 **Gravite** : Bloquant
 **Emplacement** : `docs/events/catalogue-evenements.md:28`
 **Reference** : Task 4 (steps 3 et 5) ; D5 (« le catalogue décrit l'existant ») ; CLAUDE.md « Fait foi » ; décision de sortie du plan (catalogue validé par l'utilisateur)
 **Constat** :
+
 - Le catalogue indique que les événements sont « sérialisés en JSON (`System.Text.Json`, options par défaut) ». C'est faux. Les 16 gestionnaires producteurs sérialisent avec `PropertyNamingPolicy = JsonNamingPolicy.CamelCase`. Exemples : `Healthy.Appointment/src/Healthy.Appointment.Application/DomainEvents/Handlers/AppointmentCancelledEventHandler.cs:15` et `:32`, puis le même schéma dans les 15 autres gestionnaires (`git grep -n "JsonNamingPolicy.CamelCase" -- "Healthy.*/src/*Application/DomainEvents/*.cs"`).
 - L'outbox republie ce JSON tel quel (`Healthy.Shared/src/Healthy.Shared.Infrastructure/Outbox/OutboxProcessorHostedService.cs:68` vers `PublishJsonAsync`).
 - Le consommateur désérialise sans options (`Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs:201`), donc en tenant compte de la casse.
@@ -39,6 +41,7 @@ Validations exécutées par le relecteur (Windows, 19/11/2026) :
 Résultat vérifié : tous les champs propres aux événements consommés (`PatientId`, `AppointmentId`, etc.) valent leur valeur par défaut chez Billing, MedicalRecords et Notification. Billing crée par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`. Il y a altération silencieuse des données inter-services. Le défaut n'apparaît ni dans la §5 du catalogue, ni parmi les défauts 1.x de `docs/PLAN_DE_TRAVAIL.md`.
 
 **Correction attendue** (documentation et plan, sans correctif applicatif en itération 00) :
+
 1. **Catalogue §1, ligne 28** : remplacer la mention par le format réel.
    - Côté producteurs : corps JSON en camelCase (`JsonNamingPolicy.CamelCase`), écrit dans l'outbox par le gestionnaire de domaine.
    - Côté consommateur : désérialisation avec les options par défaut, sensibles à la casse.
@@ -48,6 +51,7 @@ Résultat vérifié : tous les champs propres aux événements consommés (`Pati
 5. **Note de l'itération 00** : consigner le constat dans `docs/realisation/implementation-notes/iteration-00.md` (section Task 4 et « Limites restantes »).
 
 **Verification** :
+
 - `grep -n "camelCase\|CamelCase" docs/events/catalogue-evenements.md` renvoie au moins la §1 et la §5.
 - `grep -n "1.8\|camelCase" docs/PLAN_DE_TRAVAIL.md` renvoie la nouvelle ligne.
 - Le plan `planning/iteration-01-*.md` cite le défaut.
@@ -56,21 +60,25 @@ Résultat vérifié : tous les champs propres aux événements consommés (`Pati
 **Decision** : A corriger
 
 ### REV-00-002 — Les tests de fumée n'utilisent pas le format ni le chemin de publication de production
+
 **Gravite** : Majeur
 **Emplacement** : `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/SmokeTests.cs:103` (aussi `:40` et `:48`)
 **Reference** : Task 6, step 3b (« prouve que le harnais pilote le consommateur, cible des défauts 1.3 à 1.5 ») ; objectif de l'itération (reproduire les défauts de messagerie des itérations 01-02)
 **Constat** :
+
 - Le test de consommation publie `JsonSerializer.Serialize(new PatientCreatedIntegrationEvent { … })` avec les options par défaut, donc en PascalCase (l. 103). Ce n'est pas ce que produisent les services (REV-00-001). Le test passe uniquement parce qu'il contourne le format réel. Il masque le défaut au lieu de le révéler.
 - Le test de publication passe par `PublishAsync<T>` (l. 40), qui n'est pas utilisé en production. L'outbox utilise `PublishJsonAsync` (`OutboxProcessorHostedService.cs:68`).
 - Les itérations 01-02 reprendront ce modèle tel quel.
 
 **Correction attendue** :
+
 1. Ajouter à `Healthy.Shared.Testing` un helper de sérialisation documenté comme « format producteur ». Par exemple `Messaging/IntegrationEventPayload.Serialize<T>(T evt)`, avec `JsonNamingPolicy.CamelCase`, identique aux gestionnaires producteurs.
 2. Dans `SmokeTests.cs:103`, ajouter un commentaire XML ou inline en français. Il doit expliquer que le payload PascalCase est volontaire tant que REV-00-001 / 1.8 n'est pas corrigé, avec un renvoi au défaut.
 3. Le premier test rouge de l'itération 01 utilisera le helper.
 4. Publier via `PublishJsonAsync` dans le test de publication, ou ajouter cet appel au test, pour couvrir le chemin réel de l'outbox.
 
 **Verification** :
+
 - `grep -rn "CamelCase" Healthy.Shared/tests/Healthy.Shared.Testing` renvoie le helper.
 - `grep -n "PublishJsonAsync" Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/SmokeTests.cs` renvoie au moins une ligne.
 - Le commentaire de la l. 103 cite le défaut.
@@ -79,10 +87,12 @@ Résultat vérifié : tous les champs propres aux événements consommés (`Pati
 **Decision** : A corriger
 
 ### REV-00-003 — Exchange présenté comme « surchargeable » alors que les producteurs codent `healthy.exchange` en dur ; limite d'isolation D7 non documentée
+
 **Gravite** : Majeur
 **Emplacement** : `docs/events/catalogue-evenements.md:20`
 **Reference** : Task 4, step 1 ; D7 ; critère d'acceptation « Aucun test d'intégration n'utilise `healthy.exchange` »
 **Constat** :
+
 - **Catalogue** : il indique « Nom surchargeable par `RabbitMQ:ExchangeName` ».
 - **Producteurs** : les 16 gestionnaires écrivent la valeur littérale `"healthy.exchange"` dans la ligne d'outbox (par exemple `Healthy.Appointment/src/Healthy.Appointment.Application/DomainEvents/Handlers/AppointmentCancelledEventHandler.cs:34`).
 - **Processeur d'outbox** : il publie vers `message.Exchange` (`OutboxProcessorHostedService.cs:68`, puis `RabbitMQMessagePublisher.cs:277`).
@@ -91,12 +101,14 @@ Résultat vérifié : tous les champs propres aux événements consommés (`Pati
 Pour le harnais, l'isolation D7 par `RabbitMQ:ExchangeName` (`Healthy.Shared/tests/Healthy.Shared.Testing/Messaging/MessagingTestNames.cs:36`) ne s'applique pas aux flux qui traversent un vrai gestionnaire de domaine. C'est le cas des tests de bout en bout outbox → consommateur (itération 01) et des tests de services (itération 03) : ils publieront sur `healthy.exchange`. Ni le remark de `MessagingTestNames` (l. 27-30) ni la note ne le signalent.
 
 **Correction attendue** :
+
 1. **Catalogue §1, ligne 20** : indiquer que l'exchange est figé à `healthy.exchange` côté producteurs (valeur écrite dans l'outbox) et que `RabbitMQ:ExchangeName` n'agit que sur la déclaration et la liaison.
 2. **Catalogue §5** : ajouter cette limite.
 3. **Harnais** : compléter le `<remarks>` de `MessagingTestNames.ToConfiguration` et les « Limites restantes » de la note. Les flux passant par un gestionnaire producteur réel ne sont pas isolés.
 4. **Plan** : inscrire la correction dans l'itération 01 ou 03. Les producteurs doivent lire le nom configuré, faute de quoi le critère D7 n'est pas tenable.
 
 **Verification** :
+
 - `grep -n "ExchangeName" docs/events/catalogue-evenements.md` montre la formulation corrigée.
 - `grep -n "healthy.exchange" Healthy.Shared/tests/Healthy.Shared.Testing/Messaging/MessagingTestNames.cs` renvoie le remark complété.
 - La note et le plan de l'itération cible citent la limite.
@@ -104,20 +116,24 @@ Pour le harnais, l'isolation D7 par `RabbitMQ:ExchangeName` (`Healthy.Shared/tes
 **Decision** : A corriger
 
 ### REV-00-004 — README (qui fait foi) contredit le catalogue et le code sur les consommateurs
+
 **Gravite** : Majeur
 **Emplacement** : `README.md:346` (aussi `:347`, `:348`, `:352`, `:356`, `:359`)
 **Reference** : CLAUDE.md « Fait foi : README.md et catalogue… Si le code diverge, corriger d'abord le contrat » ; Task 4
 **Constat** :
+
 - **README** : il déclare « Unconsumed » `appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.noshow` et `billing.invoice.created`. Il résume « Three events are consumed today » (l. 359) et ne mentionne jamais Notification comme consommateur.
 - **Code et catalogue** : Notification consomme 8 routing keys (`Healthy.Notification/src/Healthy.Notification.Infrastructure/DependencyInjection.cs:44-51`), et le catalogue est juste sur ce point (§2.1, §2.2).
 
 Les deux références qui font foi se contredisent, et la note de réalisation ne consigne pas la divergence.
 
 **Correction attendue** :
+
 1. Mettre à jour la table « Consumed vs unconsumed events » et le résumé du README (l. 338-359) avec Notification et les 8 événements consommés. Une autre option est de remplacer la table par un renvoi au catalogue.
 2. Consigner la correction dans la note de l'itération 00 (Task 4).
 
 **Verification** :
+
 - `grep -n "Notification" README.md` renvoie des lignes dans la section « Consumed vs unconsumed events ».
 - `grep -n "Three events are consumed" README.md` ne renvoie rien.
 - La note mentionne la correction.
@@ -125,10 +141,12 @@ Les deux références qui font foi se contredisent, et la note de réalisation n
 **Decision** : A corriger
 
 ### REV-00-005 — Inexactitudes factuelles et omissions dans le catalogue
+
 **Gravite** : Mineur
 **Emplacement** : `docs/events/catalogue-evenements.md:53`
 **Reference** : Task 4 (steps 2, 3, 5) ; D5
 **Constat** :
+
 - **l. 53** : « Six événements sont consommés par plusieurs services » est faux. Trois le sont (`appointment.cancelled`, `appointment.completed`, `patient.created`). Huit événements sont consommés au total.
 - **l. 3** : le texte cite la « règle 3 de planning/README.md », mais la règle visée est la règle 2 (`planning/README.md:38`).
 - **l. 95** : `OccurredOn` est présenté comme la « date de construction de l'événement ». Les producteurs le remplacent par la date de l'événement de domaine (par exemple `AppointmentCancelledEventHandler.cs:29`).
@@ -136,6 +154,7 @@ Les deux références qui font foi se contredisent, et la note de réalisation n
 - **§5** : les défauts 1.6 (outbox non sûre en multi-instance : doublons de publication) et 1.7 (en-tête `traceparent` absent sans listener, ce qui touche directement la ligne 87 de l'enveloppe) ne sont pas cités. Ils concernent pourtant les garanties et l'enveloppe décrites.
 
 **Correction attendue** :
+
 1. Corriger les lignes 3, 53, 95 et 101.
 2. Ajouter 1.6 et 1.7 à la §5, ou les mentionner sous « Limites complémentaires ».
 3. Renvoyer vers 1.7 à la ligne 87.
@@ -144,19 +163,23 @@ Les deux références qui font foi se contredisent, et la note de réalisation n
 **Decision** : A corriger
 
 ### REV-00-006 — Test de consommation : attente fixe de 500 ms et double arrêt de l'hôte
+
 **Gravite** : Mineur
 **Emplacement** : `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/SmokeTests.cs:109`
 **Reference** : Task 6, step 3b ; robustesse du harnais réutilisé par les itérations 01-02
 **Constat** :
+
 - **Attente fixe** : le test arrête l'hôte après un `Task.Delay(500)`. Or le consumer host écrit la ligne `ProcessedIntegrationMessages` puis acquitte (`RabbitMQIntegrationEventConsumerHost.cs:221-223`). Si l'écriture PostgreSQL dépasse 500 ms (CI chargée), le test échoue sans défaut réel.
 - **Double arrêt** : `StopAsync` est appelé deux fois (l. 110 et l. 118). Ce n'est pas nuisible aujourd'hui (exceptions avalées), mais le code est trompeur.
 
 **Correction attendue** :
+
 1. Remplacer le délai fixe par une attente active bornée par `Timeout` : interroger `ProcessedIntegrationMessages` jusqu'à trouver la ligne.
 2. Arrêter l'hôte une seule fois, par exemple avec un drapeau `stopped` ou en ne gardant que le `finally`.
 3. Idéalement, factoriser l'attente active dans `Healthy.Shared.Testing`, par exemple `Eventually.AssertAsync(Func<Task<bool>>, TimeSpan)`, pour les itérations 01-02.
 
 **Verification** :
+
 - `grep -n "Task.Delay(500)" …/SmokeTests.cs` ne renvoie rien.
 - `grep -c "StopAsync" …/SmokeTests.cs` renvoie 1.
 - Les 3 tests passent sous WSL.
@@ -164,16 +187,19 @@ Les deux références qui font foi se contredisent, et la note de réalisation n
 **Decision** : A corriger
 
 ### REV-00-007 — Aucun nettoyage des ressources créées sur le courtier et dans PostgreSQL
+
 **Gravite** : Mineur
 **Emplacement** : `Healthy.Shared/tests/Healthy.Shared.Testing/Messaging/RabbitMqTestClient.cs:36`
 **Reference** : Task 5, step 4 ; D2 (conteneurs partagés par la collection)
 **Constat** :
+
 - **Côté courtier** : `DeclareBoundQueueAsync` déclare un exchange et une file durables, sans suppression automatique (l. 36-37). Le consumer host déclare aussi file, DLQ et liaisons durables. Aucun helper de suppression n'existe et aucun test ne nettoie.
 - **Côté PostgreSQL** : les bases créées par `PostgreSqlFixture.CreateDatabaseAsync` (`PostgreSqlFixture.cs:45`) ne sont jamais supprimées.
 
 L'isolation reste correcte grâce aux noms uniques et aux conteneurs éphémères. En revanche, les ressources s'accumuleront dans la collection à mesure que les itérations 01-02 ajouteront des tests, et elles survivraient si la réutilisation de conteneurs Testcontainers était activée.
 
 **Correction attendue** :
+
 1. Ajouter `DeleteQueueAsync(queue)` et `DeleteExchangeAsync(exchange)` à `RabbitMqTestClient`.
 2. Les appeler dans les tests, y compris pour la DLQ `<file>.dlq`.
 3. À défaut, documenter dans le XML de la fixture que le nettoyage repose sur la durée de vie du conteneur.
@@ -182,22 +208,26 @@ L'isolation reste correcte grâce aux noms uniques et aux conteneurs éphémère
 **Decision** : A corriger
 
 ### REV-00-008 — Statuts et trace incohérents
+
 **Gravite** : Mineur
 **Emplacement** : `planning/README.md:52`
 **Reference** : Task 7 ; CLAUDE.md « Façon de travailler » (règles 1 et 4) ; `.claude/agents/implementeur.md:10`
 **Constat** :
+
 - **Statuts contradictoires** : `planning/README.md:52` indique « validation Docker et relecture en attente », et `docs/realisation/README.md:46` « tests d'intégration à exécuter avec Docker ». Or la note (`docs/realisation/implementation-notes/iteration-00.md:116`, `:126`) déclare les 3 tests au vert sous WSL.
 - **Commit** : la décision de sortie de la note (l. 139) prévoit « revue du code (relecteur), puis commit », mais le commit `7751928` existe déjà, avant cette revue.
 - **Cases du plan** : les 32 cases `- [ ]` du plan ne sont pas cochées, contrairement à la règle de l'agent implémenteur.
 - **Task 2, step 2** : la vérification de chaque commande de `CLAUDE.md` n'est pas tracée.
 
 **Correction attendue** :
+
 1. Aligner les deux statuts sur l'état réel (« tests d'intégration verts sous WSL ; revue en cours »).
 2. Mettre à jour la décision de sortie de la note en mentionnant le commit `7751928` et l'accord de l'utilisateur qui l'a autorisé.
 3. Cocher les étapes réalisées dans le plan.
 4. Ajouter à la note le résultat de la vérification des commandes de `CLAUDE.md`.
 
 **Verification** :
+
 - `grep -n "en attente" planning/README.md docs/realisation/README.md` ne renvoie plus de statut contradictoire pour 00.
 - `grep -c "^- \[x\]" planning/iteration-00-socle-pilotage-et-tests.md` renvoie un nombre supérieur à 0.
 - La note cite `7751928`.
@@ -205,11 +235,13 @@ L'isolation reste correcte grâce aux noms uniques et aux conteneurs éphémère
 **Decision** : A corriger
 
 ### REV-00-009 — Critère « exécutions répétées sans redémarrer les conteneurs » non vérifié tel que formulé
+
 **Gravite** : Mineur
 **Emplacement** : `docs/realisation/implementation-notes/iteration-00.md:131`
 **Reference** : Task 6, step 5 (« y compris en exécutions répétées sans redémarrer les conteneurs ») ; `planning/README.md` règle 6
 **Constat** : la note reconnaît honnêtement que la répétition a été vérifiée avec des conteneurs neufs à chaque lancement. Ce n'est pas le cas visé par le plan : réexécuter un scénario sur un courtier et une base déjà utilisés, pour prouver l'isolation D7. L'écart est documenté, mais il n'a fait l'objet d'aucune décision.
 **Correction attendue** : choisir l'une des deux options.
+
 - Prouver l'isolation sur les mêmes conteneurs, par exemple avec une seconde classe de test de la collection qui rejoue les scénarios publication et consommation, ou en exécutant chaque scénario deux fois dans le même test.
 - Consigner dans la note une décision explicite qui reformule le critère, acceptée par l'utilisateur.
 
