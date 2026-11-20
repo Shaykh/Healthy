@@ -193,8 +193,8 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
   ```
 
   Intégration : sous WSL, solution par solution (Shared, Billing, MedicalRecords, Notification), comme en Task 4 Step 4. Expected: 0 échec ; le nombre de tests unitaires ne baisse pas sous la baseline de la note, sauf justification écrite.
-- [ ] **Step 1b:** Mettre à jour `docs/RUNBOOKS.md` : rejeu depuis la DLQ des échecs définitifs, contrôle de doublons avant les migrations d'index, options `ProcessedMessages:*`. Validation par l'utilisateur.
-- [ ] **Step 2:** Appliquer les migrations en local et jouer CT-02-007.
+- [x] **Step 1b:** Mettre à jour `docs/RUNBOOKS.md` : rejeu depuis la DLQ des échecs définitifs, contrôle de doublons avant les migrations d'index, options `ProcessedMessages:*`. Validation par l'utilisateur. *(Validé le 20/11/2026.)*
+- [ ] **Step 2:** Appliquer les migrations en local et jouer CT-02-007. *(Migrations appliquées ; CT-02-007 non joué, réserve acceptée le 20/11/2026.)*
 - [x] **Step 3:** Campagne, matrice, note (état constaté, limites, décision), statuts dans `planning/README.md` et `docs/PLAN_DE_TRAVAIL.md` (2.x, 5.B.7, 5.B.8, 7.2 à 7.4).
 
 ## Dépendances

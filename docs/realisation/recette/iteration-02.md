@@ -2,7 +2,7 @@
 
 Périmètre : défauts 2.1 à 2.5 du chantier 2, dette 7.2 à 7.4 du store EF, tests 5.B.7 et 5.B.8. Plan : [planning/iteration-02-idempotence-consommateurs.md](../../../planning/iteration-02-idempotence-consommateurs.md). Contrat : [catalogue des événements](../../events/catalogue-evenements.md) (§2.3, §3.3, §5).
 
-Statut de la campagne : **partielle** (20/11/2026). Les tests automatisés CT-02-001 à CT-02-006 sont **verts en local** (sous WSL, après les tâches 7 à 9) ; CT-02-007 (manuel) est **à jouer par l'utilisateur**. Le résultat en CI n'est pas encore connu (aucun commit). Voir la [note de l'itération](../implementation-notes/iteration-02.md).
+Statut de la campagne : **close avec réserve** (20/11/2026). Les tests automatisés CT-02-001 à CT-02-006 sont **verts en local** (sous WSL, rejoués après la revue 1) ; CT-02-007 (manuel) n'est **pas joué**, réserve acceptée par l'utilisateur. La CI n'a pas encore été exécutée (aucune PR). Voir la [note de l'itération](../implementation-notes/iteration-02.md).
 
 ## Prérequis de l'environnement de recette
 
@@ -73,6 +73,6 @@ Campagne du 20/11/2026 sur le poste de développement (unitaires sous Windows, i
 | CT-02-004 | OK (local) | 20/11/2026 | Notification : 10 tests d'intégration verts (8 cas, CT-02-006 et la course `NotificationConcurrencyTests`) ; `SourceEventId` et index unique |
 | CT-02-005 | OK (local) | 20/11/2026 | Billing et MedicalRecords : DLQ directe sans retry ; sans objet pour Notification (aucun chemin `Validation`) |
 | CT-02-006 | OK (local) | 20/11/2026 | Store durable `ProcessedMessageStoreEfCore` dans les trois services. Test renforcé le 20/11/2026 (REV-02-002), **rejoué sous WSL le 20/11/2026 : OK** ; il échoue bien quand le store en mémoire remplace le store durable |
-| CT-02-007 | À jouer par l'utilisateur | – | Manuel : non exécuté par l'agent ; migrations appliquées en local (Billing, MedicalRecords, Notification), Appointment non concerné |
+| CT-02-007 | Non joué (réserve acceptée) | 20/11/2026 | Manuel : réserve acceptée par l'utilisateur à la clôture ; migrations de l'itération appliquées en local, sauf `ProcessedMessageStatus` |
 
-**Décision de campagne** : CT-02-001 à 006 conformes en local ; **la campagne n'est pas close** tant que CT-02-007 n'est pas joué par l'utilisateur et que la CI n'a pas confirmé les tests d'intégration. Aucune réserve à ce stade.
+**Décision de campagne** (20/11/2026) : CT-02-001 à 006 conformes en local ; **campagne close avec réserve** : CT-02-007 non joué (accepté par l'utilisateur). Le résultat en CI reste à constater sur la PR vers `develop`.

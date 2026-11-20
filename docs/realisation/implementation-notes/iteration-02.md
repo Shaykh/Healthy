@@ -322,11 +322,11 @@ Tests ajoutés : domaine (2), `NotificationSourceEventIdTests` (8 cas, un par ha
 
 ### Step 1b : runbook
 
-`docs/RUNBOOKS.md` mis à jour (**validation par l'utilisateur requise**, step non coché) : rejeu des échecs définitifs depuis la DLQ (corps à corriger, claim libéré), options `ProcessedMessages:*` (tableau, diagnostic, purge d'un `MessageId`), nouvelle section « Itération 02 : contrôle de doublons avant les migrations d'index uniques » (requêtes Billing et MedicalRecords, arrêt et arbitrage en cas de doublon) et, pour Billing, l'historique EF des deux anciennes migrations désormais attribuées (base sans `Invoices` : rien à faire ; base avec `Invoices` mais sans lignes d'historique : `INSERT` des deux identifiants après vérification de la structure).
+`docs/RUNBOOKS.md` mis à jour (**validé par l'utilisateur le 20/11/2026**, avec le catalogue d'événements) : rejeu des échecs définitifs depuis la DLQ (corps à corriger, claim libéré), options `ProcessedMessages:*` (tableau, diagnostic, purge d'un `MessageId`), nouvelle section « Itération 02 : contrôle de doublons avant les migrations d'index uniques » (requêtes Billing et MedicalRecords, arrêt et arbitrage en cas de doublon) et, pour Billing, l'historique EF des deux anciennes migrations désormais attribuées (base sans `Invoices` : rien à faire ; base avec `Invoices` mais sans lignes d'historique : `INSERT` des deux identifiants après vérification de la structure).
 
 ### Step 2 : migrations en local, CT-02-007
 
-`dotnet ef database update` appliqué sur le conteneur local `healthy-postgres` (WSL, port 5432) pour Billing (`InitialCreate`, `AddAppointmentIdToInvoices`, `InvoiceAppointmentIdUnique`), MedicalRecords (2 migrations) et Notification (2 migrations) ; index vérifiés dans `pg_indexes` (`IX_Invoices_AppointmentId_Unique`, `IX_MedicalRecords_PatientId_Registration_Unique`, `IX_Notifications_SourceEventId_TargetId_Type_Unique`, tables `ProcessedIntegrationMessages`). Pour Billing, c'est la première création de la table `Invoices` sur cette base locale. **CT-02-007 (manuel) n'est pas joué** : à jouer par l'utilisateur (Swagger Appointment, Billing, Notification) ; step non coché.
+`dotnet ef database update` appliqué sur le conteneur local `healthy-postgres` (WSL, port 5432) pour Billing (`InitialCreate`, `AddAppointmentIdToInvoices`, `InvoiceAppointmentIdUnique`), MedicalRecords (2 migrations) et Notification (2 migrations) ; index vérifiés dans `pg_indexes` (`IX_Invoices_AppointmentId_Unique`, `IX_MedicalRecords_PatientId_Registration_Unique`, `IX_Notifications_SourceEventId_TargetId_Type_Unique`, tables `ProcessedIntegrationMessages`). Pour Billing, c'est la première création de la table `Invoices` sur cette base locale. **CT-02-007 (manuel) n'est pas joué** : réserve acceptée par l'utilisateur le 20/11/2026 (voir « Clôture »).
 
 ### Step 3 : campagne, matrice, statuts
 
@@ -445,7 +445,25 @@ Les trois lignes sont traduites (`IInvoiceRepository`, `AppointmentCompletedInte
 - `revues/iteration-01-revue-4.md` (MD037) : la correction automatique retirait des espaces dans des extraits cités (« observé.**Réserve… »). Elle a été annulée : les `**` cités sont échappés (`\*\*`), le texte des citations est conservé et ne s'affiche plus en gras par erreur.
 - Fins de ligne CRLF et encodage UTF-8 préservés dans les 42 fichiers.
 
-### Reste à faire
+## Clôture (20/11/2026)
 
-- Appliquer les 3 migrations `ProcessedMessageStatus` sur la base locale (`dotnet ef database update`), puis jouer CT-02-007 (manuel).
-- CI verte après le commit.
+- **Commits** (sur accord de l'utilisateur, branche `iteration/02_idempotence_consumers` poussée) : `3847e10`, `d8ef7ee`, `134abcb`, `6710171` (tâches 1 à 10), `dda4260` (mise en forme Markdown), `9617d20` (traitement de la revue 1). Le titre du commit `dda4260` contient des guillemets et un `-m` parasites (arguments mal interprétés par le shell) ; l'historique poussé n'est pas réécrit.
+- **Validation locale** : 946 tests unitaires (Windows) et 57 tests d'intégration (WSL), 0 échec ; CT-02-006 vérifié contre le store en mémoire (REV-02-002).
+- **CI** : **non exécutée**, aucune PR vers `develop` n'est ouverte à la date de clôture. Les 3 projets d'intégration sont dans le job `integration` de `ci.yml` ; le résultat sera constaté sur la PR.
+- **Task 10 Step 1b** : `docs/RUNBOOKS.md` et le catalogue d'événements sont **validés par l'utilisateur** (20/11/2026).
+- **Réserve acceptée par l'utilisateur (20/11/2026)** : CT-02-007 (parcours manuel Swagger Appointment, Billing, Notification) **non joué**. Les migrations `ProcessedMessageStatus` ne sont pas appliquées sur la base locale ; les tests d'intégration les appliquent par `MigrateAsync`.
+- **Revue 1** : REV-02-001 à REV-02-008 traités dans `9617d20`, aucun écarté ; pas de seconde revue.
+- **Limites connues** (catalogue §3.3) : si `MarkProcessedAsync` échoue après un gestionnaire réussi, le message est retraité au bout de 5 min (la clé métier évite le double effet) ; pendant 24 h au plus après la migration, un ancien claim abandonné peut encore être acquitté sans traitement ; la garde d'authentification (REV-02-003) n'est vérifiée que par des tests unitaires.
+
+### Décision de sortie (état final)
+
+| # | Condition | État |
+| --- | --- | --- |
+| 1 | Tâches 1 à 10 réalisées, diff relu et commité sur accord | Fait (`134abcb`, `6710171`, `9617d20`) |
+| 2 | Revue 1 soldée | Fait (REV-02-001 à 008 corrigés) |
+| 3 | Tests unitaires et d'intégration verts | Fait en local (946 + 57) ; CI non exécutée |
+| 4 | Runbook et catalogue validés | Fait (20/11/2026) |
+| 5 | CT-02-007 joué ou réserve acceptée | Réserve acceptée (20/11/2026), non joué |
+| 6 | PR vers `develop` et CI verte | **Non fait** : à ouvrir par l'utilisateur |
+
+**L'itération 02 est close** sur décision de l'utilisateur (20/11/2026), avec réserves : CT-02-007 non joué, CI non exécutée, branche non fusionnée dans `develop`.
