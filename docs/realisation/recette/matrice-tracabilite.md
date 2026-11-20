@@ -18,3 +18,18 @@ Identifiant du plan de travail, cas de recette, test automatisé. Statuts rensei
 | 5.B.4 | Outbox : rollback, aucune ligne | CT-01-010 | `OutboxTransactionTests.Given_RolledBackTransaction_When_EnqueuingOutboxMessage_Then_NoOutboxRow` | Vert dès l'écriture (caractérisation), toujours vert ; CI verte sur la PR #3 (20/11/2026) |
 | 5.B.5 | Publication : `MessageId` stable, confirmation, verrouillage | CT-01-001, 002, 005 | tests 1.1, 1.2, 1.6 | Corrigé, tests verts ; CI verte sur la PR #3 (20/11/2026) |
 | 5.B.6 | Consommation : DLQ après N échecs, rejeu | CT-01-003, 004 | tests 1.3, 1.4 ; `ConsumerRetryAndDlqTests` : `Given_PermanentHandlerFailure_…` (D10, 4 appels), `Given_UnreadableBody_…` (D11, DLQ directe), `Given_ExistingQueuesFromPreviousVersion_…` (files existantes), `Given_MissingRetryQueue_…` et `Given_MissingDeadLetterQueue_…` (copie `mandatory`, file cible recréée, D10), `Given_HandlerSucceededButMarkProcessedFails_…` (pas de rappel du gestionnaire) (idempotence : itération 02) | Corrigé (retry et DLQ), tests verts ; idempotence hors périmètre ; CI verte sur la PR #3 (20/11/2026) |
+
+## Iteration 02 - Idempotence des consommateurs
+
+| Identifiant | Exigence | CT | Test automatisé | Statut |
+| --- | --- | --- | --- | --- |
+| 2.1 | MedicalRecords : un seul dossier « Registration » par patient | CT-02-003 | `PatientCreatedIdempotencyTests.Given_SameEventDeliveredTwiceWithDifferentMessageIds_When_Consumed_Then_SingleRegistrationRecord` (`Healthy.MedicalRecords.IntegrationTests`) | Test écrit, **rouge** (20/11/2026) ; correctif : tâche 8 |
+| 2.2 | Store d'idempotence durable pour MedicalRecords et Notification | CT-02-006 | `…Given_ServiceRestartedBetweenTwoDeliveries_When_SameMessageRedelivered_Then_Single…` (MedicalRecords, Notification : **rouges** ; Billing : vert, caractérisation) | Tests écrits ; correctif : tâches 8 et 9 |
+| 2.3 | Billing : une facture par `AppointmentId`, tous statuts | CT-02-001, CT-02-002, CT-02-007 | `AppointmentCompletedIdempotencyTests.Given_SameEventDeliveredTwiceWithDifferentMessageIds_…` (vert, caractérisation) et `Given_InvoiceAlreadyIssued_When_EventReplayed_Then_NoNewDraft` (**rouge**) ; CT-02-007 manuel | Tests écrits ; correctif : tâche 7. **Blocage** : migrations Billing sans attributs (voir la note) |
+| 2.4 | Échec définitif en DLQ directe, échec transitoire réessayé | CT-02-005 | `Given_ValidationFailure_When_Consumed_Then_MessageGoesStraightToDlqWithoutRetry` (Billing et MedicalRecords, **rouges**) | Tests écrits ; correctif : tâche 6 |
+| 2.5 | Notification : une notification par événement et abonnement | CT-02-004, CT-02-007 | `NotificationIdempotencyTests.Given_SameEventDeliveredTwiceWithDifferentMessageIds_When_Consumed_Then_SingleNotification` (`Theory`, 8 cas, **rouges**) ; CT-02-007 manuel | Tests écrits ; correctif : tâche 9 |
+| 5.B.7 | `ProcessedMessageStoreEfCore` : clé dupliquée réelle (23505), claim concurrent, claim expiré, durée « traité » | – | À écrire dans `Healthy.Shared.Infrastructure.IntegrationTests` (tâche 5) | À faire |
+| 5.B.8 | Flux inter-services : `appointment.completed` vers facture brouillon ; `patient.created` vers dossier MedicalRecords | CT-02-001, CT-02-003 | Tests de la tâche 4 (côté consommateur, avec publication brute) | Tests écrits ; verts à la livraison des tâches 6 à 9 |
+| 7.2 | Store EF asynchrone | – | Tests de la tâche 5 | À faire |
+| 7.3 | Doublon détecté par `SqlState == "23505"` | – | Tests de la tâche 5 | À faire |
+| 7.4 | Purge des lignes expirées, claim expiré réclamable | – | Tests de la tâche 5 | À faire |

@@ -63,12 +63,30 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
           restore-keys: |
             nuget-${{ runner.os }}-
-      # Future integration projects (iterations 02 and 03) are added as extra steps here.
+      # Future integration projects (iteration 03) are added as extra steps here.
       - name: Test Healthy.Shared integration
         run: >
           dotnet test Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests
           --filter "Category=Integration"
           --logger "trx;LogFileName=Shared.Infrastructure.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/trx"
+      - name: Test Healthy.Billing integration
+        run: >
+          dotnet test Healthy.Billing/tests/Healthy.Billing.IntegrationTests
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=Billing.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/trx"
+      - name: Test Healthy.MedicalRecords integration
+        run: >
+          dotnet test Healthy.MedicalRecords/tests/Healthy.MedicalRecords.IntegrationTests
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=MedicalRecords.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/trx"
+      - name: Test Healthy.Notification integration
+        run: >
+          dotnet test Healthy.Notification/tests/Healthy.Notification.IntegrationTests
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=Notification.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/trx"
       - name: Upload test results
         if: always()

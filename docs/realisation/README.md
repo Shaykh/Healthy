@@ -49,10 +49,21 @@ Contrats auxquels l'implémentation reste alignée :
 
 Note : [implementation-notes/iteration-01.md](implementation-notes/iteration-01.md) ; cahier de recette : [recette/iteration-01.md](recette/iteration-01.md).
 
+## Iteration 02 - Idempotence des consommateurs
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [catalogue-evenements.md](../events/catalogue-evenements.md) : §2.3 (clé d'idempotence métier, store durable et classement des échecs par abonnement : `Duplicate`, `Validation`, `NotFound`, `Conflict`), §3.3 (store asynchrone, durées de claim, purge), §5 (échec définitif, effet métier, défauts 2.1 à 2.5 et 7.2 à 7.4) ;
+- [RUNBOOKS.md](../RUNBOOKS.md) : rejeu depuis la DLQ, migrations (contrôle de doublons avant les index uniques) ;
+- `Healthy.Shared` : `IProcessedMessageStore`, `ProcessedMessageStoreEfCore`, `RabbitMQIntegrationEventConsumerHost`, `AddIntegrationEventConsumer` ; Billing, MedicalRecords, Notification : gestionnaires d'événements d'intégration.
+
+Note : [implementation-notes/iteration-02.md](implementation-notes/iteration-02.md) ; cahier de recette : [recette/iteration-02.md](recette/iteration-02.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
 | --- | --- | --- | --- |
 | 00 | Socle de pilotage et harnais de tests | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) | [iteration-00](implementation-notes/iteration-00.md) |
 | 01 | Messagerie fiable | ✅ Close le 20/11/2026 : PR #3 fusionnée dans `develop` (`61bac0d`), CI verte ; revues 1 à 4 soldées ; réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; checks obligatoires sur `develop` à régler par l'utilisateur | [iteration-01](implementation-notes/iteration-01.md) |
-| 02 à 08 | – | ⬜ | – |
+| 02 | Idempotence des consommateurs | 🟡 En cours (démarrée le 20/11/2026) : tâches 1 à 4 réalisées (note, recette, contrat, tests d'intégration rouges, CI), en attente de la validation du point d'arrêt 1 (D7, D8, D9 et contrat) | [iteration-02](implementation-notes/iteration-02.md) |
+| 03 à 08 | – | ⬜ | – |

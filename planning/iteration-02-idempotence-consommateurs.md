@@ -75,13 +75,13 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 
 ### Task 1: Initialiser la trace de réalisation de l'itération 02
 
-- [ ] **Step 1:** `docs/realisation/implementation-notes/iteration-02.md` (base, D1-D9, état constaté de l'itération 01, baseline de tests) et section dans `docs/realisation/README.md`. Statut « en cours » dans `planning/README.md`.
+- [x] **Step 1:** `docs/realisation/implementation-notes/iteration-02.md` (base, D1-D9, état constaté de l'itération 01, baseline de tests) et section dans `docs/realisation/README.md`. Statut « en cours » dans `planning/README.md`.
 
 ### Task 2: Rédiger le cahier de recette
 
 **Files:** Create `docs/realisation/recette/iteration-02.md` ; Modify `matrice-tracabilite.md`
 
-- [ ] **Step 1:** Cas de test :
+- [x] **Step 1:** Cas de test :
 
   | CT | Cas | Type |
   | --- | --- | --- |
@@ -97,12 +97,12 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 
 **Files:** Modify `docs/events/catalogue-evenements.md`
 
-- [ ] **Step 1:** Pour chaque abonnement :
+- [x] **Step 1:** Pour chaque abonnement :
   - clé d'idempotence métier (D1) ;
   - comportement en cas d'échec définitif ou transitoire ;
   - type de store (durable).
-- [ ] **Step 2:** Documenter aussi D5 (Validation seul définitif, NotFound réessayé), D9 (seul `Duplicate` vaut succès, `Conflict` réessayé) et la contrainte D6 (une facture par rendez-vous) dans le catalogue.
-- [ ] **Step 3:** Validation par l'utilisateur (**point d'arrêt**).
+- [x] **Step 2:** Documenter aussi D5 (Validation seul définitif, NotFound réessayé), D9 (seul `Duplicate` vaut succès, `Conflict` réessayé) et la contrainte D6 (une facture par rendez-vous) dans le catalogue.
+- [x] **Step 3:** Validation par l'utilisateur (**point d'arrêt**).
 
 ### Task 4: Créer les projets de tests d'intégration des 3 services et écrire les tests rouges
 
@@ -112,12 +112,12 @@ Corriger 2.1 à 2.5, ainsi que la dette 7.2 à 7.4 du store EF (même code), et 
 - Modify: `Healthy.<S>/src/Healthy.<S>.Api/Program.cs` : ajouter `public partial class Program;` si nécessaire.
 - Modify: `Healthy.<S>/Healthy.<S>.slnx`
 
-- [ ] **Step 1:** Factories et collection de fixtures.
-- [ ] **Step 2:** Tests rouges CT-02-001 à CT-02-006.
+- [x] **Step 1:** Factories et collection de fixtures.
+- [x] **Step 2:** Tests rouges CT-02-001 à CT-02-006.
   - Publication brute sur **l'exchange de test** configuré par la factory (jamais `healthy.exchange`, CLAUDE.md) avec `RabbitMqTestClient.PublishRawAsync` (deux MessageId différents, même payload, donc même `EventId`).
   - Attente active (timeout 15 s), puis assertion en base via le DbContext du service.
-- [ ] **Step 3:** Ajouter les 3 projets de tests d'intégration au job `integration` de `.github/workflows/ci.yml` (même étape que celle de Shared : `dotnet test <projet> --filter "Category=Integration"` avec un `--logger trx` distinct par projet). Obligatoire dans cette itération (CLAUDE.md).
-- [ ] **Step 4: Vérifier** (Docker n'existe que sous WSL : copier le dépôt hors de `/mnt/c` sans `bin`/`obj`, puis lancer sous WSL)
+- [x] **Step 3:** Ajouter les 3 projets de tests d'intégration au job `integration` de `.github/workflows/ci.yml` (même étape que celle de Shared : `dotnet test <projet> --filter "Category=Integration"` avec un `--logger trx` distinct par projet). Obligatoire dans cette itération (CLAUDE.md).
+- [x] **Step 4: Vérifier** (Docker n'existe que sous WSL : copier le dépôt hors de `/mnt/c` sans `bin`/`obj`, puis lancer sous WSL)
   Run (dans `~/hs-it`, après `rsync -a --exclude bin --exclude obj`) :
   ```
   wsl bash -lc 'cd ~/hs-it && dotnet test Healthy.Billing/Healthy.Billing.slnx --filter "Category=Integration"'

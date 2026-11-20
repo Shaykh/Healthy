@@ -14,3 +14,6 @@ var app = builder.Build();
 app.UseSharedApiDefaults();
 
 await app.RunAsync();
+
+/// <summary>Point d'entrée exposé aux tests d'intégration (<c>WebApplicationFactory&lt;Program&gt;</c>).</summary>
+public partial class Program;
