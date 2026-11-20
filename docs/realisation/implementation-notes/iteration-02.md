@@ -13,7 +13,7 @@ Décisions du plan (voir « Choix de cadrage » du plan ; D4, D5 et D6 validées
 | D1 | Clé d'idempotence métier = `EventId` de l'`IntegrationEvent` (stable : sérialisé dans le payload de l'outbox), ou clé naturelle quand elle existe (`AppointmentId` pour Billing, `PatientId` + type `Registration` pour MedicalRecords) | Résiste même à un claim perdu (purge, TTL) |
 | D2 | `IProcessedMessageStore` devient asynchrone (`TryClaimAsync`, `MarkProcessedAsync`, `RemoveClaimAsync`) | Supprime les appels BDD synchrones dans le consommateur (7.2) |
 | D3 | Détection de doublon par `PostgresException { SqlState: "23505" }` | Remplace la recherche de texte fragile (7.3) |
-| D4 | `TryClaimAsync` en `INSERT … ON CONFLICT ("MessageId") DO UPDATE … WHERE "ExpiresAtUtc" < now()` ; purge horaire ; deux durées : claim « en cours » 5 min (`ProcessedMessages:ClaimTtlMinutes`), message « traité » 7 jours (`ProcessedMessages:ProcessedTtlDays`) | Un claim abandonné redevient vite réclamable ; l'historique reste borné (7.4). **Validée par l'utilisateur** |
+| D4 | `TryClaimAsync` en `INSERT … ON CONFLICT ("MessageId") DO UPDATE … WHERE "ExpiresAtUtc" < now()` ; purge horaire ; deux durées : claim « en cours » 5 min (`ProcessedMessages:ClaimTtlMinutes`), message « traité » 7 jours (`ProcessedMessages:ProcessedTtlDays`) | Un claim abandonné redevient vite réclamable ; l'historique reste borné (7.4). **Précisée par REV-02-001** : `TryClaimAsync` renvoie `Claimed` / `InProgress` / `AlreadyProcessed` (`ProcessedAtUtc` nulle = « en cours ») ; un claim « en cours » non expiré n'est jamais acquitté sans traitement, il repasse par la file de retry du premier palier sans consommer de tentative et est traité après expiration (sans cela, « redevient réclamable » restait faux tant que la seule copie du message était acquittée). **Validée par l'utilisateur** (D4 initiale) |
 | D5 | `PermanentIntegrationEventException` : DLQ directe, sans retry, **uniquement** pour un `Result` en échec de code `Validation` ; `NotFound` reste une exception ordinaire (retry puis DLQ) ; seul `Duplicate` vaut succès | 2.4 : distinguer définitif et transitoire ; l'ordre des événements entre files n'est pas garanti. **Validée par l'utilisateur** |
 | D6 | Billing : index unique filtré sur `AppointmentId IS NOT NULL` (tous statuts) à la place de `IX_Invoices_AppointmentId_Draft_Unique` | 2.3 : une seule facture par rendez-vous, y compris via l'API. **Validée par l'utilisateur** |
 | D7 (révisée) | Le store durable est enregistré par défaut par `AddIntegrationEventConsumer` dès que `IProcessedMessageStoreDbContext` est enregistré dans le conteneur ; sinon `InvalidOperationException` au démarrage ; le store en mémoire seulement sur demande explicite (tests) | Évite qu'un nouveau consommateur oublie le store durable, sans retour silencieux au store en mémoire. **À valider** |
@@ -296,11 +296,11 @@ Tests ajoutés : domaine (2), `NotificationSourceEventIdTests` (8 cas, un par ha
 
 ### Step 1 : exécution de toutes les solutions (20/11/2026)
 
-**Unitaires (`--filter "Category!=Integration"`, 9 solutions) : 914 tests, 0 échec** (baseline de la note : 832 ; point d'arrêt 2 : 893 ; +21 : aucune baisse).
+**Unitaires (`--filter "Category!=Integration"`, 9 solutions) : 917 tests, 0 échec** (baseline de la note : 832 ; point d'arrêt 2 : 893 ; +24 : aucune baisse). **Correction REV-02-008** : la note annonçait 914 (Shared 176) ; la mesure du relecteur est 917 (Shared 179 = 51 Domain / 28 Application / 12 Web / 88 Infrastructure). Les 3 tests de plus sont ceux d'`AuthenticationServiceExtensionsTests` (correctif d'autorisation, écart 7), ajoutés après le relevé de la note ; le tableau ci-dessous est corrigé en conséquence.
 
 | Solution | Baseline | Point d'arrêt 2 | Final |
 | --- | --- | --- | --- |
-| Shared | 147 | 176 | 176 |
+| Shared | 147 | 176 | **179** |
 | Appointment | 208 | 208 | 208 |
 | Billing | 83 | 97 | **99** |
 | Inventory | 87 | 87 | 87 |
@@ -309,7 +309,7 @@ Tests ajoutés : domaine (2), `NotificationSourceEventIdTests` (8 cas, un par ha
 | Patient | 114 | 114 | 114 |
 | Staff | 91 | 91 | 91 |
 | Gateway | 11 | 11 | 11 |
-| **Total** | **832** | **893** | **914** |
+| **Total** | **832** | **893** | **917** |
 
 **Intégration (WSL, `bash -lc`, solution par solution, copie `rsync -a --delete --exclude bin --exclude obj --exclude .git`)** : Shared **33** réussis ; Billing **5** réussis ; MedicalRecords **4** réussis ; Notification **10** réussis ; 0 échec (**52** tests).
 
@@ -340,7 +340,7 @@ Cahier de recette (`docs/realisation/recette/iteration-02.md`) : CT-02-001 à 00
 4. **Pas de contrôle sur une base représentative.** La seule base locale joignable est vide (Billing : sans table ; MedicalRecords : 0 enregistrement). Les contrôles sont donc réels mais sans portée sur les autres environnements ; documentés dans le runbook.
 5. **Conteneur `healthy-postgres` redémarré** (arrêté depuis 19 h) pour les contrôles et les migrations ; laissé démarré.
 6. **WSL** : la commande de la recette `wsl bash -lc 'cd ~/hs-it && dotnet test …'` exige un shell de connexion (`-lc`) pour trouver le SDK 10.0.403 ; avec `wsl bash` simple, le SDK 10.0.115 système est utilisé et `global.json` échoue.
-7. **Hors périmètre : politiques d'autorisation absentes sans Keycloak.** Création d'un patient via Swagger en local : 500 `The AuthorizationPolicy named: 'RequireReceptionistOrAbove' was not found`. Cause : `AddKeycloakJwtAuthentication` (Shared) n'enregistrait aucune politique nommée quand `Authentication:Authority` est vide, alors que les contrôleurs les référencent. Correctif (test rouge d'abord, `AuthenticationServiceExtensionsTests`) : dans ce mode, les 5 politiques sont enregistrées en version permissive (`RequireAssertion(_ => true)`) ; comportement avec Keycloak inchangé. Sans lien avec l'idempotence des consommateurs, consigné pour traçabilité ; à committer séparément (`fix(auth): …`).
+7. **Hors périmètre : politiques d'autorisation absentes sans Keycloak.** Création d'un patient via Swagger en local : 500 `The AuthorizationPolicy named: 'RequireReceptionistOrAbove' was not found`. Cause : `AddKeycloakJwtAuthentication` (Shared) n'enregistrait aucune politique nommée quand `Authentication:Authority` est vide, alors que les contrôleurs les référencent. Correctif (test rouge d'abord, `AuthenticationServiceExtensionsTests`) : dans ce mode, les 5 politiques sont enregistrées en version permissive (`RequireAssertion(_ => true)`) ; comportement avec Keycloak inchangé. Sans lien avec l'idempotence des consommateurs, consigné pour traçabilité. **Mise à jour REV-02-003** : ce correctif a finalement été commité dans `6710171` (avec `feat(consumers)` et `fix(build)`), contrairement à ce qui était annoncé ; l'historique n'est pas réécrit (décision de l'utilisateur). La garde d'environnement qui le corrige est décrite dans « Traitement de la revue 1 » ci-dessous et devra faire l'objet d'un commit `fix(auth)` distinct.
 
 ## Points à valider (point d'arrêt 3)
 
@@ -348,3 +348,104 @@ Cahier de recette (`docs/realisation/recette/iteration-02.md`) : CT-02-001 à 00
 - **CT-02-007** (manuel) à jouer par l'utilisateur, puis clôture de la recette.
 - **Clôture** : retrait des mentions « Cible (itération 02) » du catalogue des événements (§5, tableau des défauts), passage de l'itération 02 à « close » dans `planning/README.md` et `docs/PLAN_DE_TRAVAIL.md`, après revue, commit et CI verte. Non faits par l'agent.
 - Écart 1 (migrations MedicalRecords et Notification régénérées séparément), écart 3 (pré-contrôle sans condition de statut) et écart 4 (pas de base représentative).
+
+## Traitement de la revue 1 (20/11/2026)
+
+Source : [iteration-02-revue-1](../revues/iteration-02-revue-1.md) (REV-02-001 à REV-02-008). Les correctifs sont dans l'arbre de travail, **non commités**. Poste Windows : build et tests unitaires exécutés ; **aucun test d'intégration n'a pu y être exécuté** (Docker absent côté Windows). Ils ont ensuite été exécutés sous WSL : 57 réussis, 0 échec, voir « Vérifications après revue sous WSL ».
+
+**Méthode (règle 5, test rouge d'abord).** Rouge constaté avant correctif pour REV-02-004 (`Given_SoftDeletedInvoice_When_GettingByAppointmentId_Then_Found` : échec) et REV-02-005 (3 des 6 cas de `Given_RecordTypeWithAnyCasing_…` en échec). Pour REV-02-001, le changement de signature de `TryClaimAsync` (`bool` devient `ClaimResult`) rend les anciens tests non compilables : le rouge est un **rouge de compilation**, comme pour la tâche 9 ; les nouveaux tests ont été écrits avec la modification du code, sans exécution rouge séparée. REV-02-003 : les tests ont été écrits avant la garde, mais n'ont pas été exécutés rouges séparément (la nouvelle signature de `AddKeycloakJwtAuthentication` ne compilait pas sans la garde).
+
+### REV-02-001 (bloquant) : claim « en cours » acquitté sans traitement
+
+**Décision.** Résultat à trois états **et** marqueur de statut en base : `TryClaimAsync` renvoie `ClaimResult` (`Claimed`, `InProgress`, `AlreadyProcessed`) ; `ProcessedIntegrationMessage.ProcessedAtUtc` devient **nullable** (nulle = « en cours », renseignée uniquement par `MarkProcessedAsync`). C'est la première variante de la revue (pas de colonne `Status`).
+
+Livré :
+
+- `ClaimResult` (nouveau) ; `IProcessedMessageStore.TryClaimAsync` renvoie `Task<ClaimResult>`. Les **trois implémentations** sont mises à jour : `ProcessedMessageStoreEfCore`, `ProcessedMessageStoreInMemory` (entrée = expiration + indicateur « traité », reprise par `TryUpdate`) et le décorateur de test `FailingMarkProcessedStore` (tests d'intégration Shared). Il n'existe pas d'autre implémentation.
+- `ProcessedMessageStoreEfCore.TryClaimAsync` : même instruction atomique `INSERT … ON CONFLICT … DO UPDATE … WHERE expiré`, qui insère `ProcessedAtUtc = NULL`. Aucune ligne affectée : lecture de `ProcessedAtUtc IS NOT NULL` pour choisir `AlreadyProcessed` ou `InProgress` ; ligne disparue entre-temps : `InProgress` (le message est retenté, jamais acquitté sans traitement). Un enregistrement « traité » expiré est repris et redevient « en cours ». Un `MessageId` vide renvoie `AlreadyProcessed` (comportement historique : acquitté sans traitement).
+- `RabbitMQIntegrationEventConsumerHost.OnMessageReceivedAsync` (désormais `internal`, testable) :
+  - `AlreadyProcessed` : acquittement ;
+  - `InProgress` : `DeferInProgressAsync` copie le message dans la file de retry du **premier palier** (`RetryDelays[0]`) avec le **même** `x-retry-count` (budget non consommé, pas de boucle chaude : une redélivrance par palier), via `ForwardAsync` (copie confirmée avant l'ack, redéclaration de la file si besoin). Sans palier configuré (`RetryDelays` vide), rejet avec requeue après 1 s (`RequeueDelayOnCopyFailure`). `x-last-error` de la copie porte le message « claim in progress » (il écrase l'erreur précédente éventuelle ; l'erreur finale est de toute façon reposée à l'arrivée en DLQ) ;
+  - exception de `TryClaimAsync` : journal `Error`, **ni ack ni traitement**, rejet avec requeue après 1 s, aucune exception propagée ;
+  - exception de `RemoveClaimAsync` (chemins retry, DLQ, échec définitif) : `ReleaseClaimAsync` journalise et poursuit, la copie en retry ou en DLQ est publiée quand même (le claim expire seul) ;
+  - le rejet avec requeue différé de `ForwardAsync` est extrait en `NackWithRequeueAfterDelayAsync` (même comportement et mêmes journaux, partagé).
+- **Migrations** `ProcessedMessageStatus` dans Billing (`20261120110943`), MedicalRecords (`20261120110957`) et Notification (`20261120111009`), générées par `dotnet ef migrations add` (Designer et snapshot inclus) : `ProcessedAtUtc` nullable. Le `Down` ajoute un `UPDATE` (lignes « en cours » passées à `now()`) avant de rétablir `NOT NULL`. **Effet à l'application** : les lignes existantes (toutes renseignées) sont lues comme « traitées » jusqu'à leur expiration ; un ancien claim abandonné serait donc acquitté sans traitement au plus 24 h après la montée de version (le TTL d'avant l'itération 02) : fenêtre résiduelle d'avant correctif, bornée, à connaître au déploiement.
+- Cohérence documentaire : D4 (tableau des décisions), `docs/RUNBOOKS.md` (tableau `ClaimTtlMinutes`, états « en cours » et « traité », requête de diagnostic), catalogue §3.3 (trois états, indisponibilité du store, limites) et §5 (nouvelle puce), README (contrat « Consumer – Idempotency »). Les noms `TryClaim` / `RemoveClaim` du catalogue deviennent `TryClaimAsync` / `RemoveClaimAsync` (REV-02-008).
+
+**Limites consignées (catalogue §3.3).** Si `MarkProcessedAsync` échoue après un gestionnaire réussi, le claim reste « en cours » : une redélivrance éventuelle est retentée jusqu'à l'expiration (5 min) puis **retraitée**, la clé métier (D1) empêchant le double effet (avant correctif, elle était acquittée). Un traitement plus long que `ClaimTtlMinutes` laisse un second consommateur reprendre le claim ; la clé métier reste le rempart.
+
+Tests :
+
+- unitaires `RabbitMQIntegrationEventConsumerHostTests` (+6) : `InProgress` copié dans `q.retry.5000ms` avec le même `x-retry-count` ; `InProgress` sans palier : nack requeue après ≥ 0,9 s ; `AlreadyProcessed` : ack sans copie ; `TryClaimAsync` qui lève : nack requeue, aucune exception ; `RemoveClaimAsync` qui lève après un échec de traitement : copie en retry quand même ; idem sur le chemin DLQ (message illisible) ;
+- unitaires `ProcessedMessageStoreInMemoryTests` (+3, 4 renommés au vocabulaire `Claimed` / `InProgress`) ;
+- intégration Shared (**non exécutés**) : `Given_ActiveUnprocessedClaim_When_MessageRedelivered_Then_NotAcknowledgedAndProcessedAfterClaimExpiry` (test demandé par la revue : ligne « en cours » expirant dans 3 s, gestionnaire non appelé à 1 s, appelé une fois sous 15 s, DLQ vide), `Given_ProcessedMessage_When_MessageRedelivered_Then_AcknowledgedWithoutProcessing`, `ProcessedMessageStoreEfCoreTests` (+2 : statut `ProcessedAtUtc` nul puis renseigné, enregistrement « traité » expiré repris) ; assertions existantes migrées vers `ClaimResult` (`ShouldBeTrue()` devient `Claimed`, `ShouldBeFalse()` devient `InProgress` ou `AlreadyProcessed` selon l'état, sans en affaiblir aucune).
+
+### REV-02-002 : CT-02-006 discriminant
+
+Variante A de la revue, **combinée** à la variante B : dans les trois tests, après la première livraison, la ligne métier est supprimée (`ExecuteDeleteAsync` sur `Invoices`, `MedicalRecords`, `Notifications`), la ligne `ProcessedIntegrationMessages` est vérifiée (« traitée » et expirant dans plus de 6 jours), le service est redémarré, le même `MessageId` est relivré, puis le test exige **0** ligne métier. Les tests sont renommés `Given_ServiceRestartedBetweenTwoDeliveries_When_SameMessageRedelivered_Then_NotReprocessed` (nom d'origine `…_Then_Single…`, devenu faux). XML des tests au présent ; recette (CT-02-006) et matrice mises à jour.
+
+**Vérification demandée par la revue** (remplacer temporairement le store par `ProcessedMessageStoreInMemory`) : d'abord non exécutée (Docker indisponible), elle a ensuite été **faite sous WSL : les 3 tests échouent sur l'assertion métier**, voir « Vérifications après revue sous WSL ». Raisonnement initial : avec le store en mémoire, la ligne `ProcessedIntegrationMessages` n'existe pas (assertion B en échec) et, au redémarrage, le claim est perdu, le message est retraité et la ligne métier supprimée est recréée (assertion A en échec).
+
+### REV-02-003 : garde d'environnement pour l'authentification
+
+`AddKeycloakJwtAuthentication` prend désormais un paramètre `IHostEnvironment` (obligatoire, 2 appelants : `AddSharedApiDefaults` et le Gateway) : sans `Authentication:Authority`, le mode permissif n'est enregistré **qu'en `Development`** ; ailleurs, `InvalidOperationException("Authentication:Authority is required outside Development …")` au démarrage. Tests : `Given_NoAuthorityOutsideDevelopment_When_Registering_Then_Throws` (5 cas), `Given_NoAuthorityInDevelopment_When_EvaluatingPolicies_Then_AnonymousUserIsAllowed`, `Given_Authority_When_EvaluatingPolicy_Then_RoleRequired` (utilisateur sans rôle refusé, rôle attendu accepté), et deux tests de `AddSharedApiDefaults` (Production sans Authority : échec ; Development : démarrage). README mis à jour (« Development only »).
+
+Décisions et écarts :
+
+- **Development seulement** (consigne de l'utilisateur), alors que la revue proposait aussi `Testing` ou un indicateur `Authentication:Disabled`. Aucun indicateur n'est ajouté (pas dans le périmètre).
+- **Conséquence sur les tests existants** : les 3 fabriques d'intégration des services (`BillingApiFactory`, `MedicalRecordsApiFactory`, `NotificationApiFactory`) utilisaient l'environnement `Testing` sans Authority ; elles passent à `Development` (effet : Swagger enregistré et page d'erreur détaillée, sans incidence sur les scénarios). **Non exécuté sous Windows** : à relancer sous WSL. Les tests unitaires `ApiDefaultsExtensionsTests` fixent `Authentication:Authority` (environnement Production par défaut) au lieu de dépendre du mode permissif.
+- **Conséquence au déploiement** : tout service lancé hors Development sans `Authentication:Authority` (par exemple `Staging`, `Docker`) échoue maintenant au démarrage : c'est voulu. Le Gateway est concerné de la même façon.
+- **Commit** : l'historique n'est pas réécrit (consigne de l'utilisateur). Le correctif d'origine reste dans `6710171` ; la garde sera commitée séparément (`fix(auth): …`). Écart 7 mis à jour ci-dessus.
+- Non vérifié : démarrage local en `Development` sans Keycloak (création d'un patient par Swagger : 201) et démarrage en `Production` sans `Authority` (échec attendu) ; seuls les tests unitaires l'établissent.
+
+### REV-02-004 : Billing et suppression logique
+
+Choix retenu (le premier de la revue) : `InvoiceRepository.GetByAppointmentIdAsync` utilise `IgnoreQueryFilters()`, avec un commentaire en français de même sens que celui de MedicalRecords. Test `Given_SoftDeletedInvoice_When_GettingByAppointmentId_Then_Found` (rouge puis vert) et `Given_NoInvoiceForAppointment_When_GettingByAppointmentId_Then_NotFound`. Un `POST` Billing pour un rendez-vous dont la facture est supprimée logiquement renvoie donc `409 Duplicate` dès le pré-contrôle (comme avant, mais sans aller-retour). Choix commun documenté au catalogue §2.3 (« suppression logique »).
+
+### REV-02-005 : contrainte API MedicalRecords et casse de `RecordType`
+
+- Catalogue §2.3 : nouvelle contrainte métier MedicalRecords (un seul dossier `Registration` par patient, y compris par l'API, `409 Duplicate`), alignée sur Billing (choix unique : les index ignorent la suppression logique, les pré-contrôles aussi).
+- **Casse** : ni le validateur ni le domaine ne normalisaient `RecordType`. Décision : le gestionnaire `CreateMedicalRecordCommandHandler` **normalise** le type « Registration » (insensible à la casse, espaces retirés) avant l'insertion ; les autres types restent inchangés. Tests : `Given_RecordTypeWithAnyCasing_When_Handling_Then_RegistrationTypeIsNormalized` (6 cas, 3 rouges avant correctif). **Limite** : les dossiers déjà saisis avec une autre casse avant l'itération 02 ne sont pas convertis (pas de migration de données) ; le type d'un dossier n'est pas modifiable par `Update` (le domaine ne l'expose pas), donc aucun autre chemin ne peut produire un `Registration` hors normalisation.
+
+### REV-02-006 : horloge et nom de table du store
+
+`ProcessedMessageTable` (nouveau, interne) lit le nom de table, le schéma et les colonnes dans le modèle EF (`FindEntityType`, `GetTableName`, `GetSchema`, `GetColumnName`), identifiants cités. Le SQL du store (claim, marquage, lecture) et de la purge les utilise ; la requête de claim utilise l'alias `t` pour la clause `WHERE`, qui ne dépend plus du nom qualifié. `HasBeenProcessedAsync` et la purge comparent avec `now()` (horloge de la base) ; `grep DateTime.UtcNow Messaging/ProcessedMessage*.cs` est vide. Les valeurs restent des paramètres : les seuls éléments interpolés sont des identifiants issus du modèle, d'où un `#pragma warning disable EF1002` commenté dans `ProcessedMessageStoreEfCore` et `ProcessedMessagePurgeHostedService`. Test d'intégration (non exécuté) `Given_TableMappedToAnotherSchemaAndName_When_ClaimMarkAndPurge_Then_StoreStillWorks` (schéma `idempotence`, table `SeenMessages`) ; le test de purge existant est inchangé.
+
+### REV-02-007 : commentaires XML en français
+
+Les trois lignes sont traduites (`IInvoiceRepository`, `AppointmentCompletedIntegrationEventHandler`, `NotificationDbContext`). Les commentaires que cette revue a elle-même modifiés ou créés sont en français (`ProcessedIntegrationMessage` entièrement traduit, `AuthenticationServiceExtensions`). Les autres lignes `///` anglaises restantes sont antérieures à l'itération et non modifiées.
+
+### REV-02-008 : statuts, compteurs, descriptions
+
+- `docs/realisation/README.md` et `planning/README.md` : statuts alignés sur « tâches 1 à 10 commitées ; revue 1 traitée ; reste : relance de l'intégration sous WSL, CT-02-007, runbook, CI ».
+- Note : tableau de la tâche 10 corrigé (Shared 179, total 917, avec l'explication de l'écart de 3 tests) ; mesure après revue ci-dessous.
+- Plan, Task 10 Step 1b : **décochée** (validation du runbook par l'utilisateur en attente).
+- Catalogue §3.3 : `TryClaimAsync` / `RemoveClaimAsync`.
+- XML des tests d'intégration Billing et MedicalRecords réécrits au présent (« Vérifie que … ») ; `grep -n "Aujourd'hui" Healthy.*/tests/*IntegrationTests/Consumers/*.cs` est vide. (Les « Aujourd'hui » des tests de l'itération 01 dans Shared ne sont pas concernés.)
+- Recette et matrice : noms des tests CT-02-006 mis à jour, CT-02-006 « à rejouer sous WSL ».
+
+### Vérifications après revue (poste Windows, 20/11/2026)
+
+`dotnet build` : 0 avertissement, 0 erreur sur les 9 solutions. `dotnet test <slnx> --filter "Category!=Integration"` : **0 échec** partout. Shared **200** (51 / 28 / 14 / 107 ; 179 avant la revue, +21), Billing **101** (8 / 61 / 17 / 15), MedicalRecords **87** (4 / 45 / 17 / 21), Notification **47**, Gateway **11**, Appointment 208, Inventory 87, Patient 114, Staff 91 : **946** au total (917 avant la revue, +29, aucune baisse).
+
+### Vérifications après revue sous WSL (20/11/2026)
+
+**Intégration** (WSL avec Docker, copie `rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude .git` vers `~/hs-it`, `bash -l`, `dotnet test <projet IntegrationTests> --filter "Category=Integration"`) : Shared **38** réussis, Billing **5**, MedicalRecords **4**, Notification **10**. **0 échec, 57 tests** (52 avant la revue, +5 : 2 dans `ConsumerRetryAndDlqTests`, 3 dans `ProcessedMessageStoreEfCoreTests`). Le SQL réécrit du store (`INSERT … AS t … ON CONFLICT … WHERE`, `SqlQueryRaw<bool>`) est donc validé contre PostgreSQL. Les migrations `ProcessedMessageStatus` sont appliquées par `MigrateAsync` et les fabriques démarrent en `Development`.
+
+**Vérification de REV-02-002** (copie séparée `~/hs-mut`, dépôt non modifié) : store en mémoire forcé (`IntegrationEventConsumerServiceCollectionExtensions` choisit `ProcessedMessageStoreInMemory` ; `WithProcessedMessageStore<ProcessedMessageStoreInMemory>` dans Billing). L'assertion sur la ligne `ProcessedIntegrationMessages` a été neutralisée, pour vérifier que l'assertion métier suffit à elle seule. Résultat : **les 3 tests CT-02-006 échouent** sur l'assertion métier (`invoices`, `records`, `notifications` attendus à 0) : le message est retraité après redémarrage. Les tests distinguent donc bien le store durable du store en mémoire.
+
+**Mise en forme Markdown (20/11/2026, demande de l'utilisateur)** : avertissements markdownlint corrigés dans **les 42 fichiers `.md` suivis par git**, y compris ceux d'autres itérations. Le contenu n'est pas modifié, seule la mise en forme change.
+
+- Contrôle : `npx markdownlint-cli2@0.14.0` avec les règles par défaut, **sauf MD013** (longueur de ligne). Cette règle est aussi désactivée par défaut dans l'extension VS Code markdownlint ; elle produirait 2 698 avertissements sur des paragraphes volontairement longs. Avant : 255 avertissements hors MD013. Après : **0**. Aucun fichier de configuration markdownlint n'est ajouté au dépôt.
+- Correction automatique (`--fix`) : lignes vides autour des titres (MD022), des listes (MD032) et des blocs de code (MD031).
+- Langage des blocs de code (MD040, 31 blocs) : `powershell` pour les commandes, y compris celles lancées par `wsl bash -lc` (elles sont saisies dans PowerShell, le shell du poste) ; `text` pour l'arborescence de `Healthy.Tools/Anomysation/README.md` ; `markdown` pour le modèle de revue de `.claude/agents/relecteur.md`.
+- Titres en double (MD024) dans `implementation-notes/iteration-01.md` : « Livré » et « Sorties de test » complétés par « (Tasks 5 et 6) » ou « (Tasks 7 et 8) », comme les titres « Écarts au plan » voisins. Aucun lien ne pointait vers ces ancres.
+- Texte en italique pris pour un titre (MD036) dans `planning/iteration-04` et `planning/iteration-05` : la mention « (À compléter …) » n'est plus en italique.
+- Premier titre absent (MD041) dans `.claude/agents/relecteur.md` et `implementeur.md` : ajout d'un titre `# Relecteur` / `# Implémenteur` après l'en-tête YAML. Le prompt de l'agent ne change pas sur le fond.
+- `revues/iteration-01-revue-4.md` (MD037) : la correction automatique retirait des espaces dans des extraits cités (« observé.**Réserve… »). Elle a été annulée : les `**` cités sont échappés (`\*\*`), le texte des citations est conservé et ne s'affiche plus en gras par erreur.
+- Fins de ligne CRLF et encodage UTF-8 préservés dans les 42 fichiers.
+
+### Reste à faire
+
+- Appliquer les 3 migrations `ProcessedMessageStatus` sur la base locale (`dotnet ef database update`), puis jouer CT-02-007 (manuel).
+- CI verte après le commit.

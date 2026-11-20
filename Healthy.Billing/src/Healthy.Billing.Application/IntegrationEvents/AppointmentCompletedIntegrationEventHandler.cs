@@ -11,7 +11,7 @@ namespace Healthy.Billing.Application.IntegrationEvents;
 /// <summary>
 /// Handles AppointmentCompletedIntegrationEvent from the Appointment service.
 /// Creates a draft invoice for the patient when an appointment is completed.
-/// Idempotent: if an invoice (whatever its status) already exists for this appointment (e.g. duplicate event), skips creation.
+/// Idempotent : si une facture existe déjà pour ce rendez-vous (quel que soit son statut), la création est ignorée.
 /// Échec : <c>Duplicate</c> vaut succès, <c>Validation</c> est définitif (DLQ directe), tout autre code lève une exception ordinaire (retry puis DLQ).
 /// </summary>
 public sealed class AppointmentCompletedIntegrationEventHandler(

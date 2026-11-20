@@ -57,11 +57,14 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
     }
 
     /// <summary>
-    /// CT-02-006 : le même message (même <c>MessageId</c>) livré avant puis après un redémarrage du service ne crée qu'une notification.
-    /// Aujourd'hui Notification utilise le store en mémoire : le claim est perdu au redémarrage (défaut 2.2).
+    /// CT-02-006 : le même message (même <c>MessageId</c>) livré avant puis après un redémarrage du service n'est pas retraité.
+    /// Le test est discriminant (REV-02-002) : après la première livraison, la notification est supprimée à la main, de sorte que la clé
+    /// métier (D1) ne peut plus dédupliquer. Si le claim durable survit au redémarrage, la seconde livraison est acquittée sans traitement et
+    /// il reste 0 notification ; avec un store en mémoire, le message serait retraité et la notification recréée. Le test vérifie aussi que la
+    /// ligne <c>ProcessedIntegrationMessages</c> est « traitée » et conservée environ 7 jours.
     /// </summary>
     [Fact]
-    public async Task Given_ServiceRestartedBetweenTwoDeliveries_When_SameMessageRedelivered_Then_SingleNotification()
+    public async Task Given_ServiceRestartedBetweenTwoDeliveries_When_SameMessageRedelivered_Then_NotReprocessed()
     {
         await using var scenario = await NotificationScenario.StartAsync(postgres, rabbit);
         const string routingKey = "patient.created";
@@ -72,6 +75,12 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
 
         await scenario.PublishAsync(routingKey, integrationEvent, messageId);
         await scenario.WaitForAcknowledgementAsync(queue, 1, Timeout);
+        (await CountNotificationsAsync(scenario, patientId)).ShouldBe(1, "precondition: the first delivery creates the notification");
+
+        // La clé métier ne protège plus : seul le claim durable peut empêcher le retraitement.
+        await scenario.WithDbAsync(db => db.Notifications.IgnoreQueryFilters().Where(notification => notification.TargetId == patientId).ExecuteDeleteAsync());
+        (await ProcessedRowCountAsync(scenario, messageId)).ShouldBe(1,
+            "the processed-message row must be marked processed and kept about 7 days (durable store)");
 
         await scenario.RestartServiceAsync();
 
@@ -79,8 +88,14 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
         await scenario.WaitForAcknowledgementAsync(queue, 2, Timeout);
 
         var notifications = await CountNotificationsAsync(scenario, patientId);
-        notifications.ShouldBe(1, "the processed-message store must survive a restart (defect 2.2: in-memory store)");
+        notifications.ShouldBe(0, "the durable processed-message store must survive a restart: the message must not be handled again");
     }
+
+    /// <summary>Nombre de lignes « traitées » du message, conservées plus de 6 jours (durée « traité » de 7 jours).</summary>
+    private static Task<int> ProcessedRowCountAsync(NotificationScenario scenario, string messageId) =>
+        scenario.WithDbAsync(db => db.Database.SqlQuery<int>(
+            $"SELECT count(*)::int AS \"Value\" FROM \"ProcessedIntegrationMessages\" WHERE \"MessageId\" = {messageId} AND \"ProcessedAtUtc\" IS NOT NULL AND \"ExpiresAtUtc\" > now() + interval '6 days'")
+            .SingleAsync());
 
     /// <summary>Construit l'événement de la clé de routage donnée, ciblant <paramref name="patientId"/> (toutes les notifications ciblent le patient).</summary>
     private static object NewEvent(string routingKey, Guid patientId)

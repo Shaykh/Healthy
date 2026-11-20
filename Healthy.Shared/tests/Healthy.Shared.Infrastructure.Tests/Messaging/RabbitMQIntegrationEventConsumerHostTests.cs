@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -52,7 +53,7 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
     }
 
     private static RabbitMQIntegrationEventConsumerHost CreateHost(
-        IntegrationEventConsumerOptions options, ILogger<RabbitMQIntegrationEventConsumerHost>? logger = null)
+        IntegrationEventConsumerOptions options, ILogger<RabbitMQIntegrationEventConsumerHost>? logger = null, IProcessedMessageStore? store = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:RabbitMQ"] = "amqp://guest:guest@localhost:5672" })
@@ -62,7 +63,7 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
             Mock.Of<IServiceProvider>(),
             logger ?? NullLogger<RabbitMQIntegrationEventConsumerHost>.Instance,
             options,
-            Mock.Of<IProcessedMessageStore>());
+            store ?? Mock.Of<IProcessedMessageStore>());
     }
 
     [Fact]
@@ -197,5 +198,148 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
         channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
         logger.Entries.Count(e => e.Level == LogLevel.Critical && e.Message.Contains("consumer of")).ShouldBe(0);
         logger.Entries.Count(e => e.Level == LogLevel.Information && e.Message.Contains("host is stopping")).ShouldBe(1);
+    }
+
+    // ---- REV-02-001 : claim « en cours » / « traité » et indisponibilité du store ----
+
+    private static readonly SubscriptionRegistration Subscription = new(typeof(PatientCreatedIntegrationEvent), "q", "patient.created");
+
+    private static BasicDeliverEventArgs Delivery(int retryCount = 0, string body = "{\"patientId\":\"3f2504e0-4f89-41d3-9a0c-0305e82c3301\"}") =>
+        new("tag", 7, false, string.Empty, "q",
+            new BasicProperties
+            {
+                MessageId = "msg-1",
+                Headers = retryCount > 0 ? new Dictionary<string, object?> { ["x-retry-count"] = retryCount } : null
+            },
+            Encoding.UTF8.GetBytes(body), CancellationToken.None);
+
+    /// <summary>Canal simulé qui enregistre les publications (file cible et en-tête <c>x-retry-count</c>).</summary>
+    private static (Mock<IChannel> Channel, List<(string RoutingKey, object? RetryCount)> Published) CreateChannel()
+    {
+        var published = new List<(string, object?)>();
+        var channel = new Mock<IChannel>();
+        channel
+            .Setup(c => c.BasicPublishAsync(It.IsAny<string>(), It.IsAny<string>(), true, It.IsAny<BasicProperties>(), It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, bool, BasicProperties, ReadOnlyMemory<byte>, CancellationToken>((_, routingKey, _, properties, _, _) =>
+                published.Add((routingKey, properties.Headers?["x-retry-count"])))
+            .Returns(ValueTask.CompletedTask);
+        return (channel, published);
+    }
+
+    private static Mock<IProcessedMessageStore> StoreReturning(ClaimResult result)
+    {
+        var store = new Mock<IProcessedMessageStore>();
+        store.Setup(s => s.TryClaimAsync(It.IsAny<string>(), It.IsAny<TimeSpan?>(), It.IsAny<CancellationToken>())).ReturnsAsync(result);
+        return store;
+    }
+
+    /// <summary>
+    /// Un claim « en cours » (instance tuée, ou autre instance au travail) ne doit pas faire acquitter le message sans traitement :
+    /// une copie part dans la file de retry du premier palier, avec le même <c>x-retry-count</c> (budget non consommé), puis l'original est
+    /// acquitté parce que la copie est confirmée. Le gestionnaire n'est pas appelé et le claim n'est pas libéré.
+    /// </summary>
+    [Fact]
+    public async Task Given_ClaimInProgress_When_MessageReceived_Then_CopiedToFirstRetryQueueWithSameRetryCount()
+    {
+        var store = StoreReturning(ClaimResult.InProgress);
+        using var host = CreateHost(new IntegrationEventConsumerOptions(), store: store.Object);
+        var (channel, published) = CreateChannel();
+
+        await host.OnMessageReceivedAsync(Subscription, Delivery(retryCount: 2), channel.Object);
+
+        published.ShouldBe([("q.retry.5000ms", (object?)2)]);
+        channel.Verify(c => c.BasicAckAsync(7, false, It.IsAny<CancellationToken>()), Times.Once);
+        store.Verify(s => s.RemoveClaimAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        store.Verify(s => s.MarkProcessedAsync(It.IsAny<string>(), It.IsAny<TimeSpan?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Sans palier de retry configuré, un message « en cours » est rejeté avec requeue après un délai borné, jamais acquitté.</summary>
+    [Fact]
+    public async Task Given_ClaimInProgressAndNoRetryTier_When_MessageReceived_Then_NackedWithRequeueAndNeverAcknowledged()
+    {
+        var store = StoreReturning(ClaimResult.InProgress);
+        using var host = CreateHost(new IntegrationEventConsumerOptions { MaxRetryCount = 0, RetryDelays = [] }, store: store.Object);
+        var (channel, published) = CreateChannel();
+
+        var stopwatch = Stopwatch.StartNew();
+        await host.OnMessageReceivedAsync(Subscription, Delivery(), channel.Object);
+        stopwatch.Stop();
+
+        published.ShouldBeEmpty();
+        channel.Verify(c => c.BasicNackAsync(7, false, true, It.IsAny<CancellationToken>()), Times.Once);
+        channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        stopwatch.Elapsed.ShouldBeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(900));
+    }
+
+    /// <summary>Un message déjà « traité » est acquitté sans copie ni traitement.</summary>
+    [Fact]
+    public async Task Given_AlreadyProcessed_When_MessageReceived_Then_AcknowledgedWithoutCopy()
+    {
+        var store = StoreReturning(ClaimResult.AlreadyProcessed);
+        using var host = CreateHost(new IntegrationEventConsumerOptions(), store: store.Object);
+        var (channel, published) = CreateChannel();
+
+        await host.OnMessageReceivedAsync(Subscription, Delivery(), channel.Object);
+
+        published.ShouldBeEmpty();
+        channel.Verify(c => c.BasicAckAsync(7, false, It.IsAny<CancellationToken>()), Times.Once);
+        channel.Verify(c => c.BasicNackAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Store indisponible au claim : ni acquittement ni exception ; rejet avec requeue après un délai borné, aucune copie.</summary>
+    [Fact]
+    public async Task Given_StoreThrowsOnClaim_When_MessageReceived_Then_NackedWithRequeueAndNotAcknowledged()
+    {
+        var store = new Mock<IProcessedMessageStore>();
+        store.Setup(s => s.TryClaimAsync(It.IsAny<string>(), It.IsAny<TimeSpan?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("database unavailable"));
+        using var host = CreateHost(new IntegrationEventConsumerOptions(), store: store.Object);
+        var (channel, published) = CreateChannel();
+
+        var stopwatch = Stopwatch.StartNew();
+        await Should.NotThrowAsync(() => host.OnMessageReceivedAsync(Subscription, Delivery(), channel.Object));
+        stopwatch.Stop();
+
+        published.ShouldBeEmpty();
+        channel.Verify(c => c.BasicNackAsync(7, false, true, It.IsAny<CancellationToken>()), Times.Once);
+        channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        stopwatch.Elapsed.ShouldBeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(900));
+    }
+
+    /// <summary>
+    /// Échec du traitement puis <c>RemoveClaimAsync</c> en échec (base indisponible) : l'exception ne sort pas et la copie en retry est
+    /// quand même publiée (compteur incrémenté) ; le claim expirera seul (REV-02-001).
+    /// </summary>
+    [Fact]
+    public async Task Given_RemoveClaimThrowsAfterHandlerFailure_When_MessageReceived_Then_StillCopiedToRetryQueue()
+    {
+        var store = StoreReturning(ClaimResult.Claimed);
+        store.Setup(s => s.RemoveClaimAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("database unavailable"));
+        using var host = CreateHost(new IntegrationEventConsumerOptions(), store: store.Object);
+        var (channel, published) = CreateChannel();
+
+        // L'hôte n'est pas démarré : la table des gestionnaires est vide, le traitement échoue donc par une exception ordinaire.
+        await Should.NotThrowAsync(() => host.OnMessageReceivedAsync(Subscription, Delivery(), channel.Object));
+
+        published.ShouldBe([("q.retry.5000ms", (object?)1)]);
+        channel.Verify(c => c.BasicAckAsync(7, false, It.IsAny<CancellationToken>()), Times.Once);
+        store.Verify(s => s.RemoveClaimAsync("msg-1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>Même garantie sur le chemin DLQ : message illisible, <c>RemoveClaimAsync</c> en échec, la copie part quand même en DLQ.</summary>
+    [Fact]
+    public async Task Given_RemoveClaimThrowsOnUnreadableMessage_When_MessageReceived_Then_StillCopiedToDeadLetterQueue()
+    {
+        var store = StoreReturning(ClaimResult.Claimed);
+        store.Setup(s => s.RemoveClaimAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("database unavailable"));
+        using var host = CreateHost(new IntegrationEventConsumerOptions(), store: store.Object);
+        var (channel, published) = CreateChannel();
+
+        await Should.NotThrowAsync(() => host.OnMessageReceivedAsync(Subscription, Delivery(body: "not json"), channel.Object));
+
+        published.Select(p => p.RoutingKey).ShouldBe(["q.dlq"]);
+        channel.Verify(c => c.BasicAckAsync(7, false, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

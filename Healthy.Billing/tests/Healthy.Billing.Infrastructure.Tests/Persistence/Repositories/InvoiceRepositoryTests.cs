@@ -71,6 +71,36 @@ public class InvoiceRepositoryTests : IDisposable
         deleted!.DeletedAt.ShouldNotBeNull();
     }
 
+    /// <summary>
+    /// REV-02-004 : l'index <c>IX_Invoices_AppointmentId_Unique</c> compte aussi les factures supprimées logiquement ; le pré-contrôle doit donc
+    /// les trouver (sinon l'API répondrait 409 « une facture existe déjà » alors qu'aucune facture n'est visible, après un aller-retour inutile).
+    /// </summary>
+    [Fact]
+    public async Task Given_SoftDeletedInvoice_When_GettingByAppointmentId_Then_Found()
+    {
+        var appointmentId = Guid.NewGuid();
+        var invoice = InvoiceAggregate.Create(Guid.NewGuid(), "INV-2025-00009", InvoiceStatus.Draft, 100m, "USD", null, null, null, appointmentId).Value;
+        await _context.Invoices.AddAsync(invoice);
+        await _context.SaveChangesAsync();
+        await _repository.DeleteAsync(invoice);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _repository.GetByAppointmentIdAsync(appointmentId);
+
+        result.IsSuccess.ShouldBeTrue("a soft-deleted invoice still holds the unique appointment key");
+        result.Value!.Id.ShouldBe(invoice.Id);
+    }
+
+    [Fact]
+    public async Task Given_NoInvoiceForAppointment_When_GettingByAppointmentId_Then_NotFound()
+    {
+        var result = await _repository.GetByAppointmentIdAsync(Guid.NewGuid());
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("NotFound");
+    }
+
     [Fact]
     public async Task GivenInvoicesWithStatus_WhenGettingWithStatusFilter_ThenReturnsMatching()
     {

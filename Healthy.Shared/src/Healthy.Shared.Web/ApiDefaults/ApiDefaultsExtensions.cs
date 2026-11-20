@@ -45,7 +45,7 @@ public static class ApiDefaultsExtensions
             options.SwaggerDoc("v1", new OpenApiInfo { Title = apiName, Version = "v1" });
         });
 
-        services.AddKeycloakJwtAuthentication(configuration);
+        services.AddKeycloakJwtAuthentication(configuration, builder.Environment);
         services.AddHealthyCors(configuration);
         services.AddCorrelationId();
         services.AddGlobalExceptionHandler();

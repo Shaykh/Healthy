@@ -101,7 +101,7 @@ namespace Healthy.MedicalRecords.Infrastructure.Migrations
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("ProcessedAtUtc")
+                    b.Property<DateTime?>("ProcessedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("MessageId");

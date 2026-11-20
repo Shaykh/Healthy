@@ -47,40 +47,71 @@ public sealed class ProcessedMessageStoreInMemoryTests
     }
 
     [Fact]
-    public async Task Given_FirstTime_When_TryClaim_Then_ReturnsTrue()
+    public async Task Given_FirstTime_When_TryClaim_Then_ReturnsClaimed()
     {
         var store = new ProcessedMessageStoreInMemory();
-        (await store.TryClaimAsync("msg-1")).ShouldBeTrue();
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.Claimed);
         (await store.HasBeenProcessedAsync("msg-1")).ShouldBeTrue();
     }
 
     [Fact]
-    public async Task Given_AlreadyClaimed_When_TryClaim_Then_ReturnsFalse()
+    public async Task Given_AlreadyClaimed_When_TryClaim_Then_ReturnsInProgress()
     {
         var store = new ProcessedMessageStoreInMemory();
-        (await store.TryClaimAsync("msg-1")).ShouldBeTrue();
-        (await store.TryClaimAsync("msg-1")).ShouldBeFalse();
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.Claimed);
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.InProgress);
     }
 
     [Fact]
-    public async Task Given_ClaimRemoved_When_TryClaimAgain_Then_ReturnsTrue()
+    public async Task Given_ClaimRemoved_When_TryClaimAgain_Then_ReturnsClaimed()
     {
         var store = new ProcessedMessageStoreInMemory();
-        (await store.TryClaimAsync("msg-1")).ShouldBeTrue();
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.Claimed);
         await store.RemoveClaimAsync("msg-1");
         (await store.HasBeenProcessedAsync("msg-1")).ShouldBeFalse();
-        (await store.TryClaimAsync("msg-1")).ShouldBeTrue();
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.Claimed);
     }
 
     [Fact]
-    public async Task Given_ExpiredClaim_When_TryClaim_Then_ReturnsTrue()
+    public async Task Given_ExpiredClaim_When_TryClaim_Then_ReturnsClaimed()
     {
         var store = new ProcessedMessageStoreInMemory();
-        (await store.TryClaimAsync("msg-1", TimeSpan.FromMilliseconds(1))).ShouldBeTrue();
+        (await store.TryClaimAsync("msg-1", TimeSpan.FromMilliseconds(1))).ShouldBe(ClaimResult.Claimed);
         await Task.Delay(50);
 
-        (await store.TryClaimAsync("msg-1")).ShouldBeTrue("an expired claim can be taken over");
-        (await store.TryClaimAsync("msg-1")).ShouldBeFalse();
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.Claimed, "an expired claim can be taken over");
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.InProgress);
+    }
+
+    /// <summary>REV-02-001 : un message traité répond « déjà traité » (à acquitter), pas « en cours » (à retenter).</summary>
+    [Fact]
+    public async Task Given_ProcessedMessage_When_TryClaim_Then_ReturnsAlreadyProcessed()
+    {
+        var store = new ProcessedMessageStoreInMemory();
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.Claimed);
+        await store.MarkProcessedAsync("msg-1");
+
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.AlreadyProcessed);
+    }
+
+    [Fact]
+    public async Task Given_ExpiredProcessedMessage_When_TryClaim_Then_ReturnsClaimedThenInProgress()
+    {
+        var store = new ProcessedMessageStoreInMemory();
+        await store.MarkProcessedAsync("msg-1", TimeSpan.FromMilliseconds(1));
+        await Task.Delay(50);
+
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.Claimed);
+        (await store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.InProgress);
+    }
+
+    [Fact]
+    public async Task Given_NullOrEmptyId_When_TryClaim_Then_ReturnsAlreadyProcessed()
+    {
+        var store = new ProcessedMessageStoreInMemory();
+
+        (await store.TryClaimAsync("")).ShouldBe(ClaimResult.AlreadyProcessed);
+        (await store.TryClaimAsync(null!)).ShouldBe(ClaimResult.AlreadyProcessed);
     }
 
     [Fact]
@@ -90,6 +121,6 @@ public sealed class ProcessedMessageStoreInMemoryTests
 
         var results = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => Task.Run(() => store.TryClaimAsync("msg-1"))));
 
-        results.Count(claimed => claimed).ShouldBe(1);
+        results.Count(r => r == ClaimResult.Claimed).ShouldBe(1);
     }
 }

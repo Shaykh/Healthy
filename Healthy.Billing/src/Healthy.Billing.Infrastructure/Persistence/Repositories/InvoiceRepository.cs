@@ -35,7 +35,10 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
     {
         try
         {
+            // IgnoreQueryFilters : l'index unique IX_Invoices_AppointmentId_Unique ne tient pas compte de la suppression logique
+            // (même choix que MedicalRecords, REV-02-004) ; le pré-contrôle trouve donc aussi une facture supprimée logiquement.
             var invoice = await _context.Invoices
+                .IgnoreQueryFilters()
                 .FirstOrDefaultAsync(i => i.AppointmentId == appointmentId, cancellationToken);
 
             if (invoice == null)

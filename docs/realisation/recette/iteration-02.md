@@ -39,7 +39,7 @@ Statut de la campagne : **partielle** (20/11/2026). Les tests automatisés CT-02
 | CT-02-003 | `patient.created` livré 2 fois : 1 dossier « Registration » | 2.1 | Auto | `Healthy.MedicalRecords.IntegrationTests` : `PatientCreatedIdempotencyTests.Given_SameEventDeliveredTwiceWithDifferentMessageIds_When_Consumed_Then_SingleRegistrationRecord` |
 | CT-02-004 | Notification : chaque événement (8 abonnements) livré 2 fois : 1 notification | 2.5 | Auto | `Healthy.Notification.IntegrationTests` : `NotificationIdempotencyTests.Given_SameEventDeliveredTwiceWithDifferentMessageIds_When_Consumed_Then_SingleNotification` (`Theory`, 8 cas) |
 | CT-02-005 | Échec de validation du handler : DLQ directe, sans retry (Billing, MedicalRecords) | 2.4 | Auto | `AppointmentCompletedIdempotencyTests.Given_ValidationFailure_When_Consumed_Then_MessageGoesStraightToDlqWithoutRetry` ; `PatientCreatedIdempotencyTests.Given_ValidationFailure_When_Consumed_Then_MessageGoesStraightToDlqWithoutRetry` |
-| CT-02-006 | Redémarrage du service entre deux livraisons du même message : pas de doublon (store durable) | 2.2 | Auto | `…Given_ServiceRestartedBetweenTwoDeliveries_When_SameMessageRedelivered_Then_Single…` dans les trois projets |
+| CT-02-006 | Redémarrage du service entre deux livraisons du même message : le message n'est pas retraité (store durable ; la ligne métier est supprimée entre les deux livraisons pour que la clé métier ne puisse pas masquer un store non durable, REV-02-002) | 2.2 | Auto | `…Given_ServiceRestartedBetweenTwoDeliveries_When_SameMessageRedelivered_Then_NotReprocessed` dans les trois projets |
 | CT-02-007 | Parcours réel : terminer un rendez-vous dans Swagger Appointment : brouillon visible dans Billing et notification créée | 2.3, 2.5 | Manuel | Swagger Appointment, Billing, Notification |
 
 Tests de l'itération rattachés aux défauts de la dette 7.2 à 7.4 et à 5.B.7 (store EF, tâche 5) : `Healthy.Shared.Infrastructure.IntegrationTests` (claim concurrent, claim expiré, prolongation « traité ») et tests unitaires de `AddIntegrationEventConsumer` (D7) ; 5.B.8 (flux inter-services) est couvert par CT-02-001 et CT-02-003.
@@ -72,7 +72,7 @@ Campagne du 20/11/2026 sur le poste de développement (unitaires sous Windows, i
 | CT-02-003 | OK (local) | 20/11/2026 | MedicalRecords : 4 tests d'intégration verts (CT-02-003, 005, 006 et la course) ; index `IX_MedicalRecords_PatientId_Registration_Unique` |
 | CT-02-004 | OK (local) | 20/11/2026 | Notification : 10 tests d'intégration verts (8 cas, CT-02-006 et la course `NotificationConcurrencyTests`) ; `SourceEventId` et index unique |
 | CT-02-005 | OK (local) | 20/11/2026 | Billing et MedicalRecords : DLQ directe sans retry ; sans objet pour Notification (aucun chemin `Validation`) |
-| CT-02-006 | OK (local) | 20/11/2026 | Store durable `ProcessedMessageStoreEfCore` dans les trois services |
+| CT-02-006 | OK (local) | 20/11/2026 | Store durable `ProcessedMessageStoreEfCore` dans les trois services. Test renforcé le 20/11/2026 (REV-02-002), **rejoué sous WSL le 20/11/2026 : OK** ; il échoue bien quand le store en mémoire remplace le store durable |
 | CT-02-007 | À jouer par l'utilisateur | – | Manuel : non exécuté par l'agent ; migrations appliquées en local (Billing, MedicalRecords, Notification), Appointment non concerné |
 
 **Décision de campagne** : CT-02-001 à 006 conformes en local ; **la campagne n'est pas close** tant que CT-02-007 n'est pas joué par l'utilisateur et que la CI n'a pas confirmé les tests d'intégration. Aucune réserve à ce stade.

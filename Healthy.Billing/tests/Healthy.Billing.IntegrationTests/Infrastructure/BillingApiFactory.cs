@@ -16,7 +16,7 @@ public sealed class BillingApiFactory(string postgresConnectionString, string ra
     /// <inheritdoc />
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:DefaultConnection", postgresConnectionString);
         builder.UseSetting("ConnectionStrings:RabbitMQ", rabbitConnectionString);
         builder.UseSetting("RabbitMQ:ExchangeName", exchange);

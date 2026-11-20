@@ -7,7 +7,7 @@ namespace Healthy.Notification.Infrastructure.Persistence;
 
 /// <summary>
 /// Entity Framework Core database context for notifications.
-/// Implements IProcessedMessageStoreDbContext for durable consumer idempotency.
+/// Implémente <see cref="IProcessedMessageStoreDbContext"/> pour l'idempotence durable du consommateur.
 /// </summary>
 public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext> options) : DbContext(options), IProcessedMessageStoreDbContext
 {
@@ -30,7 +30,6 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
             e.ToTable("ProcessedIntegrationMessages");
             e.HasKey(x => x.MessageId);
             e.Property(x => x.MessageId).HasMaxLength(512);
-            e.Property(x => x.ProcessedAtUtc).IsRequired();
             e.Property(x => x.ExpiresAtUtc).IsRequired();
         });
     }

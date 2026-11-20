@@ -3,6 +3,7 @@ namespace Healthy.Shared.Infrastructure.Messaging;
 /// <summary>
 /// Magasin d'identifiants de messages pour l'idempotence. Appeler <see cref="TryClaimAsync"/> avant le traitement pour éviter les effets
 /// en double entre instances. Deux durées de vie existent (D4) : un claim « en cours » est court, un message « traité » est conservé plus longtemps.
+/// Un enregistrement est dans l'un de deux états : « en cours » (claim posé, pas encore traité) ou « traité » (<see cref="MarkProcessedAsync"/>).
 /// </summary>
 public interface IProcessedMessageStore
 {
@@ -12,14 +13,14 @@ public interface IProcessedMessageStore
     Task<bool> HasBeenProcessedAsync(string messageId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Tente de réserver le message pour qu'un seul consommateur le traite. À appeler avant le gestionnaire.
-    /// Renvoie vrai si cette instance a obtenu le claim (insertion, ou reprise d'un claim expiré) ; faux si le message est déjà réservé
-    /// ou traité par cette instance ou une autre : le message est alors acquitté sans traitement.
+    /// Tente de réserver le message pour qu'un seul consommateur le traite. À appeler avant le gestionnaire. Le résultat distingue trois cas
+    /// (REV-02-001) : <see cref="ClaimResult.Claimed"/> (insertion, ou reprise d'un enregistrement expiré), <see cref="ClaimResult.InProgress"/>
+    /// (claim non expiré, message non traité : ne pas acquitter) et <see cref="ClaimResult.AlreadyProcessed"/> (message traité : acquitter).
     /// </summary>
     /// <param name="messageId">Identifiant du message.</param>
     /// <param name="ttl">Durée de vie du claim ; par défaut la durée « en cours » (<c>ProcessedMessages:ClaimTtlMinutes</c>, 5 min).</param>
     /// <param name="cancellationToken">Jeton d'annulation.</param>
-    Task<bool> TryClaimAsync(string messageId, TimeSpan? ttl = null, CancellationToken cancellationToken = default);
+    Task<ClaimResult> TryClaimAsync(string messageId, TimeSpan? ttl = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Libère le claim pour que le message puisse être redélivré et retraité. À appeler quand le traitement échoue (avant retry ou DLQ).

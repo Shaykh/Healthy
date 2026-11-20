@@ -336,6 +336,68 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
         }
     }
 
+    /// <summary>
+    /// REV-02-001 : un claim « en cours » non expiré (instance tuée avant la fin du traitement) ne doit pas faire acquitter la redélivrance
+    /// sans traitement. Le message est rendu par la file de retry (sans consommer le budget de tentatives) et le gestionnaire est appelé
+    /// une seule fois, après l'expiration du claim.
+    /// </summary>
+    [Fact]
+    public async Task Given_ActiveUnprocessedClaim_When_MessageRedelivered_Then_NotAcknowledgedAndProcessedAfterClaimExpiry()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: 0);
+        await using var scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe, TimeSpan.FromMilliseconds(500));
+        try
+        {
+            var messageId = Guid.NewGuid().ToString();
+            await scenario.InsertStoreRowAsync(messageId, processed: false, expiresInSeconds: 3);
+
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey,
+                IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid() }), messageId);
+
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            probe.AttemptTimes.Count.ShouldBe(0, "the claim is still active: the message must not be processed yet");
+            probe.Succeeded.Task.IsCompleted.ShouldBeFalse();
+
+            var succeeded = await Task.WhenAny(probe.Succeeded.Task, Task.Delay(TimeSpan.FromSeconds(15)));
+            (succeeded == probe.Succeeded.Task).ShouldBeTrue("the message must come back and be processed once the claim has expired (it must not be acknowledged without processing)");
+            probe.AttemptTimes.Count.ShouldBe(1);
+            (await scenario.Client.GetQueueDepthAsync(names.DeadLetterQueue)).ShouldBe(0u, "an in-progress message does not consume the retry budget");
+        }
+        finally
+        {
+            await scenario.StopAsync();
+            await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(500));
+        }
+    }
+
+    /// <summary>REV-02-001 : un message déjà « traité » (non expiré) est acquitté sans traitement.</summary>
+    [Fact]
+    public async Task Given_ProcessedMessage_When_MessageRedelivered_Then_AcknowledgedWithoutProcessing()
+    {
+        var names = MessagingTestNames.Create();
+        var probe = new ScriptedProbe(failuresBeforeSuccess: 0);
+        await using var scenario = await ConsumerScenario.StartAsync(postgres, rabbit, names, probe, TimeSpan.FromMilliseconds(500));
+        try
+        {
+            var messageId = Guid.NewGuid().ToString();
+            await scenario.InsertStoreRowAsync(messageId, processed: true, expiresInSeconds: 3600);
+
+            await scenario.Client.PublishRawAsync(names.Exchange, names.RoutingKey,
+                IntegrationEventPayload.Serialize(new PatientCreatedIntegrationEvent { PatientId = Guid.NewGuid() }), messageId);
+
+            await Eventually.AssertAsync(async () => await scenario.Client.GetQueueDepthAsync(names.Queue) == 0u, TimeSpan.FromSeconds(10));
+            await Task.Delay(TimeSpan.FromSeconds(1));
+            probe.AttemptTimes.Count.ShouldBe(0, "a processed message is acknowledged without calling the handler");
+            (await scenario.Client.GetQueueDepthAsync(names.RetryQueue(500))).ShouldBe(0u);
+        }
+        finally
+        {
+            await scenario.StopAsync();
+            await scenario.Client.CleanupAsync(names.Exchange, names.Queue, names.DeadLetterQueue, names.RetryQueue(500));
+        }
+    }
+
     private static int HeaderInt(ReceivedMessage message, string name) =>
         message.Properties.Headers!.TryGetValue(name, out var value)
             ? value switch
@@ -360,7 +422,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
         public Task<bool> HasBeenProcessedAsync(string messageId, CancellationToken cancellationToken = default) =>
             inner.HasBeenProcessedAsync(messageId, cancellationToken);
 
-        public Task<bool> TryClaimAsync(string messageId, TimeSpan? ttl = null, CancellationToken cancellationToken = default) =>
+        public Task<ClaimResult> TryClaimAsync(string messageId, TimeSpan? ttl = null, CancellationToken cancellationToken = default) =>
             inner.TryClaimAsync(messageId, ttl, cancellationToken);
 
         public Task RemoveClaimAsync(string messageId, CancellationToken cancellationToken = default) =>
@@ -416,14 +478,31 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
         private readonly RabbitMQIntegrationEventConsumerHost _host;
         private bool _stopped;
 
-        private ConsumerScenario(ServiceProvider provider, RabbitMQIntegrationEventConsumerHost host, RabbitMqTestClient client)
+        private ConsumerScenario(ServiceProvider provider, RabbitMQIntegrationEventConsumerHost host, RabbitMqTestClient client, string connectionString)
         {
             _provider = provider;
             _host = host;
             Client = client;
+            ConnectionString = connectionString;
         }
 
         public RabbitMqTestClient Client { get; }
+
+        /// <summary>Chaîne de connexion de la base du scénario (pour préparer ou lire l'état du magasin d'idempotence).</summary>
+        public string ConnectionString { get; }
+
+        /// <summary>
+        /// Insère à la main une ligne du magasin d'idempotence : un claim « en cours » (<c>ProcessedAtUtc</c> nul) ou un message « traité »,
+        /// qui expire dans <paramref name="expiresInSeconds"/> secondes (horloge de la base).
+        /// </summary>
+        public async Task InsertStoreRowAsync(string messageId, bool processed, int expiresInSeconds)
+        {
+            var dbOptions = new DbContextOptionsBuilder<TestMessagingDbContext>().UseNpgsql(ConnectionString).Options;
+            await using var db = new TestMessagingDbContext(dbOptions);
+            await db.Database.ExecuteSqlRawAsync(
+                "INSERT INTO \"ProcessedIntegrationMessages\" (\"MessageId\", \"ProcessedAtUtc\", \"ExpiresAtUtc\") VALUES ({0}, CASE WHEN {1} THEN now() ELSE NULL END, now() + make_interval(secs => {2}))",
+                messageId, processed, (double)expiresInSeconds);
+        }
 
         public static Task<ConsumerScenario> StartAsync(
             PostgreSqlFixture postgres, RabbitMqFixture rabbit, MessagingTestNames names, ScriptedProbe probe, params TimeSpan[] retryDelays) =>
@@ -462,7 +541,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
             var provider = services.BuildServiceProvider();
             var host = provider.GetServices<IHostedService>().OfType<RabbitMQIntegrationEventConsumerHost>().Single();
             await host.StartAsync(CancellationToken.None);
-            return new ConsumerScenario(provider, host, client);
+            return new ConsumerScenario(provider, host, client, connectionString);
         }
 
         public async Task StopAsync()

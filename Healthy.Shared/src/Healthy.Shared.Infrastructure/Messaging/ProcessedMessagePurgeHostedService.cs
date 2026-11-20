@@ -4,6 +4,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+// EF1002 : les seuls éléments interpolés dans le SQL sont des identifiants (table, colonnes) lus dans le modèle EF et cités par ProcessedMessageTable ;
+// les valeurs (MessageId, durées) sont toujours passées en paramètres (REV-02-006).
+#pragma warning disable EF1002
+
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
@@ -51,11 +55,11 @@ public sealed class ProcessedMessagePurgeHostedService(
     public async Task<int> PurgeExpiredAsync(CancellationToken cancellationToken = default)
     {
         using var scope = scopeFactory.CreateScope();
-        var ctx = scope.ServiceProvider.GetRequiredService<IProcessedMessageStoreDbContext>();
-        var now = DateTime.UtcNow;
-        var deleted = await ctx.ProcessedIntegrationMessages
-            .Where(e => e.ExpiresAtUtc < now)
-            .ExecuteDeleteAsync(cancellationToken);
+        var dbContext = (DbContext)scope.ServiceProvider.GetRequiredService<IProcessedMessageStoreDbContext>();
+        var t = ProcessedMessageTable.From(dbContext);
+
+        // Horloge de la base (REV-02-006), la même que le claim : une horloge applicative en avance ne purge pas un claim encore valide.
+        var deleted = await dbContext.Database.ExecuteSqlRawAsync($"DELETE FROM {t.Table} WHERE {t.ExpiresAtUtc} < now()", cancellationToken);
         if (deleted > 0)
             logger.LogInformation("Purged {Count} expired processed integration messages.", deleted);
         return deleted;

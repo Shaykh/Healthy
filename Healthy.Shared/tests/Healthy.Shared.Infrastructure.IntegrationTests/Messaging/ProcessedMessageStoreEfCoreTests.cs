@@ -47,19 +47,19 @@ public sealed class ProcessedMessageStoreEfCoreTests(PostgreSqlFixture postgres)
 
         var results = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => Task.Run(() => harness.Store.TryClaimAsync("msg-concurrent"))));
 
-        results.Count(claimed => claimed).ShouldBe(1);
+        results.Count(r => r == ClaimResult.Claimed).ShouldBe(1);
         await using var db = harness.NewContext();
         (await db.ProcessedIntegrationMessages.CountAsync(m => m.MessageId == "msg-concurrent")).ShouldBe(1);
     }
 
     [Fact]
-    public async Task Given_ActiveClaim_When_TryClaimAgain_Then_ReturnsFalse()
+    public async Task Given_ActiveClaim_When_TryClaimAgain_Then_ReturnsInProgress()
     {
         await using var harness = await CreateAsync();
 
-        (await harness.Store.TryClaimAsync("msg-1")).ShouldBeTrue();
+        (await harness.Store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.Claimed);
 
-        (await harness.Store.TryClaimAsync("msg-1")).ShouldBeFalse();
+        (await harness.Store.TryClaimAsync("msg-1")).ShouldBe(ClaimResult.InProgress);
         (await harness.Store.HasBeenProcessedAsync("msg-1")).ShouldBeTrue();
     }
 
@@ -67,21 +67,21 @@ public sealed class ProcessedMessageStoreEfCoreTests(PostgreSqlFixture postgres)
     public async Task Given_ExpiredClaim_When_TryClaim_Then_ClaimIsTakenOverOnce()
     {
         await using var harness = await CreateAsync();
-        (await harness.Store.TryClaimAsync("msg-expired", TimeSpan.FromSeconds(1))).ShouldBeTrue();
+        (await harness.Store.TryClaimAsync("msg-expired", TimeSpan.FromSeconds(1))).ShouldBe(ClaimResult.Claimed);
         await Task.Delay(TimeSpan.FromSeconds(1.5));
 
         (await harness.Store.HasBeenProcessedAsync("msg-expired")).ShouldBeFalse("an expired entry is not a processed message");
         var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Task.Run(() => harness.Store.TryClaimAsync("msg-expired"))));
 
-        results.Count(claimed => claimed).ShouldBe(1, "an expired claim can be taken over by exactly one consumer");
-        (await harness.Store.TryClaimAsync("msg-expired")).ShouldBeFalse();
+        results.Count(r => r == ClaimResult.Claimed).ShouldBe(1, "an expired claim can be taken over by exactly one consumer");
+        (await harness.Store.TryClaimAsync("msg-expired")).ShouldBe(ClaimResult.InProgress);
     }
 
     [Fact]
     public async Task Given_ClaimedMessage_When_MarkProcessed_Then_ExpirationIsExtendedToProcessedDuration()
     {
         await using var harness = await CreateAsync();
-        (await harness.Store.TryClaimAsync("msg-mark")).ShouldBeTrue();
+        (await harness.Store.TryClaimAsync("msg-mark")).ShouldBe(ClaimResult.Claimed);
         await using (var before = harness.NewContext())
         {
             var claim = await before.ProcessedIntegrationMessages.AsNoTracking().SingleAsync(m => m.MessageId == "msg-mark");
@@ -94,7 +94,7 @@ public sealed class ProcessedMessageStoreEfCoreTests(PostgreSqlFixture postgres)
         var row = await db.ProcessedIntegrationMessages.AsNoTracking().SingleAsync(m => m.MessageId == "msg-mark");
         (row.ExpiresAtUtc - DateTime.UtcNow).ShouldBeGreaterThan(TimeSpan.FromDays(6.9), "a processed message is kept 7 days");
         (row.ExpiresAtUtc - DateTime.UtcNow).ShouldBeLessThanOrEqualTo(TimeSpan.FromDays(7));
-        (await harness.Store.TryClaimAsync("msg-mark")).ShouldBeFalse();
+        (await harness.Store.TryClaimAsync("msg-mark")).ShouldBe(ClaimResult.AlreadyProcessed);
     }
 
     [Fact]
@@ -105,19 +105,19 @@ public sealed class ProcessedMessageStoreEfCoreTests(PostgreSqlFixture postgres)
         await harness.Store.MarkProcessedAsync("msg-without-claim");
 
         (await harness.Store.HasBeenProcessedAsync("msg-without-claim")).ShouldBeTrue();
-        (await harness.Store.TryClaimAsync("msg-without-claim")).ShouldBeFalse();
+        (await harness.Store.TryClaimAsync("msg-without-claim")).ShouldBe(ClaimResult.AlreadyProcessed);
     }
 
     [Fact]
     public async Task Given_ClaimedMessage_When_RemoveClaim_Then_MessageCanBeClaimedAgain()
     {
         await using var harness = await CreateAsync();
-        (await harness.Store.TryClaimAsync("msg-remove")).ShouldBeTrue();
+        (await harness.Store.TryClaimAsync("msg-remove")).ShouldBe(ClaimResult.Claimed);
 
         await harness.Store.RemoveClaimAsync("msg-remove");
 
         (await harness.Store.HasBeenProcessedAsync("msg-remove")).ShouldBeFalse();
-        (await harness.Store.TryClaimAsync("msg-remove")).ShouldBeTrue();
+        (await harness.Store.TryClaimAsync("msg-remove")).ShouldBe(ClaimResult.Claimed);
     }
 
     [Fact]
@@ -137,6 +137,76 @@ public sealed class ProcessedMessageStoreEfCoreTests(PostgreSqlFixture postgres)
         var row = await db.ProcessedIntegrationMessages.AsNoTracking().SingleAsync(m => m.MessageId == "msg-options");
         (row.ExpiresAtUtc - DateTime.UtcNow).ShouldBeLessThanOrEqualTo(TimeSpan.FromDays(1));
         (row.ExpiresAtUtc - DateTime.UtcNow).ShouldBeGreaterThan(TimeSpan.FromHours(23));
+    }
+
+    /// <summary>REV-02-001 : un claim est « en cours » (<c>ProcessedAtUtc</c> nulle) tant que <c>MarkProcessedAsync</c> n'a pas été appelée.</summary>
+    [Fact]
+    public async Task Given_ClaimedMessage_When_NotYetMarked_Then_ProcessedAtIsNullUntilMarkProcessed()
+    {
+        await using var harness = await CreateAsync();
+        (await harness.Store.TryClaimAsync("msg-state")).ShouldBe(ClaimResult.Claimed);
+        await using (var db = harness.NewContext())
+            (await db.ProcessedIntegrationMessages.AsNoTracking().SingleAsync(m => m.MessageId == "msg-state")).ProcessedAtUtc.ShouldBeNull();
+
+        await harness.Store.MarkProcessedAsync("msg-state");
+
+        await using var after = harness.NewContext();
+        (await after.ProcessedIntegrationMessages.AsNoTracking().SingleAsync(m => m.MessageId == "msg-state")).ProcessedAtUtc.ShouldNotBeNull();
+    }
+
+    /// <summary>REV-02-001 : un enregistrement « traité » mais expiré est repris, et repasse « en cours » (<c>ProcessedAtUtc</c> remise à nul).</summary>
+    [Fact]
+    public async Task Given_ExpiredProcessedMessage_When_TryClaim_Then_ClaimedAgainAsInProgress()
+    {
+        await using var harness = await CreateAsync();
+        await harness.Store.MarkProcessedAsync("msg-old-processed", TimeSpan.FromSeconds(1));
+        await Task.Delay(TimeSpan.FromSeconds(1.5));
+
+        (await harness.Store.TryClaimAsync("msg-old-processed")).ShouldBe(ClaimResult.Claimed);
+
+        (await harness.Store.TryClaimAsync("msg-old-processed")).ShouldBe(ClaimResult.InProgress);
+        await using var db = harness.NewContext();
+        (await db.ProcessedIntegrationMessages.AsNoTracking().SingleAsync(m => m.MessageId == "msg-old-processed")).ProcessedAtUtc.ShouldBeNull();
+    }
+
+    /// <summary>DbContext qui mappe la table d'idempotence sur un autre schéma et un autre nom (REV-02-006).</summary>
+    private sealed class RenamedTableDbContext(DbContextOptions<RenamedTableDbContext> options) : DbContext(options), IProcessedMessageStoreDbContext
+    {
+        public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages => Set<ProcessedIntegrationMessage>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+            modelBuilder.Entity<ProcessedIntegrationMessage>(e =>
+            {
+                e.ToTable("SeenMessages", "idempotence");
+                e.HasKey(x => x.MessageId);
+            });
+    }
+
+    /// <summary>REV-02-006 : le nom de table et le schéma viennent du modèle EF, pas d'un nom écrit en dur dans le SQL (claim, marquage, lecture, purge).</summary>
+    [Fact]
+    public async Task Given_TableMappedToAnotherSchemaAndName_When_ClaimMarkAndPurge_Then_StoreStillWorks()
+    {
+        var connectionString = await postgres.CreateDatabaseAsync("processed_store_renamed");
+        var dbOptions = new DbContextOptionsBuilder<RenamedTableDbContext>().UseNpgsql(connectionString).Options;
+        await using (var setup = new RenamedTableDbContext(dbOptions))
+            await setup.Database.EnsureCreatedAsync();
+        var services = new ServiceCollection();
+        services.AddDbContext<RenamedTableDbContext>(o => o.UseNpgsql(connectionString));
+        services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<RenamedTableDbContext>());
+        await using var provider = services.BuildServiceProvider();
+        var store = new ProcessedMessageStoreEfCore(provider, Options.Create(new ProcessedMessageOptions()));
+
+        (await store.TryClaimAsync("renamed-1", TimeSpan.FromSeconds(1))).ShouldBe(ClaimResult.Claimed);
+        (await store.TryClaimAsync("renamed-1")).ShouldBe(ClaimResult.InProgress);
+        await store.MarkProcessedAsync("renamed-2");
+        (await store.HasBeenProcessedAsync("renamed-2")).ShouldBeTrue();
+        await Task.Delay(TimeSpan.FromSeconds(1.5));
+        var purge = new ProcessedMessagePurgeHostedService(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            Options.Create(new ProcessedMessageOptions()),
+            NullLogger<ProcessedMessagePurgeHostedService>.Instance);
+
+        (await purge.PurgeExpiredAsync()).ShouldBe(1);
     }
 
     [Fact]

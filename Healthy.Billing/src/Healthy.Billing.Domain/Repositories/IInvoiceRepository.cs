@@ -12,7 +12,7 @@ public interface IInvoiceRepository
     Task<Result<InvoiceAggregate>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the invoice linked to the given appointment, whatever its status (business key of the idempotency, D6).
+    /// Renvoie la facture liée au rendez-vous, quel que soit son statut, y compris supprimée logiquement (clé métier d'idempotence, D6 ; REV-02-004).
     /// </summary>
     Task<Result<InvoiceAggregate>> GetByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default);
 

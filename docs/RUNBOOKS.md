@@ -70,11 +70,13 @@ Chaque consommateur (Billing, MedicalRecords, Notification) enregistre les messa
 
 | Clé | Défaut | Effet |
 | --- | --- | --- |
-| `ProcessedMessages:ClaimTtlMinutes` | 5 | Durée d'un claim « en cours ». Un claim abandonné (instance tuée) redevient réclamable après ce délai. À garder supérieure à la durée d'un traitement. |
+| `ProcessedMessages:ClaimTtlMinutes` | 5 | Durée d'un claim « en cours ». Un claim abandonné (instance tuée) redevient réclamable après ce délai ; **tant qu'il n'a pas expiré, la redélivrance du message n'est pas acquittée** : elle repasse par la file de retry du premier palier (sans consommer de tentative) puis est traitée après l'expiration (REV-02-001). À garder supérieure à la durée d'un traitement. |
 | `ProcessedMessages:ProcessedTtlDays` | 7 | Durée de conservation d'un message « traité » (au-delà, seule la clé métier empêche le double effet). |
 | `ProcessedMessages:PurgeIntervalMinutes` | 60 | Période de la purge des lignes expirées (`ProcessedMessagePurgeHostedService`). |
 
-Diagnostic : `SELECT count(*) FROM "ProcessedIntegrationMessages" WHERE "ExpiresAtUtc" < now();` (lignes en attente de purge). Pour forcer le retraitement d'un `MessageId` précis (cas exceptionnel, après avoir vérifié l'effet métier) : `DELETE FROM "ProcessedIntegrationMessages" WHERE "MessageId" = '<MessageId>';`.
+Une ligne dont `ProcessedAtUtc` est **nulle** est un claim « en cours » ; une ligne renseignée est un message « traité » (un message « en cours » non expiré n'est jamais acquitté sans traitement, un message « traité » l'est). Les files de retry du premier palier peuvent donc contenir temporairement des messages « en cours » : ce n'est pas un échec. Toutes les dates du store sont comparées avec l'horloge de la base.
+
+Diagnostic : `SELECT count(*) FROM "ProcessedIntegrationMessages" WHERE "ExpiresAtUtc" < now();` (lignes en attente de purge) ; `SELECT "MessageId", "ExpiresAtUtc" FROM "ProcessedIntegrationMessages" WHERE "ProcessedAtUtc" IS NULL AND "ExpiresAtUtc" > now();` (claims en cours). Pour forcer le retraitement d'un `MessageId` précis (cas exceptionnel, après avoir vérifié l'effet métier) : `DELETE FROM "ProcessedIntegrationMessages" WHERE "MessageId" = '<MessageId>';`.
 
 ### Changer `RetryDelays` : supprimer les files d'un palier abandonné
 

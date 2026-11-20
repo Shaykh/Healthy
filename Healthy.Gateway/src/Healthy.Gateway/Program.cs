@@ -18,7 +18,7 @@ builder.Services.AddReverseProxy()
     .AddTransforms(builderContext => builderContext.AddCorrelationIdForwarding());
 
 builder.Services.AddGatewayCircuitBreaker(builder.Configuration);
-builder.Services.AddKeycloakJwtAuthentication(builder.Configuration);
+builder.Services.AddKeycloakJwtAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddRedisDistributedCache(builder.Configuration);
 builder.Services.AddBackendHealthChecks(builder.Configuration);
 builder.Services.AddGatewaySwagger(builder.Configuration, builder.Environment);
