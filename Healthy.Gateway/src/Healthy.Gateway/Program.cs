@@ -61,6 +61,12 @@ app.MapHealthChecks("/health", new HealthCheckOptions
             })
         });
     }
-});
+}).AllowAnonymous();
 
 await app.RunAsync();
+
+/// <summary>
+/// Point d'entrée exposé aux tests (<c>WebApplicationFactory</c>) ; la classe est générée par les instructions de niveau supérieur.
+/// </summary>
+public partial class Program;
+

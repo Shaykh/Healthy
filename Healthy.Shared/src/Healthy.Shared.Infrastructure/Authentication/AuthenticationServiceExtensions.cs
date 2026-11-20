@@ -10,25 +10,25 @@ using Microsoft.IdentityModel.Tokens;
 namespace Healthy.Shared.Infrastructure.Authentication;
 
 /// <summary>
-/// Extensions for configuring JWT Bearer authentication (e.g. Keycloak / OIDC) across APIs and the gateway.
+/// Extensions de configuration de l'authentification JWT Bearer (par exemple Keycloak / OIDC) pour les API et la Gateway.
 /// </summary>
 public static class AuthenticationServiceExtensions
 {
     /// <summary>
-    /// Configuration section key for authentication settings (Authority, Audience).
+    /// Clé de la section de configuration des paramètres d'authentification (Authority, Audience).
     /// </summary>
     public const string ConfigurationSectionName = "Authentication";
 
     /// <summary>
     /// Ajoute l'authentification JWT Bearer d'après la section de configuration « Authentication ».
     /// Attend : <c>Authority</c> (par exemple https://keycloak-host/realms/healthy) et, en option, <c>Audience</c> (par exemple l'identifiant client).
-    /// Quand <c>Authority</c> est absente ou vide, l'authentification n'est pas ajoutée (mode permissif) <b>uniquement en environnement
-    /// Development</b> (développement local sans Keycloak). Ailleurs, l'absence d'<c>Authority</c> est une erreur de configuration et le
+    /// Quand <c>Authority</c> est absente ou vide, le schéma <see cref="DevelopmentAuthenticationHandler"/> (identité configurable, D2) est utilisé
+    /// <b>uniquement en environnement Development</b> (développement local sans Keycloak). Ailleurs, l'absence d'<c>Authority</c> est une erreur de configuration et le
     /// démarrage échoue (REV-02-003).
     /// </summary>
     /// <param name="services">Collection de services.</param>
     /// <param name="configuration">Configuration (section <c>Authentication</c>).</param>
-    /// <param name="environment">Environnement d'hébergement : le mode permissif sans <c>Authority</c> n'est autorisé qu'en Development.</param>
+    /// <param name="environment">Environnement d'hébergement : sans <c>Authority</c>, le schéma de développement (D2) n'est enregistré qu'en Development ; ailleurs le démarrage échoue (D3).</param>
     /// <exception cref="InvalidOperationException"><c>Authentication:Authority</c> est absent ou vide hors Development.</exception>
     public static IServiceCollection AddKeycloakJwtAuthentication(
         this IServiceCollection services,
@@ -46,15 +46,14 @@ public static class AuthenticationServiceExtensions
                 throw new InvalidOperationException(
                     $"Authentication:Authority is required outside Development (current environment: '{environment.EnvironmentName}'). Set it to the OIDC authority URL (e.g. https://auth.example.com/realms/healthy).");
 
-            // Apps still call UseAuthentication/UseAuthorization; register core services when JWT is disabled.
-            services.AddAuthentication();
-            // Les politiques nommées doivent exister (les contrôleurs les référencent) ; en Development sans Keycloak elles sont permissives.
-            services.AddAuthorizationBuilder()
-                .AddPolicy(Policies.RequireAdmin, p => p.RequireAssertion(_ => true))
-                .AddPolicy(Policies.RequireDoctorOrNurse, p => p.RequireAssertion(_ => true))
-                .AddPolicy(Policies.RequireBillingStaff, p => p.RequireAssertion(_ => true))
-                .AddPolicy(Policies.RequireReceptionistOrAbove, p => p.RequireAssertion(_ => true))
-                .AddPolicy(Policies.RequireMedicalRecords, p => p.RequireAssertion(_ => true));
+            // Schéma de développement (D2) : une identité authentifiée dont les rôles viennent de la configuration.
+            // Les mêmes politiques réelles que Keycloak s'appliquent (D1).
+            services.AddAuthentication(DevelopmentAuthenticationHandler.SchemeName)
+                .AddScheme<DevelopmentAuthenticationOptions, DevelopmentAuthenticationHandler>(
+                    DevelopmentAuthenticationHandler.SchemeName,
+                    options => options.Roles = DevelopmentAuthenticationHandler.ParseRoles(
+                        configuration[DevelopmentAuthenticationHandler.RolesConfigurationKey]));
+            services.AddHealthyAuthorizationPolicies();
             return services;
         }
 
@@ -85,6 +84,18 @@ public static class AuthenticationServiceExtensions
 
         services.AddSingleton<IClaimsTransformation, KeycloakRoleClaimsTransformation>();
 
+        services.AddHealthyAuthorizationPolicies();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Enregistre la politique de repli (<c>RequireAuthenticatedUser</c>) et les six politiques réelles du catalogue de
+    /// <c>docs/SECURITE.md</c> (POL-001 à POL-006). Appelée dans tous les modes d'authentification (D1) : une seule définition des règles RBAC.
+    /// </summary>
+    /// <param name="services">Collection de services.</param>
+    public static IServiceCollection AddHealthyAuthorizationPolicies(this IServiceCollection services)
+    {
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
@@ -93,7 +104,8 @@ public static class AuthenticationServiceExtensions
             .AddPolicy(Policies.RequireDoctorOrNurse, p => p.RequireRole(Roles.Doctor, Roles.Nurse))
             .AddPolicy(Policies.RequireBillingStaff, p => p.RequireRole(Roles.Admin, Roles.BillingStaff))
             .AddPolicy(Policies.RequireReceptionistOrAbove, p => p.RequireRole(Roles.Admin, Roles.Doctor, Roles.Nurse, Roles.Receptionist))
-            .AddPolicy(Policies.RequireMedicalRecords, p => p.RequireRole(Roles.Admin, Roles.Doctor, Roles.Nurse));
+            .AddPolicy(Policies.RequireMedicalRecords, p => p.RequireRole(Roles.Admin, Roles.Doctor, Roles.Nurse))
+            .AddPolicy(Policies.RequireStaffMember, p => p.RequireRole(Roles.Admin, Roles.Doctor, Roles.Nurse, Roles.Receptionist, Roles.BillingStaff));
 
         return services;
     }

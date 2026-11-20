@@ -6,6 +6,8 @@ Autorisation et tests d'API : les policies d'autorisation fonctionnent dans tous
 
 **Référence de base** : `302d7b1` (fusion de la PR #5 `iteration/02_idempotence_consumers` dans la branche `iteration/03_autorisation_tests_api`). Elle délimite le diff à relire. Le plan, révisé le 20/11/2026 (analyse de l'itération précédente), n'est **pas encore commité** à cette date : il figure comme modification non commitée dans le dépôt.
 
+**Référence de base du groupe 2 (tâches 4 et 5)** : `0adac27` (commit du groupe 1, `docs(auth): add security contract and red test for development auth mode`). Le diff du groupe 2 se lit contre ce commit.
+
 Décisions du plan (voir « Choix de cadrage » du plan ; **D6 validée le 19/11/2026, D7 validée le 20/11/2026**) :
 
 | ID | Décision | Statut | Justification |
@@ -150,3 +152,72 @@ Revue : [iteration-03-g1-revue-2.md](../revues/iteration-03-g1-revue-2.md), 4 po
 - **REV-03-008** : `planning/README.md` : `I02 --> I03` dans le diagramme ; seule 04 reste parallélisable avec 01-02.
 - **REV-03-009** : tests du format de `Authentication:Development:Roles` ajoutés à la Task 4, Step 4 du plan.
 - **REV-03-010** : `SECURITE.md` § 4 : Swagger UI du Gateway (Development uniquement) et `/swagger/docs/{clusterId}.json` (tous environnements) distingués ; 401 seulement avec Keycloak.
+
+## Avancement Task 4
+
+Livré le 20/11/2026 (groupe 2, base `0adac27`).
+
+- **D1** : `AuthenticationServiceExtensions.AddHealthyAuthorizationPolicies()` enregistre la politique de repli `RequireAuthenticatedUser` et les 6 policies réelles (`RequireAdmin`, `RequireDoctorOrNurse`, `RequireBillingStaff`, `RequireReceptionistOrAbove`, `RequireMedicalRecords`, `RequireStaffMember`) ; elle est appelée dans les deux branches. Les policies permissives `RequireAssertion(_ => true)` sont supprimées. `Policies.RequireStaffMember` ajoutée.
+- **D2** : `Authentication/DevelopmentAuthenticationHandler.cs` (+ `DevelopmentAuthenticationOptions`), schéma `Development`, schéma par défaut en Development sans `Authority`. Rôles lus dans `Authentication:Development:Roles` (chaîne séparée par des virgules, espaces et éléments vides ignorés, `admin` si absente, vide ou sans rôle) ; claims `ClaimTypes.Role` et nom `development-user`. La lecture se fait à la résolution des options (donc après les `UseSetting` des fabriques de test). La garde hors Development (D3) est inchangée (tests existants inchangés).
+- **D6** : `[Authorize(Policy = Policies.RequireStaffMember)]` sur `NotificationsController`. Dashboard : `RequireStaffMember` ajoutée à `policies.ts` (`Policies` et `POLICY_REQUIRED_ROLES`). **Aucune route de notifications n'existe dans le Dashboard** (`app.routes.ts` : patients, staff) : aucune garde créée, comme convenu.
+- **Gateway** (Step 5) : `MapHealthChecks("/health", …)` porte `.AllowAnonymous()` (écart au périmètre décidé par l'utilisateur le 20/11/2026, voir « Décisions de l'utilisateur ») ; `public partial class Program;` ajouté (commentaire XML en français) ; `Microsoft.AspNetCore.Mvc.Testing` 10.0.6 (même version que les autres projets) ajouté à `Healthy.Gateway.Tests`. Nouveaux tests `Authentication/GatewayAuthenticationTests` : avec une `Authority` factice (`http://keycloak.invalid/…`), `GET /health` ne renvoie ni 401 ni 403 ; Development sans `Authority` : le Gateway démarre et `/health` répond sans 401 ni 500 ; Production sans `Authority` : `InvalidOperationException`. Témoin : sans `.AllowAnonymous()`, le test « Authority configurée » devient rouge (vérifié, puis rétabli).
+
+### Tests unitaires du Step 4 (rouge puis vert)
+
+Tests écrits **avant** l'implémentation, dans `AuthenticationServiceExtensionsTests` (seule la constante `Policies.RequireStaffMember` existait, pour que le fichier compile). Avant implémentation : **36 tests dans la classe, 28 rouges, 8 verts**. Messages typiques : « No authenticationScheme was specified, and there was no DefaultAuthenticateScheme found », « No policy found: RequireStaffMember », « fallback should not be null ». Après implémentation : 36 verts.
+
+Ajoutés : identité de développement et refus de l'anonyme ; politique de repli en Development ; une ligne par rôle de la matrice (`admin`, `doctor`, `nurse`, `receptionist`, `billing_staff`, `user`) sur les 6 policies ; `RequireStaffMember` en mode Keycloak ; format de `Authentication:Development:Roles` (un rôle, plusieurs avec espaces, éléments vides, absent, vide, espaces seuls, virgule seule) ; clé absente ; schéma `Bearer` conservé quand une `Authority` est fournie en Development.
+
+**Adaptation justifiée (règle 5 de CLAUDE.md)** : `Given_NoAuthorityInDevelopment_When_EvaluatingPolicies_Then_AnonymousUserIsAllowed` n'est pas supprimé mais renommé et réécrit en `Given_NoAuthorityInDevelopment_When_EvaluatingPolicies_Then_AnonymousUserIsDeniedAndDevelopmentIdentityIsUsed`. Son assertion (un anonyme est autorisé par les 5 policies) décrivait les policies permissives de REV-02-003, supprimées par D1. Le test vérifie désormais l'inverse (anonyme refusé) et que l'identité de développement (rôle configuré) est évaluée par les policies réelles.
+
+### Validations (Step 6)
+
+- `Healthy.Shared` : 223 tests unitaires verts (51 Domain, 28 Application, 130 Infrastructure, 14 Web) ; `Healthy.Gateway` : 14 verts (11 + 3).
+- WSL : CT-03-001 et CT-03-007 **verts** ; `Healthy.Shared.Infrastructure.IntegrationTests` : 38 verts.
+- **Témoin REV-03-001** : sur la copie WSL, `RequireBillingStaff` remise temporairement en `RequireAssertion(_ => true)` : CT-03-007 redevient **rouge** (200 au lieu de 403), les deux autres tests de `AuthorizationModeTests` restent verts ; copie resynchronisée ensuite (le dépôt n'a jamais contenu la modification).
+- **Total des 9 solutions : 972 tests unitaires, 0 échec** (baseline 946 : +26 = +23 Shared.Infrastructure, +3 Gateway ; aucun test supprimé). Détail : Shared 223, Appointment 208, Billing 101, Inventory 87, MedicalRecords 87, Notification 47, Patient 114, Staff 91, Gateway 14.
+- **Conditions d'exécution** : les processus `dotnet run` de l'utilisateur (Appointment, Patient, Staff) verrouillent les DLL des API sous Windows (MSB3021) ; ils n'ont pas été arrêtés. Les solutions Shared, Billing, Gateway, Inventory, MedicalRecords et Notification ont tourné sous Windows ; **Appointment, Patient et Staff sous WSL** (copie `~/hs-it` synchronisée avec le dépôt), mêmes filtres, mêmes totaux que la baseline (208, 114, 91).
+- **Dashboard** : `node_modules` absent du dépôt ; exécuté sur une **copie** (`npm ci` dans le dossier temporaire de session, dépôt non touché) : `npm run build` OK (avertissement de budget du bundle initial, 1.17 MB pour 1.10 MB, sans lien avec ce changement) et `ng test --watch=false --browsers=ChromeHeadless` : 2 tests verts. Aucun test existant ne couvre `policies.ts`.
+
+## Avancement Task 5
+
+Livré le 20/11/2026 (groupe 2).
+
+- `Healthy.Shared.Testing` : références ajoutées `Microsoft.AspNetCore.Mvc.Testing` **10.0.6** (même version que les projets IntegrationTests existants) et `ProjectReference` vers `Healthy.Shared.Infrastructure` (types des hosted services, framework ASP.NET Core). Fichiers `Web/TestAuthenticationHandler.cs`, `Web/ApiFactoryBase.cs`, `Web/HttpClientExtensions.cs`.
+- **`TestAuthenticationHandler`** (schéma `Test`, en-tête `X-Test-Roles`) : sans en-tête `NoResult` (401 par le challenge) ; avec l'en-tête, utilisateur authentifié avec les rôles (virgules, espaces ignorés). `HttpClientExtensions.WithRoles(params string[])` positionne l'en-tête ; **précision** : elle lève `ArgumentException` sans rôle, car un en-tête vide n'est pas transmis de façon fiable (constaté : 401 au lieu de 403). Un utilisateur authentifié sans droit se représente par `Roles.User`.
+- **`ApiFactoryBase<TProgram, TDbContext>`** :
+  - **Migration** : méthode publique `MigrateDatabaseAsync()` (idempotente, `Lazy<Task>`, `PostgreSqlFixture.MigrateAsync<TDbContext>`) **et** appel automatique dans `CreateHost`, juste avant la création du premier hôte. Justification : la fabrique est la seule à connaître le moment du démarrage (le consommateur démarre avec l'hôte) ; `CreateHost` étant synchrone, l'appel est bloquant (acceptable en test) ; les scénarios qui migrent eux-mêmes par `PostgreSqlFixture.MigrateAsync` avant de créer la fabrique (`BillingScenario`, etc.) restent inchangés, la seconde migration étant sans effet. Le `DbContext` est construit par `Activator.CreateInstance(typeof(TDbContext), options)` (les DbContext des services ont un constructeur à options seules).
+  - **Authentification** : propriété `protected virtual bool UseTestAuthentication => true` ; en `ConfigureTestServices`, `AddAuthentication(options => Default{,Authenticate,Challenge,Forbid}Scheme = "Test")` plus `AddScheme<…, TestAuthenticationHandler>`, appliqué après le bloc de l'application. Propriété `HostEnvironmentName` (défaut `Development`) surchargeable (CT-03-005).
+  - **Hosted services** : vérification dans le code : `AddOutboxProcessor` et `AddIntegrationEventConsumer` (dont la purge `ProcessedMessagePurgeHostedService`) enregistrent leurs services **sans condition** sur `ConnectionStrings:RabbitMQ`. La fabrique les retire donc (descripteurs `IHostedService` dont `ImplementationType` est l'un des trois) quand aucune chaîne RabbitMQ n'est passée à la fabrique (le paramètre du constructeur décide seul ; voir « Traitement de la revue 1 (groupe 2) »). Test : `Given_NoBrokerConnectionString_When_Starting_Then_MessagingHostedServicesAreRemoved`.
+  - Injecte `ConnectionStrings:DefaultConnection`, `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName` quand fournis (exchange unique de `MessagingTestNames` ; défaut 1.9 : l'itération 01 est passée), `RateLimiting:Disabled=true`.
+- **Step 2** : `BillingApiFactory`, `MedicalRecordsApiFactory`, `NotificationApiFactory` dérivent de `ApiFactoryBase` (constructeur et usages inchangés ; `BillingApiFactory` n'est plus scellée). Tests de consommateurs inchangés. WSL : Billing.IntegrationTests **17 verts** (21 après la revue 1 du groupe 2), MedicalRecords.IntegrationTests **4 verts**, Notification.IntegrationTests **10 verts**.
+- **Step 3** : `BillingRealAuthenticationApiFactory` (`UseTestAuthentication => false`, environnement paramétrable) ; `AuthorizationModeTests` l'utilise (aucun `X-Test-Roles`) et gagne CT-03-005 `Given_ProductionWithoutAuthority_When_Starting_Then_Throws` (le démarrage lève `InvalidOperationException` dont le message cite `Authentication:Authority`). CT-03-001, CT-03-005 et CT-03-007 **verts** sous WSL.
+- **Tests du kit** : `Healthy.Billing.IntegrationTests/Api/TestAuthenticationKitTests.cs` (401 sans en-tête ; 200 / 403 selon les rôles, multi-rôles, dernier `WithRoles` gagnant ; `WithRoles()` sans rôle lève ; retrait des hosted services). **Placement** : aucun projet de tests existant n'embarque une API réelle sans en créer un ; Billing.IntegrationTests est utilisé, comme prévu.
+
+### Ecarts et constats
+
+1. `WithRoles()` sans rôle lève une exception (voir ci-dessus).
+2. Fins de ligne : fichiers modifiés conservés en CRLF, nouveaux fichiers écrits en CRLF.
+
+## Traitement de la revue 1 (groupe 2)
+
+Revue `docs/realisation/revues/iteration-03-g2-revue-1.md` (5 points mineurs, tous corrigés le 20/11/2026).
+
+- **REV-03-011** : `ApiFactoryBase` décide du retrait des hosted services de messagerie sur le **seul** paramètre `rabbitConnectionString` (null ou vide : retrait) ; la lecture du descripteur `IConfiguration` (inopérante, `ImplementationInstance` valant `null`) est supprimée. XML de la classe et ligne « Hosted services » de la note alignés. Contre-épreuve ajoutée : `Given_BrokerConnectionString_When_Starting_Then_MessagingHostedServicesArePresent` (avec courtier et exchange uniques, les trois services sont présents ; faisable, car les tests de consommateurs démarrent déjà un consommateur réel sur le même courtier de test). Test vert d'emblée (le comportement réel était déjà correct ; seuls le code mort et la documentation étaient erronés).
+- **REV-03-012** : le constructeur valide `exchange` (champ initialisé par `ValidateExchange`) : si `rabbitConnectionString` est renseignée, un `exchange` vide ou égal à `healthy.exchange` lève une `ArgumentException`. Test `Given_BrokerWithoutUniqueExchange_When_CreatingFactory_Then_Throws` (2 cas). **Rouge constaté avant implémentation : 2 échecs sur 2 cas**, puis vert.
+- **REV-03-013** : `AuthenticationServiceExtensions.cs` : paramètre `environment` corrigé (plus de « mode permissif »), deux `<summary>` traduits en français, ligne vide ajoutée avant `AddHealthyAuthorizationPolicies`.
+- **REV-03-014** : `docs/SECURITE.md` lignes 3, 35, 42 et 99 reformulées pour l'état livré (`RequireStaffMember` appliquée, policies permissives supprimées).
+- **REV-03-015** : test `Given_AuthorityConfigured_When_UsingTestScheme_Then_RolesHeaderDrivesAuthorization` (Authority factice `http://keycloak.invalid/realms/healthy`, `RequireHttpsMetadata=false`) : sans en-tête 401, `billing_staff` 200, `receptionist` 403 sur `/api/invoices`. Vert d'emblée (propriété déjà vraie, désormais démontrée). Témoin de rouge rejoué par le relecteur (revue 2) sur une copie jetable : remplacement de schéma neutralisé, le test échoue (`billing_staff` : 401 au lieu de 200), la branche JWT Bearer s'exécute ; le kit est donc indispensable. Le témoin initialement proposé (retrait de `DefaultAuthenticateScheme`/`DefaultChallengeScheme`) n'aurait pas fait rougir le test, `DefaultScheme = Test` servant de repli.
+
+Écart : aucun au document de revue.
+
+**Validations après correction** : Shared 223, Gateway 14 (Windows) ; intégration WSL : Billing **21** (17 + 4 tests du kit), MedicalRecords 4, Notification 10.
+
+**Échec ponctuel d'un test de concurrence (itération 02).** `CreateInvoiceConcurrencyTests.Given_ConcurrentCreationsForSameAppointment_When_Creating_Then_SingleInvoiceNoExceptionAndLosersGetDuplicate` a échoué une fois (premier passage Billing, exécuté en même temps que les tests Windows), puis est passé au vert sans modification. Le relecteur l'a relancé 5 fois seul et 3 fois en 3 processus parallèles : 8 sur 8 verts. Cause non imputable au groupe 2 (le test passe par MediatR sans HTTP ni authentification ; la seconde migration de `CreateHost` est vide et précède l'hôte). Hypothèse : sensibilité préexistante à la charge (connexions PostgreSQL). **Limite restante** : à surveiller en CI.
+
+## Traitement de la revue 2 (groupe 2)
+
+Revue : [iteration-03-g2-revue-2.md](../revues/iteration-03-g2-revue-2.md), 2 points mineurs corrigés par l'orchestrateur (pas de troisième tour) :
+
+- **REV-03-016** : compteur Billing (21), échec ponctuel du test de concurrence et témoin de REV-03-015 consignés ci-dessus.
+- **REV-03-017** : ligne vide ajoutée avant la classe imbriquée de `TestAuthenticationKitTests.cs`.

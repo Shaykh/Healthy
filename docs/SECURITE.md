@@ -1,6 +1,6 @@
 # Sécurité : rôles, matrice des droits et politiques d'autorisation
 
-Contrat de sécurité de la plateforme Healthy. Il décrit **la cible de l'itération 03** : les politiques actuelles du code, plus `RequireStaffMember` (`POL-006`), **introduite par l'itération 03** (décision D6, validée le 19/11/2026) pour `NotificationsController`. Plan : [planning/iteration-03-autorisation-et-tests-api.md](../planning/iteration-03-autorisation-et-tests-api.md).
+Contrat de sécurité de la plateforme Healthy. Il décrit les politiques du code, dont `RequireStaffMember` (`POL-006`), **introduite par l'itération 03** (décision D6, validée le 19/11/2026) pour `NotificationsController`. Plan : [planning/iteration-03-autorisation-et-tests-api.md](../planning/iteration-03-autorisation-et-tests-api.md).
 
 Sources de vérité : [README.md](../README.md) (§ Authorization), [realm Keycloak](../docker/keycloak/realm-healthy.json), `Healthy.Shared.Infrastructure.Authorization` (`Roles`, `Policies`) et `Healthy.Shared.Infrastructure.Authentication.AuthenticationServiceExtensions`. Si le code diverge de ce document, corriger d'abord le contrat.
 
@@ -32,14 +32,14 @@ Chaque politique est une constante de `Healthy.Shared.Infrastructure.Authorizati
 | POL-003 | `RequireBillingStaff` | `admin`, `billing_staff` | `InvoicesController` | Existante |
 | POL-004 | `RequireReceptionistOrAbove` | `admin`, `doctor`, `nurse`, `receptionist` | `PatientsController`, `StaffController`, `AppointmentsController`, `ItemsController` | Existante |
 | POL-005 | `RequireMedicalRecords` | `admin`, `doctor`, `nurse` | `MedicalRecordsController` | Existante |
-| POL-006 | `RequireStaffMember` | `admin`, `doctor`, `nurse`, `receptionist`, `billing_staff` | `NotificationsController` | **Introduite par l'itération 03** (D6) ; aujourd'hui ce contrôleur n'a qu'un `[Authorize]` nu (tout utilisateur authentifié, y compris `user`) |
+| POL-006 | `RequireStaffMember` | `admin`, `doctor`, `nurse`, `receptionist`, `billing_staff` | `NotificationsController` | Introduite par l'itération 03 (D6), appliquée à `NotificationsController` (Task 4) ; auparavant `[Authorize]` nu (tout utilisateur authentifié, y compris `user`) |
 
 Remarques :
 
 - `POL-004` s'appelle « ReceptionistOrAbove » mais **exclut** `billing_staff`.
 - `POL-001` et `POL-002` ne sont utilisées par aucun contrôleur ; elles sont conservées (miroir dans `Healthy.Dashboard/src/app/core/auth/policies.ts`). `POL-002` n'inclut pas `admin`.
-- **Politique de repli** (`FallbackPolicy` = `RequireAuthenticatedUser`) : tout endpoint sans metadata d'autorisation exige un utilisateur authentifié. Seuls `/health` des API (et, après la Task 4, Step 5, celui de la Gateway) y échappent (§ 4) ; Swagger des API, servi par un middleware placé avant l'authentification, n'est pas concerné non plus (§ 4).
-- Le Dashboard reflète ces politiques dans `policies.ts` ; `POL-006` y sera ajoutée par l'itération 03.
+- **Politique de repli** (`FallbackPolicy` = `RequireAuthenticatedUser`) : tout endpoint sans metadata d'autorisation exige un utilisateur authentifié. Seuls `/health` des API (et celui de la Gateway, depuis la Task 4, Step 5) y échappent (§ 4) ; Swagger des API, servi par un middleware placé avant l'authentification, n'est pas concerné non plus (§ 4).
+- Le Dashboard reflète ces politiques dans `policies.ts` ; `POL-006` y est reflétée depuis la Task 4 de l'itération 03.
 
 ## 3. Matrice ressource × rôle
 
@@ -78,7 +78,7 @@ Hors périmètre de cette matrice : l'autorisation par rôle à la Gateway (elle
 | Endpoint | Service | Remarque |
 | --- | --- | --- |
 | `GET /health` | Les 7 API (`MapHealthChecks("/health")` avec `AllowAnonymousAttribute`, `ApiDefaultsExtensions`) | Sondes et agrégation de la Gateway |
-| `GET /health` | Gateway | Aujourd'hui soumis à la politique de repli ; rendu anonyme à la Task 4, Step 5 (voir ci-dessous) |
+| `GET /health` | Gateway | `MapHealthChecks` avec `AllowAnonymous` (Task 4, Step 5, 20/11/2026), vérifié par `GatewayAuthenticationTests` |
 | Swagger UI et document OpenAPI | Les API (Development uniquement) | Anonymes : `UseSwagger` et `UseSwaggerUI` sont placés avant `UseAuthentication` et `UseAuthorization` |
 | Swagger UI | Gateway (Development uniquement) | Soumis à la politique de repli, sans RBAC |
 | `GET /swagger/docs/{clusterId}.json` | Gateway (tous environnements) | Soumis à la politique de repli : 401 si anonyme avec Keycloak, sans RBAC |
@@ -87,7 +87,7 @@ En mode Development sans `Authority` (§ 5), toute requête est authentifiée pa
 
 Tout autre endpoint exige un utilisateur authentifié (politique de repli), y compris les routes relayées par la Gateway (`MapReverseProxy()`) : la Gateway authentifie et refuse un anonyme (401) avant tout relais, sans évaluer le RBAC.
 
-**Écart levé à la Task 4, Step 5 (décision de l'utilisateur du 20/11/2026)** : sur la Gateway, `MapHealthChecks("/health", …)` ne porte **pas** `AllowAnonymous`, contrairement aux API. Avec Keycloak activé, la politique de repli s'applique donc à `/health` de la Gateway, alors que le README annonce `/health` anonyme. Le `/health` de la Gateway sera **rendu anonyme à la Task 4, Step 5**, avec un test.
+**Écart levé à la Task 4, Step 5 (décision de l'utilisateur du 20/11/2026)** : sur la Gateway, `MapHealthChecks("/health", …)` ne porte **pas** `AllowAnonymous`, contrairement aux API. Avec Keycloak activé, la politique de repli s'appliquait donc à `/health` de la Gateway, alors que le README annonce `/health` anonyme. Le `/health` de la Gateway a été **rendu anonyme à la Task 4, Step 5** (`AllowAnonymous`), avec un test (`GatewayAuthenticationTests`).
 
 ## 5. Modes d'authentification
 
@@ -96,7 +96,7 @@ Tout autre endpoint exige un utilisateur authentifié (politique de repli), y co
 | Mode | Condition | Comportement |
 | --- | --- | --- |
 | Keycloak (JWT Bearer) | `Authentication:Authority` renseignée (tout environnement) | Jeton validé (émetteur, durée, audience si `Authentication:Audience`) ; rôles tirés du jeton ; politiques `POL-001` à `POL-006` et politique de repli actives. `Authentication:RequireHttpsMetadata=false` pour un Keycloak local en HTTP |
-| Development, identité configurable | `Authority` vide **et** environnement `Development` | Cible (D2, itération 03) : schéma `Development` qui authentifie chaque requête avec les rôles de `Authentication:Development:Roles` (défaut : `admin`) ; format de la clé : chaîne de rôles **séparés par des virgules**, espaces ignorés (`doctor, nurse`), `admin` si la clé est absente ou vide ; variable d'environnement équivalente `Authentication__Development__Roles` ; **mêmes politiques réelles que Keycloak** (D1), donc les règles RBAC restent exerçables localement en changeant les rôles. S'applique aussi à la Gateway. Remplace l'état actuel (hérité de REV-02-003) où les politiques sont permissives (`RequireAssertion(_ => true)`). Toute requête y est authentifiée : la colonne « Anonyme » de la matrice ne s'applique pas |
+| Development, identité configurable | `Authority` vide **et** environnement `Development` | Livré (D2, itération 03, Task 4) : schéma `Development` qui authentifie chaque requête avec les rôles de `Authentication:Development:Roles` (défaut : `admin`) ; format de la clé : chaîne de rôles **séparés par des virgules**, espaces ignorés (`doctor, nurse`), `admin` si la clé est absente ou vide ; variable d'environnement équivalente `Authentication__Development__Roles` ; **mêmes politiques réelles que Keycloak** (D1), donc les règles RBAC restent exerçables localement en changeant les rôles. S'applique aussi à la Gateway. A remplacé (Task 4) les politiques permissives (`RequireAssertion(_ => true)`) héritées de REV-02-003. Toute requête y est authentifiée : la colonne « Anonyme » de la matrice ne s'applique pas |
 | Interdit hors Development | `Authority` vide **et** environnement différent de `Development` | Le démarrage échoue (`InvalidOperationException`, D3, livré par REV-02-003) : impossible de déployer une API ouverte par erreur |
 
 Dans les tests d'API, un schéma de test (`TestAuthenticationHandler`, rôles dans l'en-tête `X-Test-Roles`, absence d'en-tête = 401) remplace le schéma par défaut (D4, itération 03, Task 5).

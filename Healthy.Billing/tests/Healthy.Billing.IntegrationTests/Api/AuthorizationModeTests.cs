@@ -11,7 +11,8 @@ namespace Healthy.Billing.IntegrationTests.Api;
 /// <summary>
 /// Mode d'authentification de développement (itération 03, tâche 3) : l'API Billing démarre en <c>Development</c> sans
 /// <c>Authentication:Authority</c>, sur une base PostgreSQL neuve et migrée avant le démarrage de l'hôte.
-/// Le schéma de test (<c>TestAuthenticationHandler</c>) n'est volontairement pas utilisé : on exerce la configuration réelle de l'API.
+/// Le schéma de test (<c>TestAuthenticationHandler</c>) n'est volontairement pas utilisé (<see cref="BillingRealAuthenticationApiFactory"/>,
+/// <c>UseTestAuthentication</c> à <c>false</c>) : on exerce la configuration réelle de l'API.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(IntegrationCollection.Name)]
@@ -39,6 +40,19 @@ public sealed class AuthorizationModeTests(PostgreSqlFixture postgres, RabbitMqF
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden, await response.Content.ReadAsStringAsync());
     }
 
+    /// <summary>CT-03-005 : hors Development, une <c>Authority</c> absente fait échouer le démarrage (D3, lève la réserve de l'itération 02).</summary>
+    [Fact]
+    public async Task Given_ProductionWithoutAuthority_When_Starting_Then_Throws()
+    {
+        var names = MessagingTestNames.Create();
+        var databaseConnectionString = await postgres.CreateDatabaseAsync("billing_authz_prod_it");
+        await using var factory = new BillingRealAuthenticationApiFactory(databaseConnectionString, rabbit.ConnectionString, names.Exchange, "Production");
+
+        var exception = Should.Throw<InvalidOperationException>(() => factory.CreateClient());
+
+        exception.Message.ShouldContain("Authentication:Authority");
+    }
+
     /// <summary>Crée une base migrée et un exchange unique, puis démarre l'API ; <paramref name="roles"/> alimente <c>Authentication:Development:Roles</c> quand il est renseigné.</summary>
     private async Task<ApiHost> StartHostAsync(string? roles)
     {
@@ -46,14 +60,14 @@ public sealed class AuthorizationModeTests(PostgreSqlFixture postgres, RabbitMqF
         var databaseConnectionString = await postgres.CreateDatabaseAsync("billing_authz_it");
         await PostgreSqlFixture.MigrateAsync<BillingDbContext>(databaseConnectionString, options => new BillingDbContext(options));
 
-        var factory = new BillingApiFactory(databaseConnectionString, rabbit.ConnectionString, names.Exchange);
+        var factory = new BillingRealAuthenticationApiFactory(databaseConnectionString, rabbit.ConnectionString, names.Exchange);
         WebApplicationFactory<Program> configured = roles is null
             ? factory
             : factory.WithWebHostBuilder(builder => builder.UseSetting("Authentication:Development:Roles", roles));
         return new ApiHost(factory, configured.CreateClient());
     }
 
-    private sealed class ApiHost(BillingApiFactory factory, HttpClient client) : IAsyncDisposable
+    private sealed class ApiHost(BillingRealAuthenticationApiFactory factory, HttpClient client) : IAsyncDisposable
     {
         public HttpClient Client { get; } = client;
 
