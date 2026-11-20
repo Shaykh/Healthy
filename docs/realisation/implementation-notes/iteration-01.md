@@ -344,11 +344,11 @@ La limite « consommateur arrêté sur l'instance après fermeture du canal » e
 - **Canal fermé pendant la redéclaration** : le consommateur de la file concernée reste arrêté sur l'instance jusqu'à son redémarrage (REV-01-019) ; l'attente de 1 s n'est pas injectable.
 - Tout changement de `RetryDelays` laisse les anciennes files de retry en place (suppression manuelle, runbook).
 - Authentification désactivée = 500 sur les routes à politique (chantier 3).
-- Aucune CI exécutée ; durée et coût des jobs non mesurés.
+- CI exécutée sur la PR #3 (jobs verts, 20/11/2026) ; durée et coût des jobs non consignés.
 
 ## Décision de sortie proposée
 
-Proposition, **à valider par l'utilisateur** : l'itération 01 peut être déclarée close quand :
+Proposition initiale (état au 19/11/2026 ; état final dans la section « Clôture » ci-dessous) : l'itération 01 peut être déclarée close quand :
 
 1. le diff (Tasks 1b à 11) a été relu, puis commité sur accord explicite ;
 2. la PR vers `develop` est ouverte et les jobs `backend`, `integration` et `frontend` sont verts (critère d'acceptation CI, D12) ;
@@ -358,3 +358,25 @@ Proposition, **à valider par l'utilisateur** : l'itération 01 peut être décl
 6. les limites ci-dessus sont acceptées (ordre, constructeur du publisher, échecs silencieux reportés à l'itération 02) ; en particulier la limite « le consommateur d'une file ne reprend pas seul après la fermeture de son canal (aucun message perdu, le courtier remet en file ; redémarrage de l'instance requis) » : **acceptée par l'utilisateur le 19/11/2026**, reprise automatique reportée à l'itération 06 (7.7).
 
 L'itération 02 s'appuie sur des `MessageId` stables et sur un claim libéré à chaque retry et avant la DLQ.
+
+## Clôture (20/11/2026)
+
+- **Fusion** : la PR #3 (`iteration/01-messagerie-fiable`) est fusionnée dans `develop` ; commit de fusion `61bac0d`, contenu `e9df1fe`. Branche de trace : `docs/cloture-iteration-01`.
+- **CI** (fait communiqué par l'utilisateur) : les jobs `backend`, `integration` et `frontend` sont verts sur la PR #3 ; les tests d'intégration y ont été exécutés. Les nombres de tests par job et la durée totale ne sont pas consignés (non vérifiés ici). Dernière validation locale consignée : 831 tests unitaires, 24 tests d'intégration (WSL), tous verts.
+- **Task 1b, Step 4 (écart)** : le plan prévoyait de lancer le workflow à la main sur l'état de départ, avant les tests rouges. La branche n'a été poussée qu'à la fin ; la CI a donc tourné sur la PR (état final). L'objectif (CI verte avant fusion) est atteint ; la vérification sur l'état de départ n'a pas eu lieu.
+- **Task 1b, Step 5** : l'utilisateur accepte de rendre les checks `backend`, `integration` et `frontend` obligatoires sur `develop` ; réglage GitHub **à faire par l'utilisateur**, **non fait** à la date de clôture.
+- **Validations de l'utilisateur** : `docs/RUNBOOKS.md` et `docs/events/catalogue-evenements.md` validés.
+- **Réserves acceptées (19/11/2026)** : CT-01-003 (manuel partiel), CT-01-006 (non exécuté, jamais rejoué), CT-01-009 (ligne d'outbox insérée en SQL) ; limite « consommateur arrêté après fermeture du canal » reportée à l'itération 06 (7.7). Revues 1 à 4 soldées, verdict final « Conforme ».
+
+### Décision de sortie (état final)
+
+| # | Condition | État |
+| --- | --- | --- |
+| 1 | Diff relu et commité sur accord | Fait (`3d89823`, `e9df1fe`) |
+| 2 | PR vers `develop` ouverte, jobs `backend`, `integration`, `frontend` verts | Fait (PR #3, CI verte) |
+| 3 | CT-01-006 joué ou réserve acceptée | Réserve acceptée (19/11/2026), non joué |
+| 4 | Réserves de recette acceptées | Fait (19/11/2026) |
+| 5 | Runbook et catalogue validés | Fait (20/11/2026) |
+| 6 | Limites acceptées | Fait (19/11/2026) ; reprise automatique du consommateur : itération 06 (7.7) |
+
+**L'itération 01 est close**, fusionnée dans `develop` (`61bac0d`). Reste hors dépôt : rendre les checks obligatoires sur `develop` (utilisateur).

@@ -54,5 +54,5 @@ Note : [implementation-notes/iteration-01.md](implementation-notes/iteration-01.
 | Itération | Sujet | Statut | Note |
 | --- | --- | --- | --- |
 | 00 | Socle de pilotage et harnais de tests | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) | [iteration-00](implementation-notes/iteration-00.md) |
-| 01 | Messagerie fiable | 🔄 Tâches 1 à 11 réalisées et commitées (`3d89823`) ; revues 1, 2 et 3 rendues (REV-01-001 à 021), corrections appliquées dans l'arbre de travail (non commitées) ; réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; clôture en attente : relecture et commit, CI jamais exécutée, PR vers `develop` | [iteration-01](implementation-notes/iteration-01.md) |
+| 01 | Messagerie fiable | ✅ Close le 20/11/2026 : PR #3 fusionnée dans `develop` (`61bac0d`), CI verte ; revues 1 à 4 soldées ; réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; checks obligatoires sur `develop` à régler par l'utilisateur | [iteration-01](implementation-notes/iteration-01.md) |
 | 02 à 08 | – | ⬜ | – |

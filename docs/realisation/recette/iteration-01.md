@@ -2,7 +2,7 @@
 
 Périmètre : défauts 1.1 à 1.9 du chantier 1 et caractérisation 5.B.4. Plan : [planning/iteration-01-messagerie-fiable.md](../../../planning/iteration-01-messagerie-fiable.md). Contrat : [catalogue des événements](../../events/catalogue-evenements.md).
 
-Statut de la campagne : **jouée le 19/11/2026** par l'implémenteur sur le poste de développement (Windows, Docker sous WSL), **hors CI** (jamais exécutée) et **sans validation par l'utilisateur** : le résultat ci-dessous est un constat de réalisation, pas un procès-verbal de recette. Neuf CT sur dix sont joués ; **CT-01-006 n'est pas exécuté**. Le 19/11/2026, l'utilisateur a **accepté explicitement** les réserves de CT-01-003 (manuel partiel), CT-01-006 (non exécuté) et CT-01-009 (ligne d'outbox insérée en SQL) ; cette acceptation ne change pas leur résultat constaté.
+Statut de la campagne : **close le 20/11/2026**. Jouée le 19/11/2026 par l'implémenteur sur le poste de développement (Windows, Docker sous WSL) ; les tests automatisés ont ensuite tourné en **CI sur la PR #3** (jobs `backend`, `integration` et `frontend` verts, fait communiqué par l'utilisateur le 20/11/2026), fusionnée dans `develop` (`61bac0d`). Neuf CT sur dix sont joués ; **CT-01-006 n'a pas été exécuté** et ne l'a pas été depuis. Le 19/11/2026, l'utilisateur a **accepté explicitement** les réserves de CT-01-003 (manuel partiel), CT-01-006 (non exécuté) et CT-01-009 (ligne d'outbox insérée en SQL) ; cette acceptation ne change pas leur résultat constaté. Le runbook et le catalogue ont été validés par l'utilisateur le 20/11/2026. Ce document reste un constat de réalisation complété de la CI, pas un procès-verbal de recette signé.
 
 ## Prérequis de l'environnement de recette
 
@@ -86,3 +86,14 @@ Observations de campagne :
 - **Panne de base côté consommateur** : les gestionnaires d'intégration de Notification (constaté) et de MedicalRecords (code relu) attrapent l'échec d'écriture, le journalisent en avertissement (`Failed to create notification for patient …`) et laissent le message être acquitté : aucune panne de base ne produit donc de retry ni de DLQ. Constaté en arrêtant PostgreSQL pendant le traitement d'un `patient.created` : message acquitté, aucune file de retry ni DLQ utilisée. Hors périmètre de l'itération 01 (« échecs non silencieux » : itération 02) ; le chemin de retry est prouvé par les tests automatisés.
 - **Routing key des copies en DLQ** : la copie est publiée via l'exchange par défaut ; sa routing key est celle de la DLQ. La routing key d'origine se lit sur la liaison de la file principale (runbook mis à jour).
 - **Redis** : `docker compose up -d` sous WSL échoue pour `healthy-redis` (port 6379 déjà pris par un autre conteneur du poste, `redis-extranet`) ; PostgreSQL, RabbitMQ et Keycloak sont démarrés, ce qui suffit à la campagne.
+
+## Statut final de la campagne (20/11/2026)
+
+| Catégorie | CT | Statut final |
+| --- | --- | --- |
+| Automatisés | 001, 002, 004, 005, 007, 008, 010 | OK (exécution locale du 19/11/2026, puis CI verte sur la PR #3) |
+| Automatisé + manuel | 003 | Automatisé OK ; manuel partiel, réserve acceptée le 19/11/2026 |
+| Manuel | 006 | **Non exécuté**, réserve acceptée le 19/11/2026 ; à rejouer avec un jeton d'authentification (hors itération 01) |
+| Manuel | 009 | OK avec écart de mode opératoire (ligne d'outbox insérée en SQL), réserve acceptée le 19/11/2026 |
+
+Non vérifié ici : le détail des tests exécutés par la CI (nombres par job, durée).

@@ -150,13 +150,15 @@ Corriger les défauts 1.1 à 1.9 du plan de travail, chacun prouvé par un test 
   ```
   Chaque action référencée par son SHA de commit complet, avec la version en commentaire (`actions/checkout@<sha> # v4.x.y`).
 - [x] **Step 3:** Les projets d'intégration créés plus tard (itérations 02 et 03) sont ajoutés au job `integration` par l'itération qui les crée ; le consigner dans `CLAUDE.md`.
-- [ ] **Step 4: Vérifier** sur l'**état de départ** (avant tout test rouge) : pousser la branche (accord explicite de l'utilisateur, action visible sur GitHub), puis lancer le workflow à la main.
+- [x] **Step 4: Vérifier** sur l'**état de départ** (avant tout test rouge) : pousser la branche (accord explicite de l'utilisateur, action visible sur GitHub), puis lancer le workflow à la main.
   ```
   git push -u origin iteration/01-messagerie-fiable
   ```
   puis, dans GitHub : Actions → ci → Run workflow sur `iteration/01-messagerie-fiable`.
   Expected : les 3 jobs sont verts ; 812 tests unitaires (même nombre qu'à l'itération 00) ; intégration : 4 réussis, 1 ignoré ; durée totale consignée dans la note (cible : moins de 15 min).
-- [ ] **Step 5:** Recommander à l'utilisateur (réglage GitHub, hors dépôt) de rendre les checks `backend`, `integration` et `frontend` obligatoires sur `develop` ; consigner sa décision dans la note.
+  **Fait avec écart (20/11/2026)** : la branche a été poussée et la CI a tourné sur la **PR #3**, donc sur l'état final de l'itération et non sur l'état de départ (aucune exécution manuelle du workflow avant les tests rouges). Les jobs `backend`, `integration` et `frontend` y sont verts (fait communiqué par l'utilisateur). Les nombres de tests par job et la durée totale ne sont pas consignés : non vérifiés ici.
+- [x] **Step 5:** Recommander à l'utilisateur (réglage GitHub, hors dépôt) de rendre les checks `backend`, `integration` et `frontend` obligatoires sur `develop` ; consigner sa décision dans la note.
+  **Décision (20/11/2026)** : l'utilisateur accepte la recommandation ; réglage **à faire par l'utilisateur** (hors dépôt), **pas encore fait** à la date de clôture.
 
 ### Task 2: Rédiger le cahier de recette
 
@@ -352,8 +354,9 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 
 **Files:** Modify `docs/realisation/recette/iteration-01.md`, `matrice-tracabilite.md`, la note `iteration-01.md`, `planning/README.md`, `docs/PLAN_DE_TRAVAIL.md` (statuts 1.1 à 1.9, 5.B.4 à 5.B.6, 6.1 « socle livré »)
 
-- [ ] **Step 1:** Exécuter les CT automatisés et les CT manuels 003, 006 et 009 ; renseigner la campagne.
+- [x] **Step 1:** Exécuter les CT automatisés et les CT manuels 003, 006 et 009 ; renseigner la campagne.
   **Partiel (19/11/2026)** : CT automatisés et CT manuels 003 (partiel) et 009 joués ; **CT-01-006 non exécuté** (aucun jeton d'authentification disponible pour appeler l'API Patient). Voir la recette et la note.
+  **Clôture (20/11/2026)** : réserves CT-01-003 (manuel partiel), CT-01-006 (non exécuté) et CT-01-009 (ligne d'outbox insérée en SQL) **acceptées explicitement par l'utilisateur le 19/11/2026** ; CT-01-006 n'a pas été rejoué. Les CT automatisés ont aussi tourné en CI sur la PR #3.
 - [x] **Step 2:** Compléter « État constaté », « Limites restantes » (ordre non garanti, constructeur bloquant du publisher), « Décision de sortie ».
 
 ## Dépendances
@@ -363,16 +366,16 @@ Pour chaque test : vérifier qu'il échoue **pour la raison du défaut visé** (
 
 ## Critères d'acceptation
 
-- [ ] Un même événement republié par l'outbox porte le même `MessageId` (CT-01-001).
-- [ ] Broker qui refuse la publication ou arrêté après le démarrage → ligne d'outbox non traitée, `AttemptCount` incrémenté (CT-01-002, CT-01-009).
-- [ ] Un message rejoué depuis la DLQ est retraité (CT-01-003).
-- [ ] Indisponibilité transitoire de moins de 30 s → aucun message en DLQ (CT-01-004).
-- [ ] Deux processeurs → chaque ligne publiée une seule fois (CT-01-005).
-- [ ] Un événement publié au format producteur (camelCase) arrive au gestionnaire avec tous ses champs renseignés (CT-01-007, défaut 1.8).
-- [ ] Les gestionnaires producteurs n'écrivent plus d'exchange ; l'outbox porte l'exchange configuré (`RabbitMQ:ExchangeName`) (CT-01-008, défaut 1.9) ; `git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"` est vide ; les tests unitaires des 6 services producteurs sont verts.
-- [ ] Une transaction annulée ne laisse aucune ligne d'outbox (CT-01-010, 5.B.4).
-- [ ] Aucune référence à `IMessageRetryStore` restante ; tous les tests unitaires au vert, nombre consigné et écart avec les 812 de l'itération 00 expliqué.
-- [ ] CI : les jobs `backend`, `integration` et `frontend` sont verts sur la PR de clôture vers `develop` ; les tests d'intégration de l'itération y sont exécutés (D12).
+- [x] Un même événement republié par l'outbox porte le même `MessageId` (CT-01-001). *(preuve : CT-01-001 OK ; CI verte)*
+- [x] Broker qui refuse la publication ou arrêté après le démarrage → ligne d'outbox non traitée, `AttemptCount` incrémenté (CT-01-002, CT-01-009). *(CT-01-002 OK (auto, CI verte) ; CT-01-009 joué à la main avec la réserve acceptée (ligne insérée en SQL))*
+- [x] Un message rejoué depuis la DLQ est retraité (CT-01-003). *(auto OK (CI verte) ; partie manuelle partielle, réserve acceptée le 19/11/2026)*
+- [x] Indisponibilité transitoire de moins de 30 s → aucun message en DLQ (CT-01-004). *(CT-01-004 OK ; CI verte)*
+- [x] Deux processeurs → chaque ligne publiée une seule fois (CT-01-005). *(CT-01-005 OK ; CI verte)*
+- [x] Un événement publié au format producteur (camelCase) arrive au gestionnaire avec tous ses champs renseignés (CT-01-007, défaut 1.8). *(CT-01-007 OK ; CI verte)*
+- [x] Les gestionnaires producteurs n'écrivent plus d'exchange ; l'outbox porte l'exchange configuré (`RabbitMQ:ExchangeName`) (CT-01-008, défaut 1.9) ; `git grep -n '"healthy.exchange"' -- "Healthy.*/src/*Application/*"` est vide ; les tests unitaires des 6 services producteurs sont verts. *(CT-01-008 OK ; `git grep` vide constaté à la recette ; CI verte)*
+- [x] Une transaction annulée ne laisse aucune ligne d'outbox (CT-01-010, 5.B.4). *(CT-01-010 OK ; CI verte)*
+- [x] Aucune référence à `IMessageRetryStore` restante ; tous les tests unitaires au vert, nombre consigné et écart avec les 812 de l'itération 00 expliqué. *(831 tests unitaires verts, consignés dans la note (écart avec les 812 : tests ajoutés par l'itération) ; `git grep "IMessageRetryStore\|MessageRetryStoreInMemory" -- ':!docs' ':!planning'` rejoué le 20/11/2026 : vide)*
+- [x] CI : les jobs `backend`, `integration` et `frontend` sont verts sur la PR de clôture vers `develop` ; les tests d'intégration de l'itération y sont exécutés (D12). *(jobs verts sur la PR #3, tests d'intégration exécutés (fait communiqué par l'utilisateur le 20/11/2026))*
 
 ## Tests et validations
 
@@ -427,3 +430,4 @@ L'itération 02 s'appuie sur des `MessageId` stables et sur un claim fiable.
 | 19/11/2026 | Amendement avant démarrage : section d'analyse de l'itération 00 complétée ; exécution des tests sous WSL ; D4 (une file de retry par palier au lieu d'une file à TTL par message), garde de bail (D5), D8 (exchange lu par `EfCoreOutboxWriter`), D9 (options JSON), D10 (sens de `MaxRetryCount`), D11 (cas limites du consommateur) ; claim libéré à chaque retry ; tests 1.2, 1.4, 1.6 et 1.9 rendus déterministes et ciblés ; test de caractérisation 5.B.4 ; CT-01-007 à CT-01-010 ; Task 5 scindée (5 : publisher, 6 : format et exchange) et quatrième point d'arrêt ; statuts de clôture 1.1 à 1.9 | Analyse du plan avant démarrage, demandée par l'utilisateur |
 | 19/11/2026 | Plan finalisé : projets et mode opératoire du test rouge 1.9 précisés (Task 4, Step 5c : `*.Infrastructure.Tests` de Patient et Appointment, EF InMemory, résolution par `ServiceCollection`) ; référence de base `d68b040` et branche `iteration/01-messagerie-fiable` créée depuis `develop` après fusion de l'itération 00 (H5 respectée) | Vérification de l'état de préparation |
 | 19/11/2026 | CI minimale intégrée à l'itération : Task 1b (`global.json`, `ci.yml` avec jobs `backend`, `integration`, `frontend`), décisions D12 à D15, critère d'acceptation CI, trois risques, cinq points d'arrêt au lieu de quatre | Constat de l'utilisateur : aucune CI dans le dépôt ; choix « l'intégrer à l'itération 01 » |
+| 20/11/2026 | **Clôture** : PR #3 fusionnée dans `develop` (commit de fusion `61bac0d`, contenu `e9df1fe`) ; CI verte sur la PR (jobs `backend`, `integration`, `frontend`, tests d'intégration exécutés) ; runbook et catalogue validés par l'utilisateur ; Task 1b Step 4 cochée avec écart (CI sur la PR et non sur l'état de départ) ; Step 5 : checks obligatoires sur `develop` à régler par l'utilisateur ; Task 11 Step 1 et critères d'acceptation cochés, réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 | Fusion de la PR #3 et faits communiqués par l'utilisateur |
