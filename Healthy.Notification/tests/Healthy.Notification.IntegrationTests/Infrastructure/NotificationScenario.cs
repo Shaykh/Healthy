@@ -1,0 +1,132 @@
+using Healthy.Notification.Infrastructure.Persistence;
+using Healthy.Shared.Testing.Containers;
+using Healthy.Shared.Testing.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Healthy.Notification.IntegrationTests.Infrastructure;
+
+/// <summary>
+/// Scénario de test Notification : base migrée, exchange unique, API démarrée avec son consommateur, client RabbitMQ brut.
+/// <see cref="RestartServiceAsync"/> simule un redémarrage du service sur la même base et le même courtier.
+/// </summary>
+public sealed class NotificationScenario : IAsyncDisposable
+{
+    /// <summary>Les huit files de consommation du service (noms fixes dans <c>AddSubscription</c>).</summary>
+    public static readonly string[] ServiceQueues =
+    [
+        "notification.patient.created",
+        "notification.billing.invoice.created",
+        "notification.appointment.cancelled",
+        "notification.appointment.completed",
+        "notification.appointment.created",
+        "notification.appointment.confirmed",
+        "notification.appointment.rescheduled",
+        "notification.appointment.noshow"
+    ];
+
+    private static readonly int[] RetryDelaysMilliseconds = [5000, 30000, 120000];
+
+    private readonly string _rabbitConnectionString;
+    private NotificationApiFactory? _factory;
+
+    private NotificationScenario(
+        string databaseConnectionString, string rabbitConnectionString, MessagingTestNames names,
+        RabbitMqTestClient client, RabbitMqManagementClient management)
+    {
+        DatabaseConnectionString = databaseConnectionString;
+        _rabbitConnectionString = rabbitConnectionString;
+        Names = names;
+        Client = client;
+        Management = management;
+    }
+
+    /// <summary>Noms uniques du test ; seul <see cref="MessagingTestNames.Exchange"/> est utilisé (les files du service sont fixes).</summary>
+    public MessagingTestNames Names { get; }
+
+    /// <summary>Client RabbitMQ brut (publication, inspection des files).</summary>
+    public RabbitMqTestClient Client { get; }
+
+    /// <summary>Client de l'API de management (compteurs d'acquittements).</summary>
+    public RabbitMqManagementClient Management { get; }
+
+    /// <summary>Chaîne de connexion de la base du test.</summary>
+    public string DatabaseConnectionString { get; }
+
+    /// <summary>File morte de la file <paramref name="queue"/>.</summary>
+    public static string DeadLetterQueue(string queue) => $"{queue}.dlq";
+
+    /// <summary>Crée la base, applique les migrations réelles, purge les files fixes du service puis démarre l'API.</summary>
+    public static async Task<NotificationScenario> StartAsync(PostgreSqlFixture postgres, RabbitMqFixture rabbit)
+    {
+        var names = MessagingTestNames.Create();
+        var databaseConnectionString = await postgres.CreateDatabaseAsync("notification_it");
+        await PostgreSqlFixture.MigrateAsync<NotificationDbContext>(databaseConnectionString, options => new NotificationDbContext(options));
+
+        var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
+        var management = new RabbitMqManagementClient(rabbit.ManagementUri, rabbit.ConnectionString);
+        var scenario = new NotificationScenario(databaseConnectionString, rabbit.ConnectionString, names, client, management);
+
+        // Les files du service ont des noms fixes : on repart d'un courtier propre pour ne pas consommer le reliquat d'un autre test.
+        await client.CleanupAsync(names.Exchange, AllServiceQueues());
+        scenario.StartService();
+        return scenario;
+    }
+
+    /// <summary>Arrête l'API puis la redémarre sur la même base et le même exchange (le consommateur se reconnecte aux mêmes files).</summary>
+    public async Task RestartServiceAsync()
+    {
+        await StopServiceAsync();
+        StartService();
+    }
+
+    /// <summary>Publie <paramref name="integrationEvent"/> au format producteur sur l'exchange de test avec le <c>MessageId</c> donné.</summary>
+    public Task PublishAsync(string routingKey, object integrationEvent, string messageId) =>
+        Client.PublishRawAsync(Names.Exchange, routingKey, IntegrationEventPayload.Serialize<object>(integrationEvent), messageId);
+
+    /// <summary>Attend que la file ait acquitté <paramref name="expectedAcks"/> messages au total et soit vide (consommation terminée).</summary>
+    public Task WaitForAcknowledgementAsync(string queue, long expectedAcks, TimeSpan timeout) =>
+        Management.WaitForAcknowledgementAsync(queue, timeout, expectedAcks);
+
+    /// <summary>Exécute <paramref name="work"/> avec un <see cref="NotificationDbContext"/> du service en cours (portée dédiée).</summary>
+    public async Task<T> WithDbAsync<T>(Func<NotificationDbContext, Task<T>> work)
+    {
+        using var scope = _factory!.Services.CreateScope();
+        return await work(scope.ServiceProvider.GetRequiredService<NotificationDbContext>());
+    }
+
+    /// <summary>Exécute <paramref name="work"/> avec les services d'une portée dédiée du service en cours (par exemple pour utiliser le dépôt réel).</summary>
+    public async Task<T> WithScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
+    {
+        using var scope = _factory!.Services.CreateScope();
+        return await work(scope.ServiceProvider);
+    }
+
+    private void StartService()
+    {
+        _factory = new NotificationApiFactory(DatabaseConnectionString, _rabbitConnectionString, Names.Exchange);
+        _ = _factory.Services; // Force le démarrage de l'hôte : le consommateur déclare l'exchange et les files avant la première publication.
+    }
+
+    private async Task StopServiceAsync()
+    {
+        if (_factory is null)
+            return;
+        await _factory.DisposeAsync();
+        _factory = null;
+    }
+
+    private static string[] AllServiceQueues() =>
+        ServiceQueues
+            .SelectMany(queue => new[] { queue, DeadLetterQueue(queue) }
+                .Concat(RetryDelaysMilliseconds.Select(delay => $"{queue}.retry.{delay}ms")))
+            .ToArray();
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        await StopServiceAsync();
+        await Client.CleanupAsync(Names.Exchange, AllServiceQueues());
+        Management.Dispose();
+        await Client.DisposeAsync();
+    }
+}

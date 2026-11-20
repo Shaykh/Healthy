@@ -210,17 +210,46 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             },
             cancellationToken: cancellationToken);
 
-    private async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel)
+    /// <summary>
+    /// Traite une livraison : claim d'idempotence, gestionnaire, puis acquittement, retry différé ou DLQ. Interne pour être testable.
+    /// Seul un message « déjà traité » est acquitté sans traitement (REV-02-001) ; un message « en cours » est rendu au courtier
+    /// (<see cref="DeferInProgressAsync"/>) et une indisponibilité du store entraîne un rejet avec requeue après un délai borné.
+    /// </summary>
+    internal async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel)
     {
         // Use a stable id so the claim (idempotency) survives redeliveries and retry copies. DeliveryTag changes each delivery, so never use it.
         var messageId = GetStableMessageId(sub.QueueName, ea);
 
         // Claim before processing so only one instance processes this message (avoids duplicate side effects e.g. two draft invoices).
-        if (_options.UseIdempotency && !_processedMessageStore.TryClaim(messageId))
+        if (_options.UseIdempotency)
         {
-            _logger.LogDebug("Message {" + LogPropertyNames.MessageId + "} already claimed or processed; acknowledging without reprocessing.", messageId);
-            await channel.BasicAckAsync(ea.DeliveryTag, false);
-            return;
+            ClaimResult claim;
+            try
+            {
+                claim = await _processedMessageStore.TryClaimAsync(messageId);
+            }
+            catch (Exception ex)
+            {
+                // Store indisponible : sans claim, on ne sait pas si le message a été traité. Ni acquittement ni traitement : rejet avec requeue
+                // après un délai borné, le message revient quand le store répond de nouveau (REV-02-001).
+                _logger.LogError(ex, "Could not claim message {" + LogPropertyNames.MessageId + "} (idempotency store unavailable); requeueing it after {Delay}.",
+                    messageId, RequeueDelayOnCopyFailure);
+                await NackWithRequeueAfterDelayAsync(ea, channel, "the idempotency store is unavailable");
+                return;
+            }
+
+            if (claim == ClaimResult.AlreadyProcessed)
+            {
+                _logger.LogDebug("Message {" + LogPropertyNames.MessageId + "} already processed; acknowledging without reprocessing.", messageId);
+                await channel.BasicAckAsync(ea.DeliveryTag, false);
+                return;
+            }
+
+            if (claim == ClaimResult.InProgress)
+            {
+                await DeferInProgressAsync(sub, ea, channel, messageId);
+                return;
+            }
         }
 
         // The retry counter travels with the message (header), not in memory: it survives restarts and works across instances.
@@ -283,13 +312,19 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 receiveActivity?.Dispose();
             }
         }
+        catch (PermanentIntegrationEventException ex)
+        {
+            // Échec définitif (D5) : le payload ne guérira pas, DLQ directe sans retry. DeadLetterAsync libère le claim puis acquitte l'original.
+            _logger.LogError(ex, "Permanent failure processing integration event {" + LogPropertyNames.EventType + "} (" + LogPropertyNames.MessageId + "={MessageId}); moving it straight to the dead-letter queue without retry.",
+                sub.EventType.Name, messageId);
+            await DeadLetterAsync(sub, ea, channel, messageId, ex);
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error processing integration event {" + LogPropertyNames.EventType + "} (" + LogPropertyNames.MessageId + "={MessageId}, Attempt={Attempt}).",
                 sub.EventType.Name, messageId, retryCount + 1);
             // Release the claim first: the retry or DLQ copy keeps the same MessageId and must be processed when it comes back.
-            if (_options.UseIdempotency)
-                _processedMessageStore.RemoveClaim(messageId);
+            await ReleaseClaimAsync(messageId);
 
             if (retryCount < _options.MaxRetryCount)
             {
@@ -317,7 +352,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     {
         try
         {
-            _processedMessageStore.MarkProcessed(messageId);
+            await _processedMessageStore.MarkProcessedAsync(messageId);
         }
         catch (Exception ex)
         {
@@ -335,13 +370,55 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     }
 
     /// <summary>
+    /// Libère le claim du message. Une exception du store (base indisponible) est journalisée et <b>n'est pas propagée</b> (REV-02-001) :
+    /// le retry ou la DLQ doit quand même avoir lieu, sinon le message resterait non acquitté sur le canal. Le claim non libéré expire
+    /// seul (D4) et le message est alors repris : il n'est jamais acquitté sans traitement tant qu'il n'est pas « traité ».
+    /// </summary>
+    private async Task ReleaseClaimAsync(string messageId)
+    {
+        if (!_options.UseIdempotency)
+            return;
+        try
+        {
+            await _processedMessageStore.RemoveClaimAsync(messageId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Could not release the claim of message {" + LogPropertyNames.MessageId + "}; it expires on its own and the message is retried or dead-lettered anyway.", messageId);
+        }
+    }
+
+    /// <summary>
+    /// Message « en cours » (REV-02-001) : une autre instance le traite, ou une tentative précédente a été interrompue avant la fin
+    /// (crash) et son claim n'a pas encore expiré. Le message n'est <b>pas</b> acquitté : une copie est publiée dans la file de retry du
+    /// premier palier, <b>sans incrémenter</b> <c>x-retry-count</c> (le budget de tentatives n'est pas consommé, aucune boucle chaude).
+    /// Il revient après le délai et est traité si le claim a expiré entre-temps. Sans palier configuré, rejet avec requeue après un délai borné.
+    /// </summary>
+    private async Task DeferInProgressAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel, string messageId)
+    {
+        if (_options.RetryDelays.Count == 0)
+        {
+            _logger.LogInformation("Message {" + LogPropertyNames.MessageId + "} is being processed (claim in progress) and no retry tier is configured; requeueing it after {Delay}.",
+                messageId, RequeueDelayOnCopyFailure);
+            await NackWithRequeueAfterDelayAsync(ea, channel, "the message is being processed");
+            return;
+        }
+
+        var delay = _options.RetryDelays[0];
+        _logger.LogInformation("Message {" + LogPropertyNames.MessageId + "} is being processed (claim in progress); it is not acknowledged and comes back in {Delay} without using a retry attempt.",
+            messageId, delay);
+        await ForwardAsync(ea, channel, RetryQueueName(sub.QueueName, delay), ReadRetryCount(ea.BasicProperties),
+            new InvalidOperationException("The message is being processed by another consumer, or a previous attempt has not expired yet (claim in progress)."),
+            () => DeclareRetryQueueAsync(channel, sub, delay, CancellationToken.None));
+    }
+
+    /// <summary>
     /// Envoie le message en file morte (ou l'abandonne avec un log d'erreur si la DLQ est désactivée). Le claim est libéré d'abord,
     /// afin qu'un rejeu du même MessageId soit retraité (défaut 1.3).
     /// </summary>
     private async Task DeadLetterAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel, string messageId, Exception error)
     {
-        if (_options.UseIdempotency)
-            _processedMessageStore.RemoveClaim(messageId);
+        await ReleaseClaimAsync(messageId);
 
         if (!_options.UseDeadLetterQueue)
         {
@@ -398,33 +475,42 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         {
             _logger.LogCritical(publishError,
                 "Could not publish the copy to {Queue}; requeueing the original message after {Delay}.", targetQueue, RequeueDelayOnCopyFailure);
-            try
-            {
-                await Task.Delay(RequeueDelayOnCopyFailure, _stopping.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                // Host stopping: skip the remaining wait, the nack below is still attempted.
-            }
+            await NackWithRequeueAfterDelayAsync(ea, channel, $"a failed copy to {targetQueue}");
+        }
+    }
 
-            try
-            {
-                await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true);
-            }
-            catch (Exception nackError) when (_stopping.IsCancellationRequested)
-            {
-                _logger.LogInformation(nackError,
-                    "Could not nack the original message after a failed copy to {Queue}; the host is stopping. The broker requeues the message.",
-                    targetQueue);
-            }
-            catch (Exception nackError)
-            {
-                // The channel is closed (e.g. closed by the broker while redeclaring the target queue): the broker requeues every
-                // unacknowledged message on channel closure, so nothing is lost, but this consumer cannot resume on that channel (REV-01-019).
-                _logger.LogCritical(nackError,
-                    "Could not nack the original message after a failed copy to {Queue}; the channel is closed. The broker requeues the message, but the consumer of this subscription is stopped on this instance until the application restarts.",
-                    targetQueue);
-            }
+    /// <summary>
+    /// Attend <see cref="RequeueDelayOnCopyFailure"/> (interrompue par <see cref="StopAsync"/>) puis rejette l'original avec requeue.
+    /// Un échec du rejet (canal fermé) est journalisé et n'est pas propagé (REV-01-019, REV-01-024) ; <paramref name="reason"/> complète le journal.
+    /// </summary>
+    private async Task NackWithRequeueAfterDelayAsync(BasicDeliverEventArgs ea, IChannel channel, string reason)
+    {
+        try
+        {
+            await Task.Delay(RequeueDelayOnCopyFailure, _stopping.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Host stopping: skip the remaining wait, the nack below is still attempted.
+        }
+
+        try
+        {
+            await channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true);
+        }
+        catch (Exception nackError) when (_stopping.IsCancellationRequested)
+        {
+            _logger.LogInformation(nackError,
+                "Could not nack the original message after {Reason}; the host is stopping. The broker requeues the message.",
+                reason);
+        }
+        catch (Exception nackError)
+        {
+            // The channel is closed (e.g. closed by the broker while redeclaring the target queue): the broker requeues every
+            // unacknowledged message on channel closure, so nothing is lost, but this consumer cannot resume on that channel (REV-01-019).
+            _logger.LogCritical(nackError,
+                "Could not nack the original message after {Reason}; the channel is closed. The broker requeues the message, but the consumer of this subscription is stopped on this instance until the application restarts.",
+                reason);
         }
     }
 

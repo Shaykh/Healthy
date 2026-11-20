@@ -13,11 +13,23 @@ public sealed class CreateMedicalRecordCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>>
 {
+    /// <summary>Index unique d'idempotence sur <c>PatientId</c>, filtré sur le type Registration.</summary>
+    private const string RegistrationIndexName = "IX_MedicalRecords_PatientId_Registration_Unique";
+
+    /// <summary>Type de dossier créé à l'enregistrement d'un patient ; la valeur exacte sur laquelle porte l'index unique filtré.</summary>
+    private const string RegistrationRecordType = "Registration";
+
     public async Task<Result<MedicalRecordResponse>> Handle(CreateMedicalRecordCommand request, CancellationToken cancellationToken)
     {
+        // REV-02-005 : l'index unique compare exactement « Registration ». Le type est normalisé (casse, espaces) pour qu'une saisie
+        // « registration » ne contourne pas la contrainte « un dossier Registration par patient ». Les autres types restent inchangés.
+        var recordType = string.Equals(request.RecordType?.Trim(), RegistrationRecordType, StringComparison.OrdinalIgnoreCase)
+            ? RegistrationRecordType
+            : request.RecordType;
+
         var createResult = MedicalRecordAggregate.Create(
             request.PatientId,
-            request.RecordType,
+            recordType!,
             request.Title,
             request.Content,
             request.RecordDate);
@@ -33,7 +45,19 @@ public sealed class CreateMedicalRecordCommandHandler(
         record = addResult.Value;
         await eventDispatcher.DispatchAsync(record.DomainEvents, cancellationToken);
         record.ClearDomainEvents();
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (UniqueConstraintViolationException ex)
+        {
+            // D8, D9 : l'index d'idempotence « un dossier Registration par patient » signale un doublon concurrent ;
+            // toute autre contrainte est un conflit transitoire, réessayé par le consommateur.
+            return Result.Failure<MedicalRecordResponse>(ex.ConstraintName == RegistrationIndexName
+                ? Error.Duplicate("A registration record already exists for this patient.")
+                : Error.Conflict($"Medical record could not be created because of a uniqueness conflict ({ex.ConstraintName ?? "unknown"})."));
+        }
 
         return Result.Success(record.ToResponse());
     }

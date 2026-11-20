@@ -1,4 +1,5 @@
 using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
+using Healthy.MedicalRecords.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents.Patient;
 using MediatR;
@@ -9,8 +10,10 @@ namespace Healthy.MedicalRecords.Application.IntegrationEvents;
 /// <summary>
 /// Handles PatientCreatedIntegrationEvent from the Patient service.
 /// Creates an initial "Registration" medical record so the patient has a chart.
+/// Idempotent (clé métier : <c>PatientId</c> + type <c>Registration</c>) : si le dossier existe, le message est acquitté sans effet.
 /// </summary>
 public sealed class PatientCreatedIntegrationEventHandler(
+    IMedicalRecordRepository repository,
     IMediator mediator,
     ILogger<PatientCreatedIntegrationEventHandler> logger)
     : IIntegrationEventHandler<PatientCreatedIntegrationEvent>
@@ -20,6 +23,16 @@ public sealed class PatientCreatedIntegrationEventHandler(
         logger.LogInformation(
             "Consumed PatientCreated: PatientId={PatientId}; creating initial registration record.",
             integrationEvent.PatientId);
+
+        var existsResult = await repository.ExistsRegistrationForPatientAsync(integrationEvent.PatientId, cancellationToken);
+        if (existsResult.IsFailure)
+            throw IntegrationEventFailure.ToException(existsResult.Error, $"Failed to check registration record for patient {integrationEvent.PatientId}");
+
+        if (existsResult.Value)
+        {
+            logger.LogInformation("Registration record already exists for patient {PatientId}; skipping (idempotent).", integrationEvent.PatientId);
+            return;
+        }
 
         var command = new CreateMedicalRecordCommand(
             integrationEvent.PatientId,
@@ -32,7 +45,9 @@ public sealed class PatientCreatedIntegrationEventHandler(
 
         if (result.IsSuccess)
             logger.LogInformation("Initial medical record created for patient: RecordId={RecordId}", result.Value.Id);
+        else if (IntegrationEventFailure.IsDuplicate(result.Error))
+            logger.LogInformation("Registration record already exists for patient {PatientId}; skipping (idempotent).", integrationEvent.PatientId);
         else
-            logger.LogWarning("Failed to create initial record for patient {PatientId}: {Error}", integrationEvent.PatientId, result.Error);
+            throw IntegrationEventFailure.ToException(result.Error, $"Failed to create initial record for patient {integrationEvent.PatientId}");
     }
 }

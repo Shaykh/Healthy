@@ -54,7 +54,7 @@ public sealed class PatientCreatedIntegrationEventHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_WhenRepositoryFails_DoesNotThrow()
+    public async Task Given_RepositoryReturnsNotFound_When_Handling_Then_ThrowsSoTheMessageIsRetried()
     {
         var repository = new Mock<INotificationRepository>();
         repository
@@ -72,7 +72,31 @@ public sealed class PatientCreatedIntegrationEventHandlerTests
             OccurredOn = OccurredOn
         };
 
-        await handler.HandleAsync(integrationEvent, CancellationToken.None);
+        await Should.ThrowAsync<InvalidOperationException>(() => handler.HandleAsync(integrationEvent, CancellationToken.None));
+
+        repository.Verify(r => r.AddAsync(It.IsAny<Notification.Domain.Entities.Notification>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_RepositoryReturnsDuplicate_When_Handling_Then_TreatedAsSuccess()
+    {
+        var repository = new Mock<INotificationRepository>();
+        repository
+            .Setup(r => r.AddAsync(It.IsAny<Notification.Domain.Entities.Notification>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure(Error.Duplicate("Notification already exists for this event.")));
+
+        var logger = new Mock<Microsoft.Extensions.Logging.ILogger<PatientCreatedIntegrationEventHandler>>();
+        var handler = new PatientCreatedIntegrationEventHandler(repository.Object, logger.Object);
+
+        var integrationEvent = new PatientCreatedIntegrationEvent
+        {
+            PatientId = PatientId,
+            FirstName = FirstName,
+            LastName = LastName,
+            OccurredOn = OccurredOn
+        };
+
+        await handler.HandleAsync(integrationEvent, CancellationToken.None).ShouldNotThrowAsync();
 
         repository.Verify(r => r.AddAsync(It.IsAny<Notification.Domain.Entities.Notification>(), It.IsAny<CancellationToken>()), Times.Once);
     }

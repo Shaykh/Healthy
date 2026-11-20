@@ -13,6 +13,13 @@ public sealed record Error(string Code, string Message)
     public static Error Conflict(string message) =>
         new("Conflict", message);
 
+    /// <summary>
+    /// Doublon d'un effet métier déjà présent (clé d'idempotence). Réservé au pré-contrôle par clé métier positif et à la violation
+    /// d'unicité sur un index d'idempotence ; un <see cref="Conflict"/> n'est pas toujours un doublon. Mappé en HTTP 409 comme <see cref="Conflict"/>.
+    /// </summary>
+    public static Error Duplicate(string message) =>
+        new("Duplicate", message);
+
     public static Error Validation(string message) =>
         new("Validation", message);
 

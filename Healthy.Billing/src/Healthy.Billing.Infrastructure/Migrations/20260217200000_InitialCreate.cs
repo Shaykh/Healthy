@@ -1,3 +1,5 @@
+using Healthy.Billing.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -5,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Healthy.Billing.Infrastructure.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(BillingDbContext))]
+    [Migration("20260217200000_InitialCreate")]
     public partial class InitialCreate : Migration
     {
         /// <inheritdoc />

@@ -110,11 +110,13 @@ La note reconnaît que les 5 tests `OutboxStoreLeaseOwnershipTests` n'ont pas é
 **Emplacement** : `CLAUDE.md:40` ; `planning/iteration-01-messagerie-fiable.md:42` et `:45` ; `docs/realisation/recette/iteration-01.md:9` et `:16` ; note `docs/realisation/implementation-notes/iteration-01.md:269-270`
 
 **Constat** :
+
 - Les trois documents donnent une commande `wsl bash -lc '… dotnet test …'` qui, exécutée telle quelle, résout `/usr/bin/dotnet` (SDK 10.0.115) et échoue sur `global.json`. Le relecteur l'a reproduit dans `~/hs-it-rev02`.
 - Le plan et la recette disent d'exporter `DOTNET_ROOT` et `PATH` « avant `dotnet` (ou dans `~/.profile`) », mais leur propre commande ne le fait pas.
 - La note précise qu'aucun fichier de profil n'a été modifié.
 
 **Correction attendue** (au choix) :
+
 1. Sans toucher au dépôt, ajouter `export DOTNET_ROOT=$HOME/.dotnet` et `export PATH=$HOME/.dotnet:$PATH` à `~/.profile` sous WSL. `bash -lc` lit ce fichier, à condition qu'aucun `~/.bash_profile` ou `~/.bash_login` n'existe. Les commandes deviennent alors exactes telles qu'écrites. Le consigner dans la note et dans le prérequis de la recette.
 2. Ou bien, sur accord de l'utilisateur, intégrer l'`export` dans les commandes de `CLAUDE.md:40`, du plan `:42` et de la recette `:16`.
 
@@ -125,14 +127,17 @@ La note reconnaît que les 5 tests `OutboxStoreLeaseOwnershipTests` n'ont pas é
 ## Points
 
 ### REV-01-015 — Copie renvoyée (file de retry ou DLQ absente) : remise en file immédiate, gestionnaire rappelé en boucle sans limite
+
 **Gravite** : Majeur
 **Emplacement** :
+
 - `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs:363-367` (`catch` de `ForwardAsync` : `BasicNackAsync(…, requeue: true)`), `:272-273` (`RemoveClaim` avant la copie), `:208` (compteur relu dans l'en-tête, inchangé) ;
 - test `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/Messaging/ConsumerRetryAndDlqTests.cs:218` ;
 - `docs/RUNBOOKS.md:75` ; `docs/events/catalogue-evenements.md:209-210` ; note `iteration-01.md:272`.
 
 **Reference** : D10 (« le gestionnaire est appelé au plus 4 fois », catalogue §5 `:209`) ; D11 ; correction de REV-01-002 ; règle 5 de CLAUDE.md (aucun test qui fige un défaut)
 **Constat** :
+
 - **Enchaînement** :
   1. Quand la copie est renvoyée (`basic.return`), `ForwardAsync` attrape le `PublishReturnException` et fait `nack(requeue: true)` **immédiatement**.
   2. L'original revient en tête de la file principale avec le **même** `x-retry-count`, puisque l'en-tête n'est posé que sur la copie.
@@ -152,12 +157,14 @@ La note reconnaît que les 5 tests `OutboxStoreLeaseOwnershipTests` n'ont pas é
 - **Catalogue** : le §5 (`:210`) annonce « l'original est remis en file, jamais acquitté à tort » sans mentionner la boucle, alors que `:209` promet « au plus 4 fois ».
 
 **Correction attendue** :
+
 1. **Rendre une file absente autoréparable.** Extraire la déclaration des files de retry et de la DLQ de `StartAsync` (`:121-138`, `:157-171`) dans une méthode réutilisable, avec les mêmes arguments. Dans `ForwardAsync`, sur `PublishReturnException`, redéclarer la file cible (`QueueDeclareAsync` est idempotent), puis republier la copie **une fois**. Ensuite, acquitter l'original si la copie est confirmée, ou faire `nack(requeue: true)` sinon.
 2. **Borner le cas résiduel.** Si la redéclaration échoue elle aussi (par exemple `PRECONDITION_FAILED`, ou canal fermé), ne pas remettre en file sans délai. Par exemple, attendre un délai borné (1 s) avant le `nack(requeue: true)` et journaliser en `Critical`. Ou bien consigner explicitement la limite dans le catalogue et le runbook.
 3. **Tests** : remplacer l'assertion `>= 2` de `Given_MissingRetryQueue_…` par une assertion bornée, par exemple « gestionnaire appelé exactement `MaxRetryCount + 1` fois, message en DLQ, file `.retry.100ms` recréée ». Ajouter `Given_MissingDeadLetterQueue_When_RetriesExhausted_Then_DlqIsRecreatedAndHandlerCalledMaxRetryPlusOneTimes`. Les deux tests doivent être rouges avant le correctif : en l'état, la boucle donne des centaines d'appels.
 4. **Documentation** : mettre à jour le catalogue `:210` (redéclaration de la file cible), le runbook `:75` (supprimer « redélivré en boucle » ; une ancienne file supprimée trop tôt est recréée par l'instance encore à l'ancienne configuration, à supprimer de nouveau une fois toutes les instances redémarrées), D11 et la note `:272`.
 
 **Verification** :
+
 - Les deux tests ci-dessus passent sous WSL, et la suite d'intégration reste verte (24 tests au moins).
 - `grep -n "AttemptTimes.Count >= 2" Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/Messaging/ConsumerRetryAndDlqTests.cs` ne renvoie rien.
 - `grep -n "en boucle" docs/RUNBOOKS.md docs/events/catalogue-evenements.md` ne renvoie plus de boucle présentée comme comportement normal.
@@ -165,10 +172,12 @@ La note reconnaît que les 5 tests `OutboxStoreLeaseOwnershipTests` n'ont pas é
 **Decision** : A corriger
 
 ### REV-01-016 — Borne de publication non stricte : le jeton n'atteint ni la connexion, ni le canal, ni les sémaphores du publisher
+
 **Gravite** : Mineur
 **Emplacement** : `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs:210-212` (rappel Polly `async _ =>`, jeton ignoré ; `GetChannelAsync()` sans jeton), `:78` et `:90` (`_connectionSemaphore.WaitAsync()` et `_factory.CreateConnectionAsync()` sans jeton), `:146` et `:156` (`_channelSemaphore.WaitAsync()` et `CreateChannelAsync(…)` sans jeton) ; `Healthy.Shared/src/Healthy.Shared.Infrastructure/Outbox/OutboxProcessorHostedService.cs:106-108`
 **Reference** : REV-01-001, correction attendue 1 (« borner la publication au temps restant avant la mi-bail ») ; D5 (note `:17`, « jeton annulé à la mi-bail ») ; catalogue `:26`
 **Constat** :
+
 - **Ce qui est borné** : le jeton `publishTimeout` atteint `BasicPublishAsync`, donc l'attente de la confirmation, ainsi que les délais entre retries Polly.
 - **Ce qui ne l'est pas** :
   - la reconnexion (`CreateConnectionAsync()`, `:90`) et la création du canal (`:156`) ne reçoivent aucun jeton ;
@@ -178,6 +187,7 @@ La note reconnaît que les 5 tests `OutboxStoreLeaseOwnershipTests` n'ont pas é
 - **Couverture** : le test unitaire `Given_PublicationOutlastingHalfLease_…` utilise un publisher simulé qui respecte le jeton. Il ne prouve rien sur le publisher réel. La note et le catalogue présentent pourtant la borne comme stricte (« la publication en cours est annulée (jeton) à la mi-bail »).
 
 **Correction attendue** :
+
 1. Propager le jeton :
    - `GetChannelAsync(ct)` vers `EnsureConnectionAsync(ct)` et `EnsureChannelAsync(ct)` ;
    - `_connectionSemaphore.WaitAsync(ct)` et `_channelSemaphore.WaitAsync(ct)` ;
@@ -186,16 +196,19 @@ La note reconnaît que les 5 tests `OutboxStoreLeaseOwnershipTests` n'ont pas é
 2. À défaut, préciser dans la note (D5), le catalogue `:26` et le runbook que la borne ne couvre pas l'établissement d'une connexion, avec la durée maximale résiduelle (`RequestedConnectionTimeout`).
 
 **Verification** :
+
 - `grep -nE "WaitAsync\(\)|CreateConnectionAsync\(\)|async _ =>" Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs` ne renvoie plus de ligne sur le chemin de publication.
 - Les tests unitaires et la suite d'intégration restent verts.
 
 **Decision** : A corriger
 
 ### REV-01-017 — Reliquat de REV-01-003 : résumé `///` de `RetryQueueName` resté en anglais
+
 **Gravite** : Mineur
 **Emplacement** : `Healthy.Shared/src/Healthy.Shared.Infrastructure/Messaging/RabbitMQIntegrationEventConsumerHost.cs:370`
 **Reference** : `CLAUDE.md`, Conventions, « Langue » ; REV-01-003 (emplacement `:332` de l'ancienne numérotation)
 **Constat** :
+
 - La ligne `/// <summary>Name of the retry queue of a delay step: <c>&lt;queue&gt;.retry.&lt;delay in ms&gt;ms</c>.</summary>` a été ajoutée par l'itération (`git diff d68b040`), et elle est en anglais.
 - C'est le seul `///` anglais restant dans le code nouveau ou modifié de `Healthy.Shared/src`.
 
@@ -206,15 +219,18 @@ La note reconnaît que les 5 tests `OutboxStoreLeaseOwnershipTests` n'ont pas é
 **Decision** : A corriger
 
 ### REV-01-018 — Reliquat de REV-01-007 : statuts périmés et contradictoires dans `PLAN_DE_TRAVAIL.md`
+
 **Gravite** : Mineur
 **Emplacement** : `docs/PLAN_DE_TRAVAIL.md:110-115`, `:117`, `:118` (colonne Statut des défauts 1.1 à 1.6, 1.8 et 1.9) ; `:423` (journal)
 **Reference** : REV-01-007 (« mettre à jour les statuts : commité (`3d89823`), revue 1 en cours ») ; règle 4 de « Façon de travailler »
 **Constat** :
+
 - **Défauts 1.1 à 1.6, 1.8 et 1.9** : ils sont toujours « en attente de revue, de commit et de CI (jamais exécutée) », alors que le code est commité (`3d89823`) et que la revue 1 est rendue.
 - **Journal (`:423`)** : la ligne dit, dans la même cellule, « commitées dans `3d89823` » puis « ni PR ni commit ».
 - **Comparaison** : la ligne 1.7 (`:116`) a été correctement mise à jour.
 
 **Correction attendue** :
+
 - remplacer, aux lignes citées, « en attente de revue, de commit et de CI » par « commité (`3d89823`), revue 1 traitée ; en attente de CI » ;
 - à la ligne `:423`, remplacer « ni PR ni commit » par « pas de PR ».
 

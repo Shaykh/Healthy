@@ -1,3 +1,5 @@
+using Healthy.Billing.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -5,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Healthy.Billing.Infrastructure.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(BillingDbContext))]
+    [Migration("20260302120000_AddAppointmentIdToInvoices")]
     public partial class AddAppointmentIdToInvoices : Migration
     {
         /// <inheritdoc />

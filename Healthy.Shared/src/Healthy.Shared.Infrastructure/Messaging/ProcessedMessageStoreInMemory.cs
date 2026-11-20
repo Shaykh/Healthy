@@ -3,46 +3,69 @@ using System.Collections.Concurrent;
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// In-memory implementation of <see cref="IProcessedMessageStore"/>.
-/// Suitable for single-instance consumers; for multiple instances use a distributed store (e.g. Redis).
-/// Entries are evicted after the default TTL to avoid unbounded growth.
+/// Implémentation en mémoire de <see cref="IProcessedMessageStore"/>, réservée aux tests et à un usage explicite
+/// (<c>WithProcessedMessageStore&lt;ProcessedMessageStoreInMemory&gt;()</c>) : elle n'est jamais enregistrée par défaut (D7),
+/// car le claim est perdu au redémarrage et n'est pas partagé entre instances.
+/// Les entrées expirent comme dans le magasin durable : claim « en cours » 5 min, message « traité » 7 jours. Comme lui, elle distingue
+/// « en cours » et « traité » (REV-02-001).
 /// </summary>
 public sealed class ProcessedMessageStoreInMemory : IProcessedMessageStore
 {
-    private static readonly TimeSpan DefaultTtl = TimeSpan.FromHours(24);
-    private readonly ConcurrentDictionary<string, DateTimeOffset> _processed = new();
+    private static readonly TimeSpan DefaultClaimTtl = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan DefaultProcessedTtl = TimeSpan.FromDays(7);
 
-    public bool HasBeenProcessed(string messageId)
+    /// <summary>Entrée du magasin ; l'égalité par valeur du <c>record</c> permet à <c>TryUpdate</c> de détecter une modification concurrente.</summary>
+    private sealed record Entry(DateTimeOffset ExpiresAt, bool Processed);
+
+    private readonly ConcurrentDictionary<string, Entry> _entries = new();
+
+    /// <inheritdoc />
+    public Task<bool> HasBeenProcessedAsync(string messageId, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(messageId)) return false;
-        if (!_processed.TryGetValue(messageId, out var expiresAt)) return false;
-        if (DateTimeOffset.UtcNow >= expiresAt)
+        if (string.IsNullOrEmpty(messageId)) return Task.FromResult(false);
+        if (!_entries.TryGetValue(messageId, out var entry)) return Task.FromResult(false);
+        if (DateTimeOffset.UtcNow >= entry.ExpiresAt)
         {
-            _processed.TryRemove(messageId, out _);
-            return false;
+            _entries.TryRemove(messageId, out _);
+            return Task.FromResult(false);
         }
-        return true;
+        return Task.FromResult(true);
     }
 
     /// <inheritdoc />
-    public bool TryClaim(string messageId, TimeSpan? ttl = null)
+    public Task<ClaimResult> TryClaimAsync(string messageId, TimeSpan? ttl = null, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(messageId)) return false;
-        var expiresAt = DateTimeOffset.UtcNow.Add(ttl ?? DefaultTtl);
-        return _processed.TryAdd(messageId, expiresAt);
+        if (string.IsNullOrEmpty(messageId)) return Task.FromResult(ClaimResult.AlreadyProcessed);
+        var now = DateTimeOffset.UtcNow;
+        var claim = new Entry(now.Add(ttl ?? DefaultClaimTtl), Processed: false);
+
+        // Boucle d'insertion ou de reprise d'un enregistrement expiré, sans verrou : TryUpdate n'aboutit que si la valeur lue n'a pas changé.
+        while (true)
+        {
+            if (_entries.TryAdd(messageId, claim))
+                return Task.FromResult(ClaimResult.Claimed);
+            if (!_entries.TryGetValue(messageId, out var current))
+                continue;
+            if (current.ExpiresAt > now)
+                return Task.FromResult(current.Processed ? ClaimResult.AlreadyProcessed : ClaimResult.InProgress);
+            if (_entries.TryUpdate(messageId, claim, current))
+                return Task.FromResult(ClaimResult.Claimed);
+        }
     }
 
     /// <inheritdoc />
-    public void RemoveClaim(string messageId)
+    public Task RemoveClaimAsync(string messageId, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(messageId)) return;
-        _processed.TryRemove(messageId, out _);
+        if (!string.IsNullOrEmpty(messageId))
+            _entries.TryRemove(messageId, out _);
+        return Task.CompletedTask;
     }
 
-    public void MarkProcessed(string messageId, TimeSpan? ttl = null)
+    /// <inheritdoc />
+    public Task MarkProcessedAsync(string messageId, TimeSpan? ttl = null, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(messageId)) return;
-        var expiresAt = DateTimeOffset.UtcNow.Add(ttl ?? DefaultTtl);
-        _processed[messageId] = expiresAt;
+        if (!string.IsNullOrEmpty(messageId))
+            _entries[messageId] = new Entry(DateTimeOffset.UtcNow.Add(ttl ?? DefaultProcessedTtl), Processed: true);
+        return Task.CompletedTask;
     }
 }

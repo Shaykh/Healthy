@@ -29,8 +29,9 @@ public sealed class AppointmentCancelledIntegrationEventHandler(
 
         if (draftResult.IsFailure || draftResult.Value is null)
         {
+            // NotFound = aucun brouillon à annuler (cas normal) ; tout autre échec de lecture est transitoire et réessayé.
             if (draftResult.IsFailure && draftResult.Error.Code != "NotFound")
-                logger.LogWarning("Failed to look up draft invoice for cancelled appointment {AppointmentId}: {Error}", integrationEvent.AppointmentId, draftResult.Error);
+                throw IntegrationEventFailure.ToException(draftResult.Error, $"Failed to look up draft invoice for cancelled appointment {integrationEvent.AppointmentId}");
             return;
         }
 
@@ -45,7 +46,9 @@ public sealed class AppointmentCancelledIntegrationEventHandler(
 
         if (updateResult.IsSuccess)
             logger.LogInformation("Cancelled draft invoice {InvoiceId} for cancelled appointment {AppointmentId}", invoice.Id, integrationEvent.AppointmentId);
+        else if (IntegrationEventFailure.IsDuplicate(updateResult.Error))
+            logger.LogInformation("Draft invoice {InvoiceId} is already cancelled; skipping (idempotent).", invoice.Id);
         else
-            logger.LogWarning("Failed to cancel draft invoice {InvoiceId}: {Error}", invoice.Id, updateResult.Error);
+            throw IntegrationEventFailure.ToException(updateResult.Error, $"Failed to cancel draft invoice {invoice.Id}");
     }
 }

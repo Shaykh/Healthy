@@ -85,9 +85,11 @@ Réaliser 6.1 (complément), 6.2 à 6.11, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 **Files:** Create `Directory.Build.props`, `Directory.Packages.props` ; Modify tous les `.csproj` (≈ 45)
 
 - [ ] **Step 1:** Inventaire des versions :
-  ```
+
+  ```powershell
   git grep -h "PackageReference Include" -- "*.csproj" | Sort-Object -Unique
   ```
+
   En cas de versions divergentes pour un même package, retenir la plus haute et consigner le choix.
 - [ ] **Step 2:** `Directory.Packages.props` (`ManagePackageVersionsCentrally=true`) ; retirer les attributs `Version` des `.csproj` par script, en préservant les fins de ligne (CRLF/LF d'origine).
 - [ ] **Step 3:** `Directory.Build.props` : `TargetFramework`, `Nullable`, `ImplicitUsings`, `LangVersion`, `GenerateDocumentationFile` (D4), `WarningsAsErrors=nullable` (D3), analyseurs .NET, `ContinuousIntegrationBuild=true` quand `GITHUB_ACTIONS` vaut `true` (builds déterministes).
@@ -128,10 +130,12 @@ Réaliser 6.1 (complément), 6.2 à 6.11, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 - [ ] **Step 2:** Dashboard : build Angular puis `nginx:alpine` (non root) servant `dist/`, configuration d'environnement injectée au démarrage (`env.js`).
 - [ ] **Step 3:** `docker-compose.full.yml` : 7 API, Gateway et Dashboard ; dépendances `service_healthy` ; job de migration (`dotnet ef migrations bundle`) exécuté avant les API.
 - [ ] **Step 4: Vérifier**
-  ```
+
+  ```powershell
   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
   curl http://localhost:5160/health
   ```
+
   Expected: 200, tous les backends Healthy.
 
 ### Task 7: E2E déterministes (5.C.1, 5.C.2)
@@ -176,11 +180,13 @@ Réaliser 6.1 (complément), 6.2 à 6.11, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 - [ ] **Step 3:** Trivy (D12) sur l'image construite, `severity: CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: 1` ; résultats SARIF envoyés à l'onglet Sécurité si disponible (D10).
 - [ ] **Step 4:** `actions/attest-build-provenance` sur chaque image publiée ; permissions `packages: write`, `id-token: write`, `attestations: write` limitées à ce job (D14).
 - [ ] **Step 5: Vérifier**
-  ```
+
+  ```powershell
   docker pull ghcr.io/<owner>/healthy-billing-api:develop
   gh attestation verify oci://ghcr.io/<owner>/healthy-billing-api:develop --owner <owner>
   docker buildx imagetools inspect ghcr.io/<owner>/healthy-billing-api:develop --format "{{ json .SBOM }}"
   ```
+
   Expected : image téléchargeable, attestation valide, SBOM présente ; visibilité des paquets GHCR décidée par l'utilisateur (privée par défaut).
 
 ### Task 11: Release par tag (6.10)
@@ -222,7 +228,7 @@ Réaliser 6.1 (complément), 6.2 à 6.11, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 
 ## Tests et validations
 
-```
+```powershell
 foreach ($s in git ls-files '*.slnx' | ? { $_ -ne 'healthy.slnx' }) { dotnet test $s }
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 dotnet test Healthy.E2E/Healthy.E2E.slnx

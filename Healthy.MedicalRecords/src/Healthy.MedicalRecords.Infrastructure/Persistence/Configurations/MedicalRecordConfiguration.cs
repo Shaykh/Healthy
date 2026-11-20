@@ -28,5 +28,12 @@ internal sealed class MedicalRecordConfiguration : IEntityTypeConfiguration<Medi
 
         builder.HasIndex(r => r.PatientId).HasDatabaseName("IX_MedicalRecords_PatientId");
         builder.HasIndex(r => new { r.PatientId, r.RecordType }).HasDatabaseName("IX_MedicalRecords_PatientId_RecordType");
+
+        // Un seul dossier « Registration » par patient (clé métier d'idempotence, 2.1 et 2.2).
+        // Index nommé : sans nom, EF réutiliserait l'index « PatientId » existant et se contenterait de le renommer.
+        builder.HasIndex(r => r.PatientId, "IX_MedicalRecords_PatientId_Registration_Unique")
+            .IsUnique()
+            .HasDatabaseName("IX_MedicalRecords_PatientId_Registration_Unique")
+            .HasFilter("\"RecordType\" = 'Registration'");
     }
 }

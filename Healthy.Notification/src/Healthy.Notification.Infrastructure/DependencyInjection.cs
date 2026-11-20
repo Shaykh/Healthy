@@ -36,6 +36,7 @@ public static class DependencyInjection
                         errorCodesToAdd: null);
                 }));
 
+        services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<NotificationDbContext>());
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddApplicationRetryPipeline(configuration);
 

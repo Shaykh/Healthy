@@ -12,7 +12,7 @@ public static class ErrorResultExtensions
 {
     /// <summary>
     /// Returns an <see cref="ObjectResult"/> with status code and RFC 7807 <see cref="ProblemDetails"/> body.
-    /// NotFound → 404, Conflict → 409, Validation/InvalidOperation → 400, Internal/other → 500.
+    /// NotFound → 404, Conflict/Duplicate → 409, Validation/InvalidOperation → 400, Internal/other → 500.
     /// Domain <c>code</c> is in <see cref="ProblemDetails.Extensions"/>["code"]; <see cref="ProblemDetails.Detail"/> is the error message.
     /// </summary>
     public static ObjectResult ToObjectResult(this Error error)
@@ -21,6 +21,7 @@ public static class ErrorResultExtensions
         {
             "NotFound" => 404,
             "Conflict" => 409,
+            "Duplicate" => 409,
             "Validation" => 400,
             "InvalidOperation" => 400,
             "Internal" => 500,

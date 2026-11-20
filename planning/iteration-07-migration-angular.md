@@ -79,6 +79,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 ### Task 2: Filet de tests unitaires (9.1, 5.C.3)
 
 **Files:** Create les `*.spec.ts` pour :
+
 - `core/auth/{auth.guard,policy.guard,auth.service}.ts` ;
 - `core/http/{http-interceptors,correlation-id.service,http-error.util}.ts` ;
 - `features/patients/patient-api.service.ts`, `features/staff/staff-api.service.ts` ;
@@ -89,9 +90,11 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 - [ ] **Step 3:** Services API : URL construite depuis `gatewayUrl`, pagination, mapping.
 - [ ] **Step 4: Vérifier**
   Run:
-  ```
+
+  ```powershell
   cd Healthy.Dashboard; npm ci; npm run build; npx ng test --watch=false --browsers=ChromeHeadless
   ```
+
   Expected: build OK, tous les tests verts. Consigner le nombre de tests (référence pour la Task 8).
 
 ### Task 3: Angular 20 (9.2)
@@ -110,20 +113,24 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 **Files:** Modify `package.json`, `src/app/core/i18n/*.ts`, fichiers important `@ngneat/transloco`
 
 - [ ] **Step 1:**
-  ```
+
+  ```powershell
   npm uninstall @ngneat/transloco
   npm install @jsverse/transloco@8
   ```
+
   Remplacer les imports (`git grep -l "@ngneat/transloco" -- Healthy.Dashboard/src`). Si `@ngneat/transloco` bloque déjà une montée précédente, avancer cette tâche et le consigner.
 - [ ] **Step 2: Vérifier** : build, tests, CT-07-005.
 
 ### Task 6: Angular 22 et PrimeNG 22 (9.4)
 
 - [ ] **Step 1:**
-  ```
+
+  ```powershell
   npx ng update @angular/core@22 @angular/cli@22
   npm install primeng@22 @primeuix/themes@3
   ```
+
 - [ ] **Step 2:** Guide PrimeNG 22 et migration du preset Aura vers `@primeuix/themes` 3 ; consigner chaque changement.
 - [ ] **Step 3: Vérifier** : build de production, tests, CT-07-001 à 008. Commit proposé.
 
@@ -174,7 +181,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 
 ## Tests et validations
 
-```
+```powershell
 cd Healthy.Dashboard
 npm ci
 npm run build -- --configuration production

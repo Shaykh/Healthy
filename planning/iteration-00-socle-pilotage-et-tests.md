@@ -68,6 +68,7 @@ Disposer avant tout correctif :
 ### Task 1: Initialiser la trace de réalisation de l'itération 00
 
 **Files:**
+
 - Create: `docs/realisation/README.md`
 - Create: `docs/realisation/implementation-notes/iteration-00.md`
 
@@ -84,6 +85,7 @@ Disposer avant tout correctif :
 ### Task 2: Écrire `CLAUDE.md`
 
 **Files:**
+
 - Create: `CLAUDE.md`
 
 - [x] **Step 1: Rédiger** les sections suivantes :
@@ -108,6 +110,7 @@ Disposer avant tout correctif :
 ### Task 3: Créer les sous-agents
 
 **Files:**
+
 - Create: `.claude/agents/implementeur.md`
 - Create: `.claude/agents/relecteur.md`
 
@@ -117,6 +120,7 @@ Disposer avant tout correctif :
 ### Task 4: Rédiger le catalogue d'événements
 
 **Files:**
+
 - Create: `docs/events/catalogue-evenements.md`
 - Read: `Healthy.Shared/src/Healthy.Shared.IntegrationEvents/**/*.cs`, `Healthy.*/src/*.Infrastructure/DependencyInjection.cs`, `Healthy.*/src/*.Application/DomainEvents/Handlers/*.cs`
 
@@ -133,6 +137,7 @@ Disposer avant tout correctif :
 ### Task 5: Créer la bibliothèque de fixtures `Healthy.Shared.Testing`
 
 **Files:**
+
 - Create: `Healthy.Shared/tests/Healthy.Shared.Testing/Healthy.Shared.Testing.csproj` (net10.0, `IsPackable=false`, `IsTestProject=false`)
 - Create: `Healthy.Shared/tests/Healthy.Shared.Testing/Containers/PostgreSqlFixture.cs`
 - Create: `Healthy.Shared/tests/Healthy.Shared.Testing/Containers/RabbitMqFixture.cs`
@@ -161,14 +166,17 @@ Disposer avant tout correctif :
   - Limite connue : le DLX `healthy.dlx` est une constante du consumer host et reste partagé ; les DLQ restent isolées car dérivées du nom de file unique.
 - [x] **Step 5: Vérifier**
   Run:
-  ```
+
+  ```powershell
   dotnet build Healthy.Shared/Healthy.Shared.slnx
   ```
+
   Expected: build réussi, 0 erreur.
 
 ### Task 6: Créer le projet `Healthy.Shared.Infrastructure.IntegrationTests` et un test de fumée
 
 **Files:**
+
 - Create: `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/Healthy.Shared.Infrastructure.IntegrationTests.csproj`
 - Create: `.../Infrastructure/IntegrationCollection.cs` (`[CollectionDefinition("Integration")]` avec les deux fixtures)
 - Create: `.../Infrastructure/TestMessagingDbContext.cs` : DbContext de test qui implémente `IHasOutbox` et `IProcessedMessageStoreDbContext`
@@ -193,10 +201,12 @@ Disposer avant tout correctif :
 - [x] **Step 4:** Les trois tests portent `[Trait("Category", "Integration")]` et `[Collection("Integration")]`.
 - [x] **Step 5: Vérifier**
   Run:
-  ```
+
+  ```powershell
   dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"
   dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
   ```
+
   Expected:
   - 3 tests d'intégration réussis (Docker démarré), y compris en exécutions répétées sans redémarrer les conteneurs ;
   - les 129 tests unitaires existants restent au vert.
@@ -204,6 +214,7 @@ Disposer avant tout correctif :
 ### Task 7: Clôturer l'itération
 
 **Files:**
+
 - Modify: `docs/realisation/implementation-notes/iteration-00.md`, `docs/realisation/README.md`, `planning/README.md`, `docs/PLAN_DE_TRAVAIL.md` (statut 5.B.1)
 
 - [x] **Step 1:** Compléter « État constaté », « Limites restantes », « Décision de sortie ».
@@ -225,7 +236,7 @@ Disposer avant tout correctif :
 
 ## Tests et validations
 
-```
+```powershell
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"
 git grep -n "AddSubscription<" -- "*/src/*.cs"

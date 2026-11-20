@@ -34,6 +34,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, MedicalRecordUnitOfWork>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<MedicalRecordDbContext>());
+        services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<MedicalRecordDbContext>());
         services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
         services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<MedicalRecordDbContext>()));
         services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();

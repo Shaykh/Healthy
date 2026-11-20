@@ -9,7 +9,7 @@
 
 Cette itération ne dépend que de l'itération 00 ; elle peut se dérouler en parallèle de 01 à 03.
 
-*(À compléter avant démarrage.)*
+(À compléter avant démarrage.)
 
 ## Objectif
 
@@ -65,9 +65,11 @@ Livrer les règles 5.A.1 à 5.A.6. La règle 5.A.7 (aucune référence à Mediat
 - [ ] **Step 1:** Une classe par service, une méthode `[Fact]` par règle.
 - [ ] **Step 2: Vérifier**
   Run:
-  ```
+
+  ```powershell
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "FullyQualifiedName~ArchitectureTests" }
   ```
+
   Expected: vert, ou violations marquées `Skip` avec un identifiant de dette (D3).
 
 ### Task 4: Traiter les violations simples et clôturer

@@ -74,7 +74,7 @@ tables:
 
 ## Project structure
 
-```
+```text
 Anomysation/
 ├── pyproject.toml
 ├── src/

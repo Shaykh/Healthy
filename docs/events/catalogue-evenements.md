@@ -1,6 +1,6 @@
 # Catalogue des événements d'intégration
 
-Contrat asynchrone de référence de la solution Healthy. Il a décrit l'**existant** à l'itération 00 (base `21f70db`) ; l'itération 01 (base `d68b040`) y a consigné la messagerie fiable (défauts 1.1 à 1.9) **avant** le code, désormais livré (statut réel de chaque défaut : note `docs/realisation/implementation-notes/iteration-01.md`). Toute évolution d'un événement, d'une file ou d'une garantie de livraison est d'abord consignée ici, puis implémentée (règle 2 de [planning/README.md](../../planning/README.md)).
+Contrat asynchrone de référence de la solution Healthy. Il a décrit l'**existant** à l'itération 00 (base `21f70db`) ; l'itération 01 (base `d68b040`) y a consigné la messagerie fiable (défauts 1.1 à 1.9) **avant** le code, désormais livré (statut réel de chaque défaut : note `docs/realisation/implementation-notes/iteration-01.md`) ; l'itération 02 (base `3847e10`) y consigne l'idempotence des consommateurs (défauts 2.1 à 2.5, 7.2 à 7.4) **avant** le code : les mentions « cible, itération 02 » décrivent l'état visé, tenu à jour par `docs/realisation/implementation-notes/iteration-02.md`. Toute évolution d'un événement, d'une file ou d'une garantie de livraison est d'abord consignée ici, puis implémentée (règle 2 de [planning/README.md](../../planning/README.md)).
 
 ## Sommaire
 
@@ -63,7 +63,7 @@ Huit événements sont consommés par au moins un service, dont trois par plusie
 
 Source : `git grep -n "AddSubscription<" -- "*/src/*.cs"`.
 
-| # | Service | File | Clé de routage | Événement | Gestionnaire (Application) | Magasin d'idempotence |
+| # | Service | File | Clé de routage | Événement | Gestionnaire (Application) | Magasin d'idempotence (état avant l'itération 02) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Billing | `billing.appointment.completed` | `appointment.completed` | `AppointmentCompletedIntegrationEvent` | `AppointmentCompletedIntegrationEventHandler` : crée une facture brouillon si absente | EF Core (`BillingDbContext`) |
 | 2 | Billing | `billing.appointment.cancelled` | `appointment.cancelled` | `AppointmentCancelledIntegrationEvent` | `AppointmentCancelledIntegrationEventHandler` : annule la facture brouillon | EF Core (`BillingDbContext`) |
@@ -78,6 +78,31 @@ Source : `git grep -n "AddSubscription<" -- "*/src/*.cs"`.
 | 11 | Notification | `notification.appointment.noshow` | `appointment.noshow` | `AppointmentNoShowIntegrationEvent` | `AppointmentNoShowIntegrationEventHandler` | **Mémoire** |
 
 Chaque abonnement a sa DLQ : `<file>.dlq` (11 DLQ).
+
+### 2.3 Idempotence et classement des échecs par abonnement (cible, itération 02)
+
+Pour les **11 abonnements**, le store d'idempotence cible est **durable** (EF Core, table `ProcessedIntegrationMessages` de la base du service) : Billing l'utilise déjà ; MedicalRecords et Notification l'adoptent à l'itération 02 (défaut 2.2). Le store en mémoire n'est plus utilisé que sur demande explicite, dans les tests.
+
+| # | Abonnement | Clé d'idempotence métier (D1) | Store cible | Échec définitif (DLQ directe) | Échec transitoire (retry puis DLQ) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Billing `appointment.completed` | `AppointmentId` : une facture au plus par rendez-vous, **tous statuts** (D6), index unique filtré `IX_Invoices_AppointmentId_Unique` | Durable (`BillingDbContext`) | `Result` en échec de code `Validation` | tout autre échec (`NotFound`, `Conflict`, `Internal`, exception) |
+| 2 | Billing `appointment.cancelled` | `AppointmentId` : l'annulation ne s'applique qu'à un **brouillon** (comportement inchangé) ; un événement rejoué ne trouve plus de brouillon | Durable (`BillingDbContext`) | `Result` en échec de code `Validation` | tout autre échec |
+| 3 | MedicalRecords `patient.created` | `PatientId` + type `Registration` : un dossier « Registration » au plus par patient, index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` | Durable (`MedicalRecordDbContext`) | `Result` en échec de code `Validation` (par exemple `PatientId` vide) | tout autre échec |
+| 4 à 11 | Notification (8 abonnements) | `EventId` de l'événement, stocké dans `SourceEventId` de la notification : index unique filtré `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` | Durable (`NotificationDbContext`) | aucun cas de validation (la création d'une notification ne valide rien) | tout échec d'écriture |
+
+Règles communes aux gestionnaires d'intégration (décisions D1, D5, D9 de l'itération 02), classées sur `Error.Code` (il n'existe pas d'énumération de type d'erreur) :
+
+- **`Duplicate`** (nouveau code d'erreur, `Error.Duplicate(message)`, HTTP 409 côté API) : réservé à l'effet d'idempotence **déjà présent**, à savoir un pré-contrôle par clé métier positif ou une violation d'unicité (`SqlState 23505`) sur **l'index d'idempotence** du tableau ci-dessus. C'est le **seul** code traité comme un **succès** : le gestionnaire journalise en `Information` et le message est acquitté.
+- **`Validation`** : échec **définitif** (le message ne guérit pas). Le gestionnaire lève `PermanentIntegrationEventException` ; le consommateur libère le claim, copie le message directement dans `<file>.dlq` avec `x-last-error` (sans passer par une file de retry, `x-retry-count` à 0) puis l'acquitte.
+- **`NotFound`** : échec **transitoire**, donc exception ordinaire (retry différé, puis DLQ à l'épuisement des retries). Il peut guérir : l'ordre des événements entre files n'est pas garanti (par exemple une facture ou un patient pas encore répliqué). Conséquence acceptée : un `NotFound` réellement définitif consomme les retries avant la DLQ (délai borné par `MaxRetryCount` et `RetryDelays`).
+- **`Conflict`** (par exemple une collision de numéro de facture) et tout autre code (`Internal`, …) : échec **transitoire**, exception ordinaire. Un `Conflict` n'est pas toujours un doublon : le traiter comme un succès ferait perdre une facture.
+- Une violation d'unicité (`23505`) n'est **jamais** propagée au gestionnaire d'intégration sous forme de `DbUpdateException` : elle est convertie dans le service (D8) en `Error.Duplicate` si elle porte sur l'index d'idempotence, en `Error.Conflict` pour une autre contrainte. Les autres `DbUpdateException` ne sont pas converties en `Conflict` (elles remontent ou deviennent une erreur `Internal`, donc réessayée).
+
+**Contrainte métier (D6)** : l'index `IX_Invoices_AppointmentId_Unique` impose **une seule facture par rendez-vous**, tous statuts confondus, y compris pour une facture créée par l'API (`POST` Billing : `409` si une facture existe déjà pour l'`AppointmentId`). Un avoir ou une refacturation pour un même rendez-vous n'est donc plus possible ; décision validée, à rouvrir si le besoin métier apparaît. L'index remplace `IX_Invoices_AppointmentId_Draft_Unique` (qui ne couvrait que les brouillons).
+
+**Contrainte métier (MedicalRecords, REV-02-005)** : l'index `IX_MedicalRecords_PatientId_Registration_Unique` impose **un seul dossier de type `Registration` par patient**, y compris pour un dossier créé par l'API (`POST /api/v1/medical-records` avec `RecordType` = `Registration` : `409` `Duplicate` si le patient en a déjà un, par exemple celui créé par `patient.created`). Les autres types de dossier ne sont pas contraints. L'index comparant exactement `'Registration'`, le gestionnaire de commande **normalise** ce type (insensible à la casse, espaces retirés : `registration` devient `Registration`) avant l'insertion ; les lignes déjà saisies avec une autre casse avant l'itération 02 ne sont pas converties (limite connue).
+
+**Choix commun aux deux services (suppression logique, REV-02-004)** : les deux index d'unicité portent sur **toutes les lignes, y compris supprimées logiquement** (`DeletedAt` non nul). Les pré-contrôles par clé métier (`GetByAppointmentIdAsync` pour Billing, `ExistsRegistrationForPatientAsync` pour MedicalRecords) utilisent donc `IgnoreQueryFilters()` : une facture ou un dossier `Registration` supprimé logiquement bloque toujours une nouvelle création, avec un `Duplicate` détecté sans aller-retour en base, et la même réponse `409` partout.
 
 ## 3. Enveloppe
 
@@ -100,14 +125,26 @@ Il n'existe pas d'enveloppe applicative : le corps AMQP est directement le JSON 
 
 | Champ | Type | Description |
 | --- | --- | --- |
-| `EventId` | `Guid` | Identifiant de l'événement, généré à la construction (`Guid.NewGuid()`). N'est **pas** utilisé pour la déduplication. |
+| `EventId` | `Guid` | Identifiant de l'événement, généré à la construction (`Guid.NewGuid()`). Il est sérialisé dans le corps de l'événement, donc **stable** d'une republication à l'autre par l'outbox. Il n'est **pas** utilisé par le claim par `MessageId` ; il sert de **clé d'idempotence métier** (D1, itération 02) quand l'événement n'a pas de clé naturelle (Notification : `SourceEventId`). |
 | `OccurredOn` | `DateTime` | Date UTC de l'événement. Les gestionnaires producteurs remplacent la valeur posée à la construction par la date de l'événement de domaine d'origine. |
 
 Aucun champ de version, de producteur, de corrélation ni de classification n'existe dans l'enveloppe actuelle.
 
 ### 3.3 Identifiant de déduplication côté consommateur
 
-Le consommateur utilise `MessageId` AMQP (nettoyé) ; à défaut, un hachage SHA-256 du corps préfixé par `body-<file>-`. Pour un corps vide, l'identifiant vaut `empty-<file>-<deliveryTag>`, qui **n'est pas stable** entre deux livraisons. Les doublons sont détectés par `TryClaim(messageId)` avant traitement. Le claim est **libéré** (`RemoveClaim`) à chaque échec du gestionnaire, avant la republication en file de retry ou en DLQ (défaut 1.3 corrigé) : la copie, qui garde le même `MessageId`, et un message rejoué depuis la DLQ sont retraités et non acquittés sans traitement.
+Le consommateur utilise `MessageId` AMQP (nettoyé) ; à défaut, un hachage SHA-256 du corps préfixé par `body-<file>-`. Pour un corps vide, l'identifiant vaut `empty-<file>-<deliveryTag>`, qui **n'est pas stable** entre deux livraisons. Les doublons sont détectés par `TryClaimAsync(messageId)` avant traitement (résultat à trois états, voir ci-dessous). Le claim est **libéré** (`RemoveClaimAsync`) à chaque échec du gestionnaire, avant la republication en file de retry ou en DLQ (défaut 1.3 corrigé) : la copie, qui garde le même `MessageId`, et un message rejoué depuis la DLQ sont retraités et non acquittés sans traitement.
+
+**Cible (itération 02, D2 et D4)** : l'interface du store devient **asynchrone** (`TryClaimAsync`, `MarkProcessedAsync`, `RemoveClaimAsync`) et le store est **durable** dans les trois services. `TryClaimAsync` fait un `INSERT … ON CONFLICT ("MessageId") DO UPDATE … WHERE "ExpiresAtUtc" < now()` : un claim expiré redevient réclamable ; un doublon réel est détecté par `PostgresException { SqlState: "23505" }` et non par recherche de texte. **Deux durées** : claim « en cours » de **5 min** (`ProcessedMessages:ClaimTtlMinutes`) et message « traité » de **7 jours** (`ProcessedMessages:ProcessedTtlDays`) ; `MarkProcessedAsync` prolonge l'expiration à la durée « traité ». Une purge horaire (`ProcessedMessages:PurgeIntervalMinutes`, `ProcessedMessagePurgeHostedService`) supprime les lignes expirées. Le TTL unique de 24 h disparaît. Au-delà de 7 jours, ou si le claim est perdu, **la clé métier (D1) reste le dernier rempart** (§2.3). Le store durable est enregistré **par défaut** par `AddIntegrationEventConsumer` dès que `IProcessedMessageStoreDbContext` est enregistré dans le conteneur ; sinon le démarrage échoue (`InvalidOperationException`) : le store en mémoire n'est utilisé que sur demande explicite (tests).
+
+**Trois états du claim (itération 02, REV-02-001)** : `TryClaimAsync` renvoie `Claimed`, `InProgress` ou `AlreadyProcessed`. La colonne `ProcessedAtUtc` de `ProcessedIntegrationMessages` est **nulle tant que le message est « en cours »** et n'est renseignée que par `MarkProcessedAsync` ; elle distingue les deux états quand le claim est refusé (un enregistrement non expiré existe). Le consommateur réagit ainsi :
+
+| Résultat | Signification | Réaction du consommateur |
+| --- | --- | --- |
+| `Claimed` | insertion, ou reprise d'un enregistrement expiré | traiter le message |
+| `AlreadyProcessed` | message traité avec succès, non expiré (7 jours) | **acquitter** sans traitement |
+| `InProgress` | claim non expiré, message non traité : une autre instance travaille, ou une instance a été tuée avant la fin (crash) | **ne pas acquitter** : copie dans la file de retry du **premier palier** (`<file>.retry.<délai>ms`), **sans incrémenter** `x-retry-count` (le budget de tentatives n'est pas consommé, pas de boucle chaude) ; le message revient après le délai et est traité si le claim a expiré (5 min) ; sans palier configuré, rejet avec requeue après 1 s |
+
+Sans cette distinction, la redélivrance d'un message dont l'instance a été tuée, reçue avant l'expiration du claim, aurait été acquittée sans traitement (effet métier perdu). **Indisponibilité du store** : si `TryClaimAsync` lève, le message n'est ni acquitté ni traité (rejet avec requeue après 1 s, sans exception propagée) ; si `RemoveClaimAsync` lève après un échec du gestionnaire, l'erreur est journalisée et le retry ou la DLQ a lieu quand même (le claim expire seul). Dans les deux cas, aucun message n'est perdu. **Limite** : si `MarkProcessedAsync` échoue après un gestionnaire réussi, le claim reste « en cours » ; une redélivrance éventuelle est retentée jusqu'à l'expiration (5 min) puis retraitée, la clé métier (D1) empêchant le double effet. **Durée de traitement** : un traitement plus long que `ClaimTtlMinutes` laisse un second consommateur reprendre le claim ; la clé métier reste le rempart.
 
 ## 4. Fiches des événements
 
@@ -209,7 +246,9 @@ Le README annonce « au moins une fois, sans doublon d'effet ». À partir de l'
 - **Retry à la consommation** : une **première tentative puis 3 retries** (D10), à 5 s, 30 s puis 2 min (`RetryDelays`, files `<file>.retry.<délai en ms>ms`, D4). Le gestionnaire est appelé **au plus 4 fois** (`MaxRetryCount` = 3 = nombre de retries après la première tentative). Le compteur voyage dans l'en-tête `x-retry-count`.
 - **DLQ** : au-delà de `MaxRetryCount`, le message est copié dans `<file>.dlq` avec `x-last-error`, puis acquitté. Un message **non désérialisable** (`JsonException` ou résultat null) part **directement** en DLQ, sans retry (D11). Si `UseDeadLetterQueue = false`, un message qui épuise ses retries est journalisé en `Error` puis acquitté (perdu). La copie vers une file de retry ou la DLQ est publiée sur un canal à confirms **avant** l'ack de l'original ; si cette publication échoue, l'original est rejeté avec `requeue: true` (D11). La copie est publiée avec `mandatory: true` : si la file cible n'existe pas (supprimée à la main, ancien palier), le courtier renvoie le message et la publication lève une exception ; l'hôte **redéclare alors la file cible** (idempotent, mêmes arguments) et retente la copie **une seule fois**. Si la copie reste non confirmée (redéclaration impossible, nack), l'original n'est jamais acquitté : l'erreur est journalisée en `Critical`, puis, après une attente de 1 s, il est remis en file, ce qui limite la redélivrance à environ une par seconde pour la file sur l'instance (le dispatcher d'un canal est séquentiel) au lieu de boucler. **Cas du canal fermé** : si la redéclaration échoue au niveau du canal (par exemple `PRECONDITION_FAILED`), le courtier ferme le canal et le `nack` échoue à son tour ; l'hôte journalise l'échec en `Critical` sans le propager, le courtier remet l'original en file à la fermeture du canal (aucune perte), mais **le consommateur de cette file reste arrêté sur l'instance jusqu'à son redémarrage** (le canal n'est pas recréé) (REV-01-002, REV-01-015, REV-01-019).
 - **Rejeu DLQ** : republier le corps, la routing key et le `MessageId` **sans** `x-retry-count` (D7, procédure du [runbook](../RUNBOOKS.md)) ; le claim ayant été libéré, le message est retraité.
-- **Effet métier** : « sans doublon d'effet » repose en plus sur l'idempotence des gestionnaires (itération 02).
+- **Échec définitif (cible, itération 02, D5)** : un gestionnaire qui lève `PermanentIntegrationEventException` (uniquement pour un `Result` en échec de code `Validation`) envoie le message **directement** en `<file>.dlq`, sans retry ; le claim est libéré, `x-last-error` est posé, le message est acquitté. Tout autre échec (`NotFound`, `Conflict`, `Internal`, exception) suit le retry différé puis la DLQ. Avant l'itération 02, un `Result` en échec était seulement journalisé et le message acquitté (défaut 2.4).
+- **Effet métier (cible, itération 02)** : « sans doublon d'effet » repose sur l'**idempotence métier** de chaque gestionnaire (clés du §2.3, D1) en plus du claim par `MessageId` : deux livraisons du même événement, même avec deux `MessageId` différents ou après purge du claim, ne produisent qu'un effet. Seul `Duplicate` (D9) vaut succès.
+- **Claim « en cours » (itération 02, REV-02-001)** : un message dont le claim est actif mais non traité (crash d'une instance, autre instance au travail) **n'est jamais acquitté sans traitement** : il repasse par la file de retry du premier palier sans consommer le budget de tentatives, puis est traité une fois le claim expiré (§3.3). Une indisponibilité du store (claim ou libération) ne fait perdre aucun message.
 
 Défauts du chantier 1 (état de l'existant avant l'itération 01 et traitement) :
 
@@ -225,11 +264,24 @@ Défauts du chantier 1 (état de l'existant avant l'itération 01 et traitement)
 | 1.8 | **Format JSON incompatible** (REV-00-001) : producteurs en camelCase, consommateur sensible à la casse ; champs vides côté Billing, MedicalRecords et Notification (par exemple une facture brouillon liée à `AppointmentId = Guid.Empty`) | `IntegrationEventJson.Options` partagées : camelCase en écriture, lecture insensible à la casse (D9) | Corrigé (itération 01, test `Given_ProducerFormatPayload_…`) |
 | 1.9 | **Exchange figé côté producteurs** (REV-00-003) : `"healthy.exchange"` écrit en dur dans les 16 gestionnaires ; `RabbitMQ:ExchangeName` ne change que la déclaration et la liaison | `EfCoreOutboxWriter` lit `RabbitMQ:ExchangeName` ; `IOutboxWriter.EnqueueAsync` perd son paramètre `exchange` (D8) | Corrigé (itération 01, tests `ProducerExchangeConfigurationTests` de Patient et Appointment) |
 
+Défauts des chantiers 2 et 7 (idempotence des consommateurs, traités par l'itération 02) :
+
+| ID | Limite constatée | Traitement visé par l'itération 02 | Statut |
+| --- | --- | --- | --- |
+| 2.1 | MedicalRecords crée un dossier « Registration » à chaque `patient.created` reçu | Pré-contrôle par patient et index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` (D1) | Cible (itération 02) |
+| 2.2 | MedicalRecords et Notification utilisent le store d'idempotence en mémoire | Store durable par défaut (D7), table `ProcessedIntegrationMessages` | Cible (itération 02) |
+| 2.3 | Billing ne cherche qu'une facture en brouillon : une facture émise puis un événement rejoué donnent un second brouillon | Recherche par `AppointmentId` quel que soit le statut, index unique `IX_Invoices_AppointmentId_Unique` (D6) | Cible (itération 02) |
+| 2.4 | Un `Result` en échec est seulement journalisé : le message est acquitté, l'effet est perdu | `PermanentIntegrationEventException` pour `Validation`, exception ordinaire pour les autres échecs, `Duplicate` seul succès (D5, D9) | Cible (itération 02) |
+| 2.5 | Idempotence des 8 gestionnaires de Notification non garantie | `SourceEventId` et index unique `IX_Notifications_SourceEventId_TargetId_Type_Unique` (D1) | Cible (itération 02) |
+| 7.2 | Appels BDD synchrones du store EF dans un consommateur asynchrone | Interface asynchrone (D2) | Cible (itération 02) |
+| 7.3 | Doublon détecté par recherche de texte | `SqlState == "23505"` (D3) | Cible (itération 02) |
+| 7.4 | Lignes expirées jamais purgées ; claim expiré non réclamable | `INSERT … ON CONFLICT`, deux durées, purge horaire (D4) | Cible (itération 02) |
+
 Le statut réel de chaque défaut est tenu par la note d'itération et par `docs/PLAN_DE_TRAVAIL.md`.
 
 Limites complémentaires constatées pour le catalogue (hors défauts 1.x) :
 
-- Notification et MedicalRecords utilisent le magasin d'idempotence **en mémoire** : après redémarrage, un doublon est retraité (traité par l'itération 02).
+- Notification et MedicalRecords utilisent le magasin d'idempotence **en mémoire** : après redémarrage, un doublon est retraité (traité par l'itération 02 : store durable partout, voir §3.3).
 - Le DLX `healthy.dlx` est partagé par tous les services ; seules les DLQ sont isolées par le nom de file.
 - L'ordre des messages n'est **pas garanti** : ni par agrégat, ni entre instances d'un producteur, ni après un passage par une file de retry (limite documentée, hors périmètre).
 - `RabbitMQMessagePublisher` est un singleton qui se connecte dans son constructeur : un courtier arrêté au premier usage fait échouer la résolution avant tout `MarkFailedAsync` (la ligne n'est pas perdue, la publication reprend au retour du courtier) ; la connexion paresseuse est hors périmètre de l'itération 01.

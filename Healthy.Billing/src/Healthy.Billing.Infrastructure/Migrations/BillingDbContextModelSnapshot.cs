@@ -96,8 +96,8 @@ namespace Healthy.Billing.Infrastructure.Migrations
 
                     b.HasIndex("AppointmentId")
                         .IsUnique()
-                        .HasDatabaseName("IX_Invoices_AppointmentId_Draft_Unique")
-                        .HasFilter("\"AppointmentId\" IS NOT NULL AND \"Status\" = 0");
+                        .HasDatabaseName("IX_Invoices_AppointmentId_Unique")
+                        .HasFilter("\"AppointmentId\" IS NOT NULL");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique()
@@ -125,7 +125,7 @@ namespace Healthy.Billing.Infrastructure.Migrations
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("ProcessedAtUtc")
+                    b.Property<DateTime?>("ProcessedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("MessageId");

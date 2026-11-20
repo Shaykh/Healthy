@@ -31,6 +31,27 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
     }
 
+    public async Task<Result<InvoiceAggregate>> GetByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            // IgnoreQueryFilters : l'index unique IX_Invoices_AppointmentId_Unique ne tient pas compte de la suppression logique
+            // (même choix que MedicalRecords, REV-02-004) ; le pré-contrôle trouve donc aussi une facture supprimée logiquement.
+            var invoice = await _context.Invoices
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(i => i.AppointmentId == appointmentId, cancellationToken);
+
+            if (invoice == null)
+                return Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId));
+
+            return Result.Success(invoice);
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<InvoiceAggregate>(new Error("Internal", $"Error retrieving invoice by appointment: {ex.Message}"));
+        }
+    }
+
     public async Task<Result<InvoiceAggregate>> GetDraftByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default)
     {
         try

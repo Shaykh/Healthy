@@ -94,10 +94,10 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<InvoiceAgg
             .HasDatabaseName("IX_Invoices_AppointmentId_Status")
             .HasFilter("\"AppointmentId\" IS NOT NULL");
 
-        // At most one draft per appointment (enforces business rule and supports idempotent handling).
+        // At most one invoice per appointment, whatever its status (D6: business key of the idempotency).
         builder.HasIndex(i => i.AppointmentId)
             .IsUnique()
-            .HasDatabaseName("IX_Invoices_AppointmentId_Draft_Unique")
-            .HasFilter("\"AppointmentId\" IS NOT NULL AND \"Status\" = 0");
+            .HasDatabaseName("IX_Invoices_AppointmentId_Unique")
+            .HasFilter("\"AppointmentId\" IS NOT NULL");
     }
 }

@@ -17,7 +17,7 @@ namespace Healthy.Notification.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.6")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -65,6 +65,10 @@ namespace Healthy.Notification.Infrastructure.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("Source");
 
+                    b.Property<Guid?>("SourceEventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("SourceEventId");
+
                     b.Property<Guid>("TargetId")
                         .HasColumnType("uuid")
                         .HasColumnName("TargetId");
@@ -104,7 +108,29 @@ namespace Healthy.Notification.Infrastructure.Migrations
                     b.HasIndex("TargetId", "OccurredAt")
                         .HasDatabaseName("IX_Notifications_TargetId_OccurredAt");
 
+                    b.HasIndex("SourceEventId", "TargetId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Notifications_SourceEventId_TargetId_Type_Unique")
+                        .HasFilter("\"SourceEventId\" IS NOT NULL");
+
                     b.ToTable("Notifications", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Shared.Infrastructure.Messaging.ProcessedIntegrationMessage", b =>
+                {
+                    b.Property<string>("MessageId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("MessageId");
+
+                    b.ToTable("ProcessedIntegrationMessages", (string)null);
                 });
 #pragma warning restore 612, 618
         }

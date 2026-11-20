@@ -77,8 +77,9 @@ public sealed class IntegrationEventConsumerBuilder
     }
 
     /// <summary>
-    /// Uses a durable/shared processed-message store instead of in-memory. Use for multiple instances or when restarts must not reprocess messages.
-    /// For <see cref="ProcessedMessageStoreEfCore"/>, ensure your DbContext implements <see cref="IProcessedMessageStoreDbContext"/> and register it.
+    /// Demande explicitement un magasin d'idempotence. Sans appel, le magasin durable <see cref="ProcessedMessageStoreEfCore"/> est choisi par défaut (D7) si
+    /// <see cref="IProcessedMessageStoreDbContext"/> est enregistré ; <see cref="ProcessedMessageStoreInMemory"/> est réservé aux tests.
+    /// Pour <see cref="ProcessedMessageStoreEfCore"/>, le DbContext doit implémenter <see cref="IProcessedMessageStoreDbContext"/> et être enregistré.
     /// </summary>
     public IntegrationEventConsumerBuilder WithProcessedMessageStore<T>() where T : class, IProcessedMessageStore
     {

@@ -55,10 +55,12 @@ Validations exécutées par le relecteur (19/11/2026) :
 ## Points
 
 ### REV-00-010 — L'attente active ne garantit pas l'acquittement avant l'arrêt de l'hôte (test de consommation instable)
+
 **Gravite** : Majeur
 **Emplacement** : `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/SmokeTests.cs:173` (jusqu'à `:180`)
 **Reference** : REV-00-006 (correction attendue 1) ; Task 6, step 3b et step 5 (« y compris en exécutions répétées ») ; harnais réutilisé par les itérations 01-02
 **Constat** :
+
 - **Ce que dit le commentaire** (l. 173-174) : le test attend que le consommateur ait « enregistré le message comme traité (il acquitte juste après) ». C'est inexact.
 - **Écriture de la ligne** : l'idempotence est active par défaut (`IntegrationEventConsumerBuilder.cs:14`, `_useIdempotency = true`). `TryClaim` insère la ligne `ProcessedIntegrationMessages` **avant** l'appel du gestionnaire (`RabbitMQIntegrationEventConsumerHost.cs:168`, `ProcessedMessageStoreEfCore.cs:48-54`).
 - **Après le gestionnaire** : viennent ensuite `MarkProcessed`, un nouvel aller-retour SQL qui finit en exception de clé dupliquée avalée (`RabbitMQIntegrationEventConsumerHost.cs:221`, `ProcessedMessageStoreEfCore.cs:91-104`), puis `BasicAckAsync` (`:223`).
@@ -67,6 +69,7 @@ Validations exécutées par le relecteur (19/11/2026) :
 - **Bilan** : la correction a dégradé la robustesse au lieu de l'améliorer. Le test passe aujourd'hui uniquement parce que l'ack suit de quelques millisecondes la réponse du gestionnaire. Il est fragile sur une CI chargée et le sera davantage en itération 01 (retry, DLQ).
 
 **Correction attendue** :
+
 1. Attendre un signal qui suit **l'acquittement**, et non l'écriture de la ligne. Solution recommandée : exposer le port de management dans `RabbitMqFixture` (`rabbitmq:3-management-alpine`, port 15672). Ajouter ensuite à `RabbitMqTestClient` (ou à un helper dédié) `GetQueueMessageCountsAsync(queue)`, qui lit `messages_ready` et `messages_unacknowledged` via `GET /api/queues/%2F/<file>`. Enfin, appeler `Eventually.AssertAsync(() => … messages_ready == 0 && messages_unacknowledged == 0, Timeout)` **avant** `StopOnceAsync`.
 2. Une alternative moins coûteuse est acceptable, à condition de prouver qu'elle attend l'ack. Elle doit être documentée en XML français.
 3. Corriger le commentaire des l. 173-174 : la ligne existe dès le claim, avant le gestionnaire.
@@ -74,6 +77,7 @@ Validations exécutées par le relecteur (19/11/2026) :
 5. Consigner dans la note (REV-00-006 / REV-00-010) que l'ordre décrit par la revue 1 était erroné.
 
 **Verification** :
+
 - Sous WSL, la suite d'intégration est verte : 4 réussis, 1 ignoré.
 - Sur une copie hors dépôt où `RecordingHandler` renvoie `Task.Delay(300)` (ou `Task.Delay(1000)`) après `TrySetResult`, `Given_ConsumerHost_…` et `Given_SameContainers_…` restent verts.
 - `grep -n "il acquitte juste après" Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/SmokeTests.cs` ne renvoie rien.
@@ -81,10 +85,12 @@ Validations exécutées par le relecteur (19/11/2026) :
 **Decision** : A corriger
 
 ### REV-00-011 — Plan 01, Step 4b : options JSON partagées placées dans `Healthy.Shared.Infrastructure`, inaccessible aux gestionnaires producteurs
+
 **Gravite** : Majeur
 **Emplacement** : `planning/iteration-01-messagerie-fiable.md:146` (aussi `:134-140` et `:148-153`)
 **Reference** : REV-00-001 (correction attendue 4) ; `CLAUDE.md` « Structure d'un service » ; `planning/iteration-04-tests-architecture.md:54` (5.A.2 : Application ne dépend pas de `*.Infrastructure`) ; `docs/PLAN_DE_TRAVAIL.md:116`
 **Constat** :
+
 - **Emplacement prévu** : le Step 4b introduit `IntegrationEventJson.Options` « dans `Healthy.Shared.Infrastructure` » et l'utilise « dans les 16 gestionnaires producteurs ».
 - **Dépendances réelles** : ces gestionnaires vivent dans les projets `Healthy.<S>.Application`. Ceux-ci ne référencent que `Healthy.Shared.Application`, `Healthy.Shared.Domain` et `Healthy.Shared.IntegrationEvents` (par exemple `Healthy.Appointment/src/Healthy.Appointment.Application/Healthy.Appointment.Application.csproj:4-7` ; même schéma dans les 6 services producteurs).
 - **Conséquence** : suivre le plan impose soit d'ajouter une référence Application → Infrastructure, qui violerait la règle 5.A.2 vérifiée en itération 04, soit de dévier du plan en cours d'itération.
@@ -92,12 +98,14 @@ Validations exécutées par le relecteur (19/11/2026) :
 - **Validation insuffisante** : le Step 5 (l. 148-153) ne relance que `Healthy.Shared.slnx`, alors que le Step 4b modifie 6 services.
 
 **Correction attendue** :
+
 1. Placer les options partagées dans `Healthy.Shared.IntegrationEvents`, référencé à la fois par les `*.Application` des services et (transitivement) par `Healthy.Shared.Infrastructure`. Par exemple `Healthy.Shared.IntegrationEvents/IntegrationEventJson.cs`.
 2. Envisager `PropertyNameCaseInsensitive = true` côté lecture pour la période de transition, et consigner ce choix au plan.
 3. Ajouter 1.8 au titre de la Task 5, et ajouter aux **Files** `RabbitMQIntegrationEventConsumerHost.cs` et `Healthy.*/src/*.Application/DomainEvents/Handlers/*.cs`.
 4. Compléter le Step 5 avec `dotnet test Healthy.<S>/Healthy.<S>.slnx --filter "Category!=Integration"` pour les 6 services producteurs.
 
 **Verification** :
+
 - `grep -n "IntegrationEventJson" planning/iteration-01-messagerie-fiable.md` ne mentionne plus `Healthy.Shared.Infrastructure` comme emplacement.
 - `grep -n "Task 5:" planning/iteration-01-messagerie-fiable.md` contient « 1.8 ».
 - Le Step 5 cite les solutions des services.
@@ -105,16 +113,19 @@ Validations exécutées par le relecteur (19/11/2026) :
 **Decision** : A corriger
 
 ### REV-00-012 — Défaut 1.9 absent des critères d'acceptation de l'itération 03 et du tableau des itérations
+
 **Gravite** : Mineur
 **Emplacement** : `planning/iteration-03-autorisation-et-tests-api.md:138` (aussi `planning/README.md:55`)
 **Reference** : REV-00-003 (correction attendue 4) ; `planning/README.md` règle 4 (critères testables) ; `docs/PLAN_DE_TRAVAIL.md:127`
 **Constat** :
+
 - **Où figure le défaut** : 1.9 figure au périmètre (l. 25) et au Step 1b (l. 110) du plan 03.
 - **Où il manque** : il n'apparaît ni dans les critères d'acceptation (l. 138-143), ni dans l'objectif (l. 12-14), ni dans la colonne « Chantiers couverts » de `planning/README.md:55`, qui indique « 3, 5.B.2, 5.B.3 ».
 - **Asymétrie** : le plan de travail porte un critère « défaut 1.9, itération 03 », mais l'itération 03 n'a aucune case à cocher pour ce défaut.
 - **Comparaison** : le défaut 1.8 est, lui, tracé partout (objectif, critère, tableau des itérations « 1.1 à 1.8 »).
 
 **Correction attendue** :
+
 1. Ajouter aux critères de l'itération 03 : « Un gestionnaire producteur réel écrit dans l'outbox l'exchange configuré (défaut 1.9) ; les tests de services n'utilisent pas `healthy.exchange` ».
 2. Mentionner 1.9 dans l'objectif.
 3. Ajouter « 1.9 » à la colonne « Chantiers couverts » de `planning/README.md:55`.
@@ -123,11 +134,13 @@ Validations exécutées par le relecteur (19/11/2026) :
 **Decision** : A corriger
 
 ### REV-00-013 — Case Task 2, step 2 cochée alors que deux commandes de `CLAUDE.md` n'ont pas été exécutées
+
 **Gravite** : Mineur
 **Emplacement** : `planning/iteration-00-socle-pilotage-et-tests.md:105`
 **Reference** : REV-00-008 (correction attendue 3) ; Task 2, step 2 (« chaque commande citée s'exécute ») ; `planning/README.md` règle 6
 **Constat** : la case est cochée (`- [x]`), mais la note (`docs/realisation/implementation-notes/iteration-00.md:43-44`) indique que `docker compose up -d` n'a pas été démarré (seulement `docker compose config -q`) et que `dotnet ef database update` n'a pas été appliqué. Les écarts sont donc documentés dans la note, mais la case laisse croire à une vérification complète.
 **Correction attendue** : choisir l'une des deux options.
+
 - Exécuter les deux commandes (sous WSL pour `docker compose`) et consigner le résultat.
 - Laisser la case cochée, mais ajouter sous l'étape une ligne « Écart : `docker compose up -d` et `dotnet ef database update` non exécutés, voir note Task 2 ».
 
@@ -135,6 +148,7 @@ Validations exécutées par le relecteur (19/11/2026) :
 **Decision** : A corriger
 
 ### REV-00-014 — Plan 01, décision D3 : « 13 événements n'ont pas de consommateur » contredit le catalogue corrigé
+
 **Gravite** : Mineur
 **Emplacement** : `planning/iteration-01-messagerie-fiable.md:50`
 **Reference** : REV-00-004 et REV-00-005 (propagation du décompte corrigé) ; CLAUDE.md « Fait foi »
@@ -144,6 +158,7 @@ Validations exécutées par le relecteur (19/11/2026) :
 **Decision** : A corriger
 
 ### REV-00-015 — Raison du `Skip` rédigée en français
+
 **Gravite** : Mineur
 **Emplacement** : `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/SmokeTests.cs:84`
 **Reference** : CLAUDE.md « Langue » (noms de code, messages de log et d'exception en anglais)
@@ -153,15 +168,18 @@ Validations exécutées par le relecteur (19/11/2026) :
 **Decision** : A corriger
 
 ### REV-00-016 — Le nettoyage en `finally` peut masquer l'échec d'origine
+
 **Gravite** : Mineur
 **Emplacement** : `Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests/SmokeTests.cs:182` (aussi `:114`)
 **Reference** : REV-00-007 ; robustesse du harnais (diagnostic des tests rouges de l'itération 01)
 **Constat** :
+
 - **Canal unique** : `RabbitMqTestClient` n'utilise qu'un canal (`RabbitMqTestClient.cs:13`). Une erreur AMQP de niveau canal ferme ce canal, par exemple un `QueueDeclarePassiveAsync` sur une file absente (code 404).
 - **Effet sur le `finally`** : les appels `DeleteQueueAsync` / `DeleteExchangeAsync` lèvent alors `AlreadyClosedException`, qui remplace l'assertion ou l'exception d'origine dans le rapport de test.
 - **Pourquoi c'est gênant** : l'itération 01 va justement écrire des tests rouges (par exemple 1.2, exchange inexistant) dont il faudra lire le motif d'échec (Step 6 : « rouges pour la bonne raison »).
 
 **Correction attendue** : rendre le nettoyage non masquant, selon l'une des approches suivantes.
+
 - Ajouter à `RabbitMqTestClient` une méthode `CleanupAsync(params string[] queues)` qui ouvre un canal dédié et avale (en le journalisant) toute erreur de suppression.
 - Envelopper chaque suppression dans un `try/catch` documenté.
 
@@ -169,10 +187,12 @@ Validations exécutées par le relecteur (19/11/2026) :
 **Decision** : A corriger
 
 ### REV-00-017 — README : renvoi au catalogue imprécis et titre collé au paragraphe
+
 **Gravite** : Mineur
 **Emplacement** : `README.md:370`
 **Reference** : REV-00-004 ; lisibilité du contrat qui fait foi
 **Constat** :
+
 - **Renvoi imprécis** : la phrase renvoie « routing keys, queues, subscriptions and known delivery limits » à la « section 5 » du catalogue. Or les clés de routage, les files et les abonnements sont en §2 ; seule la §5 traite des garanties et limites.
 - **Mise en page** : la ligne 371 (`### Eventual consistency…`) suit immédiatement le paragraphe, sans ligne vide, contrairement au reste du fichier. Le rendu est correct en CommonMark, mais c'est incohérent.
 
