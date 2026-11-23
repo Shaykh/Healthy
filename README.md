@@ -481,7 +481,7 @@ For Kubernetes or similar: deploy each API and the Gateway as separate workloads
 
 ### Port conflicts
 
-Ports 5432, 5672, 15672, 6379, 8080 must be free for Docker. If in use, stop the conflicting process or change the host port in `docker-compose.yml`.
+Ports 5432, 5672, 15672, 6379, 8080 must be free for Docker. If in use, stop the conflicting process or change the host port in `docker-compose.yml`. For Redis, set `REDIS_PORT` in `.env` instead (e.g. `REDIS_PORT=6380`) and point `Redis:ConnectionString` to `localhost:6380`.
 
 ### Database connection issues
 

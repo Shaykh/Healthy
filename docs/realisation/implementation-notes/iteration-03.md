@@ -465,6 +465,12 @@ Revue : [iteration-03-g3-revue-2.md](../revues/iteration-03-g3-revue-2.md). Les 
 
 **Totaux de la contre-revue (WSL)** : unitaires des 9 solutions **979, 0 échec** (Shared 223, Appointment 209, Billing 103, Inventory 88, MedicalRecords 89, Notification 47, Patient 115, Staff 91, Gateway 14 ; 977 + 2 tests REV-03-020) ; intégration **208 verts** sur les 7 services (Shared.Infrastructure.IntegrationTests : 38 verts à la Task 7, non touché depuis).
 
+## Écart hors plan : port hôte de Redis configurable
+
+Constat en recette locale (23/11/2026) : `docker compose up -d` échoue pour `healthy-redis` (« Bind for 0.0.0.0:6379 failed: port is already allocated ») parce que le port 6379 de l'hôte Docker WSL est pris par le conteneur `redis-extranet`, qui appartient à un autre projet. C'est le même conflit que celui relevé dans la recette de l'itération 01.
+
+Décision : le port publié par Redis devient configurable dans `docker-compose.yml`, avec `"${REDIS_PORT:-6379}:6379"`. Sans `REDIS_PORT`, le comportement est inchangé. Pour faire cohabiter les deux projets, mettre `REDIS_PORT=6380` dans `.env`, et `Redis:ConnectionString=localhost:6380` pour les services qui utilisent Redis (aucun par défaut). La variable est documentée dans `.env.example`, et la section *Port conflicts* du README est complétée. Aucun code ni aucun test n'est modifié.
+
 ## Décision de sortie
 
 | # | Condition | État |
