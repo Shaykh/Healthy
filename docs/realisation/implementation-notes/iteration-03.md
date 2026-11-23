@@ -221,3 +221,259 @@ Revue : [iteration-03-g2-revue-2.md](../revues/iteration-03-g2-revue-2.md), 2 po
 
 - **REV-03-016** : compteur Billing (21), échec ponctuel du test de concurrence et témoin de REV-03-015 consignés ci-dessus.
 - **REV-03-017** : ligne vide ajoutée avant la classe imbriquée de `TestAuthenticationKitTests.cs`.
+
+## Avancement Task 6 (partie A : Billing, Patient, Staff, Inventory)
+
+Base du groupe 3 : `d74be17` (groupes 1 et 2 commités). Partie A de la Task 6 réalisée le 20/11/2026 ; MedicalRecords, Appointment et Notification font l'objet de la partie B. Les Steps 1 à 4 du plan restent donc non cochés (partie A seulement) ; l'étape 5 n'est pas traitée.
+
+**Approche commune.**
+- Pour les tests d'API, chaque projet utilise une fabrique dérivée de `ApiFactoryBase` **sans courtier** (`rabbitConnectionString` vide, exchange vide) : l'outbox, le consommateur et la purge sont retirés de l'hôte. Le cycle de vie peut écrire dans l'outbox sans publication, ce qui est acceptable.
+- Un hôte jetable `<S>ApiHost.StartAsync(postgres, roles)` (dans `Infrastructure/`) crée une base neuve, démarre l'API et renvoie un client `WithRoles(...)` (anonyme si aucun rôle). Une base et un hôte par test : simple et isolé, au prix de quelques secondes par test.
+- Kit de test (`Healthy.Shared.Testing`) et fixtures **inchangés**.
+- Chaque `<Ressource>AuthorizationTests` contient deux `[Theory]` de 6 rôles (GET liste, POST) et deux `[Fact]` anonymes (401), soit 14 tests ; les statuts attendus viennent de la matrice de `docs/SECURITE.md` (POL-003 pour Invoices, POL-004 pour les trois autres).
+- Chaque `<Ressource>ApiTests` contient le scénario de cycle de vie, un `[Theory]` sur les bornes de pagination (`pageSize` 1 et 100 acceptés ; 0 et 101 rejetés ; `page=0` rejeté), un 404 sur `id` inconnu en `application/problem+json` et un 400 sur requête invalide.
+- Pour Patient, Staff et Inventory : projet `Healthy.<S>.IntegrationTests` créé sur le modèle de Billing (mêmes paquets et versions, références vers l'API du service et `Healthy.Shared.Testing`, collection `Integration`), ajouté au `.slnx` du service ; `public partial class Program;` ajouté (commentaire XML en français) à `Program.cs` de l'API ; une étape par projet ajoutée au job `integration` de `.github/workflows/ci.yml` (modèle Billing, `--logger "trx;LogFileName=<S>.IntegrationTests.trx"`). Le commentaire « Future integration projects » est conservé tant que la partie B (Appointment, MedicalRecords, Notification) n'est pas faite : Step 4 non coché.
+- Fins de ligne : nouveaux fichiers en CRLF ; les `.slnx` des trois services étaient en LF dans le dépôt et le restent.
+
+### Billing (23 tests ajoutés, 44 au total dans le projet)
+
+`InvoicesApiTests` (9) et `InvoicesAuthorizationTests` (14). Fabrique sans courtier : `BillingNoBrokerApiFactory` (`BillingApiFactory` existe déjà avec courtier pour les tests de consommateurs et du kit).
+- **Écart 1 (plan : recherche)** : `GET /api/invoices` n'expose **pas** de recherche textuelle, mais les filtres `patientId` et `status` ; le test de liste exerce ces filtres.
+- **Écart 2 (défaut de production, test rouge connu)** : `DeleteInvoiceCommandHandler` n'appelle jamais `IUnitOfWork.SaveChangesAsync` (`repository.DeleteAsync` ne fait que marquer l'entité) : `DELETE` répond **204 mais la suppression logique n'est pas persistée** ; la lecture suivante renvoie 200. Le test `Given_DeletedInvoice_When_GetById_Then_404ProblemJson` exprime le comportement attendu par le plan et **est rouge**. Le scénario de cycle de vie s'arrête au 204 pour rester vert. Code de production non modifié.
+- Pagination : le validateur de `GetInvoicesQuery` borne `page >= 1` et `pageSize` de 1 à 100 ; hors bornes : 400 `application/problem+json`.
+- WSL : **43 verts, 1 rouge** (le test ci-dessus). Tests unitaires de la solution Billing verts (8, 61, 17, 15).
+
+### Patient (24 tests ajoutés)
+
+`PatientsApiTests` (10) et `PatientsAuthorizationTests` (14). Cycle de vie : POST 201 + `Location`, GET 200, liste paginée avec `search` (insensible à la casse, sur nom, prénom, numéro, e-mail), PUT 200, PATCH `last-activity` 200, DELETE 204, GET 404 `problem+json` : **vert**. Mise à jour : 200 avec corps (pas 204).
+- **Écart (défaut de production, test rouge connu)** : `UpdateLastActivityDateCommandHandler` n'appelle jamais `SaveChangesAsync` (`repository.UpdateAsync` ne fait que `Update` sur le contexte) : le PATCH répond 200 avec la nouvelle date mais **elle n'est pas enregistrée**. Test `Given_PatchedLastActivity_When_GetPatient_Then_DateIsPersisted` rouge.
+- WSL : **23 verts, 1 rouge**. Tests unitaires de la solution Patient verts (8, 50, 34, 22).
+
+### Staff (22 tests ajoutés)
+
+`StaffApiTests` (8) et `StaffAuthorizationTests` (14). Liste : `search`, `staffType`, `role`.
+- **Blocage (défaut de production)** : les migrations `20260217170000_AddServiceAndSpecialties`, `20260217180000_AddSchedule` et `20260217190000_DepartmentRepresentsService` n'ont **ni fichier `.Designer.cs` ni attributs `[DbContext]` / `[Migration]`** : EF Core ne les découvre pas et `Migrate()` ne les applique pas. Le schéma réel n'a donc pas les colonnes du modèle (`column s.Schedule does not exist`, SQLSTATE 42703) : toute création ou lecture de membre du personnel échoue en 500 (une base créée par `dotnet ef database update` serait dans le même état). Les tests ne sont donc pas exécutables au vert sans corriger la production, ce qui est hors du périmètre confié.
+- **Contre-épreuve** : sur une copie jetable sous WSL (hors dépôt), avec les deux attributs ajoutés à ces 3 migrations, les **22 tests passent** ; les tests sont donc corrects et la cause est bien celle-ci. Rien n'a été modifié dans le dépôt.
+- Résultat sous WSL sur le dépôt tel quel : **10 verts, 12 rouges** (verts : les cas 403 et 401 de la matrice, qui échouent avant d'atteindre la base, et le 400 de validation ; rouges : tout ce qui lit ou écrit la table `Staff`). Tests unitaires de la solution Staff verts (17, 35, 22, 17).
+
+### Inventory (24 tests ajoutés)
+
+`ItemsApiTests` (10) et `ItemsAuthorizationTests` (14). Liste : `search` et `category`. Cycle de vie : POST 201 + `Location`, GET 200, liste, PUT 200, PATCH `quantity` 200 (corps avec la quantité ajustée et `isLowStock`), DELETE 204, GET 404 `problem+json` : **vert**.
+- **Écart (défaut de production, test rouge connu)** : `AdjustItemQuantityCommandHandler` n'appelle jamais `SaveChangesAsync` : le PATCH répond 200 avec la quantité ajustée, **non enregistrée**. Test `Given_AdjustedQuantity_When_GetItem_Then_QuantityIsPersisted` rouge.
+- WSL : **23 verts, 1 rouge**.
+
+### Constats transverses
+
+1. Les quatre services valident la pagination (400 `problem+json` hors bornes) : aucun écart au plan.
+2. Les trois défauts de non-persistance ont la même cause : un gestionnaire de commande qui s'appuie sur le repository sans appeler l'unit of work. À corriger (test rouge d'abord, déjà écrit) avant clôture de la Task 6 ; à arbitrer par l'utilisateur.
+3. `CreateInvoiceConcurrencyTests` (itération 02) a de nouveau échoué une fois sur le premier passage Billing, puis est passé au vert à chaque relance (3 relances isolées et le passage complet suivant) : même sensibilité à la charge que celle consignée à la revue 1 du groupe 2.
+4. Le support de test passe par l'API réelle sans courtier : aucune publication d'événement n'est exercée par ces tests (couverte par les tests de consommateurs).
+
+## Avancement Task 6 (partie B : D9, MedicalRecords, Appointment, Notification)
+
+Partie B réalisée le 20/11/2026, sur la base du groupe 3 (`d74be17`, rien de commité). Steps 2 à 6 du plan cochés ; **Step 1 laissé non coché** : le cycle de vie d'Appointments n'est pas entièrement vert (création, report et notes en défaut de production) et celui de MedicalRecords s'arrête à la suppression (défaut de production). Ces défauts sont **hors D9** : tests rouges isolés, code de production non modifié, décision de l'utilisateur attendue.
+
+### D9 : corrections (Step 6)
+
+**Les 3 gestionnaires** : `IUnitOfWork` injecté et `SaveChangesAsync` appelé après le repository, comme `UpdateInvoiceCommandHandler`, `UpdatePatientCommandHandler`, etc. Chaque correctif est précédé d'un test unitaire écrit **avant** (rouge constaté, puis vert) ; le test rouge est écrit pour compiler contre l'ancien constructeur (le gestionnaire est construit par réflexion, avec le repository et l'unit of work simulés), puis ramené à une construction directe une fois le constructeur modifié.
+
+| Gestionnaire | Test unitaire (`*.Application.Tests`) | Rouge constaté avant correction |
+| --- | --- | --- |
+| `DeleteInvoiceCommandHandler` (Billing) | `GivenExistingInvoice_WhenHandling_ThenSaveChangesIsCalled` | échec : `Expected invocation on the mock once, but was 0 times` (`SaveChangesAsync`) |
+| `UpdateLastActivityDateCommandHandler` (Patient) | `GivenExistingPatient_WhenHandling_ThenSaveChangesIsCalled` | même échec |
+| `AdjustItemQuantityCommandHandler` (Inventory) | `GivenValidDelta_WhenHandling_ThenSaveChangesIsCalled` | même échec |
+
+Les tests unitaires existants de ces trois gestionnaires ont seulement été adaptés au nouveau constructeur (aucun supprimé, aucune assertion affaiblie). Après correction, les tests d'API rouges de la partie A passent au vert : `Given_PatchedLastActivity_When_GetPatient_Then_DateIsPersisted` (Patient 24/24), `Given_AdjustedQuantity_When_GetItem_Then_QuantityIsPersisted` (Inventory 24/24) et `Given_DeletedInvoice_When_GetById_Then_404ProblemJson` (Billing). Les commentaires « test rouge connu » de ces trois tests deviennent « non-régression D9 ». Dans `DeleteInvoiceCommandHandler`, un échec du repository est renvoyé avant l'enregistrement.
+
+**Cycle de vie Billing** : la vérification « lecture après suppression : 404 en `application/problem+json` » est rétablie dans le scénario ; le test isolé `Given_DeletedInvoice_When_GetById_Then_404ProblemJson` est **conservé** (devenu redondant, non supprimé).
+
+**Migrations Staff** : `[DbContext(typeof(StaffDbContext))]` et `[Migration("<id>")]` ajoutés (avec les deux `using` nécessaires) aux trois migrations `20260217170000_AddServiceAndSpecialties`, `20260217180000_AddSchedule` et `20260217190000_DepartmentRepresentsService`. Vérifications : les **22 tests Staff passent sous WSL sur base neuve** (12 rouges sur 22 avant : partie A) ; `dotnet ef migrations has-pending-model-changes` (outil `dotnet ef` 10.0.12 disponible sous Windows) : « No changes have been made to the model since the last migration ». Procédure pour une base existante : [docs/RUNBOOKS.md](../../RUNBOOKS.md), section « Itération 03 : migrations Staff jamais découvertes par EF Core ».
+
+### Recensement : gestionnaires de commande qui ne persistent pas (hors D9, non corrigés)
+
+Méthode : pour les 7 services, tous les `*Handler.cs` de l'application (commandes, gestionnaires d'événements d'intégration et de domaine) ; critère : appel de repository qui modifie l'état (`AddAsync`, `UpdateAsync`, `DeleteAsync`, `AddWithCodeGenerationAsync`) sans `SaveChangesAsync` **ni directement ni par le repository**. Dans Patient, Staff, Inventory, Billing, MedicalRecords et Appointment, aucun repository n'enregistre lui-même (recherche de `SaveChanges` dans `Persistence/Repositories` : aucun résultat) ; Notification enregistre dans le repository. Les gestionnaires d'événements d'intégration de Billing et MedicalRecords passent par MediatR vers des commandes qui enregistrent.
+
+| Service | Gestionnaire | Preuve |
+| --- | --- | --- |
+| Appointment | `UpdateAppointmentNotesCommandHandler` | `Commands/UpdateAppointmentNotes/UpdateAppointmentNotesCommandHandler.cs:25` (`repository.UpdateAsync`, aucun `IUnitOfWork`) ; `Persistence/Repositories/AppointmentRepository.cs:134-139` (`UpdateAsync` ne fait que `_context.Appointments.Update`). Test rouge : `Given_CreatedAppointment_When_UpdateNotes_Then_NotesArePersisted` |
+| MedicalRecords | `DeleteMedicalRecordCommandHandler` | `Commands/DeleteMedicalRecord/DeleteMedicalRecordCommandHandler.cs:16` (`repository.DeleteAsync`, aucun `IUnitOfWork`) ; `Persistence/Repositories/MedicalRecordRepository.cs:120-130` (`DeleteAsync` : `record.Delete()` puis `Update`, sans sauvegarde). Test rouge : `Given_DeletedRecord_When_GetById_Then_404ProblemJson` |
+
+Écartés avec preuve : Notification `MarkNotificationAsReadCommandHandler.cs:22` et les 8 gestionnaires d'événements d'intégration (`repository.AddAsync`) : `NotificationRepository.cs:107` et `:127` appellent `SaveChangesAsync` (mécanisme équivalent). Patient, Staff, Inventory, Billing : plus aucun cas après D9.
+
+### Défaut de production supplémentaire (hors D9, signalé, non corrigé) : création et report de rendez-vous
+
+`AppointmentRepository.HasOverlappingAppointmentAsync` (`AppointmentRepository.cs:122`, `a.Status.Value != "Cancelled" && …`) filtre sur `Status.Value`, propriété d'un objet valeur converti en chaîne par `HasConversion` : **EF Core ne sait pas traduire l'expression**. `POST /api/appointments` et `PUT /api/appointments/{id}/reschedule` répondent donc **500** sur PostgreSQL (`Error checking for overlapping appointments: The LINQ expression … could not be translated`). Les tests unitaires et d'infrastructure existants ne l'avaient pas détecté. Tests rouges isolés : `Given_ValidRequest_When_CreateAppointment_Then_201Created`, `Given_OverlappingSlotForSameStaff_When_CreateAppointment_Then_409ProblemJson`, `Given_CreatedAppointment_When_Reschedule_Then_200WithNewSlot`.
+
+### MedicalRecords (23 tests ajoutés, 27 au total dans le projet)
+
+`MedicalRecordsApiTests` (9) et `MedicalRecordsAuthorizationTests` (14, POL-005 : admin, doctor, nurse accordés ; receptionist, billing_staff, user refusés ; anonyme 401). Fabrique sans courtier `MedicalRecordsNoBrokerApiFactory` + `MedicalRecordsApiHost` (la fabrique avec courtier `MedicalRecordsApiFactory` est conservée pour les tests de consommateurs). Lecture testée : `GET /patient/{patientId}` (pas de liste) ; écriture : POST.
+- Cycle de vie vert : POST 201 + `Location`, GET par `id`, GET par patient (pagination et filtre `recordType`), PUT 200 (relecture), DELETE 204.
+- **Test rouge connu** (défaut hors D9, voir le recensement) : lecture après suppression, 200 au lieu de 404.
+- Pagination : `pageSize` 1 et 100 acceptés ; 0, 101 et `page=0` rejetés (400 `problem+json`). 404 sur `id` inconnu, 400 sur titre vide.
+
+### Appointment (25 tests ajoutés, projet créé)
+
+Projet `Healthy.Appointment/tests/Healthy.Appointment.IntegrationTests/` (modèle de la partie A), `public partial class Program;` ajouté à `Program.cs`, projet ajouté à `Healthy.Appointment.slnx` et au job `integration` de `ci.yml` (Step 4). `AppointmentsAuthorizationTests` (14) et `AppointmentsApiTests` (11).
+- **Dépendances** : la création d'un rendez-vous **ne dépend d'aucun autre service** (aucun `HttpClient` ni appel vers Patient ou Staff dans l'application et l'infrastructure ; `PatientId` et `StaffId` sont de simples identifiants) : aucun substitut n'a été nécessaire.
+- **Écart au plan** : l'API n'ayant ni liste ni suppression, la lecture de la matrice est `GET /patient/{id}`. À cause du défaut de création (500), les rendez-vous des scénarios sont **insérés par le `DbContext`** (`AppointmentApiHost.SeedAppointmentAsync`) ; le test de droits en écriture vérifie, pour les rôles autorisés, « ni 401 ni 403 » au lieu de 201 (403 pour les autres), faute de pouvoir observer un 201 ; le 201 est l'objet du test rouge de création.
+- Verts : lectures par `id`, `patient/{id}`, `staff/{id}` et `date-range` ; `confirm` puis `complete` ; `cancel` (motif relu) ; `confirm` puis `no-show` ; transitions invalides (`complete` sur un rendez-vous planifié, `confirm` sur un rendez-vous annulé) : 400 `problem+json` ; 404 sur `id` inconnu ; 400 sur date passée.
+- **4 tests rouges connus** (défauts hors D9) : création (500), chevauchement (500 au lieu de 409), report (500), notes non persistées.
+
+### Notification (23 tests ajoutés, 33 au total dans le projet)
+
+`NotificationsApiTests` (9) et `NotificationsAuthorizationTests` (14, POL-006 : les cinq rôles du personnel acceptés, `user` refusé, anonyme 401). Fabrique sans courtier `NotificationNoBrokerApiFactory` + `NotificationApiHost.SeedAsync` : données insérées par le `DbContext` (D8). Lecture testée : `GET /api/notifications?targetId=…` ; écriture : `PATCH /{id}/read` (204 pour les rôles autorisés).
+- Scénario : lecture par `id` (non lue), liste paginée (la plus récente d'abord, `totalCount`), filtre `type`, PATCH `read`, relecture (`readAt` renseigné), filtre `unreadOnly`.
+- `targetId` est **obligatoire** pour la liste (400 sans lui) : précision au plan (« liste paginée »), sans conséquence ; 404 `problem+json` sur `id` inconnu (GET et PATCH) ; pagination bornée comme les autres services.
+
+### Step 4 (CI) et Step 5
+
+- `ci.yml` : étape Appointment ajoutée au job `integration` ; le commentaire « Future integration projects » est **supprimé** (les 7 projets `IntegrationTests` sont désormais exécutés).
+- Step 5 : `Microsoft.AspNetCore.Mvc.Testing` retiré des projets `*.Api.Tests` d'Appointment, Inventory, MedicalRecords et Patient après vérification par recherche qu'aucun usage (`WebApplicationFactory`, `Mvc.Testing`, `CreateClient`, `TestHost`) n'existe dans ces projets.
+
+### Validations de la partie B
+
+- **Unitaires (9 solutions, sous WSL)** : **975, 0 échec** (972 + 3 tests D9). Shared 223, Appointment 208, Billing 102, Inventory 88, MedicalRecords 87, Notification 47, Patient 115, Staff 91, Gateway 14.
+- **Intégration (WSL, base neuve par test, les 7 projets)** :
+
+| Service | Total | Verts | Rouges |
+| --- | --- | --- | --- |
+| Billing | 44 | 44 | 0 (`CreateInvoiceConcurrencyTests` a échoué au premier passage, voir ci-dessous, puis vert) |
+| Patient | 24 | 24 | 0 |
+| Staff | 22 | 22 | 0 |
+| Inventory | 24 | 24 | 0 |
+| MedicalRecords | 27 | 26 | 1 (suppression non persistée) |
+| Appointment | 25 | 21 | 4 (création, chevauchement, report, notes) |
+| Notification | 33 | 33 | 0 |
+| **Total** | **199** | **194** | **5 (tests rouges connus, défauts hors D9)** |
+
+- **Test de concurrence Billing (itération 02)** : `CreateInvoiceConcurrencyTests.Given_ConcurrentCreationsForSameAppointment_…` a de nouveau échoué une fois au premier passage complet suivant une construction à froid, puis passé au vert 3 fois isolé et dans le passage complet suivant (44/44). Même sensibilité à la charge que celle consignée à la revue 1 du groupe 2 ; troisième occurrence, **à surveiller en CI** (ce test n'a pas été modifié).
+- Les 5 tests rouges attendent une décision de l'utilisateur : ils échoueront en CI tant que les défauts de production ne sont pas corrigés (à arbitrer : correction dans l'itération ou réserve).
+
+
+## Avancement Task 6, Step 7 (D9 étendue)
+
+Réalisé le 20/11/2026, sur la base du groupe 3 (`d74be17`, rien de commité). Décision D9 étendue (validée le 20/11/2026). Step 7 et Step 1 de la Task 6 cochés : tous les cycles de vie sont verts.
+
+### Défaut 1 : `UpdateAppointmentNotesCommandHandler` (Appointment) et `DeleteMedicalRecordCommandHandler` (MedicalRecords)
+
+- **Rouge constaté** : `GivenValidAppointment_WhenUpdatingNotes_ThenSaveChangesIsCalled` et `GivenExistingRecord_WhenHandling_ThenSaveChangesIsCalled` (`*.Application.Tests`). Écrits d'abord pour compiler contre l'ancien constructeur (gestionnaire construit par `Activator.CreateInstance` avec l'unit of work simulé, comme au Step 6) : `MissingMethodException : Constructor … not found`. Tests d'API rouges de la partie B : notes non persistées et lecture après suppression en 200.
+- **Correctif** : `IUnitOfWork` injecté, `SaveChangesAsync` appelé après le repository (comme les gestionnaires voisins). `DeleteMedicalRecordCommandHandler` renvoie l'échec du repository avant l'enregistrement. Tests existants adaptés au nouveau constructeur (mock `IUnitOfWork`), aucun supprimé ni affaibli ; les deux tests rouges ramenés à la construction directe.
+- **Vert** : tests unitaires (Appointment Application 84, MedicalRecords Application 46) ; `Given_CreatedAppointment_When_UpdateNotes_Then_NotesArePersisted` et `Given_DeletedRecord_When_GetById_Then_404ProblemJson`. Le cycle de vie MedicalRecords vérifie désormais le 404 en `application/problem+json` après la suppression (le test isolé est conservé).
+
+### Défaut 2 : `AppointmentRepository.HasOverlappingAppointmentAsync` (filtre sur `Status.Value`)
+
+- **Test écrit d'abord** : `AppointmentRepositoryPostgreSqlTests` (`Healthy.Appointment.IntegrationTests/Infrastructure`, PostgreSQL sous Testcontainers, base migrée neuve par test, `[Trait("Category","Integration")]`, `[Collection("Integration")]`). Cas : `Scheduled` et `Confirmed` sur le même créneau comptent comme chevauchement ; `Cancelled` et `NoShow` non ; autre membre du personnel, créneau adjacent (fin = début) et exclusion par identifiant : pas de chevauchement.
+- **Rouge constaté** : 7 tests sur 7 en échec, `The LINQ expression … .Where(a => a.Status.Value != "Cancelled" && a.Status.Value != "NoShow") could not be translated`. Le fournisseur InMemory des tests d'infrastructure existants évalue côté client, d'où l'absence de détection.
+- **Choix du correctif** : `a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.NoShow`. Les instances statiques `Cancelled` et `NoShow` existent (`AppointmentStatus`, `record` scellé, constructeur privé, un singleton par valeur) ; EF Core paramètre la constante et lui applique le `ValueConverter` de la propriété `Status`, la comparaison se traduit donc en SQL sur la colonne chaîne (vérifié par les tests PostgreSQL : verts). Les conditions `StaffId.Value` et `AppointmentTime.StartTime/EndTime` étaient déjà traduites (types détenus par `OwnsOne`, pas des propriétés converties) ; le message d'erreur ne mettait en cause que le filtre `Status` ; les tests de chevauchement, d'adjacence et d'exclusion le confirment.
+- **Vert** : les 7 tests de repository, puis les tests d'API `Given_ValidRequest_When_CreateAppointment_Then_201Created`, `Given_OverlappingSlotForSameStaff_When_CreateAppointment_Then_409ProblemJson` et `Given_CreatedAppointment_When_Reschedule_Then_200WithNewSlot`.
+
+### Défaut 3 (découvert en passant les tests d'API au vert, même chemin) : bornes d'année en `DateTimeKind.Unspecified`
+
+La création par l'API répondait toujours 500 après le correctif 2 : `Error adding appointment with code generation: Cannot write DateTime with Kind=Unspecified to PostgreSQL type 'timestamp with time zone'`. `AddWithCodeGenerationAsync` et `GetAppointmentCountByStaffAndYearAsync` construisaient les bornes de l'année par `new DateTime(year, 1, 1)` (nature `Unspecified`), refusée par Npgsql pour un `timestamptz`. Ce défaut n'est pas listé dans la décision D9 étendue, mais il bloque le critère de sortie (création en 201) ; **correction minimale ajoutée, à signaler à l'utilisateur** : bornes en `DateTimeKind.Utc`.
+- **Rouge constaté d'abord** : `Given_ExistingAppointmentInYear_When_AddingWithCodeGeneration_Then_CodeNumberIsNextInYear` et `Given_AppointmentsInYear_When_CountingByStaffAndYear_Then_ReturnsCount` (même fichier de tests) en échec avec le message ci-dessus ; **vert** après correctif (2 tests, soit 9 au total dans la classe).
+
+### Tests d'API Appointment
+
+- Les scénarios qui contournaient la création (`SeedAppointmentAsync`) passent par `POST /api/appointments` (helper `CreateViaApiAsync` : cycle de vie, chevauchement 409, report, notes, annulation, no-show, transitions invalides). Aucun scénario n'exige un état inatteignable par l'API : `SeedAppointmentAsync` et ses `using` devenus inutiles ont été retirés d'`AppointmentApiHost` (écart : le plan permettait de le garder). Les tests `Given_SeededAppointment_…` sont renommés `Given_CreatedAppointment_…` (revue 1 du groupe 3, REV-03-023) ; les commentaires « test rouge connu » deviennent « non-régression D9 étendue ».
+- Matrice des droits : le POST asserte de nouveau **201** pour admin, doctor, nurse et receptionist (403 pour billing_staff et user) ; le test est renommé `Given_Role_When_PostAppointment_Then_StatusMatchesMatrix`.
+
+### Recensement : requêtes LINQ sur `.Value` d'une propriété convertie par `HasConversion` (non corrigées)
+
+Méthode : les propriétés converties sont celles qui utilisent `HasConversion` dans les configurations EF des 7 services (hors migrations), puis recherche, dans tous les dépôts et le code d'infrastructure, des expressions de requête qui les utilisent.
+- Propriétés converties : `Appointment.Status` (chaîne, `AppointmentConfiguration.cs:70`), `Invoice.Status` (enum vers `int`, `InvoiceConfiguration.cs:29`), `Staff.StaffType` (enum vers `int`, `StaffConfiguration.cs:38`), `Staff.SpecialtiesData` et `Staff.ScheduleData` (JSON, `StaffConfiguration.cs:53` et `:63`).
+- **Cas du motif défectueux restant : aucun.** Le seul cas était `AppointmentRepository.cs:122` (corrigé, désormais `:123`).
+- Cas examinés et écartés : `InvoiceRepository.cs:90` et `:120` (`i.Status == status.Value`) et `StaffRepository.cs:73` et `:111` (`s.StaffType == staffType.Value`) : le `.Value` porte sur un paramètre `Nullable<enum>` (évalué côté client), la propriété convertie est comparée directement, donc traduisible (tests d'API de liste Billing et Staff verts). `SpecialtiesData` et `ScheduleData` ne sont filtrés dans aucune requête. `PatientId.Value` et `StaffId.Value` d'Appointment (`AppointmentRepository.cs:39, 56, 93, 111, 175`) portent sur des types détenus (`OwnsOne`), traduits correctement (confirmé par le message d'erreur et les tests). Les autres `.Value` de dépôts (`Id != x.Value`) portent sur des `Guid?`.
+- Défaut voisin recherché (`new DateTime(` non UTC dans les requêtes) : seuls les deux emplacements d'Appointment corrigés (défaut 3).
+
+### Validations
+
+- **Intégration (WSL, les 7 projets, `--filter "Category=Integration"`)** : Billing 44, Patient 24, Staff 22, Inventory 24, MedicalRecords 27, Appointment 34 (25 + 9), Notification 33 : **208 tests, 208 verts, 0 rouge** (199 + 9). `CreateInvoiceConcurrencyTests` n'a pas échoué à ce passage.
+- **Unitaires (9 solutions, `--filter "Category!=Integration"`, WSL)** : Shared 223, Appointment 209, Billing 102, Inventory 88, MedicalRecords 88, Notification 47, Patient 115, Staff 91, Gateway 14 : **977 tests, 0 échec** (975 + 2 tests D9 étendue ; aucun supprimé).
+- Code de production touché : `UpdateAppointmentNotesCommandHandler`, `DeleteMedicalRecordCommandHandler` et `AppointmentRepository`.
+
+## Avancement Task 7 (Steps 1, 3 et 4)
+
+Réalisé le 20/11/2026 sur la base du groupe 3 (`d74be17`, rien de commité). Le **Step 2 (CT-03-006, recette manuelle avec Keycloak) n'est pas joué** : il revient à l'utilisateur.
+
+### Step 1 : validation finale (WSL, copie `~/hs-it` resynchronisée avec `rsync -a --delete --exclude bin --exclude obj`)
+
+- **Unitaires** (9 solutions, `--filter "Category!=Integration"`) : Shared 223, Appointment 209, Billing 102, Inventory 88, MedicalRecords 88, Notification 47, Patient 115, Staff 91, Gateway 14 : **977 tests, 0 échec** (identique au dernier total de la Task 6).
+- **Intégration** (8 projets, `--filter "Category=Integration"`) : Billing 44, Patient 24, Staff 22, Inventory 24, MedicalRecords 27, Appointment 34, Notification 33 : **208 tests, 208 verts** ; `Healthy.Shared.Infrastructure.IntegrationTests` : **38 tests, 38 verts**. `CreateInvoiceConcurrencyTests` n'a pas échoué à ce passage.
+- Conditions d'exécution : tout sous WSL (les `dotnet run` de l'utilisateur verrouillent les DLL d'Appointment, Patient et Staff sous Windows ; aucun processus arrêté).
+
+### Step 3 : README (en anglais, comme le reste du fichier)
+
+- Section « Authorization (RBAC) » : rôles issus du jeton ou, en Development sans `Authority`, de `Authentication:Development:Roles` ; renvoi vers `docs/SECURITE.md` ; ligne Notifications (`/api/notifications`, `RequireStaffMember`, 5 rôles du personnel) ; rôle `user` sans accès aux ressources.
+- Mode Development (§ « Quick start » et § « Enable auth in production ») : plus « authentication off » mais une identité de développement (rôles `Authentication:Development:Roles`, `admin` par défaut), mêmes policies ; hors Development, échec du démarrage sans `Authority`.
+- Gateway : `/health` anonyme. Section Tests : mention des projets `Healthy.<Service>.IntegrationTests` des 7 services (Docker requis).
+- La traduction complète reste prévue à l'itération 08 (8.3.7 « mode auth désactivée » est revalidé sur le fond par ce Step ; le statut du plan de travail n'a pas été modifié).
+
+### Step 4 : statuts et traçabilité
+
+`docs/PLAN_DE_TRAVAIL.md` (3.1, 3.2, 3.3 « ✅ » ; 5.B.2 et 5.B.3 « ✅ tests verts en local (itération 03), CI à constater » ; chantier 3 « 🟡 » dans la table de synthèse ; critères d'acceptation du chantier 3 cochés pour ce que les tests prouvent, **CT-03-006 laissé non coché** ; note sous 5.B.3 sur les défauts de production corrigés), matrice de traçabilité et cahier de recette (CT-03-001 à 005 et 007 verts, **CT-03-006 « à jouer »**), `planning/README.md` et `docs/realisation/README.md` (statut « 🟡 tests verts ; recette manuelle CT-03-006 à jouer »).
+
+### Écart signalé à l'utilisateur : bornes d'année UTC
+
+`AppointmentRepository` (`AddWithCodeGenerationAsync` et `GetAppointmentCountByStaffAndYearAsync`) construisait les bornes de l'année en `DateTimeKind.Unspecified`, refusées par Npgsql pour un `timestamptz` (création de rendez-vous en 500). **Ce défaut n'était pas dans la liste de la décision D9 étendue** : il a été corrigé au Step 7 de la Task 6 (bornes en UTC, voir « Défaut 3 »), parce qu'il bloquait les tests d'API de création. Il est présenté ici comme un écart à D9 étendue, à valider par l'utilisateur à la relecture.
+
+## État constaté à la clôture de l'implémentation
+
+| Point | État |
+| --- | --- |
+| 3.1 (policies dans tous les modes, identité de développement) | Livré (D1, D2) ; CT-03-001 et CT-03-007 verts |
+| 3.2 (`NotificationsController`) | Livré (D6, `RequireStaffMember`) ; matrice couverte, CT-03-003 et CT-03-004 verts |
+| 3.3 (garde hors Development) | Livré (REV-02-003, conservé) ; CT-03-005 vert via la fabrique d'API |
+| 5.B.2 (cycle de vie des endpoints sur PostgreSQL) | Livré pour les 7 services ; tests verts en local, CI à constater |
+| 5.B.3 (matrice 200 / 401 / 403) | Livré pour les 7 services ; tests verts en local, CI à constater |
+| Gateway | `/health` anonyme (Task 4, Step 5, écart au périmètre consigné) |
+| CI | Les 4 nouveaux projets d'intégration sont dans le job `integration` de `ci.yml` ; **résultat non constaté** (aucune PR ouverte) |
+| CT-03-006 | **À jouer** (Keycloak réel) |
+
+Défauts de production corrigés par cette itération (D9, D9 étendue) : `SaveChangesAsync` manquant dans 5 gestionnaires (Billing, Patient, Inventory, Appointment, MedicalRecords), 3 migrations Staff sans attributs, filtre `Status.Value` non traduisible et bornes d'année `Unspecified` dans `AppointmentRepository`.
+
+## Limites restantes
+
+- **CT-03-006 à jouer** : seul cas manuel ; la validation d'un jeton Keycloak réel et le parcours Dashboard ne sont prouvés par aucun test automatisé (les tests d'API injectent une identité de test, D4).
+- **`CreateInvoiceConcurrencyTests`** (itération 02) : échecs ponctuels à froid, constatés 3 fois au cours de l'itération ; à surveiller en CI. Il n'a pas échoué lors de la validation finale.
+- **Bornes UTC d'Appointment** : défaut hors liste corrigé au Step 7 de la Task 6, présenté comme écart à la décision D9 étendue (voir ci-dessus).
+- **Swagger des API anonyme en Development** : `UseSwagger` et `UseSwaggerUI` sont placés avant l'authentification (`docs/SECURITE.md` § 4) ; sans conséquence tant qu'il est limité à Development, à revoir si ce n'est plus le cas.
+- **`RequireStaffMember` non utilisée par le Dashboard** : la policy miroir existe dans `policies.ts`, mais aucune route du Dashboard ne l'emploie.
+- **Migrations Staff** : l'ajout de `[DbContext]` et `[Migration]` change ce que `Migrate()` applique ; l'effet sur les bases existantes est décrit dans `docs/RUNBOOKS.md` (à lire avant de déployer sur une base déjà modifiée à la main).
+- **Tests repository EF InMemory conservés (D5)** : ils évaluent les requêtes côté client et n'avaient pas détecté le défaut `Status.Value` ; les comportements dépendant du SGBD sont couverts par les tests PostgreSQL (`AppointmentRepositoryPostgreSqlTests`, tests d'API), pas par une migration générale des tests repository.
+- **CI** : non constatée à ce jour ; aucune PR ouverte.
+- Gestionnaires de commande sans persistance : recensement du Step 6 soldé (les deux derniers cas corrigés au Step 7), aucun cas restant.
+
+## Traitement de la revue 1 (groupe 3)
+
+Revue : `docs/realisation/revues/iteration-03-g3-revue-1.md` (REV-03-018 à REV-03-023, tous retenus).
+
+- **REV-03-018 (majeur)** : après chaque mise à jour des cycles de vie, relecture de la ressource par `GET` : `PUT` d'Invoices (`amount` = 200), Patients (`firstName`), Staff (`firstName` et `department`), Items (`name` et `quantity` = 60) et report d'Appointments (`startTime`). Les notes d'Appointments et le `PUT` de MedicalRecords relisaient déjà. Toutes les relectures sont **vertes** : aucun nouveau défaut de production. Mutations rejouées sur une copie jetable WSL (supprimée ensuite) : sans `SaveChangesAsync` dans `UpdateInvoiceCommandHandler`, `InvoicesApiTests` donne **1 rouge sur 9** (le cycle de vie) ; sans `SaveChangesAsync` dans `RescheduleAppointmentCommandHandler`, `Given_CreatedAppointment_When_Reschedule_Then_200WithNewSlot` est rouge. Le défaut est donc désormais détecté.
+- **REV-03-019 (majeur)** : le paragraphe « Défauts de production révélés et corrigés… » de `docs/PLAN_DE_TRAVAIL.md` est déplacé après la ligne 5.B.8 ; le tableau 5.B (5.B.1 à 5.B.8) est de nouveau continu. Contenu inchangé, fins de ligne CRLF conservées.
+- **REV-03-020** : test `GivenRepositoryDeleteFails_WhenHandling_ThenReturnsFailureAndDoesNotSave` ajouté dans `DeleteInvoiceCommandHandlerTests` et `DeleteMedicalRecordCommandHandlerTests` (échec renvoyé, `SaveChangesAsync` jamais appelé). Billing Application 63 (solution : 103), MedicalRecords Application 47 (solution : 89).
+- **REV-03-021** : `ICollectionFixture<RabbitMqFixture>` retiré des `IntegrationCollection` de Patient, Staff, Inventory et Appointment, commentaire XML corrigé (PostgreSQL seul, API sans courtier). Aucun test de ces projets n'utilise `RabbitMqFixture` ni `MessagingTestNames` : rien à conserver. Les 4 projets restent verts (24, 22, 24, 34).
+- **REV-03-022** : statut 5.B.1 de `PLAN_DE_TRAVAIL.md` passé à « tests verts en local (… migrations EF des 7 services appliquées par `ApiFactoryBase`), CI à constater » ; condition 1 de la décision de sortie : « Tâches 1 à 7 réalisées (Step 2 de la Task 7 à jouer), revue du groupe 3 en cours », état « En cours » (à mettre à jour à la clôture de la revue).
+- **REV-03-023** : tests `Given_SeededAppointment_When_RunningLifecycle_…`, `…_When_Reschedule_…` et `…_When_UpdateNotes_…` renommés `Given_CreatedAppointment_…` (noms cités dans la note et la matrice mis à jour) ; classe `AppointmentRepositoryOverlapTests` renommée `AppointmentRepositoryPostgreSqlTests` (fichier renommé, XML élargi à la numérotation annuelle) ; phrase du README sur Swagger alignée sur `docs/SECURITE.md` § 4. Le cahier de recette ne citait aucun de ces noms ; la matrice de traçabilité est mise à jour.
+
+**Totaux (WSL, `rsync -a --delete --exclude bin --exclude obj`)** : intégration **208 verts** (Billing 44, Patient 24, Staff 22, Inventory 24, MedicalRecords 27, Appointment 34, Notification 33), 0 échec ; unitaires Billing 103 et MedicalRecords 89, 0 échec (les autres solutions ne sont pas touchées par ce traitement). Aucun écart au document.
+
+## Traitement de la revue 2 (groupe 3)
+
+Revue : [iteration-03-g3-revue-2.md](../revues/iteration-03-g3-revue-2.md). Les 6 points du tour 1 sont confirmés corrigés (mutations rejouées sur `UpdatePatientCommandHandler` et `UpdateItemCommandHandler` : cycles de vie rouges). Deux points mineurs de la note, corrigés par l'orchestrateur (pas de troisième tour) :
+
+- **REV-03-024** : ancien nom `Given_SeededAppointment_…` rétabli dans la phrase de renommage (Task 6, Step 7).
+- **REV-03-025** : totaux et décision de sortie mis à jour.
+
+**Totaux de la contre-revue (WSL)** : unitaires des 9 solutions **979, 0 échec** (Shared 223, Appointment 209, Billing 103, Inventory 88, MedicalRecords 89, Notification 47, Patient 115, Staff 91, Gateway 14 ; 977 + 2 tests REV-03-020) ; intégration **208 verts** sur les 7 services (Shared.Infrastructure.IntegrationTests : 38 verts à la Task 7, non touché depuis).
+
+## Décision de sortie
+
+| # | Condition | État |
+| --- | --- | --- |
+| 1 | Tâches 1 à 7 réalisées (Step 2 de la Task 7 à jouer), revues des groupes 1 à 3 soldées (`iteration-03-g3-revue-2.md`) | Fait |
+| 2 | Matrice de `docs/SECURITE.md` validée | Fait (20/11/2026) |
+| 3 | Tests unitaires et d'intégration verts | Fait en local (979 unitaires, 208 + 38 intégration, 0 échec) ; CI non constatée |
+| 4 | Statuts, README, matrice et cahier de recette à jour | Fait (Task 7, Steps 3 et 4) |
+| 5 | CT-03-006 joué (Keycloak réel) | **À jouer** par l'utilisateur |
+| 6 | PR vers `develop` et CI verte | **À faire** par l'utilisateur |
+
+**Décision : clôture après CT-03-006 joué et CI verte sur la PR.** L'itération 03 reste « 🟡 tests verts ; recette manuelle CT-03-006 à jouer » d'ici là.

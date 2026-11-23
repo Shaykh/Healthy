@@ -61,6 +61,7 @@ Corriger 3.1 à 3.3, poser la matrice des droits comme contrat, et livrer 5.B.2 
 | D6 | Policy de `NotificationsController` : nouvelle `POL` **`RequireStaffMember`** = admin, doctor, nurse, receptionist, billing_staff (**validé le 19/11/2026**) | `[Authorize]` simple (tout utilisateur authentifié) ; `RequireReceptionistOrAbove` | Les notifications concernent des patients : accès réservé au personnel |
 | D7 | `ApiFactoryBase<TProgram, TDbContext>` **remplace** les 3 fabriques de l'itération 02, qui en deviennent des dérivées (consommateur RabbitMQ conservé quand `ConnectionStrings:RabbitMQ` est fourni) (**validé le 20/11/2026**) | Faire coexister les deux familles de fabriques | Un seul chemin de démarrage de l'API en test ; un seul endroit pour l'authentification de test |
 | D8 | Tests d'API : « cycle de vie complet des endpoints exposés » plutôt que CRUD uniforme ; les données sans endpoint de création (Notifications) sont insérées par le `DbContext` | Ajouter des endpoints pour les tests | Ne pas modifier le contrat REST pour les besoins des tests |
+| D9 | Les défauts de production révélés par les tests d'API (Task 6, partie A) sont **corrigés dans cette itération**, par un correctif minimal : `IUnitOfWork.SaveChangesAsync` dans `DeleteInvoiceCommandHandler`, `UpdateLastActivityDateCommandHandler`, `AdjustItemQuantityCommandHandler` ; attributs `[DbContext]` / `[Migration]` sur les 3 migrations Staff sans `.Designer.cs`. Les autres gestionnaires présentant le même défaut sont **recensés** et soumis à l'utilisateur avant correction (**validé le 20/11/2026**). **Étendue après la partie B (validé le 20/11/2026)** : `UpdateAppointmentNotesCommandHandler` et `DeleteMedicalRecordCommandHandler` (même correctif) ; `AppointmentRepository.HasOverlappingAppointmentAsync` (filtre sur `Status.Value` non traduisible par EF Core : création et report en 500) | Réserve avec tests rouges en CI | Écart au périmètre assumé : des API qui répondent succès sans enregistrer, et un service Staff inutilisable sur base neuve |
 
 ## Livrables
 
@@ -140,7 +141,7 @@ Corriger 3.1 à 3.3, poser la matrice des droits comme contrat, et livrer 5.B.2 
 
 **Files:** Create `Healthy.<S>/tests/Healthy.<S>.IntegrationTests/` pour Patient, Staff, Inventory, Appointment ; Create `Api/<Ressource>ApiTests.cs` et `Api/<Ressource>AuthorizationTests.cs` dans les 7 ; Modify les `.slnx` ; Modify `Healthy.{Patient,Staff,Inventory,Appointment}/src/*.Api/Program.cs` (`public partial class Program`) ; Modify `.github/workflows/ci.yml` (job `integration`)
 
-- [ ] **Step 1:** Cycle de vie bout en bout des endpoints exposés (D8) :
+- [x] **Step 1:** Cycle de vie bout en bout des endpoints exposés (D8) :
 
   | Ressource | Scénario |
   | --- | --- |
@@ -149,17 +150,25 @@ Corriger 3.1 à 3.3, poser la matrice des droits comme contrat, et livrer 5.B.2 
   | Appointments | création → 201 ; lecture par `id`, `patient/{id}`, `staff/{id}`, `date-range` ; `reschedule`, `notes` ; transitions `confirm` → `complete`, `cancel`, `no-show` (transition invalide → 4xx en `problem+json`) |
   | Notifications | données insérées par le `DbContext` ; lecture par `id` ; liste paginée ; PATCH `{id}/read` ; `id` inconnu → 404 |
 
-- [ ] **Step 2:** Droits : `[Theory]` alimentée par la matrice de `docs/SECURITE.md` (rôle → statut attendu, anonyme → 401) pour une lecture et une écriture par ressource (GET liste ou GET `{id}` à défaut de liste ; POST, ou PATCH `{id}/read` pour Notifications).
-- [ ] **Step 3:** Un service par sous-étape, dans l'ordre Billing, Patient, Staff, Inventory, MedicalRecords, Appointment, Notification. Exécuter les tests du service à chaque fois.
-- [ ] **Step 4:** Ajouter les 4 nouveaux projets au job `integration` de `ci.yml` (même modèle que Billing), dans cette itération ; mettre à jour le commentaire « Future integration projects ».
-- [ ] **Step 5:** Retirer `Microsoft.AspNetCore.Mvc.Testing` des projets `*.Api.Tests` où il n'est pas utilisé (Appointment, Inventory, MedicalRecords, Patient : référence morte relevée à l'analyse).
+- [x] **Step 2:** Droits : `[Theory]` alimentée par la matrice de `docs/SECURITE.md` (rôle → statut attendu, anonyme → 401) pour une lecture et une écriture par ressource (GET liste ou GET `{id}` à défaut de liste ; POST, ou PATCH `{id}/read` pour Notifications).
+- [x] **Step 3:** Un service par sous-étape, dans l'ordre Billing, Patient, Staff, Inventory, MedicalRecords, Appointment, Notification. Exécuter les tests du service à chaque fois.
+- [x] **Step 4:** Ajouter les 4 nouveaux projets au job `integration` de `ci.yml` (même modèle que Billing), dans cette itération ; mettre à jour le commentaire « Future integration projects ».
+- [x] **Step 5:** Retirer `Microsoft.AspNetCore.Mvc.Testing` des projets `*.Api.Tests` où il n'est pas utilisé (Appointment, Inventory, MedicalRecords, Patient : référence morte relevée à l'analyse).
+- [x] **Step 6 (D9):** Corriger les défauts révélés par la partie A, chacun depuis son test rouge :
+  - les 3 gestionnaires : injecter `IUnitOfWork` et appeler `SaveChangesAsync` après l'appel au repository, comme les gestionnaires voisins du même service ; test unitaire dans `*.Application.Tests` (rouge puis vert) en plus du test d'API rouge existant ; le cycle de vie Billing reprend la vérification du 404 après suppression ;
+  - les 3 migrations Staff (`20260217170000_AddServiceAndSpecialties`, `20260217180000_AddSchedule`, `20260217190000_DepartmentRepresentsService`) : ajouter `[DbContext(typeof(StaffDbContext))]` et `[Migration("<id>")]` ; vérifier sur base neuve que `Migrate()` les applique et que `StaffDbContextModelSnapshot` ne génère aucune migration en attente (`dotnet ef migrations has-pending-model-changes` si disponible) ; consigner l'effet sur une base existante dans `docs/RUNBOOKS.md` ;
+  - recenser, dans les 7 services, les gestionnaires de commande qui modifient l'état sans `SaveChangesAsync` ; les lister dans la note, sans les corriger (décision de l'utilisateur).
+- [x] **Step 7 (D9 étendue):** Corriger les défauts révélés par la partie B, chacun depuis son test rouge :
+  - `UpdateAppointmentNotesCommandHandler` (Appointment) et `DeleteMedicalRecordCommandHandler` (MedicalRecords) : même correctif que le Step 6 (`IUnitOfWork.SaveChangesAsync`), test unitaire rouge puis vert ;
+  - `AppointmentRepository.HasOverlappingAppointmentAsync` : comparer la propriété convertie elle-même (`a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.NoShow`, ou équivalent traduisible) au lieu de `a.Status.Value` ; vérifier par un test d'intégration PostgreSQL du repository (rouge puis vert) que des rendez-vous `Cancelled`/`NoShow` sont bien exclus du chevauchement ; les tests d'API rouges (création 201, chevauchement 409, report 200) deviennent verts ; les scénarios d'API qui contournaient la création par `SeedAppointmentAsync` repassent par `POST` quand c'est le sens du test ;
+  - la matrice des droits d'Appointments assertera de nouveau 201 pour les rôles autorisés en écriture.
 
 ### Task 7: Jouer la recette et clôturer
 
-- [ ] **Step 1:** Toutes les solutions au vert (unitaires et intégration).
+- [x] **Step 1:** Toutes les solutions au vert (unitaires et intégration).
 - [ ] **Step 2:** CT-03-006 avec Keycloak (`docker compose up -d`, `Authentication:Authority=http://localhost:8080/realms/healthy`, `RequireHttpsMetadata=false`).
-- [ ] **Step 3:** Mettre à jour le README : section RBAC (ligne Notifications / `RequireStaffMember`, renvoi vers `docs/SECURITE.md`) et description du mode Development, qui n'est plus « auth off » mais une identité configurable (D2) ; § « Enable auth in production » à relire. La traduction complète vient à l'itération 08.
-- [ ] **Step 4:** Note, matrice de traçabilité, statuts (3.x, 5.B.2, 5.B.3).
+- [x] **Step 3:** Mettre à jour le README : section RBAC (ligne Notifications / `RequireStaffMember`, renvoi vers `docs/SECURITE.md`) et description du mode Development, qui n'est plus « auth off » mais une identité configurable (D2) ; § « Enable auth in production » à relire. La traduction complète vient à l'itération 08.
+- [x] **Step 4:** Note, matrice de traçabilité, statuts (3.x, 5.B.2, 5.B.3).
 
 ## Dépendances
 
@@ -168,10 +177,10 @@ Corriger 3.1 à 3.3, poser la matrice des droits comme contrat, et livrer 5.B.2 
 
 ## Critères d'acceptation
 
-- [ ] CT-03-001 à CT-03-005 et CT-03-007 automatisés et verts.
-- [ ] Chaque cellule de la matrice de `docs/SECURITE.md` est couverte par au moins un test.
-- [ ] Chaque API a au moins un test de cycle de vie complet de ses endpoints sur PostgreSQL (D8).
-- [ ] Les 7 projets `IntegrationTests` sont exécutés par le job `integration` de la CI.
+- [x] CT-03-001 à CT-03-005 et CT-03-007 automatisés et verts.
+- [x] Chaque cellule de la matrice de `docs/SECURITE.md` est couverte par au moins un test.
+- [x] Chaque API a au moins un test de cycle de vie complet de ses endpoints sur PostgreSQL (D8).
+- [x] Les 7 projets `IntegrationTests` sont exécutés par le job `integration` de la CI.
 - [ ] CT-03-006 joué.
 
 ## Tests et validations

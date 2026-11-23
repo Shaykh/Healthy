@@ -80,7 +80,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 1 | Fiabilisation de la messagerie | 🔴 Critique | – | 01 | ✅ (itération 01 close) |
 | 2 | Idempotence des handlers d'intégration | 🔴 Critique | 1 | 02 | ✅ (itération 02 close ; PR et CI à faire) |
-| 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | ⬜ |
+| 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | 🟡 (itération 03 : tests verts ; recette CT-03-006 à jouer) |
 | 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | 05 | ⬜ |
 | 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | 00, 01, 02, 03, 04, 06, 07 | ⬜ |
 | 6 | Industrialisation (chaîne CI/CD, packages, conteneurs) | 🟠 Important | – | 01 (CI minimale), 06 | 🔄 (socle CI livré, itération 01) |
@@ -151,15 +151,16 @@
 
 | ID | Problème | Fichier | Correctif | Statut |
 | --- | --- | --- | --- | --- |
-| 3.1 | Quand `Authentication:Authority` est vide (valeur par défaut), aucune policy n'est enregistrée alors que les contrôleurs portent `[Authorize(Policy = …)]`. ASP.NET Core lève `InvalidOperationException` (« policy not found ») → **500 probable sur tous les endpoints métier**. *À confirmer par un test.* | `Healthy.Shared/src/Healthy.Shared.Infrastructure/Authentication/AuthenticationServiceExtensions.cs` | Toujours enregistrer les policies ; en mode « auth désactivée », utiliser un schéma de développement qui authentifie avec tous les rôles, **uniquement si `IsDevelopment()`** | ⬜ |
-| 3.2 | `[Authorize]` sans schéma par défaut sur `NotificationsController` | `Healthy.Notification/src/Healthy.Notification.Api/Controllers/NotificationsController.cs` | Couvert par 3.1 ; ajouter une policy dédiée cohérente avec les autres services | ⬜ |
-| 3.3 | Garde-fou production | `AuthenticationServiceExtensions.cs` | Refuser le démarrage hors `Development` si `Authority` est vide | ⬜ |
+| 3.1 | Quand `Authentication:Authority` est vide (valeur par défaut), aucune policy n'est enregistrée alors que les contrôleurs portent `[Authorize(Policy = …)]`. ASP.NET Core lève `InvalidOperationException` (« policy not found ») → **500 probable sur tous les endpoints métier**. *À confirmer par un test.* | `Healthy.Shared/src/Healthy.Shared.Infrastructure/Authentication/AuthenticationServiceExtensions.cs` | Toujours enregistrer les policies ; en mode « auth désactivée », utiliser un schéma de développement qui authentifie avec tous les rôles, **uniquement si `IsDevelopment()`** | ✅ itération 03 (D1, D2 : policies réelles dans tous les modes, identité de développement à rôles configurables) ; CT-03-001 et CT-03-007 verts, recette CT-03-006 à jouer |
+| 3.2 | `[Authorize]` sans schéma par défaut sur `NotificationsController` | `Healthy.Notification/src/Healthy.Notification.Api/Controllers/NotificationsController.cs` | Couvert par 3.1 ; ajouter une policy dédiée cohérente avec les autres services | ✅ itération 03 (D6 : `RequireStaffMember`, matrice couverte par `NotificationsAuthorizationTests`) |
+| 3.3 | Garde-fou production | `AuthenticationServiceExtensions.cs` | Refuser le démarrage hors `Development` si `Authority` est vide | ✅ itération 03 (garde de REV-02-003 ; CT-03-005 vert via la fabrique d'API) |
 
 **Critères d'acceptation :**
 
-- [ ] Test d'intégration (`WebApplicationFactory`) : GET `/api/invoices` sans auth en Development → 200.
-- [ ] Test d'intégration avec auth : sans jeton → 401 ; jeton sans rôle adéquat → 403.
-- [ ] Démarrage en `Production` sans `Authority` → échec explicite.
+- [x] Test d'intégration (`WebApplicationFactory`) : GET `/api/invoices` sans auth en Development → 200 (CT-03-001, `AuthorizationModeTests`).
+- [x] Test d'intégration avec auth : sans jeton → 401 ; jeton sans rôle adéquat → 403 (CT-03-002 à 004 et CT-03-007, `*AuthorizationTests` des 7 services). **Non prouvé** : la validation d'un jeton Keycloak réel (CT-03-006, à jouer), les tests d'API injectant une identité de test.
+- [x] Démarrage en `Production` sans `Authority` → échec explicite (CT-03-005, `Given_ProductionWithoutAuthority_When_Starting_Then_Throws`).
+- [ ] Recette manuelle avec Keycloak réel (CT-03-006 : `receptionist` → Patients accepté, MedicalRecords refusé) : **à jouer**, non coché tant qu'elle ne l'est pas.
 
 ---
 
@@ -249,14 +250,16 @@
 
 | ID | Test | Statut |
 | --- | --- | --- |
-| 5.B.1 | Fixture partagée : conteneurs PostgreSQL + RabbitMQ, application des migrations EF | 🟡 partiel (fixtures et helper `MigrateAsync<TContext>()` livrés ; application des migrations des services en itération 03) |
-| 5.B.2 | API par service : CRUD bout en bout via `WebApplicationFactory` sur vrai PostgreSQL (remplace l'usage d'EF InMemory pour les repositories) | ⬜ |
-| 5.B.3 | Autorisation : 200 / 401 / 403 selon configuration (chantier 3) | ⬜ |
+| 5.B.1 | Fixture partagée : conteneurs PostgreSQL + RabbitMQ, application des migrations EF | ✅ tests verts en local (fixtures et helper `MigrateAsync<TContext>()` ; itération 03 : migrations EF des 7 services appliquées par `ApiFactoryBase`), CI à constater |
+| 5.B.2 | API par service : CRUD bout en bout via `WebApplicationFactory` sur vrai PostgreSQL (remplace l'usage d'EF InMemory pour les repositories) | ✅ tests verts en local (itération 03), CI à constater |
+| 5.B.3 | Autorisation : 200 / 401 / 403 selon configuration (chantier 3) | ✅ tests verts en local (itération 03), CI à constater |
 | 5.B.4 | Outbox : écriture dans la même transaction que les données ; rollback → pas de ligne d'outbox | ✅ caractérisation verte ; CI verte sur la PR #3, fusionné (`61bac0d`) |
 | 5.B.5 | Publication : `MessageId` stable, confirmation broker, verrouillage multi-instance (chantier 1) | ✅ tests verts ; CI verte sur la PR #3, fusionné (`61bac0d`) |
 | 5.B.6 | Consommation : idempotence (double livraison), DLQ après N échecs, rejeu depuis DLQ (chantiers 1 et 2) | 🟡 retry différé et DLQ rejouable : tests verts, CI verte, fusionné (`61bac0d`) ; idempotence hors itération 01 (itération 02) |
 | 5.B.7 | `ProcessedMessageStoreEfCore` : détection réelle de la clé dupliquée PostgreSQL (23505) | ✅ tests verts en local (Shared, 20/11/2026) ; itération 02 close, CI à constater sur la PR |
 | 5.B.8 | Flux inter-services : `appointment.completed` → facture brouillon Billing ; `patient.created` → dossier MedicalRecords | ✅ tests verts en local (CT-02-001 et 003, 20/11/2026) ; itération 02 close, CI à constater sur la PR |
+
+**Défauts de production révélés et corrigés par les tests d'API de l'itération 03 (5.B.2, décisions D9 et D9 étendue ; détail dans la note de l'itération)** : `SaveChangesAsync` manquant dans 5 gestionnaires de commande (`DeleteInvoice`, `AdjustItemQuantity`, `UpdateLastActivityDate`, `UpdateAppointmentNotes`, `DeleteMedicalRecord`) ; 3 migrations Staff sans attributs `[DbContext]` et `[Migration]` (non découvertes par `Migrate()`) ; filtre `a.Status.Value` non traduisible dans `AppointmentRepository.HasOverlappingAppointmentAsync` (création et report de rendez-vous en erreur) ; bornes d'année du même dépôt en `DateTimeKind.Unspecified`, désormais en UTC (défaut hors liste, signalé comme écart). Ces corrections ne créent aucun nouveau chantier.
 
 ### 5.C – Renforcement des E2E et du front
 

@@ -80,7 +80,7 @@ dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api
 - Billing API via gateway: `https://localhost:7011/api/invoices`
 - Billing Swagger: `https://localhost:7012/swagger`
 
-Authentication is **off** by default **in the `Development` environment only** (no Keycloak required); any other environment fails at startup unless `Authentication:Authority` is set. To enable it, set `Authentication:Authority` to `http://localhost:8080/realms/healthy` in the API or Gateway config; Keycloak is already in `docker compose`.
+Without `Authentication:Authority`, **in the `Development` environment only** (no Keycloak required), every request is authenticated as a **development identity** whose roles come from `Authentication:Development:Roles` (comma-separated, `admin` by default), and the **same authorization policies** as in production apply (see [Authorization (RBAC)](#authorization-rbac)). Any other environment fails at startup unless `Authentication:Authority` is set. To use real JWT validation, set `Authentication:Authority` to `http://localhost:8080/realms/healthy` in the API or Gateway config; Keycloak is already in `docker compose`.
 
 ## Getting Started (detailed)
 
@@ -172,7 +172,7 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 - **Purpose**: Reverse proxy / API gateway – single entry point to all backend APIs
 - **Port**: 5160 (HTTP), 7011 (HTTPS)
 - **Routes**: `/api/patients` and `/api/v1/patients` → Patient; same pattern for staff, invoices, items, medicalrecords, appointments, notifications (both unversioned and v1 paths are supported).
-- **Health**: `/health` aggregates backend health (probes each service’s `/health`); when Redis is configured, a Redis check is included. Each backend API's `/health` includes PostgreSQL and, when `ConnectionStrings:RabbitMQ` is set, a RabbitMQ check (reported as Degraded if RabbitMQ is unreachable). Responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status).
+- **Health**: `/health` is anonymous and aggregates backend health (probes each service’s `/health`); when Redis is configured, a Redis check is included. Each backend API's `/health` includes PostgreSQL and, when `ConnectionStrings:RabbitMQ` is set, a RabbitMQ check (reported as Degraded if RabbitMQ is unreachable). Responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status).
 - **Swagger** (Development): `/swagger` serves a single UI with a dropdown to view each backend’s OpenAPI spec (fetched from backends via gateway).
 - **Rate limiting**: Proxied API routes are rate limited (fixed window per client IP or per authenticated user). **Each backend API also applies the same rate limiting** so direct calls to a service (bypassing the gateway) are limited too. Configure per app in the `RateLimiting` section: `Default:PermitLimit`, `Default:WindowSeconds`; set `Disabled: true` to turn off. `/health` and `/swagger` are not limited.
 - **Caching**: Optional Redis distributed cache. Set `Redis:ConnectionString` (e.g. `localhost:6379`) and optionally `Redis:InstanceName` in `appsettings.json`; leave empty to run without Redis. Uses `Healthy.Shared.Infrastructure.Caching.RedisCacheExtensions.AddRedisDistributedCache`.
@@ -256,6 +256,8 @@ dotnet test
 
 ### Integration Tests
 
+Each of the 7 services has a `Healthy.<Service>.IntegrationTests` project (API lifecycle and authorization tests on PostgreSQL; **Docker required**), run with `--filter "Category=Integration"`.
+
 ```bash
 # Run integration tests for a specific service
 cd Healthy.Patient
@@ -264,7 +266,7 @@ dotnet test
 
 ## Authorization (RBAC)
 
-When authentication is enabled (Keycloak `Authority` set), APIs enforce **role-based access**:
+APIs enforce **role-based access** in every mode: with Keycloak (`Authority` set) the roles come from the token; in `Development` without `Authority`, they come from `Authentication:Development:Roles` (comma-separated, `admin` by default). The full access matrix (role by resource) is in [docs/SECURITE.md](docs/SECURITE.md):
 
 - **Roles** (Keycloak realm roles): `admin`, `user`, `doctor`, `nurse`, `receptionist`, `billing_staff`. Assign them to users in the Keycloak admin UI (Realm → Users → user → Role mapping).
 - **Policies** (per API):
@@ -274,7 +276,9 @@ When authentication is enabled (Keycloak `Authority` set), APIs enforce **role-b
   - **Medical Records** (`/api/medicalrecords`): `RequireMedicalRecords` (admin, doctor, nurse).
   - **Appointment** (`/api/appointments`): `RequireReceptionistOrAbove`.
   - **Inventory** (`/api/items`): `RequireReceptionistOrAbove`.
-- **Anonymous endpoints**: `/health` is allow-anonymous on all APIs (for probes and gateway health checks). Swagger is served by middleware and may require auth depending on host configuration.
+  - **Notifications** (`/api/notifications`): `RequireStaffMember` (admin, doctor, nurse, receptionist, billing_staff).
+- **`user` role**: grants no access to any resource.
+- **Anonymous endpoints**: `/health` is allow-anonymous on all APIs (for probes and gateway health checks). Swagger UI and the OpenAPI documents of the APIs are anonymous and served in `Development` only; the Gateway Swagger is subject to the fallback policy (see docs/SECURITE.md § 4).
 - **Token**: Keycloak must include roles in the access token (realm roles in `realm_access.roles` or client roles in `resource_access.<audience>.roles`). The shared claims transformation maps these into ASP.NET Core `Role` claims. Ensure the client has the default scope that adds roles (e.g. `roles` / `role_list`).
 
 ## Configuration
@@ -448,7 +452,7 @@ Apply CORS settings to the **Gateway** (browser calls the Gateway) and to any AP
 
 | Item | Action |
 | --- | --- |
-| **Enable auth in production** | Set `Authentication:Authority` to your production Keycloak (or OIDC) URL (e.g. `https://auth.your-domain.com/realms/healthy`) and `Authentication:Audience` to the API audience. An empty authority disables JWT validation in `Development` only: outside it, the application refuses to start without `Authentication:Authority`. |
+| **Enable auth in production** | Set `Authentication:Authority` to your production Keycloak (or OIDC) URL (e.g. `https://auth.your-domain.com/realms/healthy`) and `Authentication:Audience` to the API audience. Without an authority, in `Development` only, requests are authenticated as a development identity (roles from `Authentication:Development:Roles`, `admin` by default) and the same policies apply; outside `Development`, the application refuses to start without `Authentication:Authority`. |
 | **HTTPS** | Use HTTPS for the Gateway and all APIs. Configure Kestrel or the reverse proxy (e.g. TLS termination at load balancer) and redirect HTTP → HTTPS where appropriate. |
 | **Keycloak / IdP** | Create a production realm and client; ensure roles are included in the access token (realm or client roles) so `[Authorize(Roles = "...")]` works. Restrict Keycloak admin and avoid default credentials. |
 | **Swagger / OpenAPI** | Disable or protect Swagger in production (e.g. don’t enable in non-Development, or put it behind auth / VPN). |
