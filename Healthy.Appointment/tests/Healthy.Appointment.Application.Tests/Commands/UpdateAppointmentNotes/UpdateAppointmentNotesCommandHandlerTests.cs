@@ -1,3 +1,4 @@
+using Healthy.Shared.Application.Common;
 using Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 using Healthy.Appointment.Application.Tests.Helpers;
 using Healthy.Shared.Domain.Common;
@@ -11,12 +12,32 @@ namespace Healthy.Appointment.Application.Tests.Commands.UpdateAppointmentNotes;
 public class UpdateAppointmentNotesCommandHandlerTests
 {
     private readonly Mock<IAppointmentRepository> _repositoryMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly UpdateAppointmentNotesCommandHandler _handler;
 
     public UpdateAppointmentNotesCommandHandlerTests()
     {
         _repositoryMock = new Mock<IAppointmentRepository>();
-        _handler = new UpdateAppointmentNotesCommandHandler(_repositoryMock.Object);
+        _handler = new UpdateAppointmentNotesCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
+    }
+
+    [Fact]
+    public async Task GivenValidAppointment_WhenUpdatingNotes_ThenSaveChangesIsCalled()
+    {
+        var appointmentId = Guid.NewGuid();
+        var appointment = TestDataBuilder.CreateAppointment(id: appointmentId);
+
+        _repositoryMock
+            .Setup(r => r.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(appointment));
+        _repositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        var result = await _handler.Handle(new UpdateAppointmentNotesCommand(appointmentId, "Notes"), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

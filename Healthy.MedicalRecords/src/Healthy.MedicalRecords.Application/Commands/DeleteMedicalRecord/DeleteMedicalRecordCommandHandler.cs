@@ -4,7 +4,7 @@ using Healthy.MedicalRecords.Domain.Repositories;
 
 namespace Healthy.MedicalRecords.Application.Commands.DeleteMedicalRecord;
 
-public sealed class DeleteMedicalRecordCommandHandler(IMedicalRecordRepository repository)
+public sealed class DeleteMedicalRecordCommandHandler(IMedicalRecordRepository repository, IUnitOfWork unitOfWork)
     : ICommandHandler<DeleteMedicalRecordCommand, Result>
 {
     public async Task<Result> Handle(DeleteMedicalRecordCommand request, CancellationToken cancellationToken)
@@ -13,6 +13,12 @@ public sealed class DeleteMedicalRecordCommandHandler(IMedicalRecordRepository r
         if (getResult.IsFailure)
             return Result.Failure(getResult.Error);
 
-        return await repository.DeleteAsync(getResult.Value, cancellationToken);
+        var deleteResult = await repository.DeleteAsync(getResult.Value, cancellationToken);
+        if (deleteResult.IsFailure)
+            return deleteResult;
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Result.Success();
     }
 }

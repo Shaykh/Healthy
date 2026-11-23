@@ -1,3 +1,4 @@
+using Healthy.Shared.Application.Common;
 using Healthy.Inventory.Application.Commands.AdjustItemQuantity;
 using Healthy.Inventory.Application.Tests.Helpers;
 using Healthy.Shared.Domain.Common;
@@ -11,12 +12,13 @@ namespace Healthy.Inventory.Application.Tests.Commands.AdjustItemQuantity;
 public class AdjustItemQuantityCommandHandlerTests
 {
     private readonly Mock<IInventoryItemRepository> _repositoryMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly AdjustItemQuantityCommandHandler _handler;
 
     public AdjustItemQuantityCommandHandlerTests()
     {
         _repositoryMock = new Mock<IInventoryItemRepository>();
-        _handler = new AdjustItemQuantityCommandHandler(_repositoryMock.Object);
+        _handler = new AdjustItemQuantityCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]
@@ -69,5 +71,23 @@ public class AdjustItemQuantityCommandHandlerTests
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Validation");
+    }
+
+    [Fact]
+    public async Task GivenValidDelta_WhenHandling_ThenSaveChangesIsCalled()
+    {
+        var item = TestDataBuilder.CreateItem(quantity: 100);
+
+        _repositoryMock
+            .Setup(r => r.GetByIdAsync(item.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(item));
+        _repositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<InventoryItemAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        var result = await _handler.Handle(new AdjustItemQuantityCommand(item.Id, 5), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }

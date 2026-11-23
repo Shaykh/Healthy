@@ -1,3 +1,4 @@
+using Healthy.Shared.Application.Common;
 using Healthy.Patient.Application.Commands.UpdateLastActivityDate;
 using Healthy.Patient.Application.Tests.Helpers;
 using Healthy.Shared.Domain.Common;
@@ -11,12 +12,13 @@ namespace Healthy.Patient.Application.Tests.Commands.UpdateLastActivityDate;
 public class UpdateLastActivityDateCommandHandlerTests
 {
     private readonly Mock<IPatientRepository> _repositoryMock;
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly UpdateLastActivityDateCommandHandler _handler;
 
     public UpdateLastActivityDateCommandHandlerTests()
     {
         _repositoryMock = new Mock<IPatientRepository>();
-        _handler = new UpdateLastActivityDateCommandHandler(_repositoryMock.Object);
+        _handler = new UpdateLastActivityDateCommandHandler(_repositoryMock.Object, _unitOfWorkMock.Object);
     }
 
     [Fact]
@@ -78,5 +80,23 @@ public class UpdateLastActivityDateCommandHandlerTests
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("InvalidOperation");
+    }
+
+    [Fact]
+    public async Task GivenExistingPatient_WhenHandling_ThenSaveChangesIsCalled()
+    {
+        var patient = TestDataBuilder.CreatePatient();
+
+        _repositoryMock
+            .Setup(r => r.GetByIdAsync(patient.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(patient));
+        _repositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        var result = await _handler.Handle(new UpdateLastActivityDateCommand(patient.Id), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }

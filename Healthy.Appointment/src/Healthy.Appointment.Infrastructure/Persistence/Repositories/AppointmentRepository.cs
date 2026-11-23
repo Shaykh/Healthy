@@ -86,8 +86,8 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
     {
         try
         {
-            var startOfYear = new DateTime(year, 1, 1);
-            var endOfYear = new DateTime(year, 12, 31, 23, 59, 59);
+            var startOfYear = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var endOfYear = new DateTime(year, 12, 31, 23, 59, 59, DateTimeKind.Utc);
 
             var count = await _context.Appointments
                 .Where(a => a.StaffId.Value == staffId.Value &&
@@ -118,8 +118,9 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
                 query = query.Where(a => a.Id != excludeAppointmentId.Value);
             }
 
-            // Exclude cancelled and no-show appointments from overlap check
-            query = query.Where(a => a.Status.Value != "Cancelled" && a.Status.Value != "NoShow");
+            // Exclude cancelled and no-show appointments from overlap check.
+            // Compare the converted property itself (not its .Value, which EF Core cannot translate through the ValueConverter).
+            query = query.Where(a => a.Status != AppointmentStatus.Cancelled && a.Status != AppointmentStatus.NoShow);
 
             var hasOverlap = await query.AnyAsync(cancellationToken);
 
@@ -167,8 +168,8 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         try
         {
             var appointmentYear = dateReference.Year;
-            var startOfYear = new DateTime(appointmentYear, 1, 1);
-            var endOfYear = new DateTime(appointmentYear, 12, 31, 23, 59, 59);
+            var startOfYear = new DateTime(appointmentYear, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var endOfYear = new DateTime(appointmentYear, 12, 31, 23, 59, 59, DateTimeKind.Utc);
 
             var count = await _context.Appointments
                 .Where(a => a.StaffId.Value == appointment.StaffId.Value &&
