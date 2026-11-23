@@ -478,6 +478,16 @@ Correctif :
 
 Validations : unitaires Billing **104 verts** (Application 64) ; intégration Billing sous WSL **44 verts**, puis le test de concurrence rejoué 5 fois, toujours vert.
 
+## Cahier de recette : pas-à-pas de CT-03-006 réécrit
+
+Constat (23/11/2026) : le pas-à-pas de CT-03-006 ne suffisait pas pour exécuter le cas. Il ne mentionnait ni la mise à jour des bases, ni le profil `https` des services (sans lui, la Gateway renvoie 502), ni la persistance des variables `Authentication__*` dans le terminal (après la recette, la Gateway relancée dans ce terminal renvoyait 401 à toute requête). Il renvoyait aussi vers une page « Medical Records » que le Dashboard n'a pas.
+
+Le cahier sépare désormais les prérequis des cas automatisés de ceux du cas manuel. CT-03-006 est découpé en 11 étapes, chacune avec ses commandes, son résultat attendu et un tableau de dépannage. Le refus d'accès aux dossiers médicaux se vérifie par un appel direct à l'API avec le jeton de l'utilisateur.
+
+La même adaptation est appliquée aux cahiers des itérations 01 et 02. La préparation commune des cas manuels est regroupée dans `docs/realisation/recette/environnement-recette-locale.md` : infrastructure, migrations, certificat, démarrage d'un service, mode Keycloak, outils de contrôle et remise en état. Les pas-à-pas de CT-01-003, CT-01-006, CT-01-009 et CT-02-007 sont réécrits pour se jouer en mode développement : depuis l'itération 03, ce mode applique les vraies politiques avec une identité `admin`, sans jeton. Les résultats et réserves déjà consignés pour ces campagnes ne sont pas modifiés. Le cahier de l'itération 03 garde sa préparation détaillée et ne renvoie pas encore au document commun.
+
+**Risque ouvert, non vérifié** : la Gateway valide l'audience `healthy-api` (`Authentication:Audience` dans son `appsettings.json`), alors que le realm `healthy` ne définit aucun mapper d'audience pour le client `healthy-api`. Par défaut, Keycloak ne met pas cette audience dans le jeton : CT-03-006 risque d'obtenir 401 avec un jeton valide. À constater lors de l'exécution du cas (le cahier indique comment relever `aud`).
+
 ## Écart hors plan : port hôte de Redis configurable
 
 Constat en recette locale (23/11/2026) : `docker compose up -d` échoue pour `healthy-redis` (« Bind for 0.0.0.0:6379 failed: port is already allocated ») parce que le port 6379 de l'hôte Docker WSL est pris par le conteneur `redis-extranet`, qui appartient à un autre projet. C'est le même conflit que celui relevé dans la recette de l'itération 01.
