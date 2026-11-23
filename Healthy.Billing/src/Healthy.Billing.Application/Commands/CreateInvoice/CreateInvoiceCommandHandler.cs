@@ -31,7 +31,14 @@ public sealed class CreateInvoiceCommandHandler(
 
         var existsResult = await repository.ExistsByInvoiceNumberAsync(invoiceNumber, null, cancellationToken);
         if (existsResult.IsSuccess && existsResult.Value)
+        {
+            // Course concurrente : le numéro a pu être pris, entre la lecture du prochain numéro et ce contrôle, par une création
+            // gagnante pour le même rendez-vous. On rejoue le pré-contrôle par clé métier avant de conclure au conflit (D9).
+            if (await AppointmentAlreadyInvoicedAsync(request, cancellationToken))
+                return Result.Failure<InvoiceResponse>(Error.Duplicate("An invoice already exists for this appointment."));
+
             return Result.Failure<InvoiceResponse>(Error.Conflict($"Invoice number {invoiceNumber} already exists."));
+        }
 
         var createResult = InvoiceAggregate.Create(
             request.PatientId,

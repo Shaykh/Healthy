@@ -465,6 +465,19 @@ Revue : [iteration-03-g3-revue-2.md](../revues/iteration-03-g3-revue-2.md). Les 
 
 **Totaux de la contre-revue (WSL)** : unitaires des 9 solutions **979, 0 échec** (Shared 223, Appointment 209, Billing 103, Inventory 88, MedicalRecords 89, Notification 47, Patient 115, Staff 91, Gateway 14 ; 977 + 2 tests REV-03-020) ; intégration **208 verts** sur les 7 services (Shared.Infrastructure.IntegrationTests : 38 verts à la Task 7, non touché depuis).
 
+## Correctif hors plan : course de création de facture (test intermittent)
+
+Constat en recette locale (23/11/2026) : `CreateInvoiceConcurrencyTests.Given_ConcurrentCreationsForSameAppointment_When_Creating_Then_SingleInvoiceNoExceptionAndLosersGetDuplicate` est rouge par intermittence (1 sur 44 dans `Healthy.Billing.IntegrationTests`) : un perdant reçoit autre chose que `Duplicate`.
+
+Cause : dans `CreateInvoiceCommandHandler`, un perdant peut lire le prochain numéro de facture avant que le gagnant n'enregistre, puis voir ce numéro pris au pré-contrôle `ExistsByInvoiceNumberAsync`. Le gestionnaire renvoyait alors `Conflict` sans rejouer le pré-contrôle par clé métier. Le `catch` de `UniqueConstraintViolationException` le rejouait déjà ; ce chemin-là ne le faisait pas. Le défaut date de l'itération 02 (D9) : il est révélé par le minutage, pas introduit par l'itération 03.
+
+Correctif :
+
+- test rouge d'abord : `GivenInvoiceNumberTakenByWinnerForSameAppointment_WhenHandling_ThenReturnsDuplicate` dans `CreateInvoiceCommandHandlerTests` (rouge : `Conflict` au lieu de `Duplicate`) ;
+- quand le numéro est déjà pris, le gestionnaire rejoue `AppointmentAlreadyInvoicedAsync` : `Duplicate` si le rendez-vous est déjà facturé, sinon `Conflict` comme avant (`GivenInvoiceNumberAlreadyExists_WhenHandling_ThenReturnsConflict` reste vert).
+
+Validations : unitaires Billing **104 verts** (Application 64) ; intégration Billing sous WSL **44 verts**, puis le test de concurrence rejoué 5 fois, toujours vert.
+
 ## Écart hors plan : port hôte de Redis configurable
 
 Constat en recette locale (23/11/2026) : `docker compose up -d` échoue pour `healthy-redis` (« Bind for 0.0.0.0:6379 failed: port is already allocated ») parce que le port 6379 de l'hôte Docker WSL est pris par le conteneur `redis-extranet`, qui appartient à un autre projet. C'est le même conflit que celui relevé dans la recette de l'itération 01.

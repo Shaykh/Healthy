@@ -81,6 +81,32 @@ public class CreateInvoiceCommandHandlerTests
     }
 
     [Fact]
+    public async Task GivenInvoiceNumberTakenByWinnerForSameAppointment_WhenHandling_ThenReturnsDuplicate()
+    {
+        // Course : le perdant lit le prochain numéro avant que le gagnant n'enregistre, puis voit ce numéro pris au pré-contrôle.
+        // Le gagnant a facturé le même rendez-vous : c'est un doublon, pas un conflit.
+        var appointmentId = Guid.NewGuid();
+        var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 0m, "USD", null, null, "Appointment completed", appointmentId);
+        var winner = TestDataBuilder.CreateInvoice(status: InvoiceStatus.Draft, appointmentId: appointmentId);
+        _repositoryMock
+            .SetupSequence(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)))
+            .ReturnsAsync(Result.Success(winner));
+        _repositoryMock
+            .Setup(r => r.GetNextInvoiceNumberInYearAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(1));
+        _repositoryMock
+            .Setup(r => r.ExistsByInvoiceNumberAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(true));
+
+        var result = await _handler.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Duplicate");
+        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task GivenGetNextInvoiceNumberFails_WhenHandling_ThenReturnsFailure()
     {
         var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 100m, "USD", null, null, null);
