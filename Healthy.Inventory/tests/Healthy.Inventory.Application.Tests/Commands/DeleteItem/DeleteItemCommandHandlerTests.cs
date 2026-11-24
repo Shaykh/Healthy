@@ -37,7 +37,7 @@ public class DeleteItemCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<InventoryItemAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         _repositoryMock.Verify(r => r.DeleteAsync(item, It.IsAny<CancellationToken>()), Times.Once);
@@ -53,7 +53,7 @@ public class DeleteItemCommandHandlerTests
             .Setup(r => r.GetByIdAsync(itemId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InventoryItemAggregate>(Error.NotFound("InventoryItem", itemId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

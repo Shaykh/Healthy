@@ -1,22 +1,23 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Mappings;
 using Healthy.Shared.Domain.Common;
 using Healthy.Inventory.Domain.Repositories;
+using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Inventory.Application.Commands.AdjustItemQuantity;
 
 public sealed class AdjustItemQuantityCommandHandler(IInventoryItemRepository repository, IUnitOfWork unitOfWork)
     : ICommandHandler<AdjustItemQuantityCommand, Result<ItemResponse>>
 {
-    public async Task<Result<ItemResponse>> Handle(AdjustItemQuantityCommand request, CancellationToken cancellationToken)
+    public async Task<Result<ItemResponse>> HandleAsync(AdjustItemQuantityCommand command, CancellationToken cancellationToken)
     {
-        var getResult = await repository.GetByIdAsync(request.ItemId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.ItemId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure<ItemResponse>(getResult.Error);
 
         var item = getResult.Value;
-        var adjustResult = item.AdjustQuantity(request.QuantityDelta);
+        var adjustResult = item.AdjustQuantity(command.QuantityDelta);
         if (adjustResult.IsFailure)
             return Result.Failure<ItemResponse>(adjustResult.Error);
 

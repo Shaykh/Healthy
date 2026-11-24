@@ -5,7 +5,7 @@ Medical inventory management microservice for the Healthy hospital management sy
 ## Structure
 
 - **Healthy.Inventory.Api** – Web API (controllers, health checks)
-- **Healthy.Inventory.Application** – CQRS (MediatR), commands, queries, DTOs, validators, domain event handlers
+- **Healthy.Inventory.Application** – CQRS à décorateurs (journalisation, validation, nouvelle tentative), commands, queries, DTOs, validators, domain event handlers
 - **Healthy.Inventory.Domain** – InventoryItem aggregate, domain events, repository interface
 - **Healthy.Inventory.Infrastructure** – EF Core, PostgreSQL, repository implementation, RabbitMQ publisher
 

@@ -1,7 +1,6 @@
 using System.Reflection;
 using FluentValidation;
-using Healthy.Shared.Application.Behaviors;
-using MediatR;
+using Healthy.Shared.Application.Cqrs;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Healthy.Inventory.Application;
@@ -12,13 +11,7 @@ public static class DependencyInjection
     {
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-        services.AddMediatR(cfg =>
-        {
-            cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
-            cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
-            cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
-            cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ApplicationRetryBehavior<,>));
-        });
+        services.AddCqrsHandlers(Assembly.GetExecutingAssembly());
 
         return services;
     }

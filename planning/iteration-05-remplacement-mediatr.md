@@ -296,3 +296,5 @@ Clôture quand MediatR a disparu, la règle d'architecture est active et le parc
 - **Point d'arrêt 4 : tâches 6 à 8** (Patient, Staff, Inventory).
 - **Point d'arrêt 5 : tâches 9 à 11** (MedicalRecords, Notification, Appointment).
 - **Point d'arrêt 6 : tâches 12 à 14** (nettoyage, recette).
+
+**Revue de code (D16, décision de l'utilisateur du 24/11/2026)** : à partir du point d'arrêt 4, les points d'arrêt 4 et 5 ne comportent plus de revue de code ; ils restent des points de validation et de commit (validations de la check-list exécutées, commit par service selon D8). Une **revue unique en contexte vierge** couvre l'ensemble des tâches 6 à 14 à la fin de l'itération, après la Task 14 et avant la clôture, sur le diff depuis `08cfbfa` (fin du groupe 3) ; corrections et contre-revue suivent la règle habituelle (deux tours au maximum).
