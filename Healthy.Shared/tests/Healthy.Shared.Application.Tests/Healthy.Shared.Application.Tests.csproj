@@ -28,6 +28,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Healthy.Shared.Application\Healthy.Shared.Application.csproj" />
+    <!-- Nécessaire aux tests de caractérisation : ApplicationRetryPipeline (Polly) est dans Infrastructure -->
+    <ProjectReference Include="..\..\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

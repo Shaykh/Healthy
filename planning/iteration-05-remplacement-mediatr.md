@@ -89,26 +89,26 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 ### Task 1: Initialiser la trace de réalisation de l'itération 05
 
-- [ ] **Step 1:** Note `iteration-05.md` (base, D1-D11, tableau d'avancement par service) et section dans `docs/realisation/README.md`.
-- [ ] **Step 2:** Relever et consigner le **nombre de tests de référence** par solution (unitaires sans Docker, intégration sous WSL), base de comparaison du critère d'acceptation.
-- [ ] **Step 3:** Consigner la correspondance Task → étape du PLAN : Task 2 = 4.1 ; Tasks 3-4 = 4.2 ; Task 5 = 4.3 (Billing) ; 6 = 4.4 (Patient) ; 7 = 4.5 (Staff) ; 8 = 4.6 (Inventory) ; 9 = 4.7 (MedicalRecords) ; 10 = 4.9 (Notification) ; 11 = 4.8 (Appointment) ; 13 = 4.10 et 5.A.7. L'ordre D7 inverse Notification et Appointment par rapport à la numérotation du PLAN.
+- [x] **Step 1:** Note `iteration-05.md` (base, D1-D11, tableau d'avancement par service) et section dans `docs/realisation/README.md`.
+- [x] **Step 2:** Relever et consigner le **nombre de tests de référence** par solution (unitaires sans Docker, intégration sous WSL), base de comparaison du critère d'acceptation.
+- [x] **Step 3:** Consigner la correspondance Task → étape du PLAN : Task 2 = 4.1 ; Tasks 3-4 = 4.2 ; Task 5 = 4.3 (Billing) ; 6 = 4.4 (Patient) ; 7 = 4.5 (Staff) ; 8 = 4.6 (Inventory) ; 9 = 4.7 (MedicalRecords) ; 10 = 4.9 (Notification) ; 11 = 4.8 (Appointment) ; 13 = 4.10 et 5.A.7. L'ordre D7 inverse Notification et Appointment par rapport à la numérotation du PLAN.
 
 ### Task 2: Tests de caractérisation (4.1)
 
 **Files:** Read `Healthy.Shared/src/Healthy.Shared.Application/Behaviors/*.cs`, `Healthy.Shared/tests/Healthy.Shared.Application.Tests/Common/*BehaviorTests.cs` ; Create `Healthy.Shared/tests/Healthy.Shared.Application.Tests/Characterization/PipelineCharacterizationTests.cs`
 
-- [ ] **Step 1:** Relever et consigner :
+- [x] **Step 1:** Relever et consigner :
   - l'ordre exact du pipeline ;
   - les requêtes concernées par le retry ;
   - les exceptions considérées comme transitoires ;
   - la forme du `Result` d'échec de validation ;
   - les propriétés de log (`LogPropertyNames`) et la catégorie de log (écart accepté D11).
-- [ ] **Step 2:** Tests boîte noire sur le pipeline MediatR actuel, réutilisables contre les décorateurs via une fabrique de pipeline :
+- [x] **Step 2:** Tests boîte noire sur le pipeline MediatR actuel, réutilisables contre les décorateurs via une fabrique de pipeline :
   - commande invalide → `Result` d'échec, handler non appelé ;
   - 2 exceptions transitoires → succès à la 3e tentative ;
   - requête avec exception transitoire → comportement relevé ;
   - logs : début, fin, durée, `RequestName`.
-- [ ] **Step 3: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
+- [x] **Step 3: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
 
 ### Task 3: Abstractions et décorateurs (4.2)
 
@@ -137,7 +137,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   // idem IQueryHandler<,> selon le périmètre relevé en Task 2
   ```
 
-- [ ] **Step 4:** Rejouer les tests de caractérisation contre les décorateurs (mêmes assertions).
+- [ ] **Step 4:** Rejouer les tests de caractérisation contre les décorateurs (mêmes assertions) : ajouter une sous-classe `PipelineCharacterizationTests` pour les décorateurs (`ConfigurePipeline` avec `AddCqrsHandlers`, envoi par les handlers résolus) **sans toucher aux tests de la classe de base**. Seuls les types de test de `Characterization/CharacterizationTypes.cs` sont adaptés : les trois messages (et `CharacterizationUnvalidatedCommand`) implémentent aussi les interfaces `Cqrs` (alias de `using` : mêmes noms dans `Common` et `Cqrs`) et leurs handlers exposent `HandleAsync` en plus de `Handle`. La sous-classe asserte la catégorie `Logging{Command,Query}HandlerDecorator` (D11), avec `PipelineLogs.Count.ShouldBe(2)` avant `ShouldAllBe`.
 - [ ] **Step 5:** Test d'ordre : résoudre `ICommandHandler<X, Result>` et parcourir la chaîne `Logging → Validation → Retry → handler`. Même test pour un handler déclaré en `ICommandHandler<X>` (arité 1), résolu sous `ICommandHandler<X, Result>` ; et test que `ICommandHandler<X>` **n'est pas** résolvable (D9). Test d'ordre `Logging → Validation → handler` pour une requête (pas de Retry).
 - [ ] **Step 6:** Tests d'architecture : ajouter les interfaces de `Cqrs` à `CqrsConventions` (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`), à côté de celles de `Common`. Pendant la coexistence, les règles 5.A.5 et 5.A.6 couvrent ainsi les services migrés et non migrés. Un contrôle de complétude par le nom (revue 1 de l'itération 04, REV-04-004) fait échouer 5.A.5 / 5.A.6 si une interface est oubliée : tout type `*Command` / `*Query` / `*CommandHandler` / `*QueryHandler` doit en implémenter une de `CqrsConventions`. Ajouter aussi `IDomainEventHandler<>` à `DomainEventHandlerInterfaces` (contrôle de placement de 5.A.4, REV-04-007).
 - [ ] **Step 7: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
@@ -213,7 +213,7 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 **Files:**
 
 - Delete: `Healthy.Shared/src/Healthy.Shared.Application/Behaviors/*.cs`, les anciennes `Common/{ICommand,ICommandHandler,IQuery,IQueryHandler}.cs`, `Common/DomainEventNotification.cs`, `tests/.../Common/*BehaviorTests.cs`
-- Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR et de la résolution de `IPublisher`), `Healthy.Shared.*.csproj` (retrait du package), commentaires XML citant MediatR (`Healthy.Shared.Application/Logging/LogPropertyNames.cs`, `Healthy.Shared.Infrastructure/Resilience/ApplicationRetryServiceCollectionExtensions.cs`, à réécrire en français), tests de caractérisation (retrait de la variante MediatR), tests d'architecture : 5.A.7 (retrait du `Skip`) et `CqrsConventions` (retrait des anciennes interfaces de `Common`)
+- Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR et de la résolution de `IPublisher`), `Healthy.Shared.*.csproj` (retrait du package), commentaires XML citant MediatR (`Healthy.Shared.Application/Logging/LogPropertyNames.cs`, `Healthy.Shared.Infrastructure/Resilience/ApplicationRetryServiceCollectionExtensions.cs`, à réécrire en français), tests de caractérisation : suppression de `MediatRPipelineCharacterizationTests.cs` et retrait de `CharacterizationTypes.cs` de ses éléments `Common` / MediatR (interfaces `Common` des messages, méthodes `Handle` des handlers), faute de quoi le projet de tests ne compile plus ; la classe de base `PipelineCharacterizationTests.cs` et la sous-classe à décorateurs restent, tests d'architecture : 5.A.7 (retrait du `Skip`) et `CqrsConventions` (retrait des anciennes interfaces de `Common`)
 - Modify (tests d'architecture, revue 2 REV-04-013) : `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/CqrsConventions.cs` (retrait de `INotificationHandler<>` et du `using MediatR`), `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FaultyTypes.cs` et `ArchitectureRulesTests.cs` (types fautifs fondés sur MediatR ou `DomainEventNotification` réécrits)
 - Create: `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FakeMediatR.cs` (faux type `MediatR.IMediator`, voir Step 1)
 

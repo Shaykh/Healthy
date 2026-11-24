@@ -82,6 +82,19 @@ Aucun comportement applicatif n'est modifié : pas de cahier de recette pour cet
 
 Note : [implementation-notes/iteration-04.md](implementation-notes/iteration-04.md).
 
+## Iteration 05 - Remplacement de MediatR
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [CLAUDE.md](../../CLAUDE.md) : conventions (`Result` / `Error`, outbox obligatoire, tests xUnit + Shouldly + Moq, tests d'intégration) ;
+- [PLAN_DE_TRAVAIL.md](../PLAN_DE_TRAVAIL.md) § chantier 4 : étapes 4.1 à 4.10, activation de la règle 5.A.7 ;
+- [README.md](../../README.md) : description du pipeline des commandes et requêtes (mise à jour en Task 14) ;
+- `CqrsConventions` (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`) : toute nouvelle interface CQRS y est déclarée, sinon les règles 5.A.5 et 5.A.6 ne la voient pas.
+
+Aucun comportement applicatif n'est modifié (hors la catégorie de log, écart D11) : pas de cahier de recette dédié, la recette de bout en bout est la Task 14 du plan.
+
+Note : [implementation-notes/iteration-05.md](implementation-notes/iteration-05.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -91,4 +104,5 @@ Note : [implementation-notes/iteration-04.md](implementation-notes/iteration-04.
 | 02 | Idempotence des consommateurs | ✅ Close le 20/11/2026 avec réserves : revue 1 soldée (`9617d20`) ; CT-02-007 non joué (réserve acceptée) ; PR vers `develop` et CI à faire | [iteration-02](implementation-notes/iteration-02.md) |
 | 03 | Autorisation et tests d'API | 🟡 tests verts ; recette manuelle CT-03-006 à jouer (tâches 1 à 7 réalisées hors Step 2 de la Task 7 ; matrice de `docs/SECURITE.md` validée le 20/11/2026 ; CI à constater sur la PR) | [iteration-03](implementation-notes/iteration-03.md) |
 | 04 | Tests d'architecture | 🟡 tâches 1 à 4 livrées (commits `62e30c8`, `68d2dd7`, `beb8d80`), tests verts en local ; revue 1 (REV-04-001 à 009) et revue 2 (REV-04-010 à 013) traitées, à relire et commiter ; CI à constater sur la PR | [iteration-04](implementation-notes/iteration-04.md) |
-| 05 à 08 | – | ⬜ | – |
+| 05 | Remplacement de MediatR | 🟡 tâches 1 et 2 réalisées (note initialisée, référence de tests, caractérisation du pipeline) ; point d'arrêt 1 à valider | [iteration-05](implementation-notes/iteration-05.md) |
+| 06 à 08 | – | ⬜ | – |
