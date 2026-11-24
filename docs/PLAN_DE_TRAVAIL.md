@@ -236,13 +236,13 @@
 
 | ID | Règle | Statut |
 | --- | --- | --- |
-| 5.A.1 | `Domain` ne dépend ni d'`Application`, ni d'`Infrastructure`, ni d'`Api`, ni d'EF Core | ⬜ |
-| 5.A.2 | `Application` ne dépend ni d'`Infrastructure` ni d'`Api` | ⬜ |
-| 5.A.3 | Aucun service ne référence le code d'un autre service (seulement `Healthy.Shared.*`) | ⬜ |
-| 5.A.4 | Les handlers d'événements de domaine n'injectent pas `IMessagePublisher` (outbox obligatoire) | ⬜ |
-| 5.A.5 | Chaque commande / requête a un validateur | ⬜ |
-| 5.A.6 | Conventions de nommage (`*CommandHandler`, `*QueryHandler`, `*Validator`) ; handlers `sealed` | ⬜ |
-| 5.A.7 | Après le chantier 4 : aucune référence à `MediatR` | ⬜ |
+| 5.A.1 | `Domain` ne dépend ni d'`Application`, ni d'`Infrastructure`, ni d'`Api`, ni d'EF Core | ✅ tests verts en local (itération 04), CI à constater |
+| 5.A.2 | `Application` ne dépend ni d'`Infrastructure` ni d'`Api` | ✅ tests verts en local (itération 04), CI à constater |
+| 5.A.3 | Aucun service ne référence le code d'un autre service (seulement `Healthy.Shared.*`) | ✅ tests verts en local (itération 04), CI à constater |
+| 5.A.4 | Les handlers d'événements de domaine n'injectent pas `IMessagePublisher` (outbox obligatoire) | ✅ tests verts en local (itération 04), CI à constater |
+| 5.A.5 | Chaque commande / requête a un validateur | ✅ tests verts en local (itération 04), CI à constater |
+| 5.A.6 | Conventions de nommage (`*CommandHandler`, `*QueryHandler`, `*Validator`) ; handlers `sealed` | ✅ tests verts en local (itération 04), CI à constater |
+| 5.A.7 | Après le chantier 4 : aucune référence à `MediatR` | 🟨 règle écrite, `Skip` jusqu'à la fin de l'itération 05 (itération 04) |
 
 ### 5.B – Tests d'intégration
 

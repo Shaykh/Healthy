@@ -52,10 +52,66 @@ La baseline de référence pour cette itération est **980** (946 à la base de 
 | Tâche | Statut |
 | --- | --- |
 | Task 1 : note et section README | Fait |
-| Task 2 : règles partagées | À faire |
-| Task 3 : projets de tests par service | À faire |
-| Task 4 : violations éventuelles et clôture | À faire |
+| Task 2 : règles partagées | Fait |
+| Task 3 : projets de tests par service | Fait |
+| Task 4 : violations éventuelles et clôture | Fait (point d'arrêt unique du plan atteint ; aucun commit) |
+
+## Task 2 : règles partagées
+
+Livré dans `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/` (NetArchTest.Rules 1.3.2 ajouté à `Healthy.Shared.Testing.csproj`, commentaire d'en-tête mis à jour, référence de projet explicite vers `Healthy.Shared.Application`) :
+
+| Fichier | Contenu |
+| --- | --- |
+| `ServiceAssemblies.cs` | record : préfixe d'espace de noms, assemblies Domain / Application / Infrastructure / Api, `HasDomainEvents` ; espaces de noms dérivés et liste des 7 préfixes de services |
+| `CqrsConventions.cs` | record (D5) : interfaces de commande, de requête, de gestionnaire de commande, de gestionnaire de requête ; `Default` = interfaces de `Healthy.Shared.Application.Common` ; détection par interface générique ouverte |
+| `LayerRules.cs` | 5.A.1, 5.A.2, 5.A.3 + règles Shared (Domain, Application) |
+| `MessagingRules.cs` | 5.A.4 (D6) et 5.A.7 (`NoMediatRDependency`) |
+| `ConventionRules.cs` | 5.A.5 et 5.A.6 par réflexion (D7 : types imbriqués et `[CompilerGenerated]` exclus) |
+| `ArchitectureRuleResult.cs` | résultat d'une règle (`IsSuccessful`, `Failures`, `ThrowIfFailed()`) |
+
+Principe : chaque règle renvoie un résultat au lieu de lever directement, ce qui permet de tester son **échec** sur des types fautifs ; les tests de service appellent `ThrowIfFailed()`. Chaque règle ne vise que les types de l'espace de noms de sa couche (`<Préfixe>.Domain`, etc.) et échoue si cet ensemble est vide (non-vacuité) ; 5.A.4 n'exige des types que si `HasDomainEvents` (tous sauf Notification), 5.A.5 et 5.A.6 exigent au moins une commande/requête, respectivement un gestionnaire.
+
+Tests des règles : `Healthy.Shared.ArchitectureTests/ArchitectureRulesTests.cs` (22 tests) sur les types fautifs du dossier `Faulty/` : dépendance interdite vers une autre couche, EF Core, MediatR, un autre service ; handler utilisant `IMessagePublisher` ; commande et requête sans validateur ; handler non `sealed` ou mal nommé ; validateur mal nommé ; cas propre (gestionnaire `async`, donc machine d'état imbriquée) ; `CqrsConventions` vide, espace de noms vide, service sans gestionnaire alors que `HasDomainEvents`. Les types fautifs vivent dans l'assembly de tests de Shared, qui n'est jamais passée aux règles appliquées aux vrais services, et dans des espaces de noms distincts `Faulty.<Cas>.<Couche>` sur lesquels les règles filtrent.
+
+## Task 3 : projets de tests par service
+
+- 7 projets `Healthy.<S>.ArchitectureTests` (`ArchitectureTests.cs`, une méthode par règle 5.A.1 à 5.A.6, plus 5.A.7 en `Skip`) : références `Healthy.<S>.Api` et `Healthy.Shared.Testing` ; packages de test identiques aux autres projets de tests du service ; assemblies obtenues par type marqueur (agrégat pour Domain, `DependencyInjection` pour Application et Infrastructure, `Program` pour Api). Notification : `HasDomainEvents: false`.
+- `Healthy.Shared.ArchitectureTests` : règles Shared (Domain ne dépend ni d'Application, Infrastructure, Web, EF Core, MediatR ; Application ne dépend ni d'Infrastructure, Web, EF Core), 5.A.7 en `Skip`, et les tests des règles (Task 2).
+- Chaque projet est ajouté au `.slnx` de son service. `healthy.slnx` (racine) ne liste que les projets `Api` et `Healthy.Shared.Web`, aucun projet de tests : **non modifié**, pas de `dotnet build healthy.slnx` nécessaire.
+- Les projets ne portent pas le trait `Integration`.
+- **Step 3** : `foreach (… git ls-files '*.slnx' …) { dotnet test $s --filter "FullyQualifiedName~ArchitectureTests" }` : vert partout. Shared 24 réussis + 1 ignoré ; chaque service 6 réussis + 1 ignoré (5.A.7) ; Gateway : aucun test (VSTest l'indique sans échec).
+- **Step 4** : le job `backend` de `.github/workflows/ci.yml` exécute `dotnet test Healthy.<solution>/Healthy.<solution>.slnx --filter "Category!=Integration"` pour la matrice `Shared, Gateway, Appointment, Billing, Inventory, MedicalRecords, Notification, Patient, Staff`. Les projets de tests d'architecture étant dans chaque `.slnx` et sans trait `Integration`, ils sont exécutés **sans modification de `ci.yml`** (constaté sur la suite locale équivalente ci-dessous ; l'exécution CI elle-même reste à constater après la PR). Le job `integration` n'est pas concerné.
+
+## Task 4 : violations et clôture
+
+- **Violations trouvées : aucune** sur les 7 services et Shared, conformément à l'analyse du plan. Aucun `Skip` de dette (D3) ; aucune correction de code de production nécessaire.
+- **D4** : `NoValidatorRequiredAttribute` **non créé** (aucun cas réel).
+- **Preuve que les règles voient les vrais types** : mutation temporaire (retrait de `sealed` sur `DeletePatientCommandHandler`) : la règle 5.A.6 de Patient échoue avec `DeletePatientCommandHandler must be sealed` ; le fichier a été restauré.
+- Mises à jour : `CLAUDE.md` (commande des tests d'architecture, règle « toute nouvelle interface CQRS est ajoutée à `CqrsConventions` »), `docs/PLAN_DE_TRAVAIL.md` (5.A.1 à 5.A.6 : verts en local, CI à constater ; 5.A.7 : règle écrite, `Skip` jusqu'à la fin de l'itération 05), cases du plan cochées.
+
+## Résultats des vérifications (24/11/2026)
+
+| Vérification | Résultat |
+| --- | --- |
+| Tests d'architecture (Task 3 Step 3), toutes solutions | 0 échec ; Shared 24 + 1 ignoré, chaque service 6 + 1 ignoré |
+| Suite unitaire complète (`Category!=Integration`), 9 solutions | **1054 tests : 1046 réussis, 8 ignorés (5.A.7 ×8), 0 échec** (980 de base + 74 : 25 Shared + 7 × 7 services) |
+| `dotnet build healthy.slnx` | Non applicable : fichier non modifié |
+| Non-vacuité (D5) | Prouvée : `CqrsConventions` vide, espace de noms vide, service avec événements de domaine sans gestionnaire échouent (tests des règles) |
+
+Détail des ajouts par solution : Shared 223 -> 248 ; Appointment 209 -> 216 ; Billing 104 -> 111 ; Inventory 88 -> 95 ; MedicalRecords 89 -> 96 ; Notification 47 -> 54 ; Patient 115 -> 122 ; Staff 91 -> 98 ; Gateway 14.
+
+## Écarts au plan et décisions prises en cours de route
+
+- **`ArchitectureRuleResult.cs`** : sixième fichier dans `Architecture/` (le plan en liste cinq), nécessaire pour tester l'échec des règles.
+- **`CqrsConventions` à quatre listes** (commandes, requêtes, gestionnaires de commande, gestionnaires de requête) au lieu de deux : permet à 5.A.6 d'exiger le bon suffixe (`CommandHandler` ou `QueryHandler`) selon la nature du gestionnaire.
+- **Filtrage par espace de noms** : les règles 5.A.1 à 5.A.3 ne visent que les types de `<Préfixe>.<Couche>` (et non toute l'assembly) pour que les types fautifs soient isolés par cas ; un type placé hors de cet espace de noms échapperait donc à la règle (voir limites).
+- 5.A.7 écrite avec `[Fact(Skip = ...)]` dans chaque projet (7 services + Shared), à activer en retirant le `Skip` à la fin de l'itération 05.
+- Nommage des projets Shared : fichiers `ArchitectureRulesTests.cs` et `SharedArchitectureTests.cs` (le plan ne fixe pas de nom).
 
 ## Limites restantes
 
-Aucune à ce stade.
+- Un type d'un service placé hors de son espace de noms de couche (par exemple `Program` en espace de noms global, ou un espace de noms mal nommé) n'est pas contrôlé par 5.A.1 à 5.A.3 ; la non-vacuité garantit seulement qu'au moins un type est vérifié par couche.
+- 5.A.4 repose sur l'espace de noms `DomainEvents.Handlers` (D6) : un gestionnaire d'événement de domaine créé ailleurs n'est pas vu.
+- 5.A.4 détecte la dépendance à `IMessagePublisher` (champ, paramètre, appel) dans les types du namespace, pas son injection indirecte par un autre service.
+- 5.A.7 inactive (`Skip`) jusqu'à la fin de l'itération 05.
+- L'exécution CI des nouveaux projets reste à constater après la PR.

@@ -62,17 +62,17 @@ Livrer les règles 5.A.1 à 5.A.6. La règle 5.A.7 (aucune référence à Mediat
 
 ### Task 1: Initialiser la trace de réalisation de l'itération 04
 
-- [ ] **Step 1:** Note `iteration-04.md` et section dans `docs/realisation/README.md`.
+- [x] **Step 1:** Note `iteration-04.md` et section dans `docs/realisation/README.md`.
 
 ### Task 2: Écrire les règles partagées
 
 **Files:** Create `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/{ServiceAssemblies,CqrsConventions,LayerRules,ConventionRules,MessagingRules}.cs` ; Modify `Healthy.Shared/tests/Healthy.Shared.Testing/Healthy.Shared.Testing.csproj` (+ NetArchTest.Rules 1.3.2, commentaire d'en-tête : fixtures d'intégration **et** règles d'architecture)
 
-- [ ] **Step 1:** Paramètres :
+- [x] **Step 1:** Paramètres :
   - `ServiceAssemblies` (record) : assemblies Domain, Application, Infrastructure, Api, et préfixe d'espace de noms du service (`Healthy.Patient`, …).
   - `CqrsConventions` (record, D5) : listes des interfaces de commande / requête (`ICommand`, `ICommand<>`, `IQuery<>`) et de handler (`ICommandHandler<>`, `ICommandHandler<,>`, `IQueryHandler<,>`). Une instance par défaut décrit les interfaces de `Healthy.Shared.Application.Common` ; l'itération 05 y ajoute celles de `Cqrs`.
   - NetArchTest ne gère pas les jokers (`*.Application`) : les espaces de noms interdits sont des **listes explicites** construites à partir de `ServiceAssemblies`, et incluent `Healthy.Shared.Infrastructure` et `Healthy.Shared.Web`.
-- [ ] **Step 2:** Règles :
+- [x] **Step 2:** Règles :
   - **5.A.1** : Domain ne dépend ni de `<Préfixe>.Application`, `<Préfixe>.Infrastructure`, `<Préfixe>.Api`, ni de `Healthy.Shared.Application`, `Healthy.Shared.Infrastructure`, `Healthy.Shared.Web`, `Microsoft.EntityFrameworkCore`, `MediatR`.
   - **5.A.2** : Application ne dépend ni de `<Préfixe>.Infrastructure`, `<Préfixe>.Api`, ni de `Healthy.Shared.Infrastructure`, `Healthy.Shared.Web`, `Microsoft.EntityFrameworkCore`.
   - **5.A.3** : aucune assembly d'un service ne dépend d'un autre service (préfixes des 6 autres services).
@@ -80,15 +80,15 @@ Livrer les règles 5.A.1 à 5.A.6. La règle 5.A.7 (aucune référence à Mediat
   - **5.A.5** : pour chaque type concret implémentant une interface de commande / requête de `CqrsConventions`, il existe un `AbstractValidator<T>` dans l'assembly Application. Règle écrite par réflexion (NetArchTest ne sait pas exprimer « il existe un type associé »). Non-vacuité : au moins une commande trouvée.
   - **5.A.6** : les classes implémentant une interface de handler de `CqrsConventions` (arités 1 et 2) se terminent par `CommandHandler` / `QueryHandler` et sont `sealed` ; les classes dérivant d'`AbstractValidator<>` se terminent par `Validator`. Exclusions D7. Non-vacuité : au moins un handler trouvé.
   - **5.A.7** (préparée, non activée) : aucune assembly ne dépend de `MediatR`.
-- [ ] **Step 3:** Tests des règles elles-mêmes, dans `Healthy.Shared.ArchitectureTests` : chaque règle échoue sur un type fautif écrit pour le test (dépendance interdite, handler non `sealed`, commande sans validateur, `CqrsConventions` vide → échec de non-vacuité).
+- [x] **Step 3:** Tests des règles elles-mêmes, dans `Healthy.Shared.ArchitectureTests` : chaque règle échoue sur un type fautif écrit pour le test (dépendance interdite, handler non `sealed`, commande sans validateur, `CqrsConventions` vide → échec de non-vacuité).
 
 ### Task 3: Projets de tests par service
 
 **Files:** Create `Healthy.<S>/tests/Healthy.<S>.ArchitectureTests/{csproj, ArchitectureTests.cs}` pour les 7 services, plus `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/` ; Modify les `.slnx`
 
-- [ ] **Step 1:** Une classe par service, une méthode `[Fact]` par règle. Chaque `Healthy.<S>.ArchitectureTests.csproj` référence le projet `Healthy.<S>.Api` (qui charge transitivement Domain, Application et Infrastructure) et `Healthy.Shared.Testing` ; les assemblies sont obtenues par un type marqueur de chaque couche (`typeof(<Type>).Assembly`).
-- [ ] **Step 2:** Shared : `Healthy.Shared.Domain` ne dépend ni de `Healthy.Shared.Application`, `Healthy.Shared.Infrastructure`, `Healthy.Shared.Web`, ni d'EF Core ou de MediatR ; `Healthy.Shared.Application` ne dépend ni de `Healthy.Shared.Infrastructure`, `Healthy.Shared.Web`, ni d'EF Core. Plus les tests des règles (Task 2, Step 3).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** Une classe par service, une méthode `[Fact]` par règle. Chaque `Healthy.<S>.ArchitectureTests.csproj` référence le projet `Healthy.<S>.Api` (qui charge transitivement Domain, Application et Infrastructure) et `Healthy.Shared.Testing` ; les assemblies sont obtenues par un type marqueur de chaque couche (`typeof(<Type>).Assembly`).
+- [x] **Step 2:** Shared : `Healthy.Shared.Domain` ne dépend ni de `Healthy.Shared.Application`, `Healthy.Shared.Infrastructure`, `Healthy.Shared.Web`, ni d'EF Core ou de MediatR ; `Healthy.Shared.Application` ne dépend ni de `Healthy.Shared.Infrastructure`, `Healthy.Shared.Web`, ni d'EF Core. Plus les tests des règles (Task 2, Step 3).
+- [x] **Step 3: Vérifier**
   Run:
 
   ```powershell
@@ -96,12 +96,12 @@ Livrer les règles 5.A.1 à 5.A.6. La règle 5.A.7 (aucune référence à Mediat
   ```
 
   Expected: vert (aucune violation attendue, voir l'analyse ci-dessus), ou violations marquées `Skip` avec un identifiant de dette (D3). La solution Gateway n'a pas de test d'architecture : VSTest l'indique sans échouer.
-- [ ] **Step 4:** Vérifier que le job `backend` de la CI exécute les nouveaux projets (aucune modification de `ci.yml` attendue : filtre `Category!=Integration`) et le consigner dans la note.
+- [x] **Step 4:** Vérifier que le job `backend` de la CI exécute les nouveaux projets (aucune modification de `ci.yml` attendue : filtre `Category!=Integration`) et le consigner dans la note.
 
 ### Task 4: Traiter les violations éventuelles et clôturer
 
-- [ ] **Step 1:** Corriger les violations triviales : `sealed` manquant, nommage. Les autres sont consignées dans « Limites restantes ».
-- [ ] **Step 2:** Mettre à jour `CLAUDE.md` (commande des tests d'architecture ; règle : toute nouvelle interface CQRS est ajoutée à `CqrsConventions`), la note et les statuts (5.A.1 à 5.A.6).
+- [x] **Step 1:** Corriger les violations triviales : `sealed` manquant, nommage. Les autres sont consignées dans « Limites restantes ».
+- [x] **Step 2:** Mettre à jour `CLAUDE.md` (commande des tests d'architecture ; règle : toute nouvelle interface CQRS est ajoutée à `CqrsConventions`), la note et les statuts (5.A.1 à 5.A.6).
 
 ## Dépendances
 
@@ -109,11 +109,11 @@ Itération 00 close.
 
 ## Critères d'acceptation
 
-- [ ] Règles 5.A.1 à 5.A.6 exécutées pour les 7 services et Shared.
-- [ ] Toute violation est soit corrigée, soit en `Skip` avec un identifiant de dette.
-- [ ] Les règles 5.A.4 à 5.A.6 échouent quand elles ne trouvent aucun type à vérifier (non-vacuité, D5).
-- [ ] Chaque règle est prouvée par un test qui la fait échouer sur un type fautif (Task 2, Step 3).
-- [ ] Règle 5.A.7 écrite, activable par la suppression d'un `Skip`.
+- [x] Règles 5.A.1 à 5.A.6 exécutées pour les 7 services et Shared.
+- [x] Toute violation est soit corrigée, soit en `Skip` avec un identifiant de dette.
+- [x] Les règles 5.A.4 à 5.A.6 échouent quand elles ne trouvent aucun type à vérifier (non-vacuité, D5).
+- [x] Chaque règle est prouvée par un test qui la fait échouer sur un type fautif (Task 2, Step 3).
+- [x] Règle 5.A.7 écrite, activable par la suppression d'un `Skip`.
 
 ## Tests et validations
 

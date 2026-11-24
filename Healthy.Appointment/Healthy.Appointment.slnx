@@ -8,6 +8,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Healthy.Appointment.Api.Tests/Healthy.Appointment.Api.Tests.csproj" />
     <Project Path="tests/Healthy.Appointment.Application.Tests/Healthy.Appointment.Application.Tests.csproj" />
+    <Project Path="tests/Healthy.Appointment.ArchitectureTests/Healthy.Appointment.ArchitectureTests.csproj" />
     <Project Path="tests/Healthy.Appointment.Domain.Tests/Healthy.Appointment.Domain.Tests.csproj" />
     <Project Path="tests/Healthy.Appointment.Infrastructure.Tests/Healthy.Appointment.Infrastructure.Tests.csproj" />
     <Project Path="tests/Healthy.Appointment.IntegrationTests/Healthy.Appointment.IntegrationTests.csproj" />
