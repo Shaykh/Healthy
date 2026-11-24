@@ -1,3 +1,5 @@
+using Healthy.Staff.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -5,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Healthy.Staff.Infrastructure.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(StaffDbContext))]
+    [Migration("20260217180000_AddSchedule")]
     public partial class AddSchedule : Migration
     {
         /// <inheritdoc />

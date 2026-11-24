@@ -11,6 +11,7 @@ export const Policies = {
   RequireBillingStaff: 'RequireBillingStaff',
   RequireReceptionistOrAbove: 'RequireReceptionistOrAbove',
   RequireMedicalRecords: 'RequireMedicalRecords',
+  RequireStaffMember: 'RequireStaffMember',
 } as const;
 
 export type PolicyName = (typeof Policies)[keyof typeof Policies];
@@ -27,4 +28,11 @@ export const POLICY_REQUIRED_ROLES: Record<PolicyName, readonly string[]> = {
     Roles.Receptionist,
   ],
   [Policies.RequireMedicalRecords]: [Roles.Admin, Roles.Doctor, Roles.Nurse],
+  [Policies.RequireStaffMember]: [
+    Roles.Admin,
+    Roles.Doctor,
+    Roles.Nurse,
+    Roles.Receptionist,
+    Roles.BillingStaff,
+  ],
 };

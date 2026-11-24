@@ -27,7 +27,7 @@ Statut de la campagne : **close le 20/11/2026**. Jouée le 19/11/2026 par l'impl
    dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "Category!=Integration"
    ```
 
-5. Cas manuels (CT-01-003 partie manuelle, CT-01-006, CT-01-009) : environnement local complet sous WSL (`docker compose up -d` : PostgreSQL, RabbitMQ, Redis, Keycloak), migrations appliquées pour les six services producteurs (`dotnet ef database update`, voir [RUNBOOKS](../../RUNBOOKS.md)), services Patient et Notification démarrés, console RabbitMQ sur `http://localhost:15672` (`guest` / `guest`).
+5. Cas manuels (CT-01-003 partie manuelle, CT-01-006, CT-01-009) : préparer le poste selon [l'environnement de recette locale](environnement-recette-locale.md), étapes 1 à 4. Ces cas se jouent en **mode développement**, sans Keycloak. Depuis l'itération 03, ce mode applique les vraies politiques avec une identité `admin`, ce qui lève l'obstacle du jeton rencontré le 19/11/2026.
 
 ## Cas de test
 
@@ -52,25 +52,56 @@ Exécuter les commandes des prérequis 3 et 4. Critère : le test nommé est ver
 
 ### CT-01-003 (automatisé + manuel)
 
-Automatisé : voir le tableau. Manuel :
+Automatisé : voir le tableau. Le passage par les files de retry (`.retry.<ms>ms`) avant la DLQ est prouvé par le test automatisé de 1.4. La partie manuelle vérifie la lecture d'une DLQ et le rejeu selon le runbook.
 
-1. Provoquer l'échec d'un abonnement (par exemple arrêter PostgreSQL de Billing, puis publier `appointment.completed`) jusqu'à l'arrivée du message dans `<file>.dlq`.
-2. Console RabbitMQ, file `<file>.dlq` : lire le message ; relever les en-têtes `x-retry-count` et `x-last-error`.
-3. Rétablir la cause, puis republier le corps, la routing key et le `MessageId` **sans** `x-retry-count` (procédure du runbook, section DLQ).
-4. Attendu : le gestionnaire traite le message (effet métier constaté), la DLQ est vide.
+**Préparation** : [environnement de recette locale](environnement-recette-locale.md), étapes 1 à 4. Démarrer **Patient** et **Notification**.
+
+1. Dans le Swagger de Patient (`https://localhost:7007/swagger`), `POST /api/patients` avec le corps :
+
+   ```json
+   { "firstName": "Alice", "lastName": "Recette", "dateOfBirth": "1990-05-12", "email": "alice.recette@example.com", "phoneNumber": "+33102030405" }
+   ```
+
+   Attendu : `201`. Ce patient fournit un événement `patient.created` réel, dont le corps servira au rejeu.
+2. Récupérer ce corps (terminal WSL) et le copier :
+
+   ```bash
+   docker exec healthy-postgres psql -U postgres -d HealthyPatient -At -c 'SELECT "PayloadJson" FROM "OutboxMessages" WHERE "RoutingKey" = '"'"'patient.created'"'"' ORDER BY "CreatedAtUtc" DESC LIMIT 1;'
+   ```
+
+3. Provoquer un échec : console RabbitMQ, **Exchanges**, `healthy.exchange`, **Publish message**. Routing key `patient.created`, propriété `message_id` = `recette-ct-01-003`, propriété `content_type` = `application/json`, payload `{"illisible":` (JSON volontairement invalide), puis **Publish message**.
+4. Attendu : onglet **Queues**, la file `notification.patient.created.dlq` contient 1 message. **Get messages** (mode `Nack message requeue true`) : `x-retry-count` vaut `0` et `x-last-error` est renseigné.
+5. Rejouer selon le runbook ([RUNBOOKS.md](../../RUNBOOKS.md), « Re-publish a message from the DLQ ») : même routing key et même `message_id` (`recette-ct-01-003`), **sans** en-tête `x-retry-count`, avec le corps relevé à l'étape 2 comme payload corrigé.
+6. Attendu : dans le Swagger de Notification (`https://localhost:7013/swagger`), `GET /api/notifications` avec `targetId` = l'identifiant du patient de l'étape 1 renvoie la notification de création du patient. La console de Notification affiche `Consumed PatientCreated`.
+7. Vider la DLQ : **Get messages** en mode `Ack message requeue false`. Attendu : `notification.patient.created.dlq` est à 0.
 
 ### CT-01-006 (manuel)
 
-1. Démarrer Patient avec un exporteur de traces (console ou Jaeger) ; créer un patient par l'API.
-2. Attendu : une seule trace contient la requête HTTP, `outbox.publish`, `rabbitmq.publish` (clôturée après l'envoi) puis `rabbitmq.consume` côté Notification.
+**Préparation** : [environnement de recette locale](environnement-recette-locale.md), étapes 1 à 4. Démarrer **Patient** et **Notification** en redirigeant leur sortie dans un fichier (`*> patient.log` et `*> notification.log`, voir l'étape 4). Sans configuration OTLP, les traces sont écrites sur la console du service.
+
+1. Dans le Swagger de Patient, `POST /api/patients` (même corps qu'au CT-01-003, avec une autre adresse e-mail). Attendu : `201`.
+2. Attendre 10 secondes, puis chercher les activités dans les deux fichiers (PowerShell) :
+
+   ```powershell
+   Select-String -Path patient.log, notification.log -Pattern 'Activity.TraceId|Activity.DisplayName' | Select-Object -Last 40
+   ```
+
+3. Attendu : un même `Activity.TraceId` apparaît pour la requête HTTP `POST` (Patient), `outbox.publish` et `rabbitmq.publish` (Patient), puis `rabbitmq.consume` (Notification).
+
+Le cas est réussi si les quatre activités portent le même `TraceId`.
 
 ### CT-01-009 (manuel)
 
-1. Démarrer le courtier et le service producteur (Patient) ; vérifier qu'une publication réussit.
-2. `docker stop <conteneur rabbitmq>` (sous WSL) ; créer un patient.
-3. Attendu : la ligne d'outbox reste à `ProcessedAtUtc` nul, `AttemptCount` augmente, `Error` est renseigné.
-4. `docker start <conteneur rabbitmq>`.
-5. Attendu : la ligne est publiée puis marquée traitée ; le message est reçu avec un `MessageId` égal à l'`Id` de la ligne.
+**Préparation** : [environnement de recette locale](environnement-recette-locale.md), étapes 1 à 4. Démarrer **Patient**, et éventuellement Notification pour constater la consommation finale.
+
+1. Dans le Swagger de Patient, créer un patient (`POST /api/patients`, corps du CT-01-003 avec une autre adresse e-mail). Attendu : `201`. Dans le terminal WSL, la requête « Lire une table » de l'environnement de recette montre la ligne `patient.created` avec `ProcessedAtUtc` renseigné : la publication fonctionne.
+2. Arrêter le courtier (terminal WSL) : `docker stop healthy-rabbitmq`.
+3. Créer un second patient (autre adresse e-mail). Attendu : `201`, car l'écriture dans l'outbox ne dépend pas du courtier.
+4. Attendre 2 minutes, puis relancer la requête de lecture de l'outbox. Attendu : la nouvelle ligne a `ProcessedAtUtc` vide, `AttemptCount` ≥ 1 et `Error` renseigné (par exemple `None of the specified endpoints were reachable`).
+5. Redémarrer le courtier : `docker start healthy-rabbitmq`, puis attendre 1 minute.
+6. Attendu : la ligne a désormais `ProcessedAtUtc` renseigné et `Error` vide. Si Notification tourne, `GET /api/notifications` avec `targetId` = identifiant du second patient renvoie sa notification.
+
+L'égalité du `MessageId` publié et de l'`Id` de la ligne d'outbox est prouvée par le test automatisé CT-01-001.
 
 ## Synthèse de campagne
 

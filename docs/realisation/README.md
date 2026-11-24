@@ -59,6 +59,17 @@ Contrats auxquels l'implémentation reste alignée :
 
 Note : [implementation-notes/iteration-02.md](implementation-notes/iteration-02.md) ; cahier de recette : [recette/iteration-02.md](recette/iteration-02.md).
 
+## Iteration 03 - Autorisation et tests d'API
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [SECURITE.md](../SECURITE.md) : rôles, matrice ressource × rôle, catalogue des politiques `POL-001` à `POL-006` (dont `RequireStaffMember`, introduite par cette itération), endpoints anonymes, modes d'authentification ;
+- [README.md](../../README.md) § Authorization (RBAC) ;
+- [realm Keycloak](../../docker/keycloak/realm-healthy.json) : les six rôles de realm (`admin`, `user`, `doctor`, `nurse`, `receptionist`, `billing_staff`) ;
+- `Healthy.Shared` : `AuthenticationServiceExtensions` (`AddKeycloakJwtAuthentication`, garde hors Development), `Policies`, `Roles`, `KeycloakRoleClaimsTransformation`.
+
+Note : [implementation-notes/iteration-03.md](implementation-notes/iteration-03.md) ; cahier de recette : [recette/iteration-03.md](recette/iteration-03.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -66,4 +77,5 @@ Note : [implementation-notes/iteration-02.md](implementation-notes/iteration-02.
 | 00 | Socle de pilotage et harnais de tests | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) | [iteration-00](implementation-notes/iteration-00.md) |
 | 01 | Messagerie fiable | ✅ Close le 20/11/2026 : PR #3 fusionnée dans `develop` (`61bac0d`), CI verte ; revues 1 à 4 soldées ; réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; checks obligatoires sur `develop` à régler par l'utilisateur | [iteration-01](implementation-notes/iteration-01.md) |
 | 02 | Idempotence des consommateurs | ✅ Close le 20/11/2026 avec réserves : revue 1 soldée (`9617d20`) ; CT-02-007 non joué (réserve acceptée) ; PR vers `develop` et CI à faire | [iteration-02](implementation-notes/iteration-02.md) |
-| 03 à 08 | – | ⬜ | – |
+| 03 | Autorisation et tests d'API | 🟡 tests verts ; recette manuelle CT-03-006 à jouer (tâches 1 à 7 réalisées hors Step 2 de la Task 7 ; matrice de `docs/SECURITE.md` validée le 20/11/2026 ; CI à constater sur la PR) | [iteration-03](implementation-notes/iteration-03.md) |
+| 04 à 08 | – | ⬜ | – |

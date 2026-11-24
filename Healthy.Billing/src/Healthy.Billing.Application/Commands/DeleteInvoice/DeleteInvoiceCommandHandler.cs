@@ -7,7 +7,7 @@ namespace Healthy.Billing.Application.Commands.DeleteInvoice;
 /// <summary>
 /// Handler for deleting an invoice.
 /// </summary>
-public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository) : ICommandHandler<DeleteInvoiceCommand, Result>
+public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository, IUnitOfWork unitOfWork) : ICommandHandler<DeleteInvoiceCommand, Result>
 {
     public async Task<Result> Handle(DeleteInvoiceCommand request, CancellationToken cancellationToken)
     {
@@ -16,6 +16,11 @@ public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository) :
             return Result.Failure(getResult.Error);
 
         var invoice = getResult.Value;
-        return await repository.DeleteAsync(invoice, cancellationToken);
+        var deleteResult = await repository.DeleteAsync(invoice, cancellationToken);
+        if (deleteResult.IsFailure)
+            return deleteResult;
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 }

@@ -63,7 +63,6 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
           restore-keys: |
             nuget-${{ runner.os }}-
-      # Future integration projects (iteration 03) are added as extra steps here.
       - name: Test Healthy.Shared integration
         run: >
           dotnet test Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests
@@ -75,6 +74,30 @@ jobs:
           dotnet test Healthy.Billing/tests/Healthy.Billing.IntegrationTests
           --filter "Category=Integration"
           --logger "trx;LogFileName=Billing.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/trx"
+      - name: Test Healthy.Patient integration
+        run: >
+          dotnet test Healthy.Patient/tests/Healthy.Patient.IntegrationTests
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=Patient.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/trx"
+      - name: Test Healthy.Staff integration
+        run: >
+          dotnet test Healthy.Staff/tests/Healthy.Staff.IntegrationTests
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=Staff.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/trx"
+      - name: Test Healthy.Inventory integration
+        run: >
+          dotnet test Healthy.Inventory/tests/Healthy.Inventory.IntegrationTests
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=Inventory.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/trx"
+      - name: Test Healthy.Appointment integration
+        run: >
+          dotnet test Healthy.Appointment/tests/Healthy.Appointment.IntegrationTests
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=Appointment.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/trx"
       - name: Test Healthy.MedicalRecords integration
         run: >

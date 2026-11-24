@@ -7,7 +7,7 @@ namespace Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 /// <summary>
 /// Handler for updating appointment notes.
 /// </summary>
-public sealed class UpdateAppointmentNotesCommandHandler(IAppointmentRepository repository) : ICommandHandler<UpdateAppointmentNotesCommand>
+public sealed class UpdateAppointmentNotesCommandHandler(IAppointmentRepository repository, IUnitOfWork unitOfWork) : ICommandHandler<UpdateAppointmentNotesCommand>
 {
     public async Task<Result> Handle(UpdateAppointmentNotesCommand request, CancellationToken cancellationToken)
     {
@@ -25,6 +25,8 @@ public sealed class UpdateAppointmentNotesCommandHandler(IAppointmentRepository 
         var updateResult = await repository.UpdateAsync(appointment, cancellationToken);
         if (updateResult.IsFailure)
             return updateResult.Error;
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
     }

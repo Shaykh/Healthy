@@ -6,7 +6,7 @@ using Healthy.Inventory.Domain.Repositories;
 
 namespace Healthy.Inventory.Application.Commands.AdjustItemQuantity;
 
-public sealed class AdjustItemQuantityCommandHandler(IInventoryItemRepository repository)
+public sealed class AdjustItemQuantityCommandHandler(IInventoryItemRepository repository, IUnitOfWork unitOfWork)
     : ICommandHandler<AdjustItemQuantityCommand, Result<ItemResponse>>
 {
     public async Task<Result<ItemResponse>> Handle(AdjustItemQuantityCommand request, CancellationToken cancellationToken)
@@ -23,6 +23,8 @@ public sealed class AdjustItemQuantityCommandHandler(IInventoryItemRepository re
         var saveResult = await repository.UpdateAsync(item, cancellationToken);
         if (saveResult.IsFailure)
             return Result.Failure<ItemResponse>(saveResult.Error);
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success(item.ToResponse());
     }

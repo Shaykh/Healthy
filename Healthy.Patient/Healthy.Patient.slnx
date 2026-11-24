@@ -10,5 +10,6 @@
     <Project Path="tests/Healthy.Patient.Application.Tests/Healthy.Patient.Application.Tests.csproj" />
     <Project Path="tests/Healthy.Patient.Domain.Tests/Healthy.Patient.Domain.Tests.csproj" />
     <Project Path="tests/Healthy.Patient.Infrastructure.Tests/Healthy.Patient.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Healthy.Patient.IntegrationTests/Healthy.Patient.IntegrationTests.csproj" />
   </Folder>
 </Solution>

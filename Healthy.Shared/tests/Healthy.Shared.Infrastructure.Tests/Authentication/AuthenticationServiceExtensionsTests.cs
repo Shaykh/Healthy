@@ -1,7 +1,10 @@
 using System.Security.Claims;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Authorization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -19,7 +22,7 @@ public class AuthenticationServiceExtensionsTests
     private static readonly string[] AllPolicies =
     [
         Policies.RequireAdmin, Policies.RequireDoctorOrNurse, Policies.RequireBillingStaff,
-        Policies.RequireReceptionistOrAbove, Policies.RequireMedicalRecords
+        Policies.RequireReceptionistOrAbove, Policies.RequireMedicalRecords, Policies.RequireStaffMember
     ];
 
     private static IHostEnvironment Environment(string name)
@@ -84,13 +87,138 @@ public class AuthenticationServiceExtensionsTests
         Should.NotThrow(() => BuildProvider("https://keycloak.test/realms/healthy", environmentName));
     }
 
-    [Fact]
-    public async Task Given_NoAuthorityInDevelopment_When_EvaluatingPolicies_Then_AnonymousUserIsAllowed()
+    /// <summary>
+    /// Authentifie une requête fictive avec le schéma par défaut du fournisseur (schéma <c>Development</c> en D2) et renvoie l'utilisateur obtenu.
+    /// </summary>
+    private static async Task<ClaimsPrincipal> AuthenticateDefaultSchemeAsync(ServiceProvider provider)
     {
-        var authorization = BuildProvider(null, Environments.Development).GetRequiredService<IAuthorizationService>();
+        var context = new DefaultHttpContext { RequestServices = provider };
+        var result = await context.RequestServices.GetRequiredService<IAuthenticationService>().AuthenticateAsync(context, scheme: null);
+
+        result.Succeeded.ShouldBeTrue("the development scheme must authenticate every request");
+        return result.Principal!;
+    }
+
+    private static ServiceProvider BuildDevelopmentProvider(string? roles, bool keyPresent = true)
+    {
+        var settings = new Dictionary<string, string?> { ["Authentication:Authority"] = null };
+        if (keyPresent)
+            settings["Authentication:Development:Roles"] = roles;
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddKeycloakJwtAuthentication(configuration, Environment(Environments.Development));
+        return services.BuildServiceProvider();
+    }
+
+    // Adaptation (règle 5 de CLAUDE.md) de Given_NoAuthorityInDevelopment_When_EvaluatingPolicies_Then_AnonymousUserIsAllowed :
+    // D1/D2 suppriment les policies permissives ; un utilisateur anonyme est désormais refusé et l'identité de développement
+    // (rôles configurés, défaut admin) est évaluée par les policies réelles.
+    [Fact]
+    public async Task Given_NoAuthorityInDevelopment_When_EvaluatingPolicies_Then_AnonymousUserIsDeniedAndDevelopmentIdentityIsUsed()
+    {
+        using var provider = BuildDevelopmentProvider(roles: "receptionist");
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
 
         foreach (var name in AllPolicies)
-            (await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity()), null, name)).Succeeded.ShouldBeTrue(name);
+            (await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity()), null, name)).Succeeded.ShouldBeFalse($"{name}: anonymous");
+
+        var developmentUser = await AuthenticateDefaultSchemeAsync(provider);
+        developmentUser.Identity!.IsAuthenticated.ShouldBeTrue();
+        developmentUser.Identity.Name.ShouldBe("development-user");
+        (await authorization.AuthorizeAsync(developmentUser, null, Policies.RequireReceptionistOrAbove)).Succeeded.ShouldBeTrue();
+        (await authorization.AuthorizeAsync(developmentUser, null, Policies.RequireBillingStaff)).Succeeded.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_NoAuthorityInDevelopment_When_ResolvingFallbackPolicy_Then_AuthenticatedUserRequired()
+    {
+        using var provider = BuildProvider(null, Environments.Development);
+
+        var fallback = await provider.GetRequiredService<IAuthorizationPolicyProvider>().GetFallbackPolicyAsync();
+
+        fallback.ShouldNotBeNull();
+        fallback.Requirements.ShouldContain(r => r is DenyAnonymousAuthorizationRequirement);
+    }
+
+    // Matrice de SECURITE.md § 3 : pour chaque rôle configuré, les policies autorisées et refusées.
+    public static IEnumerable<object[]> DevelopmentRoleMatrix() =>
+    [
+        [Roles.Admin, new[] { Policies.RequireAdmin, Policies.RequireBillingStaff, Policies.RequireReceptionistOrAbove, Policies.RequireMedicalRecords, Policies.RequireStaffMember }],
+        [Roles.Doctor, new[] { Policies.RequireDoctorOrNurse, Policies.RequireReceptionistOrAbove, Policies.RequireMedicalRecords, Policies.RequireStaffMember }],
+        [Roles.Nurse, new[] { Policies.RequireDoctorOrNurse, Policies.RequireReceptionistOrAbove, Policies.RequireMedicalRecords, Policies.RequireStaffMember }],
+        [Roles.Receptionist, new[] { Policies.RequireReceptionistOrAbove, Policies.RequireStaffMember }],
+        [Roles.BillingStaff, new[] { Policies.RequireBillingStaff, Policies.RequireStaffMember }],
+        [Roles.User, Array.Empty<string>()]
+    ];
+
+    [Theory]
+    [MemberData(nameof(DevelopmentRoleMatrix))]
+    public async Task Given_DevelopmentRole_When_EvaluatingPolicies_Then_OnlyExpectedPoliciesSucceed(string role, string[] allowed)
+    {
+        using var provider = BuildDevelopmentProvider(role);
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+        var developmentUser = await AuthenticateDefaultSchemeAsync(provider);
+
+        foreach (var name in AllPolicies)
+            (await authorization.AuthorizeAsync(developmentUser, null, name)).Succeeded.ShouldBe(allowed.Contains(name), $"{role} on {name}");
+    }
+
+    [Theory]
+    [InlineData(Roles.Admin, true)]
+    [InlineData(Roles.Doctor, true)]
+    [InlineData(Roles.Nurse, true)]
+    [InlineData(Roles.Receptionist, true)]
+    [InlineData(Roles.BillingStaff, true)]
+    [InlineData(Roles.User, false)]
+    public async Task Given_RoleInKeycloakMode_When_EvaluatingRequireStaffMember_Then_StaffOnly(string role, bool expected)
+    {
+        using var provider = BuildProvider("https://keycloak.test/realms/healthy", Environments.Production);
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+
+        (await authorization.AuthorizeAsync(User(role), null, Policies.RequireStaffMember)).Succeeded.ShouldBe(expected);
+    }
+
+    // Format de Authentication:Development:Roles (SECURITE.md § 5, REV-03-002 / REV-03-009).
+    [Theory]
+    [InlineData("doctor", new[] { "doctor" })]
+    [InlineData("doctor,nurse", new[] { "doctor", "nurse" })]
+    [InlineData(" doctor , nurse ,  billing_staff ", new[] { "doctor", "nurse", "billing_staff" })]
+    [InlineData("doctor,,nurse,", new[] { "doctor", "nurse" })]
+    [InlineData(null, new[] { "admin" })]
+    [InlineData("", new[] { "admin" })]
+    [InlineData("   ", new[] { "admin" })]
+    [InlineData(" , ", new[] { "admin" })]
+    public async Task Given_RolesConfigurationFormat_When_Authenticating_Then_RoleClaimsMatch(string? configured, string[] expectedRoles)
+    {
+        using var provider = BuildDevelopmentProvider(configured);
+
+        var developmentUser = await AuthenticateDefaultSchemeAsync(provider);
+
+        developmentUser.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ShouldBe(expectedRoles);
+    }
+
+    [Fact]
+    public async Task Given_RolesKeyAbsent_When_Authenticating_Then_DefaultsToAdmin()
+    {
+        using var provider = BuildDevelopmentProvider(roles: null, keyPresent: false);
+
+        var developmentUser = await AuthenticateDefaultSchemeAsync(provider);
+
+        developmentUser.IsInRole(Roles.Admin).ShouldBeTrue();
+        developmentUser.Claims.Count(c => c.Type == ClaimTypes.Role).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Given_AuthorityInDevelopment_When_ResolvingDefaultScheme_Then_JwtBearerIsKept()
+    {
+        using var provider = BuildProvider("https://keycloak.test/realms/healthy", Environments.Development);
+
+        var scheme = await provider.GetRequiredService<IAuthenticationSchemeProvider>().GetDefaultAuthenticateSchemeAsync();
+
+        scheme.ShouldNotBeNull();
+        scheme.Name.ShouldBe("Bearer");
     }
 
     [Fact]

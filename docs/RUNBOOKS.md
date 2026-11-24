@@ -174,6 +174,29 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
 
 Contrôler le résultat avec les contrôles de doublons ci-dessus **avant** `dotnet ef database update` (l'ancien index `IX_Invoices_AppointmentId_Draft_Unique` est supprimé et remplacé par `IX_Invoices_AppointmentId_Unique` sur tous les statuts).
 
+### Itération 03 : migrations Staff jamais découvertes par EF Core
+
+Les migrations `20260217170000_AddServiceAndSpecialties`, `20260217180000_AddSchedule` et `20260217190000_DepartmentRepresentsService` du service Staff n'étaient attribuées à `StaffDbContext` ni par `[DbContext]` ni par `[Migration]` (et n'avaient pas de fichier `.Designer.cs`) : EF Core ne les découvrait pas et ne les inscrivait jamais dans `__EFMigrationsHistory`. Elles sont désormais attribuées ; le snapshot du modèle les intégrait déjà (`dotnet ef migrations has-pending-model-changes` : aucune modification en attente). Effet net une fois les trois appliquées : colonnes `Specialties` et `Schedule` ajoutées à `Staff`, colonne `Service` ajoutée puis supprimée (le service est porté par `Department`), index `IX_Staff_Department` créé. Deux cas :
+
+- **Base Staff sans ces colonnes** (cas normal : une base créée par `dotnet ef database update` avant la correction n'a jamais reçu ces trois migrations) : rien à faire, le prochain `dotnet ef database update` les applique dans l'ordre. Tant qu'elles ne le sont pas, toute lecture ou création de membre du personnel échoue en 500 (`column s.Schedule does not exist`).
+- **Base où les colonnes existent déjà** (schéma créé ou complété par un autre moyen, par exemple à la main) : `AddColumn` échouerait. Vérifier d'abord l'état réel, puis **ne rien inscrire si la structure ne correspond pas exactement** :
+
+```sql
+-- Base HealthyStaff : historique et structure de la table Staff
+SELECT "MigrationId" FROM "__EFMigrationsHistory" ORDER BY 1;
+SELECT column_name FROM information_schema.columns WHERE table_name = 'Staff' AND column_name IN ('Specialties', 'Schedule', 'Service');
+SELECT indexname FROM pg_indexes WHERE tablename = 'Staff' AND indexname IN ('IX_Staff_Department', 'IX_Staff_Service');
+```
+
+Si `Specialties` et `Schedule` sont présentes, `Service` et `IX_Staff_Service` absentes et `IX_Staff_Department` présente (état exact après les trois migrations), inscrire les trois identifiants avant la mise à jour ; dans tout autre état (structure partielle), corriger la structure à la main pour la ramener à l'un des deux cas, ou la recréer, avant de lancer la mise à jour :
+
+```sql
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
+  ('20260217170000_AddServiceAndSpecialties', '10.0.6'),
+  ('20260217180000_AddSchedule', '10.0.6'),
+  ('20260217190000_DepartmentRepresentsService', '10.0.6');
+```
+
 ---
 
 ## Gateway health and timeouts

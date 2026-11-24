@@ -28,7 +28,7 @@ Statut de la campagne : **close avec réserve** (20/11/2026). Les tests automati
    foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
    ```
 
-5. Cas manuel (CT-02-007) : environnement local complet (`docker compose up -d` : PostgreSQL, RabbitMQ, Redis, Keycloak sous WSL), migrations appliquées pour Appointment, Billing et Notification (`dotnet ef database update`, voir [RUNBOOKS](../../RUNBOOKS.md)), services Appointment, Billing et Notification démarrés, console RabbitMQ sur `http://localhost:15672` (`guest` / `guest`). Les API exigent un jeton Keycloak (voir les réserves de CT-01-006 pour l'itération 01) : prévoir un utilisateur de test avec les rôles nécessaires.
+5. Cas manuel (CT-02-007) : préparer le poste selon [l'environnement de recette locale](environnement-recette-locale.md), étapes 1 à 4. Ce cas se joue en **mode développement** : depuis l'itération 03, aucun jeton n'est nécessaire.
 
 ## Cas de test
 
@@ -54,12 +54,31 @@ Avant correctif (au point d'arrêt 1), les tests de doublon et d'échec définit
 
 ### CT-02-007 (manuel)
 
-1. Créer un patient, un membre du personnel et un rendez-vous (Swagger Appointment), puis le confirmer.
-2. Terminer le rendez-vous : `POST /api/v1/appointments/{id}/complete` (Swagger Appointment).
-3. Attendu côté Billing (`GET /api/v1/invoices`, filtré sur le patient) : **une** facture brouillon liée à l'`AppointmentId`.
-4. Attendu côté Notification (`GET /api/v1/notifications`, cible le patient) : **une** notification « rendez-vous terminé ».
-5. Console RabbitMQ : les files `billing.appointment.completed` et `notification.appointment.completed` sont vides ; leurs DLQ aussi.
-6. Rejouer l'événement (copier le corps et le `MessageId` d'un message publié, republier sur l'exchange avec la clé `appointment.completed`) : aucun second effet (une facture, une notification).
+**Préparation** : [environnement de recette locale](environnement-recette-locale.md), étapes 1 à 4. Démarrer **Appointment**, **Billing** et **Notification**. Patient et Staff ne sont pas nécessaires : Appointment ne vérifie pas l'existence du patient ni du soignant.
+
+Identifiants utilisés ci-dessous (n'importe quel GUID convient) : patient `11111111-1111-1111-1111-111111111111`, soignant `22222222-2222-2222-2222-222222222222`.
+
+1. Swagger Appointment (`https://localhost:7006/swagger`), `POST /api/appointments` avec le corps suivant. Mettre une date **future** (par exemple demain), au format UTC :
+
+   ```json
+   { "patientId": "11111111-1111-1111-1111-111111111111", "staffId": "22222222-2222-2222-2222-222222222222", "staffCode": "DOC", "startTime": "2026-12-01T09:00:00Z", "endTime": "2026-12-01T09:30:00Z", "notes": "Recette CT-02-007" }
+   ```
+
+   Attendu : `201`. Relever l'`id` du rendez-vous dans la réponse.
+2. `POST /api/appointments/{id}/confirm`, puis `POST /api/appointments/{id}/complete`. Attendu : réponse de succès pour chacun.
+3. Swagger Billing (`https://localhost:7012/swagger`), `GET /api/invoices` avec `patientId` = `11111111-1111-1111-1111-111111111111`. Attendu : **une** facture au statut `Draft`, dont l'`appointmentId` est l'`id` de l'étape 1.
+4. Swagger Notification (`https://localhost:7013/swagger`), `GET /api/notifications` avec `targetId` = `11111111-1111-1111-1111-111111111111`. Attendu : **une** notification « Appointment completed ».
+5. Console RabbitMQ, onglet **Queues** : `billing.appointment.completed`, `notification.appointment.completed` et leurs `.dlq` sont à 0 message.
+6. Rejeu de l'événement. Récupérer d'abord son corps (terminal WSL) :
+
+   ```bash
+   docker exec healthy-postgres psql -U postgres -d HealthyAppointment -At -c 'SELECT "PayloadJson" FROM "OutboxMessages" WHERE "RoutingKey" = '"'"'appointment.completed'"'"' ORDER BY "CreatedAtUtc" DESC LIMIT 1;'
+   ```
+
+   Console RabbitMQ, **Exchanges**, `healthy.exchange`, **Publish message** : routing key `appointment.completed`, propriété `message_id` = `recette-ct-02-007` (un `MessageId` **nouveau**, pour que seule l'idempotence métier puisse empêcher un second effet), propriété `content_type` = `application/json`, payload = le corps relevé.
+7. Attendu : en relançant les requêtes des étapes 3 et 4, on trouve toujours **une** facture et **une** notification, et les DLQ restent à 0.
+
+Le cas est réussi si les étapes 3, 4, 5 et 7 sont conformes.
 
 ## Synthèse de campagne
 

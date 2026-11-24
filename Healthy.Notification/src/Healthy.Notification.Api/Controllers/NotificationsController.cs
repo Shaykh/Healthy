@@ -4,6 +4,7 @@ using Healthy.Notification.Application.DTOs;
 using Healthy.Notification.Application.Queries.GetNotificationById;
 using Healthy.Notification.Application.Queries.GetNotifications;
 using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Web;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -18,7 +19,7 @@ namespace Healthy.Notification.Api.Controllers;
 [ApiVersion("1.0")]
 [Route("api/[controller]")]
 [Route("api/v{version:apiVersion}/[controller]")]
-[Authorize]
+[Authorize(Policy = Policies.RequireStaffMember)]
 public sealed class NotificationsController(IMediator mediator) : ControllerBase
 {
     /// <summary>
