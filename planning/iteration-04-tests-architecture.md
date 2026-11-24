@@ -86,7 +86,7 @@ Livrer les règles 5.A.1 à 5.A.6. La règle 5.A.7 (aucune référence à Mediat
 
 **Files:** Create `Healthy.<S>/tests/Healthy.<S>.ArchitectureTests/{csproj, ArchitectureTests.cs}` pour les 7 services, plus `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/` ; Modify les `.slnx`
 
-- [ ] **Step 1:** Une classe par service, une méthode `[Fact]` par règle.
+- [ ] **Step 1:** Une classe par service, une méthode `[Fact]` par règle. Chaque `Healthy.<S>.ArchitectureTests.csproj` référence le projet `Healthy.<S>.Api` (qui charge transitivement Domain, Application et Infrastructure) et `Healthy.Shared.Testing` ; les assemblies sont obtenues par un type marqueur de chaque couche (`typeof(<Type>).Assembly`).
 - [ ] **Step 2:** Shared : `Healthy.Shared.Domain` ne dépend ni de `Healthy.Shared.Application`, `Healthy.Shared.Infrastructure`, `Healthy.Shared.Web`, ni d'EF Core ou de MediatR ; `Healthy.Shared.Application` ne dépend ni de `Healthy.Shared.Infrastructure`, `Healthy.Shared.Web`, ni d'EF Core. Plus les tests des règles (Task 2, Step 3).
 - [ ] **Step 3: Vérifier**
   Run:

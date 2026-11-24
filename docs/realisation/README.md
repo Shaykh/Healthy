@@ -70,6 +70,18 @@ Contrats auxquels l'implémentation reste alignée :
 
 Note : [implementation-notes/iteration-03.md](implementation-notes/iteration-03.md) ; cahier de recette : [recette/iteration-03.md](recette/iteration-03.md).
 
+## Iteration 04 - Tests d'architecture
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [CLAUDE.md](../../CLAUDE.md) : conventions (`Result` / `Error`, outbox obligatoire via `IOutboxWriter`, tests xUnit + Shouldly + Moq) ;
+- [PLAN_DE_TRAVAIL.md](../PLAN_DE_TRAVAIL.md) § 5.A : règles d'architecture 5.A.1 à 5.A.6 (5.A.7 préparée, activée en fin d'itération 05) ;
+- `Healthy.Shared.Application.Common` : `ICommand`, `ICommand<T>`, `IQuery<T>`, `ICommandHandler<TCommand>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IMessagePublisher`, `IOutboxWriter`.
+
+Aucun comportement applicatif n'est modifié : pas de cahier de recette pour cette itération (comportement non observable).
+
+Note : [implementation-notes/iteration-04.md](implementation-notes/iteration-04.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
