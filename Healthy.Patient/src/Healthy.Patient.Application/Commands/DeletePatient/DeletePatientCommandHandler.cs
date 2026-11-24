@@ -1,6 +1,7 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Patient.Domain.Repositories;
+using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Patient.Application.Commands.DeletePatient;
 
@@ -11,9 +12,9 @@ public sealed class DeletePatientCommandHandler(
     IPatientRepository repository,
     IUnitOfWork unitOfWork) : ICommandHandler<DeletePatientCommand, Result>
 {
-    public async Task<Result> Handle(DeletePatientCommand request, CancellationToken cancellationToken)
+    public async Task<Result> HandleAsync(DeletePatientCommand command, CancellationToken cancellationToken)
     {
-        var getResult = await repository.GetByIdAsync(request.PatientId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.PatientId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure(getResult.Error);
 

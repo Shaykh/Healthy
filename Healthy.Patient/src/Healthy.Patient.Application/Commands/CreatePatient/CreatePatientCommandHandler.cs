@@ -1,9 +1,11 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Mappings;
 using Healthy.Shared.Domain.Common;
 using Healthy.Patient.Domain.Repositories;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
+using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
+using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Patient.Application.Commands.CreatePatient;
 
@@ -15,7 +17,7 @@ public sealed class CreatePatientCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<CreatePatientCommand, Result<PatientResponse>>
 {
-    public async Task<Result<PatientResponse>> Handle(CreatePatientCommand request, CancellationToken cancellationToken)
+    public async Task<Result<PatientResponse>> HandleAsync(CreatePatientCommand command, CancellationToken cancellationToken)
     {
         var year = DateTime.UtcNow.Year;
         var nextNumberResult = await repository.GetNextPatientNumberInYearAsync(year, cancellationToken);
@@ -25,12 +27,12 @@ public sealed class CreatePatientCommandHandler(
         var patientNumber = $"PAT-{year}-{nextNumberResult.Value:D5}";
 
         var createResult = PatientAggregate.Create(
-            request.FirstName,
-            request.LastName,
-            request.DateOfBirth,
+            command.FirstName,
+            command.LastName,
+            command.DateOfBirth,
             patientNumber,
-            request.Email,
-            request.PhoneNumber);
+            command.Email,
+            command.PhoneNumber);
 
         if (createResult.IsFailure)
             return Result.Failure<PatientResponse>(createResult.Error);

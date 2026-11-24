@@ -50,7 +50,7 @@ public class UpdatePatientCommandHandlerTests
             .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -75,7 +75,7 @@ public class UpdatePatientCommandHandlerTests
             .Setup(r => r.GetByIdAsync(patientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientAggregate>(Error.NotFound("Patient", patientId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");
@@ -96,7 +96,7 @@ public class UpdatePatientCommandHandlerTests
             .Setup(r => r.UpdateAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure(Error.InvalidOperation("Update failed")));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("InvalidOperation");
@@ -112,7 +112,7 @@ public class UpdatePatientCommandHandlerTests
             .Setup(r => r.GetByIdAsync(patient.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(patient));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Validation");

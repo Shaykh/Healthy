@@ -6,9 +6,9 @@ using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Queries.GetPatientById;
 using Healthy.Patient.Application.Queries.GetPatients;
 using Healthy.Patient.Api.Controllers;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
@@ -21,13 +21,17 @@ namespace Healthy.Patient.Api.Tests.Controllers;
 /// </summary>
 public class PatientsControllerTests
 {
-    private readonly Mock<IMediator> _mediatorMock;
+    private readonly Mock<IQueryHandler<GetPatientByIdQuery, Result<PatientResponse>>> _getByIdHandlerMock = new();
+    private readonly Mock<IQueryHandler<GetPatientsQuery, Result<PagedResult<PatientResponse>>>> _getListHandlerMock = new();
+    private readonly Mock<ICommandHandler<CreatePatientCommand, Result<PatientResponse>>> _createHandlerMock = new();
+    private readonly Mock<ICommandHandler<UpdatePatientCommand, Result<PatientResponse>>> _updateHandlerMock = new();
+    private readonly Mock<ICommandHandler<UpdateLastActivityDateCommand, Result<PatientResponse>>> _lastActivityHandlerMock = new();
+    private readonly Mock<ICommandHandler<DeletePatientCommand, Result>> _deleteHandlerMock = new();
     private readonly PatientsController _controller;
 
     public PatientsControllerTests()
     {
-        _mediatorMock = new Mock<IMediator>();
-        _controller = new PatientsController(_mediatorMock.Object);
+        _controller = new PatientsController();
     }
 
     #region GET /api/patients/{id}
@@ -48,11 +52,11 @@ public class PatientsControllerTests
             PhoneNumber = "+1234567890"
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(patientResponse));
 
-        var result = await _controller.GetById(patientId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, patientId, CancellationToken.None);
 
         result.ShouldBeOfType<OkObjectResult>();
         var okResult = result as OkObjectResult;
@@ -66,11 +70,11 @@ public class PatientsControllerTests
         var patientId = Guid.NewGuid();
         var error = Error.NotFound("Patient", patientId);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.GetById(patientId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, patientId, CancellationToken.None);
 
         var notFoundResult = result.ShouldBeOfType<ObjectResult>();
         notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
@@ -94,11 +98,11 @@ public class PatientsControllerTests
         };
         var listResponse = PagedResult<PatientResponse>.Create([patientResponse], 1, 20, 1);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetPatientsQuery>(), It.IsAny<CancellationToken>()))
+        _getListHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetPatientsQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(listResponse));
 
-        var result = await _controller.GetList(null, 1, 20, CancellationToken.None);
+        var result = await _controller.GetList(_getListHandlerMock.Object, null, 1, 20, CancellationToken.None);
 
         result.ShouldBeOfType<OkObjectResult>();
         var okResult = result as OkObjectResult;
@@ -111,14 +115,14 @@ public class PatientsControllerTests
     {
         var listResponse = PagedResult<PatientResponse>.Create([], 2, 10, 0);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetPatientsQuery>(), It.IsAny<CancellationToken>()))
+        _getListHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetPatientsQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(listResponse));
 
-        var result = await _controller.GetList("John", 2, 10, CancellationToken.None);
+        var result = await _controller.GetList(_getListHandlerMock.Object, "John", 2, 10, CancellationToken.None);
 
         result.ShouldBeOfType<OkObjectResult>();
-        _mediatorMock.Verify(m => m.Send(
+        _getListHandlerMock.Verify(m => m.HandleAsync(
             It.Is<GetPatientsQuery>(q => q.Search == "John" && q.Page == 2 && q.PageSize == 10),
             It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -150,11 +154,11 @@ public class PatientsControllerTests
             PhoneNumber = request.PhoneNumber
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(patientResponse));
 
-        var result = await _controller.Create(request, CancellationToken.None);
+        var result = await _controller.Create(_createHandlerMock.Object, request, CancellationToken.None);
 
         result.ShouldBeOfType<CreatedAtActionResult>();
         var createdResult = result as CreatedAtActionResult;
@@ -174,11 +178,11 @@ public class PatientsControllerTests
         };
         var error = Error.Validation("First name is required.");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.Create(request, CancellationToken.None);
+        var result = await _controller.Create(_createHandlerMock.Object, request, CancellationToken.None);
 
         var badRequestResult = result.ShouldBeOfType<ObjectResult>();
         badRequestResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
@@ -195,11 +199,11 @@ public class PatientsControllerTests
         };
         var error = Error.Conflict("Patient number PAT-2025-00001 already exists.");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreatePatientCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.Create(request, CancellationToken.None);
+        var result = await _controller.Create(_createHandlerMock.Object, request, CancellationToken.None);
 
         var conflictResult = result.ShouldBeOfType<ObjectResult>();
         conflictResult.StatusCode.ShouldBe((int)HttpStatusCode.Conflict);
@@ -231,11 +235,11 @@ public class PatientsControllerTests
             Email = request.Email
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
+        _updateHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(patientResponse));
 
-        var result = await _controller.Update(patientId, request, CancellationToken.None);
+        var result = await _controller.Update(_updateHandlerMock.Object, patientId, request, CancellationToken.None);
 
         result.ShouldBeOfType<OkObjectResult>();
         var okResult = result as OkObjectResult;
@@ -255,11 +259,11 @@ public class PatientsControllerTests
         };
         var error = Error.NotFound("Patient", patientId);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
+        _updateHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.Update(patientId, request, CancellationToken.None);
+        var result = await _controller.Update(_updateHandlerMock.Object, patientId, request, CancellationToken.None);
 
         var notFoundResult = result.ShouldBeOfType<ObjectResult>();
         notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
@@ -277,11 +281,11 @@ public class PatientsControllerTests
         };
         var error = Error.Validation("First name is required.");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
+        _updateHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdatePatientCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.Update(patientId, request, CancellationToken.None);
+        var result = await _controller.Update(_updateHandlerMock.Object, patientId, request, CancellationToken.None);
 
         var badRequestResult = result.ShouldBeOfType<ObjectResult>();
         badRequestResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
@@ -306,11 +310,11 @@ public class PatientsControllerTests
             LastActivityDate = DateTimeOffset.UtcNow
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdateLastActivityDateCommand>(), It.IsAny<CancellationToken>()))
+        _lastActivityHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdateLastActivityDateCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(patientResponse));
 
-        var result = await _controller.UpdateLastActivityDate(patientId, CancellationToken.None);
+        var result = await _controller.UpdateLastActivityDate(_lastActivityHandlerMock.Object, patientId, CancellationToken.None);
 
         result.ShouldBeOfType<OkObjectResult>();
         var okResult = result as OkObjectResult;
@@ -324,11 +328,11 @@ public class PatientsControllerTests
         var patientId = Guid.NewGuid();
         var error = Error.NotFound("Patient", patientId);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdateLastActivityDateCommand>(), It.IsAny<CancellationToken>()))
+        _lastActivityHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdateLastActivityDateCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.UpdateLastActivityDate(patientId, CancellationToken.None);
+        var result = await _controller.UpdateLastActivityDate(_lastActivityHandlerMock.Object, patientId, CancellationToken.None);
 
         var notFoundResult = result.ShouldBeOfType<ObjectResult>();
         notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
@@ -343,11 +347,11 @@ public class PatientsControllerTests
     {
         var patientId = Guid.NewGuid();
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<DeletePatientCommand>(), It.IsAny<CancellationToken>()))
+        _deleteHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<DeletePatientCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _controller.Delete(patientId, CancellationToken.None);
+        var result = await _controller.Delete(_deleteHandlerMock.Object, patientId, CancellationToken.None);
 
         result.ShouldBeOfType<NoContentResult>();
         var noContentResult = result as NoContentResult;
@@ -360,11 +364,11 @@ public class PatientsControllerTests
         var patientId = Guid.NewGuid();
         var error = Error.NotFound("Patient", patientId);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<DeletePatientCommand>(), It.IsAny<CancellationToken>()))
+        _deleteHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<DeletePatientCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure(error));
 
-        var result = await _controller.Delete(patientId, CancellationToken.None);
+        var result = await _controller.Delete(_deleteHandlerMock.Object, patientId, CancellationToken.None);
 
         var notFoundResult = result.ShouldBeOfType<ObjectResult>();
         notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
@@ -380,11 +384,11 @@ public class PatientsControllerTests
         var patientId = Guid.NewGuid();
         var error = Error.Validation("Validation failed");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.GetById(patientId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, patientId, CancellationToken.None);
 
         var objectResult = result.ShouldBeOfType<ObjectResult>();
         objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
@@ -396,11 +400,11 @@ public class PatientsControllerTests
         var patientId = Guid.NewGuid();
         var error = Error.InvalidOperation("Invalid operation");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.GetById(patientId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, patientId, CancellationToken.None);
 
         var objectResult = result.ShouldBeOfType<ObjectResult>();
         objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
@@ -412,11 +416,11 @@ public class PatientsControllerTests
         var patientId = Guid.NewGuid();
         var error = new Error("Unknown", "Unknown error");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientResponse>(error));
 
-        var result = await _controller.GetById(patientId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, patientId, CancellationToken.None);
 
         result.ShouldBeOfType<ObjectResult>();
         var objectResult = result as ObjectResult;

@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -11,9 +11,9 @@ namespace Healthy.Patient.Application.Queries.GetPatientById;
 /// </summary>
 public sealed class GetPatientByIdQueryHandler(IPatientRepository repository) : IQueryHandler<GetPatientByIdQuery, Result<PatientResponse>>
 {
-    public async Task<Result<PatientResponse>> Handle(GetPatientByIdQuery request, CancellationToken cancellationToken)
+    public async Task<Result<PatientResponse>> HandleAsync(GetPatientByIdQuery query, CancellationToken cancellationToken)
     {
-        var result = await repository.GetByIdAsync(request.PatientId, cancellationToken);
+        var result = await repository.GetByIdAsync(query.PatientId, cancellationToken);
 
         if (result.IsFailure)
             return Result.Failure<PatientResponse>(result.Error);

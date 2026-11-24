@@ -41,7 +41,7 @@ public class ProducerExchangeConfigurationTests
             var handler = scope.ServiceProvider.GetRequiredService<PatientCreatedEventHandler>();
             var domainEvent = new PatientCreatedEvent(Guid.NewGuid(), "Ada", "Lovelace", new DateOnly(1990, 1, 1), "ada@example.com", "0102030405");
 
-            await handler.Handle(new DomainEventNotification<PatientCreatedEvent>(domainEvent), CancellationToken.None);
+            await handler.HandleAsync(domainEvent, CancellationToken.None);
             await scope.ServiceProvider.GetRequiredService<PatientDbContext>().SaveChangesAsync();
         }
 
