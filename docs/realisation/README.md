@@ -70,6 +70,18 @@ Contrats auxquels l'implémentation reste alignée :
 
 Note : [implementation-notes/iteration-03.md](implementation-notes/iteration-03.md) ; cahier de recette : [recette/iteration-03.md](recette/iteration-03.md).
 
+## Iteration 04 - Tests d'architecture
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [CLAUDE.md](../../CLAUDE.md) : conventions (`Result` / `Error`, outbox obligatoire via `IOutboxWriter`, tests xUnit + Shouldly + Moq) ;
+- [PLAN_DE_TRAVAIL.md](../PLAN_DE_TRAVAIL.md) § 5.A : règles d'architecture 5.A.1 à 5.A.6 (5.A.7 préparée, activée en fin d'itération 05) ;
+- `Healthy.Shared.Application.Common` : `ICommand`, `ICommand<T>`, `IQuery<T>`, `ICommandHandler<TCommand>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IMessagePublisher`, `IOutboxWriter`.
+
+Aucun comportement applicatif n'est modifié : pas de cahier de recette pour cette itération (comportement non observable).
+
+Note : [implementation-notes/iteration-04.md](implementation-notes/iteration-04.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -78,4 +90,5 @@ Note : [implementation-notes/iteration-03.md](implementation-notes/iteration-03.
 | 01 | Messagerie fiable | ✅ Close le 20/11/2026 : PR #3 fusionnée dans `develop` (`61bac0d`), CI verte ; revues 1 à 4 soldées ; réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; checks obligatoires sur `develop` à régler par l'utilisateur | [iteration-01](implementation-notes/iteration-01.md) |
 | 02 | Idempotence des consommateurs | ✅ Close le 20/11/2026 avec réserves : revue 1 soldée (`9617d20`) ; CT-02-007 non joué (réserve acceptée) ; PR vers `develop` et CI à faire | [iteration-02](implementation-notes/iteration-02.md) |
 | 03 | Autorisation et tests d'API | 🟡 tests verts ; recette manuelle CT-03-006 à jouer (tâches 1 à 7 réalisées hors Step 2 de la Task 7 ; matrice de `docs/SECURITE.md` validée le 20/11/2026 ; CI à constater sur la PR) | [iteration-03](implementation-notes/iteration-03.md) |
-| 04 à 08 | – | ⬜ | – |
+| 04 | Tests d'architecture | 🟡 tâches 1 à 4 livrées (commits `62e30c8`, `68d2dd7`, `beb8d80`), tests verts en local ; revue 1 (REV-04-001 à 009) et revue 2 (REV-04-010 à 013) traitées, à relire et commiter ; CI à constater sur la PR | [iteration-04](implementation-notes/iteration-04.md) |
+| 05 à 08 | – | ⬜ | – |

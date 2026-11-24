@@ -17,6 +17,7 @@ Plateforme de santé en microservices .NET 10 (Patient, Staff, Appointment, Bill
 - `Result` / `Error` plutôt que des exceptions métier ; validation par FluentValidation.
 - **Outbox obligatoire** : un gestionnaire d'événement de domaine écrit via `IOutboxWriter`, jamais via `IMessagePublisher`.
 - Tests : xUnit + Shouldly + Moq, nommage `Given_When_Then`.
+- Tests d'architecture : un projet `Healthy.<Service>.ArchitectureTests` par service (et pour Shared), règles partagées dans `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/` (NetArchTest.Rules). **Toute nouvelle interface CQRS (commande, requête, gestionnaire) est ajoutée à `CqrsConventions`**, sinon les règles 5.A.5 et 5.A.6 ne la voient pas.
 - Tests d'intégration : `[Trait("Category", "Integration")]`, `[Collection("Integration")]`, noms d'exchange et de file uniques (`MessagingTestNames`), jamais `healthy.exchange`.
 - **Langue** : documentation, commentaires XML (`///`) et notes en **français** pour tout code nouveau ou modifié ; noms de code, messages de log et d'exception en **anglais**.
 
@@ -25,6 +26,7 @@ Plateforme de santé en microservices .NET 10 (Patient, Staff, Appointment, Bill
 ```powershell
 dotnet build Healthy.Shared/Healthy.Shared.slnx
 dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integration"   # sans Docker
+dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ArchitectureTests"   # tests d'architecture seuls (sans Docker)
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"          # Docker requis
 docker compose up -d                                                                     # PostgreSQL, RabbitMQ, Redis, Keycloak
 dotnet ef database update --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj   # depuis Healthy.<Service>/src/Healthy.<Service>.Api

@@ -18,7 +18,7 @@ Les itérations 02, 03 et 04 apportent les filets nécessaires :
 
 - tests d'intégration des consommateurs (02) ;
 - tests d'API CRUD et de droits des 7 services (03) ;
-- règles d'architecture, dont 5.A.7 préparée (04).
+- règles d'architecture, dont 5.A.7 préparée (04). Les interfaces CQRS vérifiées par 5.A.5 et 5.A.6 sont un paramètre des règles (`CqrsConventions`), et chaque règle échoue si elle ne trouve aucun type (non-vacuité, décision D5 de l'itération 04). La règle 5.A.4 repère les handlers d'événements de domaine par l'espace de noms `DomainEvents.Handlers`, qui ne change pas ici.
 
 Pipeline actuel (relevé dans `Healthy.Billing/src/Healthy.Billing.Application/DependencyInjection.cs`, identique dans les 7 services) : `LoggingBehavior` (externe) → `ValidationBehavior` → `ApplicationRetryBehavior` (interne) → handler.
 
@@ -53,7 +53,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 | ID | Décision | Alternatives | Justification |
 | --- | --- | --- | --- |
-| D1 | Nouvelles abstractions dans **`Healthy.Shared.Application.Cqrs`** (`ICommand`, `ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IDomainEventHandler<>`) ; les anciennes (`Common.*`, liées à `IRequest`) restent jusqu'à la Task 13 | Modifier les interfaces en place | Chaque service migre séparément et la solution reste verte à chaque commit |
+| D1 | Nouvelles abstractions dans **`Healthy.Shared.Application.Cqrs`** (`ICommand`, `ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<TCommand>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IDomainEventHandler<>`) ; `ICommandHandler<TCommand>` **dérive de** `ICommandHandler<TCommand, Result>`, pour que le scan et les décorateurs le couvrent ; les anciennes (`Common.*`, liées à `IRequest`) restent jusqu'à la Task 13 | Modifier les interfaces en place ; pas de handler à arité 1 | Chaque service migre séparément et la solution reste verte à chaque commit ; 6 handlers existants (Appointment, Notification) utilisent l'arité 1 |
 | D2 | Ordre des décorateurs identique à l'existant : Logging → Validation → Retry → handler. Retry appliqué aux commandes uniquement. **Le comportement réel relevé en Task 2 fait foi.** | Retry sur les requêtes | README : « all MediatR commands » ; à confirmer dans `ApplicationRetryBehavior` |
 | D3 | Enregistrement via Scrutor (`Scan` + `Decorate`), encapsulé dans `services.AddCqrsHandlers(Assembly)` | Extension maison (≈ 80 lignes) | Éprouvé, licence MIT ; une seule méthode exposée, remplaçable plus tard |
 | D4 | Contrôleurs : handler injecté **dans l'action** (`[FromServices] ICommandHandler<CreateInvoiceCommand, Result<InvoiceResponse>> handler`) | Injection par constructeur ; dispatcher maison | Dépendance explicite et minimale, pas de médiateur caché |
@@ -119,8 +119,9 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   ```
 
 - [ ] **Step 4:** Rejouer les tests de caractérisation contre les décorateurs (mêmes assertions).
-- [ ] **Step 5:** Test d'ordre : résoudre `ICommandHandler<X, Result>` et parcourir la chaîne `Logging → Validation → Retry → handler`.
-- [ ] **Step 6: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
+- [ ] **Step 5:** Test d'ordre : résoudre `ICommandHandler<X, Result>` et parcourir la chaîne `Logging → Validation → Retry → handler`. Même test pour un handler déclaré en `ICommandHandler<X>` (arité 1).
+- [ ] **Step 6:** Tests d'architecture : ajouter les interfaces de `Cqrs` à `CqrsConventions` (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`), à côté de celles de `Common`. Pendant la coexistence, les règles 5.A.5 et 5.A.6 couvrent ainsi les services migrés et non migrés. Un contrôle de complétude par le nom (revue 1 de l'itération 04, REV-04-004) fait échouer 5.A.5 / 5.A.6 si une interface est oubliée : tout type `*Command` / `*Query` / `*CommandHandler` / `*QueryHandler` doit en implémenter une de `CqrsConventions`. Ajouter aussi `IDomainEventHandler<>` à `DomainEventHandlerInterfaces` (contrôle de placement de 5.A.4, REV-04-007).
+- [ ] **Step 7: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
 
 ### Task 4: Dispatcher d'événements de domaine (D6)
 
@@ -148,7 +149,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
   ```powershell
   dotnet test Healthy.Billing/Healthy.Billing.slnx
-  git grep -n "MediatR" -- "Healthy.Billing/*"
+  git grep -n "MediatR" -- "Healthy.Billing/*" ":(exclude)Healthy.Billing/tests/Healthy.Billing.ArchitectureTests"
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s }
   ```
 
@@ -164,7 +165,7 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 
 | Task | Service | Point d'attention |
 | --- | --- | --- |
-| 6 | Patient | `UpdateLastActivityDate` : validateur (règle 5.A.5) |
+| 6 | Patient | – (le validateur de `UpdateLastActivityDate` existe déjà, constaté le 24/11/2026) |
 | 7 | Staff | – |
 | 8 | Inventory | – |
 | 9 | MedicalRecords | Handler d'intégration `PatientCreated` |
@@ -186,20 +187,26 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 **Files:**
 
 - Delete: `Healthy.Shared/src/Healthy.Shared.Application/Behaviors/*.cs`, les anciennes `Common/{ICommand,ICommandHandler,IQuery,IQueryHandler}.cs`, `Common/DomainEventNotification.cs`, `tests/.../Common/*BehaviorTests.cs`
-- Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR), `Healthy.Shared.*.csproj` (retrait du package), tests de caractérisation (retrait de la variante MediatR), tests d'architecture 5.A.7 (retrait du `Skip`)
+- Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR), `Healthy.Shared.*.csproj` (retrait du package), tests de caractérisation (retrait de la variante MediatR), tests d'architecture : 5.A.7 (retrait du `Skip`) et `CqrsConventions` (retrait des anciennes interfaces de `Common`)
+- Modify (tests d'architecture, revue 2 REV-04-013) : `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/CqrsConventions.cs` (retrait de `INotificationHandler<>` et du `using MediatR`), `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FaultyTypes.cs` et `ArchitectureRulesTests.cs` (types fautifs fondés sur MediatR ou `DomainEventNotification` réécrits)
+- Create: `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FakeMediatR.cs` (faux type `MediatR.IMediator`, voir Step 1)
 
-- [ ] **Step 1:** Supprimer et adapter.
+- [ ] **Step 1:** Supprimer et adapter. Sans cette étape, `CqrsConventions.cs` et `FaultyTypes.cs` ne compilent plus (ils n'ont MediatR que de façon transitive, par `Healthy.Shared.Application`) :
+  - [ ] retirer de `CqrsConventions.Default` les interfaces de `Common` (`ICommand`, `ICommand<>`, `IQuery<>`, `ICommandHandler<>`, `ICommandHandler<,>`, `IQueryHandler<,>`) et `INotificationHandler<>`, ainsi que le `using MediatR` ; `IDomainEventHandler<>` (ajouté en Task 3 Step 6) reste dans `DomainEventHandlerInterfaces` ;
+  - [ ] réécrire les types fautifs de `FaultyTypes.cs` qui reposent sur MediatR ou `DomainEventNotification` avec les interfaces `Healthy.Shared.Application.Cqrs` et `IDomainEventHandler<>`, dont `MisplacedDomainEventHandler` (sur `IDomainEventHandler<>`, preuve du contrôle de placement de 5.A.4) ; **aucun cas de test n'est supprimé** (règle 5 de `CLAUDE.md`) ;
+  - [ ] garder la preuve que 5.A.1, 5.A.7 et les règles Shared interdisent `MediatR` : ajouter dans l'assembly de tests `Healthy.Shared.ArchitectureTests` un faux type `namespace MediatR { public interface IMediator; }` (fichier `Faulty/FakeMediatR.cs`) ; NetArchTest compare les espaces de noms, pas les assemblies, donc les types fautifs `DomainDependsOnMediatR` et `SharedDomainDependsOnMediatR` en dépendent comme avant le retrait du package ; le projet de tests ne référence jamais le package MediatR ;
+  - [ ] tests d'architecture : retrait du `Skip` de 5.A.7 (7 services et Shared).
 - [ ] **Step 2:** Décision au point d'arrêt : garder l'espace de noms `Cqrs` ou déplacer les abstractions dans `Common`.
 - [ ] **Step 3: Vérifier**
   Run:
 
   ```powershell
-  git grep -n "MediatR" -- "*.cs" "*.csproj"
+  git grep -n "MediatR" -- "*.cs" "*.csproj" ":(exclude)Healthy.Shared/tests/Healthy.Shared.Testing/Architecture" ":(exclude)Healthy.Shared/tests/Healthy.Shared.ArchitectureTests"
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s }
   dotnet build healthy.slnx
   ```
 
-  Expected: `git grep` vide ; tout vert ; solution racine compilable.
+  Expected: `git grep` vide ; tout vert ; solution racine compilable. Les deux répertoires exclus contiennent les règles qui **nomment** `MediatR` comme espace de noms interdit (5.A.1, 5.A.7, règles Shared) et leurs preuves, dont le faux type `FakeMediatR.cs` ; ils ne référencent pas le package. Vérifier séparément l'absence du package : `git grep -n "PackageReference.*MediatR" -- "*.csproj"` → vide.
 
 ### Task 14: Recette de bout en bout et clôture
 
@@ -220,7 +227,7 @@ Itérations 02, 03 et 04 closes.
 ## Critères d'acceptation
 
 - [ ] Tests de caractérisation identiques et verts sur MediatR (Task 2) puis sur les décorateurs.
-- [ ] Aucune référence à `MediatR` dans la solution ; règle 5.A.7 active.
+- [ ] Aucune référence à `MediatR` dans la solution ; règle 5.A.7 active. Seules exceptions : les règles d'architecture qui nomment `MediatR` comme espace de noms interdit et leurs preuves (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`, `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/`, dont le faux type `MediatR.IMediator` de `Faulty/FakeMediatR.cs`) ; aucun `PackageReference` MediatR.
 - [ ] Tous les tests verts (nombre consigné et comparé à la référence de début d'itération).
 - [ ] Parcours de bout en bout (Task 14) sans anomalie.
 
@@ -234,6 +241,7 @@ Voir Task 5, Step 4 ; Task 13, Step 3 ; Task 14.
 | --- | --- | --- |
 | Décoration de génériques ouverts avec contraintes | Décorateur non appliqué en silence | Test d'ordre de la chaîne sur chaque type de commande (Task 3, Step 5 ; `DependencyInjectionTests` par service) |
 | Différence subtile de comportement (logs, retry) | Régression invisible | Caractérisation **avant** (Task 2) |
+| Règles d'architecture 5.A.5 / 5.A.6 vides dans les services migrés (nouvelles interfaces non déclarées) | Garde-fou inopérant pendant la migration | Interfaces `Cqrs` ajoutées à `CqrsConventions` dès la Task 3 (Step 6) ; contrôle de non-vacuité livré à l'itération 04 |
 | Double publication d'un événement de domaine pendant la coexistence | Doublon d'outbox | Un handler est soit `IDomainEventHandler`, soit `INotificationHandler`, jamais les deux ; test dédié (Task 4) |
 | Volume (≈ 150 fichiers) | Revue lourde | Points d'arrêt rapprochés ; relecteur en contexte vierge à chaque groupe ; un commit par service |
 
