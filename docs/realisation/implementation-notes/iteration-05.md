@@ -25,6 +25,9 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D9 | Handlers enregistrés seulement sous leurs interfaces à arité 2 (`ICommandHandler<,>`, `IQueryHandler<,>`) et `IDomainEventHandler<>` ; `ICommandHandler<TCommand>` (arité 1) non résolvable ; contrôleurs et handlers d'intégration injectent `ICommandHandler<TCommand, Result>` | Plan |
 | D10 | `DomainEventDispatcher` reçoit `IServiceProvider` (et non `IMediator`) ; `IPublisher` optionnel via `GetService` pendant la coexistence | Plan |
 | D11 | Écart de comportement accepté : la catégorie de log passe de `LoggingBehavior<,>` à `Logging{Command,Query}HandlerDecorator<,>` ; messages, niveaux et propriétés (`LogPropertyNames`) identiques | Plan |
+| D12 | Un second appel de `AddCqrsHandlers` sur la même collection lève `InvalidOperationException` (message en anglais), pour éviter une double décoration ; test dédié | Orchestrateur (point d'arrêt 2) |
+| D13 | Contrainte `where TResult : Result` portée par les quatre interfaces `Cqrs` concernées et par tous les décorateurs (une commande ou requête à résultat non `Result` ne compile plus) | Orchestrateur (revue g2) |
+| D14 | Fichiers de service migrés : pas d'import de `Common` ; `using` de `Cqrs`, alias des types non génériques de `Common`, noms complets pour ses types génériques ; retour à `using ...Common;` en Task 13 | Utilisateur (revue g2) |
 
 Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le plan) : Task 2 = 4.1 ; Tasks 3-4 = 4.2 ; Task 5 = 4.3 (Billing) ; Task 6 = 4.4 (Patient) ; Task 7 = 4.5 (Staff) ; Task 8 = 4.6 (Inventory) ; Task 9 = 4.7 (MedicalRecords) ; Task 10 = 4.9 (Notification) ; Task 11 = 4.8 (Appointment) ; Task 13 = 4.10 et 5.A.7. L'ordre D7 inverse Notification et Appointment par rapport à la numérotation du PLAN. Les tâches 12 et 14 (vérification, recette) n'ont pas d'étape du PLAN propre.
 
@@ -55,8 +58,8 @@ Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le 
 | --- | --- |
 | Task 1 : note, section README, tests de référence | Fait |
 | Task 2 : tests de caractérisation (4.1) | Fait (point d'arrêt 1 : relevé et tests à valider) |
-| Task 3 : abstractions et décorateurs (4.2) | À faire |
-| Task 4 : dispatcher d'événements de domaine | À faire |
+| Task 3 : abstractions et décorateurs (4.2) | Fait (point d'arrêt 2 : à valider) |
+| Task 4 : dispatcher d'événements de domaine | Fait (point d'arrêt 2 : à valider) |
 | Task 5 : Billing (4.3) | À faire |
 | Tasks 6 à 11 : autres services | À faire |
 | Task 12 : vérification | À faire |
@@ -149,6 +152,68 @@ Les tests de la Task 3 ajouteront une sous-classe pour les décorateurs sans mod
 - **Catégorie de log** : assertée seulement dans la sous-classe MediatR (voir D11).
 - **Test de log supplémentaire** : la caractérisation affirme aussi les deux avertissements du pipeline de retry (`Application retry attempt`) pour prouver que le retry est à l'intérieur du logging.
 
+## Task 3 : abstractions et décorateurs (4.2)
+
+Livré dans `Healthy.Shared/src/Healthy.Shared.Application/Cqrs/` (aucune dépendance MediatR ; aucun fichier de `Healthy.<Service>/` modifié, MediatR et les interfaces de `Common` restent en place : coexistence).
+
+### Livraison
+
+| Élément | Fichiers |
+| --- | --- |
+| Interfaces (D1, D5) | `ICommand.cs` (`ICommand<out TResult>`, `ICommand : ICommand<Result>`), `ICommandHandler.cs` (`ICommandHandler<in TCommand, TResult>` avec `HandleAsync`, `ICommandHandler<in TCommand>` dérivé de la forme à deux paramètres, sans membre propre), `IQuery.cs`, `IQueryHandler.cs`, `IDomainEventHandler.cs` (`Task HandleAsync(TEvent, CancellationToken)`) |
+| Décorateurs | `Decorators/{Logging,Validation}{Command,Query}HandlerDecorator.cs` et `Decorators/RetryCommandHandlerDecorator.cs` : `public sealed` |
+| Enregistrement | `CqrsServiceCollectionExtensions.cs` : `AddCqrsHandlers(this IServiceCollection, Assembly)` |
+| Package | Scrutor **7.0.0** ajouté à `Healthy.Shared.Application.csproj` (version déjà dans le cache NuGet local) |
+
+Choix d'implémentation :
+
+- **Visibilité des décorateurs** : `public sealed` (pas `internal`) : Scrutor les ferme par réflexion et les tests de l'itération les référencent par leur type.
+- **Logging** : gabarits, niveaux, constantes `LogPropertyNames`, `RequestName = typeof(TCommand).Name` (ou `TQuery`), `RequestId` au format Guid `N` et `ICorrelationIdProvider` reproduits à l'identique de `LoggingBehavior` ; seule la catégorie change (D11) : `Healthy.Shared.Application.Cqrs.Decorators.LoggingCommandHandlerDecorator` / `LoggingQueryHandlerDecorator`.
+- **Validation** : même logique que `ValidationBehavior` (`IEnumerable<IValidator<T>>`, messages joints par « ; », `Error.Validation`, `Result.FromError(typeof(TResult), error)`), contrainte `where TResult : Result`.
+- **Retry** : commandes seulement, via `IApplicationRetryPipeline`.
+- **Enregistrement (D9)** : `Scan` limité aux interfaces `ICommandHandler<,>`, `IQueryHandler<,>` et `IDomainEventHandler<>` (cycle de vie scoped, classes non publiques incluses ; écart avec MediatR, qui enregistre en transient : voir REV-05-014) ; `ICommandHandler<TCommand>` (arité 1) n'est donc pas résolvable. Décoration par `TryDecorate` : commandes Retry, Validation, Logging (le dernier enregistré est le plus externe) ; requêtes Validation, Logging. Les événements de domaine ne sont pas décorés.
+- **D12** (décision de l'orchestrateur, ajoutée au tableau des décisions ci-dessus et au plan) : un témoin privé (`CqrsHandlersMarker`) est enregistré au premier appel ; un second appel sur la même collection lève `InvalidOperationException` (« AddCqrsHandlers has already been called on this service collection... »), pour éviter une double décoration.
+
+### Constat : types de résultat des commandes et requêtes des 7 services
+
+`git grep` sur `Healthy.*/src/*.cs` (hors Shared) des déclarations `ICommand`, `ICommand<...>`, `IQuery<...>` : toutes les commandes sont soit sans type (`ICommand`, 6 : résultat `Result`), soit `ICommand<Result>` (5) ou `ICommand<Result<X>>` ; toutes les requêtes sont `IQuery<Result<...>>` (`Result<PagedResult<...>>`, `Result<IEnumerable<...>>` ou `Result<XResponse>`). Un `grep` des `ICommand<` / `IQuery<` ne contenant pas `Result` est **vide**. La contrainte `where TResult : Result` des décorateurs de validation est donc sans effet sur les services existants ; aucune exception à consigner.
+
+### Scrutor 7.0.0
+
+Se comporte comme prévu : `Scan` + `As(Func<Type, IEnumerable<Type>>)` et `TryDecorate` sur des génériques ouverts ; les tests d'ordre prouvent que les trois décorateurs sont appliqués pour des résultats `Result` et `Result<T>`. **Réserve (revue g2, REV-05-011)** : `TryDecorate` **ignore en silence** un gestionnaire dont le résultat ne satisfait pas la contrainte `where TResult : Result` d'un décorateur (le décorateur n'est pas fermé, aucune erreur) ; une commande à résultat non `Result` aurait perdu sa validation sans signal. D13 supprime ce cas : la contrainte est portée par les interfaces `Cqrs`, donc vérifiée à la compilation. Aucun blocage.
+
+### Step 4 : caractérisation rejouée sur les décorateurs
+
+- `Characterization/DecoratorPipelineCharacterizationTests.cs` : sous-classe `sealed` de `PipelineCharacterizationTests` (`ConfigurePipeline` = `AddCqrsHandlers`, envoi par les gestionnaires résolus sous `ICommandHandler<X, Result>` / `IQueryHandler<X, ...>`). **`PipelineCharacterizationTests.cs` n'est pas modifié** : les 23 tests de la classe de base passent sur les deux variantes sans changement d'assertion.
+- `CharacterizationTypes.cs` : messages et handlers implémentent aussi les interfaces `Cqrs` (alias de `using` `SharedCqrs`, car un espace de noms de test `...Tests.Cqrs` masquait l'alias `Cqrs`) ; chaque handler expose `HandleAsync`, `Handle` y délègue (un seul compteur d'appels dans la sonde).
+- Deux tests propres à la variante (D11, `PipelineLogs.Count.ShouldBe(2)` puis `ShouldAllBe`) : catégorie `LoggingCommandHandlerDecorator` pour une commande, `LoggingQueryHandlerDecorator` pour une requête.
+
+### Step 5 : tests d'ordre
+
+`tests/Healthy.Shared.Application.Tests/Cqrs/CqrsServiceCollectionExtensionsTests.cs` (6 tests) : la chaîne est parcourue par réflexion sur le champ qui référence le gestionnaire décoré ; commande à deux paramètres : Logging, Validation, Retry, handler ; handler déclaré en arité 1 résolu sous `ICommandHandler<X, Result>` : même chaîne ; `ICommandHandler<X>` non résolvable (`GetService` nul, `GetRequiredService` lève) ; requête : Logging, Validation, handler (sans Retry) ; `IDomainEventHandler<>` enregistré et non décoré ; second appel de `AddCqrsHandlers` : `InvalidOperationException` (D12).
+
+### Step 6 : tests d'architecture
+
+- `CqrsConventions.Default` reçoit les interfaces `Cqrs` à côté de celles de `Common` (alias `Common` et `SharedCqrs`), et `IDomainEventHandler<>` rejoint `INotificationHandler<>` dans `DomainEventHandlerInterfaces` ; commentaire XML mis à jour.
+- Types fautifs ajoutés (aucun cas supprimé) : `Faulty.CqrsInterfaces.Application` (commande et requête `Cqrs` sans validateur, handler mal nommé et non scellé, handler de requête non scellé) et `MisplacedCqrsDomainEventHandler` (`IDomainEventHandler<>` hors `DomainEvents.Handlers`). Trois tests ajoutés à `ArchitectureRulesTests.cs` : 5.A.4, 5.A.5, 5.A.6 voient les interfaces `Cqrs`. Architecture Shared : 42 -> 45 (dont 1 ignoré).
+- Les règles des 7 services restent vertes (les services n'utilisent pas encore les interfaces `Cqrs`).
+
+## Task 4 : dispatcher d'événements de domaine (D6, D10)
+
+`DomainEventDispatcher` : constructeur `(IServiceProvider serviceProvider, ILogger<DomainEventDispatcher> logger)`. Pour chaque événement : appel séquentiel des `IDomainEventHandler<T>` résolus (`GetServices`), puis, si `GetService<IPublisher>()` n'est pas nul, publication de `DomainEventNotification<T>` (chemin MediatR, retiré en Task 13). Logs, cache de délégués compilés et comportement d'erreur inchangés ; commentaire XML de la classe réécrit en français. Les 7 services enregistrent déjà `AddScoped<IDomainEventDispatcher, DomainEventDispatcher>()` : non touchés (le dispatcher étant scoped, `IServiceProvider` est celui de la portée).
+
+`DomainEventDispatcherTests.cs` : les 6 tests existants sont conservés (le mock `IMediator` est enregistré comme `IPublisher` ; assertions inchangées) ; 7 tests ajoutés : nouveaux handlers seuls (ordre d'enregistrement), nouveaux handlers en lot, anciens handlers seuls (vrai MediatR), les deux sans double traitement (chacun appelé une fois), dispatcher résolu et fonctionnel dans un conteneur sans `AddMediatR` (`ValidateScopes` et `ValidateOnBuild`), événement sans aucun handler ni MediatR, handler en échec (exception propagée, handlers suivants et publisher non appelés). Infrastructure.Tests : 130 -> 137.
+
+## Validations des tâches 3 et 4
+
+`dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` : vert, **330 tests (329 réussis, 1 ignoré, 0 échec)** (Domain 51, Application 83, Infrastructure 137, Architecture 45, Web 14) ; référence 265, après la revue 1 de la Task 2 : 289, soit +41 pour les tâches 3 et 4.
+
+Coexistence (dispatcher modifié utilisé par tous les services), les 9 solutions, `--filter "Category!=Integration"` : 0 échec ; décomptes identiques à la référence pour les 8 autres solutions : Appointment 216, Billing 111, Inventory 95, MedicalRecords 96, Notification 54, Patient 122, Staff 98, Gateway 14.
+
+Intégration sous WSL (copie fraîche sans `bin`, `obj`, `node_modules`, `.git`, solutions lancées l'une après l'autre, `--logger "console;verbosity=normal"`) : **246 tests réussis, 0 échec**, décomptes identiques à la référence (Shared 38, Appointment 34, Billing 44, Inventory 24, MedicalRecords 27, Notification 33, Patient 24, Staff 22). Aucun échec, donc pas d'instabilité Shared à relever cette fois. Remarque : le résumé « Passed! » n'est pas imprimé avec `verbosity=normal` ; les décomptes viennent des lignes `Passed` / `Failed` par test. Une première passe (sortie trop filtrée) n'avait pas fourni de décompte ; la seconde est celle consignée.
+
+`dotnet build healthy.slnx` : succès, 0 avertissement, 0 erreur.
+
 ## Corrections post-revue 1
 
 Revue : [iteration-05-g1-revue-1.md](../revues/iteration-05-g1-revue-1.md) (REV-05-001 à REV-05-007, tous retenus ; la revue n'est modifiée que par une ligne « Correction » sous chaque point). Test de caractérisation : 49 -> 52 dans `Healthy.Shared.Application.Tests` (base : 20 -> 23 `[Fact]`, plus 1 test de variante MediatR), **Shared 286 -> 289 (288 réussis, 1 ignoré, 0 échec)**, total des 9 solutions 1092 -> 1095 ; les autres solutions sont inchangées. Aucun test existant supprimé ni affaibli.
@@ -172,6 +237,37 @@ Revue : [iteration-05-g1-revue-2.md](../revues/iteration-05-g1-revue-2.md) (cont
 | REV-05-008 | Section Task 2, Step 2 : quatre méthodes d'envoi, types `CharacterizationUnvalidatedCommand`, `ValidationCalls`, `BusinessFailure` décrits ; « Cas couverts » complété |
 | REV-05-009 | Décomptes « +21 », « +3 », « +24 par rapport à la référence » ; ligne REV-05-002 : seule la liste Modify de la Task 13 a été complétée |
 | REV-05-010 | Commentaire XML de `PipelineCharacterizationTests.cs` sans le mot « MediatR » (la classe survit à la Task 13 et ne doit pas faire échouer son `git grep`) |
+
+## Corrections post-revue 1 (groupe 2)
+
+Revue : [iteration-05-g2-revue-1.md](../revues/iteration-05-g2-revue-1.md) (REV-05-011 à REV-05-014, tous retenus ; la revue n'est modifiée que par une ligne « Correction » sous chaque point). Arbitrages de l'orchestrateur et de l'utilisateur consignés ici (D13, D14) et dans le tableau « Choix de cadrage » du plan. Le dispatcher et les services ne sont pas modifiés : tests d'intégration WSL non rejoués.
+
+| Point | Correction |
+| --- | --- |
+| REV-05-011 (D13) | `where TResult : Result` sur `ICommand<out TResult>`, `IQuery<out TResult>`, `ICommandHandler<in TCommand, TResult>`, `IQueryHandler<in TQuery, TResult>` et sur les décorateurs Logging et Retry (Validation l'avait déjà) : une commande ou une requête dont le résultat n'est pas un `Result` ne compile plus. Types fautifs `CqrsQueryWithoutValidator` et `UnsealedCqrsQueryHandler` réécrits avec `Result<int>` (mêmes preuves 5.A.5 et 5.A.6, aucun test supprimé). Test ajouté : `Given_InvalidValueCommand_When_HandledThroughDecorators_Then_ValidationFailureIsReturnedAsTypedResult` (commande `Result<string>` invalide : `Result<string>` d'échec, handler non appelé), en plus du test d'ordre de la commande `Result<string>` et de la caractérisation. Phrase sur Scrutor corrigée (voir ci-dessus) |
+| REV-05-012 (D14) | Convention d'imports pour les fichiers de service migrés consignée (D14) et ajoutée au plan : Task 5 Step 1, mode opératoire des Tasks 6 à 11, liste Modify de la Task 13 (retrait des alias et des noms complets). Aucun code de service modifié |
+| REV-05-013 | `AddCqrsHandlers` lève `InvalidOperationException` (« No command, query or domain event handler found in assembly ... ») si le scan n'ajoute aucun gestionnaire de commande, de requête ni d'événement de domaine ; la garde s'exécute avant l'enregistrement du témoin D12 et des décorateurs (rien n'est enregistré). Un assembly sans requête reste accepté. Tests : `Given_AssemblyWithoutCqrsHandler_When_AddingCqrsHandlers_Then_ThrowsInvalidOperationException` (assembly de référence `ServiceCollection`, collection restée vide) et `Given_AssemblyWithCommandsButNoQuery_When_AddingCqrsHandlers_Then_IsAcceptedAndCommandsAreDecorated` (assembly dynamique avec une commande et son gestionnaire, sans requête). Commentaire XML (`<exception>`) mis à jour |
+| REV-05-014 | Durée de vie **scoped conservée** (plan Task 3 Step 3). Écart avec MediatR consigné : MediatR enregistre handlers et behaviors en **transient**, les gestionnaires et décorateurs sont désormais **scoped** (une instance partagée par portée). Sans effet : les gestionnaires et décorateurs sont sans état propre, et il n'y a qu'une résolution par portée (requête HTTP ou message consommé). Test ajouté `Given_AddCqrsHandlers_When_Scanning_Then_HandlersAreRegisteredOnlyUnderCqrsInterfacesAsScoped` : tous les descripteurs (hors témoin D12) sont scoped et enregistrés sous les seuls `ICommandHandler<,>`, `IQueryHandler<,>` et `IDomainEventHandler<>` fermés attendus, ni sous le type concret, ni sous `ICommandHandler<X>`, ni sous une interface de `Common` |
+
+Décisions ajoutées :
+
+| ID | Décision | Statut |
+| --- | --- | --- |
+| D13 | Contrainte `where TResult : Result` portée par les quatre interfaces `Cqrs` concernées et par tous les décorateurs | Orchestrateur (revue g2) |
+| D14 | Fichiers de service migrés : pas d'import de `Common` ; `using` de `Cqrs`, alias des types non génériques de `Common` (`using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;`), noms complets pour ses types génériques ; retour à `using Healthy.Shared.Application.Common;` en Task 13 | Utilisateur (revue g2) |
+
+Décomptes : `Healthy.Shared.Application.Tests` 83 -> 87 (+4) ; Architecture et Infrastructure inchangés ; voir « Validations » ci-dessous pour Shared et les 8 autres solutions.
+
+Validations : `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` vert, **334 tests (333 réussis, 1 ignoré, 0 échec)** (Domain 51, Application 87, Infrastructure 137, Architecture 45, Web 14) ; les 8 autres solutions vertes, décomptes inchangés (Appointment 216, Billing 111, Inventory 95, MedicalRecords 96, Notification 54, Patient 122, Staff 98, Gateway 14) ; `dotnet build healthy.slnx` : succès, 0 avertissement, 0 erreur.
+
+## Corrections post-revue 2 (groupe 2)
+
+Revue : [iteration-05-g2-revue-2.md](../revues/iteration-05-g2-revue-2.md) (contre-revue : REV-05-011 à REV-05-014 confirmés corrigés). Deux points mineurs restants ; la limite de deux tours étant atteinte, l'utilisateur a décidé le 24/11/2026 de les **corriger sans troisième tour** ; corrections faites par l'orchestrateur :
+
+| Point | Correction |
+| --- | --- |
+| REV-05-015 | `Given_AssemblyWithCommandsButNoQuery_..._Then_IsAcceptedAndCommandsAreDecorated` résout désormais le gestionnaire de l'assembly dynamique et vérifie la chaîne `Logging → Validation → Retry → DynamicCommandHandler` ; mutation (décorations des commandes retirées) : test rouge, puis fichier restauré à l'identique |
+| REV-05-016 | Plan : D14 et la ligne Modify de la Task 13 renvoient à la décision du Step 2, avec les deux cas (abstractions déplacées dans `Common` ou espace `Cqrs` gardé) ; le Step 2 précède ce retrait |
 
 ## Limites restantes
 

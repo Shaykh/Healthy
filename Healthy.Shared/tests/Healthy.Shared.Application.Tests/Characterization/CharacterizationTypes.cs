@@ -2,6 +2,7 @@ using FluentValidation;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Microsoft.Extensions.Logging;
+using SharedCqrs = Healthy.Shared.Application.Cqrs;
 
 namespace Healthy.Shared.Application.Tests.Characterization;
 
@@ -9,25 +10,25 @@ namespace Healthy.Shared.Application.Tests.Characterization;
 /// Commande sans valeur de retour (<see cref="ICommand"/>, renvoie <see cref="Result"/>).
 /// </summary>
 /// <param name="Name">Valeur validée par <see cref="CharacterizationCommandValidator"/> (non vide).</param>
-public sealed record CharacterizationCommand(string Name) : ICommand;
+public sealed record CharacterizationCommand(string Name) : ICommand, SharedCqrs.ICommand;
 
 /// <summary>
 /// Commande avec valeur de retour (<see cref="ICommand{TResponse}"/>, renvoie <see cref="Result{T}"/>).
 /// </summary>
 /// <param name="Name">Valeur validée par <see cref="CharacterizationValueCommandValidator"/> (non vide).</param>
-public sealed record CharacterizationValueCommand(string Name) : ICommand<Result<string>>;
+public sealed record CharacterizationValueCommand(string Name) : ICommand<Result<string>>, SharedCqrs.ICommand<Result<string>>;
 
 /// <summary>
 /// Requête (<see cref="IQuery{TResponse}"/>, renvoie <see cref="Result{T}"/>).
 /// </summary>
 /// <param name="Name">Valeur validée par <see cref="CharacterizationQueryValidator"/> (non vide).</param>
-public sealed record CharacterizationQuery(string Name) : IQuery<Result<string>>;
+public sealed record CharacterizationQuery(string Name) : IQuery<Result<string>>, SharedCqrs.IQuery<Result<string>>;
 
 /// <summary>
 /// Commande sans validateur enregistré : le pipeline doit la transmettre au handler.
 /// </summary>
 /// <param name="Name">Valeur transmise au handler.</param>
-public sealed record CharacterizationUnvalidatedCommand(string Name) : ICommand<Result<string>>;
+public sealed record CharacterizationUnvalidatedCommand(string Name) : ICommand<Result<string>>, SharedCqrs.ICommand<Result<string>>;
 
 /// <summary>
 /// Validateur de <see cref="CharacterizationCommand"/> : deux règles pour produire deux messages à joindre.
@@ -118,37 +119,53 @@ public sealed class HandlerProbe
 }
 
 /// <summary>Handler de <see cref="CharacterizationCommand"/> (arité 1, comme certains handlers des services).</summary>
-public sealed class CharacterizationCommandHandler(HandlerProbe probe) : ICommandHandler<CharacterizationCommand>
+public sealed class CharacterizationCommandHandler(HandlerProbe probe)
+    : ICommandHandler<CharacterizationCommand>, SharedCqrs.ICommandHandler<CharacterizationCommand>
 {
-    public async Task<Result> Handle(CharacterizationCommand request, CancellationToken cancellationToken)
+    public Task<Result> Handle(CharacterizationCommand request, CancellationToken cancellationToken)
+        => HandleAsync(request, cancellationToken);
+
+    public async Task<Result> HandleAsync(CharacterizationCommand command, CancellationToken cancellationToken)
     {
-        await probe.RunAsync(request.Name, cancellationToken);
+        await probe.RunAsync(command.Name, cancellationToken);
         return probe.BusinessFailure is { } failure ? Result.Failure(failure) : Result.Success();
     }
 }
 
 /// <summary>Handler de <see cref="CharacterizationUnvalidatedCommand"/> (arité 2, sans validateur).</summary>
 public sealed class CharacterizationUnvalidatedCommandHandler(HandlerProbe probe)
-    : ICommandHandler<CharacterizationUnvalidatedCommand, Result<string>>
+    : ICommandHandler<CharacterizationUnvalidatedCommand, Result<string>>,
+        SharedCqrs.ICommandHandler<CharacterizationUnvalidatedCommand, Result<string>>
 {
-    public async Task<Result<string>> Handle(CharacterizationUnvalidatedCommand request, CancellationToken cancellationToken)
-        => Result.Success(await probe.RunAsync(request.Name, cancellationToken));
+    public Task<Result<string>> Handle(CharacterizationUnvalidatedCommand request, CancellationToken cancellationToken)
+        => HandleAsync(request, cancellationToken);
+
+    public async Task<Result<string>> HandleAsync(CharacterizationUnvalidatedCommand command, CancellationToken cancellationToken)
+        => Result.Success(await probe.RunAsync(command.Name, cancellationToken));
 }
 
 /// <summary>Handler de <see cref="CharacterizationValueCommand"/> (arité 2).</summary>
 public sealed class CharacterizationValueCommandHandler(HandlerProbe probe)
-    : ICommandHandler<CharacterizationValueCommand, Result<string>>
+    : ICommandHandler<CharacterizationValueCommand, Result<string>>,
+        SharedCqrs.ICommandHandler<CharacterizationValueCommand, Result<string>>
 {
-    public async Task<Result<string>> Handle(CharacterizationValueCommand request, CancellationToken cancellationToken)
-        => Result.Success(await probe.RunAsync(request.Name, cancellationToken));
+    public Task<Result<string>> Handle(CharacterizationValueCommand request, CancellationToken cancellationToken)
+        => HandleAsync(request, cancellationToken);
+
+    public async Task<Result<string>> HandleAsync(CharacterizationValueCommand command, CancellationToken cancellationToken)
+        => Result.Success(await probe.RunAsync(command.Name, cancellationToken));
 }
 
 /// <summary>Handler de <see cref="CharacterizationQuery"/>.</summary>
 public sealed class CharacterizationQueryHandler(HandlerProbe probe)
-    : IQueryHandler<CharacterizationQuery, Result<string>>
+    : IQueryHandler<CharacterizationQuery, Result<string>>,
+        SharedCqrs.IQueryHandler<CharacterizationQuery, Result<string>>
 {
-    public async Task<Result<string>> Handle(CharacterizationQuery request, CancellationToken cancellationToken)
-        => Result.Success(await probe.RunAsync(request.Name, cancellationToken));
+    public Task<Result<string>> Handle(CharacterizationQuery request, CancellationToken cancellationToken)
+        => HandleAsync(request, cancellationToken);
+
+    public async Task<Result<string>> HandleAsync(CharacterizationQuery query, CancellationToken cancellationToken)
+        => Result.Success(await probe.RunAsync(query.Name, cancellationToken));
 }
 
 /// <summary>Entrée de journal capturée par <see cref="CapturingLoggerProvider"/>.</summary>

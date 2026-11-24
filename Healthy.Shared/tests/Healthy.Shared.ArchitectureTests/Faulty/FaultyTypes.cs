@@ -7,6 +7,7 @@
 using FluentValidation;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
+using SharedCqrs = Healthy.Shared.Application.Cqrs;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -252,6 +253,12 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Messaging.Application.Misplace
         public Task Handle(DomainEventNotification<MisplacedEvent> notification, CancellationToken cancellationToken) =>
             Task.CompletedTask;
     }
+
+    // Même cas avec l'interface sans MediatR de l'itération 05.
+    public sealed class MisplacedCqrsDomainEventHandler : SharedCqrs.IDomainEventHandler<MisplacedEvent>
+    {
+        public Task HandleAsync(MisplacedEvent domainEvent, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
 }
 
 namespace Healthy.Shared.ArchitectureTests.Faulty.NoHandlers.Application
@@ -307,4 +314,26 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Conventions.Application
     public sealed class OrphanCommandHandler;
 
     public sealed class OrphanQueryHandler;
+}
+
+// Itération 05 : les interfaces de Healthy.Shared.Application.Cqrs sont vues par 5.A.5 et 5.A.6 (CqrsConventions.Default).
+namespace Healthy.Shared.ArchitectureTests.Faulty.CqrsInterfaces.Application
+{
+    // 5.A.5 : aucune validation associée.
+    public sealed record CqrsCommandWithoutValidator : SharedCqrs.ICommand;
+
+    public sealed record CqrsQueryWithoutValidator : SharedCqrs.IQuery<Result<int>>;
+
+    // 5.A.6 : gestionnaire de commande mal nommé et non scellé (forme à un paramètre, qui dérive de la forme à deux).
+    public class CqrsCommandRunner : SharedCqrs.ICommandHandler<CqrsCommandWithoutValidator>
+    {
+        public Task<Result> HandleAsync(CqrsCommandWithoutValidator command, CancellationToken cancellationToken) =>
+            Task.FromResult(Result.Success());
+    }
+
+    // 5.A.6 : gestionnaire de requête non scellé.
+    public class UnsealedCqrsQueryHandler : SharedCqrs.IQueryHandler<CqrsQueryWithoutValidator, Result<int>>
+    {
+        public Task<Result<int>> HandleAsync(CqrsQueryWithoutValidator query, CancellationToken cancellationToken) => Task.FromResult(Result.Success(1));
+    }
 }

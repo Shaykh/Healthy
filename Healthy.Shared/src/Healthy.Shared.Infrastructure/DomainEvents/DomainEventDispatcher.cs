@@ -2,20 +2,25 @@ using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Logging;
 using Healthy.Shared.Domain.Events;
 using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Shared.Infrastructure.DomainEvents;
 
 /// <summary>
-/// MediatR-based implementation of domain event dispatcher.
-/// Uses notification wrappers to bridge IDomainEvent (pure domain) with MediatR's INotification.
-/// Batch dispatch uses a compiled-delegate cache per event type (no reflection on hot path).
+/// Dispatcher d'événements de domaine. Pour chaque événement, il appelle séquentiellement les
+/// <see cref="IDomainEventHandler{TEvent}"/> résolus dans le conteneur, puis, tant que MediatR est enregistré
+/// (coexistence pendant la migration, D6), publie aussi un <see cref="DomainEventNotification{T}"/> à ses
+/// <c>INotificationHandler</c> ; sans MediatR (<c>IPublisher</c> absent), seuls les nouveaux gestionnaires sont appelés.
+/// Un gestionnaire est soit <see cref="IDomainEventHandler{TEvent}"/>, soit <c>INotificationHandler</c>, jamais les deux.
+/// Le dispatch par lot utilise un cache de délégués compilés par type d'événement (pas de réflexion sur le chemin chaud).
 /// </summary>
 public sealed class DomainEventDispatcher(
-    IMediator mediator,
+    IServiceProvider serviceProvider,
     ILogger<DomainEventDispatcher> logger) : IDomainEventDispatcher
 {
     // Lazy ensures CreateInvoker runs at most once per type when GetOrAdd is called concurrently for the same key.
@@ -34,8 +39,17 @@ public sealed class DomainEventDispatcher(
                 typeof(T).Name,
                 domainEvent.OccurredOn);
 
-            var notification = new DomainEventNotification<T>(domainEvent);
-            await mediator.Publish(notification, cancellationToken);
+            foreach (var handler in serviceProvider.GetServices<IDomainEventHandler<T>>())
+            {
+                await handler.HandleAsync(domainEvent, cancellationToken);
+            }
+
+            // Chemin MediatR, retiré à la Task 13 : publisher optionnel, absent dans un service migré.
+            var publisher = serviceProvider.GetService<IPublisher>();
+            if (publisher is not null)
+            {
+                await publisher.Publish(new DomainEventNotification<T>(domainEvent), cancellationToken);
+            }
 
             logger.LogInformation("Successfully dispatched domain event {" + LogPropertyNames.EventType + "}", typeof(T).Name);
         }

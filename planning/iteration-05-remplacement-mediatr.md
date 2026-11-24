@@ -73,6 +73,9 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 | D9 | Les handlers ne sont enregistrés que sous leurs interfaces **à arité 2** (`ICommandHandler<,>`, `IQueryHandler<,>`) et sous `IDomainEventHandler<>` ; `ICommandHandler<TCommand>` (arité 1) n'est **pas** résolvable. Contrôleurs et handlers d'intégration injectent toujours `ICommandHandler<TCommand, Result>` | Décorer aussi `ICommandHandler<>` ; `AsImplementedInterfaces()` sans filtre | `AsImplementedInterfaces()` enregistrerait aussi `ICommandHandler<X>`, que `Decorate(typeof(ICommandHandler<,>))` ne décore pas : une injection sous cette forme contournerait le pipeline sans erreur |
 | D10 | `DomainEventDispatcher` ne dépend plus de `IMediator` par constructeur : il reçoit `IServiceProvider` (résolution de `IEnumerable<IDomainEventHandler<T>>` et, pendant la coexistence, de `IPublisher` **optionnel** via `GetService`) | Garder `AddMediatR` dans les services migrés jusqu'à la Task 13 | Sans cela, le dispatcher n'est plus constructible dès qu'un service retire `AddMediatR` |
 | D11 | Écart de comportement accepté : la catégorie de log passe de `LoggingBehavior<,>` à `Logging{Command,Query}HandlerDecorator<,>` ; les messages, niveaux et propriétés (`LogPropertyNames`) restent identiques | Conserver la catégorie par un `ILogger` nommé | Seule la catégorie change ; à consigner dans la note et la caractérisation |
+| D12 | Un second appel de `AddCqrsHandlers` sur la même collection de services lève `InvalidOperationException` (message en anglais) ; un témoin privé enregistré au premier appel le détecte | Laisser le second appel décorer une seconde fois ; ignorer silencieusement | Une double décoration (double journalisation, double nouvelle tentative) serait silencieuse et faussée ; décision de l'orchestrateur (point d'arrêt 2), test dédié |
+| D13 | Les quatre interfaces `Cqrs` concernées (`ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<,>`, `IQueryHandler<,>`) portent `where TResult : Result`, donc tous les décorateurs aussi ; une commande ou une requête qui ne renvoie pas un `Result` ne compile plus | Garde à l'exécution dans `AddCqrsHandlers` ; contrainte sur les seuls décorateurs de validation | Scrutor ignore en silence un décorateur dont la contrainte de type n'est pas satisfaite : sans contrainte sur les interfaces, une commande à résultat non `Result` perdrait sa validation sans erreur (REV-05-011) ; décision de l'orchestrateur |
+| D14 | Pendant la coexistence, les fichiers de service migrés (Tasks 5 à 11) n'importent plus `Healthy.Shared.Application.Common` : ils importent `Healthy.Shared.Application.Cqrs` et aliasent chaque type **non générique** de `Common` utilisé (`using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;`) ; les types **génériques** de `Common` (ex. `IIntegrationEventHandler<T>`) sont écrits avec leur nom complet. En Task 13, aliases et noms complets redeviennent `using Healthy.Shared.Application.Common;` ; leur forme finale dépend de la décision de la Task 13 Step 2 (voir ce Step) | Alias d'espace de noms `SharedCqrs` et noms qualifiés ; renommer les interfaces `Cqrs` | `ICommand`, `IQuery<>`, `ICommandHandler<>`, `ICommandHandler<,>`, `IQueryHandler<,>` existent dans `Common` et `Cqrs` : importer les deux donne CS0104 ; un alias ne peut pas désigner un générique ouvert (REV-05-012) ; choix de l'utilisateur |
 
 ## Livrables
 
@@ -114,11 +117,11 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 **Files:** Create `Healthy.Shared/src/Healthy.Shared.Application/Cqrs/*.cs`, `Cqrs/Decorators/{Logging,Validation,Retry}{Command,Query}HandlerDecorator.cs`, `Cqrs/CqrsServiceCollectionExtensions.cs` ; Modify `Healthy.Shared.Application.csproj` (+ Scrutor 7.0.0)
 
-- [ ] **Step 1:** Interfaces (D1, D5). `ICommand` (sans résultat) renvoie `Result`.
-- [ ] **Step 2:** Décorateurs : chacun implémente l'interface décorée et reçoit `inner` par constructeur.
+- [x] **Step 1:** Interfaces (D1, D5). `ICommand` (sans résultat) renvoie `Result`.
+- [x] **Step 2:** Décorateurs : chacun implémente l'interface décorée et reçoit `inner` par constructeur.
   - Validation : reprend le mécanisme actuel de construction du `Result` d'échec (`Result.FromError(typeof(TResult), error)`) ; contrainte `where TResult : Result` sur le décorateur, après avoir vérifié que toutes les commandes et requêtes des 7 services renvoient un `Result` ou un `Result<T>` (sinon, consigner l'exception et l'option retenue dans la note).
   - Retry : utilise `IApplicationRetryPipeline`.
-- [ ] **Step 3:** `AddCqrsHandlers(Assembly assembly)`, enregistrement limité aux interfaces à arité 2 (D9) :
+- [x] **Step 3:** `AddCqrsHandlers(Assembly assembly)`, enregistrement limité aux interfaces à arité 2 (D9) :
 
   ```csharp
   static bool IsCqrsHandlerInterface(Type i) => i.IsGenericType
@@ -137,17 +140,17 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   // idem IQueryHandler<,> selon le périmètre relevé en Task 2
   ```
 
-- [ ] **Step 4:** Rejouer les tests de caractérisation contre les décorateurs (mêmes assertions) : ajouter une sous-classe `PipelineCharacterizationTests` pour les décorateurs (`ConfigurePipeline` avec `AddCqrsHandlers`, envoi par les handlers résolus) **sans toucher aux tests de la classe de base**. Seuls les types de test de `Characterization/CharacterizationTypes.cs` sont adaptés : les trois messages (et `CharacterizationUnvalidatedCommand`) implémentent aussi les interfaces `Cqrs` (alias de `using` : mêmes noms dans `Common` et `Cqrs`) et leurs handlers exposent `HandleAsync` en plus de `Handle`. La sous-classe asserte la catégorie `Logging{Command,Query}HandlerDecorator` (D11), avec `PipelineLogs.Count.ShouldBe(2)` avant `ShouldAllBe`.
-- [ ] **Step 5:** Test d'ordre : résoudre `ICommandHandler<X, Result>` et parcourir la chaîne `Logging → Validation → Retry → handler`. Même test pour un handler déclaré en `ICommandHandler<X>` (arité 1), résolu sous `ICommandHandler<X, Result>` ; et test que `ICommandHandler<X>` **n'est pas** résolvable (D9). Test d'ordre `Logging → Validation → handler` pour une requête (pas de Retry).
-- [ ] **Step 6:** Tests d'architecture : ajouter les interfaces de `Cqrs` à `CqrsConventions` (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`), à côté de celles de `Common`. Pendant la coexistence, les règles 5.A.5 et 5.A.6 couvrent ainsi les services migrés et non migrés. Un contrôle de complétude par le nom (revue 1 de l'itération 04, REV-04-004) fait échouer 5.A.5 / 5.A.6 si une interface est oubliée : tout type `*Command` / `*Query` / `*CommandHandler` / `*QueryHandler` doit en implémenter une de `CqrsConventions`. Ajouter aussi `IDomainEventHandler<>` à `DomainEventHandlerInterfaces` (contrôle de placement de 5.A.4, REV-04-007).
-- [ ] **Step 7: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
+- [x] **Step 4:** Rejouer les tests de caractérisation contre les décorateurs (mêmes assertions) : ajouter une sous-classe `PipelineCharacterizationTests` pour les décorateurs (`ConfigurePipeline` avec `AddCqrsHandlers`, envoi par les handlers résolus) **sans toucher aux tests de la classe de base**. Seuls les types de test de `Characterization/CharacterizationTypes.cs` sont adaptés : les trois messages (et `CharacterizationUnvalidatedCommand`) implémentent aussi les interfaces `Cqrs` (alias de `using` : mêmes noms dans `Common` et `Cqrs`) et leurs handlers exposent `HandleAsync` en plus de `Handle`. La sous-classe asserte la catégorie `Logging{Command,Query}HandlerDecorator` (D11), avec `PipelineLogs.Count.ShouldBe(2)` avant `ShouldAllBe`.
+- [x] **Step 5:** Test d'ordre : résoudre `ICommandHandler<X, Result>` et parcourir la chaîne `Logging → Validation → Retry → handler`. Même test pour un handler déclaré en `ICommandHandler<X>` (arité 1), résolu sous `ICommandHandler<X, Result>` ; et test que `ICommandHandler<X>` **n'est pas** résolvable (D9). Test d'ordre `Logging → Validation → handler` pour une requête (pas de Retry).
+- [x] **Step 6:** Tests d'architecture : ajouter les interfaces de `Cqrs` à `CqrsConventions` (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`), à côté de celles de `Common`. Pendant la coexistence, les règles 5.A.5 et 5.A.6 couvrent ainsi les services migrés et non migrés. Un contrôle de complétude par le nom (revue 1 de l'itération 04, REV-04-004) fait échouer 5.A.5 / 5.A.6 si une interface est oubliée : tout type `*Command` / `*Query` / `*CommandHandler` / `*QueryHandler` doit en implémenter une de `CqrsConventions`. Ajouter aussi `IDomainEventHandler<>` à `DomainEventHandlerInterfaces` (contrôle de placement de 5.A.4, REV-04-007).
+- [x] **Step 7: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
 
 ### Task 4: Dispatcher d'événements de domaine (D6)
 
 **Files:** Modify `DomainEventDispatcher.cs`, `DomainEventDispatcherTests.cs`
 
-- [ ] **Step 1:** Constructeur `(IServiceProvider serviceProvider, ILogger<DomainEventDispatcher> logger)` à la place de `IMediator` (D10). Résoudre `IEnumerable<IDomainEventHandler<T>>` et les appeler séquentiellement ; puis publier via MediatR si `serviceProvider.GetService<IPublisher>()` n'est pas nul. Le cache de délégués compilés est conservé.
-- [ ] **Step 2:** Tests : nouveaux handlers seuls ; anciens seuls ; les deux, sans double traitement ; dispatcher résolu et fonctionnel dans un conteneur **sans** `AddMediatR` (cas d'un service migré).
+- [x] **Step 1:** Constructeur `(IServiceProvider serviceProvider, ILogger<DomainEventDispatcher> logger)` à la place de `IMediator` (D10). Résoudre `IEnumerable<IDomainEventHandler<T>>` et les appeler séquentiellement ; puis publier via MediatR si `serviceProvider.GetService<IPublisher>()` n'est pas nul. Le cache de délégués compilés est conservé.
+- [x] **Step 2:** Tests : nouveaux handlers seuls ; anciens seuls ; les deux, sans double traitement ; dispatcher résolu et fonctionnel dans un conteneur **sans** `AddMediatR` (cas d'un service migré).
 
 ### Task 5: Migrer Billing, le service pilote (4.3)
 
@@ -155,6 +158,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 - [ ] **Step 1:** Application :
   - interfaces `Cqrs`, `HandleAsync`, `sealed` ;
+  - imports selon la **convention D14** (pas d'`using Healthy.Shared.Application.Common;` : `using Healthy.Shared.Application.Cqrs;`, alias de chaque type non générique de `Common`, nom complet pour les génériques de `Common`) ;
   - `IDomainEventHandler<InvoiceCreatedEvent>` et `<InvoiceUpdatedEvent>` ;
   - handlers d'intégration : injection du `ICommandHandler<CreateInvoiceCommand, …>` au lieu d'`IMediator` ;
   - `DependencyInjection.cs` : `AddValidatorsFromAssembly` + `AddCqrsHandlers(...)`, sans `AddMediatR` ;
@@ -187,7 +191,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 ### Tasks 6 à 11: Migrer les 6 autres services (une tâche par service, ordre D7)
 
-Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Task 5 (Steps 1 à 4) et mettre à jour le tableau d'avancement.
+Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Task 5 (Steps 1 à 4, **convention D14 d'imports incluse**) et mettre à jour le tableau d'avancement.
 
 | Task | Service | Point d'attention |
 | --- | --- | --- |
@@ -214,6 +218,7 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 
 - Delete: `Healthy.Shared/src/Healthy.Shared.Application/Behaviors/*.cs`, les anciennes `Common/{ICommand,ICommandHandler,IQuery,IQueryHandler}.cs`, `Common/DomainEventNotification.cs`, `tests/.../Common/*BehaviorTests.cs`
 - Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR et de la résolution de `IPublisher`), `Healthy.Shared.*.csproj` (retrait du package), commentaires XML citant MediatR (`Healthy.Shared.Application/Logging/LogPropertyNames.cs`, `Healthy.Shared.Infrastructure/Resilience/ApplicationRetryServiceCollectionExtensions.cs`, à réécrire en français), tests de caractérisation : suppression de `MediatRPipelineCharacterizationTests.cs` et retrait de `CharacterizationTypes.cs` de ses éléments `Common` / MediatR (interfaces `Common` des messages, méthodes `Handle` des handlers), faute de quoi le projet de tests ne compile plus ; la classe de base `PipelineCharacterizationTests.cs` et la sous-classe à décorateurs restent, tests d'architecture : 5.A.7 (retrait du `Skip`) et `CqrsConventions` (retrait des anciennes interfaces de `Common`)
+- Modify (retrait de la convention D14) : les fichiers des 7 services migrés (`Healthy.<S>/src/**`, `Healthy.<S>/tests/**`) : les alias de types non génériques de `Common` et les noms complets de ses types génériques redeviennent `using Healthy.Shared.Application.Common;` ; à faire **après** la décision du Step 2 : si les abstractions sont déplacées dans `Common`, retirer aussi les `using Healthy.Shared.Application.Cqrs;` des 7 services et les alias `SharedCqrs` des tests de Shared (`Characterization/CharacterizationTypes.cs`) ; si l'espace de noms `Cqrs` est gardé, les deux `using` coexistent sans ambiguïté une fois les anciennes interfaces de `Common` supprimées
 - Modify (tests d'architecture, revue 2 REV-04-013) : `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/CqrsConventions.cs` (retrait de `INotificationHandler<>` et du `using MediatR`), `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FaultyTypes.cs` et `ArchitectureRulesTests.cs` (types fautifs fondés sur MediatR ou `DomainEventNotification` réécrits)
 - Create: `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FakeMediatR.cs` (faux type `MediatR.IMediator`, voir Step 1)
 
@@ -222,7 +227,7 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
   - [ ] réécrire les types fautifs de `FaultyTypes.cs` qui reposent sur MediatR ou `DomainEventNotification` avec les interfaces `Healthy.Shared.Application.Cqrs` et `IDomainEventHandler<>`, dont `MisplacedDomainEventHandler` (sur `IDomainEventHandler<>`, preuve du contrôle de placement de 5.A.4) ; **aucun cas de test n'est supprimé** (règle 5 de `CLAUDE.md`) ;
   - [ ] garder la preuve que 5.A.1, 5.A.7 et les règles Shared interdisent `MediatR` : ajouter dans l'assembly de tests `Healthy.Shared.ArchitectureTests` un faux type `namespace MediatR { public interface IMediator; }` (fichier `Faulty/FakeMediatR.cs`) ; NetArchTest compare les espaces de noms, pas les assemblies, donc les types fautifs `DomainDependsOnMediatR` et `SharedDomainDependsOnMediatR` en dépendent comme avant le retrait du package ; le projet de tests ne référence jamais le package MediatR ;
   - [ ] tests d'architecture : retrait du `Skip` de 5.A.7 (7 services et Shared).
-- [ ] **Step 2:** Décision au point d'arrêt : garder l'espace de noms `Cqrs` ou déplacer les abstractions dans `Common`.
+- [ ] **Step 2:** Décision au point d'arrêt : garder l'espace de noms `Cqrs` ou déplacer les abstractions dans `Common`. Cette décision fixe la forme du retrait de la convention D14 (liste Modify ci-dessus) ; elle est donc prise **avant** ce retrait.
 - [ ] **Step 3: Vérifier**
   Run:
 
