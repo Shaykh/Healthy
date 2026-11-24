@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using MediatR;
 
 namespace Healthy.Shared.Testing.Architecture;
 
@@ -11,18 +12,24 @@ namespace Healthy.Shared.Testing.Architecture;
 /// <param name="QueryInterfaces">Interfaces de requête.</param>
 /// <param name="CommandHandlerInterfaces">Interfaces de gestionnaire de commande (le nom doit finir par <c>CommandHandler</c>).</param>
 /// <param name="QueryHandlerInterfaces">Interfaces de gestionnaire de requête (le nom doit finir par <c>QueryHandler</c>).</param>
+/// <param name="DomainEventHandlerInterfaces">
+/// Interfaces de gestionnaire d'événement de domaine : un type qui en implémente une doit résider dans
+/// <c>DomainEvents.Handlers</c> (règle 5.A.4). L'itération 05 y ajoute <c>IDomainEventHandler&lt;&gt;</c>.
+/// </param>
 public sealed record CqrsConventions(
     IReadOnlyList<Type> CommandInterfaces,
     IReadOnlyList<Type> QueryInterfaces,
     IReadOnlyList<Type> CommandHandlerInterfaces,
-    IReadOnlyList<Type> QueryHandlerInterfaces)
+    IReadOnlyList<Type> QueryHandlerInterfaces,
+    IReadOnlyList<Type> DomainEventHandlerInterfaces)
 {
     /// <summary>Interfaces de <c>Healthy.Shared.Application.Common</c>.</summary>
     public static CqrsConventions Default { get; } = new(
         [typeof(ICommand), typeof(ICommand<>)],
         [typeof(IQuery<>)],
         [typeof(ICommandHandler<>), typeof(ICommandHandler<,>)],
-        [typeof(IQueryHandler<,>)]);
+        [typeof(IQueryHandler<,>)],
+        [typeof(INotificationHandler<>)]);
 
     /// <summary>Interfaces de commande et de requête.</summary>
     public IEnumerable<Type> RequestInterfaces => CommandInterfaces.Concat(QueryInterfaces);

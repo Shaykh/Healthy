@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Tests d'architecture du service Appointment : rÃ¨gles partagÃ©es de Healthy.Shared.Testing appliquÃ©es aux assemblies du service. -->
+  <!-- Tests d'architecture du service Appointment : règles partagées de Healthy.Shared.Testing appliquées aux assemblies du service. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

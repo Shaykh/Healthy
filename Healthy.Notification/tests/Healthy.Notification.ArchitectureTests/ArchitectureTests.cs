@@ -3,8 +3,8 @@ using Healthy.Shared.Testing.Architecture;
 namespace Healthy.Notification.ArchitectureTests;
 
 /// <summary>
-/// RÃ¨gles d'architecture du service Notification (chantier 5.A), appliquÃ©es aux assemblies Domain, Application, Infrastructure
-/// et Api. Les rÃ¨gles sont dÃ©finies dans <c>Healthy.Shared.Testing.Architecture</c>.
+/// Règles d'architecture du service Notification (chantier 5.A), appliquées aux assemblies Domain, Application, Infrastructure
+/// et Api. Les règles sont définies dans <c>Healthy.Shared.Testing.Architecture</c>.
 /// </summary>
 public sealed class ArchitectureTests
 {
@@ -52,8 +52,8 @@ public sealed class ArchitectureTests
         ConventionRules.HandlersAndValidatorsFollowConventions(Service, CqrsConventions.Default).ThrowIfFailed();
     }
 
-    // RÃ¨gle 5.A.7 : activÃ©e en fin d'itÃ©ration 05 (suppression de MediatR) en retirant le Skip.
-    [Fact(Skip = "Rule 5.A.7 is enabled at the end of iteration 05 (MediatR removal); fails today because every layer still references MediatR.")]
+    // Règle 5.A.7 : activée en fin d'itération 05 (suppression de MediatR) en retirant le Skip.
+    [Fact(Skip = "Rule 5.A.7 is enabled at the end of iteration 05 (MediatR removal); fails today because the Application and Api layers still reference MediatR.")]
     public void Given_ServiceAssemblies_When_CheckingMediatR_Then_NoneDependsOnIt()
     {
         MessagingRules.NoMediatRDependency(Service.Domain, Service.Application, Service.Infrastructure, Service.Api).ThrowIfFailed();

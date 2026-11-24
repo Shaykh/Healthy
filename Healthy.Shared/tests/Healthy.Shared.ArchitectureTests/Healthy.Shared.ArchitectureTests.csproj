@@ -28,6 +28,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Healthy.Shared.Testing\Healthy.Shared.Testing.csproj" />
+    <!-- Nécessaire aux types fautifs qui prouvent l'interdiction de Healthy.Shared.Web (REV-04-006). -->
+    <ProjectReference Include="..\..\src\Healthy.Shared.Web\Healthy.Shared.Web.csproj" />
   </ItemGroup>
 
 </Project>
