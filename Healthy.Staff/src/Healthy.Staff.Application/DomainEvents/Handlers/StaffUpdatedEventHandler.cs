@@ -1,22 +1,20 @@
 using System.Text.Json;
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Staff.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Staff;
-using MediatR;
 using Microsoft.Extensions.Logging;
+using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.Staff.Application.DomainEvents.Handlers;
 
 public sealed class StaffUpdatedEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<StaffUpdatedEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<StaffUpdatedEvent>>
+    : IDomainEventHandler<StaffUpdatedEvent>
 {
-    public async Task Handle(DomainEventNotification<StaffUpdatedEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(StaffUpdatedEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Staff updated: StaffId={StaffId}, EmployeeNumber={EmployeeNumber}", domainEvent.StaffId, domainEvent.EmployeeNumber);
 
         var integrationEvent = new StaffUpdatedIntegrationEvent

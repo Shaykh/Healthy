@@ -37,7 +37,7 @@ public class DeleteStaffCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<StaffAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         _repositoryMock.Verify(r => r.DeleteAsync(staff, It.IsAny<CancellationToken>()), Times.Once);
@@ -53,7 +53,7 @@ public class DeleteStaffCommandHandlerTests
             .Setup(r => r.GetByIdAsync(staffId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffAggregate>(Error.NotFound("Staff", staffId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

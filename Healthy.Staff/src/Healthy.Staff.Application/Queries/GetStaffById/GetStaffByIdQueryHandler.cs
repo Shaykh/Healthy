@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -11,9 +11,9 @@ namespace Healthy.Staff.Application.Queries.GetStaffById;
 /// </summary>
 public sealed class GetStaffByIdQueryHandler(IStaffRepository repository) : IQueryHandler<GetStaffByIdQuery, Result<StaffResponse>>
 {
-    public async Task<Result<StaffResponse>> Handle(GetStaffByIdQuery request, CancellationToken cancellationToken)
+    public async Task<Result<StaffResponse>> HandleAsync(GetStaffByIdQuery query, CancellationToken cancellationToken)
     {
-        var result = await repository.GetByIdAsync(request.StaffId, cancellationToken);
+        var result = await repository.GetByIdAsync(query.StaffId, cancellationToken);
 
         if (result.IsFailure)
             return Result.Failure<StaffResponse>(result.Error);

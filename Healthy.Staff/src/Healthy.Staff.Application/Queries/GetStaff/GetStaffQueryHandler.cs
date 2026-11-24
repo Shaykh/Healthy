@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Mappings;
@@ -12,19 +12,19 @@ namespace Healthy.Staff.Application.Queries.GetStaff;
 /// </summary>
 public sealed class GetStaffQueryHandler(IStaffRepository repository) : IQueryHandler<GetStaffQuery, Result<PagedResult<StaffResponse>>>
 {
-    public async Task<Result<PagedResult<StaffResponse>>> Handle(GetStaffQuery request, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<StaffResponse>>> HandleAsync(GetStaffQuery query, CancellationToken cancellationToken)
     {
-        var result = await repository.GetAsync(request.Search, request.StaffType, request.Role, request.Page, request.PageSize, cancellationToken);
+        var result = await repository.GetAsync(query.Search, query.StaffType, query.Role, query.Page, query.PageSize, cancellationToken);
 
         if (result.IsFailure)
             return Result.Failure<PagedResult<StaffResponse>>(result.Error);
 
         var staffList = result.Value.ToList();
-        var totalResult = await repository.GetTotalCountAsync(request.Search, request.StaffType, request.Role, cancellationToken);
+        var totalResult = await repository.GetTotalCountAsync(query.Search, query.StaffType, query.Role, cancellationToken);
         var totalCount = totalResult.IsSuccess ? totalResult.Value : staffList.Count;
 
         var items = staffList.Select(s => s.ToResponse()).ToList();
-        var response = PagedResult<StaffResponse>.Create(items, request.Page, request.PageSize, totalCount);
+        var response = PagedResult<StaffResponse>.Create(items, query.Page, query.PageSize, totalCount);
 
         return Result.Success(response);
     }

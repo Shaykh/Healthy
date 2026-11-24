@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\src\Healthy.Staff.Api\Healthy.Staff.Api.csproj" />
     <ProjectReference Include="..\..\src\Healthy.Staff.Application\Healthy.Staff.Application.csproj" />
     <ProjectReference Include="..\..\src\Healthy.Staff.Domain\Healthy.Staff.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\tests\Healthy.Shared.Testing\Healthy.Shared.Testing.csproj" />
   </ItemGroup>
 
 </Project>

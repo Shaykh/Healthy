@@ -29,7 +29,7 @@ public class GetStaffByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(staff.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success<StaffAggregate>(staff));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -47,7 +47,7 @@ public class GetStaffByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(staffId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffAggregate>(Error.NotFound("Staff", staffId)));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

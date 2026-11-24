@@ -6,9 +6,9 @@ using Healthy.Staff.Application.Queries.GetStaff;
 using Healthy.Staff.Application.Queries.GetStaffById;
 using Healthy.Staff.Api.Controllers;
 using Healthy.Staff.Domain;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
@@ -18,13 +18,16 @@ namespace Healthy.Staff.Api.Tests.Controllers;
 
 public class StaffControllerTests
 {
-    private readonly Mock<IMediator> _mediatorMock;
+    private readonly Mock<IQueryHandler<GetStaffByIdQuery, Result<StaffResponse>>> _getByIdHandlerMock = new();
+    private readonly Mock<IQueryHandler<GetStaffQuery, Result<PagedResult<StaffResponse>>>> _getListHandlerMock = new();
+    private readonly Mock<ICommandHandler<CreateStaffCommand, Result<StaffResponse>>> _createHandlerMock = new();
+    private readonly Mock<ICommandHandler<UpdateStaffCommand, Result<StaffResponse>>> _updateHandlerMock = new();
+    private readonly Mock<ICommandHandler<DeleteStaffCommand, Result>> _deleteHandlerMock = new();
     private readonly StaffController _controller;
 
     public StaffControllerTests()
     {
-        _mediatorMock = new Mock<IMediator>();
-        _controller = new StaffController(_mediatorMock.Object);
+        _controller = new StaffController();
     }
 
     [Fact]
@@ -43,11 +46,11 @@ public class StaffControllerTests
             Department = "Cardiology"
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(response));
 
-        var result = await _controller.GetById(id, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, id, CancellationToken.None);
 
         result.ShouldBeOfType<OkObjectResult>();
         (result as OkObjectResult)!.Value.ShouldBe(response);
@@ -57,11 +60,11 @@ public class StaffControllerTests
     public async Task GivenNonExistentId_WhenGettingById_ThenReturnsNotFound()
     {
         var id = Guid.NewGuid();
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffResponse>(Error.NotFound("Staff", id)));
 
-        var result = await _controller.GetById(id, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, id, CancellationToken.None);
 
         var notFoundResult = result.ShouldBeOfType<ObjectResult>();
         notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
@@ -72,14 +75,14 @@ public class StaffControllerTests
     {
         var listResponse = PagedResult<StaffResponse>.Create([], 1, 20, 0);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetStaffQuery>(), It.IsAny<CancellationToken>()))
+        _getListHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetStaffQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(listResponse));
 
-        var result = await _controller.GetList("john", StaffType.Medical, "Doctor", 1, 20, CancellationToken.None);
+        var result = await _controller.GetList(_getListHandlerMock.Object, "john", StaffType.Medical, "Doctor", 1, 20, CancellationToken.None);
 
         result.ShouldBeOfType<OkObjectResult>();
-        _mediatorMock.Verify(m => m.Send(
+        _getListHandlerMock.Verify(m => m.HandleAsync(
             It.Is<GetStaffQuery>(q => q.Search == "john" && q.StaffType == StaffType.Medical && q.Role == "Doctor" && q.Page == 1 && q.PageSize == 20),
             It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -98,11 +101,11 @@ public class StaffControllerTests
             Role = "Nurse"
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreateStaffCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreateStaffCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(response));
 
-        var result = await _controller.Create(new CreateStaffRequest
+        var result = await _controller.Create(_createHandlerMock.Object, new CreateStaffRequest
         {
             FirstName = "Jane",
             LastName = "Smith",
@@ -118,11 +121,11 @@ public class StaffControllerTests
     [Fact]
     public async Task GivenValidationErrorOnCreate_WhenCreating_ThenReturnsBadRequest()
     {
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreateStaffCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreateStaffCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffResponse>(Error.Validation("First name is required.")));
 
-        var result = await _controller.Create(new CreateStaffRequest
+        var result = await _controller.Create(_createHandlerMock.Object, new CreateStaffRequest
         {
             FirstName = "",
             LastName = "Doe",
@@ -138,11 +141,11 @@ public class StaffControllerTests
     [Fact]
     public async Task GivenConflictOnCreate_WhenCreating_ThenReturnsConflict()
     {
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreateStaffCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreateStaffCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffResponse>(Error.Conflict("Employee number already exists.")));
 
-        var result = await _controller.Create(new CreateStaffRequest
+        var result = await _controller.Create(_createHandlerMock.Object, new CreateStaffRequest
         {
             FirstName = "Jane",
             LastName = "Smith",
@@ -171,11 +174,11 @@ public class StaffControllerTests
             Role = "Nurse"
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdateStaffCommand>(), It.IsAny<CancellationToken>()))
+        _updateHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdateStaffCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(response));
 
-        var result = await _controller.Update(id, new UpdateStaffRequest
+        var result = await _controller.Update(_updateHandlerMock.Object, id, new UpdateStaffRequest
         {
             FirstName = "Jane",
             LastName = "Smith",
@@ -192,11 +195,11 @@ public class StaffControllerTests
     public async Task GivenNonExistentId_WhenUpdating_ThenReturnsNotFound()
     {
         var id = Guid.NewGuid();
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdateStaffCommand>(), It.IsAny<CancellationToken>()))
+        _updateHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdateStaffCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffResponse>(Error.NotFound("Staff", id)));
 
-        var result = await _controller.Update(id, new UpdateStaffRequest
+        var result = await _controller.Update(_updateHandlerMock.Object, id, new UpdateStaffRequest
         {
             FirstName = "Jane",
             LastName = "Smith",
@@ -213,11 +216,11 @@ public class StaffControllerTests
     [Fact]
     public async Task GivenGetListFails_WhenGettingList_ThenReturnsErrorStatusCode()
     {
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetStaffQuery>(), It.IsAny<CancellationToken>()))
+        _getListHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetStaffQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PagedResult<StaffResponse>>(new Error("Internal", "Database error")));
 
-        var result = await _controller.GetList(null, null, null, 1, 20, CancellationToken.None);
+        var result = await _controller.GetList(_getListHandlerMock.Object, null, null, null, 1, 20, CancellationToken.None);
 
         result.ShouldBeOfType<ObjectResult>();
         (result as ObjectResult)!.StatusCode.ShouldBe(500);
@@ -227,11 +230,11 @@ public class StaffControllerTests
     public async Task GivenNonExistentId_WhenDeleting_ThenReturnsNotFound()
     {
         var id = Guid.NewGuid();
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<DeleteStaffCommand>(), It.IsAny<CancellationToken>()))
+        _deleteHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<DeleteStaffCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure(Error.NotFound("Staff", id)));
 
-        var result = await _controller.Delete(id, CancellationToken.None);
+        var result = await _controller.Delete(_deleteHandlerMock.Object, id, CancellationToken.None);
 
         var notFoundResult = result.ShouldBeOfType<ObjectResult>();
         notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
@@ -241,11 +244,11 @@ public class StaffControllerTests
     public async Task GivenValidId_WhenDeleting_ThenReturnsNoContent()
     {
         var id = Guid.NewGuid();
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<DeleteStaffCommand>(), It.IsAny<CancellationToken>()))
+        _deleteHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<DeleteStaffCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _controller.Delete(id, CancellationToken.None);
+        var result = await _controller.Delete(_deleteHandlerMock.Object, id, CancellationToken.None);
 
         result.ShouldBeOfType<NoContentResult>();
     }
@@ -254,11 +257,11 @@ public class StaffControllerTests
     public async Task GivenValidationError_WhenAnyOperation_ThenReturnsBadRequest()
     {
         var id = Guid.NewGuid();
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffResponse>(Error.Validation("Validation failed")));
 
-        var result = await _controller.GetById(id, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, id, CancellationToken.None);
 
         var objectResult = result.ShouldBeOfType<ObjectResult>();
         objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
@@ -268,11 +271,11 @@ public class StaffControllerTests
     public async Task GivenInvalidOperationError_WhenAnyOperation_ThenReturnsBadRequest()
     {
         var id = Guid.NewGuid();
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffResponse>(Error.InvalidOperation("Invalid operation")));
 
-        var result = await _controller.GetById(id, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, id, CancellationToken.None);
 
         var objectResult = result.ShouldBeOfType<ObjectResult>();
         objectResult.StatusCode.ShouldBe((int)HttpStatusCode.BadRequest);
@@ -282,11 +285,11 @@ public class StaffControllerTests
     public async Task GivenUnknownError_WhenAnyOperation_ThenReturnsInternalServerError()
     {
         var id = Guid.NewGuid();
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffResponse>(new Error("Unknown", "Unknown error")));
 
-        var result = await _controller.GetById(id, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, id, CancellationToken.None);
 
         result.ShouldBeOfType<ObjectResult>();
         (result as ObjectResult)!.StatusCode.ShouldBe(500);

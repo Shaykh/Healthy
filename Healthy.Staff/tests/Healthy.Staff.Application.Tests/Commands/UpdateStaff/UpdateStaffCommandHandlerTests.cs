@@ -54,7 +54,7 @@ public class UpdateStaffCommandHandlerTests
             .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -78,7 +78,7 @@ public class UpdateStaffCommandHandlerTests
             .Setup(r => r.GetByIdAsync(staffId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<StaffAggregate>(Error.NotFound("Staff", staffId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

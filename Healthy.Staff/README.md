@@ -5,7 +5,7 @@ Staff management microservice for the Healthy hospital management system. Staff 
 ## Structure
 
 - **Healthy.Staff.Api** – Web API (controllers, health checks)
-- **Healthy.Staff.Application** – CQRS (MediatR), commands, queries, DTOs, validators, domain event handlers
+- **Healthy.Staff.Application** – CQRS à décorateurs (journalisation, validation, nouvelle tentative), commands, queries, DTOs, validators, domain event handlers
 - **Healthy.Staff.Domain** – Staff aggregate, domain events, repository interface
 - **Healthy.Staff.Infrastructure** – EF Core, PostgreSQL, repository implementation, RabbitMQ publisher
 
