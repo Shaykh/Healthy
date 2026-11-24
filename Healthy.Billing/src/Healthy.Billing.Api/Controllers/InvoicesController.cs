@@ -6,10 +6,11 @@ using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Application.Queries.GetInvoiceById;
 using Healthy.Billing.Application.Queries.GetInvoices;
 using Healthy.Billing.Domain;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Web;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,7 +24,7 @@ namespace Healthy.Billing.Api.Controllers;
 [Route("api/[controller]")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireBillingStaff)]
-public sealed class InvoicesController(IMediator mediator) : ControllerBase
+public sealed class InvoicesController : ControllerBase
 {
     /// <summary>
     /// Gets an invoice by ID.
@@ -31,10 +32,13 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(InvoiceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(
+        [FromServices] IQueryHandler<GetInvoiceByIdQuery, Result<InvoiceResponse>> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var query = new GetInvoiceByIdQuery(id);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -48,6 +52,7 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<InvoiceResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
+        [FromServices] IQueryHandler<GetInvoicesQuery, Result<PagedResult<InvoiceResponse>>> handler,
         [FromQuery] Guid? patientId = null,
         [FromQuery] InvoiceStatus? status = null,
         [FromQuery] int page = 1,
@@ -55,7 +60,7 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken = default)
     {
         var query = new GetInvoicesQuery(patientId, status, page, pageSize);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -71,6 +76,7 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(
+        [FromServices] ICommandHandler<CreateInvoiceCommand, Result<InvoiceResponse>> handler,
         [FromBody] CreateInvoiceRequest request,
         CancellationToken cancellationToken)
     {
@@ -83,7 +89,7 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
             request.DueDate,
             request.Description);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -102,6 +108,7 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Update(
+        [FromServices] ICommandHandler<UpdateInvoiceCommand, Result<InvoiceResponse>> handler,
         Guid id,
         [FromBody] UpdateInvoiceRequest request,
         CancellationToken cancellationToken)
@@ -114,7 +121,7 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
             request.DueDate,
             request.Description);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -128,10 +135,13 @@ public sealed class InvoicesController(IMediator mediator) : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(
+        [FromServices] ICommandHandler<DeleteInvoiceCommand, Result> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var command = new DeleteInvoiceCommand(id);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();

@@ -1,10 +1,13 @@
 using Healthy.Billing.Domain;
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Application.Mappings;
 using Healthy.Shared.Domain.Common;
 using Healthy.Billing.Domain.Repositories;
 using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
+using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
+using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
+using UniqueConstraintViolationException = Healthy.Shared.Application.Common.UniqueConstraintViolationException;
 
 namespace Healthy.Billing.Application.Commands.CreateInvoice;
 
@@ -16,10 +19,10 @@ public sealed class CreateInvoiceCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<CreateInvoiceCommand, Result<InvoiceResponse>>
 {
-    public async Task<Result<InvoiceResponse>> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
+    public async Task<Result<InvoiceResponse>> HandleAsync(CreateInvoiceCommand command, CancellationToken cancellationToken)
     {
         // D9 : un pré-contrôle par clé métier positif est un doublon (effet d'idempotence déjà présent), pas un conflit.
-        if (await AppointmentAlreadyInvoicedAsync(request, cancellationToken))
+        if (await AppointmentAlreadyInvoicedAsync(command, cancellationToken))
             return Result.Failure<InvoiceResponse>(Error.Duplicate("An invoice already exists for this appointment."));
 
         var year = DateTime.UtcNow.Year;
@@ -34,22 +37,22 @@ public sealed class CreateInvoiceCommandHandler(
         {
             // Course concurrente : le numéro a pu être pris, entre la lecture du prochain numéro et ce contrôle, par une création
             // gagnante pour le même rendez-vous. On rejoue le pré-contrôle par clé métier avant de conclure au conflit (D9).
-            if (await AppointmentAlreadyInvoicedAsync(request, cancellationToken))
+            if (await AppointmentAlreadyInvoicedAsync(command, cancellationToken))
                 return Result.Failure<InvoiceResponse>(Error.Duplicate("An invoice already exists for this appointment."));
 
             return Result.Failure<InvoiceResponse>(Error.Conflict($"Invoice number {invoiceNumber} already exists."));
         }
 
         var createResult = InvoiceAggregate.Create(
-            request.PatientId,
+            command.PatientId,
             invoiceNumber,
-            request.Status,
-            request.Amount,
-            request.Currency,
-            request.IssueDate,
-            request.DueDate,
-            request.Description,
-            request.AppointmentId);
+            command.Status,
+            command.Amount,
+            command.Currency,
+            command.IssueDate,
+            command.DueDate,
+            command.Description,
+            command.AppointmentId);
 
         if (createResult.IsFailure)
             return Result.Failure<InvoiceResponse>(createResult.Error);
@@ -75,7 +78,7 @@ public sealed class CreateInvoiceCommandHandler(
             // le même numéro de facture : PostgreSQL peut alors signaler la collision de numéro avant l'index du rendez-vous. Dans ce cas,
             // on rejoue le pré-contrôle par clé métier : s'il est positif, le gagnant a déjà créé la facture (Duplicate) ; sinon la contrainte
             // est un conflit transitoire, réessayé par le consommateur.
-            if (IsAppointmentIndex(ex.ConstraintName) || await AppointmentAlreadyInvoicedAsync(request, cancellationToken))
+            if (IsAppointmentIndex(ex.ConstraintName) || await AppointmentAlreadyInvoicedAsync(command, cancellationToken))
                 return Result.Failure<InvoiceResponse>(Error.Duplicate("An invoice already exists for this appointment."));
 
             return Result.Failure<InvoiceResponse>(
@@ -88,12 +91,12 @@ public sealed class CreateInvoiceCommandHandler(
     /// <summary>
     /// Pré-contrôle par clé métier (D6) : vrai si la commande est liée à un rendez-vous qui a déjà une facture, quel que soit son statut.
     /// </summary>
-    private async Task<bool> AppointmentAlreadyInvoicedAsync(CreateInvoiceCommand request, CancellationToken cancellationToken)
+    private async Task<bool> AppointmentAlreadyInvoicedAsync(CreateInvoiceCommand command, CancellationToken cancellationToken)
     {
-        if (!request.AppointmentId.HasValue)
+        if (!command.AppointmentId.HasValue)
             return false;
 
-        var existing = await repository.GetByAppointmentIdAsync(request.AppointmentId.Value, cancellationToken);
+        var existing = await repository.GetByAppointmentIdAsync(command.AppointmentId.Value, cancellationToken);
         return existing.IsSuccess && existing.Value is not null;
     }
 

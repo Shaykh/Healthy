@@ -50,7 +50,7 @@ public class CreateInvoiceCommandHandlerTests
             .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -73,7 +73,7 @@ public class CreateInvoiceCommandHandlerTests
             .Setup(r => r.ExistsByInvoiceNumberAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(true)); // number already exists
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Conflict");
@@ -99,7 +99,7 @@ public class CreateInvoiceCommandHandlerTests
             .Setup(r => r.ExistsByInvoiceNumberAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(true));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Duplicate");
@@ -115,7 +115,7 @@ public class CreateInvoiceCommandHandlerTests
             .Setup(r => r.GetNextInvoiceNumberInYearAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<int>(new Error("Internal", "DB error")));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Internal");
@@ -134,7 +134,7 @@ public class CreateInvoiceCommandHandlerTests
             .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(existingDraft));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Duplicate");
@@ -156,7 +156,7 @@ public class CreateInvoiceCommandHandlerTests
             .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(existing));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Duplicate");
@@ -192,7 +192,7 @@ public class CreateInvoiceCommandHandlerTests
         SetupAddAndSaveFailure(new UniqueConstraintViolationException(constraintName, new InvalidOperationException("23505")));
         var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 0m, "USD", null, null, "Appointment completed", Guid.NewGuid());
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Duplicate");
@@ -211,7 +211,7 @@ public class CreateInvoiceCommandHandlerTests
             .ReturnsAsync(Result.Success(winner));
         var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 0m, "USD", null, null, "Appointment completed", appointmentId);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Duplicate");
@@ -223,7 +223,7 @@ public class CreateInvoiceCommandHandlerTests
         SetupAddAndSaveFailure(new UniqueConstraintViolationException("IX_Invoices_InvoiceNumber", new InvalidOperationException("23505")));
         var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 100m, "USD", null, null, null);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Conflict");
@@ -235,6 +235,6 @@ public class CreateInvoiceCommandHandlerTests
         SetupAddAndSaveFailure(new InvalidOperationException("connection lost"));
         var command = new CreateInvoiceCommand(Guid.NewGuid(), InvoiceStatus.Draft, 100m, "USD", null, null, null);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
+        await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(command, CancellationToken.None));
     }
 }

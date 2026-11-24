@@ -75,7 +75,8 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 | D11 | Écart de comportement accepté : la catégorie de log passe de `LoggingBehavior<,>` à `Logging{Command,Query}HandlerDecorator<,>` ; les messages, niveaux et propriétés (`LogPropertyNames`) restent identiques | Conserver la catégorie par un `ILogger` nommé | Seule la catégorie change ; à consigner dans la note et la caractérisation |
 | D12 | Un second appel de `AddCqrsHandlers` sur la même collection de services lève `InvalidOperationException` (message en anglais) ; un témoin privé enregistré au premier appel le détecte | Laisser le second appel décorer une seconde fois ; ignorer silencieusement | Une double décoration (double journalisation, double nouvelle tentative) serait silencieuse et faussée ; décision de l'orchestrateur (point d'arrêt 2), test dédié |
 | D13 | Les quatre interfaces `Cqrs` concernées (`ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<,>`, `IQueryHandler<,>`) portent `where TResult : Result`, donc tous les décorateurs aussi ; une commande ou une requête qui ne renvoie pas un `Result` ne compile plus | Garde à l'exécution dans `AddCqrsHandlers` ; contrainte sur les seuls décorateurs de validation | Scrutor ignore en silence un décorateur dont la contrainte de type n'est pas satisfaite : sans contrainte sur les interfaces, une commande à résultat non `Result` perdrait sa validation sans erreur (REV-05-011) ; décision de l'orchestrateur |
-| D14 | Pendant la coexistence, les fichiers de service migrés (Tasks 5 à 11) n'importent plus `Healthy.Shared.Application.Common` : ils importent `Healthy.Shared.Application.Cqrs` et aliasent chaque type **non générique** de `Common` utilisé (`using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;`) ; les types **génériques** de `Common` (ex. `IIntegrationEventHandler<T>`) sont écrits avec leur nom complet. En Task 13, aliases et noms complets redeviennent `using Healthy.Shared.Application.Common;` ; leur forme finale dépend de la décision de la Task 13 Step 2 (voir ce Step) | Alias d'espace de noms `SharedCqrs` et noms qualifiés ; renommer les interfaces `Cqrs` | `ICommand`, `IQuery<>`, `ICommandHandler<>`, `ICommandHandler<,>`, `IQueryHandler<,>` existent dans `Common` et `Cqrs` : importer les deux donne CS0104 ; un alias ne peut pas désigner un générique ouvert (REV-05-012) ; choix de l'utilisateur |
+| D14 | Pendant la coexistence, les fichiers de service migrés (Tasks 5 à 11) **qui importent `Healthy.Shared.Application.Cqrs`** n'importent plus `Healthy.Shared.Application.Common` (les autres fichiers gardent `using Healthy.Shared.Application.Common;` : pas d'ambiguïté possible, rien à reconvertir en Task 13) : ils importent `Healthy.Shared.Application.Cqrs` et aliasent chaque type **non générique** de `Common` utilisé (`using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;`) ; les types **génériques** de `Common` (ex. `IIntegrationEventHandler<T>`) sont écrits avec leur nom complet. En Task 13, aliases et noms complets redeviennent `using Healthy.Shared.Application.Common;` ; leur forme finale dépend de la décision de la Task 13 Step 2 (voir ce Step) | Alias d'espace de noms `SharedCqrs` et noms qualifiés ; renommer les interfaces `Cqrs` | `ICommand`, `IQuery<>`, `ICommandHandler<>`, `ICommandHandler<,>`, `IQueryHandler<,>` existent dans `Common` et `Cqrs` : importer les deux donne CS0104 ; un alias ne peut pas désigner un générique ouvert (REV-05-012) ; choix de l'utilisateur |
+| D15 | Chaque service a un test unitaire qui vérifie que **tout paramètre `[FromServices]` de toute action de contrôleur de l'API est résolvable** dans le conteneur réel de l'API (portée créée depuis la `WebApplicationFactory` du service, ou à défaut le conteneur construit comme dans `Program`, hôte non démarré), contrôleurs, actions et paramètres énumérés par réflexion ; logique écrite une fois dans `Healthy.Shared/tests/Healthy.Shared.Testing/Api/FromServicesResolution.cs` (helper de test, avec ses propres tests dans `Healthy.Shared.Web.Tests`, non-vacuité comprise) | Contrôle par `git grep` seul ; test d'API d'intégration seul (Docker, actions appelées seulement) | Avec D4, un paramètre `[FromServices]` est résolu à la liaison des paramètres, donc **à la première requête** : ni le démarrage ni `ValidateOnBuild` ne signalent `ICommandHandler<X>` (arité 1, non enregistré, D9) ou une dépendance oubliée (REV-05-017) ; seule modification de `Healthy.Shared/` de la Task 5 ; décision de l'orchestrateur |
 
 ## Livrables
 
@@ -154,21 +155,22 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 ### Task 5: Migrer Billing, le service pilote (4.3)
 
-**Files:** `Healthy.Billing/src/Healthy.Billing.Application/**` (commandes, requêtes, handlers, `DomainEvents/Handlers/**`, `IntegrationEvents/**`, `DependencyInjection.cs`, `.csproj`), `Healthy.Billing/src/Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj` (retrait du `PackageReference` MediatR, inutilisé), `Healthy.Billing/src/Healthy.Billing.Api/Controllers/InvoicesController.cs`, `Healthy.Billing/tests/**`
+**Files:** `Healthy.Billing/src/Healthy.Billing.Application/**` (commandes, requêtes, handlers, `DomainEvents/Handlers/**`, `IntegrationEvents/**`, `DependencyInjection.cs`, `.csproj`), `Healthy.Billing/src/Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj` (retrait du `PackageReference` MediatR, inutilisé), `Healthy.Billing/src/Healthy.Billing.Api/Controllers/InvoicesController.cs`, `Healthy.Billing/tests/**` ; D15 : `Healthy.Shared/tests/Healthy.Shared.Testing/Api/FromServicesResolution.cs` (helper) et son test dans `Healthy.Shared/tests/Healthy.Shared.Web.Tests/Testing/`
 
-- [ ] **Step 1:** Application :
+- [x] **Step 1:** Application :
   - interfaces `Cqrs`, `HandleAsync`, `sealed` ;
-  - imports selon la **convention D14** (pas d'`using Healthy.Shared.Application.Common;` : `using Healthy.Shared.Application.Cqrs;`, alias de chaque type non générique de `Common`, nom complet pour les génériques de `Common`) ;
+  - imports selon la **convention D14** (pour les fichiers qui importent `Healthy.Shared.Application.Cqrs`, pas d'`using Healthy.Shared.Application.Common;` ; les autres fichiers le gardent : `using Healthy.Shared.Application.Cqrs;`, alias de chaque type non générique de `Common`, nom complet pour les génériques de `Common`) ;
   - `IDomainEventHandler<InvoiceCreatedEvent>` et `<InvoiceUpdatedEvent>` ;
   - handlers d'intégration : injection du `ICommandHandler<CreateInvoiceCommand, …>` au lieu d'`IMediator` ;
   - `DependencyInjection.cs` : `AddValidatorsFromAssembly` + `AddCqrsHandlers(...)`, sans `AddMediatR` ;
   - `.csproj` Application et Infrastructure : retrait du `PackageReference` MediatR.
-- [ ] **Step 2:** Api : handlers en `[FromServices]` par action (D4). Routes, codes HTTP et `[Authorize]` inchangés.
-- [ ] **Step 3:** Tests :
+- [x] **Step 2:** Api : handlers en `[FromServices]` par action (D4). Routes, codes HTTP et `[Authorize]` inchangés.
+- [x] **Step 3:** Tests :
   - contrôleur avec mocks de handlers ;
   - `DependencyInjectionTests` sur la chaîne de décorateurs ;
-  - handlers d'intégration avec un `ICommandHandler` simulé.
-- [ ] **Step 4: Vérifier**
+  - handlers d'intégration avec un `ICommandHandler` simulé ;
+  - test D15 de résolution des paramètres `[FromServices]` des contrôleurs (`Healthy.Billing.Api.Tests`, helper `Healthy.Shared.Testing`).
+- [x] **Step 4: Vérifier**
   Run:
 
   ```powershell
@@ -187,11 +189,11 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   - Billing vert (unitaires, architecture ; intégration sous WSL) ;
   - `git grep` vide ;
   - les 6 autres services restent verts (coexistence).
-- [ ] **Step 5:** Consigner le **mode opératoire** dans la note : étapes, pièges, temps passé. Il fait référence pour les tâches 6 à 11.
+- [x] **Step 5:** Consigner le **mode opératoire** dans la note : étapes, pièges, temps passé. Il fait référence pour les tâches 6 à 11.
 
 ### Tasks 6 à 11: Migrer les 6 autres services (une tâche par service, ordre D7)
 
-Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Task 5 (Steps 1 à 4, **convention D14 d'imports incluse**) et mettre à jour le tableau d'avancement.
+Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Task 5 (Steps 1 à 4, **convention D14 d'imports incluse**) et mettre à jour le tableau d'avancement. Chaque service reçoit aussi son test D15 (`FromServicesResolutionTests` dans `Healthy.<S>.Api.Tests`, modèle Billing) ; les particularités de Notification et d'Appointment sont décrites dans le mode opératoire de la note.
 
 | Task | Service | Point d'attention |
 | --- | --- | --- |
@@ -218,7 +220,7 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 
 - Delete: `Healthy.Shared/src/Healthy.Shared.Application/Behaviors/*.cs`, les anciennes `Common/{ICommand,ICommandHandler,IQuery,IQueryHandler}.cs`, `Common/DomainEventNotification.cs`, `tests/.../Common/*BehaviorTests.cs`
 - Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR et de la résolution de `IPublisher`), `Healthy.Shared.*.csproj` (retrait du package), commentaires XML citant MediatR (`Healthy.Shared.Application/Logging/LogPropertyNames.cs`, `Healthy.Shared.Infrastructure/Resilience/ApplicationRetryServiceCollectionExtensions.cs`, à réécrire en français), tests de caractérisation : suppression de `MediatRPipelineCharacterizationTests.cs` et retrait de `CharacterizationTypes.cs` de ses éléments `Common` / MediatR (interfaces `Common` des messages, méthodes `Handle` des handlers), faute de quoi le projet de tests ne compile plus ; la classe de base `PipelineCharacterizationTests.cs` et la sous-classe à décorateurs restent, tests d'architecture : 5.A.7 (retrait du `Skip`) et `CqrsConventions` (retrait des anciennes interfaces de `Common`)
-- Modify (retrait de la convention D14) : les fichiers des 7 services migrés (`Healthy.<S>/src/**`, `Healthy.<S>/tests/**`) : les alias de types non génériques de `Common` et les noms complets de ses types génériques redeviennent `using Healthy.Shared.Application.Common;` ; à faire **après** la décision du Step 2 : si les abstractions sont déplacées dans `Common`, retirer aussi les `using Healthy.Shared.Application.Cqrs;` des 7 services et les alias `SharedCqrs` des tests de Shared (`Characterization/CharacterizationTypes.cs`) ; si l'espace de noms `Cqrs` est gardé, les deux `using` coexistent sans ambiguïté une fois les anciennes interfaces de `Common` supprimées
+- Modify (retrait de la convention D14) : les fichiers des 7 services migrés (`Healthy.<S>/src/**`, `Healthy.<S>/tests/**`) qui importent `Healthy.Shared.Application.Cqrs` (les autres gardent déjà `using Healthy.Shared.Application.Common;`) : les alias de types non génériques de `Common` et les noms complets de ses types génériques redeviennent `using Healthy.Shared.Application.Common;` ; à faire **après** la décision du Step 2 : si les abstractions sont déplacées dans `Common`, retirer aussi les `using Healthy.Shared.Application.Cqrs;` des 7 services et les alias `SharedCqrs` des tests de Shared (`Characterization/CharacterizationTypes.cs`) ; si l'espace de noms `Cqrs` est gardé, les deux `using` coexistent sans ambiguïté une fois les anciennes interfaces de `Common` supprimées
 - Modify (tests d'architecture, revue 2 REV-04-013) : `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/CqrsConventions.cs` (retrait de `INotificationHandler<>` et du `using MediatR`), `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FaultyTypes.cs` et `ArchitectureRulesTests.cs` (types fautifs fondés sur MediatR ou `DomainEventNotification` réécrits)
 - Create: `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FakeMediatR.cs` (faux type `MediatR.IMediator`, voir Step 1)
 
@@ -275,7 +277,7 @@ Voir Task 5, Step 4 ; Task 13, Step 3 ; Task 14.
 | Risque | Impact | Mitigation |
 | --- | --- | --- |
 | Décoration de génériques ouverts avec contraintes | Décorateur non appliqué en silence | Test d'ordre de la chaîne sur chaque type de commande (Task 3, Step 5 ; `DependencyInjectionTests` par service) |
-| Handler à arité 1 injecté sous `ICommandHandler<X>` | Pipeline contourné en silence (ni log, ni validation, ni retry) | D9 : forme à arité 1 non enregistrée, donc échec de résolution au démarrage ; test dédié (Task 3, Step 5) |
+| Handler à arité 1 injecté sous `ICommandHandler<X>` (contrôleur ou handler d'intégration) | Contrôleur (`[FromServices]`, D4) : échec de résolution à la première requête, pas au démarrage ; sans le test, erreur 500 en production. Handler d'intégration (injection par constructeur) : échec à `Build()` quand `ValidateOnBuild` est actif (Development), sinon à la réception du premier message | D9 : forme à arité 1 non enregistrée (test Task 3, Step 5) ; D15 : test de résolution des paramètres `[FromServices]` par service, sans Docker ; recherche `git grep` des injections à arité 1 dans la check-list |
 | Dispatcher non constructible dans un service migré | Échec au démarrage ou en test d'API | D10 : `IPublisher` optionnel ; test sans `AddMediatR` (Task 4) |
 | Différence subtile de comportement (logs, retry) | Régression invisible | Caractérisation **avant** (Task 2) |
 | Règles d'architecture 5.A.5 / 5.A.6 vides dans les services migrés (nouvelles interfaces non déclarées) | Garde-fou inopérant pendant la migration | Interfaces `Cqrs` ajoutées à `CqrsConventions` dès la Task 3 (Step 6) ; contrôle de non-vacuité livré à l'itération 04 |

@@ -5,7 +5,7 @@ Billing microservice for the Healthy hospital management system. Manages **invoi
 ## Structure
 
 - **Healthy.Billing.Api** – Web API (controllers, health checks)
-- **Healthy.Billing.Application** – CQRS (MediatR), commands, queries, DTOs, validators, domain event handlers
+- **Healthy.Billing.Application** – CQRS (gestionnaires injectés et décorateurs Logging, Validation, Retry), commands, queries, DTOs, validators, domain event handlers
 - **Healthy.Billing.Domain** – Invoice aggregate, domain events, repository interface
 - **Healthy.Billing.Infrastructure** – EF Core, PostgreSQL, repository implementation, RabbitMQ publisher
 

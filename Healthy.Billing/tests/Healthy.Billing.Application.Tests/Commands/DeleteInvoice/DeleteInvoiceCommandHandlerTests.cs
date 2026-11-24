@@ -36,7 +36,7 @@ public class DeleteInvoiceCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         _repositoryMock.Verify(r => r.DeleteAsync(invoice, It.IsAny<CancellationToken>()), Times.Once);
@@ -52,7 +52,7 @@ public class DeleteInvoiceCommandHandlerTests
             .Setup(r => r.GetByIdAsync(invoiceId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", invoiceId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");
@@ -71,7 +71,7 @@ public class DeleteInvoiceCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(new DeleteInvoiceCommand(invoice.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteInvoiceCommand(invoice.Id), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -90,7 +90,7 @@ public class DeleteInvoiceCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure(failure));
 
-        var result = await _handler.Handle(new DeleteInvoiceCommand(invoice.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteInvoiceCommand(invoice.Id), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe(failure.Code);

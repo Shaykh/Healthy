@@ -30,7 +30,7 @@ public class GetInvoiceByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(invoice.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success<InvoiceAggregate>(invoice));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value!.Id.ShouldBe(invoice.Id);
@@ -47,7 +47,7 @@ public class GetInvoiceByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", id)));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

@@ -4,32 +4,32 @@ using Healthy.Billing.Application.Mappings;
 using Healthy.Billing.Application.Tests.Helpers;
 using Healthy.Billing.Domain;
 using Healthy.Billing.Domain.Repositories;
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Shouldly;
 using Xunit;
+using PermanentIntegrationEventException = Healthy.Shared.Application.Common.PermanentIntegrationEventException;
 
 namespace Healthy.Billing.Application.Tests.IntegrationEvents;
 
 public class AppointmentCancelledIntegrationEventHandlerTests
 {
     private readonly Mock<IInvoiceRepository> _repositoryMock;
-    private readonly Mock<IMediator> _mediatorMock;
+    private readonly Mock<ICommandHandler<UpdateInvoiceCommand, Result<DTOs.InvoiceResponse>>> _updateInvoiceHandlerMock;
     private readonly Mock<ILogger<AppointmentCancelledIntegrationEventHandler>> _loggerMock;
     private readonly AppointmentCancelledIntegrationEventHandler _handler;
 
     public AppointmentCancelledIntegrationEventHandlerTests()
     {
         _repositoryMock = new Mock<IInvoiceRepository>();
-        _mediatorMock = new Mock<IMediator>();
+        _updateInvoiceHandlerMock = new Mock<ICommandHandler<UpdateInvoiceCommand, Result<DTOs.InvoiceResponse>>>();
         _loggerMock = new Mock<ILogger<AppointmentCancelledIntegrationEventHandler>>();
         _handler = new AppointmentCancelledIntegrationEventHandler(
             _repositoryMock.Object,
-            _mediatorMock.Object,
+            _updateInvoiceHandlerMock.Object,
             _loggerMock.Object);
     }
 
@@ -52,8 +52,8 @@ public class AppointmentCancelledIntegrationEventHandlerTests
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
 
-        _mediatorMock.Verify(
-            m => m.Send(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()),
+        _updateInvoiceHandlerMock.Verify(
+            m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -80,14 +80,14 @@ public class AppointmentCancelledIntegrationEventHandlerTests
             .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(draftInvoice));
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()))
+        _updateInvoiceHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(draftInvoice.ToResponse()));
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
 
-        _mediatorMock.Verify(
-            m => m.Send(
+        _updateInvoiceHandlerMock.Verify(
+            m => m.HandleAsync(
                 It.Is<UpdateInvoiceCommand>(c =>
                     c.InvoiceId == draftInvoice.Id &&
                     c.Status == InvoiceStatus.Cancelled),
@@ -114,8 +114,8 @@ public class AppointmentCancelledIntegrationEventHandlerTests
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
 
-        _mediatorMock.Verify(
-            m => m.Send(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()),
+        _updateInvoiceHandlerMock.Verify(
+            m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -138,8 +138,8 @@ public class AppointmentCancelledIntegrationEventHandlerTests
 
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
 
-        _mediatorMock.Verify(
-            m => m.Send(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()),
+        _updateInvoiceHandlerMock.Verify(
+            m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -161,7 +161,7 @@ public class AppointmentCancelledIntegrationEventHandlerTests
 
         await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(NewEvent(appointmentId), CancellationToken.None));
 
-        _mediatorMock.Verify(m => m.Send(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+        _updateInvoiceHandlerMock.Verify(m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -172,8 +172,8 @@ public class AppointmentCancelledIntegrationEventHandlerTests
         _repositoryMock
             .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(draft));
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()))
+        _updateInvoiceHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(Error.Validation("invalid")));
 
         await Should.ThrowAsync<PermanentIntegrationEventException>(() => _handler.HandleAsync(NewEvent(appointmentId), CancellationToken.None));
@@ -190,8 +190,8 @@ public class AppointmentCancelledIntegrationEventHandlerTests
         _repositoryMock
             .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(draft));
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()))
+        _updateInvoiceHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(new Error(code, "transient")));
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(NewEvent(appointmentId), CancellationToken.None));
