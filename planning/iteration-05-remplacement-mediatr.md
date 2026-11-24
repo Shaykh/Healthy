@@ -22,17 +22,26 @@ Les itérations 02, 03 et 04 apportent les filets nécessaires :
 
 Pipeline actuel (relevé dans `Healthy.Billing/src/Healthy.Billing.Application/DependencyInjection.cs`, identique dans les 7 services) : `LoggingBehavior` (externe) → `ValidationBehavior` → `ApplicationRetryBehavior` (interne) → handler.
 
-Périmètre mesuré :
+Périmètre mesuré (PLAN, chantier 4) et état constaté le 24/11/2026 (branche `iteration/04-tests-architecture`, commit `e2ac2b6`) :
 
-| Élément | Volume |
-| --- | ---: |
-| Fichiers de handlers commande / requête | 43 |
-| Handlers d'événements de domaine | 16 |
-| Fichiers utilisant `IMediator` / `ISender` | 28 |
-| Behaviors à convertir | 3 |
-| Fichiers de tests concernés | 21 |
+| Élément | PLAN | Constaté |
+| --- | ---: | ---: |
+| Fichiers de handlers commande / requête (hors Shared) | 43 | 41 |
+| Handlers d'événements de domaine (`INotificationHandler<>`) | 16 | 16 |
+| Fichiers utilisant `IMediator` / `ISender` | 28 | 31 |
+| Behaviors à convertir | 3 | 3 |
+| Fichiers de tests référençant MediatR (hors tests d'architecture) | 21 | 25 |
+| Handlers à arité 1 (`ICommandHandler<TCommand>`) | – | 6 (Appointment : 5, Notification : 1) |
+| Handlers d'intégration utilisant `IMediator` | – | 3 (Billing : 2, MedicalRecords : 1) |
+| `.csproj` avec `PackageReference` MediatR | – | 13 (Application des 7 services, Infrastructure de Appointment, Billing, Patient et Staff, `Healthy.Shared.Application`, `Healthy.Shared.Infrastructure`) |
 
-(À compléter avec l'état constaté réel des itérations 02 à 04.)
+Constats complémentaires :
+
+- `ApplicationRetryBehavior` ne s'applique qu'aux commandes (`IsCommand` sur `ICommand` / `ICommand<>`) ; `LoggingBehavior` et `ValidationBehavior` s'appliquent aux commandes **et** aux requêtes.
+- `DomainEventDispatcher` reçoit `IMediator` par constructeur : il n'est plus constructible dans un service qui retire `AddMediatR` (voir D10).
+- Les `.csproj` Infrastructure de Appointment, Billing, Patient et Staff référencent MediatR sans l'utiliser dans leur code.
+- Deux commentaires XML de Shared citent MediatR hors des fichiers supprimés : `Healthy.Shared.Application/Logging/LogPropertyNames.cs` et `Healthy.Shared.Infrastructure/Resilience/ApplicationRetryServiceCollectionExtensions.cs`.
+- Le nombre de tests de référence (812 dans le PLAN) est antérieur aux itérations 01 à 04 : il est relevé en Task 1.
 
 ## Objectif
 
@@ -54,13 +63,16 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 | ID | Décision | Alternatives | Justification |
 | --- | --- | --- | --- |
 | D1 | Nouvelles abstractions dans **`Healthy.Shared.Application.Cqrs`** (`ICommand`, `ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<TCommand>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IDomainEventHandler<>`) ; `ICommandHandler<TCommand>` **dérive de** `ICommandHandler<TCommand, Result>`, pour que le scan et les décorateurs le couvrent ; les anciennes (`Common.*`, liées à `IRequest`) restent jusqu'à la Task 13 | Modifier les interfaces en place ; pas de handler à arité 1 | Chaque service migre séparément et la solution reste verte à chaque commit ; 6 handlers existants (Appointment, Notification) utilisent l'arité 1 |
-| D2 | Ordre des décorateurs identique à l'existant : Logging → Validation → Retry → handler. Retry appliqué aux commandes uniquement. **Le comportement réel relevé en Task 2 fait foi.** | Retry sur les requêtes | README : « all MediatR commands » ; à confirmer dans `ApplicationRetryBehavior` |
+| D2 | Ordre des décorateurs identique à l'existant : Logging → Validation → Retry → handler. Retry appliqué aux commandes uniquement ; Logging et Validation aux commandes et aux requêtes. **Le comportement réel relevé en Task 2 fait foi.** | Retry sur les requêtes | README : « all MediatR commands » ; confirmé dans `ApplicationRetryBehavior.IsCommand` (constat du 24/11/2026) |
 | D3 | Enregistrement via Scrutor (`Scan` + `Decorate`), encapsulé dans `services.AddCqrsHandlers(Assembly)` | Extension maison (≈ 80 lignes) | Éprouvé, licence MIT ; une seule méthode exposée, remplaçable plus tard |
 | D4 | Contrôleurs : handler injecté **dans l'action** (`[FromServices] ICommandHandler<CreateInvoiceCommand, Result<InvoiceResponse>> handler`) | Injection par constructeur ; dispatcher maison | Dépendance explicite et minimale, pas de médiateur caché |
 | D5 | Méthode `Task<TResult> HandleAsync(TCommand command, CancellationToken cancellationToken)` | Conserver `Handle` | Convention .NET asynchrone |
 | D6 | Pendant la coexistence, `DomainEventDispatcher` appelle les `IDomainEventHandler<T>` **et**, si `IPublisher` est enregistré, publie aussi via MediatR ; le chemin MediatR est retiré à la Task 13 | Deux dispatchers | Services migrés et non migrés fonctionnent avec le même Shared |
 | D7 | Ordre de migration : **Billing (pilote)**, puis Patient, Staff, Inventory, MedicalRecords, Notification, Appointment | – | Billing a des consommateurs et des événements, et une taille moyenne ; Appointment (207 tests) en dernier |
 | D8 | Un commit par service, chacun vert de bout en bout | – | Retour arrière ciblé |
+| D9 | Les handlers ne sont enregistrés que sous leurs interfaces **à arité 2** (`ICommandHandler<,>`, `IQueryHandler<,>`) et sous `IDomainEventHandler<>` ; `ICommandHandler<TCommand>` (arité 1) n'est **pas** résolvable. Contrôleurs et handlers d'intégration injectent toujours `ICommandHandler<TCommand, Result>` | Décorer aussi `ICommandHandler<>` ; `AsImplementedInterfaces()` sans filtre | `AsImplementedInterfaces()` enregistrerait aussi `ICommandHandler<X>`, que `Decorate(typeof(ICommandHandler<,>))` ne décore pas : une injection sous cette forme contournerait le pipeline sans erreur |
+| D10 | `DomainEventDispatcher` ne dépend plus de `IMediator` par constructeur : il reçoit `IServiceProvider` (résolution de `IEnumerable<IDomainEventHandler<T>>` et, pendant la coexistence, de `IPublisher` **optionnel** via `GetService`) | Garder `AddMediatR` dans les services migrés jusqu'à la Task 13 | Sans cela, le dispatcher n'est plus constructible dès qu'un service retire `AddMediatR` |
+| D11 | Écart de comportement accepté : la catégorie de log passe de `LoggingBehavior<,>` à `Logging{Command,Query}HandlerDecorator<,>` ; les messages, niveaux et propriétés (`LogPropertyNames`) restent identiques | Conserver la catégorie par un `ILogger` nommé | Seule la catégorie change ; à consigner dans la note et la caractérisation |
 
 ## Livrables
 
@@ -77,7 +89,9 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 ### Task 1: Initialiser la trace de réalisation de l'itération 05
 
-- [ ] **Step 1:** Note `iteration-05.md` (base, D1-D8, tableau d'avancement par service) et section dans `docs/realisation/README.md`.
+- [ ] **Step 1:** Note `iteration-05.md` (base, D1-D11, tableau d'avancement par service) et section dans `docs/realisation/README.md`.
+- [ ] **Step 2:** Relever et consigner le **nombre de tests de référence** par solution (unitaires sans Docker, intégration sous WSL), base de comparaison du critère d'acceptation.
+- [ ] **Step 3:** Consigner la correspondance Task → étape du PLAN : Task 2 = 4.1 ; Tasks 3-4 = 4.2 ; Task 5 = 4.3 (Billing) ; 6 = 4.4 (Patient) ; 7 = 4.5 (Staff) ; 8 = 4.6 (Inventory) ; 9 = 4.7 (MedicalRecords) ; 10 = 4.9 (Notification) ; 11 = 4.8 (Appointment) ; 13 = 4.10 et 5.A.7. L'ordre D7 inverse Notification et Appointment par rapport à la numérotation du PLAN.
 
 ### Task 2: Tests de caractérisation (4.1)
 
@@ -88,7 +102,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   - les requêtes concernées par le retry ;
   - les exceptions considérées comme transitoires ;
   - la forme du `Result` d'échec de validation ;
-  - les propriétés de log (`LogPropertyNames`).
+  - les propriétés de log (`LogPropertyNames`) et la catégorie de log (écart accepté D11).
 - [ ] **Step 2:** Tests boîte noire sur le pipeline MediatR actuel, réutilisables contre les décorateurs via une fabrique de pipeline :
   - commande invalide → `Result` d'échec, handler non appelé ;
   - 2 exceptions transitoires → succès à la 3e tentative ;
@@ -102,15 +116,20 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 - [ ] **Step 1:** Interfaces (D1, D5). `ICommand` (sans résultat) renvoie `Result`.
 - [ ] **Step 2:** Décorateurs : chacun implémente l'interface décorée et reçoit `inner` par constructeur.
-  - Validation : reprend le mécanisme actuel de construction du `Result` d'échec.
+  - Validation : reprend le mécanisme actuel de construction du `Result` d'échec (`Result.FromError(typeof(TResult), error)`) ; contrainte `where TResult : Result` sur le décorateur, après avoir vérifié que toutes les commandes et requêtes des 7 services renvoient un `Result` ou un `Result<T>` (sinon, consigner l'exception et l'option retenue dans la note).
   - Retry : utilise `IApplicationRetryPipeline`.
-- [ ] **Step 3:** `AddCqrsHandlers(Assembly assembly)` :
+- [ ] **Step 3:** `AddCqrsHandlers(Assembly assembly)`, enregistrement limité aux interfaces à arité 2 (D9) :
 
   ```csharp
+  static bool IsCqrsHandlerInterface(Type i) => i.IsGenericType
+      && (i.GetGenericTypeDefinition() == typeof(ICommandHandler<,>)
+          || i.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)
+          || i.GetGenericTypeDefinition() == typeof(IDomainEventHandler<>));
+
   services.Scan(s => s.FromAssemblies(assembly)
-      .AddClasses(c => c.AssignableTo(typeof(ICommandHandler<,>)), publicOnly: false).AsImplementedInterfaces().WithScopedLifetime()
-      .AddClasses(c => c.AssignableTo(typeof(IQueryHandler<,>)), publicOnly: false).AsImplementedInterfaces().WithScopedLifetime()
-      .AddClasses(c => c.AssignableTo(typeof(IDomainEventHandler<>)), publicOnly: false).AsImplementedInterfaces().WithScopedLifetime());
+      .AddClasses(c => c.AssignableToAny(typeof(ICommandHandler<,>), typeof(IQueryHandler<,>), typeof(IDomainEventHandler<>)), publicOnly: false)
+      .As(t => t.GetInterfaces().Where(IsCqrsHandlerInterface))
+      .WithScopedLifetime());
   // Le dernier décorateur enregistré est le plus externe : Retry, puis Validation, puis Logging
   services.TryDecorate(typeof(ICommandHandler<,>), typeof(RetryCommandHandlerDecorator<,>));
   services.TryDecorate(typeof(ICommandHandler<,>), typeof(ValidationCommandHandlerDecorator<,>));
@@ -119,7 +138,7 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   ```
 
 - [ ] **Step 4:** Rejouer les tests de caractérisation contre les décorateurs (mêmes assertions).
-- [ ] **Step 5:** Test d'ordre : résoudre `ICommandHandler<X, Result>` et parcourir la chaîne `Logging → Validation → Retry → handler`. Même test pour un handler déclaré en `ICommandHandler<X>` (arité 1).
+- [ ] **Step 5:** Test d'ordre : résoudre `ICommandHandler<X, Result>` et parcourir la chaîne `Logging → Validation → Retry → handler`. Même test pour un handler déclaré en `ICommandHandler<X>` (arité 1), résolu sous `ICommandHandler<X, Result>` ; et test que `ICommandHandler<X>` **n'est pas** résolvable (D9). Test d'ordre `Logging → Validation → handler` pour une requête (pas de Retry).
 - [ ] **Step 6:** Tests d'architecture : ajouter les interfaces de `Cqrs` à `CqrsConventions` (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`), à côté de celles de `Common`. Pendant la coexistence, les règles 5.A.5 et 5.A.6 couvrent ainsi les services migrés et non migrés. Un contrôle de complétude par le nom (revue 1 de l'itération 04, REV-04-004) fait échouer 5.A.5 / 5.A.6 si une interface est oubliée : tout type `*Command` / `*Query` / `*CommandHandler` / `*QueryHandler` doit en implémenter une de `CqrsConventions`. Ajouter aussi `IDomainEventHandler<>` à `DomainEventHandlerInterfaces` (contrôle de placement de 5.A.4, REV-04-007).
 - [ ] **Step 7: Vérifier** : `dotnet test Healthy.Shared/Healthy.Shared.slnx` → vert.
 
@@ -127,18 +146,19 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
 
 **Files:** Modify `DomainEventDispatcher.cs`, `DomainEventDispatcherTests.cs`
 
-- [ ] **Step 1:** Résoudre `IEnumerable<IDomainEventHandler<T>>` et les appeler séquentiellement ; puis publier via MediatR si `IPublisher` est résolvable. Le cache de délégués compilés est conservé.
-- [ ] **Step 2:** Tests : nouveaux handlers seuls ; anciens seuls ; les deux, sans double traitement.
+- [ ] **Step 1:** Constructeur `(IServiceProvider serviceProvider, ILogger<DomainEventDispatcher> logger)` à la place de `IMediator` (D10). Résoudre `IEnumerable<IDomainEventHandler<T>>` et les appeler séquentiellement ; puis publier via MediatR si `serviceProvider.GetService<IPublisher>()` n'est pas nul. Le cache de délégués compilés est conservé.
+- [ ] **Step 2:** Tests : nouveaux handlers seuls ; anciens seuls ; les deux, sans double traitement ; dispatcher résolu et fonctionnel dans un conteneur **sans** `AddMediatR` (cas d'un service migré).
 
 ### Task 5: Migrer Billing, le service pilote (4.3)
 
-**Files:** `Healthy.Billing/src/Healthy.Billing.Application/**` (commandes, requêtes, handlers, `DomainEvents/Handlers/**`, `IntegrationEvents/**`, `DependencyInjection.cs`, `.csproj`), `Healthy.Billing/src/Healthy.Billing.Api/Controllers/InvoicesController.cs`, `Healthy.Billing/tests/**`
+**Files:** `Healthy.Billing/src/Healthy.Billing.Application/**` (commandes, requêtes, handlers, `DomainEvents/Handlers/**`, `IntegrationEvents/**`, `DependencyInjection.cs`, `.csproj`), `Healthy.Billing/src/Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj` (retrait du `PackageReference` MediatR, inutilisé), `Healthy.Billing/src/Healthy.Billing.Api/Controllers/InvoicesController.cs`, `Healthy.Billing/tests/**`
 
 - [ ] **Step 1:** Application :
   - interfaces `Cqrs`, `HandleAsync`, `sealed` ;
   - `IDomainEventHandler<InvoiceCreatedEvent>` et `<InvoiceUpdatedEvent>` ;
   - handlers d'intégration : injection du `ICommandHandler<CreateInvoiceCommand, …>` au lieu d'`IMediator` ;
-  - `DependencyInjection.cs` : `AddValidatorsFromAssembly` + `AddCqrsHandlers(...)`.
+  - `DependencyInjection.cs` : `AddValidatorsFromAssembly` + `AddCqrsHandlers(...)`, sans `AddMediatR` ;
+  - `.csproj` Application et Infrastructure : retrait du `PackageReference` MediatR.
 - [ ] **Step 2:** Api : handlers en `[FromServices]` par action (D4). Routes, codes HTTP et `[Authorize]` inchangés.
 - [ ] **Step 3:** Tests :
   - contrôleur avec mocks de handlers ;
@@ -148,13 +168,19 @@ Réaliser 4.1 à 4.10 et activer la règle 5.A.7.
   Run:
 
   ```powershell
-  dotnet test Healthy.Billing/Healthy.Billing.slnx
+  dotnet test Healthy.Billing/Healthy.Billing.slnx --filter "Category!=Integration"
   git grep -n "MediatR" -- "Healthy.Billing/*" ":(exclude)Healthy.Billing/tests/Healthy.Billing.ArchitectureTests"
-  foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s }
+  foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
+  ```
+
+  Puis les tests d'intégration du service sous WSL (Docker indisponible côté Windows, voir `CLAUDE.md`) :
+
+  ```powershell
+  wsl bash -lc 'cd ~/hs-it/Healthy.Billing && dotnet test Healthy.Billing.slnx --filter "Category=Integration"'
   ```
 
   Expected:
-  - Billing vert (unitaires, intégration, architecture) ;
+  - Billing vert (unitaires, architecture ; intégration sous WSL) ;
   - `git grep` vide ;
   - les 6 autres services restent verts (coexistence).
 - [ ] **Step 5:** Consigner le **mode opératoire** dans la note : étapes, pièges, temps passé. Il fait référence pour les tâches 6 à 11.
@@ -165,12 +191,12 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 
 | Task | Service | Point d'attention |
 | --- | --- | --- |
-| 6 | Patient | – (le validateur de `UpdateLastActivityDate` existe déjà, constaté le 24/11/2026) |
-| 7 | Staff | – |
+| 6 | Patient | Le validateur de `UpdateLastActivityDate` existe déjà (constaté le 24/11/2026) ; retrait de MediatR du `.csproj` Infrastructure |
+| 7 | Staff | Retrait de MediatR du `.csproj` Infrastructure |
 | 8 | Inventory | – |
-| 9 | MedicalRecords | Handler d'intégration `PatientCreated` |
-| 10 | Notification | 8 handlers d'intégration ; `MarkNotificationAsRead` |
-| 11 | Appointment | 6 événements de domaine ; 207 tests |
+| 9 | MedicalRecords | Handler d'intégration `PatientCreated` (seul handler d'intégration utilisant `IMediator`) |
+| 10 | Notification | Pas d'événement de domaine ni de dispatcher ; les 8 handlers d'intégration n'utilisent pas `IMediator` (rien à migrer de ce côté) ; `MarkNotificationAsRead` à arité 1 (D9) ; contrôleur |
+| 11 | Appointment | 6 événements de domaine ; 5 handlers à arité 1 (D9) ; retrait de MediatR du `.csproj` Infrastructure ; 207 tests |
 
 ### Task 12: Vérifier qu'aucun service n'utilise encore MediatR
 
@@ -187,7 +213,7 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 **Files:**
 
 - Delete: `Healthy.Shared/src/Healthy.Shared.Application/Behaviors/*.cs`, les anciennes `Common/{ICommand,ICommandHandler,IQuery,IQueryHandler}.cs`, `Common/DomainEventNotification.cs`, `tests/.../Common/*BehaviorTests.cs`
-- Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR), `Healthy.Shared.*.csproj` (retrait du package), tests de caractérisation (retrait de la variante MediatR), tests d'architecture : 5.A.7 (retrait du `Skip`) et `CqrsConventions` (retrait des anciennes interfaces de `Common`)
+- Modify: `DomainEventDispatcher.cs` (retrait du chemin MediatR et de la résolution de `IPublisher`), `Healthy.Shared.*.csproj` (retrait du package), commentaires XML citant MediatR (`Healthy.Shared.Application/Logging/LogPropertyNames.cs`, `Healthy.Shared.Infrastructure/Resilience/ApplicationRetryServiceCollectionExtensions.cs`, à réécrire en français), tests de caractérisation (retrait de la variante MediatR), tests d'architecture : 5.A.7 (retrait du `Skip`) et `CqrsConventions` (retrait des anciennes interfaces de `Common`)
 - Modify (tests d'architecture, revue 2 REV-04-013) : `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/CqrsConventions.cs` (retrait de `INotificationHandler<>` et du `using MediatR`), `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FaultyTypes.cs` et `ArchitectureRulesTests.cs` (types fautifs fondés sur MediatR ou `DomainEventNotification` réécrits)
 - Create: `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FakeMediatR.cs` (faux type `MediatR.IMediator`, voir Step 1)
 
@@ -202,11 +228,13 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 
   ```powershell
   git grep -n "MediatR" -- "*.cs" "*.csproj" ":(exclude)Healthy.Shared/tests/Healthy.Shared.Testing/Architecture" ":(exclude)Healthy.Shared/tests/Healthy.Shared.ArchitectureTests"
-  foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s }
+  foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
   dotnet build healthy.slnx
   ```
 
-  Expected: `git grep` vide ; tout vert ; solution racine compilable. Les deux répertoires exclus contiennent les règles qui **nomment** `MediatR` comme espace de noms interdit (5.A.1, 5.A.7, règles Shared) et leurs preuves, dont le faux type `FakeMediatR.cs` ; ils ne référencent pas le package. Vérifier séparément l'absence du package : `git grep -n "PackageReference.*MediatR" -- "*.csproj"` → vide.
+  Puis tous les tests d'intégration sous WSL (copie à jour du dépôt, voir `CLAUDE.md`).
+
+  Expected: `git grep` vide ; tout vert (unitaires, architecture, intégration) ; solution racine compilable ; nombre de tests comparé à la référence de la Task 1. Les deux répertoires exclus contiennent les règles qui **nomment** `MediatR` comme espace de noms interdit (5.A.1, 5.A.7, règles Shared) et leurs preuves, dont le faux type `FakeMediatR.cs` ; ils ne référencent pas le package. Vérifier séparément l'absence du package : `git grep -n "PackageReference.*MediatR" -- "*.csproj"` → vide.
 
 ### Task 14: Recette de bout en bout et clôture
 
@@ -218,7 +246,8 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
   5. annulation d'un autre rendez-vous → brouillon annulé ;
   6. création manuelle de facture → événement `billing.invoice.created` et notification.
 - [ ] **Step 2:** E2E (`Healthy.E2E`) au vert.
-- [ ] **Step 3:** `CLAUDE.md` (convention CQRS à décorateurs), note, statuts 4.1 à 4.10 et 5.A.7, journal des décisions.
+- [ ] **Step 3:** `CLAUDE.md` (convention CQRS à décorateurs ; injection sous la forme à arité 2, D9), note, statuts 4.1 à 4.10 et 5.A.7, journal des décisions.
+- [ ] **Step 4:** `README.md` (fait foi) : remplacer les mentions du pipeline MediatR (« MediatR request logs », « all MediatR commands ») par la description du pipeline à décorateurs. Réalise par anticipation l'étape 8.3.3 du PLAN (le passage en français reste à l'itération 08). Les mentions historiques de MediatR dans `docs/` (PLAN, planning, notes de réalisation) sont conservées.
 
 ## Dépendances
 
@@ -227,7 +256,8 @@ Itérations 02, 03 et 04 closes.
 ## Critères d'acceptation
 
 - [ ] Tests de caractérisation identiques et verts sur MediatR (Task 2) puis sur les décorateurs.
-- [ ] Aucune référence à `MediatR` dans la solution ; règle 5.A.7 active. Seules exceptions : les règles d'architecture qui nomment `MediatR` comme espace de noms interdit et leurs preuves (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`, `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/`, dont le faux type `MediatR.IMediator` de `Faulty/FakeMediatR.cs`) ; aucun `PackageReference` MediatR.
+- [ ] Aucune référence à `MediatR` dans le code (`*.cs`, `*.csproj`) ni dans le `README.md` ; règle 5.A.7 active. Seules exceptions : les règles d'architecture qui nomment `MediatR` comme espace de noms interdit et leurs preuves (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`, `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/`, dont le faux type `MediatR.IMediator` de `Faulty/FakeMediatR.cs`), et les documents de pilotage et de trace (`docs/`, `planning/`) qui en gardent l'historique ; aucun `PackageReference` MediatR. Le critère « `git grep MediatR` vide hors historique » du PLAN (chantier 4) est précisé en ce sens dans le PLAN.
+- [ ] `ICommandHandler<TCommand>` (arité 1) non résolvable ; tous les handlers résolus passent par la chaîne de décorateurs (D9).
 - [ ] Tous les tests verts (nombre consigné et comparé à la référence de début d'itération).
 - [ ] Parcours de bout en bout (Task 14) sans anomalie.
 
@@ -240,6 +270,8 @@ Voir Task 5, Step 4 ; Task 13, Step 3 ; Task 14.
 | Risque | Impact | Mitigation |
 | --- | --- | --- |
 | Décoration de génériques ouverts avec contraintes | Décorateur non appliqué en silence | Test d'ordre de la chaîne sur chaque type de commande (Task 3, Step 5 ; `DependencyInjectionTests` par service) |
+| Handler à arité 1 injecté sous `ICommandHandler<X>` | Pipeline contourné en silence (ni log, ni validation, ni retry) | D9 : forme à arité 1 non enregistrée, donc échec de résolution au démarrage ; test dédié (Task 3, Step 5) |
+| Dispatcher non constructible dans un service migré | Échec au démarrage ou en test d'API | D10 : `IPublisher` optionnel ; test sans `AddMediatR` (Task 4) |
 | Différence subtile de comportement (logs, retry) | Régression invisible | Caractérisation **avant** (Task 2) |
 | Règles d'architecture 5.A.5 / 5.A.6 vides dans les services migrés (nouvelles interfaces non déclarées) | Garde-fou inopérant pendant la migration | Interfaces `Cqrs` ajoutées à `CqrsConventions` dès la Task 3 (Step 6) ; contrôle de non-vacuité livré à l'itération 04 |
 | Double publication d'un événement de domaine pendant la coexistence | Doublon d'outbox | Un handler est soit `IDomainEventHandler`, soit `INotificationHandler`, jamais les deux ; test dédié (Task 4) |

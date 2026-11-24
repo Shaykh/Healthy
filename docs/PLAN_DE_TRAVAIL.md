@@ -221,7 +221,7 @@
 
 **Critères d'acceptation :**
 
-- [ ] Aucune référence à `MediatR` dans la solution (`git grep MediatR` vide hors historique).
+- [ ] Aucune référence à `MediatR` dans la solution (`git grep MediatR` vide hors historique) : code (`*.cs`, `*.csproj`) et `README.md`, à l'exception des règles d'architecture qui nomment `MediatR` comme espace de noms interdit et de leurs preuves ; les documents de pilotage et de trace (`docs/`, `planning/`) gardent l'historique (précision de l'itération 05).
 - [ ] Tous les tests existants au vert (812 au départ, adaptés).
 - [ ] Tests `DependencyInjectionTests` vérifiant l'ordre de décoration.
 - [ ] Comportements de log, validation et retry identiques (tests de caractérisation de 4.1).
