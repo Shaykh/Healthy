@@ -5,7 +5,7 @@ Medical records management microservice for the Healthy hospital management syst
 ## Structure
 
 - **Healthy.MedicalRecords.Api** – Web API (controllers, health checks)
-- **Healthy.MedicalRecords.Application** – CQRS (MediatR), commands, queries, DTOs, validators, domain event handlers
+- **Healthy.MedicalRecords.Application** – CQRS à décorateurs, commands, queries, DTOs, validators, domain event handlers
 - **Healthy.MedicalRecords.Domain** – MedicalRecord aggregate, domain events, repository interface
 - **Healthy.MedicalRecords.Infrastructure** – EF Core, PostgreSQL, repository implementation, RabbitMQ publisher
 

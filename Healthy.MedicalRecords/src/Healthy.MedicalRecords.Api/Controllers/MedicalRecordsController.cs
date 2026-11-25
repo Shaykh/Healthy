@@ -5,10 +5,11 @@ using Healthy.MedicalRecords.Application.Commands.UpdateMedicalRecord;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordById;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordsByPatientId;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Web;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,7 +23,7 @@ namespace Healthy.MedicalRecords.Api.Controllers;
 [Route("api/[controller]")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireMedicalRecords)]
-public sealed class MedicalRecordsController(IMediator mediator) : ControllerBase
+public sealed class MedicalRecordsController : ControllerBase
 {
     /// <summary>
     /// Gets a medical record by ID.
@@ -30,10 +31,13 @@ public sealed class MedicalRecordsController(IMediator mediator) : ControllerBas
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(MedicalRecordResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(
+        [FromServices] IQueryHandler<GetMedicalRecordByIdQuery, Result<MedicalRecordResponse>> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var query = new GetMedicalRecordByIdQuery(id);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -47,6 +51,7 @@ public sealed class MedicalRecordsController(IMediator mediator) : ControllerBas
     [HttpGet("patient/{patientId}")]
     [ProducesResponseType(typeof(PagedResult<MedicalRecordResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByPatientId(
+        [FromServices] IQueryHandler<GetMedicalRecordsByPatientIdQuery, Result<PagedResult<MedicalRecordResponse>>> handler,
         Guid patientId,
         [FromQuery] string? recordType = null,
         [FromQuery] int page = 1,
@@ -54,7 +59,7 @@ public sealed class MedicalRecordsController(IMediator mediator) : ControllerBas
         CancellationToken cancellationToken = default)
     {
         var query = new GetMedicalRecordsByPatientIdQuery(patientId, recordType, page, pageSize);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -69,6 +74,7 @@ public sealed class MedicalRecordsController(IMediator mediator) : ControllerBas
     [ProducesResponseType(typeof(MedicalRecordResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create(
+        [FromServices] ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>> handler,
         [FromBody] CreateMedicalRecordRequest request,
         CancellationToken cancellationToken)
     {
@@ -79,7 +85,7 @@ public sealed class MedicalRecordsController(IMediator mediator) : ControllerBas
             request.Content,
             request.RecordDate);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -98,13 +104,14 @@ public sealed class MedicalRecordsController(IMediator mediator) : ControllerBas
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Update(
+        [FromServices] ICommandHandler<UpdateMedicalRecordCommand, Result<MedicalRecordResponse>> handler,
         Guid id,
         [FromBody] UpdateMedicalRecordRequest request,
         CancellationToken cancellationToken)
     {
         var command = new UpdateMedicalRecordCommand(id, request.Title, request.Content, request.RecordDate);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -118,10 +125,13 @@ public sealed class MedicalRecordsController(IMediator mediator) : ControllerBas
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(
+        [FromServices] ICommandHandler<DeleteMedicalRecordCommand, Result> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var command = new DeleteMedicalRecordCommand(id);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();

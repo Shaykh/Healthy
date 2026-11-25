@@ -33,7 +33,7 @@ public class DeleteMedicalRecordCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<MedicalRecordAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(new DeleteMedicalRecordCommand(record.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteMedicalRecordCommand(record.Id), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -53,7 +53,7 @@ public class DeleteMedicalRecordCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<MedicalRecordAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
     }
@@ -68,7 +68,7 @@ public class DeleteMedicalRecordCommandHandlerTests
             .Setup(r => r.GetByIdAsync(recordId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<MedicalRecordAggregate>(Error.NotFound("MedicalRecord", recordId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");
@@ -87,7 +87,7 @@ public class DeleteMedicalRecordCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<MedicalRecordAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure(failure));
 
-        var result = await _handler.Handle(new DeleteMedicalRecordCommand(record.Id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new DeleteMedicalRecordCommand(record.Id), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe(failure.Code);

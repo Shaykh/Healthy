@@ -1,22 +1,20 @@
 using System.Text.Json;
-using Healthy.Shared.Application.Common;
 using Healthy.MedicalRecords.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.MedicalRecords;
-using MediatR;
+using Healthy.Shared.Application.Cqrs;
 using Microsoft.Extensions.Logging;
+using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.MedicalRecords.Application.DomainEvents.Handlers;
 
 public sealed class MedicalRecordCreatedEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<MedicalRecordCreatedEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<MedicalRecordCreatedEvent>>
+    : IDomainEventHandler<MedicalRecordCreatedEvent>
 {
-    public async Task Handle(DomainEventNotification<MedicalRecordCreatedEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(MedicalRecordCreatedEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Medical record created: RecordId={RecordId}, PatientId={PatientId}", domainEvent.RecordId, domainEvent.PatientId);
 
         var integrationEvent = new MedicalRecordCreatedIntegrationEvent

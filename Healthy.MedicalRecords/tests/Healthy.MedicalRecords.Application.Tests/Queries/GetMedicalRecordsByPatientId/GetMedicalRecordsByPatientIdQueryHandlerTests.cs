@@ -34,7 +34,7 @@ public class GetMedicalRecordsByPatientIdQueryHandlerTests
             .Setup(r => r.GetTotalCountByPatientIdAsync(patientId, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(1));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Items.Count.ShouldBe(1);

@@ -1,9 +1,11 @@
 using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
+using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Domain.Repositories;
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Patient;
-using MediatR;
 using Microsoft.Extensions.Logging;
+using IntegrationEventFailure = Healthy.Shared.Application.Common.IntegrationEventFailure;
 
 namespace Healthy.MedicalRecords.Application.IntegrationEvents;
 
@@ -14,9 +16,9 @@ namespace Healthy.MedicalRecords.Application.IntegrationEvents;
 /// </summary>
 public sealed class PatientCreatedIntegrationEventHandler(
     IMedicalRecordRepository repository,
-    IMediator mediator,
+    ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>> createHandler,
     ILogger<PatientCreatedIntegrationEventHandler> logger)
-    : IIntegrationEventHandler<PatientCreatedIntegrationEvent>
+    : Healthy.Shared.Application.Common.IIntegrationEventHandler<PatientCreatedIntegrationEvent>
 {
     public async Task HandleAsync(PatientCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
@@ -41,7 +43,7 @@ public sealed class PatientCreatedIntegrationEventHandler(
             Content: "Patient registered in the system.",
             RecordDate: integrationEvent.OccurredOn);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await createHandler.HandleAsync(command, cancellationToken);
 
         if (result.IsSuccess)
             logger.LogInformation("Initial medical record created for patient: RecordId={RecordId}", result.Value.Id);

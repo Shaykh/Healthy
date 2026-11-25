@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Mappings;
@@ -10,23 +10,23 @@ namespace Healthy.MedicalRecords.Application.Queries.GetMedicalRecordsByPatientI
 public sealed class GetMedicalRecordsByPatientIdQueryHandler(IMedicalRecordRepository repository)
     : IQueryHandler<GetMedicalRecordsByPatientIdQuery, Result<PagedResult<MedicalRecordResponse>>>
 {
-    public async Task<Result<PagedResult<MedicalRecordResponse>>> Handle(GetMedicalRecordsByPatientIdQuery request, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<MedicalRecordResponse>>> HandleAsync(GetMedicalRecordsByPatientIdQuery query, CancellationToken cancellationToken)
     {
         var result = await repository.GetByPatientIdAsync(
-            request.PatientId,
-            request.RecordType,
-            request.Page,
-            request.PageSize,
+            query.PatientId,
+            query.RecordType,
+            query.Page,
+            query.PageSize,
             cancellationToken);
 
         if (result.IsFailure)
             return Result.Failure<PagedResult<MedicalRecordResponse>>(result.Error);
 
-        var totalResult = await repository.GetTotalCountByPatientIdAsync(request.PatientId, request.RecordType, cancellationToken);
+        var totalResult = await repository.GetTotalCountByPatientIdAsync(query.PatientId, query.RecordType, cancellationToken);
         var totalCount = totalResult.IsSuccess ? totalResult.Value : result.Value.Count();
 
         var items = result.Value.Select(r => r.ToResponse()).ToList();
-        var response = PagedResult<MedicalRecordResponse>.Create(items, request.Page, request.PageSize, totalCount);
+        var response = PagedResult<MedicalRecordResponse>.Create(items, query.Page, query.PageSize, totalCount);
 
         return Result.Success(response);
     }

@@ -1,7 +1,9 @@
 using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
+using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.IntegrationTests.Infrastructure;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Testing.Containers;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -32,7 +34,8 @@ public sealed class CreateMedicalRecordConcurrencyTests(PostgreSqlFixture postgr
         var tasks = Enumerable.Range(0, ConcurrentCreations).Select(_ => Task.Run(() => scenario.WithScopeAsync(async services =>
         {
             start.Wait();
-            return await services.GetRequiredService<IMediator>().Send(command);
+            return await services.GetRequiredService<ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>>>()
+                .HandleAsync(command, CancellationToken.None);
         }))).ToArray();
         start.Set();
         var results = await Task.WhenAll(tasks); // Task.WhenAll relance toute exception : aucune ne doit sortir.
