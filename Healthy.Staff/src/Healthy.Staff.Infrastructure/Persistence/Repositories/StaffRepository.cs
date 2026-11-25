@@ -1,3 +1,4 @@
+using System.Globalization;
 using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Domain;
 using Healthy.Staff.Domain.Repositories;
@@ -127,11 +128,25 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         try
         {
             var prefix = $"EMP-{year}-";
-            var count = await _context.Staff
-                .Where(s => s.EmployeeNumber.StartsWith(prefix))
-                .CountAsync(cancellationToken);
 
-            return Result.Success(count + 1);
+            // Les lignes supprimées logiquement sont incluses : l'index unique les couvre encore.
+            // Les suffixes sont complétés par des zéros à 5 chiffres au minimum (6 chiffres ou plus au-delà de 99 999) :
+            // le tri se fait par longueur puis par valeur, ce qui suit l'ordre numérique (traduit en SQL par length()).
+            var highest = await _context.Staff
+                .IgnoreQueryFilters()
+                .Where(s => s.EmployeeNumber.StartsWith(prefix))
+                .OrderByDescending(s => s.EmployeeNumber.Length)
+                .ThenByDescending(s => s.EmployeeNumber)
+                .Select(s => s.EmployeeNumber)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (highest is null)
+                return Result.Success(1);
+
+            if (!int.TryParse(highest.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var sequence))
+                return Result.Failure<int>(new Error("Internal", $"Error getting next employee number: unexpected number format '{highest}'"));
+
+            return Result.Success(sequence + 1);
         }
         catch (Exception ex)
         {

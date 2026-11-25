@@ -23,6 +23,10 @@ public interface IStaffRepository
 
     Task<Result<int>> GetTotalCountAsync(string? search = null, StaffType? staffType = null, string? role = null, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Renvoie le prochain numéro de séquence d'employé de l'année donnée : plus grand numéro existant du préfixe <c>EMP-&lt;année&gt;-</c> + 1, ou 1 s'il n'y en a aucun.
+    /// Les lignes supprimées logiquement sont prises en compte (l'index unique les couvre encore). Échec <c>Internal</c> si un suffixe n'est pas numérique.
+    /// </summary>
     Task<Result<int>> GetNextEmployeeNumberInYearAsync(int year, CancellationToken cancellationToken = default);
 
     Task<Result<StaffAggregate>> AddAsync(StaffAggregate staff, CancellationToken cancellationToken = default);

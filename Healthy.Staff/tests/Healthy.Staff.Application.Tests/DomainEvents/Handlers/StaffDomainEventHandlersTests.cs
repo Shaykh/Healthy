@@ -126,6 +126,28 @@ public class StaffDomainEventHandlersTests
         integrationEvent.Schedule.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task GivenStaffUpdatedEventWithoutOptionalFields_WhenHandling_ThenOptionalFieldsAreNullAndListsEmptyInPayload()
+    {
+        SetupEnqueue();
+        var handler = new StaffUpdatedEventHandler(_outboxWriterMock.Object, NullLogger<StaffUpdatedEventHandler>.Instance);
+        var domainEvent = new StaffUpdatedEvent(
+            Guid.NewGuid(), "John", "Doe", "EMP-2025-00004", StaffType.NonMedical, "Clerk", null, [], [], null, null);
+
+        await handler.HandleAsync(domainEvent, CancellationToken.None);
+
+        var integrationEvent = JsonSerializer.Deserialize<StaffUpdatedIntegrationEvent>(CapturedEnqueue().Payload, IntegrationEventJson.Options)!;
+        integrationEvent.StaffId.ShouldBe(domainEvent.StaffId);
+        integrationEvent.EmployeeNumber.ShouldBe("EMP-2025-00004");
+        integrationEvent.StaffType.ShouldBe("NonMedical");
+        integrationEvent.Role.ShouldBe("Clerk");
+        integrationEvent.Department.ShouldBeNull();
+        integrationEvent.Email.ShouldBeNull();
+        integrationEvent.PhoneNumber.ShouldBeNull();
+        integrationEvent.Specialties.ShouldBeEmpty();
+        integrationEvent.Schedule.ShouldBeEmpty();
+    }
+
     private static void AssertSchedule(IReadOnlyList<StaffScheduleEntryDto> schedule)
     {
         schedule.Count.ShouldBe(2);

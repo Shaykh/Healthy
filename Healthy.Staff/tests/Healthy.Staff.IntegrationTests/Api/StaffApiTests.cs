@@ -131,4 +131,24 @@ public sealed class StaffApiTests(PostgreSqlFixture postgres)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
     }
+
+    /// <summary>
+    /// AN-01 (D19) : après une suppression logique, la création suivante de la même année reçoit un numéro distinct
+    /// (l'index unique <c>IX_Staff_EmployeeNumber</c> couvre aussi les lignes supprimées).
+    /// </summary>
+    [Fact]
+    public async Task Given_DeletedStaff_When_CreatingAnotherInSameYear_Then_CreationSucceedsWithDistinctNumber()
+    {
+        await using var host = await StaffApiHost.StartAsync(postgres, Roles.Receptionist);
+        var first = await host.Client.PostAsJsonAsync("/api/staff", NewStaff());
+        first.StatusCode.ShouldBe(HttpStatusCode.Created, await first.Content.ReadAsStringAsync());
+        var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>();
+        (await host.Client.DeleteAsync($"/api/staff/{firstBody.GetProperty("id").GetGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var second = await host.Client.PostAsJsonAsync("/api/staff", NewStaff());
+
+        second.StatusCode.ShouldBe(HttpStatusCode.Created, await second.Content.ReadAsStringAsync());
+        var secondBody = await second.Content.ReadFromJsonAsync<JsonElement>();
+        secondBody.GetProperty("employeeNumber").GetString().ShouldNotBe(firstBody.GetProperty("employeeNumber").GetString());
+    }
 }

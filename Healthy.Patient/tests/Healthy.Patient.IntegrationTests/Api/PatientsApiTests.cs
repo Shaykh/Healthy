@@ -95,6 +95,26 @@ public sealed class PatientsApiTests(PostgreSqlFixture postgres)
         reread.GetProperty("lastActivityDate").GetDateTimeOffset().ShouldBeGreaterThan(createdDate);
     }
 
+    /// <summary>
+    /// AN-01 (D19) : après une suppression logique, la création suivante de la même année reçoit un numéro distinct
+    /// (l'index unique <c>IX_Patients_PatientNumber</c> couvre aussi les lignes supprimées).
+    /// </summary>
+    [Fact]
+    public async Task Given_DeletedPatient_When_CreatingAnotherInSameYear_Then_CreationSucceedsWithDistinctNumber()
+    {
+        await using var host = await PatientApiHost.StartAsync(postgres, Roles.Receptionist);
+        var first = await host.Client.PostAsJsonAsync("/api/patients", NewPatient());
+        first.StatusCode.ShouldBe(HttpStatusCode.Created, await first.Content.ReadAsStringAsync());
+        var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>();
+        (await host.Client.DeleteAsync($"/api/patients/{firstBody.GetProperty("id").GetGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var second = await host.Client.PostAsJsonAsync("/api/patients", NewPatient());
+
+        second.StatusCode.ShouldBe(HttpStatusCode.Created, await second.Content.ReadAsStringAsync());
+        var secondBody = await second.Content.ReadFromJsonAsync<JsonElement>();
+        secondBody.GetProperty("patientNumber").GetString().ShouldNotBe(firstBody.GetProperty("patientNumber").GetString());
+    }
+
     /// <summary>Bornes de pagination : 1 et 100 acceptés ; 0, 101 et page 0 rejetés (le validateur de la requête de liste les contrôle).</summary>
     [Theory]
     [InlineData("page=1&pageSize=1", HttpStatusCode.OK)]

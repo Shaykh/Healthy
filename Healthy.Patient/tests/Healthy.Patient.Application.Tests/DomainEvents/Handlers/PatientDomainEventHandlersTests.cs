@@ -102,6 +102,24 @@ public class PatientDomainEventHandlersTests
         integrationEvent.PhoneNumber.ShouldBeNull();
     }
 
+    [Fact]
+    public async Task GivenPatientUpdatedEventWithoutOptionalFields_WhenHandling_ThenOptionalFieldsAreNullInPayload()
+    {
+        SetupEnqueue();
+        var handler = new PatientUpdatedEventHandler(_outboxWriterMock.Object, NullLogger<PatientUpdatedEventHandler>.Instance);
+        var domainEvent = new PatientUpdatedEvent(Guid.NewGuid(), "John", "Smith", new DateOnly(1985, 1, 2), null, null);
+
+        await handler.HandleAsync(domainEvent, CancellationToken.None);
+
+        var integrationEvent = JsonSerializer.Deserialize<PatientUpdatedIntegrationEvent>(CapturedEnqueue().Payload, IntegrationEventJson.Options)!;
+        integrationEvent.PatientId.ShouldBe(domainEvent.PatientId);
+        integrationEvent.FirstName.ShouldBe("John");
+        integrationEvent.LastName.ShouldBe("Smith");
+        integrationEvent.DateOfBirth.ShouldBe(new DateOnly(1985, 1, 2));
+        integrationEvent.Email.ShouldBeNull();
+        integrationEvent.PhoneNumber.ShouldBeNull();
+    }
+
     private static void AssertCatalogueFieldsPresent(string payload)
     {
         using var document = JsonDocument.Parse(payload);

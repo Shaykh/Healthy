@@ -33,7 +33,8 @@ public interface IPatientRepository
     Task<Result<int>> GetTotalCountAsync(string? search = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the next patient number for a given year (e.g. 2025 -> 1, 2, 3...).
+    /// Renvoie le prochain numéro de séquence de patient de l'année donnée : plus grand numéro existant du préfixe <c>PAT-&lt;année&gt;-</c> + 1, ou 1 s'il n'y en a aucun.
+    /// Les lignes supprimées logiquement sont prises en compte (l'index unique les couvre encore). Échec <c>Internal</c> si un suffixe n'est pas numérique.
     /// </summary>
     Task<Result<int>> GetNextPatientNumberInYearAsync(int year, CancellationToken cancellationToken = default);
 

@@ -146,6 +146,81 @@ public class PatientRepositoryTests : IDisposable
         result.Value.ShouldBe(1);
     }
 
+    /// <summary>AN-01 (D19) : le numéro suivant tient compte des lignes supprimées logiquement (l'index unique les couvre).</summary>
+    [Fact]
+    public async Task Given_SoftDeletedNumberInYear_When_GettingNextNumber_Then_ReturnsNumberAfterHighestIncludingDeleted()
+    {
+        var first = CreateTestPatient(patientNumber: "PAT-2025-00001");
+        var second = CreateTestPatient(patientNumber: "PAT-2025-00002");
+        await _context.Patients.AddRangeAsync(first, second);
+        await _context.SaveChangesAsync();
+        await _repository.DeleteAsync(second);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextPatientNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Given_HighestNumberSoftDeletedWithGap_When_GettingNextNumber_Then_ReturnsNumberAfterHighest()
+    {
+        var first = CreateTestPatient(patientNumber: "PAT-2025-00001");
+        var third = CreateTestPatient(patientNumber: "PAT-2025-00003");
+        await _context.Patients.AddRangeAsync(first, third);
+        await _context.SaveChangesAsync();
+        await _repository.DeleteAsync(third);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextPatientNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task Given_NumbersOfAnotherYear_When_GettingNextNumber_Then_OtherYearIsIgnored()
+    {
+        var current = CreateTestPatient(patientNumber: "PAT-2025-00002");
+        var previous = CreateTestPatient(patientNumber: "PAT-2024-00009");
+        await _context.Patients.AddRangeAsync(current, previous);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextPatientNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(3);
+    }
+
+    /// <summary>AN-01 (D19) : au-delà de 99 999, le suffixe compte 6 chiffres ; le plus grand numéro est pris par longueur puis par valeur, pas par ordre lexicographique.</summary>
+    [Fact]
+    public async Task Given_SixDigitSuffix_When_GettingNextNumber_Then_ReturnsNumberAfterNumericHighest()
+    {
+        var five = CreateTestPatient(patientNumber: "PAT-2025-99999");
+        var six = CreateTestPatient(patientNumber: "PAT-2025-100000");
+        await _context.Patients.AddRangeAsync(five, six);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextPatientNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(100001);
+    }
+
+    [Fact]
+    public async Task Given_NonNumericSuffix_When_GettingNextNumber_Then_ReturnsInternalFailure()
+    {
+        var odd = CreateTestPatient(patientNumber: "PAT-2025-ABCDE");
+        await _context.Patients.AddAsync(odd);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextPatientNumberInYearAsync(2025);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Internal");
+    }
+
     [Fact]
     public async Task GivenPatient_WhenAdding_ThenPatientIsPersisted()
     {
