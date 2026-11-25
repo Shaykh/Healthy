@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -11,9 +11,9 @@ namespace Healthy.Appointment.Application.Queries.GetAppointmentById;
 /// </summary>
 public sealed class GetAppointmentByIdQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentByIdQuery, Result<AppointmentResponse>>
 {
-    public async Task<Result<AppointmentResponse>> Handle(GetAppointmentByIdQuery request, CancellationToken cancellationToken)
+    public async Task<Result<AppointmentResponse>> HandleAsync(GetAppointmentByIdQuery query, CancellationToken cancellationToken)
     {
-        var result = await repository.GetByIdAsync(request.AppointmentId, cancellationToken);
+        var result = await repository.GetByIdAsync(query.AppointmentId, cancellationToken);
 
         if (result.IsFailure)
             return Result.Failure<AppointmentResponse>(result.Error);

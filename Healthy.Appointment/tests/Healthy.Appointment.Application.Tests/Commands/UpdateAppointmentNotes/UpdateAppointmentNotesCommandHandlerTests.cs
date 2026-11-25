@@ -34,7 +34,7 @@ public class UpdateAppointmentNotesCommandHandlerTests
             .Setup(r => r.UpdateAsync(It.IsAny<AppointmentAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(new UpdateAppointmentNotesCommand(appointmentId, "Notes"), CancellationToken.None);
+        var result = await _handler.HandleAsync(new UpdateAppointmentNotesCommand(appointmentId, "Notes"), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -58,7 +58,7 @@ public class UpdateAppointmentNotesCommandHandlerTests
             .ReturnsAsync(Result.Success());
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -77,7 +77,7 @@ public class UpdateAppointmentNotesCommandHandlerTests
             .ReturnsAsync(Result.Failure<AppointmentAggregate>(Error.NotFound("Appointment", appointmentId)));
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -101,7 +101,7 @@ public class UpdateAppointmentNotesCommandHandlerTests
             .ReturnsAsync(Result.Success());
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();

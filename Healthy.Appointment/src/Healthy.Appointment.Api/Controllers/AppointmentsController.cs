@@ -11,9 +11,10 @@ using Healthy.Appointment.Application.Queries.GetAppointmentById;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByStaffId;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Web;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,7 +28,7 @@ namespace Healthy.Appointment.Api.Controllers;
 [Route("api/[controller]")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireReceptionistOrAbove)]
-public sealed class AppointmentsController(IMediator mediator) : ControllerBase
+public sealed class AppointmentsController : ControllerBase
 {
     /// <summary>
     /// Gets an appointment by ID.
@@ -38,10 +39,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(
+        [FromServices] IQueryHandler<GetAppointmentByIdQuery, Result<AppointmentResponse>> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var query = new GetAppointmentByIdQuery(id);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -59,10 +63,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     /// <returns>List of appointments for the patient.</returns>
     [HttpGet("patient/{patientId}")]
     [ProducesResponseType(typeof(IEnumerable<AppointmentResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetByPatientId(Guid patientId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetByPatientId(
+        [FromServices] IQueryHandler<GetAppointmentsByPatientIdQuery, Result<IEnumerable<AppointmentResponse>>> handler,
+        Guid patientId,
+        CancellationToken cancellationToken)
     {
         var query = new GetAppointmentsByPatientIdQuery(patientId);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -80,10 +87,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     /// <returns>List of appointments for the staff member.</returns>
     [HttpGet("staff/{staffId}")]
     [ProducesResponseType(typeof(IEnumerable<AppointmentResponse>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetByStaffId(Guid staffId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetByStaffId(
+        [FromServices] IQueryHandler<GetAppointmentsByStaffIdQuery, Result<IEnumerable<AppointmentResponse>>> handler,
+        Guid staffId,
+        CancellationToken cancellationToken)
     {
         var query = new GetAppointmentsByStaffIdQuery(staffId);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -106,6 +116,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(typeof(IEnumerable<AppointmentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetByDateRange(
+        [FromServices] IQueryHandler<GetAppointmentsByDateRangeQuery, Result<IEnumerable<AppointmentResponse>>> handler,
         [FromQuery] DateTime startDate,
         [FromQuery] DateTime endDate,
         [FromQuery] Guid? patientId = null,
@@ -113,7 +124,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken = default)
     {
         var query = new GetAppointmentsByDateRangeQuery(startDate, endDate, patientId, staffId);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -135,6 +146,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(
+        [FromServices] ICommandHandler<CreateAppointmentCommand, Result<AppointmentResponse>> handler,
         [FromBody] CreateAppointmentRequest request,
         CancellationToken cancellationToken)
     {
@@ -146,7 +158,7 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
             request.EndTime,
             request.Notes);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -169,10 +181,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Confirm(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Confirm(
+        [FromServices] ICommandHandler<ConfirmAppointmentCommand, Result> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var command = new ConfirmAppointmentCommand(id);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -194,12 +209,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Cancel(
+        [FromServices] ICommandHandler<CancelAppointmentCommand, Result> handler,
         Guid id,
         [FromBody] CancelAppointmentRequest request,
         CancellationToken cancellationToken)
     {
         var command = new CancelAppointmentCommand(id, request.Reason);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -222,12 +238,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Reschedule(
+        [FromServices] ICommandHandler<RescheduleAppointmentCommand, Result<AppointmentResponse>> handler,
         Guid id,
         [FromBody] RescheduleAppointmentRequest request,
         CancellationToken cancellationToken)
     {
         var command = new RescheduleAppointmentCommand(id, request.NewStartTime, request.NewEndTime);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -249,12 +266,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> UpdateNotes(
+        [FromServices] ICommandHandler<UpdateAppointmentNotesCommand, Result> handler,
         Guid id,
         [FromBody] UpdateAppointmentNotesRequest request,
         CancellationToken cancellationToken)
     {
         var command = new UpdateAppointmentNotesCommand(id, request.Notes);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -274,10 +292,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Complete(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Complete(
+        [FromServices] ICommandHandler<CompleteAppointmentCommand, Result> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var command = new CompleteAppointmentCommand(id);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
         {
@@ -297,10 +318,13 @@ public sealed class AppointmentsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> MarkAsNoShow(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> MarkAsNoShow(
+        [FromServices] ICommandHandler<MarkAppointmentAsNoShowCommand, Result> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var command = new MarkAppointmentAsNoShowCommand(id);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
         {

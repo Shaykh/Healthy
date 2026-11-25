@@ -1,22 +1,20 @@
 using System.Text.Json;
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Appointment;
-using MediatR;
 using Microsoft.Extensions.Logging;
+using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.Appointment.Application.DomainEvents.Handlers;
 
 public sealed class AppointmentCancelledEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<AppointmentCancelledEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<AppointmentCancelledEvent>>
+    : IDomainEventHandler<AppointmentCancelledEvent>
 {
-    public async Task Handle(DomainEventNotification<AppointmentCancelledEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(AppointmentCancelledEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Appointment cancelled: AppointmentId={AppointmentId}, PatientId={PatientId}, Reason={Reason}",
             domainEvent.AppointmentId, domainEvent.PatientId, domainEvent.Reason);
 

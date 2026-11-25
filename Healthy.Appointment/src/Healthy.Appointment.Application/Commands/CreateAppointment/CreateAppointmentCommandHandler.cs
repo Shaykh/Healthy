@@ -1,10 +1,12 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Mappings;
 using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Domain.ValueObjects;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
+using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
+using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Appointment.Application.Commands.CreateAppointment;
 
@@ -16,18 +18,18 @@ public sealed class CreateAppointmentCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<CreateAppointmentCommand, Result<AppointmentResponse>>
 {
-    public async Task<Result<AppointmentResponse>> Handle(CreateAppointmentCommand request, CancellationToken cancellationToken)
+    public async Task<Result<AppointmentResponse>> HandleAsync(CreateAppointmentCommand command, CancellationToken cancellationToken)
     {
         // Create value objects
-        var patientIdResult = PatientId.Create(request.PatientId);
+        var patientIdResult = PatientId.Create(command.PatientId);
         if (patientIdResult.IsFailure)
             return Result.Failure<AppointmentResponse>(patientIdResult.Error);
 
-        var staffIdResult = StaffId.Create(request.StaffId);
+        var staffIdResult = StaffId.Create(command.StaffId);
         if (staffIdResult.IsFailure)
             return Result.Failure<AppointmentResponse>(staffIdResult.Error);
 
-        var appointmentTimeResult = AppointmentTime.Create(request.StartTime, request.EndTime);
+        var appointmentTimeResult = AppointmentTime.Create(command.StartTime, command.EndTime);
         if (appointmentTimeResult.IsFailure)
             return Result.Failure<AppointmentResponse>(appointmentTimeResult.Error);
 
@@ -49,7 +51,7 @@ public sealed class CreateAppointmentCommandHandler(
             appointmentTime,
             code: "", // Code will be generated atomically in the repository
             conflictChecker: conflictChecker,
-            request.Notes);
+            command.Notes);
 
         if (createResult.IsFailure)
             return Result.Failure<AppointmentResponse>(createResult.Error);
@@ -59,8 +61,8 @@ public sealed class CreateAppointmentCommandHandler(
         // Save appointment with atomic code generation
         var saveResult = await repository.AddWithCodeGenerationAsync(
             appointment,
-            request.StaffCode,
-            request.StartTime,
+            command.StaffCode,
+            command.StartTime,
             cancellationToken);
 
         if (saveResult.IsFailure)

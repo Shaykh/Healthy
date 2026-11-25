@@ -41,7 +41,7 @@ public class ProducerExchangeConfigurationTests
             var handler = scope.ServiceProvider.GetRequiredService<AppointmentCancelledEventHandler>();
             var domainEvent = new AppointmentCancelledEvent(Guid.NewGuid(), Guid.NewGuid(), "Patient request");
 
-            await handler.Handle(new DomainEventNotification<AppointmentCancelledEvent>(domainEvent), CancellationToken.None);
+            await handler.HandleAsync(domainEvent, CancellationToken.None);
             await scope.ServiceProvider.GetRequiredService<AppointmentDbContext>().SaveChangesAsync();
         }
 

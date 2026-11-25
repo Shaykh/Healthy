@@ -34,7 +34,7 @@ public class GetAppointmentsByDateRangeQueryHandlerTests
             .ReturnsAsync(Result.Success<IEnumerable<Domain.Aggregates.Appointment>>(appointments));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -59,7 +59,7 @@ public class GetAppointmentsByDateRangeQueryHandlerTests
             .ReturnsAsync(Result.Success<IEnumerable<Domain.Aggregates.Appointment>>(appointments));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -85,7 +85,7 @@ public class GetAppointmentsByDateRangeQueryHandlerTests
             .ReturnsAsync(Result.Success<IEnumerable<Domain.Aggregates.Appointment>>(appointments));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -107,7 +107,7 @@ public class GetAppointmentsByDateRangeQueryHandlerTests
             .ReturnsAsync(Result.Success<IEnumerable<Domain.Aggregates.Appointment>>(Array.Empty<Domain.Aggregates.Appointment>()));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();

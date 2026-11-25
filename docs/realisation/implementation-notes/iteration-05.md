@@ -50,9 +50,9 @@ Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le 
 | Patient | Fait (Task 6, en attente de commit ; revue en fin d'itération, D16) |
 | Staff | Fait (Task 7, en attente de commit ; revue en fin d'itération, D16) |
 | Inventory | Fait (Task 8, en attente de commit ; revue en fin d'itération, D16) |
-| MedicalRecords | À faire |
-| Notification | À faire |
-| Appointment | À faire |
+| MedicalRecords | Fait (Task 9, en attente de commit ; revue en fin d'itération, D16) |
+| Notification | Fait (Task 10, en attente de commit ; revue en fin d'itération, D16) |
+| Appointment | Fait (Task 11, en attente de commit ; revue en fin d'itération, D16) |
 
 ## Avancement des tâches
 
@@ -66,7 +66,9 @@ Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le 
 | Task 6 : Patient (4.4) | Fait (à valider) |
 | Task 7 : Staff (4.5) | Fait (à valider) |
 | Task 8 : Inventory (4.6) | Fait (à valider) |
-| Tasks 9 à 11 : autres services | À faire |
+| Task 9 : MedicalRecords (4.7) | Fait (à valider) |
+| Task 10 : Notification (4.9) | Fait (à valider) |
+| Task 11 : Appointment (4.8) | Fait (à valider) |
 | Task 12 : vérification | À faire |
 | Task 13 : nettoyage et règle 5.A.7 (4.10) | À faire |
 | Task 14 : recette et clôture | À faire |
@@ -414,6 +416,11 @@ Correspondance des 3 tests supprimés de `DependencyInjectionTests` (règle 5 de
 | Création de la mutation D15 avec `ICommandHandler<DeleteInvoiceCommand>` : ne compile pas (`DeleteInvoiceCommand` est `ICommand<Result>`, pas `ICommand`) | Utiliser un type non enregistré (par exemple `IFormatProvider`) pour la mutation |
 | `sed -i` sur un fichier à fins de ligne CRLF : risque d'altération (Git signale la conversion) | Scripts Python lisant en binaire, normalisant `\r\n` puis restaurant ; sauvegarde et `cp` pour la restauration du `Skip` |
 | Fenêtre WSL : un `&` dans une commande lancée en arrière-plan détache la sortie | Lancer `wsl ...` directement avec `run_in_background` |
+| `git worktree add` sous `.../scratchpad/...` pour mesurer les décomptes « avant » : `Filename too long` (chemin Windows trop long) | Créer le worktree dans un chemin court (`git worktree add -f C:/hsb HEAD`), mesurer, puis `git worktree remove --force` |
+| Logs WSL d'intégration : les lignes `Failed executing DbCommand` et `Failed to determine the https port` comptent comme des « Failed » si on cherche `Failed` sans ancrage | Compter les lignes `^\s+Passed ` / `^\s+Failed ` par test, ou lire le résumé `Total tests` / `Passed` de fin de sortie (`Test Run Successful.`) ; le test de concurrence MedicalRecords journalise volontairement des violations d'unicité |
+| Projet de tests Application sans `PackageReference` `Microsoft.Extensions.DependencyInjection` (cas de Notification, sans `DependencyInjectionTests` préexistant) : `ServiceProvider` / `BuildServiceProvider(ServiceProviderOptions)` introuvables (seule l'abstraction arrive par transitivité) | Ajouter le `PackageReference` `Microsoft.Extensions.DependencyInjection` à la version déjà utilisée par Billing (10.0.6), seul ajout au `.csproj` de tests ; à consigner comme écart |
+| Scripts Python lancés depuis Git Bash : un chemin `/tmp/x.py` lu **dans** le script n'est pas résolu par Python Windows ; dans une chaîne non brute, `Healthy.Shared\tests\...` devient une tabulation | Passer le script en argument ou utiliser le chemin Windows ; échapper les antislashs et relire le diff du `.csproj` |
+| Mutation D15 sur une action à arité 1 : changer seulement le contrôleur rend les tests de contrôleur (mocks typés) non compilables, et l'échec n'est plus celui du test D15 | Changer aussi, temporairement, le type du mock correspondant dans les tests de contrôleur ; restaurer les deux fichiers (SHA-1) |
 
 **Temps passé** : environ 25 minutes d'exécution (rédaction du code et des tests : ~15 min ; validations des 9 solutions : ~5 min ; WSL : environ 3 min), pour 1 service de 5 messages, 2 événements de domaine, 2 handlers d'intégration. Estimation pour les services suivants : de l'ordre de 20 à 30 minutes par service de taille comparable (Appointment, 207 tests, 6 événements de domaine et 5 handlers à arité 1, plus long).
 
@@ -595,6 +602,197 @@ Correspondance des 3 tests supprimés de `DependencyInjectionTests` :
 ### Écarts
 
 - Aucun écart au plan. Aucun nouveau piège (le `.csproj` Infrastructure ne référençait pas MediatR ; aucun `.Handle(` d'événement de domaine dans les tests d'Infrastructure).
+
+## Task 9 : MedicalRecords (4.7)
+
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 9 : la trace est ici seulement.
+
+### Livraison
+
+| Couche | Changement |
+| --- | --- |
+| Application | 3 commandes (`CreateMedicalRecord`, `UpdateMedicalRecord`, `DeleteMedicalRecord`) et 2 requêtes (`GetMedicalRecordById`, `GetMedicalRecordsByPatientId`) : interfaces `Cqrs` ; 5 handlers : `HandleAsync`, `sealed`, paramètre renommé `command` / `query` ; `MedicalRecordCreatedEventHandler` et `MedicalRecordUpdatedEventHandler` : `IDomainEventHandler<T>`, `HandleAsync(T domainEvent, ...)`, toujours dans `DomainEvents.Handlers` et par `IOutboxWriter` (alias) ; `DependencyInjection.cs` : `AddValidatorsFromAssembly` + `AddCqrsHandlers(Assembly.GetExecutingAssembly())` ; aucun handler à arité 1 (`DeleteMedicalRecordCommand` est `ICommand<Result>`) |
+| Handler d'intégration | `PatientCreatedIntegrationEventHandler` (seul handler d'intégration utilisant `IMediator` des 7 services) : `IMediator` remplacé par `ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>>` (paramètre `createHandler`), `mediator.Send(command, ct)` par `createHandler.HandleAsync(command, ct)` ; `using Healthy.Shared.Domain.Common;` et `using Healthy.MedicalRecords.Application.DTOs;` ajoutés ; logique inchangée (idempotence, `IntegrationEventFailure`) |
+| Packages | `PackageReference` MediatR retiré du `.csproj` Application ; le `.csproj` Infrastructure ne référençait **pas** MediatR (rien à retirer) |
+| Api | `MedicalRecordsController` sans constructeur ; chaque action reçoit son handler en `[FromServices]` en premier paramètre (D4), y compris `GetByPatientId` (avant les paramètres à valeur par défaut) ; routes, verbes, codes, `[Authorize]` inchangés |
+| Documentation | `Healthy.MedicalRecords/README.md` : « CQRS (MediatR) » réécrit en « CQRS à décorateurs » |
+| Tests | voir ci-dessous |
+
+### Tests : adaptations et décomptes
+
+Aucun test affaibli ; assertions inchangées. **3 tests propres à MediatR de `DependencyInjectionTests` supprimés et remplacés** (règle 5 de `CLAUDE.md`). Inventaire élargi : `\.Handle(` et `DomainEventNotification` cherchés dans tous les projets de tests : seuls les tests de handlers de commande et de requête appellent `.Handle(` (18 appels, 6 fichiers) ; aucun test d'Infrastructure ne l'appelle ni ne cite MediatR.
+
+- `MedicalRecordsControllerTests` : 5 mocks de handlers (un par couple message / résultat : `GetMedicalRecordById`, `GetMedicalRecordsByPatientId`, `CreateMedicalRecord`, `UpdateMedicalRecord`, `DeleteMedicalRecord`), `new MedicalRecordsController()`, handler en premier argument ; les usages du mock du médiateur sont remplacés un à un, les 17 tests existants sont inchangés.
+- Handlers de commande et de requête : `Handle` devient `HandleAsync`.
+- `PatientCreatedIntegrationEventHandlerTests` (7 tests, inchangés dans leurs assertions) : `Mock<IMediator>` devient `Mock<ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>>>`, `m.Send` devient `m.HandleAsync` ; `PermanentIntegrationEventException` par alias D14 (le fichier importe désormais `Cqrs`).
+- `DependencyInjectionTests` (Application.Tests) : modèle Inventory / Billing (théories par réflexion : une par commande (3), chaîne Logging, Validation, Retry, handler ; une par requête (2) ; une par handler d'événement de domaine (2) ; non-vacuité ; D12 ; contrôle nominatif des 2 `IDomainEventHandler<>` `MedicalRecordCreated` / `MedicalRecordUpdated`). Dépendances simulées : `IMedicalRecordRepository`, `IUnitOfWork`, `IDomainEventDispatcher`, `IOutboxWriter`, `ICorrelationIdProvider`, `IApplicationRetryPipeline`, `ILogger<>` par `NullLogger<>`.
+- `MedicalRecordDomainEventHandlersTests` (nouveau, 2 tests) : clé de routage, nom de type, **charge utile complète** comparée au catalogue (§ MedicalRecords : `recordId`, `patientId`, `recordType`, `title`, `recordDate`, plus `OccurredOn`) et **absence** de `content` (le catalogue précise que le contenu ne figure pas dans l'événement). Aucun champ facultatif : le cas des valeurs nulles ne s'applique pas.
+- `FromServicesResolutionTests` (Api.Tests, nouveau, 1 test) : D15, aligné sur `Program.cs` de MedicalRecords (`AddSharedApiDefaults("Medical Records API")`, `AddApplicationServices`, `AddInfrastructureServices`, `AddApiHealthChecks`) ; `ProjectReference` vers `Healthy.Shared.Testing` ajoutée à `Healthy.MedicalRecords.Api.Tests.csproj` (aucun package). Il garde aussi la construction du handler d'intégration (`ValidateOnBuild` en Development).
+- **Test de concurrence** (`CreateMedicalRecordConcurrencyTests`, IntegrationTests) : `services.GetRequiredService<IMediator>().Send(command)` devient `services.GetRequiredService<ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>>>().HandleAsync(command, CancellationToken.None)` ; les 3 assertions (un seul enregistrement, une seule réussite, chaque perdant `Duplicate`) et les 8 créations concurrentes sont inchangées. Commentaire XML de `MedicalRecordsScenario.WithScopeAsync` réécrit (« envoyer une commande MediatR » devient « résoudre le gestionnaire d'une commande »).
+
+Correspondance des 3 tests supprimés de `DependencyInjectionTests` :
+
+| Test supprimé (MediatR) | Remplacé par | Justification |
+| --- | --- | --- |
+| `...ThenRegistersMediatR` | `...ThenRegistersCqrsHandlers` | Le médiateur n'existe plus ; vérifie la présence des descripteurs `ICommandHandler<,>` et `IQueryHandler<,>` ; la résolution effective est vérifiée par les théories |
+| `...ThenRegistersPipelineBehaviors` | Théories `GivenCommand_..._ThenChainIsLoggingValidationRetryHandler` (3) et `GivenQuery_..._ThenChainIsLoggingValidationHandlerWithoutRetry` (2) | Plus fortes : résolution de chaque handler, présence et ordre de la chaîne, Retry exclu des requêtes |
+| `...ThenRegistersHandlers` | `...ThenRegistersCqrsHandlers` et résolution de chaque handler par les théories | Mêmes descripteurs, plus résolution effective ; handlers d'événements de domaine résolus aussi |
+
+Décompte Application.Tests : 47 - 3 + 11 (DI : `RegistersCqrsHandlers` 1, D12 1, non-vacuité 1, théories commandes 3, requêtes 2, handlers d'événements 2, contrôle nominatif 1) + 2 (handlers d'événements de domaine) = 57.
+
+| Projet de tests MedicalRecords | Avant | Après |
+| --- | ---: | ---: |
+| Domain.Tests | 4 | 4 |
+| Application.Tests | 47 | 57 (+10 : DI +8 nets, domaine +2) |
+| Infrastructure.Tests | 21 | 21 |
+| Api.Tests | 17 | 18 (+1 : D15) |
+| ArchitectureTests | 7 (1 ignoré) | 7 (1 ignoré) |
+| **Total unitaire** | **96** | **107** |
+| IntegrationTests (WSL) | 27 | 27 (inchangé) |
+
+Décomptes « avant » mesurés sur un worktree du HEAD `a2b4528` (par projet), pas seulement repris de la Task 1.
+
+### Alias D14 introduits (à reconvertir en Task 13)
+
+`IUnitOfWork` (3 handlers de commande), `IDomainEventDispatcher` (`CreateMedicalRecordCommandHandler`, `UpdateMedicalRecordCommandHandler`), `UniqueConstraintViolationException` (`CreateMedicalRecordCommandHandler`), `IOutboxWriter` (2 handlers d'événements de domaine, `MedicalRecordDomainEventHandlersTests`, `DependencyInjectionTests`), `IntegrationEventFailure` (`PatientCreatedIntegrationEventHandler`), `PermanentIntegrationEventException` (`PatientCreatedIntegrationEventHandlerTests`), plus `IUnitOfWork` et `IDomainEventDispatcher` dans `DependencyInjectionTests`. **Un nom complet de type générique** : `Healthy.Shared.Application.Common.IIntegrationEventHandler<PatientCreatedIntegrationEvent>` dans `PatientCreatedIntegrationEventHandler` (un alias ne peut pas désigner un générique ouvert). Les fichiers qui n'importent pas `Cqrs` gardent `using Healthy.Shared.Application.Common;` (Infrastructure : `DependencyInjection.cs`, `MedicalRecordUnitOfWork.cs`, `DependencyInjectionTests`).
+
+### Validations
+
+- `dotnet build Healthy.MedicalRecords/Healthy.MedicalRecords.slnx` : 0 avertissement, 0 erreur ; `dotnet test ... --filter "Category!=Integration"` : vert, 107 (106 réussis, 1 ignoré : 5.A.7) : Domain 4, Application 57, Infrastructure 21, Api 18, Architecture 7 (6 + 1 ignoré).
+- `git grep -n "MediatR" -- "Healthy.MedicalRecords/*" ":(exclude)Healthy.MedicalRecords/tests/Healthy.MedicalRecords.ArchitectureTests"`, `git grep -n "IMediator\|ISender\|INotificationHandler\|IRequestHandler" -- "Healthy.MedicalRecords/*"` et `git grep -nE "I(Command|Query)Handler<[A-Za-z]+>[ )]" -- "Healthy.MedicalRecords/src/*"` : **vides** ; `git grep -n "DomainEventNotification\|\.Handle("` sur MedicalRecords : vide aussi.
+- Les 9 solutions, `Category!=Integration` : 0 échec (Appointment 216 ; Billing 123 ; Gateway 14 ; Inventory 107 ; MedicalRecords 107 ; Notification 54 ; Patient 135 ; Shared 341 ; Staff 110 ; soit **1207 tests**, avec 1 test ignoré par solution sauf Gateway) ; `dotnet build healthy.slnx` : 0 avertissement, 0 erreur.
+- **Mutation D15** : action `[HttpGet("probe")] Probe([FromServices] IFormatProvider handler)` ajoutée temporairement à `MedicalRecordsController` : le test devient rouge (`MedicalRecordsController.Probe(IFormatProvider handler): service System.IFormatProvider is not registered.`) ; contrôleur restauré, SHA-1 identique avant et après (`e6dcc21c886998cb05c0e31718ac4856fa947472`).
+- **Règle 5.A.7 (preuve temporaire)** : `Skip` retiré de `Healthy.MedicalRecords.ArchitectureTests`, exécution : **vert** (7 réussis, 0 ignoré) ; fichier restauré par copie de sauvegarde, SHA-1 identique (`cdf9109cbd5e97f72edc020504b48037325f5850`), `git status` propre sur ce fichier.
+- Intégration sous WSL (copie fraîche, `Healthy.MedicalRecords.slnx`, `Category=Integration`) : **27 réussis, 0 échec** sur 27 (`Test Run Successful`, y compris `CreateMedicalRecordConcurrencyTests` et les 3 tests `PatientCreatedIdempotencyTests`). Aucune autre solution rejouée : Patient (éditeur de `patient.created`) n'est pas modifié depuis son passage en Task 6 ; aucun autre service ne consomme les événements de MedicalRecords (catalogue).
+
+### Écarts
+
+- Aucun écart au plan. Nouveau piège consigné au tableau du mode opératoire (worktree à chemin court pour mesurer l'« avant » ; comptage des lignes `Failed` des logs WSL).
+
+## Task 10 : Notification (4.9)
+
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 10 : la trace est ici seulement. Le répertoire `Healthy.Notification/` n'a pas de README propre (le README racine cite MediatR pour les journaux et le retry : hors périmètre de la tâche, à traiter en Task 13).
+
+### Livraison
+
+| Couche | Changement |
+| --- | --- |
+| Application | 1 commande (`MarkNotificationAsRead`, **arité 1** : `ICommand`, handler déclaré `ICommandHandler<MarkNotificationAsReadCommand>`) et 2 requêtes (`GetNotificationById`, `GetNotifications`) : interfaces `Cqrs` ; 3 handlers : `HandleAsync`, `sealed`, paramètre renommé `command` / `query` ; aucun événement de domaine ni dispatcher ; `DependencyInjection.cs` : `AddValidatorsFromAssembly` + `AddCqrsHandlers`, **forme (b)** de D14 (voir ci-dessous) |
+| Handlers d'intégration | Les 8 handlers (`Patient`, `Invoice`, `Appointment` x6) **n'utilisent pas `IMediator`** (vérifié par `git grep` : aucune occurrence) : rien à migrer, leurs fichiers ne sont pas modifiés (ils gardent `using Healthy.Shared.Application.Common;`) ; leurs 8 enregistrements `services.AddScoped<IIntegrationEventHandler<...>, ...>()` sont inchangés |
+| Packages | `PackageReference` MediatR retiré du `.csproj` Application ; le `.csproj` Infrastructure ne référençait **pas** MediatR (rien à retirer) |
+| Api | `NotificationsController` sans constructeur ; chaque action reçoit son handler en `[FromServices]` en premier paramètre (D4), y compris `GetList` (avant les paramètres à valeur par défaut) ; **`MarkAsRead` injecte `ICommandHandler<MarkNotificationAsReadCommand, Result>`** (arité 2, D9) ; routes, verbes, codes, `[Authorize]` inchangés |
+| Documentation | Aucun README de service à réécrire |
+| Tests | voir ci-dessous |
+
+**`DependencyInjection.cs` (convention D14, cas Notification)** : forme **(b)** recommandée appliquée : le fichier n'importe pas `Cqrs`, garde `using Healthy.Shared.Application.Common;` (types génériques `IIntegrationEventHandler<...>`) et appelle `Healthy.Shared.Application.Cqrs.CqrsServiceCollectionExtensions.AddCqrsHandlers(services, Assembly.GetExecutingAssembly())` en nom qualifié, avec un commentaire en français. Rien à reconvertir en Task 13 pour ce fichier.
+
+### Tests : adaptations et décomptes
+
+Aucun test affaibli ; assertions inchangées. **Aucun test supprimé** : `Healthy.Notification.Application.Tests` n'avait pas de `DependencyInjectionTests` (aucun test MediatR à remplacer). Inventaire élargi : `\.Handle(` et `DomainEventNotification` cherchés dans tous les projets de tests : un seul appel `.Handle(` (`GetNotificationsQueryHandlerTests`) ; aucun test d'Infrastructure ni d'intégration ne cite MediatR ni n'appelle de handler.
+
+- `NotificationsControllerTests` (2 tests) : chaque test déclare localement son mock ; `Mock<IMediator>` remplacé, test par test, par `Mock<IQueryHandler<GetNotificationByIdQuery, Result<NotificationResponse>>>` ; `new NotificationsController()`, handler en premier argument de `GetById` ; assertions inchangées.
+- `GetNotificationsQueryHandlerTests` : `Handle` devient `HandleAsync`.
+- `DependencyInjectionTests` (Application.Tests, **nouveau**, 10 tests), sur le modèle Billing / MedicalRecords : retour de la collection, enregistrement des 3 validateurs, présence des descripteurs `ICommandHandler<,>` et `IQueryHandler<,>`, D12 (second appel : `InvalidOperationException`), non-vacuité (commandes et requêtes seulement), assertion explicite `DomainEventHandlerTypes().ShouldBeEmpty()` (aucun événement de domaine), test propre à la commande à arité 1 (`ICommandHandler<MarkNotificationAsReadCommand, Result>` résolvable, `ICommandHandler<MarkNotificationAsReadCommand>` non résolvable, D9), théories par réflexion : 1 commande (chaîne Logging, Validation, Retry, handler) et 2 requêtes (Logging, Validation, handler). Dépendances simulées : `INotificationRepository`, `ICorrelationIdProvider`, `IApplicationRetryPipeline`, `ILogger<>` par `NullLogger<>`. Pas de théorie ni de test nominatif sur les événements de domaine.
+- `FromServicesResolutionTests` (Api.Tests, `Controllers/`, nouveau, 1 test) : D15, aligné sur `Program.cs` de Notification (`AddSharedApiDefaults("Notification API")`, `AddApplicationServices`, `AddInfrastructureServices`, `AddApiHealthChecks`) ; `ProjectReference` vers `Healthy.Shared.Testing` ajoutée à `Healthy.Notification.Api.Tests.csproj`. Il garde aussi la construction des 8 handlers d'intégration (`ValidateOnBuild` en Development).
+- Tests d'intégration (WSL) : aucun changement de code.
+
+| Projet de tests Notification | Avant | Après |
+| --- | ---: | ---: |
+| Domain.Tests | 4 | 4 |
+| Application.Tests | 34 | 44 (+10 : DI) |
+| Infrastructure.Tests | 7 | 7 |
+| Api.Tests | 2 | 3 (+1 : D15) |
+| ArchitectureTests | 7 (1 ignoré) | 7 (1 ignoré) |
+| **Total unitaire** | **54** | **65** |
+| IntegrationTests (WSL) | 33 | 33 (inchangé) |
+
+Décomptes « avant » : relevés par projet sur l'arbre de travail avant toute modification de Notification (Notification est indépendant des modifications de MedicalRecords).
+
+### Écarts
+
+- **`PackageReference` ajouté** à `Healthy.Notification.Application.Tests.csproj` : `Microsoft.Extensions.DependencyInjection` 10.0.6 (version déjà utilisée par Billing et MedicalRecords pour le même test) ; nécessaire pour `ServiceProvider` / `BuildServiceProvider(ServiceProviderOptions)` du nouveau `DependencyInjectionTests`. Aucun package de production ajouté.
+- Pas d'autre écart. Nouveaux pièges consignés au tableau du mode opératoire (package du projet de tests, scripts Python depuis Git Bash).
+
+### Alias D14 introduits
+
+**Aucun** : aucun fichier migré n'a besoin d'un type de `Common` en plus de `Cqrs`. `DependencyInjection.cs` garde `using ...Common;` (forme b). Rien à reconvertir en Task 13 pour Notification.
+
+### Validations
+
+- `dotnet build Healthy.Notification/Healthy.Notification.slnx` : 0 avertissement, 0 erreur ; `dotnet test ... --filter "Category!=Integration"` : vert, 65 (64 réussis, 1 ignoré : 5.A.7) : Domain 4, Application 44, Infrastructure 7, Api 3, Architecture 7 (6 + 1 ignoré).
+- `git grep -n "MediatR" -- "Healthy.Notification/*" ":(exclude)Healthy.Notification/tests/Healthy.Notification.ArchitectureTests"`, `git grep -n "IMediator\|ISender\|INotificationHandler\|IRequestHandler" -- "Healthy.Notification/*"` et `git grep -nE "I(Command|Query)Handler<[A-Za-z]+>[ )]" -- "Healthy.Notification/src/*"` : **vides** ; `git grep -n "DomainEventNotification\|\.Handle("` sur Notification : vide aussi.
+- Les 9 solutions, `Category!=Integration` : 0 échec (Appointment 216 ; Billing 123 ; Gateway 14 ; Inventory 107 ; MedicalRecords 107 ; Notification 65 ; Patient 135 ; Shared 341 ; Staff 110 ; soit **1218 tests**, avec 1 test ignoré par solution sauf Gateway) ; `dotnet build healthy.slnx` : 0 avertissement, 0 erreur.
+- **Mutation D15 (1)** : action `[HttpGet("probe")] Probe([FromServices] IFormatProvider handler)` ajoutée temporairement à `NotificationsController` : le test devient rouge (`NotificationsController.Probe(IFormatProvider handler): service System.IFormatProvider is not registered.`) ; contrôleur restauré, SHA-1 identique avant et après (`ce5de96789e48a656bd09470a1117fcac79b7c4d`).
+- **Mutation D15 (2), arité 1** : `ICommandHandler<MarkNotificationAsReadCommand, Result>` remplacé temporairement par `ICommandHandler<MarkNotificationAsReadCommand>` dans `MarkAsRead` : le test devient rouge (`NotificationsController.MarkAsRead(ICommandHandler`1 handler): service ...ICommandHandler`1[...MarkNotificationAsReadCommand] is not registered.`) ; contrôleur restauré, SHA-1 identique (`ce5de96789e48a656bd09470a1117fcac79b7c4d`).
+- **Règle 5.A.7 (preuve temporaire)** : `Skip` retiré de `Healthy.Notification.ArchitectureTests`, exécution : **vert** (7 réussis, 0 ignoré) ; fichier restauré par copie de sauvegarde, SHA-1 identique (`3cc5b90acbb61b29be60a7c7d9e173eba68c341c`), `git status` propre sur ce fichier.
+- Intégration sous WSL (copie fraîche, `Healthy.Notification.slnx`, `Category=Integration`, `--logger "console;verbosity=normal"`) : **33 réussis, 0 échec** sur 33 (`Test Run Successful`). Les 52 lignes `Failed` des logs sont des `Failed executing DbCommand` (violations d'unicité attendues) et des `Failed to determine the https port`, pas des tests. Aucune autre solution rejouée : Patient, Billing et Appointment (éditeurs des événements consommés) ne sont pas modifiés depuis leur dernier passage ; Notification ne publie aucun événement.
+
+## Task 11 : Appointment (4.8)
+
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 11 : la trace est ici seulement. Le `README.md` d'Appointment ne cite ni MediatR ni le médiateur : rien à réécrire.
+
+### Livraison
+
+| Couche | Changement |
+| --- | --- |
+| Application | 7 commandes (`CreateAppointment`, `RescheduleAppointment` en `ICommand<Result<AppointmentResponse>>` ; **5 à arité 1** : `ConfirmAppointment`, `CancelAppointment`, `UpdateAppointmentNotes`, `CompleteAppointment`, `MarkAppointmentAsNoShow`, handlers toujours déclarés `ICommandHandler<X>`) et 4 requêtes (`GetAppointmentById`, `GetAppointmentsByDateRange`, `GetAppointmentsByPatientId`, `GetAppointmentsByStaffId`) : interfaces `Cqrs` ; 11 handlers : `HandleAsync`, `sealed`, paramètre renommé `command` / `query` ; les 6 handlers d'événements de domaine (`AppointmentCreated`, `Confirmed`, `Rescheduled`, `Cancelled`, `Completed`, `NoShow`) : `IDomainEventHandler<T>`, `HandleAsync(T domainEvent, ...)`, toujours dans `DomainEvents.Handlers` et par `IOutboxWriter` (alias) ; `DependencyInjection.cs` : `AddValidatorsFromAssembly` + `AddCqrsHandlers(Assembly.GetExecutingAssembly())` |
+| Handlers d'intégration | **Aucun** dans Appointment (`git grep IIntegrationEventHandler` vide) : rien à migrer, aucun usage d'`IMediator` hors contrôleur |
+| Packages | `PackageReference` MediatR retiré des `.csproj` Application **et** Infrastructure (ce dernier ne l'utilisait pas) |
+| Api | `AppointmentsController` sans constructeur ; chaque action reçoit son handler en `[FromServices]` en premier paramètre (D4), y compris `GetByDateRange` (avant les paramètres à valeur par défaut) ; **les 5 actions à arité 1 (`Confirm`, `Cancel`, `UpdateNotes`, `Complete`, `MarkAsNoShow`) injectent `ICommandHandler<X, Result>`**, jamais `ICommandHandler<X>` (D9) ; routes, verbes, codes, `[Authorize]` inchangés |
+| Documentation | Aucun changement (README sans mention de MediatR) |
+| Tests | voir ci-dessous |
+
+### Tests : adaptations et décomptes
+
+Aucun test affaibli ; assertions inchangées. **4 tests propres à MediatR de `DependencyInjectionTests` supprimés et remplacés** (règle 5 de `CLAUDE.md`). Inventaire élargi : `\.Handle(` et `DomainEventNotification` cherchés dans **tous** les projets de tests : les 11 fichiers de tests de handlers de commande et de requête (`_handler.Handle(` devient `_handler.HandleAsync(`) et un test d'Infrastructure (`ProducerExchangeConfigurationTests` appelait `AppointmentCancelledEventHandler.Handle(new DomainEventNotification<...>(...))` : devient `HandleAsync(domainEvent, ...)`, assertions inchangées, comme pour Patient) ; aucun test d'intégration n'appelle un handler ni ne cite MediatR.
+
+- `AppointmentsControllerTests` : le champ `Mock<IMediator>` est remplacé par 11 champs `Mock<I...Handler<,>>` (un par couple message / résultat), `new AppointmentsController()`, handler passé en premier argument de chaque action ; les 24 tests existants sont inchangés (`m.Send` devient `m.HandleAsync`).
+- Handlers de commande et de requête : `Handle` devient `HandleAsync`.
+- `DependencyInjectionTests` (Application.Tests) : 4 tests conservés (retour de la collection, validateurs x2, résolution des validateurs) ; ajouts : descripteurs `ICommandHandler<,>` / `IQueryHandler<,>`, D12 (second appel : `InvalidOperationException`), non-vacuité (commandes, requêtes, handlers d'événements, commandes à arité 1), théories par réflexion (7 commandes : chaîne Logging, Validation, Retry, handler ; 4 requêtes : Logging, Validation, handler ; 6 handlers d'événements de domaine résolus), test nominatif des **6** `IDomainEventHandler<>`, liste exacte des **5 commandes à arité 1** et, par commande à arité 1 (théorie de 5 cas), `ICommandHandler<X, Result>` résolvable et `ICommandHandler<X>` non résolvable (D9). Dépendances simulées : `IAppointmentRepository`, `IUnitOfWork`, `IDomainEventDispatcher`, `IOutboxWriter`, `ICorrelationIdProvider`, `IApplicationRetryPipeline`, `ILogger<>` par `NullLogger<>`.
+- `AppointmentDomainEventHandlersTests` (nouveau, `DomainEvents/Handlers/`, 7 tests : 6 événements, `Cancelled` avec motif renseigné et vide) : clé de routage, nom de type, **charge utile complète** comparée au catalogue (§ Appointment : `appointmentId`, `patientId`, `staffId`, `startTime`, `endTime`, anciens et nouveaux créneaux, `reason`, plus `eventId` et `occurredOn`), noms JSON, absence de champ hors catalogue, désérialisation. Aucun champ facultatif nul dans ces 6 événements (`Reason` est une chaîne obligatoire, testée vide).
+- `FromServicesResolutionTests` (Api.Tests, `Controllers/`, nouveau, 1 test) : D15, aligné sur `Program.cs` d'Appointment (`AddSharedApiDefaults("Appointment API")`, `AddApplicationServices`, `AddInfrastructureServices`, `AddApiHealthChecks`) ; `ProjectReference` vers `Healthy.Shared.Testing` ajoutée à `Healthy.Appointment.Api.Tests.csproj` (aucun package). Il garde aussi la construction des handlers CQRS décorés et des 6 gestionnaires d'événements de domaine (`ValidateOnBuild`).
+- `Infrastructure.Tests/DependencyInjectionTests` : le commentaire `// Adds MediatR` devient `// Enregistre les gestionnaires CQRS` ; `AddApplicationServices` n'y est appelé qu'une fois par test (D12 non concernée).
+
+Correspondance des 4 tests supprimés de `DependencyInjectionTests` :
+
+| Test supprimé (MediatR) | Remplacé par | Justification |
+| --- | --- | --- |
+| `...ThenRegistersMediatR` | `...ThenRegistersCqrsHandlers` | Le médiateur n'existe plus ; vérifie la présence des descripteurs `ICommandHandler<,>` et `IQueryHandler<,>` ; la résolution effective est vérifiée par les théories |
+| `...ThenRegistersPipelineBehaviors` | Théories `GivenCommand_..._ThenChainIsLoggingValidationRetryHandler` (7) et `GivenQuery_..._ThenChainIsLoggingValidationHandlerWithoutRetry` (4) | Plus fortes : résolution de chaque handler, présence et ordre de la chaîne, Retry exclu des requêtes |
+| `...ThenRegistersHandlers` | `...ThenRegistersCqrsHandlers` et résolution de chaque handler par les théories | Mêmes descripteurs, plus résolution effective ; handlers d'événements de domaine résolus aussi |
+| `...ThenPipelineBehaviorsAreInCorrectOrder` | Les mêmes théories de chaîne par commande et par requête | Le test supprimé vérifiait seulement la présence de `LoggingBehavior` et `ValidationBehavior` (assertion `>= 2`, sans ordre réel ni Retry) ; les théories résolvent chaque handler et comparent la chaîne complète dans l'ordre (Logging, Validation, Retry, handler) : plus fortes |
+
+| Projet de tests Appointment | Avant | Après |
+| --- | ---: | ---: |
+| Domain.Tests | 68 | 68 |
+| Application.Tests | 84 | 114 (+30 : DI +23 nets, domaine +7) |
+| Infrastructure.Tests | 33 | 33 |
+| Api.Tests | 24 | 25 (+1 : D15) |
+| ArchitectureTests | 7 (1 ignoré) | 7 (1 ignoré) |
+| **Total unitaire** | **216** | **247** |
+| IntegrationTests (WSL) | 34 | 34 (inchangé) |
+
+Décomptes « avant » : relevés par projet sur l'arbre de travail avant toute modification d'Appointment (l'estimation de 207 tests du plan est antérieure aux ajouts des itérations précédentes : le total de référence est 216).
+
+### Écarts
+
+- Pas d'écart au plan ni de package ajouté. Le test D15 est le seul ajout au `.csproj` de tests Api (`ProjectReference`).
+- Un script de modification du `.csproj` de tests a d'abord produit une tabulation à la place de `\t` dans `..\Healthy.Shared\tests\...` (piège déjà consigné) ; détecté par l'avertissement MSB9008, corrigé et relu dans le diff.
+- Piège ajouté : pour que la mutation D15 sur une action à arité 1 devienne rouge **sur le test D15**, les tests de contrôleur typés doivent compiler ; la mutation modifie donc aussi, temporairement, le type du mock de `Confirm` dans `AppointmentsControllerTests` (sinon l'échec est une erreur de compilation, pas le test D15).
+
+### Alias D14 introduits (à reconvertir en Task 13)
+
+`IUnitOfWork` et `IDomainEventDispatcher` (handlers de commande `Cancel`, `Complete`, `Confirm`, `Create`, `MarkAsNoShow`, `Reschedule` ; `IUnitOfWork` seul pour `UpdateAppointmentNotes`), `IOutboxWriter` (les 6 handlers d'événements de domaine, `DependencyInjectionTests`, `AppointmentDomainEventHandlersTests`), plus `IUnitOfWork` et `IDomainEventDispatcher` dans `DependencyInjectionTests`. Aucun type générique de `Common` en nom complet (pas de handler d'intégration). Les fichiers qui n'importent pas `Cqrs` gardent `using Healthy.Shared.Application.Common;` (Infrastructure, tests de handlers, `ProducerExchangeConfigurationTests`).
+
+### Validations
+
+- `dotnet build Healthy.Appointment/Healthy.Appointment.slnx` : 0 avertissement, 0 erreur ; `dotnet test ... --filter "Category!=Integration"` : vert, 247 (246 réussis, 1 ignoré : 5.A.7) : Domain 68, Application 114, Infrastructure 33, Api 25, Architecture 7 (6 + 1 ignoré).
+- `git grep -n "MediatR" -- "Healthy.Appointment/*" ":(exclude)Healthy.Appointment/tests/Healthy.Appointment.ArchitectureTests"`, `git grep -n "IMediator\|ISender\|INotificationHandler\|IRequestHandler" -- "Healthy.Appointment/*"` et `git grep -nE "I(Command|Query)Handler<[A-Za-z]+>[ )]" -- "Healthy.Appointment/src/*"` : **vides** ; `git grep -n "DomainEventNotification\|\.Handle("` sur Appointment : vide aussi.
+- Les 9 solutions, `Category!=Integration` : 0 échec (Appointment 247 ; Billing 123 ; Gateway 14 ; Inventory 107 ; MedicalRecords 107 ; Notification 65 ; Patient 135 ; Shared 341 ; Staff 110 ; soit **1249 tests**, avec 1 test ignoré par solution sauf Gateway) ; `dotnet build healthy.slnx` : 0 avertissement, 0 erreur.
+- **Mutation D15 (1)** : action `[HttpGet("probe")] Probe([FromServices] IFormatProvider handler)` ajoutée temporairement à `AppointmentsController` : le test devient rouge (`AppointmentsController.Probe(IFormatProvider handler): service System.IFormatProvider is not registered.`) ; contrôleur restauré, SHA-1 identique avant et après (`55bce7d8c32ff328a0d3f090cf9ca642461b85b2`).
+- **Mutation D15 (2), arité 1** : `ICommandHandler<ConfirmAppointmentCommand, Result>` remplacé temporairement par `ICommandHandler<ConfirmAppointmentCommand>` dans `Confirm` (et le type du mock de `Confirm` dans les tests de contrôleur, voir écarts) : les tests de contrôleur restent verts, le test D15 devient rouge (`AppointmentsController.Confirm(ICommandHandler`1 handler): service ...ICommandHandler`1[...ConfirmAppointmentCommand] is not registered.`) ; contrôleur et tests restaurés, SHA-1 identiques (contrôleur `55bce7d8c32ff328a0d3f090cf9ca642461b85b2`, tests `8486b15046df7ed00b0009a444b8d54d9d49fc21`).
+- **Règle 5.A.7 (preuve temporaire)** : `Skip` retiré de `Healthy.Appointment.ArchitectureTests`, exécution : **vert** (7 réussis, 0 ignoré) ; fichier restauré par copie de sauvegarde, SHA-1 identique (`a3f60a01dce0ad50ce3fe61c16e549bcf474599f`), `git status` propre sur ce fichier.
+- Intégration sous WSL (copie fraîche, `--filter "Category=Integration"`, `--logger "console;verbosity=normal"`) : Appointment **34 réussis, 0 échec** sur 34 (`Test Run Successful`) ; Billing (consomme `appointment.completed` et `appointment.cancelled`) **44 réussis, 0 échec** sur 44 ; Notification (consomme les 6 événements d'Appointment) **33 réussis, 0 échec** sur 33. Les lignes `Failed` des logs (25, 48 et 52) sont des `Failed executing DbCommand` (violations d'unicité attendues) et non des tests ; décomptes lus dans le résumé de fin. Note de procédure : `wsl bash -lc` est nécessaire (sans shell de connexion, le SDK 10.0.115 de `/usr/lib/dotnet` est trouvé à la place du 10.0.403 exigé par `global.json`).
 
 ## Corrections post-revue 1 (groupe 3)
 

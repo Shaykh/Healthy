@@ -31,7 +31,7 @@ public class GetAppointmentByIdQueryHandlerTests
             .ReturnsAsync(Result.Success(appointment));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -53,7 +53,7 @@ public class GetAppointmentByIdQueryHandlerTests
             .ReturnsAsync(Result.Failure<Domain.Aggregates.Appointment>(Error.NotFound("Appointment", appointmentId)));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
