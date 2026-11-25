@@ -8,6 +8,7 @@ using Healthy.Billing.Application.DomainEvents.Handlers;
 using Healthy.Billing.Application.Queries.GetInvoices;
 using Healthy.Billing.Domain.Events;
 using Healthy.Billing.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Cqrs.Decorators;
 using Healthy.Shared.Application.Logging;
@@ -19,9 +20,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
 using Xunit;
-using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
-using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Billing.Application.Tests;
 

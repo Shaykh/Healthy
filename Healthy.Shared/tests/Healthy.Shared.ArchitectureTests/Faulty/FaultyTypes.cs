@@ -6,9 +6,8 @@
 
 using FluentValidation;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
-using SharedCqrs = Healthy.Shared.Application.Cqrs;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace Healthy.Shared.ArchitectureTests.Faulty.Clean.Domain
@@ -35,30 +34,30 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Clean.Application
     public sealed class CleanCommandHandler : ICommandHandler<CleanCommand>
     {
         // Méthode asynchrone : génère une machine d'état imbriquée, exclue des règles (D7).
-        public async Task<Result> Handle(CleanCommand request, CancellationToken cancellationToken)
+        public async Task<Result> HandleAsync(CleanCommand command, CancellationToken cancellationToken)
         {
             await Task.Yield();
             return Result.Success();
         }
     }
 
-    public sealed record CleanQuery : IQuery<int>;
+    public sealed record CleanQuery : IQuery<Result<int>>;
 
     public sealed class CleanQueryValidator : AbstractValidator<CleanQuery>;
 
-    public sealed class CleanQueryHandler : IQueryHandler<CleanQuery, int>
+    public sealed class CleanQueryHandler : IQueryHandler<CleanQuery, Result<int>>
     {
-        public Task<int> Handle(CleanQuery request, CancellationToken cancellationToken) => Task.FromResult(1);
+        public Task<Result<int>> HandleAsync(CleanQuery query, CancellationToken cancellationToken) => Task.FromResult(Result.Success(1));
     }
 
     // Commande à résultat (ICommand<T>) et gestionnaire d'arité 2 (ICommandHandler<,>), conformes aux conventions.
-    public sealed record CleanResultCommand : ICommand<int>;
+    public sealed record CleanResultCommand : ICommand<Result<int>>;
 
     public sealed class CleanResultCommandValidator : AbstractValidator<CleanResultCommand>;
 
-    public sealed class CleanResultCommandHandler : ICommandHandler<CleanResultCommand, int>
+    public sealed class CleanResultCommandHandler : ICommandHandler<CleanResultCommand, Result<int>>
     {
-        public Task<int> Handle(CleanResultCommand request, CancellationToken cancellationToken) => Task.FromResult(1);
+        public Task<Result<int>> HandleAsync(CleanResultCommand command, CancellationToken cancellationToken) => Task.FromResult(Result.Success(1));
     }
 
     // Commande imbriquée avec son validateur imbriqué : doit compter pour 5.A.5 (REV-04-002).
@@ -87,7 +86,7 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Layering.Domain
 
     public sealed class DomainDependsOnMediatR
     {
-        private readonly IMediator? _mediator = null;
+        private readonly global::MediatR.IMediator? _mediator = null;
     }
 
     public sealed class DomainDependsOnEntityFramework
@@ -213,7 +212,7 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.SharedDomain
 
     public sealed class SharedDomainDependsOnMediatR
     {
-        private readonly IMediator? _mediator = null;
+        private readonly global::MediatR.IMediator? _mediator = null;
     }
 }
 
@@ -248,14 +247,13 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Messaging.Application.Misplace
 {
     public sealed record MisplacedEvent(DateTime OccurredOn) : global::Healthy.Shared.Domain.Events.IDomainEvent;
 
-    public sealed class MisplacedDomainEventHandler : INotificationHandler<DomainEventNotification<MisplacedEvent>>
+    public sealed class MisplacedDomainEventHandler : IDomainEventHandler<MisplacedEvent>
     {
-        public Task Handle(DomainEventNotification<MisplacedEvent> notification, CancellationToken cancellationToken) =>
-            Task.CompletedTask;
+        public Task HandleAsync(MisplacedEvent domainEvent, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
-    // Même cas avec l'interface sans MediatR de l'itération 05.
-    public sealed class MisplacedCqrsDomainEventHandler : SharedCqrs.IDomainEventHandler<MisplacedEvent>
+    // Second cas de placement (conservé de l'itération 05 : il prouvait la forme sans MediatR à côté de l'ancienne).
+    public sealed class MisplacedCqrsDomainEventHandler : IDomainEventHandler<MisplacedEvent>
     {
         public Task HandleAsync(MisplacedEvent domainEvent, CancellationToken cancellationToken) => Task.CompletedTask;
     }
@@ -271,7 +269,7 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Conventions.Application
     // 5.A.5 : aucune validation associée.
     public sealed record CommandWithoutValidator : ICommand;
 
-    public sealed record QueryWithoutValidator : IQuery<int>;
+    public sealed record QueryWithoutValidator : IQuery<Result<int>>;
 
     // 5.A.6 : validateur mal nommé (la commande est validée, 5.A.5 est respectée pour elle).
     public sealed record ValidatedCommand : ICommand;
@@ -281,18 +279,18 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Conventions.Application
     // 5.A.6 : gestionnaire mal nommé.
     public sealed class ValidatedCommandRunner : ICommandHandler<ValidatedCommand>
     {
-        public Task<Result> Handle(ValidatedCommand request, CancellationToken cancellationToken) =>
+        public Task<Result> HandleAsync(ValidatedCommand command, CancellationToken cancellationToken) =>
             Task.FromResult(Result.Success());
     }
 
     // 5.A.6 : gestionnaire non scellé.
-    public class UnsealedQueryHandler : IQueryHandler<QueryWithoutValidator, int>
+    public class UnsealedQueryHandler : IQueryHandler<QueryWithoutValidator, Result<int>>
     {
-        public Task<int> Handle(QueryWithoutValidator request, CancellationToken cancellationToken) => Task.FromResult(1);
+        public Task<Result<int>> HandleAsync(QueryWithoutValidator query, CancellationToken cancellationToken) => Task.FromResult(Result.Success(1));
     }
 
     // 5.A.5 : commande à résultat (ICommand<T>) sans validateur.
-    public sealed record ResultCommandWithoutValidator : ICommand<int>;
+    public sealed record ResultCommandWithoutValidator : ICommand<Result<int>>;
 
     // 5.A.5 : commande imbriquée sans validateur (REV-04-002).
     public static class NestedFeature
@@ -301,9 +299,9 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Conventions.Application
     }
 
     // 5.A.6 : gestionnaire d'arité 2 (ICommandHandler<,>) mal nommé et non scellé.
-    public class ResultCommandRunner : ICommandHandler<ResultCommandWithoutValidator, int>
+    public class ResultCommandRunner : ICommandHandler<ResultCommandWithoutValidator, Result<int>>
     {
-        public Task<int> Handle(ResultCommandWithoutValidator request, CancellationToken cancellationToken) => Task.FromResult(1);
+        public Task<Result<int>> HandleAsync(ResultCommandWithoutValidator command, CancellationToken cancellationToken) => Task.FromResult(Result.Success(1));
     }
 
     // Complétude (REV-04-004) : noms de commande, de requête et de gestionnaires sans aucune interface CQRS.
@@ -320,19 +318,19 @@ namespace Healthy.Shared.ArchitectureTests.Faulty.Conventions.Application
 namespace Healthy.Shared.ArchitectureTests.Faulty.CqrsInterfaces.Application
 {
     // 5.A.5 : aucune validation associée.
-    public sealed record CqrsCommandWithoutValidator : SharedCqrs.ICommand;
+    public sealed record CqrsCommandWithoutValidator : ICommand;
 
-    public sealed record CqrsQueryWithoutValidator : SharedCqrs.IQuery<Result<int>>;
+    public sealed record CqrsQueryWithoutValidator : IQuery<Result<int>>;
 
     // 5.A.6 : gestionnaire de commande mal nommé et non scellé (forme à un paramètre, qui dérive de la forme à deux).
-    public class CqrsCommandRunner : SharedCqrs.ICommandHandler<CqrsCommandWithoutValidator>
+    public class CqrsCommandRunner : ICommandHandler<CqrsCommandWithoutValidator>
     {
         public Task<Result> HandleAsync(CqrsCommandWithoutValidator command, CancellationToken cancellationToken) =>
             Task.FromResult(Result.Success());
     }
 
     // 5.A.6 : gestionnaire de requête non scellé.
-    public class UnsealedCqrsQueryHandler : SharedCqrs.IQueryHandler<CqrsQueryWithoutValidator, Result<int>>
+    public class UnsealedCqrsQueryHandler : IQueryHandler<CqrsQueryWithoutValidator, Result<int>>
     {
         public Task<Result<int>> HandleAsync(CqrsQueryWithoutValidator query, CancellationToken cancellationToken) => Task.FromResult(Result.Success(1));
     }

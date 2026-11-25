@@ -1,3 +1,4 @@
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Mappings;
@@ -5,8 +6,6 @@ using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Domain.Events;
 using Healthy.Inventory.Domain.Repositories;
 using InventoryItemAggregate = Healthy.Inventory.Domain.Aggregates.InventoryItem;
-using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
-using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
 
 namespace Healthy.Inventory.Application.Commands.CreateItem;
 

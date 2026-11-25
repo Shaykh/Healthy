@@ -1,6 +1,4 @@
-using Common = Healthy.Shared.Application.Common;
-using SharedCqrs = Healthy.Shared.Application.Cqrs;
-using MediatR;
+using Healthy.Shared.Application.Cqrs;
 
 namespace Healthy.Shared.Testing.Architecture;
 
@@ -15,7 +13,7 @@ namespace Healthy.Shared.Testing.Architecture;
 /// <param name="QueryHandlerInterfaces">Interfaces de gestionnaire de requête (le nom doit finir par <c>QueryHandler</c>).</param>
 /// <param name="DomainEventHandlerInterfaces">
 /// Interfaces de gestionnaire d'événement de domaine : un type qui en implémente une doit résider dans
-/// <c>DomainEvents.Handlers</c> (règle 5.A.4). L'itération 05 y ajoute <c>IDomainEventHandler&lt;&gt;</c> à côté de <c>INotificationHandler&lt;&gt;</c>.
+/// <c>DomainEvents.Handlers</c> (règle 5.A.4). Contient <c>IDomainEventHandler&lt;&gt;</c>.
 /// </param>
 public sealed record CqrsConventions(
     IReadOnlyList<Type> CommandInterfaces,
@@ -25,15 +23,14 @@ public sealed record CqrsConventions(
     IReadOnlyList<Type> DomainEventHandlerInterfaces)
 {
     /// <summary>
-    /// Interfaces de <c>Healthy.Shared.Application.Common</c> (liées à MediatR, retirées en fin d'itération 05) et de
-    /// <c>Healthy.Shared.Application.Cqrs</c> (décorateurs), tant que les services migrent un par un.
+    /// Interfaces de <c>Healthy.Shared.Application.Cqrs</c> (pipeline à décorateurs).
     /// </summary>
     public static CqrsConventions Default { get; } = new(
-        [typeof(Common.ICommand), typeof(Common.ICommand<>), typeof(SharedCqrs.ICommand), typeof(SharedCqrs.ICommand<>)],
-        [typeof(Common.IQuery<>), typeof(SharedCqrs.IQuery<>)],
-        [typeof(Common.ICommandHandler<>), typeof(Common.ICommandHandler<,>), typeof(SharedCqrs.ICommandHandler<>), typeof(SharedCqrs.ICommandHandler<,>)],
-        [typeof(Common.IQueryHandler<,>), typeof(SharedCqrs.IQueryHandler<,>)],
-        [typeof(INotificationHandler<>), typeof(SharedCqrs.IDomainEventHandler<>)]);
+        [typeof(ICommand), typeof(ICommand<>)],
+        [typeof(IQuery<>)],
+        [typeof(ICommandHandler<>), typeof(ICommandHandler<,>)],
+        [typeof(IQueryHandler<,>)],
+        [typeof(IDomainEventHandler<>)]);
 
     /// <summary>Interfaces de commande et de requête.</summary>
     public IEnumerable<Type> RequestInterfaces => CommandInterfaces.Concat(QueryInterfaces);

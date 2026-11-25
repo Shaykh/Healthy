@@ -52,8 +52,8 @@ public sealed class ArchitectureTests
         ConventionRules.HandlersAndValidatorsFollowConventions(Service, CqrsConventions.Default).ThrowIfFailed();
     }
 
-    // Règle 5.A.7 : activée en fin d'itération 05 (suppression de MediatR) en retirant le Skip.
-    [Fact(Skip = "Rule 5.A.7 is enabled at the end of iteration 05 (MediatR removal); fails today because the Application and Api layers still reference MediatR.")]
+    // Règle 5.A.7 : aucune dépendance à MediatR (activée à la fin de l'itération 05).
+    [Fact]
     public void Given_ServiceAssemblies_When_CheckingMediatR_Then_NoneDependsOnIt()
     {
         MessagingRules.NoMediatRDependency(Service.Domain, Service.Application, Service.Infrastructure, Service.Api).ThrowIfFailed();

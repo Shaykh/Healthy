@@ -9,6 +9,7 @@ using Healthy.Inventory.Application.Queries.GetItemById;
 using Healthy.Inventory.Application.Queries.GetItems;
 using Healthy.Inventory.Domain.Events;
 using Healthy.Inventory.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Cqrs.Decorators;
 using Healthy.Shared.Application.Logging;
@@ -18,9 +19,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
-using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
-using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Inventory.Application.Tests;
 

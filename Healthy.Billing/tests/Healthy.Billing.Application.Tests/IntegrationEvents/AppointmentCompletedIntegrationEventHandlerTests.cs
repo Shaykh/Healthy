@@ -3,6 +3,7 @@ using Healthy.Billing.Application.IntegrationEvents;
 using Healthy.Billing.Application.Tests.Helpers;
 using Healthy.Billing.Domain;
 using Healthy.Billing.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
@@ -10,7 +11,6 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Shouldly;
 using Xunit;
-using PermanentIntegrationEventException = Healthy.Shared.Application.Common.PermanentIntegrationEventException;
 using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 
 namespace Healthy.Billing.Application.Tests.IntegrationEvents;

@@ -1,10 +1,10 @@
 using System.Text.Json;
 using Healthy.Inventory.Domain.Events;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Inventory;
 using Healthy.Shared.Application.Cqrs;
 using Microsoft.Extensions.Logging;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.Inventory.Application.DomainEvents.Handlers;
 

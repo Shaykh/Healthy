@@ -2,13 +2,13 @@ using System.Text.Json;
 using Healthy.Billing.Application.DomainEvents.Handlers;
 using Healthy.Billing.Domain;
 using Healthy.Billing.Domain.Events;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
 using Xunit;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.Billing.Application.Tests.DomainEvents.Handlers;
 

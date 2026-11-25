@@ -1,11 +1,11 @@
 using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.Extensions.Logging;
-using IntegrationEventFailure = Healthy.Shared.Application.Common.IntegrationEventFailure;
 
 namespace Healthy.MedicalRecords.Application.IntegrationEvents;
 
@@ -18,7 +18,7 @@ public sealed class PatientCreatedIntegrationEventHandler(
     IMedicalRecordRepository repository,
     ICommandHandler<CreateMedicalRecordCommand, Result<MedicalRecordResponse>> createHandler,
     ILogger<PatientCreatedIntegrationEventHandler> logger)
-    : Healthy.Shared.Application.Common.IIntegrationEventHandler<PatientCreatedIntegrationEvent>
+    : IIntegrationEventHandler<PatientCreatedIntegrationEvent>
 {
     public async Task HandleAsync(PatientCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {

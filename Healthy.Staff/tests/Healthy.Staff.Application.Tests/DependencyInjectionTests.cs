@@ -1,5 +1,6 @@
 using System.Reflection;
 using FluentValidation;
+using Healthy.Shared.Application.Common;
 using Healthy.Staff.Application.Commands.CreateStaff;
 using Healthy.Staff.Application.Commands.DeleteStaff;
 using Healthy.Staff.Application.Commands.UpdateStaff;
@@ -17,9 +18,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
-using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
-using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Staff.Application.Tests;
 

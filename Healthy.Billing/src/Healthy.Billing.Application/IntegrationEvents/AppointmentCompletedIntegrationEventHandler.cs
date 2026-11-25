@@ -2,11 +2,11 @@ using Healthy.Billing.Application.Commands.CreateInvoice;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Domain;
 using Healthy.Billing.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.Extensions.Logging;
-using IntegrationEventFailure = Healthy.Shared.Application.Common.IntegrationEventFailure;
 
 namespace Healthy.Billing.Application.IntegrationEvents;
 
@@ -20,7 +20,7 @@ public sealed class AppointmentCompletedIntegrationEventHandler(
     IInvoiceRepository repository,
     ICommandHandler<CreateInvoiceCommand, Result<InvoiceResponse>> createInvoiceHandler,
     ILogger<AppointmentCompletedIntegrationEventHandler> logger)
-    : Healthy.Shared.Application.Common.IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>
+    : IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>
 {
     public async Task HandleAsync(AppointmentCompletedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {

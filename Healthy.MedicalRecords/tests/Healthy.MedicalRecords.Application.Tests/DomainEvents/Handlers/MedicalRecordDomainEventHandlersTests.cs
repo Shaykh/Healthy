@@ -1,13 +1,13 @@
 using System.Text.Json;
 using Healthy.MedicalRecords.Application.DomainEvents.Handlers;
 using Healthy.MedicalRecords.Domain.Events;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.MedicalRecords;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
 using Xunit;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.MedicalRecords.Application.Tests.DomainEvents.Handlers;
 

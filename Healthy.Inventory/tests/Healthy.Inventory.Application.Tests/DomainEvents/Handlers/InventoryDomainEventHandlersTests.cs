@@ -1,13 +1,13 @@
 using System.Text.Json;
 using Healthy.Inventory.Application.DomainEvents.Handlers;
 using Healthy.Inventory.Domain.Events;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Inventory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
 using Xunit;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.Inventory.Application.Tests.DomainEvents.Handlers;
 

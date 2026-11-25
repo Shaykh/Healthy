@@ -2,13 +2,13 @@ using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
 using Healthy.MedicalRecords.Application.IntegrationEvents;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Shouldly;
-using PermanentIntegrationEventException = Healthy.Shared.Application.Common.PermanentIntegrationEventException;
 
 namespace Healthy.MedicalRecords.Application.Tests.IntegrationEvents;
 

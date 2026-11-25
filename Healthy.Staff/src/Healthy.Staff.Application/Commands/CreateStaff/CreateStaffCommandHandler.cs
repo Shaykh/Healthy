@@ -1,3 +1,4 @@
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Mappings;
@@ -5,8 +6,6 @@ using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Domain.Repositories;
 using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
 using StaffScheduleEntry = Healthy.Staff.Domain.StaffScheduleEntry;
-using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
-using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Staff.Application.Commands.CreateStaff;
 

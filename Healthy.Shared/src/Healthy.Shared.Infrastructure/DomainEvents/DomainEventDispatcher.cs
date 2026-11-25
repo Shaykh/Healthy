@@ -5,7 +5,6 @@ using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Logging;
 using Healthy.Shared.Domain.Events;
-using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -13,10 +12,7 @@ namespace Healthy.Shared.Infrastructure.DomainEvents;
 
 /// <summary>
 /// Dispatcher d'événements de domaine. Pour chaque événement, il appelle séquentiellement les
-/// <see cref="IDomainEventHandler{TEvent}"/> résolus dans le conteneur, puis, tant que MediatR est enregistré
-/// (coexistence pendant la migration, D6), publie aussi un <see cref="DomainEventNotification{T}"/> à ses
-/// <c>INotificationHandler</c> ; sans MediatR (<c>IPublisher</c> absent), seuls les nouveaux gestionnaires sont appelés.
-/// Un gestionnaire est soit <see cref="IDomainEventHandler{TEvent}"/>, soit <c>INotificationHandler</c>, jamais les deux.
+/// <see cref="IDomainEventHandler{TEvent}"/> résolus dans le conteneur ; un événement sans gestionnaire est ignoré.
 /// Le dispatch par lot utilise un cache de délégués compilés par type d'événement (pas de réflexion sur le chemin chaud).
 /// </summary>
 public sealed class DomainEventDispatcher(
@@ -42,13 +38,6 @@ public sealed class DomainEventDispatcher(
             foreach (var handler in serviceProvider.GetServices<IDomainEventHandler<T>>())
             {
                 await handler.HandleAsync(domainEvent, cancellationToken);
-            }
-
-            // Chemin MediatR, retiré à la Task 13 : publisher optionnel, absent dans un service migré.
-            var publisher = serviceProvider.GetService<IPublisher>();
-            if (publisher is not null)
-            {
-                await publisher.Publish(new DomainEventNotification<T>(domainEvent), cancellationToken);
             }
 
             logger.LogInformation("Successfully dispatched domain event {" + LogPropertyNames.EventType + "}", typeof(T).Name);

@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentValidation;
 using Healthy.Notification.Application.IntegrationEvents;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Patient;
@@ -21,8 +22,7 @@ public static class DependencyInjection
     {
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-        // Nom qualifié : le fichier garde "using ...Common;" (types génériques d'événements d'intégration) sans importer Cqrs (D14, forme b).
-        Healthy.Shared.Application.Cqrs.CqrsServiceCollectionExtensions.AddCqrsHandlers(services, Assembly.GetExecutingAssembly());
+        services.AddCqrsHandlers(Assembly.GetExecutingAssembly());
 
         // Integration event handlers
         services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();

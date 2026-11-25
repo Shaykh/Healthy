@@ -8,6 +8,7 @@ using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordById;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordsByPatientId;
 using Healthy.MedicalRecords.Domain.Events;
 using Healthy.MedicalRecords.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Cqrs.Decorators;
 using Healthy.Shared.Application.Logging;
@@ -17,9 +18,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
-using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
-using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.MedicalRecords.Application.Tests;
 

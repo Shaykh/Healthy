@@ -10,10 +10,10 @@ public static class LogPropertyNames
     /// <summary>Correlation ID for the current request or message (e.g. X-Correlation-ID).</summary>
     public const string CorrelationId = "CorrelationId";
 
-    /// <summary>Name of the request/operation (e.g. MediatR request type name).</summary>
+    /// <summary>Name of the request/operation (e.g. command or query type name).</summary>
     public const string RequestName = "RequestName";
 
-    /// <summary>Unique ID for the current request/operation (e.g. per-Mediator request id).</summary>
+    /// <summary>Unique ID for the current request/operation (e.g. one per handler execution).</summary>
     public const string RequestId = "RequestId";
 
     /// <summary>Elapsed time in milliseconds.</summary>

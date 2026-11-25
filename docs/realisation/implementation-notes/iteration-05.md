@@ -30,6 +30,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D14 | Fichiers de service migrés **qui importent `Cqrs`** : pas d'import de `Common` ; `using` de `Cqrs`, alias des types non génériques de `Common`, noms complets pour ses types génériques ; retour à `using ...Common;` en Task 13 (les autres fichiers gardent `using ...Common;`, précision de la revue g3, REV-05-019) | Utilisateur (revue g2) |
 | D15 | Chaque service a un test unitaire qui vérifie que tout paramètre `[FromServices]` de toute action de contrôleur est résolvable dans le conteneur réel de l'API (actions et paramètres énumérés par réflexion) ; helper `Healthy.Shared.Testing/Api/FromServicesResolution.cs`, testé dans `Healthy.Shared.Web.Tests` | Orchestrateur (revue g3) |
 | D16 | Plus de revue de code aux points d'arrêt 4 et 5 : une revue unique en contexte vierge couvre les tâches 6 à 14 en fin d'itération (après la Task 14, diff depuis `08cfbfa`) ; les points d'arrêt restent des points de validation et de commit. La revue du groupe 4 lancée avant cette décision a été arrêtée sans produire de document | Utilisateur (point d'arrêt 4, 24/11/2026) |
+| D17 | Task 13, Step 2 : l'espace de noms `Healthy.Shared.Application.Cqrs` est gardé ; le retrait de D14 se limite aux alias et noms complets de types de `Common`, qui redeviennent `using Healthy.Shared.Application.Common;`, les `using ...Cqrs;` restant | Utilisateur (point d'arrêt 6, 25/11/2026) |
 
 Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le plan) : Task 2 = 4.1 ; Tasks 3-4 = 4.2 ; Task 5 = 4.3 (Billing) ; Task 6 = 4.4 (Patient) ; Task 7 = 4.5 (Staff) ; Task 8 = 4.6 (Inventory) ; Task 9 = 4.7 (MedicalRecords) ; Task 10 = 4.9 (Notification) ; Task 11 = 4.8 (Appointment) ; Task 13 = 4.10 et 5.A.7. L'ordre D7 inverse Notification et Appointment par rapport à la numérotation du PLAN. Les tâches 12 et 14 (vérification, recette) n'ont pas d'étape du PLAN propre.
 
@@ -69,8 +70,8 @@ Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le 
 | Task 9 : MedicalRecords (4.7) | Fait (à valider) |
 | Task 10 : Notification (4.9) | Fait (à valider) |
 | Task 11 : Appointment (4.8) | Fait (à valider) |
-| Task 12 : vérification | À faire |
-| Task 13 : nettoyage et règle 5.A.7 (4.10) | À faire |
+| Task 12 : vérification | Fait (25/11/2026 : `git grep` des usages MediatR dans `Healthy.*/src` hors Shared vide, après les commits `efa79bd`, `0d090c2`, `71b7137`) |
+| Task 13 : nettoyage et règle 5.A.7 (4.10) | Fait (25/11/2026 : MediatR retiré de Shared, D14 retiré par service selon D17, 5.A.7 active, 1213 tests unitaires et 246 d'intégration verts ; à valider) |
 | Task 14 : recette et clôture | À faire |
 
 ## Task 1 : trace et tests de référence
@@ -821,6 +822,104 @@ Revue : [iteration-05-g3-revue-2.md](../revues/iteration-05-g3-revue-2.md) (cont
 | REV-05-024 | Mode opératoire, étape 9 : particularité des tests de contrôleur de Notification (`Mock<IMediator>` locaux) |
 
 Validation après ces corrections : les 9 solutions, `--filter "Category!=Integration"`, 0 échec : Shared 341 (1 ignoré), Billing 123, autres inchangées, soit **1159 tests** ; `dotnet build healthy.slnx` : 0 avertissement, 0 erreur. Aucun code de production modifié : intégration WSL non rejouée (Billing 44/44 constaté à la livraison).
+
+## Task 13 : nettoyage de Shared et règle 5.A.7 (4.10)
+
+Statut : **fait** (25/11/2026, aucun commit). Décision D17 appliquée : l'espace de noms `Healthy.Shared.Application.Cqrs` est gardé ; le retrait de D14 se limite aux alias et noms complets de types de `Common`.
+
+### Livré dans Healthy.Shared
+
+- **Supprimés (src)** : `Healthy.Shared.Application/Behaviors/{ApplicationRetryBehavior,LoggingBehavior,ValidationBehavior}.cs` ; `Common/{ICommand,ICommandHandler,IQuery,IQueryHandler,DomainEventNotification}.cs`.
+- **Supprimés (tests)** : `Application.Tests/Common/{ApplicationRetryBehaviorTests,LoggingBehaviorTests,ValidationBehaviorTests}.cs` ; `Application.Tests/Characterization/MediatRPipelineCharacterizationTests.cs`.
+- **`DomainEventDispatcher`** : plus de `using MediatR`, plus de résolution de `IPublisher`, plus de publication de `DomainEventNotification<T>` ; il n'appelle que les `IDomainEventHandler<T>` ; résumé XML réécrit.
+- **`.csproj`** : `PackageReference` MediatR retiré de `Healthy.Shared.Application` et de `Healthy.Shared.Infrastructure` (aucun package ajouté : la compilation n'a pas eu besoin de remplaçant).
+- **Commentaires XML** : `LogPropertyNames.cs` (RequestName, RequestId : plus de mention de MediatR) et `ApplicationRetryServiceCollectionExtensions.cs` (réécrit en français, renvoie à `AddCqrsHandlers`).
+- **`CharacterizationTypes.cs`** : retrait des interfaces et méthodes `Handle` de `Common` ; les alias `SharedCqrs` n'étaient plus nécessaires et sont remplacés par `using Healthy.Shared.Application.Cqrs;` ; `PipelineCharacterizationTests.cs` et `DecoratorPipelineCharacterizationTests.cs` inchangés.
+- **`CqrsConventions.Default`** (`Healthy.Shared.Testing/Architecture`) : ne contient plus que les interfaces `Cqrs` (`ICommand`, `ICommand<>` ; `IQuery<>` ; `ICommandHandler<>`, `ICommandHandler<,>` ; `IQueryHandler<,>` ; `IDomainEventHandler<>`), plus de `INotificationHandler<>` ni de `using MediatR`.
+- **Tests d'architecture** : `FaultyTypes.cs` réécrit sur les interfaces `Cqrs` (commandes et requêtes à résultat `Result<int>` au lieu de `int`, la contrainte D13 `where TResult : Result` l'impose ; méthodes `HandleAsync`) ; `MisplacedDomainEventHandler` est désormais un `IDomainEventHandler<MisplacedEvent>` (preuve du contrôle de placement de 5.A.4) ; `MisplacedCqrsDomainEventHandler` est conservé (le test qui le cible existe toujours : aucun cas supprimé). Nouveau `Faulty/FakeMediatR.cs` (`namespace MediatR { public interface IMediator; }`) : `DomainDependsOnMediatR` et `SharedDomainDependsOnMediatR` en dépendent (`global::MediatR.IMediator`) ; le projet de tests ne référence pas le package. `ArchitectureRulesTests.cs` : les deux tests « conventions amputées » (`Given_ConventionsMissingResultCommandInterface...`, `Given_ConventionsMissingTwoArgumentHandlerInterface...`) visent maintenant `Cqrs.ICommand` et `Cqrs.ICommandHandler<>` (arité 1) au lieu des interfaces de `Common`, avec les mêmes assertions. `SharedArchitectureTests.cs` : l'assembly Application est repérée par `typeof(Cqrs.ICommand)`.
+- **5.A.7 active** : `Skip` retiré dans `SharedArchitectureTests` et dans `ArchitectureTests.cs` des 7 services (commentaire remplacé : « activée à la fin de l'itération 05 »). Plus aucun test ignoré dans les solutions métier (restent 3 `Skip` manuels de `Healthy.E2E`, hors périmètre).
+
+### Tests supprimés et couverture de remplacement (règle 5 de `CLAUDE.md`)
+
+Le code testé disparaît (les `*Behavior` et la variante MediatR du pipeline) ; le comportement reste couvert par la classe de base `PipelineCharacterizationTests` (23 tests), rejouée sur les décorateurs par la sous-classe `DecoratorPipelineCharacterizationTests` (+2 tests de catégorie de log, D11), et par `CqrsServiceCollectionExtensionsTests` (ordre de la chaîne).
+
+| Test supprimé | Couverture désormais | Justification |
+| --- | --- | --- |
+| `ApplicationRetryBehaviorTests` : `GivenQueryRequest_..._ThenCallsNextWithoutPipeline` | `Given_QueryWithTransientFailure_When_Sent_Then_IsNotRetriedAndExceptionPropagates` | Une requête n'est pas rejouée : même assertion, sur le décorateur |
+| `GivenCommandRequest_..._ThenExecutesNextViaPipeline`, `GivenCommandWithGenericResponse_...` | `Given_ValidCommand_...`, `Given_ValidValueCommand_...`, `Given_CommandWithTwoTransientFailures_...`, `Given_ValueCommandWithTwoTransientFailures_...` | La commande, avec ou sans valeur, passe par le pipeline de retry ; les tests de caractérisation le vérifient avec la vraie politique (plus fort que le mock de `IApplicationRetryPipeline`) |
+| `GivenCommand_WhenPipelineThrows_ThenExceptionPropagates` | `Given_CommandAlwaysTransientlyFailing_...GivesUpAfterFourCalls...`, `Given_CommandWithNonTransientFailure_...` | Propagation de l'exception après épuisement ou échec non transitoire |
+| `LoggingBehaviorTests` : `GivenRequest_..._ThenLogsStartAndEnd` | `Given_SuccessfulCommand_..._LogsStartThenEndWithStructuredProperties`, `Given_SuccessfulQuery_...` | Gabarits, niveaux et propriétés figés |
+| `GivenException_WhenHandling_ThenLogsError` | `Given_HandlerThrowing_When_Sent_Then_LogsStartThenErrorWithExceptionAndNoEnd` | Même assertion |
+| `ValidationBehaviorTests` : `GivenNoValidators_...`, `GivenValidRequest_...` | `Given_CommandWithoutValidator_...`, `Given_ValidCommand_...` | Sans validateur ou valide : le handler est appelé une fois |
+| `GivenInvalidRequest_...`, `GivenInvalidRequestWithGenericResult_...` | `Given_InvalidCommand_...`, `Given_InvalidValueCommand_...`, `Given_InvalidQuery_...` | Message joint, `Result` / `Result<T>` typé, handler non appelé |
+| `MediatRPipelineCharacterizationTests` (23 tests hérités + `Given_MediatRPipeline_When_Sent_Then_LogCategoryIsLoggingBehavior`) | `DecoratorPipelineCharacterizationTests` (mêmes 23 tests hérités + 2 tests de catégorie) | La variante MediatR n'existe plus ; la caractérisation figée en Task 2 reste rejouée à l'identique sur les décorateurs. L'écart de catégorie de log est D11 |
+| `DomainEventDispatcherTests` : `GivenOnlyOldMediatRHandlers_...ThenNotificationHandlerIsCalledOnce`, `GivenNewAndOldHandlers_...ThenEachIsCalledExactlyOnce` | aucun (le chemin hérité disparaît) | Coexistence D6 retirée ; la double publication n'est plus possible |
+
+Les autres tests du dispatcher (`ThenPublishesNotification`, `ThenPublishesAllEvents`, `DoesNotPublish`, `ThenThrowsException`, `...WithoutMediatR`, etc.) ont été **réécrits** sur un `IDomainEventHandler<TestDomainEvent>` enregistreur au lieu d'un mock de `IPublisher` (mêmes scénarios : événement unique, lot, liste vide, exception, collection nulle, élément nul, ordre, conteneur à portée avec `ValidateOnBuild`, aucun gestionnaire, gestionnaire en échec) ; renommés pour ne plus parler de publication ni de MediatR. Bilan : 13 -> 11 tests.
+
+### Retrait de D14 par service (D17)
+
+Script Python en binaire (fins de ligne et BOM conservés) sur 58 fichiers, plus `Notification.Application/DependencyInjection.cs` à la main (59 au total) : chaque alias `using X = Healthy.Shared.Application.Common.X;` supprimé et remplacé par `using Healthy.Shared.Application.Common;` (placé par ordre alphabétique) ; `Healthy.Shared.Application.Common.IIntegrationEventHandler<...>` réécrit `IIntegrationEventHandler<...>` ; les `using Healthy.Shared.Application.Cqrs;` restent. Aucune ambiguïté (CS0104) : les anciennes interfaces de `Common` n'existent plus.
+
+| Service | Fichiers D14 (src / tests) | Détail |
+| --- | ---: | --- |
+| Appointment | 13 / 2 | `IUnitOfWork`, `IDomainEventDispatcher`, `IOutboxWriter` |
+| Billing | 7 / 4 | + `IntegrationEventFailure`, `UniqueConstraintViolationException`, `PermanentIntegrationEventException` ; `IIntegrationEventHandler<...>` des 2 handlers d'intégration |
+| Inventory | 6 / 2 | `IUnitOfWork`, `IDomainEventDispatcher`, `IOutboxWriter` |
+| MedicalRecords | 6 / 3 | + `IntegrationEventFailure`, `UniqueConstraintViolationException`, `PermanentIntegrationEventException`, `IIntegrationEventHandler<PatientCreatedIntegrationEvent>` |
+| Notification | 1 / 0 | `DependencyInjection.cs` : `services.AddCqrsHandlers(Assembly.GetExecutingAssembly());` avec `using Healthy.Shared.Application.Cqrs;` et `using ...Common;` (le nom qualifié et son commentaire D14 « forme b » disparaissent) |
+| Patient | 6 / 2 | `IUnitOfWork`, `IDomainEventDispatcher`, `IOutboxWriter` |
+| Staff | 5 / 2 | idem |
+
+Contrôle : `git grep -nE "^using \w+ = Healthy\.Shared\.Application"` et `git grep -n SharedCqrs` : vides.
+
+### Décomptes avant / après (unitaires, `Category!=Integration`)
+
+« Avant Task 13 » : état du dépôt au départ de la tâche (HEAD `71b7137`, 7 services migrés), mesuré le 25/11/2026 ; la référence de la Task 1 (base `f17a688`) date d'avant les ajouts des Tasks 2 à 11 (caractérisation, théories de chaîne, tests de handlers d'événements, test D15, etc.).
+
+| Solution | Référence Task 1 | Avant Task 13 | Après Task 13 | Ignorés après |
+| --- | ---: | ---: | ---: | ---: |
+| Shared | 265 (1 ignoré) | 341 (1 ignoré) | **305** | 0 |
+| Appointment | 216 (1) | 247 (1) | 247 | 0 |
+| Billing | 111 (1) | 123 (1) | 123 | 0 |
+| Inventory | 95 (1) | 107 (1) | 107 | 0 |
+| MedicalRecords | 96 (1) | 107 (1) | 107 | 0 |
+| Notification | 54 (1) | 65 (1) | 65 | 0 |
+| Patient | 122 (1) | 135 (1) | 135 | 0 |
+| Staff | 98 (1) | 110 (1) | 110 | 0 |
+| Gateway | 14 | 14 | 14 | 0 |
+| **Total** | **1071 (8 ignorés)** | **1249 (8 ignorés)** | **1213 (0 ignoré)** | **0** |
+
+Détail Shared (-36) : Application 87 -> 53 (-34 : 10 tests de `*BehaviorTests` + 24 de la variante MediatR), Infrastructure 137 -> 135 (-2, dispatcher), Architecture 45 (44 réussis + 1 ignoré -> 45 réussis, 5.A.7 active), Domain 51 et Web 21 inchangés. Services : mêmes totaux, mais le test 5.A.7 passe de « ignoré » à « réussi » dans chacun (6 + 1 ignoré -> 7 réussis par projet d'architecture) : **les 8 tests ignorés de la référence sont maintenant actifs et verts**. Écart au total de la référence (1071 -> 1213, +142) : les ajouts des Tasks 2 à 11, aucune suppression hors tableau ci-dessus.
+
+### Validations (25/11/2026)
+
+- `git grep -n "MediatR" -- "*.cs" "*.csproj" ":(exclude)Healthy.Shared/tests/Healthy.Shared.Testing/Architecture" ":(exclude)Healthy.Shared/tests/Healthy.Shared.ArchitectureTests"` : **vide hors les 7 `ArchitectureTests.cs` des services** (voir Écarts : ils nomment `MediatR` comme espace de noms interdit, 5.A.1 et 5.A.7). `git grep -n "PackageReference.*MediatR" -- "*.csproj"` : vide.
+- `git grep -n "Healthy.Shared.Application.Common\.[A-Z]" -- "Healthy.*/src/*.cs" "Healthy.*/tests/*.cs"` : 3 occurrences légitimes, toutes dans Shared : un `<see cref>` en anglais de `IntegrationEventConsumerServiceCollectionExtensions.cs` (nom complet dans un commentaire XML, sans `using`) et deux `global::Healthy.Shared.Application.Common.IMessagePublisher` des types fautifs de `FaultyTypes.cs` (dépendance volontairement nommée en entier). Aucune dans les 7 services.
+- 9 solutions, `dotnet test --filter "Category!=Integration"` : 0 échec, 0 ignoré, 1213 tests (tableau ci-dessus).
+- `dotnet build healthy.slnx` : 0 avertissement, 0 erreur.
+- Intégration sous WSL, copie fraîche (`rm -rf ~/hs-it`, `rsync -a --exclude bin --exclude obj --exclude node_modules --exclude .git`), une exécution par solution, décomptes du résumé de fin (`Test Run Successful.`) :
+
+| Solution | Référence Task 1 | Après Task 13 |
+| --- | ---: | ---: |
+| Shared | 38 | 38 / 38 |
+| Appointment | 34 | 34 / 34 |
+| Billing | 44 | 44 / 44 |
+| Inventory | 24 | 24 / 24 |
+| MedicalRecords | 27 | 27 / 27 |
+| Notification | 33 | 33 / 33 |
+| Patient | 24 | 24 / 24 |
+| Staff | 22 | 22 / 22 |
+| **Total** | **246** | **246 / 246** |
+
+  Identique à la référence, 0 échec ; le test d'intégration instable de Shared signalé dans « Limites restantes » ne s'est pas reproduit (38 / 38).
+
+### Écarts
+
+- Les 7 `ArchitectureTests.cs` des services (et leurs noms de tests `...NorMediatR`, `...CheckingMediatR...`) contiennent encore le mot `MediatR` : ils appliquent 5.A.1 et 5.A.7, donc nomment l'espace de noms interdit, comme les règles de Shared. Le `git grep` du plan n'exclut que les deux répertoires de Shared ; l'exclusion des `Healthy.<S>.ArchitectureTests` (déjà utilisée par le mode opératoire des Tasks 5 à 11) devrait être ajoutée au plan et au critère d'acceptation. Les noms de tests ne sont pas renommés (règle 5 : aucun cas modifié sans nécessité). **Décision de l'orchestrateur (25/11/2026)** : exclusion ajoutée au Step 3 de la Task 13 (`":(exclude,glob)Healthy.*/tests/Healthy.*.ArchitectureTests/**"`) et au critère d'acceptation, dans l'esprit de l'exception existante (règles qui nomment `MediatR` comme espace de noms interdit) ; avec cette exclusion, le `git grep` est vide (vérifié).
+- `MisplacedCqrsDomainEventHandler` reste dans `FaultyTypes.cs` à côté de `MisplacedDomainEventHandler` (désormais aussi sur `IDomainEventHandler<>`) : les deux types prouvent le même contrôle, mais leurs tests existent tous les deux et ne sont pas supprimés.
+- Le contenu de `FaultyTypes.cs` change de signature (`Result<int>` au lieu de `int`) : imposé par D13, sans effet sur les règles (les types sont seulement lus par réflexion).
+- `git rm` a d'abord indexé les suppressions ; elles ont été désindexées (`git reset -q`), le dépôt reste sans index préparé.
 
 ## Limites restantes
 

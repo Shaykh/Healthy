@@ -1,10 +1,10 @@
 using System.Text.Json;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.Extensions.Logging;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.Appointment.Application.DomainEvents.Handlers;
 

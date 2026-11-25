@@ -2,13 +2,13 @@ using System.Text.Json;
 using Healthy.Appointment.Application.DomainEvents.Handlers;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;
 using Xunit;
-using IOutboxWriter = Healthy.Shared.Application.Common.IOutboxWriter;
 
 namespace Healthy.Appointment.Application.Tests.DomainEvents.Handlers;
 

@@ -242,7 +242,7 @@ public sealed class ArchitectureRulesTests
     [Fact]
     public void Given_ConventionsMissingResultCommandInterface_When_CheckingRule5A5_Then_ResultCommandIsReportedAsUnrecognised()
     {
-        var withoutResultCommand = CqrsConventions.Default with { CommandInterfaces = [typeof(Healthy.Shared.Application.Common.ICommand)] };
+        var withoutResultCommand = CqrsConventions.Default with { CommandInterfaces = [typeof(Healthy.Shared.Application.Cqrs.ICommand)] };
 
         var result = ConventionRules.EveryCommandAndQueryHasValidator(Clean, withoutResultCommand);
 
@@ -319,7 +319,7 @@ public sealed class ArchitectureRulesTests
     {
         var withoutArityTwo = CqrsConventions.Default with
         {
-            CommandHandlerInterfaces = [typeof(Healthy.Shared.Application.Common.ICommandHandler<>)],
+            CommandHandlerInterfaces = [typeof(Healthy.Shared.Application.Cqrs.ICommandHandler<>)],
         };
 
         var result = ConventionRules.HandlersAndValidatorsFollowConventions(Clean, withoutArityTwo);

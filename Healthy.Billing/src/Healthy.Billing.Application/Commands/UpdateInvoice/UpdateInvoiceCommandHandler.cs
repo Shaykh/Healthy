@@ -1,10 +1,9 @@
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Application.Mappings;
 using Healthy.Shared.Domain.Common;
 using Healthy.Billing.Domain.Repositories;
-using IDomainEventDispatcher = Healthy.Shared.Application.Common.IDomainEventDispatcher;
-using IUnitOfWork = Healthy.Shared.Application.Common.IUnitOfWork;
 
 namespace Healthy.Billing.Application.Commands.UpdateInvoice;
 

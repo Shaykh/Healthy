@@ -206,7 +206,7 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 
 ### Task 12: Vérifier qu'aucun service n'utilise encore MediatR
 
-- [ ] **Step 1:** Vérifications :
+- [x] **Step 1:** Vérifications :
 
   ```powershell
   git grep -n "INotificationHandler\|IRequestHandler\|IMediator\|ISender" -- "Healthy.*/src/*.cs" ":!Healthy.Shared/*"
@@ -224,17 +224,17 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 - Modify (tests d'architecture, revue 2 REV-04-013) : `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/CqrsConventions.cs` (retrait de `INotificationHandler<>` et du `using MediatR`), `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FaultyTypes.cs` et `ArchitectureRulesTests.cs` (types fautifs fondés sur MediatR ou `DomainEventNotification` réécrits)
 - Create: `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/Faulty/FakeMediatR.cs` (faux type `MediatR.IMediator`, voir Step 1)
 
-- [ ] **Step 1:** Supprimer et adapter. Sans cette étape, `CqrsConventions.cs` et `FaultyTypes.cs` ne compilent plus (ils n'ont MediatR que de façon transitive, par `Healthy.Shared.Application`) :
-  - [ ] retirer de `CqrsConventions.Default` les interfaces de `Common` (`ICommand`, `ICommand<>`, `IQuery<>`, `ICommandHandler<>`, `ICommandHandler<,>`, `IQueryHandler<,>`) et `INotificationHandler<>`, ainsi que le `using MediatR` ; `IDomainEventHandler<>` (ajouté en Task 3 Step 6) reste dans `DomainEventHandlerInterfaces` ;
-  - [ ] réécrire les types fautifs de `FaultyTypes.cs` qui reposent sur MediatR ou `DomainEventNotification` avec les interfaces `Healthy.Shared.Application.Cqrs` et `IDomainEventHandler<>`, dont `MisplacedDomainEventHandler` (sur `IDomainEventHandler<>`, preuve du contrôle de placement de 5.A.4) ; **aucun cas de test n'est supprimé** (règle 5 de `CLAUDE.md`) ;
-  - [ ] garder la preuve que 5.A.1, 5.A.7 et les règles Shared interdisent `MediatR` : ajouter dans l'assembly de tests `Healthy.Shared.ArchitectureTests` un faux type `namespace MediatR { public interface IMediator; }` (fichier `Faulty/FakeMediatR.cs`) ; NetArchTest compare les espaces de noms, pas les assemblies, donc les types fautifs `DomainDependsOnMediatR` et `SharedDomainDependsOnMediatR` en dépendent comme avant le retrait du package ; le projet de tests ne référence jamais le package MediatR ;
-  - [ ] tests d'architecture : retrait du `Skip` de 5.A.7 (7 services et Shared).
-- [ ] **Step 2:** Décision au point d'arrêt : garder l'espace de noms `Cqrs` ou déplacer les abstractions dans `Common`. Cette décision fixe la forme du retrait de la convention D14 (liste Modify ci-dessus) ; elle est donc prise **avant** ce retrait.
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** Supprimer et adapter. Sans cette étape, `CqrsConventions.cs` et `FaultyTypes.cs` ne compilent plus (ils n'ont MediatR que de façon transitive, par `Healthy.Shared.Application`) :
+  - [x] retirer de `CqrsConventions.Default` les interfaces de `Common` (`ICommand`, `ICommand<>`, `IQuery<>`, `ICommandHandler<>`, `ICommandHandler<,>`, `IQueryHandler<,>`) et `INotificationHandler<>`, ainsi que le `using MediatR` ; `IDomainEventHandler<>` (ajouté en Task 3 Step 6) reste dans `DomainEventHandlerInterfaces` ;
+  - [x] réécrire les types fautifs de `FaultyTypes.cs` qui reposent sur MediatR ou `DomainEventNotification` avec les interfaces `Healthy.Shared.Application.Cqrs` et `IDomainEventHandler<>`, dont `MisplacedDomainEventHandler` (sur `IDomainEventHandler<>`, preuve du contrôle de placement de 5.A.4) ; **aucun cas de test n'est supprimé** (règle 5 de `CLAUDE.md`) ;
+  - [x] garder la preuve que 5.A.1, 5.A.7 et les règles Shared interdisent `MediatR` : ajouter dans l'assembly de tests `Healthy.Shared.ArchitectureTests` un faux type `namespace MediatR { public interface IMediator; }` (fichier `Faulty/FakeMediatR.cs`) ; NetArchTest compare les espaces de noms, pas les assemblies, donc les types fautifs `DomainDependsOnMediatR` et `SharedDomainDependsOnMediatR` en dépendent comme avant le retrait du package ; le projet de tests ne référence jamais le package MediatR ;
+  - [x] tests d'architecture : retrait du `Skip` de 5.A.7 (7 services et Shared).
+- [x] **Step 2:** Décision au point d'arrêt : garder l'espace de noms `Cqrs` ou déplacer les abstractions dans `Common`. Cette décision fixe la forme du retrait de la convention D14 (liste Modify ci-dessus) ; elle est donc prise **avant** ce retrait. **Décision (D17, utilisateur, 25/11/2026) : l'espace de noms `Healthy.Shared.Application.Cqrs` est gardé.** Le retrait de D14 se limite donc aux alias de types non génériques de `Common` et aux noms complets de ses types génériques, qui redeviennent `using Healthy.Shared.Application.Common;` ; les `using Healthy.Shared.Application.Cqrs;` restent ; les alias `SharedCqrs` des tests de caractérisation restent seulement s'ils sont encore nécessaires une fois les éléments `Common` / MediatR retirés de `CharacterizationTypes.cs`, sinon ils redeviennent un `using` simple.
+- [x] **Step 3: Vérifier**
   Run:
 
   ```powershell
-  git grep -n "MediatR" -- "*.cs" "*.csproj" ":(exclude)Healthy.Shared/tests/Healthy.Shared.Testing/Architecture" ":(exclude)Healthy.Shared/tests/Healthy.Shared.ArchitectureTests"
+  git grep -n "MediatR" -- "*.cs" "*.csproj" ":(exclude)Healthy.Shared/tests/Healthy.Shared.Testing/Architecture" ":(exclude)Healthy.Shared/tests/Healthy.Shared.ArchitectureTests" ":(exclude,glob)Healthy.*/tests/Healthy.*.ArchitectureTests/**"
   foreach ($s in git ls-files '*.slnx' | ? { $_ -notin 'healthy.slnx','Healthy.E2E/Healthy.E2E.slnx' }) { dotnet test $s --filter "Category!=Integration" }
   dotnet build healthy.slnx
   ```
@@ -263,7 +263,7 @@ Itérations 02, 03 et 04 closes.
 ## Critères d'acceptation
 
 - [ ] Tests de caractérisation identiques et verts sur MediatR (Task 2) puis sur les décorateurs.
-- [ ] Aucune référence à `MediatR` dans le code (`*.cs`, `*.csproj`) ni dans le `README.md` ; règle 5.A.7 active. Seules exceptions : les règles d'architecture qui nomment `MediatR` comme espace de noms interdit et leurs preuves (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`, `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/`, dont le faux type `MediatR.IMediator` de `Faulty/FakeMediatR.cs`), et les documents de pilotage et de trace (`docs/`, `planning/`) qui en gardent l'historique ; aucun `PackageReference` MediatR. Le critère « `git grep MediatR` vide hors historique » du PLAN (chantier 4) est précisé en ce sens dans le PLAN.
+- [ ] Aucune référence à `MediatR` dans le code (`*.cs`, `*.csproj`) ni dans le `README.md` ; règle 5.A.7 active. Seules exceptions : les règles d'architecture qui nomment `MediatR` comme espace de noms interdit et leurs preuves (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`, `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/`, dont le faux type `MediatR.IMediator` de `Faulty/FakeMediatR.cs`, et les projets `Healthy.<S>/tests/Healthy.<S>.ArchitectureTests/` des 7 services, qui appliquent 5.A.1 et 5.A.7 ; précision du 25/11/2026, voir la note, Task 13, « Écarts »), et les documents de pilotage et de trace (`docs/`, `planning/`) qui en gardent l'historique ; aucun `PackageReference` MediatR. Le critère « `git grep MediatR` vide hors historique » du PLAN (chantier 4) est précisé en ce sens dans le PLAN.
 - [ ] `ICommandHandler<TCommand>` (arité 1) non résolvable ; tous les handlers résolus passent par la chaîne de décorateurs (D9).
 - [ ] Tous les tests verts (nombre consigné et comparé à la référence de début d'itération).
 - [ ] Parcours de bout en bout (Task 14) sans anomalie.
