@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1
+# Image of the Billing API. Build context: repository root (ProjectReference to Healthy.Shared and Directory.* files).
+#   docker build -f Healthy.Billing/src/Healthy.Billing.Api/Dockerfile .
+# Base images are pinned by digest (D6); Dependabot (ecosystem docker) keeps them up to date.
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY Healthy.Shared/src Healthy.Shared/src
+COPY Healthy.Billing/src Healthy.Billing/src
+RUN dotnet restore Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj
+RUN dotnet publish Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
+ARG VERSION=dev
+ARG REVISION=unknown
+LABEL org.opencontainers.image.title="healthy-billing-api" \
+      org.opencontainers.image.source="https://github.com/Shaykh/Healthy" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.version="${VERSION}"
+# The aspnet image has neither curl nor wget: curl is needed by the HEALTHCHECK (D26).
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y curl \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=build /app/publish .
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER $APP_UID
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+    CMD curl --fail --silent http://localhost:8080/health/live || exit 1
+ENTRYPOINT ["dotnet", "Healthy.Billing.Api.dll"]

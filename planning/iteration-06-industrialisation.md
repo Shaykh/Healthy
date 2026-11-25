@@ -166,10 +166,10 @@ Limite restante de l'itération 05, également reprise ici : **concurrence sur l
 
 **Files:** Create les 9 Dockerfiles, `docker-compose.full.yml`, `.dockerignore`
 
-- [ ] **Step 1:** Dockerfile multi-étapes. Le contexte de build est la **racine du dépôt** (nécessaire à cause des `ProjectReference` vers Shared et des fichiers `Directory.*`). Utilisateur non root ; images de base épinglées par digest (D6) ; `HEALTHCHECK` sur `/health/live` ; étiquettes OCI (`org.opencontainers.image.source`, `revision`, `version`).
-- [ ] **Step 2:** Dashboard : build Angular puis `nginx:alpine` (non root) servant `dist/`, configuration d'environnement injectée au démarrage (`env.js`).
-- [ ] **Step 3:** `docker-compose.full.yml` : 7 API, Gateway et Dashboard ; dépendances `service_healthy` ; job de migration (`dotnet ef migrations bundle`) exécuté avant les API.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** Dockerfile multi-étapes. Le contexte de build est la **racine du dépôt** (nécessaire à cause des `ProjectReference` vers Shared et des fichiers `Directory.*`). Utilisateur non root ; images de base épinglées par digest (D6) ; `HEALTHCHECK` sur `/health/live` ; étiquettes OCI (`org.opencontainers.image.source`, `revision`, `version`).
+- [x] **Step 2:** Dashboard : build Angular puis `nginx:alpine` (non root) servant `dist/`, configuration d'environnement injectée au démarrage (`env.js`).
+- [x] **Step 3:** `docker-compose.full.yml` : 7 API, Gateway et Dashboard ; dépendances `service_healthy` ; job de migration (`dotnet ef migrations bundle`) exécuté avant les API.
+- [x] **Step 4: Vérifier**
 
   ```powershell
   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
@@ -178,22 +178,24 @@ Limite restante de l'itération 05, également reprise ici : **concurrence sur l
 
   Expected: 200, tous les backends Healthy.
 
+- **Précisions (préparation du point d'arrêt 2, D24 à D28 de la note) :** émetteur Keycloak unique (`KC_HOSTNAME`, `KC_HOSTNAME_BACKCHANNEL_DYNAMIC`, Authority interne) ; deux modes d'authentification par `HEALTHY_AUTH_AUTHORITY` ; `curl` installé pour le `HEALTHCHECK` des images .NET ; service `migrations` (10ᵉ Dockerfile) ; ports hôte et image `nginx-unprivileged`. Sur ce poste, la vérification se fait sous WSL (copie du dépôt hors de `/mnt/c`).
+
 ### Task 7: E2E déterministes (5.C.1, 5.C.2)
 
 **Files:** Modify `Healthy.E2E/tests/Healthy.E2E.Tests/*.cs`, `appsettings.E2E.json`
 
-- [ ] **Step 1:** Configuration E2E explicite : `AuthMode` (`Development` | `Keycloak`). Chaque test attend **un** statut selon ce mode ; suppression des `ShouldBeOneOf` larges et des retours anticipés.
-- [ ] **Step 2:** Traiter les 3 scénarios `Skip` de `GatewayE2ETests.cs` :
+- [x] **Step 1:** Configuration E2E explicite : `AuthMode` (`Development` | `Keycloak`). Chaque test attend **un** statut selon ce mode ; suppression des `ShouldBeOneOf` larges et des retours anticipés.
+- [x] **Step 2:** Traiter les 3 scénarios `Skip` de `GatewayE2ETests.cs` :
   - backend arrêté → 503 (via `docker compose stop billing-api`, compose « full » de la Task 6) : activé ;
   - événement `appointment.completed` → facture visible via la Gateway (polling 15 s) : activé ;
-  - backend lent → 504 ou 503 selon le délai configuré : activé si un délai de proxy est configurable sans code de test dans les API, sinon conservé en `Skip` avec justification dans la note (règle 5).
-- [ ] **Step 3 (AN-08):** realm de développement `docker/keycloak/realm-healthy.json` :
+  - backend lent → 504 ou 503 selon le délai configuré : activé si un délai de proxy est configurable sans code de test dans les API, sinon conservé en `Skip` avec justification dans la note (règle 5). Précision D29 : `docker compose pause billing-api`, 504 attendu après l'`ActivityTimeout` (30 s), `unpause` dans un `finally` ; tests pilotant Docker dans une collection non parallèle.
+- [x] **Step 3 (AN-08):** realm de développement `docker/keycloak/realm-healthy.json` :
   - utilisateur de test (mot de passe de développement, sans secret réel) ;
   - mapper d'audience `healthy-api` sur le client utilisé par les E2E et le Dashboard ;
   - jeton E2E obtenu par *password grant* sur cet utilisateur ;
   - vérifier qu'un jeton ainsi obtenu est accepté par la Gateway et une API sans configuration manuelle.
-- [ ] **Step 4 (AN-02):** corriger les causes relevées par la recette de l'itération 05 : jeton envoyé par tous les tests qui en ont besoin ; tests de la Gateway alignés sur les routes réellement exposées (pas de liste à la racine pour Appointment, MedicalRecords, Notification) ; suppression du faux vert `CrossService_…` (échec si une étape intermédiaire échoue).
-- [ ] **Step 5: Vérifier** : `Healthy.E2E` vert dans les deux modes (`Development`, `Keycloak`) sur le compose « full » ; nombre de tests, réussis et ignorés consigné.
+- [x] **Step 4 (AN-02):** corriger les causes relevées par la recette de l'itération 05 : jeton envoyé par tous les tests qui en ont besoin ; tests de la Gateway alignés sur les routes réellement exposées (pas de liste à la racine pour Appointment, MedicalRecords, Notification) ; suppression du faux vert `CrossService_…` (échec si une étape intermédiaire échoue).
+- [x] **Step 5: Vérifier** : `Healthy.E2E` vert dans les deux modes (`Development`, `Keycloak`) sur le compose « full » ; nombre de tests, réussis et ignorés consigné.
 
 ### Task 8: Compléter la CI (6.1, 6.6, 6.7)
 
@@ -338,3 +340,4 @@ Le déploiement vers un environnement fera l'objet d'une itération dédiée qua
 | 19/11/2026 | Chaîne CI/CD renforcée : CI minimale avancée à l'itération 01 (`global.json` compris) ; ajout des seuils de qualité (6.7), de la sécurité du code (6.8), des images publiées, scannées et attestées (6.9), de la release par tag (6.10) et du durcissement des workflows (6.11) ; D1 confirmé ; décisions D7 à D15 ; tâches 8 à 12 ; quatre points d'arrêt | Constat de l'utilisateur : la chaîne CI/CD doit être sérieusement mise à niveau. Choix : CD jusqu'au registre, contrôles de sécurité du code, seuils de qualité et sécurité des images |
 | 25/11/2026 | Relecture avant réalisation, confrontée au dépôt : état constaté (86 `.csproj`, aucune version divergente, `GetResult()` du health check RabbitMQ, défauts `"USD"` du domaine, 3 `Skip` E2E, `gh` absent) ; Task 1, Step 2 (choix ouverts tranchés au démarrage) ; Task 2 (mesure des avertissements, retrait des propriétés communes des `.csproj`, `.editorconfig`, clé de cache) ; Task 3 étendue au health check ; Task 4 étendue aux défauts du domaine et des DTO ; Task 7 complétée (AN-08, AN-02, 3ᵉ `Skip`) ; job `e2e` sans dépendance ; nouvelle Task 13 (AN-05, AN-06, AN-07, numérotation concurrente) au point d'arrêt 1 ; D16 (validations de publication après fusion) et D17 (`.editorconfig`) ; D3, D4 et D15 précisés ; critères d'acceptation et risques complétés | Analyse du plan demandée par l'utilisateur ; corrections validées par l'utilisateur |
 | 25/11/2026 | Démarrage : état GitHub complété (dépôt privé sans GHAS, `develop` non protégée) ; choix ouverts tranchés et reportés dans les Tasks 3, 4 et 13 (D18 à D21 de la note) | Task 1 ; réponses de l'utilisateur |
+| 25/11/2026 | Préparation du point d'arrêt 2 : précisions des Tasks 6 et 7 (D24 à D29 de la note : émetteur Keycloak, modes d'authentification, `HEALTHCHECK`, migrations, ports, backend lent) | Orchestrateur ; D24 à D29 validées par l'utilisateur le 25/11/2026 |

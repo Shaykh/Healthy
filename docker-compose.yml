@@ -1,5 +1,7 @@
 # Development infrastructure: PostgreSQL, RabbitMQ, Redis, Keycloak.
 # Run APIs and Gateway on the host (dotnet run / F5); they connect to these services.
+# Full stack (APIs, Gateway, Dashboard in containers):
+#   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 
 services:
   postgres:
@@ -9,7 +11,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - healthy_postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -54,10 +56,26 @@ services:
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_HTTP_ENABLED: "true"
       KC_HOSTNAME_STRICT: "false"
+      # Single issuer seen from the host and from the containers (D24): a token obtained on http://localhost:8080
+      # carries iss=http://localhost:8080/realms/healthy, while containers read metadata and keys through the internal network.
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "8080:8080"
     volumes:
       - ./docker/keycloak/realm-healthy.json:/opt/keycloak/data/import/realm-healthy.json:ro
+    healthcheck:
+      # The Keycloak image has neither curl nor wget: raw HTTP request on the realm endpoint through bash.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /realms/healthy HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '200 OK' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
 
 volumes:
   healthy_postgres_data:

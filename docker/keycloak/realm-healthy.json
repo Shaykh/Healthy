@@ -17,10 +17,36 @@
       "webOrigins": ["+"],
       "attributes": {
         "post.logout.redirect.uris": "http://localhost:*##https://localhost:*"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "healthy-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "healthy-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
-  "users": [],
+  "users": [
+    {
+      "username": "e2e-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "e2e-admin@healthy.local",
+      "firstName": "E2E",
+      "lastName": "Admin",
+      "credentials": [
+        { "type": "password", "value": "e2e-dev-password", "temporary": false }
+      ],
+      "realmRoles": ["admin"]
+    }
+  ],
   "roles": {
     "realm": [
       { "name": "user", "description": "Application user" },

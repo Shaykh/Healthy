@@ -37,6 +37,12 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D21 | Numérotation annuelle concurrente (Patient, Staff, Billing) : **compteur PostgreSQL par année**, incrémenté atomiquement (`INSERT … ON CONFLICT DO UPDATE … RETURNING`), migration EF par service ; des trous de numérotation restent possibles si la transaction de création échoue après l'incrément | Utilisateur (Task 1, Step 2, 25/11/2026) |
 | D22 | Validations allégées par tâche : à partir de la Task 13, Step 4, l'implémenteur ne lance que les tests unitaires des solutions qu'il touche ; les tests d'intégration (WSL, Testcontainers) sont lancés en **une seule passe à chaque point d'arrêt**, sur toutes les solutions touchées depuis le point d'arrêt précédent, avant le compte rendu à l'utilisateur | Utilisateur (25/11/2026, durée des lots) |
 | D23 | Démarrage de l'hôte consommateur sans courtier : la reprise de D18 est étendue au démarrage. Si RabbitMQ est injoignable, `StartAsync` ne fait plus échouer l'application : la connexion et les abonnements sont établis en arrière-plan avec la même attente croissante bornée (1 s à 30 s), jusqu'au succès ou à l'arrêt de l'hôte. Billing, MedicalRecords et Notification démarrent donc sans RabbitMQ (critère 7.1) | Utilisateur (point d'arrêt 1, 25/11/2026) |
+| D24 | Émetteur Keycloak unique vu de l'hôte et des conteneurs : `docker-compose.yml` fixe `KC_HOSTNAME=http://localhost:8080` et `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` ; dans le compose « full », API et Gateway ont `Authentication__Authority=http://keycloak:8080/realms/healthy` et `Authentication__RequireHttpsMetadata=false`. Un jeton obtenu depuis l'hôte (`iss` = `http://localhost:8080/realms/healthy`) est ainsi accepté par les conteneurs, qui lisent les métadonnées et les clés par le réseau interne | Orchestrateur (préparation du point d'arrêt 2), validé par l'utilisateur le 25/11/2026 |
+| D25 | Deux modes d'authentification sur le compose « full » : conteneurs en `ASPNETCORE_ENVIRONMENT=Development` (pile locale) ; mode **Keycloak** par défaut (`Authentication__Authority: ${HEALTHY_AUTH_AUTHORITY-http://keycloak:8080/realms/healthy}`) ; mode **Development** en lançant avec `HEALTHY_AUTH_AUTHORITY=` (vide : schéma de développement existant, rôle `Admin` via la clé de configuration existante de `DevelopmentAuthenticationHandler`). Côté E2E, `E2E:AuthMode` (`Development` \| `Keycloak`) ; en mode Keycloak la fixture obtient le jeton par *password grant* | Orchestrateur, validé par l'utilisateur le 25/11/2026 |
+| D26 | `HEALTHCHECK` des images .NET : l'image `aspnet:10.0` ne contient ni `curl` ni `wget` ; `curl` est installé dans l'étape finale (`apt-get install --no-install-recommends`, listes apt supprimées). Dashboard : `wget` de l'image Alpine | Orchestrateur, validé par l'utilisateur le 25/11/2026 |
+| D27 | Migrations : un service `migrations` construit par `docker/migrations/Dockerfile` (10ᵉ Dockerfile, écart au « 9 Dockerfiles » du plan) : 7 *bundles* `dotnet ef migrations bundle` (outil `dotnet-ef` 10.0.6, aligné sur EF Core) exécutés en séquence ; les API en dépendent par `service_completed_successfully` | Orchestrateur, validé par l'utilisateur le 25/11/2026 |
+| D28 | Réseau du compose « full » : conteneurs en HTTP sur le port 8080 (défaut .NET 10), sans HTTPS ; ports hôte = ports HTTP de `launchSettings.json` (Gateway 5160, Appointment 5164, Patient 5165, Inventory 5166, MedicalRecords 5167, Staff 5168, Billing 5170, Notification 5171) ; Dashboard sur 4300 (4200 reste à `ng serve`) servi par `nginxinc/nginx-unprivileged:alpine` (non root par construction, variante de `nginx:alpine` du plan) ; destinations YARP surchargées par variables d'environnement vers `http://<service>:8080` | Orchestrateur, validé par l'utilisateur le 25/11/2026 |
+| D29 | Backend lent (3ᵉ `Skip`) : simulé par `docker compose pause billing-api` (le noyau accepte la connexion, la requête n'obtient pas de réponse), sans code de test dans les API ; la Gateway répond 504 à l'expiration de l'`ActivityTimeout` existant (30 s) ; état restauré (`unpause`) dans un `finally`. Les tests qui pilotent Docker (arrêt, pause) sont regroupés dans une collection xUnit non parallèle | Orchestrateur, validé par l'utilisateur le 25/11/2026 |
 
 ## Etat GitHub au demarrage (Task 1, Step 1)
 
@@ -76,8 +82,8 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 4 : devise et montant du brouillon (7.5) | Fait (à valider au point d'arrêt 1) |
 | Task 5 : liveness (7.6) | Fait (à valider au point d'arrêt 1) |
 | Task 13 : anomalies reportées | Fait (à valider au point d'arrêt 1) ; rouge du Step 4 et intégration constatés à la passe groupée |
-| Task 6 : Dockerfiles et compose « full » | À faire |
-| Task 7 : E2E déterministes | À faire |
+| Task 6 : Dockerfiles et compose « full » | Fait (à valider au point d'arrêt 2) |
+| Task 7 : E2E déterministes | Fait (à valider au point d'arrêt 2) |
 | Task 8 : CI complète | À faire |
 | Task 9 : sécurité du code | À faire |
 | Task 10 : images | À faire |
@@ -359,3 +365,83 @@ Total : 263 réussis, 0 échec (246 à la clôture de l'itération 05). Le SQL d
 **Task 13, Step 5** : solutions concernées vertes (unitaires et intégration) ; recette des 4 cas : AN-05 (test Gateway), AN-06 (test Notification), AN-07 (tests Staff unitaires et d'API), numérotation concurrente (3 tests d'intégration, rouge constaté puis vert).
 
 **Task 3, Step 5 (D23), passe d'intégration complémentaire** (orchestrateur, 25/11/2026, WSL) : Billing 50, MedicalRecords 27, Notification 33 réussis ; Shared 39 réussis et 1 échec, le nouveau test `Given_BrokerUnavailableAtStartup_When_BrokerStartsLaterAndMessagePublished_Then_HostConnectsAndConsumesIt` (délai de 120 s dépassé). Cause : la chaîne de connexion du test utilisait `guest:guest` alors que le conteneur dédié a les identifiants par défaut de Testcontainers (et `guest` est refusé hors loopback). Correction de l'orchestrateur : identifiants explicites (`WithUsername` / `WithPassword`) identiques dans le conteneur et la chaîne de connexion ; test vert (15 s). Shared : 40 tests d'intégration verts. Mise en forme corrigée dans `RabbitMQIntegrationEventConsumerHost.StartAsync` (accolade sur la même ligne que `Task.Run`). Choix de l'implémenteur retenu : première tentative de connexion pendant `StartAsync`, bornée à 5 s, puis arrière-plan ; quand le courtier est disponible, les consommateurs sont prêts au retour de `StartAsync`, comme avant.
+
+## Avancement Task 6 : Dockerfiles et compose « full » (6.4)
+
+Réalisé par l'implémenteur (25/11/2026), décisions D24 à D29 appliquées telles quelles ; aucun code d'API ni de Shared modifié (aucun test unitaire de solution relancé, rien à revalider côté backend).
+
+**Livré**
+
+- 7 Dockerfiles d'API (`Healthy.<S>/src/Healthy.<S>.Api/Dockerfile`), Gateway (`Healthy.Gateway/src/Healthy.Gateway/Dockerfile`), Dashboard (`Healthy.Dashboard/Dockerfile`) et, selon D27, `docker/migrations/Dockerfile` (10ᵉ) avec `docker/migrations/run-migrations.sh`. Contexte de build : racine du dépôt ; `.dockerignore` racine (`bin`, `obj`, `node_modules`, `tests`, `.git`, `docs`, `planning`, `Healthy.E2E`, `Healthy.Tools`).
+- Images .NET : multi-étapes `sdk:10.0` puis `aspnet:10.0`, restauration puis `dotnet publish -c Release`, `curl` installé dans l'étape finale (D26), `ASPNETCORE_HTTP_PORTS=8080`, `USER $APP_UID` (utilisateur `app`, uid 1654, vérifié par `docker exec id`), `HEALTHCHECK` `curl --fail http://localhost:8080/health/live`, étiquettes OCI `title`, `source` (https://github.com/Shaykh/Healthy), `revision` et `version` (arguments de build `REVISION` et `VERSION`, valeurs par défaut `unknown` et `dev` ; la Task 10 les alimentera).
+- Dashboard : `node:22-alpine` (`npm ci`, `npm run build`) puis `nginxinc/nginx-unprivileged:alpine` (D28, uid 101, vérifié), port 8080, `HEALTHCHECK` `wget` sur `/health/live` (servi par nginx), configuration d'exécution `env.js` générée au démarrage par `Healthy.Dashboard/docker/40-env.sh` (variables `DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `_URL`, `_REALM`, `_CLIENT_ID`) vers `/tmp/env.js` (nginx : `location = /env.js`). Côté Angular : `public/env.js` (vide, pour `ng serve`), `<script src="env.js">` dans `index.html`, `environment.ts` (production) lit `window.__env` avec les anciennes valeurs par défaut (`RuntimeEnvironment` dans `environment.model.ts`) ; `environment.development.ts` inchangé. `npm test` (2 tests) vert, `npm run build` vert (exécuté dans l'image).
+- `docker-compose.full.yml` : `migrations`, 7 API, `gateway`, `dashboard` ; `depends_on` en `service_healthy` (infra, API) et `service_completed_successfully` (migrations) ; ports hôte de D28 ; variables d'authentification partagées par ancres YAML (D24, D25).
+- `docker-compose.yml` (infra) : `KC_HOSTNAME=http://localhost:8080` et `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` (D24) ; `healthcheck` de Keycloak (requête HTTP brute par `/dev/tcp` de bash sur `/realms/healthy`, l'image n'ayant ni `curl` ni `wget`), nécessaire aux `service_healthy` ; port PostgreSQL paramétrable `${POSTGRES_PORT:-5432}` (comme `REDIS_PORT`, sans changement par défaut).
+- `docs/RUNBOOKS.md` : sections « Pile complète en conteneurs » (service `migrations`, ports, deux modes, émetteur unique, Dashboard).
+
+**Digests des images de base** (index multi-architecture, `docker pull` sous WSL le 25/11/2026) :
+
+| Image | Digest |
+| --- | --- |
+| `mcr.microsoft.com/dotnet/aspnet:10.0` | `sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21` |
+| `mcr.microsoft.com/dotnet/sdk:10.0` (SDK 10.0.404 ; `global.json` exige 10.0.403 avec `latestFeature`) | `sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d` |
+| `node:22-alpine` | `sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a` |
+| `nginxinc/nginx-unprivileged:alpine` | `sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e` |
+
+Les images d'infrastructure du compose (`postgres:16-alpine`, `rabbitmq:3-management-alpine`, `redis:7-alpine`, `keycloak:25.0`) ne sont pas épinglées par digest : D6 vise les images applicatives ; à traiter à la Task 9 ou 12 si on veut les épingler aussi.
+
+**Choix et constats**
+
+- D24 vérifié : Keycloak 25 accepte `KC_HOSTNAME` en URL complète avec `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` ; les métadonnées lues par la Gateway sur `http://keycloak:8080` donnent `issuer` = `http://localhost:8080/realms/healthy` (les points d'accès de back-channel, dont le token endpoint, restent sur `keycloak:8080`) et un jeton obtenu sur `localhost:8080` est accepté par la Gateway et les API.
+- **Écart de configuration à D24** : `Authentication__Audience: healthy-api` ajouté aux API (ancre `auth-environment`). Sans audience configurée, les API valident l'audience avec `ValidAudience` nul (comportement par défaut de `TokenValidationParameters`) et rejettent tout jeton (`The audience 'healthy-api' is invalid`) ; la Gateway l'a dans son `appsettings.json`. Aucun code modifié ; particularité à garder en tête (hors périmètre).
+- Migrations (D27) : `dotnet ef migrations bundle` sans `--self-contained` (bundles dépendants du runtime, image finale `aspnet:10.0`, 506 Mo avec les 7 bundles) ; l'étape de build exécute `dotnet restore` du projet de démarrage avant chaque bundle (`ef` ne restaure pas) ; à l'exécution le bundle construit l'hôte du projet de démarrage pour créer le `DbContext` : le script exporte `ConnectionStrings__DefaultConnection` (identique à `--connection`) et `ConnectionStrings__RabbitMQ`, et l'image fixe `ASPNETCORE_ENVIRONMENT=Development` (sans `Authority` hors Development le démarrage échoue) et `DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/bundle-extract` (utilisateur non root). Les journaux montrent `Cannot load library libgssapi_krb5.so.2` (Npgsql, sans effet) et un « Failed executing DbCommand » sur `__EFMigrationsHistory` à la première exécution (table absente, attendu).
+- Les conteneurs tournent en `ASPNETCORE_ENVIRONMENT=Development` (D25) : Swagger activé, pile locale uniquement.
+- Gateway : `Redis__ConnectionString=redis:6379` ajouté (le `/health` agrégé contient la sonde `redis`).
+- Poste : les ports 5432 (autre base) et 6379 (autre Redis) étaient occupés sur WSL ; vérification avec `POSTGRES_PORT=5433 REDIS_PORT=6380`. Les quatre conteneurs arrêtés `healthy-*` d'une ancienne pile du même dépôt ont été supprimés (`container_name` fixe en conflit avec le projet `hs-it`).
+- Le SDK de WSL est 10.0.115 (inférieur à `global.json`, 10.0.403) : la copie `~/hs-it` est jetable, `global.json` y est retiré **après** la construction des images, avant `dotnet test` des E2E seulement. Les images se construisent avec le SDK 10.0.404 de l'image.
+
+**Vérification (Step 4)** — pile démarrée sous WSL (`docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`, copie hors de `/mnt/c`) :
+
+```text
+$ curl http://localhost:5160/health
+{"status":"Healthy","totalDuration":12.0235,"entries":{"redis":{"status":"Healthy",...},"appointment-api":{"status":"Healthy",...},"billing-api":{"status":"Healthy",...},"inventory-api":{"status":"Healthy",...},"medicalrecords-api":{"status":"Healthy",...},"notification-api":{"status":"Healthy",...},"patient-api":{"status":"Healthy",...},"staff-api":{"status":"Healthy",...}}}
+HTTP 200
+```
+
+Les conteneurs applicatifs sont `healthy` (`docker compose ps`), `migrations` sorti avec le code 0. Pile arrêtée à la fin (`docker compose ... down -v` sur le projet `hs-it`, volume `hs-it_healthy_postgres_data` seulement).
+
+## Avancement Task 7 : E2E déterministes (5.C.1, 5.C.2, AN-02, AN-08)
+
+**Livré** (`Healthy.E2E/tests/Healthy.E2E.Tests/`)
+
+- **Step 1** : `E2E:AuthMode` (`Development` | `Keycloak`, défaut `Keycloak`, surcharge `E2E__AuthMode`) ; `GatewayE2EFixture` (collection unique `E2ECollection`, `DisableTestParallelization`) expose le mode, `SendAsync` / `GetAsync` (jeton Bearer en mode Keycloak, `bearerToken` imposable) et `UnauthenticatedStatus` (401 en Keycloak, 200 en Development). Tous les `ShouldBeOneOf`, retours anticipés et `Skip` ont disparu : un statut attendu par scénario.
+- **Step 2** : les 3 `Skip` sont activés, aucun conservé. `GatewayResilienceE2ETests` : `Health_WhenBackendDown_Returns503_Then200` (`docker compose stop billing-api`, `/health` 503, `start`, attente du retour à 200 ; le `finally` redémarre le service) ; `Gateway_Timeout_WhenBackendSlow_Returns504` (D29 : `pause billing-api`, 504 après l'`ActivityTimeout` de 30 s, `unpause` dans un `finally`, attente du retour à 200 ; aucun code de test dans les API). `ComposeRunner` pilote `docker compose` depuis la racine du dépôt (fichiers `docker-compose.yml` et `docker-compose.full.yml`, `E2E__ComposeProject` optionnel). `Publish_AppointmentCompleted_InvoiceVisibleViaGateway` : patient, membre du personnel, rendez-vous, `confirm`, `complete`, puis interrogation de `GET /api/invoices?patientId=` pendant 15 s jusqu'à la facture du rendez-vous.
+- **Step 3 (AN-08)** : realm `docker/keycloak/realm-healthy.json` : utilisateur `e2e-admin` (mot de passe de développement `e2e-dev-password`, `emailVerified`, e-mail et noms renseignés pour éviter « Account is not fully set up », rôle realm `admin`) ; mapper `oidc-audience-mapper` `healthy-api` sur le client `healthy-api` (public, `directAccessGrantsEnabled`). Jeton par *password grant* (`E2E:KeycloakTokenUrl`, `KeycloakClientId`, `KeycloakUsername`, `KeycloakPassword`, `BearerToken` imposable). Constaté : jeton (`iss` `http://localhost:8080/realms/healthy`, `aud` `healthy-api`, `realm_access.roles` `admin`) accepté par la Gateway et par une API sans configuration manuelle (avec `Authentication__Audience` du compose, voir Task 6).
+- **Step 4 (AN-02)** : jeton envoyé par tous les tests qui en ont besoin ; routes de la Gateway alignées sur celles réellement exposées (`/api/appointments/patient/{id}`, `/api/medicalrecords/patient/{id}`, `/api/notifications?targetId=` au lieu de listes à la racine) ; plus de faux vert : le parcours inter-services et le CRUD Patient échouent à la première étape inattendue (201 exigé à chaque création).
+- Vrais défauts de test révélés par la suppression des retours anticipés : le test lisait `staffCode` dans la réponse Staff (propriété inexistante, l'API expose `employeeNumber`, plus long que les 10 caractères admis par le `StaffCode` du rendez-vous) ; la reprise avec une valeur fixe violait l'index unique `IX_Appointments_Code` dès la deuxième création (le code du rendez-vous est dérivé du code du personnel). Le test fournit désormais un code de personnel unique par parcours (`E` + 8 caractères).
+- Test `ProblemDetails` : le 401 de la Gateway (JwtBearer) n'a **pas** de corps `application/problem+json` (corps vide, `WWW-Authenticate: Bearer`) ; l'ancien test prévoyait ce format pour le 401 sans jamais l'exercer. Le test de ProblemDetails porte donc sur le 404 d'un patient inconnu (API) et le test sans jeton vérifie 401 et `WWW-Authenticate: Bearer`. Constat à reporter (non corrigé, hors périmètre) : si un format ProblemDetails est exigé pour les 401 de la Gateway, c'est une évolution de la Gateway.
+- `Healthy.E2E/README.md` et `appsettings.E2E.json` mis à jour (modes, jeton, scénarios Docker).
+
+**Vérification (Step 5)** — compose « full » sous WSL, `dotnet test Healthy.E2E/Healthy.E2E.slnx` :
+
+| Mode | Lancement de la pile | Total | Réussis | Ignorés | Échecs | Durée |
+| --- | --- | --- | --- | --- | --- | --- |
+| Keycloak (défaut) | `up -d --build` | 23 | 23 | 0 | 0 | 46,6 s (rejoué : 51,4 s, 23 réussis) |
+| Development | `HEALTHY_AUTH_AUTHORITY= up -d --build`, `E2E__AuthMode=Development` | 23 | 23 | 0 | 0 | 50,1 s |
+
+Les premières exécutions ont montré les défauts de test corrigés ci-dessus (21 puis 22 réussis sur 23 avant correction). Les scénarios Docker réussissent dans les deux modes : `/health` en 503 avec `billing-api` arrêté (test de 15 s), 504 observé après la pause (test de 31 s).
+
+**Écarts au plan et aux décisions**
+
+- D24 : ajout de `Authentication__Audience: healthy-api` aux API (voir Task 6).
+- Healthcheck Keycloak et `POSTGRES_PORT` ajoutés à `docker-compose.yml` (nécessaires à la vérification ; sans effet sur le comportement par défaut).
+- Dashboard : seul `environment.ts` (production) lit `env.js` ; `environment.development.ts` (`ng serve`) garde ses valeurs.
+- Le plan parle de 9 Dockerfiles : 10 existent (D27, service `migrations`).
+
+## Point d'arret 2 : controle de l'orchestrateur (D22)
+
+- Aucune solution de service ni Shared n'a été modifiée par les Tasks 6 et 7 (seuls `Healthy.E2E`, le Dashboard, les fichiers Docker, le realm et la documentation) : pas de passe d'intégration Testcontainers à ce point d'arrêt.
+- `dotnet build Healthy.E2E/Healthy.E2E.slnx` (SDK de `global.json`, Windows) : 0 avertissement, 0 erreur ; `dotnet format --verify-no-changes` sans écart.
+- Vérifications de l'implémenteur sous WSL retenues : Gateway `/health` à 200 (tous les backends sains), E2E 23/23 en mode Keycloak (joué deux fois) et en mode Development, aucun test ignoré.
+- Ajout à D24 retenu : `Authentication__Audience: healthy-api` dans le compose « full » (sans cette valeur, les API refusaient l'audience du jeton).
+- Point ouvert : épinglage par digest des images d'infrastructure du compose (postgres, rabbitmq, redis, keycloak), hors du champ de D6 (images applicatives) ; à trancher par l'utilisateur.

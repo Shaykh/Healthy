@@ -13,3 +13,9 @@ export interface AppEnvironment {
   gatewayUrl: string;
   keycloak: KeycloakEnvironmentConfig;
 }
+
+/** Valeurs d'exécution optionnelles lues dans `window.__env` (fichier `env.js`). */
+export interface RuntimeEnvironment {
+  gatewayUrl?: string;
+  keycloak?: Partial<KeycloakEnvironmentConfig>;
+}
