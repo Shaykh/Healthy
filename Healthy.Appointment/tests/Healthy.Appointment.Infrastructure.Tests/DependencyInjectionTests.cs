@@ -71,7 +71,7 @@ public class DependencyInjectionTests
         var configuration = CreateMockConfiguration();
 
         // Add required dependencies for DomainEventDispatcher
-        services.AddApplicationServices(); // Adds MediatR
+        services.AddApplicationServices(); // Enregistre les gestionnaires CQRS
         services.AddLogging();
 
         // Act

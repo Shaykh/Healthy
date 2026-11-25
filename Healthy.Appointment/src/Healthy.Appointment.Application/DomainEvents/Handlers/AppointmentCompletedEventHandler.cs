@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Appointment;
-using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Appointment.Application.DomainEvents.Handlers;
@@ -11,12 +11,10 @@ namespace Healthy.Appointment.Application.DomainEvents.Handlers;
 public sealed class AppointmentCompletedEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<AppointmentCompletedEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<AppointmentCompletedEvent>>
+    : IDomainEventHandler<AppointmentCompletedEvent>
 {
-    public async Task Handle(DomainEventNotification<AppointmentCompletedEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(AppointmentCompletedEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Appointment completed: AppointmentId={AppointmentId}, PatientId={PatientId}", domainEvent.AppointmentId, domainEvent.PatientId);
 
         var integrationEvent = new AppointmentCompletedIntegrationEvent

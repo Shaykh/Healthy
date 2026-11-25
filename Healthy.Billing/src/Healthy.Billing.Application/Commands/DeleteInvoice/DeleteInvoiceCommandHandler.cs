@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Billing.Domain.Repositories;
 
@@ -9,9 +10,9 @@ namespace Healthy.Billing.Application.Commands.DeleteInvoice;
 /// </summary>
 public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository, IUnitOfWork unitOfWork) : ICommandHandler<DeleteInvoiceCommand, Result>
 {
-    public async Task<Result> Handle(DeleteInvoiceCommand request, CancellationToken cancellationToken)
+    public async Task<Result> HandleAsync(DeleteInvoiceCommand command, CancellationToken cancellationToken)
     {
-        var getResult = await repository.GetByIdAsync(request.InvoiceId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.InvoiceId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure(getResult.Error);
 

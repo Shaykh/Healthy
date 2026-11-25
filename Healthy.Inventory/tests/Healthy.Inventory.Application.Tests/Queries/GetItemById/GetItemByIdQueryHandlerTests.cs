@@ -29,7 +29,7 @@ public class GetItemByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(item.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(item));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Id.ShouldBe(item.Id);
@@ -44,7 +44,7 @@ public class GetItemByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InventoryItemAggregate>(Error.NotFound("InventoryItem", id)));
 
-        var result = await _handler.Handle(new GetItemByIdQuery(id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetItemByIdQuery(id), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

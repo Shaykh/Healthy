@@ -48,7 +48,7 @@ public class MarkAppointmentAsNoShowCommandHandlerTests
             .Returns(Task.CompletedTask);
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -68,7 +68,7 @@ public class MarkAppointmentAsNoShowCommandHandlerTests
             .ReturnsAsync(Result.Failure<AppointmentAggregate>(Error.NotFound("Appointment", appointmentId)));
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -89,7 +89,7 @@ public class MarkAppointmentAsNoShowCommandHandlerTests
             .ReturnsAsync(Result.Success(appointment));
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();

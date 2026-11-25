@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Patient.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Patient;
-using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Patient.Application.DomainEvents.Handlers;
@@ -14,12 +14,10 @@ namespace Healthy.Patient.Application.DomainEvents.Handlers;
 public sealed class PatientCreatedEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<PatientCreatedEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<PatientCreatedEvent>>
+    : IDomainEventHandler<PatientCreatedEvent>
 {
-    public async Task Handle(DomainEventNotification<PatientCreatedEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(PatientCreatedEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Patient created: PatientId={PatientId}", domainEvent.PatientId);
 
         var integrationEvent = new PatientCreatedIntegrationEvent

@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -14,20 +15,20 @@ public sealed class UpdatePatientCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<UpdatePatientCommand, Result<PatientResponse>>
 {
-    public async Task<Result<PatientResponse>> Handle(UpdatePatientCommand request, CancellationToken cancellationToken)
+    public async Task<Result<PatientResponse>> HandleAsync(UpdatePatientCommand command, CancellationToken cancellationToken)
     {
-        var getResult = await repository.GetByIdAsync(request.PatientId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.PatientId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure<PatientResponse>(getResult.Error);
 
         var patient = getResult.Value;
 
         var updateResult = patient.Update(
-            request.FirstName,
-            request.LastName,
-            request.DateOfBirth,
-            request.Email,
-            request.PhoneNumber);
+            command.FirstName,
+            command.LastName,
+            command.DateOfBirth,
+            command.Email,
+            command.PhoneNumber);
 
         if (updateResult.IsFailure)
             return Result.Failure<PatientResponse>(updateResult.Error);

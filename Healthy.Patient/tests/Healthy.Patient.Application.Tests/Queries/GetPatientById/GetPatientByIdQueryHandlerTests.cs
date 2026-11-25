@@ -29,7 +29,7 @@ public class GetPatientByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(patient.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(patient));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -51,7 +51,7 @@ public class GetPatientByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(patientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientAggregate>(Error.NotFound("Patient", patientId)));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

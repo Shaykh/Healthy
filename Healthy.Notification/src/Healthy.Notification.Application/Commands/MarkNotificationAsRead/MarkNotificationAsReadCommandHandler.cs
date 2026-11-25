@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Notification.Domain.Repositories;
 
@@ -10,9 +10,9 @@ namespace Healthy.Notification.Application.Commands.MarkNotificationAsRead;
 public sealed class MarkNotificationAsReadCommandHandler(INotificationRepository repository)
     : ICommandHandler<MarkNotificationAsReadCommand>
 {
-    public async Task<Result> Handle(MarkNotificationAsReadCommand request, CancellationToken cancellationToken)
+    public async Task<Result> HandleAsync(MarkNotificationAsReadCommand command, CancellationToken cancellationToken)
     {
-        var result = await repository.GetByIdAsync(request.Id, cancellationToken);
+        var result = await repository.GetByIdAsync(command.Id, cancellationToken);
         if (result.IsFailure)
             return result;
 

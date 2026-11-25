@@ -1,3 +1,4 @@
+using System.Globalization;
 using Healthy.Shared.Domain.Common;
 using Healthy.Patient.Domain.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -110,11 +111,25 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         try
         {
             var prefix = $"PAT-{year}-";
-            var count = await _context.Patients
-                .Where(p => p.PatientNumber.StartsWith(prefix))
-                .CountAsync(cancellationToken);
 
-            return Result.Success(count + 1);
+            // Les lignes supprimées logiquement sont incluses : l'index unique les couvre encore.
+            // Les suffixes sont complétés par des zéros à 5 chiffres au minimum (6 chiffres ou plus au-delà de 99 999) :
+            // le tri se fait par longueur puis par valeur, ce qui suit l'ordre numérique (traduit en SQL par length()).
+            var highest = await _context.Patients
+                .IgnoreQueryFilters()
+                .Where(p => p.PatientNumber.StartsWith(prefix))
+                .OrderByDescending(p => p.PatientNumber.Length)
+                .ThenByDescending(p => p.PatientNumber)
+                .Select(p => p.PatientNumber)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (highest is null)
+                return Result.Success(1);
+
+            if (!int.TryParse(highest.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var sequence))
+                return Result.Failure<int>(new Error("Internal", $"Error getting next patient number: unexpected number format '{highest}'"));
+
+            return Result.Success(sequence + 1);
         }
         catch (Exception ex)
         {

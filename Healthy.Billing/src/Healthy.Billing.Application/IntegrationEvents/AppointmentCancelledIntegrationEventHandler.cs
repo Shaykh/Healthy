@@ -1,9 +1,11 @@
 using Healthy.Billing.Application.Commands.UpdateInvoice;
+using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Domain;
 using Healthy.Billing.Domain.Repositories;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
-using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Billing.Application.IntegrationEvents;
@@ -14,7 +16,7 @@ namespace Healthy.Billing.Application.IntegrationEvents;
 /// </summary>
 public sealed class AppointmentCancelledIntegrationEventHandler(
     IInvoiceRepository repository,
-    IMediator mediator,
+    ICommandHandler<UpdateInvoiceCommand, Result<InvoiceResponse>> updateInvoiceHandler,
     ILogger<AppointmentCancelledIntegrationEventHandler> logger)
     : IIntegrationEventHandler<AppointmentCancelledIntegrationEvent>
 {
@@ -36,7 +38,7 @@ public sealed class AppointmentCancelledIntegrationEventHandler(
         }
 
         var invoice = draftResult.Value;
-        var updateResult = await mediator.Send(new UpdateInvoiceCommand(
+        var updateResult = await updateInvoiceHandler.HandleAsync(new UpdateInvoiceCommand(
             invoice.Id,
             InvoiceStatus.Cancelled,
             invoice.Amount,

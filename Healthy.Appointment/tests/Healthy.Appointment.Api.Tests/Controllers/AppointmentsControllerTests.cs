@@ -11,8 +11,8 @@ using Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByStaffId;
 using Healthy.Appointment.Api.Controllers;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
@@ -25,13 +25,22 @@ namespace Healthy.Appointment.Api.Tests.Controllers;
 /// </summary>
 public class AppointmentsControllerTests
 {
-    private readonly Mock<IMediator> _mediatorMock;
+    private readonly Mock<IQueryHandler<GetAppointmentByIdQuery, Result<AppointmentResponse>>> _getByIdHandlerMock = new();
+    private readonly Mock<IQueryHandler<GetAppointmentsByPatientIdQuery, Result<IEnumerable<AppointmentResponse>>>> _getByPatientIdHandlerMock = new();
+    private readonly Mock<IQueryHandler<GetAppointmentsByStaffIdQuery, Result<IEnumerable<AppointmentResponse>>>> _getByStaffIdHandlerMock = new();
+    private readonly Mock<IQueryHandler<GetAppointmentsByDateRangeQuery, Result<IEnumerable<AppointmentResponse>>>> _getByDateRangeHandlerMock = new();
+    private readonly Mock<ICommandHandler<CreateAppointmentCommand, Result<AppointmentResponse>>> _createHandlerMock = new();
+    private readonly Mock<ICommandHandler<ConfirmAppointmentCommand, Result>> _confirmHandlerMock = new();
+    private readonly Mock<ICommandHandler<CancelAppointmentCommand, Result>> _cancelHandlerMock = new();
+    private readonly Mock<ICommandHandler<RescheduleAppointmentCommand, Result<AppointmentResponse>>> _rescheduleHandlerMock = new();
+    private readonly Mock<ICommandHandler<UpdateAppointmentNotesCommand, Result>> _updateNotesHandlerMock = new();
+    private readonly Mock<ICommandHandler<CompleteAppointmentCommand, Result>> _completeHandlerMock = new();
+    private readonly Mock<ICommandHandler<MarkAppointmentAsNoShowCommand, Result>> _noShowHandlerMock = new();
     private readonly AppointmentsController _controller;
 
     public AppointmentsControllerTests()
     {
-        _mediatorMock = new Mock<IMediator>();
-        _controller = new AppointmentsController(_mediatorMock.Object);
+        _controller = new AppointmentsController();
     }
 
     #region GET /api/appointments/{id}
@@ -52,12 +61,12 @@ public class AppointmentsControllerTests
             Status = "Scheduled"
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(appointmentResponse));
 
         // Act
-        var result = await _controller.GetById(appointmentId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<OkObjectResult>();
@@ -73,12 +82,12 @@ public class AppointmentsControllerTests
         var appointmentId = Guid.NewGuid();
         var error = Error.NotFound("Appointment", appointmentId);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<AppointmentResponse>(error));
 
         // Act
-        var result = await _controller.GetById(appointmentId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         var notFoundResult = result.ShouldBeOfType<ObjectResult>();
@@ -108,12 +117,12 @@ public class AppointmentsControllerTests
             }
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetAppointmentsByPatientIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByPatientIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentsByPatientIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success<IEnumerable<AppointmentResponse>>(appointments));
 
         // Act
-        var result = await _controller.GetByPatientId(patientId, CancellationToken.None);
+        var result = await _controller.GetByPatientId(_getByPatientIdHandlerMock.Object, patientId, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<OkObjectResult>();
@@ -145,12 +154,12 @@ public class AppointmentsControllerTests
             }
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetAppointmentsByStaffIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByStaffIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentsByStaffIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success<IEnumerable<AppointmentResponse>>(appointments));
 
         // Act
-        var result = await _controller.GetByStaffId(staffId, CancellationToken.None);
+        var result = await _controller.GetByStaffId(_getByStaffIdHandlerMock.Object, staffId, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<OkObjectResult>();
@@ -171,12 +180,12 @@ public class AppointmentsControllerTests
         var endDate = startDate.AddDays(7);
         var appointments = new List<AppointmentResponse>();
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetAppointmentsByDateRangeQuery>(), It.IsAny<CancellationToken>()))
+        _getByDateRangeHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentsByDateRangeQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success<IEnumerable<AppointmentResponse>>(appointments));
 
         // Act
-        var result = await _controller.GetByDateRange(startDate, endDate, null, null, CancellationToken.None);
+        var result = await _controller.GetByDateRange(_getByDateRangeHandlerMock.Object, startDate, endDate, null, null, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<OkObjectResult>();
@@ -215,12 +224,12 @@ public class AppointmentsControllerTests
             Notes = request.Notes
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreateAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreateAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(appointmentResponse));
 
         // Act
-        var result = await _controller.Create(request, CancellationToken.None);
+        var result = await _controller.Create(_createHandlerMock.Object, request, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<CreatedAtActionResult>();
@@ -245,12 +254,12 @@ public class AppointmentsControllerTests
 
         var error = Error.Validation("Invalid appointment time");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreateAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreateAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<AppointmentResponse>(error));
 
         // Act
-        var result = await _controller.Create(request, CancellationToken.None);
+        var result = await _controller.Create(_createHandlerMock.Object, request, CancellationToken.None);
 
         // Assert
         var badRequestResult = result.ShouldBeOfType<ObjectResult>();
@@ -272,12 +281,12 @@ public class AppointmentsControllerTests
 
         var error = Error.Conflict("Appointment time conflicts with existing appointment");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CreateAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _createHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreateAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<AppointmentResponse>(error));
 
         // Act
-        var result = await _controller.Create(request, CancellationToken.None);
+        var result = await _controller.Create(_createHandlerMock.Object, request, CancellationToken.None);
 
         // Assert
         var conflictResult = result.ShouldBeOfType<ObjectResult>();
@@ -294,12 +303,12 @@ public class AppointmentsControllerTests
         // Arrange
         var appointmentId = Guid.NewGuid();
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<ConfirmAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _confirmHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<ConfirmAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
         // Act
-        var result = await _controller.Confirm(appointmentId, CancellationToken.None);
+        var result = await _controller.Confirm(_confirmHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<NoContentResult>();
@@ -314,12 +323,12 @@ public class AppointmentsControllerTests
         var appointmentId = Guid.NewGuid();
         var error = Error.NotFound("Appointment", appointmentId);
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<ConfirmAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _confirmHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<ConfirmAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure(error));
 
         // Act
-        var result = await _controller.Confirm(appointmentId, CancellationToken.None);
+        var result = await _controller.Confirm(_confirmHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         var notFoundResult = result.ShouldBeOfType<ObjectResult>();
@@ -337,12 +346,12 @@ public class AppointmentsControllerTests
         var appointmentId = Guid.NewGuid();
         var request = new CancelAppointmentRequest { Reason = "Patient request" };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CancelAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _cancelHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CancelAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
         // Act
-        var result = await _controller.Cancel(appointmentId, request, CancellationToken.None);
+        var result = await _controller.Cancel(_cancelHandlerMock.Object, appointmentId, request, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<NoContentResult>();
@@ -374,12 +383,12 @@ public class AppointmentsControllerTests
             Status = "Scheduled"
         };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<RescheduleAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _rescheduleHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<RescheduleAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(appointmentResponse));
 
         // Act
-        var result = await _controller.Reschedule(appointmentId, request, CancellationToken.None);
+        var result = await _controller.Reschedule(_rescheduleHandlerMock.Object, appointmentId, request, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<OkObjectResult>();
@@ -400,12 +409,12 @@ public class AppointmentsControllerTests
 
         var error = Error.Conflict("Appointment time conflicts with existing appointment");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<RescheduleAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _rescheduleHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<RescheduleAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<AppointmentResponse>(error));
 
         // Act
-        var result = await _controller.Reschedule(appointmentId, request, CancellationToken.None);
+        var result = await _controller.Reschedule(_rescheduleHandlerMock.Object, appointmentId, request, CancellationToken.None);
 
         // Assert
         var conflictResult = result.ShouldBeOfType<ObjectResult>();
@@ -423,12 +432,12 @@ public class AppointmentsControllerTests
         var appointmentId = Guid.NewGuid();
         var request = new UpdateAppointmentNotesRequest { Notes = "Updated notes" };
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<UpdateAppointmentNotesCommand>(), It.IsAny<CancellationToken>()))
+        _updateNotesHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<UpdateAppointmentNotesCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
         // Act
-        var result = await _controller.UpdateNotes(appointmentId, request, CancellationToken.None);
+        var result = await _controller.UpdateNotes(_updateNotesHandlerMock.Object, appointmentId, request, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<NoContentResult>();
@@ -444,12 +453,12 @@ public class AppointmentsControllerTests
         // Arrange
         var appointmentId = Guid.NewGuid();
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<CompleteAppointmentCommand>(), It.IsAny<CancellationToken>()))
+        _completeHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CompleteAppointmentCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
         // Act
-        var result = await _controller.Complete(appointmentId, CancellationToken.None);
+        var result = await _controller.Complete(_completeHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<NoContentResult>();
@@ -465,12 +474,12 @@ public class AppointmentsControllerTests
         // Arrange
         var appointmentId = Guid.NewGuid();
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<MarkAppointmentAsNoShowCommand>(), It.IsAny<CancellationToken>()))
+        _noShowHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<MarkAppointmentAsNoShowCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
         // Act
-        var result = await _controller.MarkAsNoShow(appointmentId, CancellationToken.None);
+        var result = await _controller.MarkAsNoShow(_noShowHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<NoContentResult>();
@@ -487,12 +496,12 @@ public class AppointmentsControllerTests
         var appointmentId = Guid.NewGuid();
         var error = Error.Validation("Validation failed");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<AppointmentResponse>(error));
 
         // Act
-        var result = await _controller.GetById(appointmentId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         var objectResult = result.ShouldBeOfType<ObjectResult>();
@@ -506,12 +515,12 @@ public class AppointmentsControllerTests
         var appointmentId = Guid.NewGuid();
         var error = Error.InvalidOperation("Invalid operation");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<AppointmentResponse>(error));
 
         // Act
-        var result = await _controller.GetById(appointmentId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         var objectResult = result.ShouldBeOfType<ObjectResult>();
@@ -525,12 +534,12 @@ public class AppointmentsControllerTests
         var appointmentId = Guid.NewGuid();
         var error = new Error("Unknown", "Unknown error");
 
-        _mediatorMock
-            .Setup(m => m.Send(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
+        _getByIdHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<AppointmentResponse>(error));
 
         // Act
-        var result = await _controller.GetById(appointmentId, CancellationToken.None);
+        var result = await _controller.GetById(_getByIdHandlerMock.Object, appointmentId, CancellationToken.None);
 
         // Assert
         result.ShouldBeOfType<ObjectResult>();

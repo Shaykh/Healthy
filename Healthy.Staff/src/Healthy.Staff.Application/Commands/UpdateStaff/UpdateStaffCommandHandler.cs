@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -16,26 +17,26 @@ public sealed class UpdateStaffCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<UpdateStaffCommand, Result<StaffResponse>>
 {
-    public async Task<Result<StaffResponse>> Handle(UpdateStaffCommand request, CancellationToken cancellationToken)
+    public async Task<Result<StaffResponse>> HandleAsync(UpdateStaffCommand command, CancellationToken cancellationToken)
     {
-        var getResult = await repository.GetByIdAsync(request.StaffId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.StaffId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure<StaffResponse>(getResult.Error);
 
         var staff = getResult.Value;
 
-        var scheduleEntries = request.Schedule?.Select(s => new StaffScheduleEntry { DayOfWeek = s.DayOfWeek, StartTime = s.StartTime, EndTime = s.EndTime }).ToList();
+        var scheduleEntries = command.Schedule?.Select(s => new StaffScheduleEntry { DayOfWeek = s.DayOfWeek, StartTime = s.StartTime, EndTime = s.EndTime }).ToList();
 
         var updateResult = staff.Update(
-            request.FirstName,
-            request.LastName,
-            request.StaffType,
-            request.Role,
-            request.Department,
-            request.Specialties,
+            command.FirstName,
+            command.LastName,
+            command.StaffType,
+            command.Role,
+            command.Department,
+            command.Specialties,
             scheduleEntries,
-            request.Email,
-            request.PhoneNumber);
+            command.Email,
+            command.PhoneNumber);
 
         if (updateResult.IsFailure)
             return Result.Failure<StaffResponse>(updateResult.Error);

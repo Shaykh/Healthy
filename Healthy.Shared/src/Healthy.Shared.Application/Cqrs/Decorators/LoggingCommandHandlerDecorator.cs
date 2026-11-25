@@ -1,25 +1,28 @@
+using Healthy.Shared.Domain.Common;
 using System.Diagnostics;
 using Healthy.Shared.Application.Logging;
-using MediatR;
 using Microsoft.Extensions.Logging;
 
-namespace Healthy.Shared.Application.Behaviors;
+namespace Healthy.Shared.Application.Cqrs.Decorators;
 
 /// <summary>
-/// MediatR pipeline behavior for logging requests and responses with structured fields
-/// (RequestName, RequestId, CorrelationId when available, ElapsedMilliseconds).
+/// Décorateur de journalisation des commandes : traces structurées de début, de fin et d'erreur
+/// (RequestName, RequestId, CorrelationId lorsqu'il est disponible, ElapsedMilliseconds).
+/// Gabarits, niveaux et propriétés identiques à l'ancien comportement de pipeline ; seule la catégorie de log change (D11).
 /// </summary>
-public sealed class LoggingBehavior<TRequest, TResponse>(
-    ILogger<LoggingBehavior<TRequest, TResponse>> logger,
-    ICorrelationIdProvider correlationIdProvider) : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
+/// <typeparam name="TCommand">Type de la commande.</typeparam>
+/// <typeparam name="TResult">Type du résultat.</typeparam>
+public sealed class LoggingCommandHandlerDecorator<TCommand, TResult>(
+    ICommandHandler<TCommand, TResult> inner,
+    ILogger<LoggingCommandHandlerDecorator<TCommand, TResult>> logger,
+    ICorrelationIdProvider correlationIdProvider) : ICommandHandler<TCommand, TResult>
+    where TCommand : ICommand<TResult>
+    where TResult : Result
 {
-    public async Task<TResponse> Handle(
-        TRequest request,
-        RequestHandlerDelegate<TResponse> next,
-        CancellationToken cancellationToken)
+    /// <inheritdoc />
+    public async Task<TResult> HandleAsync(TCommand command, CancellationToken cancellationToken)
     {
-        var requestName = typeof(TRequest).Name;
+        var requestName = typeof(TCommand).Name;
         var requestId = Guid.NewGuid().ToString("N");
         var correlationId = correlationIdProvider.GetCorrelationId();
 
@@ -33,7 +36,7 @@ public sealed class LoggingBehavior<TRequest, TResponse>(
 
         try
         {
-            var response = await next(cancellationToken);
+            var response = await inner.HandleAsync(command, cancellationToken);
             stopwatch.Stop();
 
             logger.LogInformation(

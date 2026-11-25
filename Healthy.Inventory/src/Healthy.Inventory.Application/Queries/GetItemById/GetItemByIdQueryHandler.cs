@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -9,9 +9,9 @@ namespace Healthy.Inventory.Application.Queries.GetItemById;
 public sealed class GetItemByIdQueryHandler(IInventoryItemRepository repository)
     : IQueryHandler<GetItemByIdQuery, Result<ItemResponse>>
 {
-    public async Task<Result<ItemResponse>> Handle(GetItemByIdQuery request, CancellationToken cancellationToken)
+    public async Task<Result<ItemResponse>> HandleAsync(GetItemByIdQuery query, CancellationToken cancellationToken)
     {
-        var result = await repository.GetByIdAsync(request.ItemId, cancellationToken);
+        var result = await repository.GetByIdAsync(query.ItemId, cancellationToken);
         if (result.IsFailure)
             return Result.Failure<ItemResponse>(result.Error);
 

@@ -35,7 +35,7 @@ public class GetPatientsQueryHandlerTests
             .Setup(r => r.GetTotalCountAsync(null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(2));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -61,7 +61,7 @@ public class GetPatientsQueryHandlerTests
             .Setup(r => r.GetTotalCountAsync("John", It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(0));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Items.Count.ShouldBe(0);
@@ -77,7 +77,7 @@ public class GetPatientsQueryHandlerTests
             .Setup(r => r.GetAsync(It.IsAny<string?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<IEnumerable<PatientAggregate>>(Error.InvalidOperation("DB error")));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("InvalidOperation");
@@ -98,7 +98,7 @@ public class GetPatientsQueryHandlerTests
             .Setup(r => r.GetTotalCountAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<int>(Error.InvalidOperation("Count failed")));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.TotalCount.ShouldBe(1); // Fallback to items count

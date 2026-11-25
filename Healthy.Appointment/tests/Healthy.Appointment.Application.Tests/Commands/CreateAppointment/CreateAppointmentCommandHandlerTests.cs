@@ -65,7 +65,7 @@ public class CreateAppointmentCommandHandlerTests
             .Returns(Task.CompletedTask);
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -93,7 +93,7 @@ public class CreateAppointmentCommandHandlerTests
         var command = new CreateAppointmentCommand(Guid.Empty, Guid.NewGuid(), "DOC", DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(1));
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -107,7 +107,7 @@ public class CreateAppointmentCommandHandlerTests
         var command = new CreateAppointmentCommand(Guid.NewGuid(), Guid.Empty, "DOC", DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(1));
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -121,7 +121,7 @@ public class CreateAppointmentCommandHandlerTests
         var command = new CreateAppointmentCommand(Guid.NewGuid(), Guid.NewGuid(), "DOC", DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddHours(-1));
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -143,7 +143,7 @@ public class CreateAppointmentCommandHandlerTests
             .ReturnsAsync(Result.Success(true));
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();
@@ -173,7 +173,7 @@ public class CreateAppointmentCommandHandlerTests
             .ReturnsAsync(Result.Failure<AppointmentAggregate>(Error.InvalidOperation("Database error")));
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         // Assert
         result.IsFailure.ShouldBeTrue();

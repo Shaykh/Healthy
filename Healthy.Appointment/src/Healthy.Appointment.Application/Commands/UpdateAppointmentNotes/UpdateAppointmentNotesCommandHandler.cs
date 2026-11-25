@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 
@@ -9,17 +10,17 @@ namespace Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 /// </summary>
 public sealed class UpdateAppointmentNotesCommandHandler(IAppointmentRepository repository, IUnitOfWork unitOfWork) : ICommandHandler<UpdateAppointmentNotesCommand>
 {
-    public async Task<Result> Handle(UpdateAppointmentNotesCommand request, CancellationToken cancellationToken)
+    public async Task<Result> HandleAsync(UpdateAppointmentNotesCommand command, CancellationToken cancellationToken)
     {
         // Retrieve appointment
-        var getResult = await repository.GetByIdAsync(request.AppointmentId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.AppointmentId, cancellationToken);
         if (getResult.IsFailure)
             return getResult.Error;
 
         var appointment = getResult.Value;
 
         // Update notes
-        appointment.UpdateNotes(request.Notes);
+        appointment.UpdateNotes(command.Notes);
 
         // Update appointment
         var updateResult = await repository.UpdateAsync(appointment, cancellationToken);

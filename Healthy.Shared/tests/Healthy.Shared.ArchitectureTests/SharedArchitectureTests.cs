@@ -8,7 +8,7 @@ namespace Healthy.Shared.ArchitectureTests;
 public sealed class SharedArchitectureTests
 {
     private static readonly System.Reflection.Assembly SharedDomain = typeof(Healthy.Shared.Domain.Common.Result).Assembly;
-    private static readonly System.Reflection.Assembly SharedApplication = typeof(Healthy.Shared.Application.Common.ICommand).Assembly;
+    private static readonly System.Reflection.Assembly SharedApplication = typeof(Healthy.Shared.Application.Cqrs.ICommand).Assembly;
 
     [Fact]
     public void Given_SharedDomain_When_CheckingDependencies_Then_ItDoesNotDependOnUpperLayersEfCoreOrMediatR()
@@ -22,8 +22,8 @@ public sealed class SharedArchitectureTests
         LayerRules.SharedApplicationIsIndependent(SharedApplication).ThrowIfFailed();
     }
 
-    // Règle 5.A.7 : activée en fin d'itération 05 (suppression de MediatR) en retirant le Skip.
-    [Fact(Skip = "Rule 5.A.7 is enabled at the end of iteration 05 (MediatR removal); fails today because Shared.Application still references MediatR.")]
+    // Règle 5.A.7 : aucune dépendance à MediatR (activée à la fin de l'itération 05).
+    [Fact]
     public void Given_SharedAssemblies_When_CheckingMediatR_Then_NoneDependsOnIt()
     {
         MessagingRules.NoMediatRDependency(SharedDomain, SharedApplication).ThrowIfFailed();

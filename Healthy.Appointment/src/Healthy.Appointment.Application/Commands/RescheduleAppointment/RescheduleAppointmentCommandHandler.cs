@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -15,17 +16,17 @@ public sealed class RescheduleAppointmentCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<RescheduleAppointmentCommand, Result<AppointmentResponse>>
 {
-    public async Task<Result<AppointmentResponse>> Handle(RescheduleAppointmentCommand request, CancellationToken cancellationToken)
+    public async Task<Result<AppointmentResponse>> HandleAsync(RescheduleAppointmentCommand command, CancellationToken cancellationToken)
     {
         // Retrieve appointment
-        var getResult = await repository.GetByIdAsync(request.AppointmentId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.AppointmentId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure<AppointmentResponse>(getResult.Error);
 
         var appointment = getResult.Value;
 
         // Create new appointment time (without past validation for rescheduling)
-        var newAppointmentTimeResult = AppointmentTime.CreateWithoutPastValidation(request.NewStartTime, request.NewEndTime);
+        var newAppointmentTimeResult = AppointmentTime.CreateWithoutPastValidation(command.NewStartTime, command.NewEndTime);
         if (newAppointmentTimeResult.IsFailure)
             return Result.Failure<AppointmentResponse>(newAppointmentTimeResult.Error);
 

@@ -41,7 +41,7 @@ public class CreateMedicalRecordCommandHandlerTests
             .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -72,7 +72,7 @@ public class CreateMedicalRecordCommandHandlerTests
             .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var result = await _handler.Handle(
+        var result = await _handler.HandleAsync(
             new CreateMedicalRecordCommand(Guid.NewGuid(), recordType, "Checkup", "Content", DateTime.UtcNow.Date), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
@@ -99,7 +99,7 @@ public class CreateMedicalRecordCommandHandlerTests
             "IX_MedicalRecords_PatientId_Registration_Unique", new InvalidOperationException("23505")));
         var command = new CreateMedicalRecordCommand(Guid.NewGuid(), "Registration", "Patient registered", "Content", DateTime.UtcNow.Date);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Duplicate");
@@ -111,7 +111,7 @@ public class CreateMedicalRecordCommandHandlerTests
         SetupAddAndSaveFailure(new UniqueConstraintViolationException("PK_MedicalRecords", new InvalidOperationException("23505")));
         var command = new CreateMedicalRecordCommand(Guid.NewGuid(), "Diagnosis", "Checkup", "Content", DateTime.UtcNow.Date);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Conflict");
@@ -123,6 +123,6 @@ public class CreateMedicalRecordCommandHandlerTests
         SetupAddAndSaveFailure(new InvalidOperationException("connection lost"));
         var command = new CreateMedicalRecordCommand(Guid.NewGuid(), "Diagnosis", "Checkup", "Content", DateTime.UtcNow.Date);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => _handler.Handle(command, CancellationToken.None));
+        await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(command, CancellationToken.None));
     }
 }

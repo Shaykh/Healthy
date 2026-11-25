@@ -52,7 +52,7 @@ public class UpdateInvoiceCommandHandlerTests
             .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -75,7 +75,7 @@ public class UpdateInvoiceCommandHandlerTests
             .Setup(r => r.GetByIdAsync(invoiceId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", invoiceId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

@@ -20,6 +20,19 @@ MediatR est retiré ; 4 familles de tests existent (unitaires, intégration, arc
 
 Réaliser 6.1 (complément), 6.2 à 6.11, 7.1, 7.5, 7.6, 5.C.1 et 5.C.2.
 
+## Reports de l'itération 05
+
+Anomalies relevées par la recette de bout en bout de l'itération 05 (Task 14), toutes antérieures à elle et non corrigées ; détail et causes : note [iteration-05.md](../docs/realisation/implementation-notes/iteration-05.md), section « Task 14 », tableau « Anomalies relevées », et « Limites restantes ».
+
+| ID | Sujet | Report |
+| --- | --- | --- |
+| AN-02 | `Healthy.E2E` non verts (15/22 avec jeton Keycloak, 16/22 en identité de développement) : jeton non envoyé par certains tests (401 au lieu de 4xx attendu), routes de liste inexistantes sur Appointment, MedicalRecords et Notification (405, 400), faux vert `CrossService_…` ; décision D18 de l'itération 05 | E2E déterministes (Task 7) |
+| AN-03 | Brouillon de facture automatique créé en USD (valeur codée en dur) au lieu de XOF | Devise et montant du brouillon (Task 4) |
+| AN-05 | `X-Correlation-ID` dupliqué par la Gateway (`valeur, valeur` dans les journaux des API) | À planifier |
+| AN-06 | Notification `PatientCreated` avec `source` « MedicalRecords » au lieu de Patient | À planifier |
+| AN-07 | API Staff : `staffType` refusé en chaîne, seul l'entier est accepté | À planifier |
+| AN-08 | Realm Keycloak de développement sans utilisateur ni mapper d'audience `healthy-api` : aucun jeton accepté sans configuration manuelle (utile aussi aux E2E) | À planifier, avec les E2E déterministes |
+
 ## Périmètre
 
 **Inclus :**

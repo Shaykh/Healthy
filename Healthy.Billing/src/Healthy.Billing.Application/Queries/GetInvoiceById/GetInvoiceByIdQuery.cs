@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Shared.Domain.Common;
 

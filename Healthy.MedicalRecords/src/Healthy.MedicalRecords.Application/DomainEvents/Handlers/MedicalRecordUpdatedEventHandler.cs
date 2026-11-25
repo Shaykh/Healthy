@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Healthy.Shared.Application.Common;
 using Healthy.MedicalRecords.Domain.Events;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.MedicalRecords;
-using MediatR;
+using Healthy.Shared.Application.Cqrs;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.MedicalRecords.Application.DomainEvents.Handlers;
@@ -11,12 +11,10 @@ namespace Healthy.MedicalRecords.Application.DomainEvents.Handlers;
 public sealed class MedicalRecordUpdatedEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<MedicalRecordUpdatedEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<MedicalRecordUpdatedEvent>>
+    : IDomainEventHandler<MedicalRecordUpdatedEvent>
 {
-    public async Task Handle(DomainEventNotification<MedicalRecordUpdatedEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(MedicalRecordUpdatedEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Medical record updated: RecordId={RecordId}, PatientId={PatientId}", domainEvent.RecordId, domainEvent.PatientId);
 
         var integrationEvent = new MedicalRecordUpdatedIntegrationEvent

@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Staff.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Staff;
-using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Staff.Application.DomainEvents.Handlers;
@@ -11,12 +11,10 @@ namespace Healthy.Staff.Application.DomainEvents.Handlers;
 public sealed class StaffCreatedEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<StaffCreatedEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<StaffCreatedEvent>>
+    : IDomainEventHandler<StaffCreatedEvent>
 {
-    public async Task Handle(DomainEventNotification<StaffCreatedEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(StaffCreatedEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Staff created: StaffId={StaffId}, EmployeeNumber={EmployeeNumber}", domainEvent.StaffId, domainEvent.EmployeeNumber);
 
         var integrationEvent = new StaffCreatedIntegrationEvent

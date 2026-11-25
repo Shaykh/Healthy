@@ -37,7 +37,7 @@ public class DeletePatientCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         _repositoryMock.Verify(r => r.DeleteAsync(patient, It.IsAny<CancellationToken>()), Times.Once);
@@ -53,7 +53,7 @@ public class DeletePatientCommandHandlerTests
             .Setup(r => r.GetByIdAsync(patientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientAggregate>(Error.NotFound("Patient", patientId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");
@@ -74,7 +74,7 @@ public class DeletePatientCommandHandlerTests
             .Setup(r => r.DeleteAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure(Error.InvalidOperation("Delete failed")));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("InvalidOperation");

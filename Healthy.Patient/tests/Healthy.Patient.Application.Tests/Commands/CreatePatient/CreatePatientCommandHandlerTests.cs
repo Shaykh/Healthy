@@ -50,7 +50,7 @@ public class CreatePatientCommandHandlerTests
             .Setup(e => e.DispatchAsync(It.IsAny<IEnumerable<IDomainEvent>>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -75,7 +75,7 @@ public class CreatePatientCommandHandlerTests
             .Setup(r => r.GetNextPatientNumberInYearAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<int>(Error.InvalidOperation("DB error")));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("InvalidOperation");
@@ -95,7 +95,7 @@ public class CreatePatientCommandHandlerTests
             .Setup(r => r.ExistsByPatientNumberAsync(It.IsAny<string>(), null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(true));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Conflict");
@@ -119,7 +119,7 @@ public class CreatePatientCommandHandlerTests
             .Setup(r => r.AddAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<PatientAggregate>(Error.InvalidOperation("Add failed")));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("InvalidOperation");
@@ -134,7 +134,7 @@ public class CreatePatientCommandHandlerTests
             .Setup(r => r.GetNextPatientNumberInYearAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(1));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Validation");

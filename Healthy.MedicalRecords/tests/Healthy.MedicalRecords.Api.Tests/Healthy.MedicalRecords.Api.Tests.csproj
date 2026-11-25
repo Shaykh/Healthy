@@ -30,6 +30,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Healthy.MedicalRecords.Api\Healthy.MedicalRecords.Api.csproj" />
     <ProjectReference Include="..\..\src\Healthy.MedicalRecords.Application\Healthy.MedicalRecords.Application.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\tests\Healthy.Shared.Testing\Healthy.Shared.Testing.csproj" />
   </ItemGroup>
 
 </Project>

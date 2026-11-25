@@ -6,10 +6,11 @@ using Healthy.Inventory.Application.Commands.UpdateItem;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Queries.GetItemById;
 using Healthy.Inventory.Application.Queries.GetItems;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Web;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,7 +24,7 @@ namespace Healthy.Inventory.Api.Controllers;
 [Route("api/[controller]")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireReceptionistOrAbove)]
-public sealed class ItemsController(IMediator mediator) : ControllerBase
+public sealed class ItemsController : ControllerBase
 {
     /// <summary>
     /// Gets an inventory item by ID.
@@ -31,10 +32,13 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(
+        [FromServices] IQueryHandler<GetItemByIdQuery, Result<ItemResponse>> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var query = new GetItemByIdQuery(id);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -48,6 +52,7 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<ItemResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
+        [FromServices] IQueryHandler<GetItemsQuery, Result<PagedResult<ItemResponse>>> handler,
         [FromQuery] string? search = null,
         [FromQuery] string? category = null,
         [FromQuery] int page = 1,
@@ -55,7 +60,7 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken = default)
     {
         var query = new GetItemsQuery(search, category, page, pageSize);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -71,6 +76,7 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(
+        [FromServices] ICommandHandler<CreateItemCommand, Result<ItemResponse>> handler,
         [FromBody] CreateItemRequest request,
         CancellationToken cancellationToken)
     {
@@ -83,7 +89,7 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
             request.Unit,
             request.MinimumQuantity);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -102,6 +108,7 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Update(
+        [FromServices] ICommandHandler<UpdateItemCommand, Result<ItemResponse>> handler,
         Guid id,
         [FromBody] UpdateItemRequest request,
         CancellationToken cancellationToken)
@@ -115,7 +122,7 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
             request.Unit,
             request.MinimumQuantity);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -131,12 +138,13 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> AdjustQuantity(
+        [FromServices] ICommandHandler<AdjustItemQuantityCommand, Result<ItemResponse>> handler,
         Guid id,
         [FromBody] AdjustItemQuantityRequest request,
         CancellationToken cancellationToken)
     {
         var command = new AdjustItemQuantityCommand(id, request.QuantityDelta);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -150,10 +158,13 @@ public sealed class ItemsController(IMediator mediator) : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(
+        [FromServices] ICommandHandler<DeleteItemCommand, Result> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var command = new DeleteItemCommand(id);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();

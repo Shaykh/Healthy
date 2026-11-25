@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -16,7 +17,7 @@ public sealed class CreateStaffCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<CreateStaffCommand, Result<StaffResponse>>
 {
-    public async Task<Result<StaffResponse>> Handle(CreateStaffCommand request, CancellationToken cancellationToken)
+    public async Task<Result<StaffResponse>> HandleAsync(CreateStaffCommand command, CancellationToken cancellationToken)
     {
         var year = DateTime.UtcNow.Year;
         var nextNumberResult = await repository.GetNextEmployeeNumberInYearAsync(year, cancellationToken);
@@ -25,19 +26,19 @@ public sealed class CreateStaffCommandHandler(
 
         var employeeNumber = $"EMP-{year}-{nextNumberResult.Value:D5}";
 
-        var scheduleEntries = request.Schedule?.Select(s => new StaffScheduleEntry { DayOfWeek = s.DayOfWeek, StartTime = s.StartTime, EndTime = s.EndTime }).ToList();
+        var scheduleEntries = command.Schedule?.Select(s => new StaffScheduleEntry { DayOfWeek = s.DayOfWeek, StartTime = s.StartTime, EndTime = s.EndTime }).ToList();
 
         var createResult = StaffAggregate.Create(
-            request.FirstName,
-            request.LastName,
+            command.FirstName,
+            command.LastName,
             employeeNumber,
-            request.StaffType,
-            request.Role,
-            request.Department,
-            request.Specialties,
+            command.StaffType,
+            command.Role,
+            command.Department,
+            command.Specialties,
             scheduleEntries,
-            request.Email,
-            request.PhoneNumber);
+            command.Email,
+            command.PhoneNumber);
 
         if (createResult.IsFailure)
             return Result.Failure<StaffResponse>(createResult.Error);

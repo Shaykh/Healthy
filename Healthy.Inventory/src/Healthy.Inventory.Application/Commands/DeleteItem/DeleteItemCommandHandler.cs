@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Inventory.Domain.Repositories;
 
@@ -8,9 +9,9 @@ public sealed class DeleteItemCommandHandler(
     IInventoryItemRepository repository,
     IUnitOfWork unitOfWork) : ICommandHandler<DeleteItemCommand, Result>
 {
-    public async Task<Result> Handle(DeleteItemCommand request, CancellationToken cancellationToken)
+    public async Task<Result> HandleAsync(DeleteItemCommand command, CancellationToken cancellationToken)
     {
-        var getResult = await repository.GetByIdAsync(request.ItemId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.ItemId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure(getResult.Error);
 

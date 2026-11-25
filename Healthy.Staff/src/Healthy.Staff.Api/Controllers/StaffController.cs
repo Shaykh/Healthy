@@ -6,10 +6,11 @@ using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Queries.GetStaff;
 using Healthy.Staff.Application.Queries.GetStaffById;
 using Healthy.Staff.Domain;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Web;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,7 +24,7 @@ namespace Healthy.Staff.Api.Controllers;
 [Route("api/[controller]")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireReceptionistOrAbove)]
-public sealed class StaffController(IMediator mediator) : ControllerBase
+public sealed class StaffController : ControllerBase
 {
     /// <summary>
     /// Gets a staff member by ID.
@@ -31,10 +32,13 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(StaffResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(
+        [FromServices] IQueryHandler<GetStaffByIdQuery, Result<StaffResponse>> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var query = new GetStaffByIdQuery(id);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -48,6 +52,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<StaffResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
+        [FromServices] IQueryHandler<GetStaffQuery, Result<PagedResult<StaffResponse>>> handler,
         [FromQuery] string? search = null,
         [FromQuery] StaffType? staffType = null,
         [FromQuery] string? role = null,
@@ -56,7 +61,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken = default)
     {
         var query = new GetStaffQuery(search, staffType, role, page, pageSize);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -72,6 +77,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(
+        [FromServices] ICommandHandler<CreateStaffCommand, Result<StaffResponse>> handler,
         [FromBody] CreateStaffRequest request,
         CancellationToken cancellationToken)
     {
@@ -86,7 +92,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
             request.Email,
             request.PhoneNumber);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -105,6 +111,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Update(
+        [FromServices] ICommandHandler<UpdateStaffCommand, Result<StaffResponse>> handler,
         Guid id,
         [FromBody] UpdateStaffRequest request,
         CancellationToken cancellationToken)
@@ -121,7 +128,7 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
             request.Email,
             request.PhoneNumber);
 
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -135,10 +142,13 @@ public sealed class StaffController(IMediator mediator) : ControllerBase
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(
+        [FromServices] ICommandHandler<DeleteStaffCommand, Result> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var command = new DeleteStaffCommand(id);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();

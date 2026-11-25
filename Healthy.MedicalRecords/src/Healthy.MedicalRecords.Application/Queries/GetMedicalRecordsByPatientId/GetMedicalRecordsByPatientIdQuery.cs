@@ -1,4 +1,4 @@
-using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.Shared.Domain.Common;

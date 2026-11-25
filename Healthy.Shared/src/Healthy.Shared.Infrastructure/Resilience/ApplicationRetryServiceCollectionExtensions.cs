@@ -5,8 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Shared.Infrastructure.Resilience;
 
 /// <summary>
-/// Registers application-level retry pipeline and options.
-/// Call from a service's Infrastructure layer; then add ApplicationRetryBehavior in the Application layer's MediatR config.
+/// Enregistre le pipeline de nouvelle tentative applicatif (Polly) et ses options.
+/// À appeler depuis la couche Infrastructure d'un service ; les décorateurs CQRS de la couche Application
+/// (<c>AddCqrsHandlers</c>) l'utilisent pour les commandes.
 /// </summary>
 public static class ApplicationRetryServiceCollectionExtensions
 {

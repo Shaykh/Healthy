@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Billing.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Billing;
-using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Billing.Application.DomainEvents.Handlers;
@@ -11,12 +11,10 @@ namespace Healthy.Billing.Application.DomainEvents.Handlers;
 public sealed class InvoiceCreatedEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<InvoiceCreatedEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<InvoiceCreatedEvent>>
+    : IDomainEventHandler<InvoiceCreatedEvent>
 {
-    public async Task Handle(DomainEventNotification<InvoiceCreatedEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(InvoiceCreatedEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Invoice created: InvoiceId={InvoiceId}, InvoiceNumber={InvoiceNumber}", domainEvent.InvoiceId, domainEvent.InvoiceNumber);
 
         var integrationEvent = new InvoiceCreatedIntegrationEvent

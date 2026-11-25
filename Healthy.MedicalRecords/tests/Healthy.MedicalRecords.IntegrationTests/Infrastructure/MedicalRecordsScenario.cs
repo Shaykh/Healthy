@@ -85,7 +85,7 @@ public sealed class MedicalRecordsScenario : IAsyncDisposable
         return await work(scope.ServiceProvider.GetRequiredService<MedicalRecordDbContext>());
     }
 
-    /// <summary>Exécute <paramref name="work"/> avec les services d'une portée dédiée du service en cours (par exemple pour envoyer une commande MediatR).</summary>
+    /// <summary>Exécute <paramref name="work"/> avec les services d'une portée dédiée du service en cours (par exemple pour résoudre le gestionnaire d'une commande).</summary>
     public async Task<T> WithScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
     {
         using var scope = _factory!.Services.CreateScope();

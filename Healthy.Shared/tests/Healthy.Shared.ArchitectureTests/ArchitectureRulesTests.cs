@@ -173,6 +173,15 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void Given_CqrsDomainEventHandlerOutsideHandlersNamespace_When_CheckingRule5A4_Then_OffenderIsReported()
+    {
+        var result = MessagingRules.DomainEventHandlersUseOutbox(Service("Messaging"));
+
+        result.IsSuccessful.ShouldBeFalse();
+        result.Failures.ShouldContain(f => f.Contains("MisplacedCqrsDomainEventHandler") && f.Contains("outside"));
+    }
+
+    [Fact]
     public void Given_DomainEventHandlerUsingOutbox_When_CheckingRule5A4_Then_RuleSucceeds()
     {
         MessagingRules.DomainEventHandlersUseOutbox(Clean).IsSuccessful.ShouldBeTrue();
@@ -233,7 +242,7 @@ public sealed class ArchitectureRulesTests
     [Fact]
     public void Given_ConventionsMissingResultCommandInterface_When_CheckingRule5A5_Then_ResultCommandIsReportedAsUnrecognised()
     {
-        var withoutResultCommand = CqrsConventions.Default with { CommandInterfaces = [typeof(Healthy.Shared.Application.Common.ICommand)] };
+        var withoutResultCommand = CqrsConventions.Default with { CommandInterfaces = [typeof(Healthy.Shared.Application.Cqrs.ICommand)] };
 
         var result = ConventionRules.EveryCommandAndQueryHasValidator(Clean, withoutResultCommand);
 
@@ -273,6 +282,16 @@ public sealed class ArchitectureRulesTests
         ConventionRules.EveryCommandAndQueryHasValidator(Nothing, CqrsConventions.Default).IsSuccessful.ShouldBeFalse();
     }
 
+    [Fact]
+    public void Given_CqrsCommandAndQueryWithoutValidator_When_CheckingRule5A5_Then_BothAreReported()
+    {
+        var result = ConventionRules.EveryCommandAndQueryHasValidator(Service("CqrsInterfaces"), CqrsConventions.Default);
+
+        result.IsSuccessful.ShouldBeFalse();
+        result.Failures.ShouldContain(f => f.Contains("CqrsCommandWithoutValidator"));
+        result.Failures.ShouldContain(f => f.Contains("CqrsQueryWithoutValidator"));
+    }
+
     // 5.A.6
 
     [Fact]
@@ -300,7 +319,7 @@ public sealed class ArchitectureRulesTests
     {
         var withoutArityTwo = CqrsConventions.Default with
         {
-            CommandHandlerInterfaces = [typeof(Healthy.Shared.Application.Common.ICommandHandler<>)],
+            CommandHandlerInterfaces = [typeof(Healthy.Shared.Application.Cqrs.ICommandHandler<>)],
         };
 
         var result = ConventionRules.HandlersAndValidatorsFollowConventions(Clean, withoutArityTwo);
@@ -339,6 +358,17 @@ public sealed class ArchitectureRulesTests
     public void Given_NamespaceWithoutAnyType_When_CheckingRule5A6_Then_RuleFailsAsVacuous()
     {
         ConventionRules.HandlersAndValidatorsFollowConventions(Nothing, CqrsConventions.Default).IsSuccessful.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Given_UnsealedOrMisnamedCqrsHandlers_When_CheckingRule5A6_Then_EachOffenderIsReported()
+    {
+        var result = ConventionRules.HandlersAndValidatorsFollowConventions(Service("CqrsInterfaces"), CqrsConventions.Default);
+
+        result.IsSuccessful.ShouldBeFalse();
+        result.Failures.ShouldContain(f => f.Contains("CqrsCommandRunner") && f.Contains("*CommandHandler"));
+        result.Failures.ShouldContain(f => f.Contains("CqrsCommandRunner") && f.Contains("sealed"));
+        result.Failures.ShouldContain(f => f.Contains("UnsealedCqrsQueryHandler") && f.Contains("sealed"));
     }
 
     // 5.A.7

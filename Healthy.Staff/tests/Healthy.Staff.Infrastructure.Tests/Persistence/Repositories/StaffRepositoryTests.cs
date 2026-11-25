@@ -142,6 +142,81 @@ public class StaffRepositoryTests : IDisposable
         result.Value.ShouldBe(2);
     }
 
+    /// <summary>AN-01 (D19) : le numéro suivant tient compte des lignes supprimées logiquement (l'index unique les couvre).</summary>
+    [Fact]
+    public async Task Given_SoftDeletedNumberInYear_When_GettingNextNumber_Then_ReturnsNumberAfterHighestIncludingDeleted()
+    {
+        var first = CreateTestStaff(employeeNumber: "EMP-2025-00001");
+        var second = CreateTestStaff(employeeNumber: "EMP-2025-00002");
+        await _context.Staff.AddRangeAsync(first, second);
+        await _context.SaveChangesAsync();
+        await _repository.DeleteAsync(second);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextEmployeeNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Given_HighestNumberSoftDeletedWithGap_When_GettingNextNumber_Then_ReturnsNumberAfterHighest()
+    {
+        var first = CreateTestStaff(employeeNumber: "EMP-2025-00001");
+        var third = CreateTestStaff(employeeNumber: "EMP-2025-00003");
+        await _context.Staff.AddRangeAsync(first, third);
+        await _context.SaveChangesAsync();
+        await _repository.DeleteAsync(third);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextEmployeeNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task Given_NumbersOfAnotherYear_When_GettingNextNumber_Then_OtherYearIsIgnored()
+    {
+        var current = CreateTestStaff(employeeNumber: "EMP-2025-00002");
+        var previous = CreateTestStaff(employeeNumber: "EMP-2024-00009");
+        await _context.Staff.AddRangeAsync(current, previous);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextEmployeeNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(3);
+    }
+
+    /// <summary>AN-01 (D19) : au-delà de 99 999, le suffixe compte 6 chiffres ; le plus grand numéro est pris par longueur puis par valeur, pas par ordre lexicographique.</summary>
+    [Fact]
+    public async Task Given_SixDigitSuffix_When_GettingNextNumber_Then_ReturnsNumberAfterNumericHighest()
+    {
+        var five = CreateTestStaff(employeeNumber: "EMP-2025-99999");
+        var six = CreateTestStaff(employeeNumber: "EMP-2025-100000");
+        await _context.Staff.AddRangeAsync(five, six);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextEmployeeNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(100001);
+    }
+
+    [Fact]
+    public async Task Given_NonNumericSuffix_When_GettingNextNumber_Then_ReturnsInternalFailure()
+    {
+        var odd = CreateTestStaff(employeeNumber: "EMP-2025-ABCDE");
+        await _context.Staff.AddAsync(odd);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextEmployeeNumberInYearAsync(2025);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Internal");
+    }
+
     [Fact]
     public async Task GivenEmployeeNumberExists_WhenCheckingExists_ThenReturnsTrue()
     {

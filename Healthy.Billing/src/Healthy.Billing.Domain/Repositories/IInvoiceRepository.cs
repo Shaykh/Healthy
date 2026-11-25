@@ -33,6 +33,10 @@ public interface IInvoiceRepository
         InvoiceStatus? status = null,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Renvoie le prochain numéro de séquence de facture de l'année donnée : plus grand numéro existant du préfixe <c>INV-&lt;année&gt;-</c> + 1, ou 1 s'il n'y en a aucun.
+    /// Les lignes supprimées logiquement sont prises en compte (l'index unique les couvre encore). Échec <c>Internal</c> si un suffixe n'est pas numérique.
+    /// </summary>
     Task<Result<int>> GetNextInvoiceNumberInYearAsync(int year, CancellationToken cancellationToken = default);
 
     Task<Result<bool>> ExistsByInvoiceNumberAsync(string invoiceNumber, Guid? excludeInvoiceId = null, CancellationToken cancellationToken = default);

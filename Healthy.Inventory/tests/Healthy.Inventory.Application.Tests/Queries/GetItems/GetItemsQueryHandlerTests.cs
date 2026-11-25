@@ -35,7 +35,7 @@ public class GetItemsQueryHandlerTests
             .Setup(r => r.GetTotalCountAsync(null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(2));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldNotBeNull();
@@ -59,7 +59,7 @@ public class GetItemsQueryHandlerTests
             .Setup(r => r.GetTotalCountAsync("band", "Supplies", It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(0));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.TotalCount.ShouldBe(0);

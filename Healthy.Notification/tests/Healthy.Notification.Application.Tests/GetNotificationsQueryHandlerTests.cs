@@ -25,7 +25,7 @@ public sealed class GetNotificationsQueryHandlerTests
         var handler = new GetNotificationsQueryHandler(repo.Object);
         var query = new GetNotificationsQuery(targetId, Page: 1, PageSize: 20);
 
-        var result = await handler.Handle(query, CancellationToken.None);
+        var result = await handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Items.Count.ShouldBe(1);

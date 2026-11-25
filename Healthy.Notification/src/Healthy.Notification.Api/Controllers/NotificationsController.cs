@@ -3,10 +3,11 @@ using Healthy.Notification.Application.Commands.MarkNotificationAsRead;
 using Healthy.Notification.Application.DTOs;
 using Healthy.Notification.Application.Queries.GetNotificationById;
 using Healthy.Notification.Application.Queries.GetNotifications;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Web;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,7 +21,7 @@ namespace Healthy.Notification.Api.Controllers;
 [Route("api/[controller]")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireStaffMember)]
-public sealed class NotificationsController(IMediator mediator) : ControllerBase
+public sealed class NotificationsController : ControllerBase
 {
     /// <summary>
     /// Gets a notification by ID.
@@ -28,10 +29,13 @@ public sealed class NotificationsController(IMediator mediator) : ControllerBase
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(NotificationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetById(
+        [FromServices] IQueryHandler<GetNotificationByIdQuery, Result<NotificationResponse>> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var query = new GetNotificationByIdQuery(id);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -45,6 +49,7 @@ public sealed class NotificationsController(IMediator mediator) : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<NotificationResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetList(
+        [FromServices] IQueryHandler<GetNotificationsQuery, Result<PagedResult<NotificationResponse>>> handler,
         [FromQuery] Guid targetId,
         [FromQuery] string? targetType = null,
         [FromQuery] string? type = null,
@@ -54,7 +59,7 @@ public sealed class NotificationsController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken = default)
     {
         var query = new GetNotificationsQuery(targetId, targetType, type, unreadOnly, page, pageSize);
-        var result = await mediator.Send(query, cancellationToken);
+        var result = await handler.HandleAsync(query, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();
@@ -68,10 +73,13 @@ public sealed class NotificationsController(IMediator mediator) : ControllerBase
     [HttpPatch("{id}/read")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> MarkAsRead(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> MarkAsRead(
+        [FromServices] ICommandHandler<MarkNotificationAsReadCommand, Result> handler,
+        Guid id,
+        CancellationToken cancellationToken)
     {
         var command = new MarkNotificationAsReadCommand(id);
-        var result = await mediator.Send(command, cancellationToken);
+        var result = await handler.HandleAsync(command, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToObjectResult();

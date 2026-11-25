@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 
@@ -12,9 +13,9 @@ public sealed class CompleteAppointmentCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<CompleteAppointmentCommand>
 {
-    public async Task<Result> Handle(CompleteAppointmentCommand request, CancellationToken cancellationToken)
+    public async Task<Result> HandleAsync(CompleteAppointmentCommand command, CancellationToken cancellationToken)
     {
-        var getResult = await repository.GetByIdAsync(request.AppointmentId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.AppointmentId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure(getResult.Error);
 

@@ -35,7 +35,7 @@ public class AdjustItemQuantityCommandHandlerTests
             .Setup(r => r.UpdateAsync(It.IsAny<InventoryItemAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Quantity.ShouldBe(150);
@@ -51,7 +51,7 @@ public class AdjustItemQuantityCommandHandlerTests
             .Setup(r => r.GetByIdAsync(itemId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<InventoryItemAggregate>(Error.NotFound("InventoryItem", itemId)));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");
@@ -67,7 +67,7 @@ public class AdjustItemQuantityCommandHandlerTests
             .Setup(r => r.GetByIdAsync(item.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(item));
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("Validation");
@@ -85,7 +85,7 @@ public class AdjustItemQuantityCommandHandlerTests
             .Setup(r => r.UpdateAsync(It.IsAny<InventoryItemAggregate>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var result = await _handler.Handle(new AdjustItemQuantityCommand(item.Id, 5), CancellationToken.None);
+        var result = await _handler.HandleAsync(new AdjustItemQuantityCommand(item.Id, 5), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);

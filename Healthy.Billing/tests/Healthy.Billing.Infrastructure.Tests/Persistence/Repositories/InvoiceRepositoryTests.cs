@@ -159,6 +159,81 @@ public class InvoiceRepositoryTests : IDisposable
         result.Value.ShouldBe(2);
     }
 
+    /// <summary>AN-01 (D19) : le numéro suivant tient compte des lignes supprimées logiquement (l'index unique les couvre).</summary>
+    [Fact]
+    public async Task Given_SoftDeletedNumberInYear_When_GettingNextNumber_Then_ReturnsNumberAfterHighestIncludingDeleted()
+    {
+        var first = CreateTestInvoice(invoiceNumber: "INV-2025-00001");
+        var second = CreateTestInvoice(invoiceNumber: "INV-2025-00002");
+        await _context.Invoices.AddRangeAsync(first, second);
+        await _context.SaveChangesAsync();
+        await _repository.DeleteAsync(second);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextInvoiceNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Given_HighestNumberSoftDeletedWithGap_When_GettingNextNumber_Then_ReturnsNumberAfterHighest()
+    {
+        var first = CreateTestInvoice(invoiceNumber: "INV-2025-00001");
+        var third = CreateTestInvoice(invoiceNumber: "INV-2025-00003");
+        await _context.Invoices.AddRangeAsync(first, third);
+        await _context.SaveChangesAsync();
+        await _repository.DeleteAsync(third);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextInvoiceNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task Given_NumbersOfAnotherYear_When_GettingNextNumber_Then_OtherYearIsIgnored()
+    {
+        var current = CreateTestInvoice(invoiceNumber: "INV-2025-00002");
+        var previous = CreateTestInvoice(invoiceNumber: "INV-2024-00009");
+        await _context.Invoices.AddRangeAsync(current, previous);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextInvoiceNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(3);
+    }
+
+    /// <summary>AN-01 (D19) : au-delà de 99 999, le suffixe compte 6 chiffres ; le plus grand numéro est pris par longueur puis par valeur, pas par ordre lexicographique.</summary>
+    [Fact]
+    public async Task Given_SixDigitSuffix_When_GettingNextNumber_Then_ReturnsNumberAfterNumericHighest()
+    {
+        var five = CreateTestInvoice(invoiceNumber: "INV-2025-99999");
+        var six = CreateTestInvoice(invoiceNumber: "INV-2025-100000");
+        await _context.Invoices.AddRangeAsync(five, six);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextInvoiceNumberInYearAsync(2025);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(100001);
+    }
+
+    [Fact]
+    public async Task Given_NonNumericSuffix_When_GettingNextNumber_Then_ReturnsInternalFailure()
+    {
+        var odd = CreateTestInvoice(invoiceNumber: "INV-2025-ABCDE");
+        await _context.Invoices.AddAsync(odd);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetNextInvoiceNumberInYearAsync(2025);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("Internal");
+    }
+
     [Fact]
     public async Task GivenInvoiceNumberExists_WhenCheckingExists_ThenReturnsTrue()
     {

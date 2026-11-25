@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Healthy.Shared.Application.Common;
 using Healthy.Inventory.Domain.Events;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Inventory;
-using MediatR;
+using Healthy.Shared.Application.Cqrs;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Inventory.Application.DomainEvents.Handlers;
@@ -11,12 +11,10 @@ namespace Healthy.Inventory.Application.DomainEvents.Handlers;
 public sealed class InventoryItemUpdatedEventHandler(
     IOutboxWriter outboxWriter,
     ILogger<InventoryItemUpdatedEventHandler> logger)
-    : INotificationHandler<DomainEventNotification<InventoryItemUpdatedEvent>>
+    : IDomainEventHandler<InventoryItemUpdatedEvent>
 {
-    public async Task Handle(DomainEventNotification<InventoryItemUpdatedEvent> notification, CancellationToken cancellationToken)
+    public async Task HandleAsync(InventoryItemUpdatedEvent domainEvent, CancellationToken cancellationToken)
     {
-        var domainEvent = notification.DomainEvent;
-
         logger.LogInformation("Inventory item updated: ItemId={ItemId}, ItemCode={ItemCode}", domainEvent.ItemId, domainEvent.ItemCode);
 
         var integrationEvent = new ItemUpdatedIntegrationEvent

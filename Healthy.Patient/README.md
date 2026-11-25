@@ -5,7 +5,7 @@ Patient management microservice for the Healthy hospital management system. Hand
 ## Structure
 
 - **Healthy.Patient.Api** – Web API (controllers, health checks)
-- **Healthy.Patient.Application** – CQRS (MediatR), commands, queries, DTOs, validators, domain event handlers
+- **Healthy.Patient.Application** – CQRS à décorateurs (journalisation, validation, nouvelle tentative), commands, queries, DTOs, validators, domain event handlers
 - **Healthy.Patient.Domain** – Patient aggregate, domain events, repository interface
 - **Healthy.Patient.Infrastructure** – EF Core, PostgreSQL, repository implementation, RabbitMQ publisher
 

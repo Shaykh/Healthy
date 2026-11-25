@@ -29,7 +29,7 @@ public class GetMedicalRecordByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(record.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success(record));
 
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Id.ShouldBe(record.Id);
@@ -44,7 +44,7 @@ public class GetMedicalRecordByIdQueryHandlerTests
             .Setup(r => r.GetByIdAsync(id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Failure<MedicalRecordAggregate>(Error.NotFound("MedicalRecord", id)));
 
-        var result = await _handler.Handle(new GetMedicalRecordByIdQuery(id), CancellationToken.None);
+        var result = await _handler.HandleAsync(new GetMedicalRecordByIdQuery(id), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("NotFound");

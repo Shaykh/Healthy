@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -12,9 +13,9 @@ namespace Healthy.Patient.Application.Commands.UpdateLastActivityDate;
 public sealed class UpdateLastActivityDateCommandHandler(IPatientRepository repository, IUnitOfWork unitOfWork)
     : ICommandHandler<UpdateLastActivityDateCommand, Result<PatientResponse>>
 {
-    public async Task<Result<PatientResponse>> Handle(UpdateLastActivityDateCommand request, CancellationToken cancellationToken)
+    public async Task<Result<PatientResponse>> HandleAsync(UpdateLastActivityDateCommand command, CancellationToken cancellationToken)
     {
-        var getResult = await repository.GetByIdAsync(request.PatientId, cancellationToken);
+        var getResult = await repository.GetByIdAsync(command.PatientId, cancellationToken);
         if (getResult.IsFailure)
             return Result.Failure<PatientResponse>(getResult.Error);
 

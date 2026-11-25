@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Mappings;
 using Healthy.Shared.Domain.Common;
@@ -13,20 +14,20 @@ public sealed class CreateItemCommandHandler(
     IDomainEventDispatcher eventDispatcher,
     IUnitOfWork unitOfWork) : ICommandHandler<CreateItemCommand, Result<ItemResponse>>
 {
-    public async Task<Result<ItemResponse>> Handle(CreateItemCommand request, CancellationToken cancellationToken)
+    public async Task<Result<ItemResponse>> HandleAsync(CreateItemCommand command, CancellationToken cancellationToken)
     {
-        var existsResult = await repository.ExistsByItemCodeAsync(request.ItemCode, null, cancellationToken);
+        var existsResult = await repository.ExistsByItemCodeAsync(command.ItemCode, null, cancellationToken);
         if (existsResult.IsSuccess && existsResult.Value)
-            return Result.Failure<ItemResponse>(Error.Conflict($"Item code {request.ItemCode} already exists."));
+            return Result.Failure<ItemResponse>(Error.Conflict($"Item code {command.ItemCode} already exists."));
 
         var createResult = InventoryItemAggregate.Create(
-            request.ItemCode,
-            request.Name,
-            request.Description,
-            request.Category,
-            request.Quantity,
-            request.Unit,
-            request.MinimumQuantity);
+            command.ItemCode,
+            command.Name,
+            command.Description,
+            command.Category,
+            command.Quantity,
+            command.Unit,
+            command.MinimumQuantity);
 
         if (createResult.IsFailure)
             return Result.Failure<ItemResponse>(createResult.Error);

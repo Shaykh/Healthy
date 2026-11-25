@@ -81,6 +81,26 @@ public sealed class InvoicesApiTests(PostgreSqlFixture postgres)
         afterDelete.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
     }
 
+    /// <summary>
+    /// AN-01 (D19) : après une suppression logique, la création suivante de la même année reçoit un numéro distinct
+    /// (l'index unique <c>IX_Invoices_InvoiceNumber</c> couvre aussi les lignes supprimées ; avant le correctif, la création échouait sur cet index unique).
+    /// </summary>
+    [Fact]
+    public async Task Given_DeletedInvoice_When_CreatingAnotherInSameYear_Then_CreationSucceedsWithDistinctNumber()
+    {
+        await using var host = await BillingApiHost.StartAsync(postgres, Roles.BillingStaff);
+        var first = await host.Client.PostAsJsonAsync("/api/invoices", new { patientId = PatientId, status = 0, amount = 10m, currency = "USD" });
+        first.StatusCode.ShouldBe(HttpStatusCode.Created, await first.Content.ReadAsStringAsync());
+        var firstBody = await first.Content.ReadFromJsonAsync<JsonElement>();
+        (await host.Client.DeleteAsync($"/api/invoices/{firstBody.GetProperty("id").GetGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var second = await host.Client.PostAsJsonAsync("/api/invoices", new { patientId = PatientId, status = 0, amount = 20m, currency = "USD" });
+
+        second.StatusCode.ShouldBe(HttpStatusCode.Created, await second.Content.ReadAsStringAsync());
+        var secondBody = await second.Content.ReadFromJsonAsync<JsonElement>();
+        secondBody.GetProperty("invoiceNumber").GetString().ShouldNotBe(firstBody.GetProperty("invoiceNumber").GetString());
+    }
+
     /// <summary>Bornes de pagination : 1 et 100 acceptés ; 0, 101 et page 0 rejetés (le validateur de la requête de liste les contrôle).</summary>
     [Theory]
     [InlineData("page=1&pageSize=1", HttpStatusCode.OK)]
