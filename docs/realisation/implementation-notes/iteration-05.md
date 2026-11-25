@@ -49,9 +49,9 @@ Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le 
 
 | Service | Statut |
 | --- | --- |
-| Billing (pilote) | Fait, commit `08cfbfa` ; correctif AN-01 (Task 15) non commité |
-| Patient | Fait, commit `e1021eb` ; correctif AN-01 (Task 15) non commité |
-| Staff | Fait, commit `51414ad` ; correctif AN-01 (Task 15) non commité |
+| Billing (pilote) | Fait, commit `08cfbfa` ; correctif AN-01 (Task 15) commit `5707a6d` |
+| Patient | Fait, commit `e1021eb` ; correctif AN-01 (Task 15) commit `5707a6d` |
+| Staff | Fait, commit `51414ad` ; correctif AN-01 (Task 15) commit `5707a6d` |
 | Inventory | Fait, commit `a2b4528` |
 | MedicalRecords | Fait, commit `efa79bd` |
 | Notification | Fait, commit `0d090c2` |
@@ -65,20 +65,20 @@ Revue de code des tâches 6 à 15 (Task 15 ajoutée par D19) : unique, en fin d'
 | Tâche | Statut |
 | --- | --- |
 | Task 1 : note, section README, tests de référence | Fait |
-| Task 2 : tests de caractérisation (4.1) | Fait (point d'arrêt 1 : relevé et tests à valider) |
-| Task 3 : abstractions et décorateurs (4.2) | Fait (point d'arrêt 2 : à valider) |
-| Task 4 : dispatcher d'événements de domaine | Fait (point d'arrêt 2 : à valider) |
-| Task 5 : Billing (4.3) | Fait (point d'arrêt 3 : à valider) |
-| Task 6 : Patient (4.4) | Fait (à valider) |
-| Task 7 : Staff (4.5) | Fait (à valider) |
-| Task 8 : Inventory (4.6) | Fait (à valider) |
-| Task 9 : MedicalRecords (4.7) | Fait (à valider) |
-| Task 10 : Notification (4.9) | Fait (à valider) |
-| Task 11 : Appointment (4.8) | Fait (à valider) |
+| Task 2 : tests de caractérisation (4.1) | Fait (point d'arrêt 1 : validé) |
+| Task 3 : abstractions et décorateurs (4.2) | Fait (point d'arrêt 2 : validé) |
+| Task 4 : dispatcher d'événements de domaine | Fait (point d'arrêt 2 : validé) |
+| Task 5 : Billing (4.3) | Fait (point d'arrêt 3 : validé) |
+| Task 6 : Patient (4.4) | Fait (validé) |
+| Task 7 : Staff (4.5) | Fait (validé) |
+| Task 8 : Inventory (4.6) | Fait (validé) |
+| Task 9 : MedicalRecords (4.7) | Fait (validé) |
+| Task 10 : Notification (4.9) | Fait (validé) |
+| Task 11 : Appointment (4.8) | Fait (validé) |
 | Task 12 : vérification | Fait (25/11/2026 : `git grep` des usages MediatR dans `Healthy.*/src` hors Shared vide, après les commits `efa79bd`, `0d090c2`, `71b7137`) |
-| Task 13 : nettoyage et règle 5.A.7 (4.10) | Fait (25/11/2026 : MediatR retiré de Shared, D14 retiré par service selon D17, 5.A.7 active, 1213 tests unitaires et 246 d'intégration verts ; à valider) |
-| Task 14 : recette et clôture | Steps 1 à 4 faits (25/11/2026) ; E2E non verts reportés (D18) ; revue de fin d'itération (D16) faite (revues 1 et 2) |
-| Task 15 : numérotation annuelle après suppression logique (AN-01, D19) | Fait (25/11/2026 : correctif dans les 3 dépôts, 12 tests unitaires et 3 d'intégration ajoutés, rouges avant, verts après ; tri corrigé après la revue de fin d'itération, voir « Corrections post-revue de fin d'itération (D16) » ; à valider) |
+| Task 13 : nettoyage et règle 5.A.7 (4.10) | Fait (25/11/2026 : MediatR retiré de Shared, D14 retiré par service selon D17, 5.A.7 active, 1213 tests unitaires et 246 d'intégration verts ; validé) |
+| Task 14 : recette et clôture | Steps 1 à 4 faits (25/11/2026) ; E2E non verts reportés (D18) ; revue de fin d'itération (D16) faite (revues 1 et 2) ; documentation commit `f3b97f7` ; CI verte ; **itération close le 25/11/2026** |
+| Task 15 : numérotation annuelle après suppression logique (AN-01, D19) | Fait (25/11/2026 : correctif dans les 3 dépôts, 12 tests unitaires et 3 d'intégration ajoutés, rouges avant, verts après ; tri corrigé après la revue de fin d'itération, voir « Corrections post-revue de fin d'itération (D16) » ; validé) |
 
 ## Task 1 : trace et tests de référence
 
@@ -1079,7 +1079,7 @@ Intégration inchangée en nombre (249) : aucun test d'intégration ajouté.
 
 ## Etat constaté (fin d'itération, 25/11/2026)
 
-Ce que l'itération livre réellement, sur HEAD `bca0e4e` plus les modifications non commitées (Task 15, documentation de la Task 14).
+Ce que l'itération livre réellement, sur HEAD `bca0e4e` plus les modifications de la Task 15 et de la documentation de la Task 14, commitées ensuite (`5707a6d`, `f3b97f7`).
 
 - **MediatR a disparu** : plus de `PackageReference`, plus de `using MediatR` hors les règles d'architecture qui le nomment comme espace de noms interdit et leurs preuves (`git grep` du plan, avec les trois exclusions, vide) ; le README et `CLAUDE.md` n'en parlent plus.
 - **Pipeline à décorateurs** : `Healthy.Shared.Application.Cqrs` (D1), `AddCqrsHandlers` (D3, D12), Logging -> Validation -> Retry (D2), handlers injectés à arité 2 (D9), `[FromServices]` dans les actions (D4), test de résolution par API (D15). Les 7 services sont migrés (un commit chacun, D8).
@@ -1129,11 +1129,11 @@ Tests d'intégration (WSL, `--filter "Category=Integration"`) :
 - **Concurrence sur la numérotation annuelle** : deux créations simultanées peuvent lire le même plus grand numéro et produire le même numéro suivant ; l'index unique en rejette une (500 pour Patient et Staff, 409 pour Billing). Défaut préexistant, hors périmètre de la Task 15 (AN-01) ; à traiter par une séquence PostgreSQL ou une nouvelle tentative.
 - **Échec d'intégration de Shared : instabilité non reproduite** : le test d'intégration de Shared qui avait échoué à la référence (nom non relevé) ne s'est plus reproduit dans les passes suivantes (38 / 38 aux tâches 3 et 4 puis à la Task 13). Il reste non identifié ; à surveiller à la CI de la PR.
 - **Anomalies de la recette (Task 14), reportées à l'itération 06** (tableau de la section « Task 14 », « Anomalies relevées »). AN-02 : `Healthy.E2E` non verts (D18, causes relevées : jeton non envoyé par certains tests, routes de liste inexistantes sur Appointment, MedicalRecords et Notification, faux verts dont `CrossService_…`) ; AN-03 : brouillon automatique en USD, devise XOF attendue (tâche « devise et montant du brouillon ») ; AN-05 : `X-Correlation-ID` dupliqué par la Gateway ; AN-06 : notification `PatientCreated` avec `source` « MedicalRecords » ; AN-07 : API Staff, `staffType` refusé en chaîne ; AN-08 : realm Keycloak de dev sans utilisateur ni mapper d'audience `healthy-api`. AN-04 (étape 5 inatteignable par l'API seule) est soldée par la précision de la formulation du plan ; AN-01 est corrigée (Task 15). Toutes sont antérieures à l'itération. Elles sont inscrites au plan de l'itération 06 (« Reports de l'itération 05 »).
-- **CI non constatée** : aucune PR n'a encore été ouverte ; la CI de l'itération (jobs `backend`, `integration`, `frontend`) reste à constater.
+- **CI constatée verte** le 25/11/2026 sur la PR de la branche `iteration/05_replace_mediatr` (jobs `backend`, `integration`, `frontend`, HEAD `f3b97f7`) : le test d'intégration instable de Shared ne l'a pas fait échouer.
 
 ## Décision de sortie
 
-État au 25/11/2026 (après la revue de fin d'itération et ses corrections).
+État au 25/11/2026 (après la revue de fin d'itération, ses corrections et la CI de la PR).
 
 | Condition du plan | État |
 | --- | --- |
@@ -1143,7 +1143,8 @@ Tests d'intégration (WSL, `--filter "Category=Integration"`) :
 | Tests de caractérisation identiques sur MediatR (Task 2) puis sur les décorateurs | Remplie (23 tests de base rejoués, Task 3 Step 4) |
 | Tous les tests verts, nombre consigné et comparé à la référence | **Partielle** : unitaires (1230) et intégration (249) verts ; `Healthy.E2E` non vert, écart accepté (D18) |
 | Parcours de bout en bout validé, sans anomalie | **Partielle** : 6 étapes OK, AN-01 corrigée ; AN-02 à AN-08 restent, reportées à l'itération 06 |
+| CI de la PR verte (`backend`, `integration`, `frontend`) | Remplie (constatée par l'utilisateur, 25/11/2026) |
 
-**Clôture : non prononcée.** La **revue de fin d'itération (D16)** est faite (revue 1 corrigée, contre-revue 2 conforme, REV-05-029 corrigé). Reste à faire : le commit de la Task 15 et de la documentation par l'utilisateur ; la CI à constater sur la PR ; la décision de l'utilisateur sur les deux critères partiels (D18 les accepte déjà pour `Healthy.E2E`).
+**Clôture : prononcée le 25/11/2026, avec réserves**, sur décision de l'utilisateur après la CI verte. Revue de fin d'itération (D16) faite (revue 1 corrigée, contre-revue 2 conforme, REV-05-029 corrigé) ; commits `5707a6d` (Task 15) et `f3b97f7` (documentation). Réserves acceptées : les deux critères partiels ci-dessus (`Healthy.E2E` non vert, D18 ; anomalies préexistantes AN-02, AN-03, AN-05 à AN-08 reportées à l'itération 06 et listées dans son plan). Reste à l'utilisateur : la fusion de la PR dans `develop`.
 
 **L'itération 06 peut s'appuyer sur** : un socle sans MediatR (`Healthy.Shared.Application.Cqrs`, `AddCqrsHandlers`, règle 5.A.7 gardée en CI par les tests d'architecture) ; une base de tests chiffrée (1230 unitaires, 249 d'intégration, 0 ignoré) ; les anomalies AN-02, AN-03, AN-05 à AN-08 déjà qualifiées et listées dans son plan.
