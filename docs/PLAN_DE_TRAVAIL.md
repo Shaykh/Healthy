@@ -265,8 +265,8 @@
 
 | ID | Action | Statut |
 | --- | --- | --- |
-| 5.C.1 | Assertions E2E déterministes (un statut attendu par configuration, plus de `ShouldBeOneOf` large ni de retour anticipé) | ⬜ |
-| 5.C.2 | Activer les scénarios `Skip` (événementiels, timeout) grâce aux fixtures 5.B | ⬜ |
+| 5.C.1 | Assertions E2E déterministes (un statut attendu par configuration, plus de `ShouldBeOneOf` large ni de retour anticipé) ; inclut les causes de l'anomalie AN-02 (jeton non envoyé, routes de liste inexistantes, faux vert `CrossService_…`) et le realm Keycloak de développement (AN-08 : utilisateur de test, mapper d'audience `healthy-api`) | ⬜ (itération 06) |
+| 5.C.2 | Activer les scénarios `Skip` (événementiels, timeout) grâce aux fixtures 5.B | ⬜ (itération 06) |
 | 5.C.3 | Tests unitaires Angular pour les services API, guards et intercepteurs | ⬜ |
 
 ---
@@ -278,7 +278,7 @@ Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `gl
 | ID | Action | Statut |
 | --- | --- | --- |
 | 6.1 | Pipeline CI GitHub Actions : **socle (itération 01)** = build et tests unitaires des 9 solutions, tests d'intégration Testcontainers, build et tests Angular, `global.json`, permissions minimales, actions épinglées par SHA ; **complément (itération 06)** = E2E, couverture | 🟡 socle livré et exécuté (`global.json`, `ci.yml` : `backend`, `integration`, `frontend` verts sur la PR #3, `61bac0d`) ; checks obligatoires sur `develop` à régler par l'utilisateur ; complément en itération 06 |
-| 6.2 | `Directory.Packages.props` (Central Package Management) : versions aujourd'hui répétées dans environ 40 `.csproj` | ⬜ |
+| 6.2 | `Directory.Packages.props` (Central Package Management) : versions aujourd'hui répétées dans les `.csproj` (86 projets, 44 packages, aucune version divergente au 25/11/2026) | ⬜ |
 | 6.3 | `Directory.Build.props` : `Nullable`, `TreatWarningsAsErrors`, `GenerateDocumentationFile`, analyseurs | ⬜ |
 | 6.4 | Dockerfile par API + Gateway + Dashboard ; profil `docker compose` « full stack » | ⬜ |
 | 6.5 | Évaluer la publication de `Healthy.Shared` en packages NuGet versionnés (aujourd'hui `ProjectReference` : une modification de Shared impacte les 7 services, ce qui contredit l'indépendance de déploiement annoncée) | ⬜ |
@@ -295,13 +295,15 @@ Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `gl
 
 | ID | Problème | Fichier | Statut |
 | --- | --- | --- | --- |
-| 7.1 | Connexion RabbitMQ synchrone dans le constructeur du publisher (`GetAwaiter().GetResult()`) : démarrage bloquant / en échec si le broker est indisponible | `RabbitMQMessagePublisher.cs` | ⬜ |
+| 7.1 | Connexion RabbitMQ synchrone dans le constructeur du publisher (`GetAwaiter().GetResult()`) : démarrage bloquant / en échec si le broker est indisponible ; même défaut dans le singleton `IConnection` du health check RabbitMQ (constat du 25/11/2026) | `RabbitMQMessagePublisher.cs`, `Healthy.Shared.HealthChecks/HealthCheckExtensions.cs` | ⬜ (itération 06) |
 | 7.2 | `ProcessedMessageStoreEfCore` : appels BDD synchrones dans un consommateur asynchrone | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (store asynchrone) ; tests verts en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
 | 7.3 | Détection de clé dupliquée par recherche de texte (`"unique"`, `"Duplicate"`) au lieu de `PostgresException.SqlState == "23505"` | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (`SqlState` 23505) ; tests verts en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
 | 7.4 | Lignes expirées de `ProcessedIntegrationMessages` jamais purgées ; un `TryClaim` sur une ligne expirée échoue quand même (clé primaire) | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (purge, deux durées) ; tests verts en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 7.5 | Devise `"USD"` et montant `0` codés en dur à la création du brouillon de facture | `AppointmentCompletedIntegrationEventHandler.cs` (Billing) | ⬜ |
-| 7.6 | Health check de la Gateway : ajouter une sonde de *liveness* sans appel aux backends | `Healthy.Gateway/src/Healthy.Gateway/Extensions/HealthCheckExtensions.cs` | ⬜ |
+| 7.5 | Devise `"USD"` et montant `0` codés en dur à la création du brouillon de facture (anomalie AN-03 de l'itération 05) ; `"USD"` est aussi la devise par défaut de l'agrégat `Invoice` et des commandes et DTO de création et de modification (constat du 25/11/2026) | `AppointmentCompletedIntegrationEventHandler.cs`, `Invoice.cs`, `CreateInvoiceCommand.cs`, `UpdateInvoiceCommand.cs`, `CreateInvoiceRequest.cs`, `UpdateInvoiceRequest.cs` (Billing) | ⬜ (itération 06) |
+| 7.6 | Health check de la Gateway : ajouter une sonde de *liveness* sans appel aux backends | `Healthy.Gateway/src/Healthy.Gateway/Extensions/HealthCheckExtensions.cs` | ⬜ (itération 06) |
 | 7.7 | Le consommateur d'une file ne reprend pas seul après la fermeture de son canal (limite acceptée par l'utilisateur le 19/11/2026, itération 01, REV-01-019) : recréer le canal et le consommateur, ou arrêter l'application, au lieu d'exiger un redémarrage de l'instance | `RabbitMQIntegrationEventConsumerHost.cs` | ⬜ (itération 06) |
+
+**Anomalies de la recette de l'itération 05 rattachées à l'itération 06 (Task 13 ; détail dans la note de l'itération 05)** : AN-05, `X-Correlation-ID` dupliqué par la Gateway ; AN-06, notification `PatientCreated` avec `source` « MedicalRecords » ; AN-07, `staffType` refusé en chaîne par l'API Staff ; concurrence sur la numérotation annuelle (Patient, Staff, Billing : deux créations simultanées peuvent obtenir le même numéro, l'une est rejetée). AN-02 et AN-08 relèvent de 5.C.1, AN-03 de 7.5. Ces anomalies ne créent aucun nouveau chantier.
 
 ---
 
@@ -427,3 +429,4 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 | 19/11/2026 | Itération 01, tâches 9 à 11 réalisées (commitées dans `3d89823` ; revues 1, 2 et 3 rendues, corrections appliquées ensuite dans l'arbre de travail) : 816 tests unitaires verts, 12 tests d'intégration verts (WSL), migrations appliquées en local, runbook mis à jour, recette jouée sauf CT-01-006. Statuts 1.1 à 1.9, 5.B.4 à 5.B.6 et 6.1 passés à « 🟡 corrigé localement » : la CI n'a jamais été exécutée et la validation par l'utilisateur est en attente ; pas de PR | Clôture technique de l'itération 01 (hors PR) |
 | | | |
 | 20/11/2026 | **Itération 01 close** : PR #3 fusionnée dans `develop` (commit de fusion `61bac0d`, contenu `e9df1fe`) ; CI verte sur la PR (jobs `backend`, `integration`, `frontend`, tests d'intégration exécutés) ; runbook et catalogue validés ; réserves CT-01-003, 006 et 009 acceptées (19/11/2026) ; statuts 1.1 à 1.9, 5.B.4 à 5.B.6 et 6.1 mis à jour ; checks obligatoires sur `develop` : réglage GitHub à faire par l'utilisateur | Fusion de la PR #3 et validations de l'utilisateur |
+| 25/11/2026 | Plan de l'itération 06 ajusté avant démarrage : anomalies AN-05, AN-06, AN-07 et concurrence sur la numérotation annuelle rattachées (Task 13) ; 7.1 étendu au health check RabbitMQ, 7.5 aux devises par défaut du domaine et des DTO de Billing ; AN-02 et AN-08 rattachées à 5.C.1 ; validations de publication (GHCR, attestation, pré-release) après fusion dans `develop` (D16) ; `.editorconfig` racine avant le formatage (D17) | Analyse du plan de l'itération 06, validée par l'utilisateur |
