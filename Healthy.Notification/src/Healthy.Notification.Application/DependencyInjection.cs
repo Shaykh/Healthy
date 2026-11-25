@@ -1,12 +1,10 @@
 using System.Reflection;
 using FluentValidation;
 using Healthy.Notification.Application.IntegrationEvents;
-using Healthy.Shared.Application.Behaviors;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Patient;
-using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Healthy.Notification.Application;
@@ -23,13 +21,8 @@ public static class DependencyInjection
     {
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
-        services.AddMediatR(cfg =>
-        {
-            cfg.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
-            cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
-            cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
-            cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ApplicationRetryBehavior<,>));
-        });
+        // Nom qualifié : le fichier garde "using ...Common;" (types génériques d'événements d'intégration) sans importer Cqrs (D14, forme b).
+        Healthy.Shared.Application.Cqrs.CqrsServiceCollectionExtensions.AddCqrsHandlers(services, Assembly.GetExecutingAssembly());
 
         // Integration event handlers
         services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();
