@@ -245,16 +245,45 @@ Pour chaque service `<S>`, appliquer à l'identique le mode opératoire de la Ta
 
 ### Task 14: Recette de bout en bout et clôture
 
-- [ ] **Step 1:** Stack locale complète (infra Docker, Gateway, 7 API). Parcours :
+- [x] **Step 1:** Stack locale complète (infra Docker, Gateway, 7 API). Parcours :
   1. création d'un patient ;
   2. dossier « Registration » créé et notification émise ;
   3. rendez-vous créé, confirmé puis terminé ;
   4. brouillon de facture en XOF créé et notifications émises ;
   5. annulation d'un autre rendez-vous → brouillon annulé ;
   6. création manuelle de facture → événement `billing.invoice.created` et notification.
-- [ ] **Step 2:** E2E (`Healthy.E2E`) au vert.
-- [ ] **Step 3:** `CLAUDE.md` (convention CQRS à décorateurs ; injection sous la forme à arité 2, D9), note, statuts 4.1 à 4.10 et 5.A.7, journal des décisions.
-- [ ] **Step 4:** `README.md` (fait foi) : remplacer les mentions du pipeline MediatR (« MediatR request logs », « all MediatR commands ») par la description du pipeline à décorateurs. Réalise par anticipation l'étape 8.3.3 du PLAN (le passage en français reste à l'itération 08). Les mentions historiques de MediatR dans `docs/` (PLAN, planning, notes de réalisation) sont conservées.
+
+  Joué le 25/11/2026 sous WSL (HEAD `bca0e4e`) : 6 étapes OK. Précisions : étape 4, le brouillon automatique est en **USD** (XOF relève de l'itération 06, la formulation « en XOF » anticipait) ; étape 5, inatteignable par l'API seule (un brouillon n'existe qu'après la fin du rendez-vous, qui ne peut alors plus être annulé) : jouée avec un brouillon rattaché au rendez-vous en base. Anomalie préexistante **AN-01** relevée (voir Task 15). Détail : note, section Task 14.
+- [x] **Step 2:** E2E (`Healthy.E2E`) au vert. **Non atteint, reporté à l'itération 06 (D18, utilisateur, 25/11/2026)** : 15/22 avec jeton Keycloak, 16/22 en identité de développement ; causes préexistantes (jeton non envoyé par certains tests, routes de liste inexistantes sur Appointment, MedicalRecords et Notification, faux verts), `Healthy.E2E` et la Gateway inchangés par l'itération ; l'itération 06 prévoit des E2E déterministes.
+- [x] **Step 3:** `CLAUDE.md` (convention CQRS à décorateurs ; injection sous la forme à arité 2, D9), note, statuts 4.1 à 4.10 et 5.A.7, journal des décisions.
+- [x] **Step 4:** `README.md` (fait foi) : remplacer les mentions du pipeline MediatR (« MediatR request logs », « all MediatR commands ») par la description du pipeline à décorateurs. Réalise par anticipation l'étape 8.3.3 du PLAN (le passage en français reste à l'itération 08). Les mentions historiques de MediatR dans `docs/` (PLAN, planning, notes de réalisation) sont conservées.
+
+### Task 15: Corriger la numérotation annuelle après suppression logique (AN-01, D19)
+
+Anomalie **préexistante** relevée par la recette (Task 14, Step 1), corrigée dans l'itération sur décision de l'utilisateur (D19, 25/11/2026). `GetNext{Patient,Employee,Invoice}NumberInYearAsync` renvoie `nombre de lignes visibles du préfixe + 1` : le filtre de requête global `DeletedAt == null` exclut les lignes supprimées logiquement, alors que l'index unique (`IX_Patients_PatientNumber`, `IX_Staff_EmployeeNumber`, `IX_Invoices_InvoiceNumber`) les couvre. Après une suppression, chaque création suivante de l'année reprend un numéro existant : Patient et Staff répondent 500 (23505), Billing 409, et le brouillon automatique de Billing (`AppointmentCompleted`) part en nouvelles tentatives puis en DLQ.
+
+**Files:**
+
+- Modify: `Healthy.Patient/src/Healthy.Patient.Infrastructure/Persistence/Repositories/PatientRepository.cs` (`GetNextPatientNumberInYearAsync`), `Healthy.Staff/src/Healthy.Staff.Infrastructure/Persistence/Repositories/StaffRepository.cs` (`GetNextEmployeeNumberInYearAsync`), `Healthy.Billing/src/Healthy.Billing.Infrastructure/Persistence/Repositories/InvoiceRepository.cs` (`GetNextInvoiceNumberInYearAsync`) ; commentaires XML (en français) des trois méthodes dans les interfaces `I{Patient,Staff,Invoice}Repository`
+- Test: `Healthy.<S>/tests/Healthy.<S>.Infrastructure.Tests/Persistence/Repositories/{Patient,Staff,Invoice}RepositoryTests.cs` (EF InMemory, qui applique les filtres de requête) ; `Healthy.<S>/tests/Healthy.<S>.IntegrationTests/` (PostgreSQL, Testcontainers), dans la forme des tests existants du projet
+
+- [x] **Step 1: Tests rouges d'abord** (règle 5 de `CLAUDE.md`), pour chacun des 3 services :
+  - unitaire (repository, InMemory) : `Given_SoftDeletedNumberInYear_When_GettingNextNumber_Then_ReturnsNumberAfterHighestIncludingDeleted` : lignes `<PFX>-<année>-00001` et `-00002`, la seconde supprimée logiquement → `3` ; plus un cas « numéro le plus haut supprimé, trou au milieu » (`00001` et `00003` présentes, `00003` supprimée → `4`) et un cas « autre année ignorée » ;
+  - intégration (PostgreSQL) : créer, supprimer, créer à nouveau dans la même année → la seconde création réussit avec un numéro distinct (prouve la contrainte réelle de l'index unique). Pour Billing, utiliser la création par commande ou API selon la forme des tests existants.
+  Exécuter : les tests unitaires échouent avant le correctif (consigner la sortie).
+- [x] **Step 2: Correctif** : dans les 3 méthodes, ignorer les filtres de requête (`IgnoreQueryFilters()`), ne garder que les numéros du préfixe de l'année, prendre le **plus grand** numéro (les suffixes sont complétés de zéros à 5 chiffres au minimum et passent à 6 chiffres ou plus au-delà de 99 999, donc l'ordre lexicographique ne suit pas l'ordre numérique : tri décroissant par longueur du numéro puis par valeur, `OrderByDescending(x => x.Number.Length).ThenByDescending(x => x.Number)`, correction de REV-05-025) et renvoyer `suffixe + 1` (`1` si aucun) ; un suffixe non numérique renvoie `Result.Failure` (`Error("Internal", ...)`, message en anglais), comme les autres erreurs de la méthode. Signatures, format des numéros et handlers inchangés. Hors périmètre : la concurrence entre deux créations simultanées (préexistante, consignée en limite restante).
+- [x] **Step 3: Vérifier**
+  Run:
+
+  ```powershell
+  dotnet test Healthy.Patient/Healthy.Patient.slnx --filter "Category!=Integration"
+  dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "Category!=Integration"
+  dotnet test Healthy.Billing/Healthy.Billing.slnx --filter "Category!=Integration"
+  dotnet build healthy.slnx
+  ```
+
+  Puis sous WSL (copie fraîche) les tests d'intégration de Patient, Staff et Billing.
+  Expected: tests nouveaux rouges avant, verts après ; aucune régression ; décomptes consignés.
 
 ## Dépendances
 
@@ -262,11 +291,11 @@ Itérations 02, 03 et 04 closes.
 
 ## Critères d'acceptation
 
-- [ ] Tests de caractérisation identiques et verts sur MediatR (Task 2) puis sur les décorateurs.
-- [ ] Aucune référence à `MediatR` dans le code (`*.cs`, `*.csproj`) ni dans le `README.md` ; règle 5.A.7 active. Seules exceptions : les règles d'architecture qui nomment `MediatR` comme espace de noms interdit et leurs preuves (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`, `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/`, dont le faux type `MediatR.IMediator` de `Faulty/FakeMediatR.cs`, et les projets `Healthy.<S>/tests/Healthy.<S>.ArchitectureTests/` des 7 services, qui appliquent 5.A.1 et 5.A.7 ; précision du 25/11/2026, voir la note, Task 13, « Écarts »), et les documents de pilotage et de trace (`docs/`, `planning/`) qui en gardent l'historique ; aucun `PackageReference` MediatR. Le critère « `git grep MediatR` vide hors historique » du PLAN (chantier 4) est précisé en ce sens dans le PLAN.
-- [ ] `ICommandHandler<TCommand>` (arité 1) non résolvable ; tous les handlers résolus passent par la chaîne de décorateurs (D9).
-- [ ] Tous les tests verts (nombre consigné et comparé à la référence de début d'itération).
-- [ ] Parcours de bout en bout (Task 14) sans anomalie.
+- [x] Tests de caractérisation identiques et verts sur MediatR (Task 2) puis sur les décorateurs.
+- [x] Aucune référence à `MediatR` dans le code (`*.cs`, `*.csproj`) ni dans le `README.md` ; règle 5.A.7 active. Seules exceptions : les règles d'architecture qui nomment `MediatR` comme espace de noms interdit et leurs preuves (`Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/`, `Healthy.Shared/tests/Healthy.Shared.ArchitectureTests/`, dont le faux type `MediatR.IMediator` de `Faulty/FakeMediatR.cs`, et les projets `Healthy.<S>/tests/Healthy.<S>.ArchitectureTests/` des 7 services, qui appliquent 5.A.1 et 5.A.7 ; précision du 25/11/2026, voir la note, Task 13, « Écarts »), et les documents de pilotage et de trace (`docs/`, `planning/`) qui en gardent l'historique ; aucun `PackageReference` MediatR. Le critère « `git grep MediatR` vide hors historique » du PLAN (chantier 4) est précisé en ce sens dans le PLAN.
+- [x] `ICommandHandler<TCommand>` (arité 1) non résolvable ; tous les handlers résolus passent par la chaîne de décorateurs (D9).
+- [ ] Tous les tests verts (nombre consigné et comparé à la référence de début d'itération). Unitaires (1230, 0 échec, 0 ignoré) et intégration (249/249) verts, décomptes comparés dans la note (« Etat constaté ») ; **non coché** : `Healthy.E2E` non vert (D18, reporté à l'itération 06).
+- [ ] Parcours de bout en bout (Task 14) sans anomalie. Les 6 étapes sont OK et AN-01 est corrigée (D19) ; **non coché** : AN-02 à AN-08 subsistent, reportées à l'itération 06 (note, « Limites restantes »).
 
 ## Tests et validations
 
@@ -297,4 +326,4 @@ Clôture quand MediatR a disparu, la règle d'architecture est active et le parc
 - **Point d'arrêt 5 : tâches 9 à 11** (MedicalRecords, Notification, Appointment).
 - **Point d'arrêt 6 : tâches 12 à 14** (nettoyage, recette).
 
-**Revue de code (D16, décision de l'utilisateur du 24/11/2026)** : à partir du point d'arrêt 4, les points d'arrêt 4 et 5 ne comportent plus de revue de code ; ils restent des points de validation et de commit (validations de la check-list exécutées, commit par service selon D8). Une **revue unique en contexte vierge** couvre l'ensemble des tâches 6 à 14 à la fin de l'itération, après la Task 14 et avant la clôture, sur le diff depuis `08cfbfa` (fin du groupe 3) ; corrections et contre-revue suivent la règle habituelle (deux tours au maximum).
+**Revue de code (D16, décision de l'utilisateur du 24/11/2026)** : à partir du point d'arrêt 4, les points d'arrêt 4 et 5 ne comportent plus de revue de code ; ils restent des points de validation et de commit (validations de la check-list exécutées, commit par service selon D8). Une **revue unique en contexte vierge** couvre l'ensemble des tâches 6 à 15 (la Task 15 ayant été ajoutée par D19) à la fin de l'itération, après la Task 14 et avant la clôture, sur le diff depuis `08cfbfa` (fin du groupe 3) ; corrections et contre-revue suivent la règle habituelle (deux tours au maximum).

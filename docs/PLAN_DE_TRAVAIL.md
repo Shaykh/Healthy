@@ -81,7 +81,7 @@
 | 1 | Fiabilisation de la messagerie | 🔴 Critique | – | 01 | ✅ (itération 01 close) |
 | 2 | Idempotence des handlers d'intégration | 🔴 Critique | 1 | 02 | ✅ (itération 02 close ; PR et CI à faire) |
 | 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | 🟡 (itération 03 : tests verts ; recette CT-03-006 à jouer) |
-| 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | 05 | ⬜ |
+| 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | 05 | 🟡 (itération 05 : réalisée et revue ; commit final et CI à constater) |
 | 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | 00, 01, 02, 03, 04, 06, 07 | ⬜ |
 | 6 | Industrialisation (chaîne CI/CD, packages, conteneurs) | 🟠 Important | – | 01 (CI minimale), 06 | 🔄 (socle CI livré, itération 01) |
 | 7 | Dette technique mineure | 🟢 Faible | – | 02, 06 | ⬜ |
@@ -208,16 +208,16 @@
 
 | ID | Étape | Statut |
 | --- | --- | --- |
-| 4.1 | Relever l'ordre actuel des behaviors et figer le comportement par des tests de caractérisation (log, validation → `Error.Validation`, retry sur transitoire) | ⬜ |
-| 4.2 | `Healthy.Shared` : nouvelles abstractions, décorateurs, extensions d'enregistrement, dispatcher d'événements de domaine + tests | ⬜ |
-| 4.3 | Service pilote **Billing** (handlers, contrôleur, handlers d'intégration, DI, tests) | ⬜ |
-| 4.4 | Patient | ⬜ |
-| 4.5 | Staff | ⬜ |
-| 4.6 | Inventory | ⬜ |
-| 4.7 | MedicalRecords | ⬜ |
-| 4.8 | Appointment (le plus volumineux) | ⬜ |
-| 4.9 | Notification | ⬜ |
-| 4.10 | Suppression de MediatR de `Healthy.Shared` et de tous les `.csproj` ; règle d'architecture interdisant toute référence à `MediatR` (voir 5.A) | ⬜ |
+| 4.1 | Relever l'ordre actuel des behaviors et figer le comportement par des tests de caractérisation (log, validation → `Error.Validation`, retry sur transitoire) | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.2 | `Healthy.Shared` : nouvelles abstractions, décorateurs, extensions d'enregistrement, dispatcher d'événements de domaine + tests | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.3 | Service pilote **Billing** (handlers, contrôleur, handlers d'intégration, DI, tests) | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.4 | Patient | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.5 | Staff | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.6 | Inventory | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.7 | MedicalRecords | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.8 | Appointment (le plus volumineux) | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.9 | Notification | ✅ (itération 05, revue de fin d'itération faite) |
+| 4.10 | Suppression de MediatR de `Healthy.Shared` et de tous les `.csproj` ; règle d'architecture interdisant toute référence à `MediatR` (voir 5.A) | ✅ (itération 05, revue de fin d'itération faite) |
 
 **Critères d'acceptation :**
 
@@ -242,7 +242,7 @@
 | 5.A.4 | Les handlers d'événements de domaine n'injectent pas `IMessagePublisher` (outbox obligatoire) | ✅ tests verts en local (itération 04), CI à constater |
 | 5.A.5 | Chaque commande / requête a un validateur | ✅ tests verts en local (itération 04), CI à constater |
 | 5.A.6 | Conventions de nommage (`*CommandHandler`, `*QueryHandler`, `*Validator`) ; handlers `sealed` | ✅ tests verts en local (itération 04), CI à constater |
-| 5.A.7 | Après le chantier 4 : aucune référence à `MediatR` | 🟨 règle écrite, `Skip` jusqu'à la fin de l'itération 05 (itération 04) |
+| 5.A.7 | Après le chantier 4 : aucune référence à `MediatR` | ✅ règle active dans Shared et les 7 services, tests verts en local (itération 05), revue de fin d'itération faite |
 
 ### 5.B – Tests d'intégration
 

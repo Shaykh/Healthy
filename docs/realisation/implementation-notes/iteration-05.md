@@ -29,8 +29,10 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D13 | Contrainte `where TResult : Result` portée par les quatre interfaces `Cqrs` concernées et par tous les décorateurs (une commande ou requête à résultat non `Result` ne compile plus) | Orchestrateur (revue g2) |
 | D14 | Fichiers de service migrés **qui importent `Cqrs`** : pas d'import de `Common` ; `using` de `Cqrs`, alias des types non génériques de `Common`, noms complets pour ses types génériques ; retour à `using ...Common;` en Task 13 (les autres fichiers gardent `using ...Common;`, précision de la revue g3, REV-05-019) | Utilisateur (revue g2) |
 | D15 | Chaque service a un test unitaire qui vérifie que tout paramètre `[FromServices]` de toute action de contrôleur est résolvable dans le conteneur réel de l'API (actions et paramètres énumérés par réflexion) ; helper `Healthy.Shared.Testing/Api/FromServicesResolution.cs`, testé dans `Healthy.Shared.Web.Tests` | Orchestrateur (revue g3) |
-| D16 | Plus de revue de code aux points d'arrêt 4 et 5 : une revue unique en contexte vierge couvre les tâches 6 à 14 en fin d'itération (après la Task 14, diff depuis `08cfbfa`) ; les points d'arrêt restent des points de validation et de commit. La revue du groupe 4 lancée avant cette décision a été arrêtée sans produire de document | Utilisateur (point d'arrêt 4, 24/11/2026) |
+| D16 | Plus de revue de code aux points d'arrêt 4 et 5 : une revue unique en contexte vierge couvre les tâches 6 à 15 (la Task 15 ayant été ajoutée ensuite par D19) en fin d'itération (après la Task 14, diff depuis `08cfbfa`) ; les points d'arrêt restent des points de validation et de commit. La revue du groupe 4 lancée avant cette décision a été arrêtée sans produire de document | Utilisateur (point d'arrêt 4, 24/11/2026) |
 | D17 | Task 13, Step 2 : l'espace de noms `Healthy.Shared.Application.Cqrs` est gardé ; le retrait de D14 se limite aux alias et noms complets de types de `Common`, qui redeviennent `using Healthy.Shared.Application.Common;`, les `using ...Cqrs;` restant | Utilisateur (point d'arrêt 6, 25/11/2026) |
+| D18 | Task 14, Step 2 : tests `Healthy.E2E` non verts (15/22 avec jeton, 16/22 en identité de développement), causes préexistantes (`Healthy.E2E` et Gateway inchangés depuis `f17a688`) : écart accepté, reporté à l'itération 06 (E2E déterministes) | Utilisateur (point d'arrêt 6, 25/11/2026) |
+| D19 | Anomalie préexistante AN-01 (numérotation annuelle cassée après suppression logique, Patient, Staff, Billing) corrigée dans l'itération : Task 15 ajoutée au plan (tests rouges, numéro suivant = plus grand numéro de l'année, lignes supprimées comprises, + 1) | Utilisateur (point d'arrêt 6, 25/11/2026) |
 
 Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le plan) : Task 2 = 4.1 ; Tasks 3-4 = 4.2 ; Task 5 = 4.3 (Billing) ; Task 6 = 4.4 (Patient) ; Task 7 = 4.5 (Staff) ; Task 8 = 4.6 (Inventory) ; Task 9 = 4.7 (MedicalRecords) ; Task 10 = 4.9 (Notification) ; Task 11 = 4.8 (Appointment) ; Task 13 = 4.10 et 5.A.7. L'ordre D7 inverse Notification et Appointment par rapport à la numérotation du PLAN. Les tâches 12 et 14 (vérification, recette) n'ont pas d'étape du PLAN propre.
 
@@ -47,13 +49,16 @@ Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le 
 
 | Service | Statut |
 | --- | --- |
-| Billing (pilote) | Fait, revues 1 et 2 du groupe 3 traitées (point d'arrêt 3, en attente de commit) |
-| Patient | Fait (Task 6, en attente de commit ; revue en fin d'itération, D16) |
-| Staff | Fait (Task 7, en attente de commit ; revue en fin d'itération, D16) |
-| Inventory | Fait (Task 8, en attente de commit ; revue en fin d'itération, D16) |
-| MedicalRecords | Fait (Task 9, en attente de commit ; revue en fin d'itération, D16) |
-| Notification | Fait (Task 10, en attente de commit ; revue en fin d'itération, D16) |
-| Appointment | Fait (Task 11, en attente de commit ; revue en fin d'itération, D16) |
+| Billing (pilote) | Fait, commit `08cfbfa` ; correctif AN-01 (Task 15) non commité |
+| Patient | Fait, commit `e1021eb` ; correctif AN-01 (Task 15) non commité |
+| Staff | Fait, commit `51414ad` ; correctif AN-01 (Task 15) non commité |
+| Inventory | Fait, commit `a2b4528` |
+| MedicalRecords | Fait, commit `efa79bd` |
+| Notification | Fait, commit `0d090c2` |
+| Appointment | Fait, commit `71b7137` |
+| Shared | Fait (Tasks 3, 4 et 13), MediatR retiré, commit `bca0e4e` |
+
+Revue de code des tâches 6 à 15 (Task 15 ajoutée par D19) : unique, en fin d'itération (D16), faite : revue 1 (REV-05-025 à REV-05-028, corrigés), contre-revue 2 conforme (REV-05-029, mineur, corrigé sans troisième tour sur décision de l'utilisateur).
 
 ## Avancement des tâches
 
@@ -72,7 +77,8 @@ Correspondance Task -> étape du PLAN (Task 1, Step 3, telle qu'écrite dans le 
 | Task 11 : Appointment (4.8) | Fait (à valider) |
 | Task 12 : vérification | Fait (25/11/2026 : `git grep` des usages MediatR dans `Healthy.*/src` hors Shared vide, après les commits `efa79bd`, `0d090c2`, `71b7137`) |
 | Task 13 : nettoyage et règle 5.A.7 (4.10) | Fait (25/11/2026 : MediatR retiré de Shared, D14 retiré par service selon D17, 5.A.7 active, 1213 tests unitaires et 246 d'intégration verts ; à valider) |
-| Task 14 : recette et clôture | À faire |
+| Task 14 : recette et clôture | Steps 1 à 4 faits (25/11/2026) ; E2E non verts reportés (D18) ; revue de fin d'itération (D16) faite (revues 1 et 2) |
+| Task 15 : numérotation annuelle après suppression logique (AN-01, D19) | Fait (25/11/2026 : correctif dans les 3 dépôts, 12 tests unitaires et 3 d'intégration ajoutés, rouges avant, verts après ; tri corrigé après la revue de fin d'itération, voir « Corrections post-revue de fin d'itération (D16) » ; à valider) |
 
 ## Task 1 : trace et tests de référence
 
@@ -427,7 +433,7 @@ Correspondance des 3 tests supprimés de `DependencyInjectionTests` (règle 5 de
 
 ## Task 6 : Patient (4.4)
 
-Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared/src` ni d'un autre service modifié. Pas de case dédiée dans le plan pour la Task 6 (tableau des Tasks 6 à 11) : la trace est ici seulement.
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; livré par le commit `e1021eb`). Aucun fichier de `Healthy.Shared/src` ni d'un autre service modifié. Pas de case dédiée dans le plan pour la Task 6 (tableau des Tasks 6 à 11) : la trace est ici seulement.
 
 ### Livraison
 
@@ -488,7 +494,7 @@ Correspondance des 3 tests supprimés de `DependencyInjectionTests` :
 
 ## Task 7 : Staff (4.5)
 
-Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared/src`, de Patient ni d'un autre service modifié. Pas de case dédiée dans le plan pour la Task 7 : la trace est ici seulement.
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; livré par le commit `51414ad`). Aucun fichier de `Healthy.Shared/src`, de Patient ni d'un autre service modifié. Pas de case dédiée dans le plan pour la Task 7 : la trace est ici seulement.
 
 ### Livraison
 
@@ -547,7 +553,7 @@ Correspondance des 3 tests supprimés de `DependencyInjectionTests` :
 
 ## Task 8 : Inventory (4.6)
 
-Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared/src`, de Patient, de Staff ni d'un autre service modifié. Pas de case dédiée dans le plan pour la Task 8 : la trace est ici seulement.
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; livré par le commit `a2b4528`). Aucun fichier de `Healthy.Shared/src`, de Patient, de Staff ni d'un autre service modifié. Pas de case dédiée dans le plan pour la Task 8 : la trace est ici seulement.
 
 ### Livraison
 
@@ -606,7 +612,7 @@ Correspondance des 3 tests supprimés de `DependencyInjectionTests` :
 
 ## Task 9 : MedicalRecords (4.7)
 
-Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 9 : la trace est ici seulement.
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; livré par le commit `efa79bd`). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 9 : la trace est ici seulement.
 
 ### Livraison
 
@@ -672,7 +678,7 @@ Décomptes « avant » mesurés sur un worktree du HEAD `a2b4528` (par projet), 
 
 ## Task 10 : Notification (4.9)
 
-Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 10 : la trace est ici seulement. Le répertoire `Healthy.Notification/` n'a pas de README propre (le README racine cite MediatR pour les journaux et le retry : hors périmètre de la tâche, à traiter en Task 13).
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; livré par le commit `0d090c2`). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 10 : la trace est ici seulement. Le répertoire `Healthy.Notification/` n'a pas de README propre (le README racine cite MediatR pour les journaux et le retry : hors périmètre de la tâche, à traiter en Task 13).
 
 ### Livraison
 
@@ -730,7 +736,7 @@ Décomptes « avant » : relevés par projet sur l'arbre de travail avant toute 
 
 ## Task 11 : Appointment (4.8)
 
-Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; aucun commit). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 11 : la trace est ici seulement. Le `README.md` d'Appointment ne cite ni MediatR ni le médiateur : rien à réécrire.
+Statut : **fait** (mode opératoire de la Task 5 appliqué à la lettre ; livré par le commit `71b7137`). Aucun fichier de `Healthy.Shared`, des autres services, du plan ni du catalogue modifié. Pas de case dédiée dans le plan pour la Task 11 : la trace est ici seulement. Le `README.md` d'Appointment ne cite ni MediatR ni le médiateur : rien à réécrire.
 
 ### Livraison
 
@@ -825,7 +831,7 @@ Validation après ces corrections : les 9 solutions, `--filter "Category!=Integr
 
 ## Task 13 : nettoyage de Shared et règle 5.A.7 (4.10)
 
-Statut : **fait** (25/11/2026, aucun commit). Décision D17 appliquée : l'espace de noms `Healthy.Shared.Application.Cqrs` est gardé ; le retrait de D14 se limite aux alias et noms complets de types de `Common`.
+Statut : **fait** (25/11/2026, livré par le commit `bca0e4e`, Tasks 12-13). Décision D17 appliquée : l'espace de noms `Healthy.Shared.Application.Cqrs` est gardé ; le retrait de D14 se limite aux alias et noms complets de types de `Common`.
 
 ### Livré dans Healthy.Shared
 
@@ -921,7 +927,223 @@ Détail Shared (-36) : Application 87 -> 53 (-34 : 10 tests de `*BehaviorTests` 
 - Le contenu de `FaultyTypes.cs` change de signature (`Result<int>` au lieu de `int`) : imposé par D13, sans effet sur les règles (les types sont seulement lus par réflexion).
 - `git rm` a d'abord indexé les suppressions ; elles ont été désindexées (`git reset -q`), le dépôt reste sans index préparé.
 
+## Task 14 : recette de bout en bout (Steps 1 à 4)
+
+Jouée le 25/11/2026 par un sous-agent, sous WSL, sur une copie du dépôt (`~/hs-e2e`, HEAD `bca0e4e`) ; dépôt non modifié. Environnement : SDK 10.0.403, PostgreSQL 16.16, RabbitMQ 3.13.7, Redis 7.4.12, Keycloak 25.0.6 ; migrations EF des 7 services appliquées par `dotnet-ef` (elles ne s'appliquent pas au démarrage) ; 8 `/health` à 200.
+
+**Ajustements d'environnement** (copie WSL, variables d'environnement ou Keycloak à chaud, jamais le dépôt) : PostgreSQL sur 5433 et Redis sur 6380 (ports occupés par d'autres conteneurs), projet compose `hs-e2e` ; chaînes de connexion par variables ; destinations de la Gateway redirigées vers les ports http des API (`appsettings.json` vise les ports HTTPS 7006 à 7013) ; JWT (`Authority`, `Audience`, `RequireHttpsMetadata=false`) par variables ; dans Keycloak, utilisateur `recette` (rôles admin, doctor, receptionist, billing_staff), mapper d'audience `healthy-api`, durée de jeton 1 h. Nettoyage : processus arrêtés, `docker compose -p hs-e2e down -v`.
+
+| Étape | Statut | Constat |
+| --- | --- | --- |
+| 1. Création d'un patient | OK | 201, `PAT-2026-00001`, `patient.created` publié par l'outbox |
+| 2. Dossier « Registration » et notification | OK | dossier visible après 2,4 s, notification `PatientCreated` |
+| 3. Rendez-vous créé, confirmé, terminé | OK | 201, 204, 204 ; statut `Completed` ; 3 événements, 3 notifications |
+| 4. Brouillon de facture et notifications | OK (précision) | brouillon créé en **USD** (valeur codée en dur) : XOF relève de l'itération 06 ; notification `InvoiceCreated` |
+| 5. Annulation d'un autre rendez-vous → brouillon annulé | OK (données préparées) | inatteignable par l'API seule ; 5a : annulation sans brouillon consommée et acquittée sans effet ; 5b : brouillon rattaché au rendez-vous en base, passé à `Cancelled` en 4 s, `billing.invoice.updated` publié |
+| 6. Facture manuelle → `billing.invoice.created` et notification | OK | 201 `INV-2026-00003`, notification en 7 s, même identifiant d'événement que l'outbox |
+
+Contrôles transverses : 15 messages outbox partis au premier essai ; files RabbitMQ vides, 11 DLQ comprises ; aucun doublon de notification ; aucune ligne `fail:` / `crit:` ni exception pendant le parcours ; le décorateur Logging journalise chaque commande et requête (autant de `[START]` que de `[END]`, y compris depuis les gestionnaires d'intégration de Billing et MedicalRecords) ; une pile d'appels confirme l'ordre Logging → Validation → Retry → gestionnaire.
+
+**`Healthy.E2E`** : 15 réussis sur 22 avec jeton Keycloak (échecs : `ProblemDetails_On4xx_HasContentTypeAndExpectedFields` ×2, réponse 401 sans corps ; `Gateway_UnknownRoute_Returns404` ×2, 401 au lieu de 404 ; jeton non envoyé par ces tests), 16 sur 22 en identité de développement (échecs : `Gateway_ProxiesToApi_Returns200Or401` sur `/api/appointments` 405, `/api/medicalrecords` 405, `/api/notifications` 400 : pas de liste à la racine, routes identiques sur `develop`), 3 ignorés à chaque fois ; faux vert : `CrossService_…` passe alors que la création de patient a reçu un 500 (AN-01). Écart accepté et reporté à l'itération 06 (D18).
+
+**Anomalies relevées** (toutes antérieures à l'itération : le code concerné n'a changé que par le renommage `Handle` → `HandleAsync`) :
+
+| ANO | Gravité | Description | Suite |
+| --- | --- | --- | --- |
+| AN-01 | Majeure | Numérotation annuelle cassée après suppression logique (numéro suivant = lignes visibles + 1, index unique couvrant les lignes supprimées) : Patient et Staff 500, Billing 409 et brouillon automatique en DLQ | Corrigée en Task 15 (D19) |
+| AN-02 | Mineure | `Healthy.E2E` non verts | Itération 06 (D18) |
+| AN-03 | Mineure | Brouillon automatique en USD, le plan attendait XOF | Itération 06 (devise XOF) |
+| AN-04 | Mineure | Étape 5 du parcours inatteignable par l'API seule | Formulation du plan précisée |
+| AN-05 | Mineure | `X-Correlation-ID` dupliqué par la Gateway (`recette-it05, recette-it05` dans les journaux des API) | À planifier (itération 06) |
+| AN-06 | Mineure | Notification `PatientCreated` avec `source` « MedicalRecords » au lieu de Patient | À planifier (itération 06) |
+| AN-07 | Mineure | API Staff : `staffType` refusé en chaîne, seul l'entier passe | À planifier (itération 06) |
+| AN-08 | Mineure | Realm Keycloak de dev sans utilisateur ni mapper d'audience `healthy-api` : aucun jeton accepté sans configuration manuelle | À planifier (itération 06) |
+
+### Steps 3 et 4 : documentation
+
+Réalisés le 25/11/2026 (documentation seule, aucun code ni test touché ; aucun commit).
+
+- **`CLAUDE.md`** : une puce « CQRS à décorateurs » ajoutée à « Conventions » (abstractions de `Healthy.Shared.Application.Cqrs`, `HandleAsync`, pipeline Logging -> Validation -> Retry, `AddCqrsHandlers` une seule fois par collection, injection à arité 2 (D9) et en `[FromServices]` (D4), test `FromServicesResolutionTests` (D15), règle 5.A.7). Le fichier ne contenait aucune mention de MediatR : rien à retirer ; la puce évite le mot pour que `git grep MediatR -- README.md CLAUDE.md` reste vide.
+- **`docs/PLAN_DE_TRAVAIL.md`** : statuts 4.1 à 4.10 et 5.A.7 passés à ✅ (suivis de « revue de fin d'itération à faire » pour 4.x), ligne du chantier 4 du tableau de synthèse passée à 🟡 (même forme que le chantier 3). L'historique (constats, journal des décisions, critères d'acceptation du chantier 4) n'est pas réécrit : les cases du chantier 4 restent à cocher à la clôture, après la revue D16.
+- **`README.md`** : « MediatR request logs » remplacé par « the command and query logs written by the logging decorator » ; « all MediatR commands » remplacé par la description du pipeline à décorateurs (`Logging` -> `Validation` -> `Retry`, `AddCqrsHandlers`, retry sur les commandes seulement), en anglais (le passage en français reste à l'itération 08). Rien d'autre ne change. L'étape 8.3.3 du PLAN reste « à faire » : seule la partie « mentions MediatR » est réalisée par anticipation, la traduction relève de l'itération 08.
+- **Statuts** : `planning/README.md` (itération 05 « en revue de fin d'itération ») et `docs/realisation/README.md` ; section « Reports de l'itération 05 » ajoutée à `planning/iteration-06-industrialisation.md` (AN-02, AN-03, AN-05 à AN-08), le reste du plan 06 est inchangé.
+- **Plan 05** : Steps 3 et 4 de la Task 14 cochés ; critères d'acceptation cochés seulement quand ils sont vrais (voir « Décision de sortie »).
+
+## Task 15 : numérotation annuelle après suppression logique (AN-01)
+
+Réalisée le 25/11/2026 (D19), sur HEAD `bca0e4e` plus modifications non commitées.
+
+### Tests ajoutés
+
+Unitaires (EF InMemory, un fichier par service : `PatientRepositoryTests`, `StaffRepositoryTests`, `InvoiceRepositoryTests`), 4 tests par service, mêmes noms :
+
+- `Given_SoftDeletedNumberInYear_When_GettingNextNumber_Then_ReturnsNumberAfterHighestIncludingDeleted` (`00001`, `00002` supprimée, attendu 3) ;
+- `Given_HighestNumberSoftDeletedWithGap_When_GettingNextNumber_Then_ReturnsNumberAfterHighest` (`00001`, `00003` supprimée, attendu 4) ;
+- `Given_NumbersOfAnotherYear_When_GettingNextNumber_Then_OtherYearIsIgnored` (`2025-00002` et `2024-00009`, attendu 3) ;
+- `Given_NonNumericSuffix_When_GettingNextNumber_Then_ReturnsInternalFailure` (suffixe `ABCDE`, `Error("Internal", ...)`).
+
+Intégration (PostgreSQL, Testcontainers, 1 test par service, dans les classes d'API existantes, hôte `*ApiHost` et fixture existants, aucun nouveau projet) : création, suppression, nouvelle création dans la même année par l'API, la seconde réussit (201) avec un numéro distinct :
+
+- `PatientsApiTests.Given_DeletedPatient_When_CreatingAnotherInSameYear_Then_CreationSucceedsWithDistinctNumber` ;
+- `StaffApiTests.Given_DeletedStaff_When_CreatingAnotherInSameYear_Then_CreationSucceedsWithDistinctNumber` ;
+- `InvoicesApiTests.Given_DeletedInvoice_When_CreatingAnotherInSameYear_Then_CreationSucceedsWithDistinctNumber`.
+
+### Sortie rouge avant le correctif
+
+Unitaires (Windows, `dotnet test Healthy.<S>/Healthy.<S>.slnx --filter "Category!=Integration"`, correctif non appliqué) : 4 échecs sur 4 nouveaux tests dans chaque service, aucun autre échec :
+
+```text
+Healthy.Patient.Infrastructure.Tests...PatientRepositoryTests.Given_NonNumericSuffix_When_GettingNextNumber_Then_ReturnsInternalFailure [FAIL]
+...PatientRepositoryTests.Given_NumbersOfAnotherYear_When_GettingNextNumber_Then_OtherYearIsIgnored [FAIL]
+...PatientRepositoryTests.Given_SoftDeletedNumberInYear_When_GettingNextNumber_Then_ReturnsNumberAfterHighestIncludingDeleted [FAIL]
+...PatientRepositoryTests.Given_HighestNumberSoftDeletedWithGap_When_GettingNextNumber_Then_ReturnsNumberAfterHighest [FAIL]
+```
+
+Mêmes 4 échecs pour `StaffRepositoryTests` (Staff) et `InvoiceRepositoryTests` (Billing). Le cas « autre année » échoue lui aussi avant le correctif : l'ancien calcul comptait les lignes visibles du préfixe (1) au lieu de lire le plus grand numéro (2).
+
+Intégration (WSL, copie fraîche du dépôt avant correctif, `--filter "FullyQualifiedName~CreatingAnotherInSameYear"`) : les 3 tests échouent (`Total tests: 1`, `Failed: 1` dans chaque solution). Patient et Staff : `DbUpdateException` à l'enregistrement (violation de l'index unique), réponse 500 `An unexpected error occurred` ; Billing : échec de la création (le statut exact n'a pas été relevé, le filtre de la sortie l'écartant ; 409 attendu d'après AN-01).
+
+### Correctif
+
+`GetNextPatientNumberInYearAsync`, `GetNextEmployeeNumberInYearAsync`, `GetNextInvoiceNumberInYearAsync` : `IgnoreQueryFilters()`, numéros du préfixe de l'année, tri décroissant par longueur du numéro puis par valeur (`OrderByDescending(x => x.Number.Length).ThenByDescending(x => x.Number)`, traduit en SQL par `length()` ; les suffixes ont 5 chiffres au minimum et 6 ou plus au-delà de 99 999, l'ordre lexicographique seul étant donc faux : REV-05-025), premier numéro, `suffixe + 1`, `1` si aucun ; suffixe non numérique : `Result.Failure<int>(new Error("Internal", "Error getting next <x> number: unexpected number format '<numéro>'"))`. Signatures, format des numéros et handlers inchangés. Commentaires XML des trois méthodes dans `IPatientRepository`, `IStaffRepository`, `IInvoiceRepository` rédigés en français (ceux de Staff et Billing n'existaient pas).
+
+### Décomptes avant / après
+
+Unitaires (`Category!=Integration`, somme des projets de la solution) :
+
+| Solution | Avant | Après | Dont `Infrastructure.Tests` |
+| --- | --- | --- | --- |
+| Patient | 135 | 139 | 34 -> 38 |
+| Staff | 110 | 114 | 22 -> 26 |
+| Billing | 123 | 127 | 15 -> 19 |
+
+Intégration (WSL, copie fraîche, `Category=Integration`, résumé de fin) : Patient 24 -> 25, Staff 22 -> 23, Billing 44 -> 45 ; 25/25, 23/23 et 45/45 réussis (« avant » = après moins le test ajouté).
+
+### Validations
+
+- `dotnet test` des 3 solutions, `Category!=Integration` : 0 échec (139, 114, 127 tests) ;
+- `dotnet build healthy.slnx` : 0 avertissement, 0 erreur ;
+- intégration WSL : 25/25 (Patient), 23/23 (Staff), 45/45 (Billing).
+
+### Écarts
+
+- Les tests unitaires ajoutés sont au nombre de 4 par service (3 cas du plan et le cas du suffixe non numérique de l'étape 2).
+- Les tests d'intégration passent par l'API dans les trois services (Billing compris : création par `POST /api/invoices`).
+- Hors périmètre, comme prévu : la concurrence entre deux créations simultanées (voir « Limites restantes »).
+
+## Corrections post-revue de fin d'itération (D16)
+
+Revue : `docs/realisation/revues/iteration-05-fin-revue-1.md` (REV-05-025 à REV-05-028, tous retenus, décision « A corriger »). Corrections réalisées le 25/11/2026, sur HEAD `bca0e4e` plus modifications non commitées.
+
+| Point | Correction |
+| --- | --- |
+| REV-05-025 (Majeur) | Test rouge `Given_SixDigitSuffix_When_GettingNextNumber_Then_ReturnsNumberAfterNumericHighest` ajouté dans `PatientRepositoryTests`, `StaffRepositoryTests`, `InvoiceRepositoryTests` (`<PFX>-2025-99999` et `<PFX>-2025-100000`, attendu 100001). Correctif dans les 3 repositories : `OrderByDescending(x => x.Number.Length).ThenByDescending(x => x.Number)` (reste inchangé : `IgnoreQueryFilters`, préfixe de l'année, suffixe non numérique -> `Internal`). Affirmation « l'ordre lexicographique suit l'ordre numérique » corrigée dans le commentaire du code, le plan (Task 15, Step 2) et la note (section Task 15) |
+| REV-05-026 (Mineur) | Commentaires `//` des 3 repositories réécrits en français ; 2 `<summary>` de `LogPropertyNames.cs` (`RequestName`, `RequestId`) réécrits en français |
+| REV-05-027 (Mineur) | Tests `GivenPatientUpdatedEventWithoutOptionalFields_WhenHandling_ThenOptionalFieldsAreNullInPayload` et `GivenStaffUpdatedEventWithoutOptionalFields_WhenHandling_ThenOptionalFieldsAreNullAndListsEmptyInPayload` ajoutés. Mutation `Email = domainEvent.Email ?? ""` dans `PatientUpdatedEventHandler` : le nouveau test devient rouge (seul échec des 4 tests du fichier), puis le handler est restauré (aucune différence git) |
+| REV-05-028 (Mineur) | Périmètre D16 « tâches 6 à 15 (Task 15 ajoutée par D19) » dans le plan (revue de code) et la note (D16, avancement, décision de sortie) ; « aucun commit » remplacé par le commit de chaque section (Task 6 `e1021eb`, Task 7 `51414ad`, Task 8 `a2b4528`, Task 9 `efa79bd`, Task 10 `0d090c2`, Task 11 `71b7137`, Task 13 `bca0e4e`) ; `<summary>` du test d'intégration Billing : « avant le correctif, la création échouait sur cet index unique » (plus d'affirmation 409) |
+
+### Sortie rouge de REV-05-025 (avant correctif)
+
+`dotnet test Healthy.<S>/Healthy.<S>.slnx --filter "FullyQualifiedName~SixDigitSuffix"` : 1 échec dans chacune des 3 solutions, seul test exécuté.
+
+```text
+Healthy.Patient.Infrastructure.Tests.Persistence.Repositories.PatientRepositoryTests.Given_SixDigitSuffix_When_GettingNextNumber_Then_ReturnsNumberAfterNumericHighest [FAIL]
+   Shouldly.ShouldAssertException : result.Value
+    should be
+100001
+    but was
+100000
+```
+
+Même échec (`100001` attendu, `100000` obtenu) pour `StaffRepositoryTests` (Staff) et `InvoiceRepositoryTests` (Billing).
+
+### Décomptes
+
+| Solution | Avant | Après | Détail |
+| --- | ---: | ---: | --- |
+| Patient | 139 | 141 | +1 `Infrastructure.Tests` (39), +1 `Application.Tests` (64) |
+| Staff | 114 | 116 | +1 `Infrastructure.Tests` (27), +1 `Application.Tests` (47) |
+| Billing | 127 | 128 | +1 `Infrastructure.Tests` (20) |
+| **Total des 9 solutions** | **1225** | **1230** | 0 échec, 0 ignoré |
+
+Intégration inchangée en nombre (249) : aucun test d'intégration ajouté.
+
+### Validations
+
+- `dotnet test <s> --filter "Category!=Integration"` sur les 9 solutions (hors `healthy.slnx` et E2E) : 0 échec, 0 ignoré, 1230 tests (Appointment 247, Billing 128, Gateway 14, Inventory 107, MedicalRecords 107, Notification 65, Patient 141, Shared 305, Staff 116) ;
+- `dotnet build healthy.slnx` : 0 avertissement, 0 erreur ;
+- intégration sous WSL, copie fraîche du dépôt, `Category=Integration` : Patient 25/25, Staff 23/23, Billing 45/45. Les tests d'intégration de la Task 15 passent avec le nouveau tri : sa traduction SQL par Npgsql (`length()`) est confirmée.
+
+
+**Contre-revue (revue 2)** : [iteration-05-fin-revue-2.md](../revues/iteration-05-fin-revue-2.md), verdict **Conforme** ; REV-05-025 à REV-05-028 confirmés corrigés (mutations rejouées par le relecteur dans les 3 repositories et sur `StaffUpdatedEventHandler`, fichiers restaurés à l'identique) ; 1 point nouveau, mineur : REV-05-029 (décision de sortie restée à 1225 tests unitaires, statuts de la revue non mis à jour). Limite de deux tours atteinte : l'utilisateur a décidé le 25/11/2026 de le **corriger sans troisième tour** ; correction faite par l'orchestrateur (note : décompte 1230 et statuts de la revue ; `planning/README.md`, `docs/realisation/README.md`, `docs/PLAN_DE_TRAVAIL.md` : revue de fin d'itération faite). Documentation seule, aucun test à rejouer.
+
+## Etat constaté (fin d'itération, 25/11/2026)
+
+Ce que l'itération livre réellement, sur HEAD `bca0e4e` plus les modifications non commitées (Task 15, documentation de la Task 14).
+
+- **MediatR a disparu** : plus de `PackageReference`, plus de `using MediatR` hors les règles d'architecture qui le nomment comme espace de noms interdit et leurs preuves (`git grep` du plan, avec les trois exclusions, vide) ; le README et `CLAUDE.md` n'en parlent plus.
+- **Pipeline à décorateurs** : `Healthy.Shared.Application.Cqrs` (D1), `AddCqrsHandlers` (D3, D12), Logging -> Validation -> Retry (D2), handlers injectés à arité 2 (D9), `[FromServices]` dans les actions (D4), test de résolution par API (D15). Les 7 services sont migrés (un commit chacun, D8).
+- **Règle 5.A.7 active** dans Shared et les 7 services : plus aucun test ignoré dans les solutions métier.
+- **Parcours de bout en bout** : 6 étapes OK (Task 14, Step 1), avec deux précisions (devise USD au lieu de XOF, étape 5 jouée avec un brouillon préparé en base). `Healthy.E2E` non vert (15/22 ou 16/22), écart accepté (D18).
+- **AN-01 corrigée** (D19, Task 15) ; AN-02 à AN-08 non corrigées, reportées (voir « Limites restantes »).
+
+### Décomptes finaux comparés à la référence de la Task 1 (base `f17a688`)
+
+Tests unitaires (`dotnet test <solution> --filter "Category!=Integration"`, 9 solutions, hors `healthy.slnx` et E2E) : Shared, Appointment, Inventory, MedicalRecords, Notification et Gateway mesurés à la Task 13 (code inchangé depuis) ; Patient, Staff et Billing mesurés après les corrections post-revue de fin d'itération (D16).
+
+| Solution | Référence Task 1 | Fin d'itération | Écart | Ignorés (réf. -> fin) |
+| --- | ---: | ---: | ---: | --- |
+| Shared | 265 | 305 | +40 | 1 -> 0 |
+| Appointment | 216 | 247 | +31 | 1 -> 0 |
+| Billing | 111 | 128 | +17 | 1 -> 0 |
+| Inventory | 95 | 107 | +12 | 1 -> 0 |
+| MedicalRecords | 96 | 107 | +11 | 1 -> 0 |
+| Notification | 54 | 65 | +11 | 1 -> 0 |
+| Patient | 122 | 141 | +19 | 1 -> 0 |
+| Staff | 98 | 116 | +18 | 1 -> 0 |
+| Gateway | 14 | 14 | 0 | 0 -> 0 |
+| **Total** | **1071** | **1230** | **+159** | **8 -> 0** |
+
+0 échec. L'écart vient des ajouts de l'itération (caractérisation, tests d'ordre de la chaîne, tests de handlers d'événements, test D15, Task 15 : +12, corrections post-revue de fin d'itération : +5), moins les tests supprimés et remplacés de la Task 13 (voir son tableau). Les 8 tests ignorés de la référence (5.A.7) sont actifs et verts.
+
+Tests d'intégration (WSL, `--filter "Category=Integration"`) :
+
+| Solution | Référence Task 1 | Fin d'itération |
+| --- | ---: | ---: |
+| Shared | 38 | 38 |
+| Appointment | 34 | 34 |
+| Billing | 44 | 45 |
+| Inventory | 24 | 24 |
+| MedicalRecords | 27 | 27 |
+| Notification | 33 | 33 |
+| Patient | 24 | 25 |
+| Staff | 22 | 23 |
+| **Total** | **246** | **249** |
+
+0 échec ; +3 = les tests de la Task 15 (Patient, Staff, Billing). Les 5 autres solutions ont été passées à la Task 13 (246/246) et leur code n'a pas changé depuis. Le dernier passage de Patient, Staff et Billing date des corrections post-revue de fin d'itération (D16).
+
 ## Limites restantes
 
 - **Échec d'intégration non identifié** : 1 test sur 38 de `Healthy.Shared.Infrastructure.IntegrationTests` a échoué lors de la première exécution de référence sous WSL (exécution concurrente d'autres suites), sans que son nom soit relevé ; il n'a pas pu être identifié a posteriori et ne s'est pas reproduit en deux réexécutions. À surveiller lors des passes d'intégration suivantes (Task 5 et suivantes) ; relever alors le nom du test pour distinguer une régression d'une instabilité connue.
 - Le logger n'est capturé que par catégorie et gabarit : la caractérisation ne fige pas l'ordre des propriétés au-delà du gabarit exact.
+- **Concurrence sur la numérotation annuelle** : deux créations simultanées peuvent lire le même plus grand numéro et produire le même numéro suivant ; l'index unique en rejette une (500 pour Patient et Staff, 409 pour Billing). Défaut préexistant, hors périmètre de la Task 15 (AN-01) ; à traiter par une séquence PostgreSQL ou une nouvelle tentative.
+- **Échec d'intégration de Shared : instabilité non reproduite** : le test d'intégration de Shared qui avait échoué à la référence (nom non relevé) ne s'est plus reproduit dans les passes suivantes (38 / 38 aux tâches 3 et 4 puis à la Task 13). Il reste non identifié ; à surveiller à la CI de la PR.
+- **Anomalies de la recette (Task 14), reportées à l'itération 06** (tableau de la section « Task 14 », « Anomalies relevées »). AN-02 : `Healthy.E2E` non verts (D18, causes relevées : jeton non envoyé par certains tests, routes de liste inexistantes sur Appointment, MedicalRecords et Notification, faux verts dont `CrossService_…`) ; AN-03 : brouillon automatique en USD, devise XOF attendue (tâche « devise et montant du brouillon ») ; AN-05 : `X-Correlation-ID` dupliqué par la Gateway ; AN-06 : notification `PatientCreated` avec `source` « MedicalRecords » ; AN-07 : API Staff, `staffType` refusé en chaîne ; AN-08 : realm Keycloak de dev sans utilisateur ni mapper d'audience `healthy-api`. AN-04 (étape 5 inatteignable par l'API seule) est soldée par la précision de la formulation du plan ; AN-01 est corrigée (Task 15). Toutes sont antérieures à l'itération. Elles sont inscrites au plan de l'itération 06 (« Reports de l'itération 05 »).
+- **CI non constatée** : aucune PR n'a encore été ouverte ; la CI de l'itération (jobs `backend`, `integration`, `frontend`) reste à constater.
+
+## Décision de sortie
+
+État au 25/11/2026 (après la revue de fin d'itération et ses corrections).
+
+| Condition du plan | État |
+| --- | --- |
+| MediatR a disparu (code, `.csproj`, README, `CLAUDE.md`) | Remplie |
+| Règle d'architecture 5.A.7 active | Remplie (Shared et 7 services, tests verts) |
+| `ICommandHandler<TCommand>` (arité 1) non résolvable ; chaîne de décorateurs vérifiée | Remplie (tests d'ordre, `DependencyInjectionTests` par service, D15) |
+| Tests de caractérisation identiques sur MediatR (Task 2) puis sur les décorateurs | Remplie (23 tests de base rejoués, Task 3 Step 4) |
+| Tous les tests verts, nombre consigné et comparé à la référence | **Partielle** : unitaires (1230) et intégration (249) verts ; `Healthy.E2E` non vert, écart accepté (D18) |
+| Parcours de bout en bout validé, sans anomalie | **Partielle** : 6 étapes OK, AN-01 corrigée ; AN-02 à AN-08 restent, reportées à l'itération 06 |
+
+**Clôture : non prononcée.** La **revue de fin d'itération (D16)** est faite (revue 1 corrigée, contre-revue 2 conforme, REV-05-029 corrigé). Reste à faire : le commit de la Task 15 et de la documentation par l'utilisateur ; la CI à constater sur la PR ; la décision de l'utilisateur sur les deux critères partiels (D18 les accepte déjà pour `Healthy.E2E`).
+
+**L'itération 06 peut s'appuyer sur** : un socle sans MediatR (`Healthy.Shared.Application.Cqrs`, `AddCqrsHandlers`, règle 5.A.7 gardée en CI par les tests d'architecture) ; une base de tests chiffrée (1230 unitaires, 249 d'intégration, 0 ignoré) ; les anomalies AN-02, AN-03, AN-05 à AN-08 déjà qualifiées et listées dans son plan.
