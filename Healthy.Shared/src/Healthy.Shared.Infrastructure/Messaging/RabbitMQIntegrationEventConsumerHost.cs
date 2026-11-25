@@ -37,6 +37,9 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     /// <summary>Plafond de l'attente croissante entre deux tentatives de recréation (D18).</summary>
     private static readonly TimeSpan RecoveryMaxDelay = TimeSpan.FromSeconds(30);
 
+    /// <summary>Durée maximale de la tentative de connexion faite pendant <see cref="StartAsync"/> ; au-delà, la connexion se poursuit en arrière-plan (D23).</summary>
+    private static readonly TimeSpan StartupAttemptTimeout = TimeSpan.FromSeconds(5);
+
     private readonly ConnectionFactory _factory;
     private IConnection? _connection;
     private readonly IConfiguration _configuration;
@@ -51,6 +54,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private readonly ConcurrentDictionary<string, Task> _recoveries = new();
     /// <summary>Annulé en tête de <see cref="StopAsync"/> : interrompt l'attente avant requeue et distingue un arrêt normal d'un canal fermé (REV-01-024).</summary>
     private readonly CancellationTokenSource _stopping = new();
+    /// <summary>Tâche de connexion en arrière-plan (D23), non nulle seulement si le courtier était injoignable au démarrage.</summary>
+    private Task? _startup;
     private Dictionary<Type, IIntegrationEventInvoker> _invokers = [];
     private Dictionary<Type, Type> _handlerTypes = [];
 
@@ -93,16 +98,22 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         return options;
     }
 
-    private async Task EnsureConnectionAsync()
+    private async Task EnsureConnectionAsync(CancellationToken cancellationToken)
     {
         if (_connection != null)
             return;
-        _connection = await _factory.CreateConnectionAsync();
+        _connection = await _factory.CreateConnectionAsync(cancellationToken);
+        _logger.LogInformation("Connected to RabbitMQ.");
     }
 
+    /// <summary>
+    /// Démarre l'hôte. Si le courtier est injoignable, le démarrage de l'application n'échoue pas et n'est pas bloqué (D23) : après une
+    /// première tentative bornée à <see cref="StartupAttemptTimeout"/>, la connexion puis les abonnements sont établis en arrière-plan
+    /// avec l'attente croissante bornée de la reprise (<see cref="NextRecoveryDelay"/>), jusqu'au succès ou à l'arrêt (<see cref="StopAsync"/>).
+    /// Une fois connecté, la reprise par canal (D18) et la récupération automatique de connexion du client s'appliquent comme avant.
+    /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await EnsureConnectionAsync();
         if (_options.Subscriptions.Count == 0)
         {
             _logger.LogInformation("No integration event subscriptions configured; consumer host is idle.");
@@ -120,8 +131,60 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         _invokers = invokers;
         _handlerTypes = handlerTypes;
 
+        try
+        {
+            using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
+            attempt.CancelAfter(StartupAttemptTimeout);
+            await ConnectAndSubscribeAsync(attempt.Token);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || _stopping.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "RabbitMQ is unavailable at startup; connecting and subscribing in the background (next attempt in {Delay}).", RecoveryInitialDelay);
+            _startup = Task.Run(ConnectInBackgroundAsync);
+        }
+    }
+
+    /// <summary>Établit la connexion si besoin, puis démarre les abonnements qui n'ont pas encore de canal (reprise possible après un échec partiel).</summary>
+    private async Task ConnectAndSubscribeAsync(CancellationToken cancellationToken)
+    {
+        await EnsureConnectionAsync(cancellationToken);
         foreach (var sub in _options.Subscriptions)
-            await StartSubscriptionAsync(sub, cancellationToken);
+        {
+            if (!_channels.ContainsKey(sub.QueueName))
+                await StartSubscriptionAsync(sub, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Connexion et abonnements en arrière-plan quand le courtier était injoignable au démarrage (D23) : même attente croissante bornée
+    /// que <see cref="RecoverSubscriptionAsync"/> (<see cref="NextRecoveryDelay"/>), jusqu'au succès ou à l'arrêt de l'hôte.
+    /// </summary>
+    private async Task ConnectInBackgroundAsync()
+    {
+        var delay = RecoveryInitialDelay;
+        while (!_stopping.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(delay, _stopping.Token);
+                await ConnectAndSubscribeAsync(_stopping.Token);
+                _logger.LogInformation("Integration event consumers started in the background after RabbitMQ became available.");
+                return;
+            }
+            catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                delay = NextRecoveryDelay(delay);
+                _logger.LogWarning(ex, "Could not connect to RabbitMQ and start the consumers; next attempt in {Delay}.", delay);
+            }
+        }
     }
 
     /// <summary>
@@ -674,10 +737,13 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await _stopping.CancelAsync();
-        // Les reprises en cours observent l'annulation ; on les attend (bornées par le jeton d'arrêt de l'hôte).
+        // La connexion en arrière-plan et les reprises en cours observent l'annulation ; on les attend (bornées par le jeton d'arrêt de l'hôte).
         try
         {
-            await Task.WhenAll(_recoveries.Values).WaitAsync(cancellationToken);
+            var pending = _recoveries.Values.ToList();
+            if (_startup is not null)
+                pending.Add(_startup);
+            await Task.WhenAll(pending).WaitAsync(cancellationToken);
         }
         catch { /* ignore */ }
         foreach (var ch in _channels.Values)
