@@ -7,8 +7,6 @@ using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.RateLimiting;
 using Healthy.Shared.Infrastructure.Telemetry;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -41,27 +39,8 @@ app.MapReverseProxy()
     .RequireRateLimiting(RateLimitingServiceCollectionExtensions.DefaultPolicyName);
 app.MapGatewaySwaggerEndpoints();
 
-// Aggregated health: probes all backend /health endpoints; returns 200 only if all healthy
-app.MapHealthChecks("/health", new HealthCheckOptions
-{
-    ResponseWriter = async (context, report) =>
-    {
-        context.Response.ContentType = "application/json";
-        var status = report.Status == HealthStatus.Healthy ? 200 : 503;
-        context.Response.StatusCode = status;
-        await context.Response.WriteAsJsonAsync(new
-        {
-            status = report.Status.ToString(),
-            totalDuration = report.TotalDuration.TotalMilliseconds,
-            entries = report.Entries.ToDictionary(e => e.Key, e => new
-            {
-                status = e.Value.Status.ToString(),
-                description = e.Value.Description,
-                duration = e.Value.Duration.TotalMilliseconds
-            })
-        });
-    }
-}).AllowAnonymous();
+// /health/live : liveness sans dépendance (200 si le processus répond) ; /health et /health/ready : santé agrégée des backends (200 uniquement si tous sains)
+app.MapGatewayHealthEndpoints();
 
 await app.RunAsync();
 

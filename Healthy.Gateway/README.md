@@ -6,7 +6,7 @@ YARP (Yet Another Reverse Proxy) API gateway for the Healthy hospital management
 
 - **HTTP**: 5160  
 - **HTTPS**: 7011  
-- **Health**: `GET /health`
+- **Health**: `GET /health` (aggregated, 503 if a backend is down), `GET /health/ready` (alias) and `GET /health/live` (liveness, no dependency, 200)
 
 ## Routes
 

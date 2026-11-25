@@ -12,6 +12,6 @@ public sealed record UpdateInvoiceCommand(
     Guid InvoiceId,
     InvoiceStatus Status,
     decimal Amount,
-    string Currency = "USD",
+    string Currency = "XOF",
     DateOnly? DueDate = null,
     string? Description = null) : ICommand<Result<InvoiceResponse>>;

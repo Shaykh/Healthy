@@ -26,7 +26,7 @@ public sealed class PatientCreatedIntegrationEventHandler(
             "Welcome",
             $"Welcome, {integrationEvent.FirstName} {integrationEvent.LastName}. Your account has been created.",
             "PatientCreated",
-            "MedicalRecords",
+            "Patient",
             integrationEvent.PatientId,
             integrationEvent.OccurredOn,
             sourceEventId: integrationEvent.EventId);

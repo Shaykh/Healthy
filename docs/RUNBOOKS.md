@@ -199,6 +199,10 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
 
 ---
 
+### Itération 06 : compteur annuel de numérotation (Patient, Staff, Billing)
+
+La migration `AddAnnualNumberCounter` de chacun des trois services crée la table `AnnualNumberCounters` (`Year` clé primaire, `LastValue` dernier numéro attribué) ; aucune donnée n'est insérée et aucun contrôle préalable n'est nécessaire. Le compteur d'une année est initialisé **à la première création de l'année** après la migration, à partir du plus grand numéro existant de l'année (lignes supprimées logiquement comprises) : une base existante continue sans collision. Ordre : appliquer la migration (`dotnet ef database update`), puis déployer l'API. Des trous de numérotation sont possibles si une création échoue après l'incrément (accepté, D21). Pour inspecter un compteur : `SELECT * FROM "AnnualNumberCounters";` ; ne jamais le faire baisser sous le plus grand numéro de l'année (collision sur l'index unique).
+
 ## Gateway health and timeouts
 
 - **Health:** The Gateway’s `/health` endpoint aggregates backend health. If any backend is unhealthy, the Gateway returns **503**. See [README – Health and probes](../README.md#service-discovery-and-topology).

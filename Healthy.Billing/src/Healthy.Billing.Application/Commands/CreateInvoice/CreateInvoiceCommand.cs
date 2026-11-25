@@ -12,7 +12,7 @@ public sealed record CreateInvoiceCommand(
     Guid PatientId,
     InvoiceStatus Status,
     decimal Amount,
-    string Currency = "USD",
+    string Currency = "XOF",
     DateOnly? IssueDate = null,
     DateOnly? DueDate = null,
     string? Description = null,

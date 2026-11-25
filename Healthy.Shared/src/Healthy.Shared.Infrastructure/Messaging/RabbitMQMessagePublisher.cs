@@ -18,13 +18,17 @@ namespace Healthy.Shared.Infrastructure.Messaging;
 /// Keeps a connection factory and recreates the connection when it drops (e.g. broker restart, network partition).
 /// Also recreates the channel when closed (e.g. after client-side automatic recovery). Uses Polly retry for publish.
 /// </summary>
-public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
+/// <remarks>
+/// Itération 06 (7.1) : le constructeur ne se connecte plus au courtier. La connexion, le canal et la déclaration de l'exchange
+/// (une fois par canal) sont réalisés de façon paresseuse et asynchrone à la première publication, de sorte qu'un courtier arrêté
+/// n'empêche pas le démarrage de l'application. La libération passe par <see cref="IAsyncDisposable"/>.
+/// </remarks>
+public sealed class RabbitMQMessagePublisher : IMessagePublisher, IAsyncDisposable
 {
     private readonly ConnectionFactory _factory;
     private readonly ILogger<RabbitMQMessagePublisher> _logger;
     private readonly string _exchangeName;
     private readonly ResiliencePipeline _publishPipeline;
-    private readonly object _connectionLock = new();
 
     private IConnection? _connection;
     private IChannel? _channel;
@@ -49,10 +53,6 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
             RequestedHeartbeat = TimeSpan.FromSeconds(60)
         };
 
-        EnsureConnectionAsync().GetAwaiter().GetResult();
-        EnsureChannelAsync().GetAwaiter().GetResult();
-        DeclareExchangeAsync().GetAwaiter().GetResult();
-
         _publishPipeline = new ResiliencePipelineBuilder()
             .AddRetry(new RetryStrategyOptions
             {
@@ -69,8 +69,6 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 }
             })
             .Build();
-
-        _logger.LogInformation("RabbitMQ connection established. Exchange: {ExchangeName}", _exchangeName);
     }
 
     private async Task EnsureConnectionAsync(CancellationToken cancellationToken = default)
@@ -89,6 +87,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
 
             _connection = await _factory.CreateConnectionAsync(cancellationToken);
             _connection.ConnectionShutdownAsync += OnConnectionShutdownAsync;
+            _logger.LogInformation("RabbitMQ connection established. Exchange: {ExchangeName}", _exchangeName);
         }
         finally
         {
@@ -156,10 +155,13 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
                 _channel = await _connection.CreateChannelAsync(
                     new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
                     cancellationToken);
+                // L'exchange est déclaré une seule fois par canal, à sa création.
+                await DeclareExchangeAsync(_channel, cancellationToken);
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Failed to create channel; connection may be closing.");
+                _logger.LogWarning(ex, "Failed to create channel or declare the exchange; connection may be closing.");
+                TryDisposeChannel();
                 throw;
             }
         }
@@ -167,12 +169,6 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         {
             _channelSemaphore.Release();
         }
-    }
-
-    private async Task DeclareExchangeAsync()
-    {
-        var channel = await GetChannelAsync();
-        await DeclareExchangeAsync(channel);
     }
 
     private async Task DeclareExchangeAsync(IChannel channel, CancellationToken cancellationToken = default)
@@ -189,7 +185,7 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
     {
         await EnsureConnectionAsync(cancellationToken);
         await EnsureChannelAsync(cancellationToken);
-        return _channel!;
+        return _channel ?? throw new InvalidOperationException("RabbitMQ channel is not available: the connection is closed.");
     }
 
     /// <inheritdoc />
@@ -211,16 +207,8 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
     {
         await _publishPipeline.ExecuteAsync(async ct =>
         {
+            // Connexion, canal et déclaration de l'exchange (une fois par canal) sont créés ou recréés ici si nécessaire.
             var channel = await GetChannelAsync(ct);
-            if (channel.IsClosed)
-            {
-                _logger.LogWarning("Channel was closed; recreating.");
-                TryDisposeChannel();
-                await EnsureChannelAsync(ct);
-                if (_channel != null)
-                    await DeclareExchangeAsync(_channel, ct);
-                channel = await GetChannelAsync(ct);
-            }
 
             var properties = new BasicProperties
             {
@@ -254,15 +242,21 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IDisposable
         }, cancellationToken);
     }
 
-    public void Dispose()
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
     {
-        lock (_connectionLock)
+        await _connectionSemaphore.WaitAsync();
+        try
         {
             if (_disposed)
                 return;
             _disposed = true;
             TryDisposeChannel();
-            TryDisposeConnectionAsync().GetAwaiter().GetResult();
+            await TryDisposeConnectionAsync();
+        }
+        finally
+        {
+            _connectionSemaphore.Release();
         }
     }
 }

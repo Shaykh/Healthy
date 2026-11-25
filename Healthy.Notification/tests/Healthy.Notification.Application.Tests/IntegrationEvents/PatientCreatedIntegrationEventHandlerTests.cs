@@ -49,7 +49,7 @@ public sealed class PatientCreatedIntegrationEventHandlerTests
         captured.Body.ShouldContain(FirstName);
         captured.Body.ShouldContain(LastName);
         captured.Type.ShouldBe("PatientCreated");
-        captured.Source.ShouldBe("MedicalRecords");
+        captured.Source.ShouldBe("Patient");
         captured.RelatedEntityId.ShouldBe(PatientId);
     }
 

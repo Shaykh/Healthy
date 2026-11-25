@@ -25,7 +25,7 @@ MediatR est retiré ; 4 familles de tests existent (unitaires, intégration, arc
 - `Healthy.E2E` : 9 `ShouldBeOneOf`, 3 scénarios `Skip` ; realm Keycloak sans utilisateur ni mapper d'audience ;
 - CLI `gh` absente du poste de développement.
 
-*(À compléter au démarrage : durée actuelle de la CI, état de la protection de `develop`, visibilité du dépôt.)*
+Complété au démarrage (25/11/2026, note de réalisation, section « Etat GitHub au demarrage ») : dépôt **privé sans GitHub Advanced Security** (D10 : alternative Semgrep CE et gitleaks) ; `develop` sans règle de protection ; `gh` installé (facultatif) ; durée de la CI ≈ 12 min. Choix ouverts de la Task 1, Step 2 tranchés : D18 à D21 de la note.
 
 ## Objectif
 
@@ -108,8 +108,8 @@ Limite restante de l'itération 05, également reprise ici : **concurrence sur l
 
 ### Task 1: Initialiser la trace de réalisation de l'itération 06
 
-- [ ] **Step 1:** Note `iteration-06.md` : décisions D1 à D17, durée actuelle de la CI (référence), état de la protection de `develop`, visibilité du dépôt (publique ou privée) et conséquence sur D10. La CLI `gh` est absente du poste : vérifier la visibilité sur GitHub ou installer `gh` (elle sert aussi aux Tasks 10 et 11).
-- [ ] **Step 2:** Faire trancher par l'utilisateur, **avant** le point d'arrêt 1, les choix ouverts de ce point d'arrêt et les consigner :
+- [x] **Step 1:** Note `iteration-06.md` : décisions D1 à D17, durée actuelle de la CI (référence), état de la protection de `develop`, visibilité du dépôt (publique ou privée) et conséquence sur D10. La CLI `gh` est absente du poste : vérifier la visibilité sur GitHub ou installer `gh` (elle sert aussi aux Tasks 10 et 11).
+- [x] **Step 2:** Faire trancher par l'utilisateur, **avant** le point d'arrêt 1, les choix ouverts de ce point d'arrêt et les consigner :
   - 7.7 : recréation du canal et du consommateur, ou `IHostApplicationLifetime.StopApplication` (Task 3, Step 3) ;
   - devise par défaut du domaine et des DTO de Billing (Task 4, Step 1) ;
   - règle d'arrondi XOF : arrondi ou rejet (Task 4, Step 2) ;
@@ -119,47 +119,47 @@ Limite restante de l'itération 05, également reprise ici : **concurrence sur l
 
 **Files:** Create `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig` ; Modify tous les `.csproj` (**86**), `.github/workflows/ci.yml` (clé de cache)
 
-- [ ] **Step 1:** Inventaire des versions :
+- [x] **Step 1:** Inventaire des versions :
 
   ```powershell
   git grep -h "PackageReference Include" -- "*.csproj" | Sort-Object -Unique
   ```
 
   Constat du 25/11/2026 : 44 packages, aucune version divergente. Si une divergence apparaît d'ici là, retenir la plus haute et consigner le choix.
-- [ ] **Step 2:** Mesurer, avant toute activation, les avertissements par solution (`dotnet build <solution> -warnaserror-` puis comptage des codes `CS86xx`, `CS1573`, `CS1587`…) ; consigner les chiffres (D3, D4).
-- [ ] **Step 3:** `Directory.Packages.props` (`ManagePackageVersionsCentrally=true`) ; retirer les attributs `Version` des `.csproj` par script, en préservant les fins de ligne (CRLF/LF d'origine).
-- [ ] **Step 4:** `Directory.Build.props` : `TargetFramework`, `Nullable`, `ImplicitUsings`, `LangVersion`, `GenerateDocumentationFile` (D4), `WarningsAsErrors=nullable` (D3), analyseurs .NET, `ContinuousIntegrationBuild=true` quand `GITHUB_ACTIONS` vaut `true` (builds déterministes). **Retirer des `.csproj` les propriétés désormais communes** (`TargetFramework`, `Nullable`, `ImplicitUsings`…), par le même script et en préservant les fins de ligne.
-- [ ] **Step 5:** `.editorconfig` racine (D17) : `end_of_line` conforme aux fichiers existants, indentation, règles de style C# reprenant le style dominant du code ; le `.editorconfig` du Dashboard reste en place.
-- [ ] **Step 6:** `ci.yml` : clé de cache NuGet calculée sur `Directory.Packages.props` et `**/*.csproj` (D15), dans les jobs `backend` et `integration`.
-- [ ] **Step 7: Vérifier** : toutes les solutions compilent et sont vertes ; `git grep -n 'Version="' -- "*.csproj"` et `git grep -n '<TargetFramework>' -- "*.csproj"` ne renvoient que des exceptions motivées ; la CI reste verte.
+- [x] **Step 2:** Mesurer, avant toute activation, les avertissements par solution (`dotnet build <solution> -warnaserror-` puis comptage des codes `CS86xx`, `CS1573`, `CS1587`…) ; consigner les chiffres (D3, D4).
+- [x] **Step 3:** `Directory.Packages.props` (`ManagePackageVersionsCentrally=true`) ; retirer les attributs `Version` des `.csproj` par script, en préservant les fins de ligne (CRLF/LF d'origine).
+- [x] **Step 4:** `Directory.Build.props` : `TargetFramework`, `Nullable`, `ImplicitUsings`, `LangVersion`, `GenerateDocumentationFile` (D4), `WarningsAsErrors=nullable` (D3), analyseurs .NET, `ContinuousIntegrationBuild=true` quand `GITHUB_ACTIONS` vaut `true` (builds déterministes). **Retirer des `.csproj` les propriétés désormais communes** (`TargetFramework`, `Nullable`, `ImplicitUsings`…), par le même script et en préservant les fins de ligne.
+- [x] **Step 5:** `.editorconfig` racine (D17) : `end_of_line` conforme aux fichiers existants, indentation, règles de style C# reprenant le style dominant du code ; le `.editorconfig` du Dashboard reste en place.
+- [x] **Step 6:** `ci.yml` : clé de cache NuGet calculée sur `Directory.Packages.props` et `**/*.csproj` (D15), dans les jobs `backend` et `integration`.
+- [x] **Step 7: Vérifier** : toutes les solutions compilent et sont vertes ; `git grep -n 'Version="' -- "*.csproj"` et `git grep -n '<TargetFramework>' -- "*.csproj"` ne renvoient que des exceptions motivées ; la CI reste verte.
 
 ### Task 3: Dette du publisher (7.1)
 
 **Files:** Modify `RabbitMQMessagePublisher.cs`, `Healthy.Shared/src/Healthy.Shared.HealthChecks/HealthCheckExtensions.cs`, `RabbitMQIntegrationEventConsumerHost.cs` ; tests associés
 
-- [ ] **Step 1:** Supprimer les `GetAwaiter().GetResult()` du constructeur (et celui de `Dispose`, en passant par `IAsyncDisposable`) : initialisation paresseuse et asynchrone à la première publication (la méthode `GetChannelAsync` existe déjà), déclaration de l'exchange une fois par canal.
-- [ ] **Step 2:** Health check RabbitMQ : supprimer la création **synchrone** du singleton `IConnection` (`CreateConnectionAsync().GetAwaiter().GetResult()`, `HealthCheckExtensions.cs`) ; la connexion est créée de façon asynchrone par la sonde elle-même (fabrique de connexion du package `AspNetCore.HealthChecks.RabbitMQ`, ou connexion paresseuse partagée), avec le délai de 5 s conservé.
-- [ ] **Step 3:** Test (rouge avant correctif) : l'API démarre et répond à `/health` (Degraded, sans dépasser le délai de la sonde) avec RabbitMQ arrêté.
-- [ ] **Step 4 (7.7, report de l'itération 01) :** reprise automatique du consommateur après fermeture de son canal (aujourd'hui : consommateur arrêté sur l'instance jusqu'au redémarrage, aucun message perdu ; limite acceptée par l'utilisateur le 19/11/2026). Choix tranché à la Task 1, Step 2 : recréation du canal et du consommateur, ou `IHostApplicationLifetime.StopApplication`. Test d'intégration avec fermeture forcée du canal.
+- [x] **Step 1:** Supprimer les `GetAwaiter().GetResult()` du constructeur (et celui de `Dispose`, en passant par `IAsyncDisposable`) : initialisation paresseuse et asynchrone à la première publication (la méthode `GetChannelAsync` existe déjà), déclaration de l'exchange une fois par canal.
+- [x] **Step 2:** Health check RabbitMQ : supprimer la création **synchrone** du singleton `IConnection` (`CreateConnectionAsync().GetAwaiter().GetResult()`, `HealthCheckExtensions.cs`) ; la connexion est créée de façon asynchrone par la sonde elle-même (fabrique de connexion du package `AspNetCore.HealthChecks.RabbitMQ`, ou connexion paresseuse partagée), avec le délai de 5 s conservé.
+- [x] **Step 3:** Test (rouge avant correctif) : l'API démarre et répond à `/health` (Degraded, sans dépasser le délai de la sonde) avec RabbitMQ arrêté.
+- [x] **Step 4 (7.7, report de l'itération 01) :** reprise automatique du consommateur après fermeture de son canal (aujourd'hui : consommateur arrêté sur l'instance jusqu'au redémarrage, aucun message perdu ; limite acceptée par l'utilisateur le 19/11/2026). Choix tranché à la Task 1, Step 2 (D18 de la note) : **recréation du canal et du consommateur** dans le processus, avec nouvelle tentative à attente croissante bornée, sans arrêt de l'application. Test d'intégration avec fermeture forcée du canal : un message publié après la fermeture est consommé.
 
 ### Task 4: Devise et montant du brouillon de facture (7.5)
 
 **Files:** Modify `AppointmentCompletedIntegrationEventHandler.cs` (Billing), options `Billing:DraftInvoice:{Currency, DefaultAmount}` dans `appsettings.json` ; selon la décision du Step 1 : `Invoice.cs`, `CreateInvoiceCommand.cs`, `UpdateInvoiceCommand.cs`, `CreateInvoiceRequest.cs`, `UpdateInvoiceRequest.cs`
 
-- [ ] **Step 1:** Remplacer les valeurs codées en dur par une option typée validée au démarrage (`ValidateOnStart`). Devise par défaut : **XOF** (franc CFA BCEAO, validé le 19/11/2026). La valeur par défaut `"USD"` existe aussi dans l'agrégat `Invoice` et dans les commandes et DTO de création et de modification : une facture créée par l'API sans devise resterait en USD. Recommandé : supprimer ces défauts codés en dur et appliquer la devise configurée (option) quand la requête n'en fournit pas ; décision tranchée à la Task 1, Step 2.
-- [ ] **Step 2:** XOF n'a **pas de subdivision** (0 décimale, ISO 4217) :
+- [x] **Step 1:** Remplacer les valeurs codées en dur par une option typée validée au démarrage (`ValidateOnStart`). Devise par défaut : **XOF** (franc CFA BCEAO, validé le 19/11/2026). La valeur par défaut `"USD"` existe aussi dans l'agrégat `Invoice` et dans les commandes et DTO de création et de modification : une facture créée par l'API sans devise resterait en USD. Décision de la Task 1, Step 2 (D19 de la note) : **`"USD"` remplacé par `"XOF"` codé en dur** dans `Invoice`, `CreateInvoiceCommand`, `UpdateInvoiceCommand`, `CreateInvoiceRequest` et `UpdateInvoiceRequest` ; l'option typée `Billing:DraftInvoice:{Currency, DefaultAmount}` ne sert qu'au brouillon automatique.
+- [x] **Step 2:** XOF n'a **pas de subdivision** (0 décimale, ISO 4217) :
   - vérifier comment `Invoice` et ses validateurs traitent les décimales ;
-  - définir l'arrondi des montants (entier pour XOF) ;
+  - règle retenue (D20 de la note) : **rejet** (validation FluentValidation, 400) d'un montant XOF ayant des décimales ; aucun arrondi ; les autres devises gardent les règles actuelles ; le brouillon automatique vérifie aussi `DefaultAmount` au démarrage ;
   - vérifier l'affichage côté Dashboard ;
   - consigner la règle dans la note.
-- [ ] **Step 3:** Tests unitaires et d'intégration ajustés (dont un montant XOF avec décimales → arrondi ou rejet, selon la règle retenue).
+- [x] **Step 3:** Tests unitaires et d'intégration ajustés (dont un montant XOF avec décimales → arrondi ou rejet, selon la règle retenue).
 
 ### Task 5: Liveness de la Gateway (7.6)
 
 **Files:** Modify `Healthy.Gateway/src/Healthy.Gateway/Extensions/HealthCheckExtensions.cs`, `Program.cs` ; tests Gateway
 
-- [ ] **Step 1:** `/health/live` (aucune dépendance, toujours 200 si le processus répond) ; `/health` reste agrégé, et `/health/ready` en devient l'alias.
-- [ ] **Step 2:** Même paire `/health/live` et `/health/ready` sur les API via `ApiDefaultsExtensions`.
+- [x] **Step 1:** `/health/live` (aucune dépendance, toujours 200 si le processus répond) ; `/health` reste agrégé, et `/health/ready` en devient l'alias.
+- [x] **Step 2:** Même paire `/health/live` et `/health/ready` sur les API via `ApiDefaultsExtensions`.
 
 ### Task 6: Dockerfiles et compose « full » (6.4)
 
@@ -259,11 +259,11 @@ Exécutée au **point d'arrêt 1**, après la Task 5. Chaque correctif commence 
 
 **Files:** Modify `Healthy.Gateway/src/Healthy.Gateway/Middleware/CorrelationIdProxyTransform.cs` ; selon le diagnostic, Patient ou Notification (AN-06), Staff (AN-07) ; services de numérotation de Patient, Staff et Billing ; tests associés
 
-- [ ] **Step 1 (AN-05):** test Gateway (rouge) : une requête portant `X-Correlation-ID: abc` arrive au backend avec **une seule** valeur `abc`. Correctif : remplacer l'en-tête copié par YARP au lieu d'en ajouter un second (retrait puis ajout, ou transformation `RequestHeader` en mode remplacement).
-- [ ] **Step 2 (AN-06):** diagnostiquer l'origine de `source` « MedicalRecords » sur la notification `PatientCreated` (champ de l'enveloppe à l'émission chez Patient, ou valeur affectée par le consommateur de Notification) ; vérifier le contrat dans `docs/events/catalogue-evenements.md` **avant** de corriger ; test rouge puis correctif.
-- [ ] **Step 3 (AN-07):** API Staff : accepter `staffType` en chaîne (`JsonStringEnumConverter`) en plus de l'entier, sans casser les clients existants ; vérifier la cohérence avec les autres énumérations exposées par les API et l'OpenAPI généré ; test d'API rouge puis correctif.
-- [ ] **Step 4 (limite de l'itération 05):** numérotation annuelle concurrente : test d'intégration (rouge) lançant deux créations simultanées dans la même année ; correctif selon la décision de la Task 1, Step 2 (séquence PostgreSQL par année, ou nouvelle tentative bornée sur violation de l'index unique `23505`), appliqué à Patient, Staff et Billing.
-- [ ] **Step 5: Vérifier** : solutions concernées vertes (unitaires et intégration) ; recette des 4 cas consignée dans la note.
+- [x] **Step 1 (AN-05):** test Gateway (rouge) : une requête portant `X-Correlation-ID: abc` arrive au backend avec **une seule** valeur `abc`. Correctif : remplacer l'en-tête copié par YARP au lieu d'en ajouter un second (retrait puis ajout, ou transformation `RequestHeader` en mode remplacement).
+- [x] **Step 2 (AN-06):** diagnostiquer l'origine de `source` « MedicalRecords » sur la notification `PatientCreated` (champ de l'enveloppe à l'émission chez Patient, ou valeur affectée par le consommateur de Notification) ; vérifier le contrat dans `docs/events/catalogue-evenements.md` **avant** de corriger ; test rouge puis correctif.
+- [x] **Step 3 (AN-07):** API Staff : accepter `staffType` en chaîne (`JsonStringEnumConverter`) en plus de l'entier, sans casser les clients existants ; vérifier la cohérence avec les autres énumérations exposées par les API et l'OpenAPI généré ; test d'API rouge puis correctif.
+- [x] **Step 4 (limite de l'itération 05):** numérotation annuelle concurrente : test d'intégration (rouge) lançant deux créations simultanées dans la même année ; correctif décidé à la Task 1, Step 2 (D21 de la note) : **compteur PostgreSQL par année** (table de compteurs, `INSERT … ON CONFLICT DO UPDATE … RETURNING`, initialisé au plus grand numéro existant de l'année, lignes supprimées logiquement comprises, cf. AN-01 de l'itération 05), migration EF par service, appliqué à Patient, Staff et Billing.
+- [x] **Step 5: Vérifier** : solutions concernées vertes (unitaires et intégration) ; recette des 4 cas consignée dans la note.
 
 ## Dépendances
 
@@ -336,3 +336,4 @@ Le déploiement vers un environnement fera l'objet d'une itération dédiée qua
 | --- | --- | --- |
 | 19/11/2026 | Chaîne CI/CD renforcée : CI minimale avancée à l'itération 01 (`global.json` compris) ; ajout des seuils de qualité (6.7), de la sécurité du code (6.8), des images publiées, scannées et attestées (6.9), de la release par tag (6.10) et du durcissement des workflows (6.11) ; D1 confirmé ; décisions D7 à D15 ; tâches 8 à 12 ; quatre points d'arrêt | Constat de l'utilisateur : la chaîne CI/CD doit être sérieusement mise à niveau. Choix : CD jusqu'au registre, contrôles de sécurité du code, seuils de qualité et sécurité des images |
 | 25/11/2026 | Relecture avant réalisation, confrontée au dépôt : état constaté (86 `.csproj`, aucune version divergente, `GetResult()` du health check RabbitMQ, défauts `"USD"` du domaine, 3 `Skip` E2E, `gh` absent) ; Task 1, Step 2 (choix ouverts tranchés au démarrage) ; Task 2 (mesure des avertissements, retrait des propriétés communes des `.csproj`, `.editorconfig`, clé de cache) ; Task 3 étendue au health check ; Task 4 étendue aux défauts du domaine et des DTO ; Task 7 complétée (AN-08, AN-02, 3ᵉ `Skip`) ; job `e2e` sans dépendance ; nouvelle Task 13 (AN-05, AN-06, AN-07, numérotation concurrente) au point d'arrêt 1 ; D16 (validations de publication après fusion) et D17 (`.editorconfig`) ; D3, D4 et D15 précisés ; critères d'acceptation et risques complétés | Analyse du plan demandée par l'utilisateur ; corrections validées par l'utilisateur |
+| 25/11/2026 | Démarrage : état GitHub complété (dépôt privé sans GHAS, `develop` non protégée) ; choix ouverts tranchés et reportés dans les Tasks 3, 4 et 13 (D18 à D21 de la note) | Task 1 ; réponses de l'utilisateur |

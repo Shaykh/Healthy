@@ -138,7 +138,6 @@ public sealed class AppointmentsController : ControllerBase
     /// Creates a new appointment.
     /// </summary>
     /// <param name="request">The appointment creation request.</param>
-    /// <param name="staffCode">The staff code for code generation.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The created appointment.</returns>
     [HttpPost]
@@ -201,7 +200,6 @@ public sealed class AppointmentsController : ControllerBase
     /// Cancels an appointment.
     /// </summary>
     /// <param name="id">The appointment ID.</param>
-    /// <param name="reason">The cancellation reason.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>No content on success.</returns>
     [HttpPost("{id}/cancel")]

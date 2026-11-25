@@ -129,7 +129,7 @@ dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj
 ```
 
 - **Gateway**: `https://localhost:7011` or `http://localhost:5160`
-- **Health**: `https://localhost:7011/health` (aggregated: probes all backend `/health` endpoints; returns 503 if any backend is down)
+- **Health**: `https://localhost:7011/health` (aggregated: probes all backend `/health` endpoints; returns 503 if any backend is down); `/health/ready` is an alias, `/health/live` is a dependency-free liveness probe (always 200 while the process answers)
 - **Swagger** (Development only): `https://localhost:7011/swagger` – dropdown to view each backend API’s OpenAPI doc
 
 Backend services must be running for proxied calls to work (see [Microservices](#microservices) for ports).
@@ -172,7 +172,7 @@ Ports and Swagger URLs are listed in [Microservices](#microservices).
 - **Purpose**: Reverse proxy / API gateway – single entry point to all backend APIs
 - **Port**: 5160 (HTTP), 7011 (HTTPS)
 - **Routes**: `/api/patients` and `/api/v1/patients` → Patient; same pattern for staff, invoices, items, medicalrecords, appointments, notifications (both unversioned and v1 paths are supported).
-- **Health**: `/health` is anonymous and aggregates backend health (probes each service’s `/health`); when Redis is configured, a Redis check is included. Each backend API's `/health` includes PostgreSQL and, when `ConnectionStrings:RabbitMQ` is set, a RabbitMQ check (reported as Degraded if RabbitMQ is unreachable). Responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status).
+- **Health**: `/health` is anonymous and aggregates backend health (probes each service’s `/health`); when Redis is configured, a Redis check is included. Each backend API's `/health` includes PostgreSQL and, when `ConnectionStrings:RabbitMQ` is set, a RabbitMQ check (reported as Degraded if RabbitMQ is unreachable). Responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status). `/health/ready` is an alias of `/health` (on the Gateway and on every API); `/health/live` runs no check and returns 200 as long as the process answers. The RabbitMQ probe opens its own connection asynchronously (5 s timeout), so an API starts and answers `Degraded` when RabbitMQ is down.
 - **Swagger** (Development): `/swagger` serves a single UI with a dropdown to view each backend’s OpenAPI spec (fetched from backends via gateway).
 - **Rate limiting**: Proxied API routes are rate limited (fixed window per client IP or per authenticated user). **Each backend API also applies the same rate limiting** so direct calls to a service (bypassing the gateway) are limited too. Configure per app in the `RateLimiting` section: `Default:PermitLimit`, `Default:WindowSeconds`; set `Disabled: true` to turn off. `/health` and `/swagger` are not limited.
 - **Caching**: Optional Redis distributed cache. Set `Redis:ConnectionString` (e.g. `localhost:6379`) and optionally `Redis:InstanceName` in `appsettings.json`; leave empty to run without Redis. Uses `Healthy.Shared.Infrastructure.Caching.RedisCacheExtensions.AddRedisDistributedCache`.

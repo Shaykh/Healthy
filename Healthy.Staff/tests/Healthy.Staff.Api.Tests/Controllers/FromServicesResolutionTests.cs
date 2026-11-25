@@ -1,4 +1,5 @@
 using Healthy.Staff.Api.Controllers;
+using Healthy.Staff.Api.Json;
 using Healthy.Staff.Application;
 using Healthy.Staff.Infrastructure;
 using Healthy.Shared.HealthChecks;
@@ -35,6 +36,7 @@ public class FromServicesResolutionTests
         });
         builder.AddSharedApiDefaults("Staff API");
         builder.Services.AddApplicationServices();
+        builder.Services.AddStaffJsonOptions();
         builder.Services.AddInfrastructureServices(builder.Configuration);
         builder.Services.AddApiHealthChecks(builder.Configuration);
         using var app = builder.Build();

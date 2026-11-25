@@ -113,6 +113,21 @@ public sealed class AppointmentCompletedIdempotencyTests(PostgreSqlFixture postg
         invoices.ShouldBe(0, "the durable processed-message store must survive a restart: the message must not be handled again");
     }
 
+    /// <summary>7.5, AN-03 : le brouillon automatique est créé en XOF avec le montant par défaut (0), plus en USD.</summary>
+    [Fact]
+    public async Task Given_AppointmentCompleted_When_Consumed_Then_DraftIsInXofWithDefaultAmount()
+    {
+        await using var scenario = await BillingScenario.StartAsync(postgres, rabbit);
+        var integrationEvent = NewEvent();
+
+        await scenario.PublishAsync(RoutingKey, integrationEvent, Guid.NewGuid().ToString());
+        await scenario.WaitForAcknowledgementAsync(BillingScenario.AppointmentCompletedQueue, 1, Timeout);
+
+        var draft = await scenario.WithDbAsync(db => db.Invoices.IgnoreQueryFilters().SingleAsync(invoice => invoice.AppointmentId == integrationEvent.AppointmentId));
+        draft.Currency.ShouldBe("XOF");
+        draft.Amount.ShouldBe(0m);
+    }
+
     /// <summary>Nombre de lignes « traitées » du message, conservées plus de 6 jours (durée « traité » de 7 jours).</summary>
     private static Task<int> ProcessedRowCountAsync(BillingScenario scenario, string messageId) =>
         scenario.WithDbAsync(db => db.Database.SqlQuery<int>(

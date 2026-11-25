@@ -10,7 +10,7 @@ namespace Healthy.Gateway.Middleware;
 public static class CorrelationIdProxyTransform
 {
     /// <summary>
-    /// Adds a request transform that sets X-Correlation-ID on the proxy request from HttpContext.Items.
+    /// Adds a request transform that sets X-Correlation-ID on the proxy request from HttpContext.Items (replacing the value copied by YARP, never adding a second one).
     /// </summary>
     public static void AddCorrelationIdForwarding(this TransformBuilderContext builderContext)
     {
@@ -18,6 +18,8 @@ public static class CorrelationIdProxyTransform
         {
             if (transformContext.HttpContext.Items.TryGetValue(CorrelationIdConstants.ItemsKey, out var value) && value is string correlationId)
             {
+                // YARP a déjà copié l'en-tête entrant : le retirer avant de l'ajouter évite une seconde valeur côté backend (AN-05).
+                transformContext.ProxyRequest.Headers.Remove(CorrelationIdConstants.HeaderName);
                 transformContext.ProxyRequest.Headers.TryAddWithoutValidation(CorrelationIdConstants.HeaderName, correlationId);
             }
 
