@@ -752,3 +752,9 @@ Contre-revue : `docs/realisation/revues/iteration-06-fin-revue-2.md` (REV-06-009
 ## Rejeu final de la pile complete et des E2E (orchestrateur, 26/11/2026)
 
 Après les corrections des deux tours de revue, sous WSL (copie `~/hs-it`, images reconstruites depuis l'état courant : digests d'infrastructure D30, `apk upgrade` du Dashboard, `ARG`/`LABEL` en fin d'étape) : `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`, les 13 conteneurs sains, Gateway `/health` à 200 (`Healthy`, tous les backends sains) ; `Healthy.E2E` : **23 réussis sur 23, 0 ignoré** en mode Keycloak et en mode Development (`HEALTHY_AUTH_AUTHORITY=`). Ports hôte PostgreSQL et Redis déplacés (5433, 6380) sur ce poste, déjà occupés par d'autres projets.
+
+## Validations sur GitHub (D16)
+
+| Date | Vérification | Résultat |
+| --- | --- | --- |
+| 26/11/2026 | PR de l'itération vers `develop` (Task 8, Step 5, première partie) : premier passage de la CI complète | **Verte** (constat de l'utilisateur) ; durée totale à relever |
