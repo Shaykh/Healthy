@@ -200,9 +200,13 @@ jobs:
         run: |
           mkdir -p "${RUNNER_TEMP}/trivy-cache"
           trivy() {
-            docker run --rm               -v /var/run/docker.sock:/var/run/docker.sock               -v "${RUNNER_TEMP}/trivy-cache:/root/.cache/trivy"               "${TRIVY_IMAGE}" "$@"
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "${RUNNER_TEMP}/trivy-cache:/root/.cache/trivy" \
+              "${TRIVY_IMAGE}" "$@"
           }
-          trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1             --format table "healthy-scan/${COMPONENT}:ci"
+          trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
+            --format table "healthy-scan/${COMPONENT}:ci"
       # Provenance (SLSA, mode=max) and SPDX SBOM attached by Buildx (D35); layers come from the local cache of this builder.
       - name: Build and push
         id: push

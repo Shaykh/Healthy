@@ -1,8 +1,8 @@
 name: release
 
 # Release by tag vX.Y.Z (pre-releases such as vX.Y.Z-rc.N included), Iteration 06, Task 11 (D13, D36, D37).
-# The workflow never modifies the repository: CHANGELOG.md is generated BEFORE the tag, in the develop -> main pull request
-# that prepares the version (procedure in docs/CHAINE_CI_CD.md). It only checks, publishes the images and creates the GitHub Release.
+# The workflow never modifies the repository: CHANGELOG.md is generated BEFORE the tag, on a release/vX.Y.Z branch merged into develop by pull request,
+# then carried to main by the develop -> main pull request (procedure in docs/CHAINE_CI_CD.md). It only checks, publishes the images and creates the GitHub Release.
 on:
   push:
     tags: ["v*.*.*"]

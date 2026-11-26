@@ -23,7 +23,7 @@ flowchart LR
     gh["release.yml : GitHub Release"]
   end
   PR --> DEV
-  DEV -->|"PR develop vers main, CHANGELOG.md généré avant le tag"| REL
+  DEV -->|"PR develop vers main (CHANGELOG.md venu de release/vX.Y.Z)"| REL
   ver --> imgrel --> gh
   imgdev --> ghcr[("GHCR : ghcr.io/shaykh/healthy-*")]
   imgrel --> ghcr
@@ -131,11 +131,11 @@ Les Conventional Commits déterminent le prochain numéro :
 | Au moins un `feat` | Mineure |
 | Seulement `fix`, `perf`, `refactor`, `docs`, `chore`… | Corrective |
 
-Tant que la version majeure est 0, un changement incompatible peut n'incrémenter que la mineure ; le préciser dans la PR de version. Une version candidate se nomme `vX.Y.Z-rc.N` ; elle est publiée comme **pré-release**.
+Tant que la version majeure est 0, un changement incompatible peut n'incrémenter que la mineure ; le préciser dans la PR `develop` vers `main`. Une version candidate se nomme `vX.Y.Z-rc.N` ; elle est publiée comme **pré-release**.
 
 ### Procédure (D36)
 
-`CHANGELOG.md` est généré **avant** le tag, par la PR qui prépare la version ; `release.yml` ne modifie jamais le dépôt.
+`CHANGELOG.md` est généré **avant** le tag, par la branche `release/vX.Y.Z` (PR vers `develop`), puis la PR `develop` vers `main` ; `release.yml` ne modifie jamais le dépôt.
 
 1. Fusionner dans `develop` les changements à livrer ; CI verte.
 2. Sur une branche `release/vX.Y.Z` issue de `develop`, générer le journal avec git-cliff (version fixée : 2.14.2, binaire de release, somme SHA-256 `24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4` pour `git-cliff-2.14.2-x86_64-unknown-linux-gnu.tar.gz`, vérifiée avant usage ; autres plateformes : récupérer la somme dans la release officielle) :
