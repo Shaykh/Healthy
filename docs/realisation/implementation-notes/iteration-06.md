@@ -48,6 +48,9 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D32 | Job `e2e` de la CI en mode **Keycloak** seulement (mode par défaut du compose « full ») ; le mode Development reste une vérification locale (D15 : un seul `up` par exécution) | Orchestrateur, validé par l'utilisateur le 26/11/2026 |
 | D33 | Task 9 selon D10 : workflow `.github/workflows/code-security.yml` (au lieu de `codeql.yml`), déclencheurs PR vers `develop` et `main`, hebdomadaire et `workflow_dispatch`, `permissions: contents: read`. Job `semgrep` : image `semgrep/semgrep` épinglée par digest, `semgrep scan --config p/default --error --severity ERROR` (bloquant sur `ERROR`), SARIF en artefact et synthèse dans le résumé (pas d'envoi en code scanning sans GHAS). Job `gitleaks` : binaire de release à version fixe, **somme SHA-256 vérifiée** (pas de `gitleaks-action`, qui exige une licence pour les comptes d'organisation), historique complet (`fetch-depth: 0`), `.gitleaks.toml` étendant la configuration par défaut avec une liste d'autorisation limitée aux identifiants de développement documentés (realm, compose). Constats triés : corrigés, ou ignorés avec justification (`nosemgrep`, allowlist) consignée dans la note | Orchestrateur, validé par l'utilisateur le 26/11/2026 |
 | D34 | Audit (D9) : `dotnet list <solution> package --vulnerable --include-transitive --format json` par solution et `npm audit --json` (Dashboard), analysés par un script (`bash` + `jq`) ; échec sur `High` ou `Critical` sauf avis listé dans le tableau de `.github/audit-exceptions.md` (colonnes : identifiant d'avis GHSA ou CVE, package, justification, date de réexamen) ; une exception dont la date de réexamen est dépassée ne s'applique plus | Orchestrateur, validé par l'utilisateur le 26/11/2026 |
+| D35 | Provenance des images (point ouvert de D12) : **provenance SLSA (`provenance: mode=max`) et SBOM SPDX (`sbom: true`) attachées par Buildx**, vérifiées par `docker buildx imagetools inspect` ; ni `actions/attest-build-provenance` (indisponible sur un dépôt privé hors GitHub Enterprise Cloud), ni signature Sigstore publique, ni cosign à clé. Task 10, Step 4 et la vérification du Step 5 sont adaptés en conséquence ; le job de publication n'a ni `id-token: write` ni `attestations: write` | Utilisateur (26/11/2026, ouverture du point d'arrêt 4) |
+| D36 | `CHANGELOG.md` généré par git-cliff **avant le tag**, sur une branche `release/vX.Y.Z` fusionnée dans `develop` par PR, puis PR `develop` → `main` qui prépare la version (procédure dans `docs/CHAINE_CI_CD.md`) ; `release.yml` ne modifie pas le dépôt (`contents: write` limité à la création de la GitHub Release, aucune PR ouverte par le workflow) et vérifie que la section de la version existe dans `CHANGELOG.md` du commit tagué | Utilisateur (26/11/2026, ouverture du point d'arrêt 4) |
+| D37 | Outils tiers sans action tierce, comme D33 : Trivy lancé par son image `aquasec/trivy` épinglée par digest, git-cliff par son binaire de release à version fixe avec somme SHA-256 vérifiée. Seules les actions officielles `docker/*` (`setup-buildx`, `login`, `metadata`, `build-push`) sont ajoutées, épinglées par SHA. Images nommées `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR), paquets privés (défaut) ; **scan avant publication** : une image avec une vulnérabilité `CRITICAL` ou `HIGH` corrigeable n'est jamais poussée | Orchestrateur (préparation du point d'arrêt 4), validé par l'utilisateur le 26/11/2026 |
 
 ## Etat GitHub au demarrage (Task 1, Step 1)
 
@@ -82,18 +85,18 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Tâche | Statut |
 | --- | --- |
 | Task 1 : trace et choix ouverts | Fait (25/11/2026) |
-| Task 2 : CPM et propriétés communes | Fait (à valider au point d'arrêt 1) |
-| Task 3 : dette du publisher (7.1, 7.7) | Fait (à valider au point d'arrêt 1) |
-| Task 4 : devise et montant du brouillon (7.5) | Fait (à valider au point d'arrêt 1) |
-| Task 5 : liveness (7.6) | Fait (à valider au point d'arrêt 1) |
-| Task 13 : anomalies reportées | Fait (à valider au point d'arrêt 1) ; rouge du Step 4 et intégration constatés à la passe groupée |
-| Task 6 : Dockerfiles et compose « full » | Fait (à valider au point d'arrêt 2) |
-| Task 7 : E2E déterministes | Fait (à valider au point d'arrêt 2) |
-| Task 8 : CI complète | Fait, Steps 1 à 4 (à valider au point d'arrêt 3) ; Step 5 (PR de test et PR fautive) à faire par l'utilisateur sur GitHub |
-| Task 9 : sécurité du code | Fait, Steps 1 à 3 (à valider au point d'arrêt 3) ; Steps 4 et 5 à faire par l'utilisateur sur GitHub |
-| Task 10 : images | À faire |
-| Task 11 : release | À faire |
-| Task 12 : documentation et clôture | À faire |
+| Task 2 : CPM et propriétés communes | Fait, validé au point d'arrêt 1 (commit `e1341e5`) |
+| Task 3 : dette du publisher (7.1, 7.7) | Fait, validé au point d'arrêt 1 (commits `e1341e5` et `4365624` pour D23) |
+| Task 4 : devise et montant du brouillon (7.5) | Fait, validé au point d'arrêt 1 (commit `e1341e5`) |
+| Task 5 : liveness (7.6) | Fait, validé au point d'arrêt 1 (commit `e1341e5`) |
+| Task 13 : anomalies reportées | Fait, validé au point d'arrêt 1 (commit `e1341e5`) ; rouge du Step 4 et intégration constatés à la passe groupée |
+| Task 6 : Dockerfiles et compose « full » | Fait, validé au point d'arrêt 2 (commit `45a641d`) |
+| Task 7 : E2E déterministes | Fait, validé au point d'arrêt 2 (commit `45a641d`) |
+| Task 8 : CI complète | Fait, Steps 1 à 4, validé au point d'arrêt 3 (commits `b612727` formatage seul, puis `1108b02`) ; Step 5 (PR de test et PR fautive) à faire par l'utilisateur sur GitHub |
+| Task 9 : sécurité du code | Fait, Steps 1 à 3, validé au point d'arrêt 3 (commit `1108b02`) ; Steps 4 et 5 à faire par l'utilisateur sur GitHub |
+| Task 10 : images | Fait, Steps 1 à 4 (à valider au point d'arrêt 4) ; Step 5 (publication et vérification) à faire par l'utilisateur après la fusion (D16) |
+| Task 11 : release | Fait, Steps 1 à 3 (à valider au point d'arrêt 4) ; Step 4 (pré-version `v0.1.0-rc.1`) à faire par l'utilisateur après les fusions (D16) |
+| Task 12 : documentation et clôture | Fait, Steps 1 à 3, 5 et 6 ; Step 4 : recommandation rédigée, décision de l'utilisateur à consigner. **Itération non close** (voir « Décision de sortie ») |
 
 ## Avancement Task 2 : Central Package Management et propriétés communes (6.2, 6.3)
 
@@ -455,7 +458,7 @@ Les premières exécutions ont montré les défauts de test corrigés ci-dessus 
 
 Réalisé par l'implémenteur (26/11/2026), décisions D30 à D34 appliquées telles quelles ; Step 5 (PR de test et PR fautive sur GitHub) à faire par l'utilisateur.
 
-### Formatage initial (Step 2, 1er point) : à committer à part
+### Formatage initial (Step 2, 1er point) : commité à part (`b612727`)
 
 `dotnet format <solution>` exécuté sur les 10 solutions (hors `healthy.slnx`) **avant** toute autre modification du lot ; `.editorconfig` de la Task 2 inchangé. Résultat : **202 fichiers `.cs` modifiés**, aucun autre type de fichier (366 insertions, 340 suppressions ; 323 / 297 en ignorant les espaces). 36 de ces fichiers avaient un BOM (retiré par `charset = utf-8`).
 
@@ -473,7 +476,7 @@ Réalisé par l'implémenteur (26/11/2026), décisions D30 à D34 appliquées te
 | E2E | 0 |
 | **Total** | **202** |
 
-Reproduction (depuis la base de ce lot, avant le commit de formatage) : `dotnet format Healthy.<S>/Healthy.<S>.slnx` pour chacune des 10 solutions, puis `git diff --name-only -- '*.cs'` donne la liste. Commit proposé à l'utilisateur : `style: apply dotnet format`, **avant** le reste du lot (les `.csproj`, `ci.yml`, etc. de ce lot ne sont pas concernés : `git add -- '*.cs'` suffit à l'isoler).
+Reproduction (depuis la base de ce lot, avant le commit de formatage) : `dotnet format Healthy.<S>/Healthy.<S>.slnx` pour chacune des 10 solutions, puis `git diff --name-only -- '*.cs'` donne la liste. Commit `b612727` (`style: apply dotnet format`), exécuté **avant** le reste du lot (`1108b02`) (les `.csproj`, `ci.yml`, etc. de ce lot ne sont pas concernés : `git add -- '*.cs'` suffit à l'isoler).
 
 Aucun de ces 202 fichiers n'a été modifié ensuite. Les fichiers `.csproj` de tests ont été modifiés (ajout de `coverlet.collector`, voir Step 1) mais ils ne font pas partie du formatage.
 
@@ -589,7 +592,7 @@ Step 1 : voir « Etat GitHub au demarrage » et « Conséquences du dépôt priv
 
 ### À faire par l'utilisateur (Steps 4 et 5)
 
-- **Task 8, Step 5** : committer d'abord le formatage seul (`style: apply dotnet format`, les 202 `.cs`), puis le reste du lot ; ouvrir une PR de test vers `develop` : `backend` (9), `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` verts ; relever la durée totale (D15, cible 20 min) et la consommation de minutes. PR volontairement fautive : fichier mal formaté (→ `quality`), test supprimé faisant passer Shared sous 60 % (→ `backend (Shared)`), exception d'audit retirée ou avis High ajouté (→ `audit`).
+- **Task 8, Step 5** : le formatage seul (`style: apply dotnet format`, les 202 `.cs`) a été commité d'abord (`b612727`), puis le reste du lot (`1108b02`) ; ouvrir une PR de test vers `develop` : `backend` (9), `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` verts ; relever la durée totale (D15, cible 20 min) et la consommation de minutes. PR volontairement fautive : fichier mal formaté (→ `quality`), test supprimé faisant passer Shared sous 60 % (→ `backend (Shared)`), exception d'audit retirée ou avis High ajouté (→ `audit`).
 - **Task 9, Step 4** : dans les réglages du dépôt, activer les alertes Dependabot et les mises à jour de sécurité Dependabot (réglage GitHub). Les mises à jour de version viennent de `dependabot.yml`. Secret scanning et push protection restent indisponibles (D10).
 - **Task 9, Step 5** : première exécution de `code-security` (semgrep, gitleaks) sur la PR de test ; au moins une PR Dependabot ouverte et verte (les premières arriveront au premier lundi après la fusion ; les groupes `minor-and-patch` peuvent produire de grosses PR, notamment pour npm, qui sera aussi concerné par la montée Angular de l'itération 07).
 
@@ -599,7 +602,7 @@ Step 1 : voir « Etat GitHub au demarrage » et « Conséquences du dépôt priv
 - **D31** : un seuil par solution comme demandé ; ajout de `coverlet.collector` à 13 projets de tests (nécessaire à la mesure) ; filtre de mesure (assemblies `Healthy.<Solution>*`, hors tests et migrations) précisé par l'implémenteur, le plan ne le fixant pas.
 - **D32, D33** : appliqués ; D33 : Semgrep lancé par `docker run` plutôt qu'en `container:` (raison ci-dessus), c'est une modalité d'exécution de la même image épinglée.
 - **D34** : appliqué ; 81 exceptions npm datées créées (voir Step 3), à valider.
-- Plan, Task 8 Step 2 : le « commit de formatage » est consigné et non committé (règle du dépôt). Task 9 Step 2 : `code-security.yml` remplace `codeql.yml` (D10, D33).
+- Plan, Task 8 Step 2 : le « commit de formatage » a été exécuté à part (`b612727`) après accord de l'utilisateur (règle du dépôt). Task 9 Step 2 : `code-security.yml` remplace `codeql.yml` (D10, D33).
 - `.gitignore` : exception pour `.github/coverage-thresholds.json` (le motif `coverage*.json` l'ignorait).
 
 ## Point d'arret 3 : passe d'integration groupee (D22)
@@ -608,4 +611,132 @@ Exécutée par l'orchestrateur le 26/11/2026 sous WSL (copie `~/hs-it`, état de
 
 - E2E non rejoués à ce point d'arrêt : le port 8080 de WSL était occupé par une application étrangère au dépôt ; le premier run du job `e2e` sur la PR en tiendra lieu.
 - Point d'attention : la couverture de Shared vaut exactement son seuil (1371 / 2285 = 60,0 %) ; une différence de mesure sur le runner Linux ferait échouer `backend (Shared)` dès la PR de test.
-- À trancher par l'utilisateur : les 81 exceptions d'audit npm (Angular 19.2 et outillage), à réexaminer le 31/12/2026 et le 31/01/2027.
+- Les 81 exceptions d'audit npm (Angular 19.2 et outillage, réexamen le 31/12/2026 et le 31/01/2027) sont **validées par l'utilisateur** le 26/11/2026 ; correction attendue avec la montée d'Angular (itération 07).
+
+## Avancement Task 10 : images, scan et traçabilité (6.9)
+
+### Livré
+
+- `.github/workflows/images.yml` (D11, D12, D35, D37). Déclencheurs : `pull_request` vers `develop` et `main` (filtre de chemins : code, Dockerfiles, `docker/`, `Directory.*`, `global.json`, le workflow lui-même), `push` sur `develop`, `workflow_call`. Matrice des **9 composants publiés** (`appointment-api`, `billing-api`, `dashboard`, `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`) ; l'image `migrations` n'est pas publiée (utile au seul compose « full », aucune raison de la publier).
+- Deux jobs en matrice :
+  - `scan` (`permissions: contents: read`) : construction locale (`load: true`, cache `type=gha` par composant, `VERSION` et `REVISION` passés en `build-args`), puis **Trivy** par `docker run` de l'image `aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb` (Trivy 0.76.2, relevée le 26/11/2026) : `--scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1`, SARIF en **artefact** (`trivy-sarif-<composant>`, pas de code scanning, D10), tableau dans le journal, synthèse dans le résumé du job ;
+  - `publish` (`needs: scan`, `if: github.event_name != 'pull_request'`, `permissions: contents: read, packages: write`, **sans** `id-token` ni `attestations`) : `docker/login-action` (`GITHUB_TOKEN`), `docker/metadata-action` (tags `sha-<court>`, `develop`, `X.Y.Z`, `X.Y` ; `X.Y` seulement hors pré-version), `docker/build-push-action` avec `sbom: true` et `provenance: mode=max`, puis étape de **vérification automatique** (`docker buildx imagetools inspect ... --format '{{ json .Provenance }}'` et `'{{ json .SBOM }}'` non vides). Une image avec une vulnérabilité `CRITICAL` ou `HIGH` corrigeable n'est donc jamais poussée (D37).
+- Nom d'image : `ghcr.io/<propriétaire en minuscules>/healthy-<composant>` (calculé par `${GITHUB_REPOSITORY_OWNER,,}` : `ghcr.io/shaykh/healthy-*`).
+- `concurrency` : annulation seulement pour les PR (jamais d'une publication en cours).
+- Actions `docker/*` épinglées par SHA de commit complet (tags non annotés, SHA relevés par `git ls-remote` le 26/11/2026) :
+
+  | Action | Version | SHA |
+  | --- | --- | --- |
+  | `docker/setup-buildx-action` | v4.4.1 | `f87e5991a6d7451dcb8d9637bfbc97413f497069` |
+  | `docker/login-action` | v4.8.0 | `8aa5831fb8d48d8f76594c7ddde61ae58019f550` |
+  | `docker/metadata-action` | v6.2.0 | `dc802804100637a589fabce1cb79ff13a1411302` |
+  | `docker/build-push-action` | v7.4.0 | `c3c9e263c25d99ce0380d002d59b67737d91b0dc` |
+
+- Dependabot : l'écosystème `github-actions` (répertoire `/`) couvre déjà les nouvelles actions `docker/*` (il lit tous les workflows) : **`dependabot.yml` inchangé**. Il ne suit pas le digest de Trivy (valeur d'`env`), à monter à la main (commentaire dans le workflow).
+- Correction d'un constat Trivy (voir ci-dessous) : `Healthy.Dashboard/Dockerfile`.
+
+### Vérifications locales (WSL, Docker 28.5.2, buildx 0.29.1)
+
+- `actionlint` 1.7.12 (image `rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667`, avec shellcheck) sur `.github/workflows` : **aucune erreur** (exit 0) sur `ci.yml`, `code-security.yml`, `images.yml`, `release.yml`.
+- `git grep -nE "uses: [^@]+@(v[0-9]|main|master)" -- .github/workflows` : **vide** ; seule `uses` sans SHA : l'appel local `./.github/workflows/images.yml` de `release.yml` (workflow réutilisable du dépôt).
+- Construction des **9 images** avec les Dockerfiles (`docker buildx build --load`, mêmes arguments `VERSION` et `REVISION`) : 9 réussies. Construction de `billing-api` et `dashboard` avec les options du workflow de publication (`--sbom=true --provenance=mode=max --push`) vers un registre local `registry:2` : `docker buildx imagetools inspect` montre un index OCI avec un manifeste `linux/amd64` et un manifeste d'attestation ; `--format "{{ json .Provenance }}"` renvoie une provenance SLSA v1 (`buildType` BuildKit) ; `--format "{{ json .SBOM }}"` renvoie un SBOM **SPDX-2.3** (158 paquets pour `billing-api`, 72 pour `dashboard`). Les étiquettes OCI `revision` et `version` valent les arguments passés.
+- Non vérifiable localement : le cache `type=gha`, `docker/login-action` vers GHCR, `metadata-action` (tags), le comportement de `workflow_call` : à constater à la première exécution sur GitHub.
+
+### Résultats Trivy (image épinglée ci-dessus, base de vulnérabilités du 26/11/2026, mêmes options que le workflow)
+
+| Image | CRITICAL/HIGH corrigeables (bloquant) | Autres (tous sans correctif) |
+| --- | --- | --- |
+| `appointment-api`, `billing-api`, `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api` | **0** | 22 MEDIUM, 6 LOW (identiques sur les 8 images .NET : système de base) |
+| `dashboard` (première passe, avant correction) | **15 résultats** (1 CRITICAL `brotli-libs`, 14 HIGH : `curl`/`libcurl`, `libexpat` x4, `libxml2`, `libxslt` x3, `musl`/`musl-utils`, `zlib`), tous avec version corrigée | – |
+| `dashboard` (après correction) | **0** | aucune vulnérabilité |
+
+Correction : le digest `nginxinc/nginx-unprivileged:alpine@sha256:b5047b9b…` du Dashboard est **le plus récent** (la balise `alpine` n'a pas bougé depuis le 19/10/2026) mais embarque des paquets Alpine en retard sur leurs correctifs. Une montée de digest n'aurait rien changé ; `Healthy.Dashboard/Dockerfile` exécute donc `apk upgrade --no-cache` en `USER root` dans l'étape finale puis revient à `USER 101` (vérifié : `id` = `uid=101(nginx)`, `/health/live` répond `ok`, la page d'accueil est servie). Conséquence : le contenu de l'image dépend de la date de construction (compromis assumé : la sécurité prime sur la reproductibilité parfaite de D6, le digest de base restant épinglé). Le scan de la CI continue de bloquer si un nouveau correctif apparaît entre-temps.
+
+### À faire par l'utilisateur (Step 5, après la fusion dans `develop`, D16)
+
+Voir `docs/CHAINE_CI_CD.md`, « Vérifier une image publiée » : `docker pull ghcr.io/shaykh/healthy-billing-api:develop` (après `docker login ghcr.io`, paquets privés), puis `docker buildx imagetools inspect ... --format "{{ json .Provenance }}"` et `"{{ json .SBOM }}"` (et non `gh attestation verify`, D35). Vérifier aussi les 9 paquets sur GHCR et décider de leur visibilité.
+
+## Avancement Task 11 : release par tag (6.10)
+
+### Livré
+
+- `cliff.toml` : Conventional Commits, `filter_unconventional = false` (les commits antérieurs non conventionnels tombent dans « Autres changements », les `Merge pull request` sont ignorés), sections en français (Nouveautés, Corrections, Performances, Refactorisations, Documentation, Tests, Build et CI, Style, **Dépendances** pour les `chore(deps)`, Maintenance, Autres changements) ordonnées par un préfixe commentaire, changements incompatibles signalés, en-tête de version `## [X.Y.Z] - AAAA-MM-JJ` (celui que `release.yml` contrôle).
+- `CHANGELOG.md` : généré par git-cliff sur l'historique existant, section **« Non publié »** (aucun tag n'existe). Il ne contient pas les commits de l'itération 06 (non commités à ce stade) : il sera **régénéré** dans la PR de version (`git-cliff --tag vX.Y.Z --output CHANGELOG.md`, D36).
+- `.github/workflows/release.yml` (D13, D36, D37), déclencheur `push` d'un tag `v*.*.*`, `permissions: contents: read` au niveau racine :
+  - `verify` : tag SemVer (`vX.Y.Z` ou `vX.Y.Z-pré-version`, sinon échec) ; commit tagué **ancêtre de `origin/main`** (`git merge-base --is-ancestor`, après `git fetch origin main`) ; section `## [X.Y.Z]` présente dans `CHANGELOG.md` du commit tagué ; sorties `version` et `prerelease` (vrai si la version contient un `-`) ;
+  - `images` : `uses: ./.github/workflows/images.yml` (`packages: write`) : scan puis publication des tags `X.Y.Z` et `X.Y` (pas de `X.Y` pour une pré-version) ;
+  - `release` (`contents: write`, seul job qui écrit dans le dépôt) : git-cliff **2.14.2** par son binaire de release `git-cliff-2.14.2-x86_64-unknown-linux-gnu.tar.gz`, somme **SHA-256 `24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4`** vérifiée avant extraction (somme calculée sur l'archive téléchargée et recoupée avec le fichier `.sha512` publié par la release : OK) ; notes de la version seule ; `gh release create --verify-tag --notes-file ... [--prerelease]` (CLI `gh` préinstallée sur le runner, jeton `github.token`). Aucune PR ouverte, aucun push : le workflow ne modifie pas le dépôt.
+- Règle de version et procédure : `docs/CHAINE_CI_CD.md`.
+
+### Vérifications locales
+
+- git-cliff 2.14.2 (binaire vérifié, sous WSL) : `git-cliff -o CHANGELOG.md` sur l'historique (section « Non publié », 175 lignes) ; `git-cliff --tag v0.1.0-rc.1 --unreleased --strip header` (version fictive, sans tag posé) produit la section `## [0.1.0-rc.1] - 2026-11-26` avec les mêmes sections.
+- Dépôt jetable sous WSL (aucun tag dans le dépôt réel) pour la logique de `release.yml` : les `chore(deps)` sont regroupés sous « Dépendances », un commit `fix(billing)!:` est signalé « changement majeur », `--tag v0.2.0 --unreleased` donne la section de la version à venir ; l'expression de contrôle SemVer accepte `v0.1.0-rc.1` et `v1.2.3` et refuse `v1.2`, `v01.2.3`, `v1.2.3-rc.1+x` ; le contrôle de section de `CHANGELOG.md` (points échappés) trouve `0.1.0-rc.1` et refuse une version absente.
+- Constat git-cliff 2.14.2 : `--current` et `--latest` ne donnent pas la bonne section lorsque plusieurs tags existent (« No suitable tags found » ou autre version). `release.yml` utilise donc la **plage `<tag précédent>..<tag>`** (tag précédent = `git describe --tags --abbrev=0 --match 'v*' <tag>^`) et, pour la toute première release (aucun tag précédent), `--current`, qui fonctionne lorsque le tag est le seul. Vérifié sur le dépôt jetable (plage `v0.1.0-rc.1..v0.1.0` : section de la seule version ; tag unique : `--current` donne la section).
+- `release.yml` : validé par `actionlint` ; **non exécutable localement** (événement `push` de tag, `gh release create`, GHCR) : il le sera lors de la pré-version (Step 4).
+
+### À faire par l'utilisateur (Step 4, après les fusions, D16)
+
+1. Fusionner la PR de l'itération dans `develop`, vérifier `images` (Task 10, Step 5).
+2. Créer la branche `main` si elle n'existe pas encore sur `origin` (le dépôt distant n'a pas de `main` à ce jour : `release.yml` la requiert).
+3. Suivre la procédure de version de `docs/CHAINE_CI_CD.md` pour `0.1.0-rc.1` : `git-cliff --tag v0.1.0-rc.1 --output CHANGELOG.md` sur `release/v0.1.0-rc.1`, PR vers `develop`, puis PR `develop` vers `main`, tag `v0.1.0-rc.1` posé sur le commit de fusion (accord explicite de l'utilisateur : action visible sur GitHub), puis vérifier la GitHub Release **pré-version** et les 9 images `0.1.0-rc.1` (provenance et SBOM).
+
+## Avancement Task 12 : documentation, ADR et clôture
+
+### Livré
+
+- `docs/adr/0001-shared-en-project-reference.md` (Step 1, D5) : contexte, trois options (ProjectReference, NuGet interne, sous-module), décision, conséquences, conditions de révision.
+- `docs/CHAINE_CI_CD.md` (Step 2) : schéma Mermaid, déclencheurs, jobs et checks (et lesquels rendre obligatoires), seuils et règle du cliquet, exceptions d'audit, traitement des PR Dependabot, images (tags, chaîne de confiance, limite : `publish` reconstruit depuis le cache du job `scan`), vérification d'une image (D35), règle de version SemVer et procédure de release (D36).
+- `README.md` (Step 3) : badges `ci`, `code-security`, `images`, `release` (visibles seulement pour les comptes ayant accès au dépôt privé) et section « Démarrage rapide avec la pile complète » (rédigées en français ; le reste du README sera traduit à l'itération 08) ; `CLAUDE.md` : commandes Docker, formatage, contrôle d'épinglage et git-cliff, liste des workflows et seuils (reste court).
+- Step 6 : `planning/iteration-07-migration-angular.md`, ligne ajoutée au tableau des risques (migration de la configuration `angular-eslint` à chaque montée majeure d'Angular).
+- Statuts (Step 5) : `docs/PLAN_DE_TRAVAIL.md` (5.C.1, 5.C.2, 6.1 à 6.11, 7.1, 7.5, 7.6, 7.7 : « 🟡 réalisé », « ✅ évalué » pour 6.5 seulement ; ligne d'historique), `planning/README.md` et `docs/realisation/README.md` (itération 06 : 🟡 non close). Les statuts AN-02, AN-03, AN-05 à AN-08 sont ceux des sections de cette note (Tasks 4, 7 et 13).
+
+### Step 4 : recommandation de protection des branches (décision de l'utilisateur à consigner)
+
+Recommandation : sur `develop` et `main`, exiger une PR et rendre **obligatoires** les checks `backend` (les neuf), `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` (CodeQL remplacé par Semgrep CE et gitleaks, D10, D33). `images` reste hors de la liste (jobs conditionnels par chemins, coûteux en minutes) ; ses échecs sont traités avant la fusion. Interdire le push direct sur `main` (la PR de version y est la seule voie, D36). Réserve : sur un dépôt privé, les règles de protection exigent un plan GitHub Pro, Team ou Enterprise ; si le plan du compte ne les offre pas, les checks restent des garde-fous de revue, non techniques. **Décision de l'utilisateur : à consigner ici par l'orchestrateur.**
+
+## Etat constaté (fin du point d'arrêt 4, avant fusion)
+
+| Élément | État |
+| --- | --- |
+| Code .NET | Inchangé par le lot (Tasks 10 à 12) : aucun test .NET relancé ; passes d'intégration des points d'arrêt 1 à 3 inchangées |
+| Workflows | `ci.yml`, `code-security.yml`, `images.yml`, `release.yml` : `actionlint` sans erreur, aucune action sans SHA ; non exécutés sur GitHub |
+| Images | 9 images construites, 0 vulnérabilité `CRITICAL`/`HIGH` corrigeable (Dashboard corrigé par `apk upgrade`), provenance SLSA et SBOM SPDX attachés sur deux images de contrôle |
+| Changelog | Section « Non publié » générée ; à régénérer à la version |
+| Documentation | ADR 0001, `CHAINE_CI_CD.md`, README, CLAUDE.md, statuts : livrés |
+
+## Limites restantes
+
+- **Rien de ce qui touche GitHub n'a été exécuté** : première exécution de `images.yml` (cache `type=gha`, GHCR, métadonnées, `workflow_call`), de `release.yml` et des jobs `semgrep`, `gitleaks`, `e2e` à constater sur la PR et après fusion.
+- `publish` construit l'image sur son propre builder, la scanne (Trivy bloquant) puis la pousse depuis le cache local du builder : l'image poussée est celle qui vient d'être scannée, que le cache GHA soit trouvé ou non (REV-06-002). Alternative non retenue : transférer l'image en artefact (volumineux, perd les attestations Buildx).
+- `apk upgrade` dans l'image Dashboard : contenu dépendant de la date de construction.
+- Digest de Trivy et de Semgrep, versions de gitleaks et de git-cliff (avec sommes) : mises à jour manuelles (Dependabot ne les voit pas).
+- `release.yml` suppose que `main` existe et que le tag est posé sur un commit de `main` portant un `CHANGELOG.md` à jour.
+- Provenance non signée (D35) : elle décrit la construction mais n'est pas vérifiable cryptographiquement par un tiers ; limite acceptée pour un dépôt privé.
+- Durée de la CI (D15) et consommation de minutes (jobs `e2e`, 18 jobs d'images) : à mesurer sur la première PR.
+
+## Décision de sortie (proposition, itération NON close)
+
+Critères du plan : CI verte et bloquante, images de `develop` publiées, scannées et traçables (provenance, SBOM), pré-release produite, chaîne documentée. Réalisé et vérifiable avant fusion : chaîne documentée, workflows écrits et linterés, images construites et scannées localement. **Conditions de clôture restantes (D16)**, toutes à faire sur GitHub après la fusion dans `develop` :
+
+1. Task 8, Step 5 : PR de test (et PR fautive), durée et minutes relevées.
+2. Task 9, Steps 4 et 5 : alertes Dependabot activées, première exécution de `code-security`, au moins une PR Dependabot verte.
+3. Task 10, Step 5 : images `develop` téléchargeables, provenance et SBOM visibles, visibilité des paquets décidée.
+4. Task 11, Step 4 : pré-version `v0.1.0-rc.1` de bout en bout (Release pré-version, 9 images `0.1.0-rc.1`).
+5. Task 12, Step 4 : décision de l'utilisateur sur la protection des branches consignée.
+6. Revue unique en contexte vierge de fin d'itération (règle de l'itération 05).
+
+## Corrections d'alignement post-revue
+
+Revue unique de fin d'itération : `docs/realisation/revues/iteration-06-fin-revue-1.md` (REV-06-001 à REV-06-008, tous retenus ; REV-06-002 : option a, arbitrage de l'orchestrateur du 26/11/2026). Aucune décision D1 à D37 remise en cause.
+
+| Point | Correction |
+| --- | --- |
+| REV-06-001 | `docs/SECURITE.md` (§ des rôles) : le realm de développement définit l'utilisateur `e2e-admin` (mot de passe de développement `e2e-dev-password`, rôle `admin`, AN-08), le client `healthy-api` autorise le *password grant* et porte le mapper d'audience `healthy-api` ; interdiction explicite d'importer ce realm hors développement ; aucun rôle composite. Vérifié : plus aucun `"users": []`, mention `e2e-admin` et phrase « jamais être importé » présentes |
+| REV-06-002 | `images.yml`, job `publish` : construction locale (`load`) sur le même builder, puis Trivy bloquant, puis `Build and push` (l'étape Trivy précède le push) ; le job `scan` reste une première barrière. Commentaires de `images.yml` et `docs/CHAINE_CI_CD.md` reformulés (garantie réelle). Vérifié : `actionlint` sans erreur ; le journal du premier run sur `develop` (D16) devra montrer le tableau Trivy puis les étapes `CACHED` de `Build and push` |
+| REV-06-003 | `ARG VERSION`, `ARG REVISION` et `LABEL` déplacés en fin d'étape finale (avant `ENTRYPOINT`, ou `HEALTHCHECK` pour le Dashboard) dans les 9 Dockerfiles publiés et dans `docker/migrations/Dockerfile`. Vérifié sous WSL : `billing-api` et `dashboard` construits avec `REVISION=a` puis `b` ; la seconde construction affiche `CACHED` pour `RUN apt-get …` / `RUN apk upgrade` et `COPY --from=build` ; `docker inspect` renvoie `revision` = `b` |
+| REV-06-004 | Un seul chemin de release : le journal est généré et commité sur `release/vX.Y.Z`, fusionné dans `develop` par PR, puis PR `develop` vers `main` ; le commit du changelog est ainsi un ancêtre du commit tagué. `docs/CHAINE_CI_CD.md` (étapes 2 et 3), `CLAUDE.md`, D36 et la procédure de la Task 11 alignés |
+| REV-06-005 | `.github/scripts/check-coverage.sh` : contrôle préalable de la présence d'un `coverage.cobertura.xml` (annotation `::error::No coverlet report…`, code 1), sortie de ReportGenerator écrite dans `<sortie>/reportgenerator.log` et affichée en cas d'échec. Vérifié sous WSL : dossier vide, annotation et code 1 ; résultats réels de Staff, comportement inchangé (88,2 % >= 88 %) |
+| REV-06-006 | `persist-credentials: false` ajouté aux checkouts listés (ci 6, code-security 2, images 2, release 1) ; `release.yml`, job `verify` : conservé, commentaire expliquant que `git fetch origin main` en dépend. Vérifié : `grep -c` conforme, `actionlint` sans erreur |
+| REV-06-007 | 6 commentaires traduits en français (3 `AnnualNumberCounterConfiguration`, `CorrelationIdProxyTransform`, `AppointmentCompletedIntegrationEventHandler`, `RabbitMQIntegrationEventConsumerHost`), plus un autre commentaire `//` anglais de l'itération dans ce même hôte (files de retry) ; aucun changement de code. Vérifié : les `git grep` de la revue sont vides, tests unitaires et `dotnet format --verify-no-changes` verts pour Shared, Patient, Staff, Billing et Gateway |
+| REV-06-008 | Cette note : statuts des Tasks 2 à 9 mis à jour avec les commits `e1341e5`, `4365624`, `45a641d`, `b612727`, `1108b02` ; consignes de commit du formatage marquées exécutées ; présente section |

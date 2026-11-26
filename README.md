@@ -1,5 +1,9 @@
 # Healthy - Hospital Management System
 
+[![ci](https://github.com/Shaykh/Healthy/actions/workflows/ci.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/ci.yml) [![code-security](https://github.com/Shaykh/Healthy/actions/workflows/code-security.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/code-security.yml) [![images](https://github.com/Shaykh/Healthy/actions/workflows/images.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/images.yml) [![release](https://github.com/Shaykh/Healthy/actions/workflows/release.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/release.yml)
+
+> Dépôt privé : les badges ne s'affichent que pour les comptes ayant accès au dépôt. La chaîne CI/CD est décrite dans [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
+
 A microservices-based hospital management system built with .NET.
 
 ## Architecture Overview
@@ -81,6 +85,21 @@ dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api
 - Billing Swagger: `https://localhost:7012/swagger`
 
 Without `Authentication:Authority`, **in the `Development` environment only** (no Keycloak required), every request is authenticated as a **development identity** whose roles come from `Authentication:Development:Roles` (comma-separated, `admin` by default), and the **same authorization policies** as in production apply (see [Authorization (RBAC)](#authorization-rbac)). Any other environment fails at startup unless `Authentication:Authority` is set. To use real JWT validation, set `Authentication:Authority` to `http://localhost:8080/realms/healthy` in the API or Gateway config; Keycloak is already in `docker compose`.
+
+## Démarrage rapide avec la pile complète (compose « full »)
+
+Les sept API, la Gateway, le Dashboard et les migrations tournent en conteneurs, au-dessus de l'infrastructure de `docker-compose.yml` (PostgreSQL, RabbitMQ, Redis, Keycloak). Prérequis : Docker seulement (ni SDK .NET ni Node.js).
+
+```bash
+cp .env.example .env   # facultatif : surcharge des valeurs par défaut
+docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
+curl http://localhost:5160/health   # 200 quand les sept backends sont sains
+```
+
+- Gateway : <http://localhost:5160> ; Dashboard : <http://localhost:4300> ; Keycloak : <http://localhost:8080>.
+- Authentification : mode **Keycloak** par défaut (utilisateur de développement documenté dans [docs/RUNBOOKS.md](docs/RUNBOOKS.md)) ; mode **Development** (identité de développement, sans jeton) avec `HEALTHY_AUTH_AUTHORITY= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`.
+- Arrêt : `docker compose -f docker-compose.yml -f docker-compose.full.yml down` (`-v` supprime aussi les volumes).
+- Images publiées : `ghcr.io/shaykh/healthy-<composant>` (paquets privés), voir [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
 
 ## Getting Started (detailed)
 

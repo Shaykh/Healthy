@@ -12,12 +12,6 @@ RUN dotnet restore Healthy.Notification/src/Healthy.Notification.Api/Healthy.Not
 RUN dotnet publish Healthy.Notification/src/Healthy.Notification.Api/Healthy.Notification.Api.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
-ARG VERSION=dev
-ARG REVISION=unknown
-LABEL org.opencontainers.image.title="healthy-notification-api" \
-      org.opencontainers.image.source="https://github.com/Shaykh/Healthy" \
-      org.opencontainers.image.revision="${REVISION}" \
-      org.opencontainers.image.version="${VERSION}"
 # The aspnet image has neither curl nor wget: curl is needed by the HEALTHCHECK (D26).
 RUN apt-get update \
     && apt-get install --no-install-recommends -y curl \
@@ -29,4 +23,10 @@ EXPOSE 8080
 USER $APP_UID
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
     CMD curl --fail --silent http://localhost:8080/health/live || exit 1
+ARG VERSION=dev
+ARG REVISION=unknown
+LABEL org.opencontainers.image.title="healthy-notification-api" \
+      org.opencontainers.image.source="https://github.com/Shaykh/Healthy" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.version="${VERSION}"
 ENTRYPOINT ["dotnet", "Healthy.Notification.Api.dll"]

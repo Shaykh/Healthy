@@ -13,7 +13,7 @@ namespace Healthy.Billing.Application.IntegrationEvents;
 
 /// <summary>
 /// Handles AppointmentCompletedIntegrationEvent from the Appointment service.
-/// Creates a draft invoice for the patient when an appointment is completed (devise et montant : <see cref="DraftInvoiceOptions"/>).
+/// Crée une facture brouillon pour le patient lorsqu'un rendez-vous est terminé (devise et montant : <see cref="DraftInvoiceOptions"/>).
 /// Idempotent : si une facture existe déjà pour ce rendez-vous (quel que soit son statut), la création est ignorée.
 /// Échec : <c>Duplicate</c> vaut succès, <c>Validation</c> est définitif (DLQ directe), tout autre code lève une exception ordinaire (retry puis DLQ).
 /// </summary>

@@ -1,0 +1,236 @@
+name: images
+
+# Container images (9 published components: 7 APIs, Gateway, Dashboard), Iteration 06, Task 10 (D11, D12, D35, D37).
+#   - pull_request: build + Trivy scan, no publication;
+#   - push on develop: build + scan, then publication on GHCR (tags sha-<short> and develop);
+#   - workflow_call (from release.yml, tag vX.Y.Z): build + scan, then publication (tags X.Y.Z and X.Y).
+# A vulnerable image is never pushed: the scan job must succeed before the publish job starts, and the publish job scans the
+# image it has just built (same builder) before pushing it (D37).
+# SLSA provenance and SPDX SBOM are attached by Buildx (D35): no attest-build-provenance, no id-token, no attestations.
+# The `migrations` image is a local helper of the "full" compose and is not published.
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "Healthy.*/**"
+      - "docker/**"
+      - "Directory.*"
+      - "global.json"
+      - ".dockerignore"
+      - ".github/workflows/images.yml"
+  push:
+    branches: [develop]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  # Never cancel a publication in progress; only superseded PR runs are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Trivy image pinned by digest (0.76.2, 26/11/2026); update the digest by hand (not tracked by Dependabot).
+  TRIVY_IMAGE: aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+
+jobs:
+  scan:
+    name: scan (${{ matrix.component }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { component: appointment-api, dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile }
+          - { component: billing-api, dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile }
+          - { component: dashboard, dockerfile: Healthy.Dashboard/Dockerfile }
+          - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
+          - { component: inventory-api, dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile }
+          - { component: medicalrecords-api, dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile }
+          - { component: notification-api, dockerfile: Healthy.Notification/src/Healthy.Notification.Api/Dockerfile }
+          - { component: patient-api, dockerfile: Healthy.Patient/src/Healthy.Patient.Api/Dockerfile }
+          - { component: staff-api, dockerfile: Healthy.Staff/src/Healthy.Staff.Api/Dockerfile }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Compute build arguments
+        id: args
+        env:
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          elif [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            version="pr-${PR_NUMBER}"
+          else
+            version="${GITHUB_REF_NAME}"
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+      # Local build (no push) scanned by Trivy: first gate (fast failure, SARIF artifact). The publish job rebuilds and scans again on its own
+      # builder before pushing, so the guarantee does not depend on the GHA cache being found.
+      - name: Build image (local, not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          load: true
+          tags: healthy-scan/${{ matrix.component }}:ci
+          build-args: |
+            VERSION=${{ steps.args.outputs.version }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+      # Blocking on CRITICAL and HIGH vulnerabilities that have a fix (D12); SARIF kept as an artifact (no code scanning, D10).
+      - name: Trivy scan (blocking)
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/trivy-cache" "${RUNNER_TEMP}/trivy-out"
+          trivy() {
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "${RUNNER_TEMP}/trivy-cache:/root/.cache/trivy" \
+              -v "${RUNNER_TEMP}/trivy-out:/out" \
+              "${TRIVY_IMAGE}" "$@"
+          }
+          set +e
+          trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
+            --format sarif --output /out/trivy.sarif "healthy-scan/${COMPONENT}:ci"
+          code=$?
+          set -e
+          # Same findings as a table in the job log (vulnerability database already cached).
+          trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --skip-db-update \
+            --format table "healthy-scan/${COMPONENT}:ci" || true
+          {
+            echo "### Trivy: ${COMPONENT}"
+            echo
+            echo "CRITICAL/HIGH vulnerabilities with a fix: **$(jq '[.runs[].results[]] | length' "${RUNNER_TEMP}/trivy-out/trivy.sarif" 2> /dev/null || echo '?')**"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${code}"
+      - name: Upload SARIF
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-sarif-${{ matrix.component }}
+          path: ${{ runner.temp }}/trivy-out/trivy.sarif
+          if-no-files-found: warn
+
+  publish:
+    name: publish (${{ matrix.component }})
+    needs: scan
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The only job allowed to write packages (D14, D35): neither id-token nor attestations.
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { component: appointment-api, dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile }
+          - { component: billing-api, dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile }
+          - { component: dashboard, dockerfile: Healthy.Dashboard/Dockerfile }
+          - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
+          - { component: inventory-api, dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile }
+          - { component: medicalrecords-api, dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile }
+          - { component: notification-api, dockerfile: Healthy.Notification/src/Healthy.Notification.Api/Dockerfile }
+          - { component: patient-api, dockerfile: Healthy.Patient/src/Healthy.Patient.Api/Dockerfile }
+          - { component: staff-api, dockerfile: Healthy.Staff/src/Healthy.Staff.Api/Dockerfile }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute image name and build arguments
+        id: args
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          # GHCR requires lowercase names.
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "image=ghcr.io/${owner}/healthy-${COMPONENT}" >> "${GITHUB_OUTPUT}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "version=${GITHUB_REF_NAME}" >> "${GITHUB_OUTPUT}"
+          fi
+      - name: Image metadata (tags and labels)
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ steps.args.outputs.image }}
+          flavor: latest=false
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=develop,enable=${{ github.ref == 'refs/heads/develop' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}},enable=${{ github.ref_type == 'tag' && !contains(github.ref_name, '-') }}
+      # Same builder, same job: the image is built locally and scanned here (blocking), then pushed from the builder's
+      # local layer cache. The image pushed is therefore the one just scanned, whether or not the GHA cache was found (D37).
+      - name: Build image (local, not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          load: true
+          tags: healthy-scan/${{ matrix.component }}:ci
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.args.outputs.version }}
+            REVISION=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+      - name: Trivy scan (blocking, before push)
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/trivy-cache"
+          trivy() {
+            docker run --rm               -v /var/run/docker.sock:/var/run/docker.sock               -v "${RUNNER_TEMP}/trivy-cache:/root/.cache/trivy"               "${TRIVY_IMAGE}" "$@"
+          }
+          trivy image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1             --format table "healthy-scan/${COMPONENT}:ci"
+      # Provenance (SLSA, mode=max) and SPDX SBOM attached by Buildx (D35); layers come from the local cache of this builder.
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.args.outputs.version }}
+            REVISION=${{ github.sha }}
+          sbom: true
+          provenance: mode=max
+          cache-from: type=gha,scope=${{ matrix.component }}
+      - name: Verify provenance and SBOM
+        env:
+          COMPONENT: ${{ matrix.component }}
+          IMAGE_REF: ${{ steps.args.outputs.image }}@${{ steps.push.outputs.digest }}
+          IMAGE_TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          docker buildx imagetools inspect "${IMAGE_REF}" --format '{{ json .Provenance }}' | jq -e 'type == "object" and length > 0' > /dev/null
+          docker buildx imagetools inspect "${IMAGE_REF}" --format '{{ json .SBOM }}' | jq -e 'type == "object" and length > 0' > /dev/null
+          {
+            echo "### Published: ${COMPONENT}"
+            echo
+            echo "- Reference: \`${IMAGE_REF}\`"
+            echo "- Tags: \`$(echo "${IMAGE_TAGS}" | tr '\n' ' ')\`"
+            echo "- Provenance and SBOM: present"
+          } >> "${GITHUB_STEP_SUMMARY}"

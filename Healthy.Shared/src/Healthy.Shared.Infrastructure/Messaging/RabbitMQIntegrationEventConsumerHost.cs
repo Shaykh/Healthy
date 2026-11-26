@@ -227,7 +227,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
                 cancellationToken: cancellationToken);
             await channel.QueueBindAsync(sub.QueueName, _exchangeName, sub.RoutingKey, cancellationToken: cancellationToken);
 
-            // One retry queue per distinct delay (TTL fixed on the queue); expired messages return to the main queue via the default exchange.
+            // Une file de retry par délai distinct (TTL fixé sur la file) ; les messages expirés retournent dans la file principale via l'exchange par défaut.
             foreach (var delay in _options.RetryDelays.Distinct())
                 await DeclareRetryQueueAsync(channel, sub, delay, cancellationToken);
 
@@ -677,8 +677,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         }
         catch (Exception nackError)
         {
-            // The channel is closed (e.g. closed by the broker while redeclaring the target queue): the broker requeues every
-            // unacknowledged message on channel closure, so nothing is lost; the host recreates the channel and the consumer (7.7, D18).
+            // Le canal est fermé (par exemple par le courtier pendant la redéclaration de la file cible) : le courtier remet en file
+            // tout message non acquitté à la fermeture du canal, rien n'est donc perdu ; l'hôte recrée le canal et le consommateur (7.7, D18).
             _logger.LogCritical(nackError,
                 "Could not nack the original message after {Reason}; the channel is closed. The broker requeues the message and the host recreates the consumer of this subscription.",
                 reason);

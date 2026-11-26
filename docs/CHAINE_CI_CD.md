@@ -1,0 +1,160 @@
+# Chaîne CI/CD de Healthy
+
+Description de la chaîne d'intégration et de livraison continues (itération 06). La livraison **s'arrête au registre d'images** : aucun déploiement vers un environnement n'est défini (décision du 19/11/2026). Les décisions citées (D1 à D37) sont celles de [la note de réalisation](realisation/implementation-notes/iteration-06.md) et du [plan de l'itération 06](../planning/iteration-06-industrialisation.md).
+
+Contexte du dépôt : GitHub, dépôt **privé sans GitHub Advanced Security** (D10) : CodeQL, secret scanning, code scanning (SARIF) et attestations d'artefacts GitHub ne sont pas disponibles. Les équivalents retenus sont indiqués ci-dessous.
+
+## Schéma de la chaîne
+
+```mermaid
+flowchart LR
+  subgraph PR["Pull request vers develop ou main"]
+    ci["ci.yml : backend (x9), integration, frontend, quality, audit, e2e"]
+    cs["code-security.yml : semgrep, gitleaks"]
+    imgpr["images.yml : scan (x9), sans publication"]
+  end
+  subgraph DEV["Push sur develop"]
+    cid["ci.yml"]
+    imgdev["images.yml : scan puis publish (x9)"]
+  end
+  subgraph REL["Tag vX.Y.Z sur un commit de main"]
+    ver["release.yml : verify"]
+    imgrel["images.yml (workflow_call) : scan puis publish (x9)"]
+    gh["release.yml : GitHub Release"]
+  end
+  PR --> DEV
+  DEV -->|"PR develop vers main, CHANGELOG.md généré avant le tag"| REL
+  ver --> imgrel --> gh
+  imgdev --> ghcr[("GHCR : ghcr.io/shaykh/healthy-*")]
+  imgrel --> ghcr
+  sched["Chaque lundi 05:00 UTC"] --> cs
+```
+
+## Déclencheurs
+
+| Workflow | Déclencheurs | Rôle |
+| --- | --- | --- |
+| `ci.yml` | PR vers `develop` et `main` ; `push` sur `develop` ; `workflow_dispatch` | Build, tests, qualité, audit, E2E |
+| `code-security.yml` | PR vers `develop` et `main` ; chaque lundi 05:00 UTC ; `workflow_dispatch` | Analyse statique (Semgrep CE) et recherche de secrets (gitleaks) |
+| `images.yml` | PR vers `develop` et `main` touchant le code ou les Dockerfiles ; `push` sur `develop` ; `workflow_call` | Construction, scan Trivy, publication des 9 images |
+| `release.yml` | `push` d'un tag `v*.*.*` | Vérifications, images versionnées, GitHub Release |
+| Dependabot (`.github/dependabot.yml`) | Hebdomadaire | PR de mises à jour (NuGet, npm, GitHub Actions, Docker, docker-compose) |
+
+Tous les workflows ont `permissions: contents: read` au niveau racine et déclarent leurs permissions **par job** (D14) ; aucun n'utilise `pull_request_target` ni n'expose de secret aux PR. Toutes les actions sont épinglées par **SHA de commit complet** (version en commentaire) et suivies par Dependabot.
+
+## Jobs et checks
+
+| Check | Workflow | Contrôle | Bloquant |
+| --- | --- | --- | --- |
+| `backend (<solution>)` x9 | `ci.yml` | `dotnet test` hors intégration, couverture de lignes, seuil par solution | Oui |
+| `integration` | `ci.yml` | Tests d'intégration Testcontainers (8 solutions), couverture publiée dans le résumé | Oui (tests) ; couverture non bloquante |
+| `frontend` | `ci.yml` | `ng build` et `ng test` du Dashboard | Oui |
+| `quality` | `ci.yml` | `dotnet format --verify-no-changes` (10 solutions) et `ng lint` | Oui |
+| `audit` | `ci.yml` | Vulnérabilités NuGet et npm de niveau High ou Critical, hors exceptions datées | Oui |
+| `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32) puis `Healthy.E2E` | Oui |
+| `semgrep` | `code-security.yml` | Image `semgrep/semgrep` épinglée par digest, règles `p/default`, échec sur `ERROR` ; SARIF en artefact | Oui |
+| `gitleaks` | `code-security.yml` | Binaire à version fixe et somme SHA-256 vérifiée, historique complet, `.gitleaks.toml` | Oui |
+| `scan (<composant>)` x9 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : empêche la publication |
+| `publish (<composant>)` x9 | `images.yml` | Publication GHCR avec provenance et SBOM, vérifiées par le job | Oui |
+
+**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`. Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
+
+Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj`), npm et couches Docker (`type=gha`, une portée par composant).
+
+## Seuils de couverture et règle du cliquet
+
+- Seuils dans `.github/coverage-thresholds.json` : un entier par solution, égal à la valeur mesurée arrondie à l'entier inférieur (D7, D31). Le seuil porte sur la couverture de lignes **des tests unitaires** dans le job `backend`.
+- **Cliquet** : un seuil ne baisse jamais. Une itération qui améliore la couverture relève le seuil de la solution concernée dans la même PR. Une baisse demande une justification écrite dans la note de l'itération.
+- Le script `.github/scripts/check-coverage.sh` publie le résumé dans le résumé du job. La couverture du job `integration` est publiée mais non bloquante.
+- Point de vigilance : Shared est à son seuil exact (60 %).
+
+## Exceptions d'audit
+
+Le job `audit` échoue sur toute vulnérabilité `High` ou `Critical` (NuGet : `dotnet list package --vulnerable --include-transitive` ; npm : `npm audit`), sauf avis listé dans `.github/audit-exceptions.md` (D9, D34).
+
+1. Chercher d'abord la correction (montée de version). Une exception est le dernier recours.
+2. Ajouter une ligne au tableau : identifiant d'avis (GHSA ou CVE), package, **justification** (exploitabilité, absence de correctif, mesure compensatoire), **date de réexamen** (`AAAA-MM-JJ`).
+3. La relecture de la PR valide la justification. Passée la date de réexamen, l'exception **ne s'applique plus** : le job échoue de nouveau tant que l'avis n'est pas corrigé ou l'exception renouvelée.
+
+Les 81 exceptions npm actuelles (Angular 19.2 et outillage) sont validées jusqu'au 31/12/2026 et au 31/01/2027 ; elles disparaissent avec la montée d'Angular (itération 07).
+
+## Pull requests Dependabot
+
+- Mises à jour hebdomadaires, groupées par écosystème (`minor-and-patch`), préfixe de commit `chore(deps)` (regroupées dans une section « Dépendances » du changelog).
+- Une PR Dependabot passe par les mêmes checks que les autres. **Fusion** : checks verts, lecture du résumé des changements, puis fusion. Les mises à jour **majeures** sont traitées une par une, avec leur propre PR ou leur propre itération (Angular : itération 07).
+- Le groupe npm peut être volumineux tant qu'Angular n'est pas migré : ne pas fusionner s'il contient une montée majeure d'un framework.
+- Dependabot ne suit **pas** les valeurs écrites dans les workflows : le digest de l'image Semgrep et celui de Trivy, ainsi que les versions de gitleaks et de git-cliff (avec leurs sommes SHA-256), se mettent à jour à la main (commentaires dans `code-security.yml`, `images.yml`, `release.yml`).
+- Les images de base des Dockerfiles et les images d'infrastructure des compose sont épinglées par digest ; Dependabot (`docker`, `docker-compose`) propose les nouveaux digests.
+
+## Images
+
+Neuf composants publiés : `appointment-api`, `billing-api`, `dashboard`, `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
+
+| Contexte | Tags |
+| --- | --- |
+| `push` sur `develop` | `sha-<court>`, `develop` |
+| Tag `vX.Y.Z` | `X.Y.Z` et `X.Y` |
+| Tag de pré-version `vX.Y.Z-rc.N` | `X.Y.Z-rc.N` (pas de `X.Y`) |
+
+Chaîne de confiance (D35, D37) :
+
+1. Job `scan` : image construite localement (`load`), puis **Trivy** (image `aquasec/trivy` épinglée par digest) : échec sur `CRITICAL` ou `HIGH` ayant un correctif. Une image vulnérable n'est **jamais poussée** : `publish` dépend de `scan`.
+2. Job `publish` (seul à avoir `packages: write`, sans `id-token` ni `attestations`) : sur le **même** builder Buildx, construction locale (`load`), second scan **Trivy** bloquant de cette image, puis publication depuis le cache de couches local du builder, avec **provenance SLSA** (`provenance: mode=max`) et **SBOM SPDX** (`sbom: true`) attachées par Buildx ; le job vérifie leur présence.
+3. Les étiquettes OCI (`org.opencontainers.image.version`, `.revision`, `.source`) viennent des arguments `VERSION` et `REVISION` des Dockerfiles et de `docker/metadata-action`.
+
+Garantie : l'image poussée est celle que le job `publish` vient de scanner (même builder, le second build réutilise le cache local), que le cache GHA ait été trouvé ou non. Le job `scan` reste une première barrière (échec rapide, SARIF conservé) ; il peut différer de `publish` pour les paquets tirés à la date de construction (`apt-get`, `apk upgrade`), c'est pourquoi `publish` scanne à nouveau avant de pousser. Le manifeste (date de création, provenance, SBOM) est propre à la construction finale.
+
+Limite connue : l'image du Dashboard exécute `apk upgrade` à la construction (la base `nginx-unprivileged` épinglée est en retard sur les correctifs Alpine), donc son contenu dépend de la date de construction.
+
+Les attestations d'artefacts GitHub (`actions/attest-build-provenance`, `gh attestation verify`) et la signature Sigstore publique ne sont **pas** utilisées : indisponibles sur un dépôt privé hors GitHub Enterprise Cloud, et la signature publique exposerait le nom du dépôt dans un journal de transparence public (D35).
+
+### Vérifier une image publiée
+
+```powershell
+docker login ghcr.io -u <utilisateur>        # jeton personnel avec read:packages (paquets privés)
+docker pull ghcr.io/shaykh/healthy-billing-api:develop
+docker buildx imagetools inspect ghcr.io/shaykh/healthy-billing-api:develop --format "{{ json .Provenance }}"
+docker buildx imagetools inspect ghcr.io/shaykh/healthy-billing-api:develop --format "{{ json .SBOM }}"
+```
+
+Attendu : image téléchargeable ; provenance SLSA non vide (dépôt, commit, workflow, arguments de build) ; SBOM SPDX non vide. L'étiquette `org.opencontainers.image.revision` doit valoir le SHA du commit de `develop` publié (`docker inspect`).
+
+## Version et release
+
+### Règle de version (SemVer, une version pour tout le dépôt)
+
+Les Conventional Commits déterminent le prochain numéro :
+
+| Contenu depuis la dernière version | Incrément |
+| --- | --- |
+| Un commit `!` (par exemple `feat(api)!:`) ou un pied `BREAKING CHANGE:` | Majeure |
+| Au moins un `feat` | Mineure |
+| Seulement `fix`, `perf`, `refactor`, `docs`, `chore`… | Corrective |
+
+Tant que la version majeure est 0, un changement incompatible peut n'incrémenter que la mineure ; le préciser dans la PR de version. Une version candidate se nomme `vX.Y.Z-rc.N` ; elle est publiée comme **pré-release**.
+
+### Procédure (D36)
+
+`CHANGELOG.md` est généré **avant** le tag, par la PR qui prépare la version ; `release.yml` ne modifie jamais le dépôt.
+
+1. Fusionner dans `develop` les changements à livrer ; CI verte.
+2. Sur une branche `release/vX.Y.Z` issue de `develop`, générer le journal avec git-cliff (version fixée : 2.14.2, binaire de release, somme SHA-256 `24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4` pour `git-cliff-2.14.2-x86_64-unknown-linux-gnu.tar.gz`, vérifiée avant usage ; autres plateformes : récupérer la somme dans la release officielle) :
+
+   ```bash
+   git-cliff --tag vX.Y.Z --output CHANGELOG.md
+   ```
+
+   Relire le fichier : la section `## [X.Y.Z] - <date>` doit exister ; ajuster à la main seulement en cas d'erreur de classement (corriger plutôt le message de commit futur). Commiter le fichier sur `release/vX.Y.Z`, puis ouvrir une PR `release/vX.Y.Z` vers `develop` et la fusionner (le commit du changelog entre ainsi dans `develop`).
+3. Ouvrir ensuite une PR `develop` vers `main` (elle contient le `CHANGELOG.md` à jour) ; checks verts ; fusionner **sans** squash qui masquerait les Conventional Commits (fusion classique, le commit du changelog reste un ancêtre du commit de fusion).
+4. Poser le tag **sur le commit de fusion de `main`** puis le pousser :
+
+   ```bash
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+5. `release.yml` s'exécute : le job `verify` refuse un tag qui n'est pas SemVer, un commit qui n'est pas un ancêtre de `origin/main`, ou un `CHANGELOG.md` sans section `## [X.Y.Z]` ; le job `images` appelle `images.yml` (scan puis publication `X.Y.Z` et `X.Y`) ; le job `release` crée la GitHub Release avec les notes git-cliff de **cette version seule** (pré-release si le tag contient un `-`).
+6. Vérifier une image (section précédente) et la Release.
+
+La branche `main` doit exister sur le dépôt distant avant la première release. Si le workflow échoue après la création du tag, corriger la cause puis relancer le workflow depuis GitHub (ou supprimer le tag et le reposer, si le commit change).

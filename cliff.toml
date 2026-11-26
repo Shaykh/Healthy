@@ -1,0 +1,54 @@
+# git-cliff configuration (Iteration 06, Task 11): changelog generated from Conventional Commits.
+# Generation (see docs/CHAINE_CI_CD.md): git-cliff --tag vX.Y.Z --output CHANGELOG.md
+# Section titles are in French; `chore(deps)` commits (Dependabot) are grouped in a single "Dependances" section.
+
+[changelog]
+header = """
+# Journal des modifications
+
+Toutes les modifications notables de Healthy sont consignées ici, générées par git-cliff à partir des Conventional Commits. \
+Les versions suivent SemVer (une version unique pour tout le dépôt).
+
+"""
+body = '''
+{% if version -%}
+## [{{ version | trim_start_matches(pat="v") }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else -%}
+## [Non publié]
+{% endif -%}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}** : {% endif %}{{ commit.message | split(pat="\n") | first | upper_first | trim }}{% if commit.breaking %} (**changement majeur**){% endif %} ({{ commit.id | truncate(length=7, end="") }})
+{%- endfor %}
+{% endfor %}
+
+'''
+footer = ""
+trim = true
+
+[git]
+conventional_commits = true
+filter_unconventional = false
+split_commits = false
+protect_breaking_commits = true
+filter_commits = false
+tag_pattern = "v[0-9]+\\.[0-9]+\\.[0-9]+.*"
+sort_commits = "oldest"
+topo_order = false
+
+# Order of the first matching parser; the numeric comment sets the section order.
+commit_parsers = [
+  { message = "^Merge ", skip = true },
+  { message = "^feat", group = "<!-- 00 -->Nouveautés" },
+  { message = "^fix", group = "<!-- 01 -->Corrections" },
+  { message = "^perf", group = "<!-- 02 -->Performances" },
+  { message = "^refactor", group = "<!-- 03 -->Refactorisations" },
+  { message = "^docs?", group = "<!-- 04 -->Documentation" },
+  { message = "^test", group = "<!-- 05 -->Tests" },
+  { message = "^(build|ci)", group = "<!-- 06 -->Build et CI" },
+  { message = "^style", group = "<!-- 07 -->Style" },
+  { message = "^chore\\(deps", group = "<!-- 08 -->Dépendances" },
+  { message = "^chore", group = "<!-- 09 -->Maintenance" },
+  { message = ".*", group = "<!-- 10 -->Autres changements" },
+]

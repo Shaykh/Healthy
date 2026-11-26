@@ -15,7 +15,13 @@ prefix="${COVERAGE_ASSEMBLY_PREFIX:-Healthy.${name}}"
 thresholds="${COVERAGE_THRESHOLDS:-.github/coverage-thresholds.json}"
 enforce="${COVERAGE_ENFORCE:-true}"
 
+if ! find "${results}" -name coverage.cobertura.xml -print -quit 2> /dev/null | grep -q .; then
+  echo "::error::No coverlet report (coverage.cobertura.xml) under ${results}"
+  exit 1
+fi
+
 dotnet tool restore > /dev/null
+mkdir -p "${out}"
 # Tests, assemblies de tests (Testing) et migrations EF generees sont exclus de la mesure.
 dotnet reportgenerator \
   "-reports:${results}/**/coverage.cobertura.xml" \
@@ -23,7 +29,11 @@ dotnet reportgenerator \
   "-reporttypes:JsonSummary;MarkdownSummaryGithub" \
   "-assemblyfilters:+${prefix}*;-*Tests*;-*.Testing" \
   "-filefilters:-*Migrations*" \
-  "-title:${name}" > /dev/null
+  "-title:${name}" > "${out}/reportgenerator.log" 2>&1 || {
+  cat "${out}/reportgenerator.log"
+  echo "::error::ReportGenerator failed for ${name} (see the log above)"
+  exit 1
+}
 
 line=$(jq '.summary.linecoverage' "${out}/Summary.json")
 if [ "${line}" = "null" ]; then

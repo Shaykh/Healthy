@@ -28,12 +28,6 @@ RUN set -e; \
     done
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
-ARG VERSION=dev
-ARG REVISION=unknown
-LABEL org.opencontainers.image.title="healthy-migrations" \
-      org.opencontainers.image.source="https://github.com/Shaykh/Healthy" \
-      org.opencontainers.image.revision="${REVISION}" \
-      org.opencontainers.image.version="${VERSION}"
 WORKDIR /app
 COPY --from=build /bundles ./bundles
 COPY docker/migrations/run-migrations.sh ./run-migrations.sh
@@ -42,4 +36,10 @@ COPY docker/migrations/run-migrations.sh ./run-migrations.sh
 ENV DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/bundle-extract \
     ASPNETCORE_ENVIRONMENT=Development
 USER $APP_UID
+ARG VERSION=dev
+ARG REVISION=unknown
+LABEL org.opencontainers.image.title="healthy-migrations" \
+      org.opencontainers.image.source="https://github.com/Shaykh/Healthy" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.version="${VERSION}"
 ENTRYPOINT ["/bin/sh", "/app/run-migrations.sh"]

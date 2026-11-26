@@ -105,4 +105,5 @@ Note : [implementation-notes/iteration-05.md](implementation-notes/iteration-05.
 | 03 | Autorisation et tests d'API | 🟡 tests verts ; recette manuelle CT-03-006 à jouer (tâches 1 à 7 réalisées hors Step 2 de la Task 7 ; matrice de `docs/SECURITE.md` validée le 20/11/2026 ; CI à constater sur la PR) | [iteration-03](implementation-notes/iteration-03.md) |
 | 04 | Tests d'architecture | 🟡 tâches 1 à 4 livrées (commits `62e30c8`, `68d2dd7`, `beb8d80`), tests verts en local ; revue 1 (REV-04-001 à 009) et revue 2 (REV-04-010 à 013) traitées, à relire et commiter ; CI à constater sur la PR | [iteration-04](implementation-notes/iteration-04.md) |
 | 05 | Remplacement de MediatR | ✅ close le 25/11/2026 avec réserves : tâches 1 à 15 réalisées (MediatR supprimé, règle 5.A.7 active, parcours de bout en bout joué, AN-01 corrigée) ; tests verts en local (1230 unitaires, 249 d'intégration) ; `Healthy.E2E` non verts reportés à l'itération 06 (D18) ; revue de fin d'itération faite (D16) ; CI verte ; PR #8 fusionnée dans `develop` (`c662ec9`) | [iteration-05](implementation-notes/iteration-05.md) |
-| 06 à 08 | – | ⬜ | – |
+| 06 | Industrialisation | 🟡 tâches 1 à 13 réalisées ; non close : validations après fusion (D16) à faire par l'utilisateur | [iteration-06](implementation-notes/iteration-06.md) |
+| 07 à 08 | – | ⬜ | – |

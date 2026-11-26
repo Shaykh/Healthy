@@ -198,6 +198,7 @@ npm audit --audit-level=high
 | `keycloak-js` et cycle d'initialisation | Connexion cassée | CT-07-001 joué à chaque étape |
 | Spies Jasmine non portables | Réécriture de tests | D2 |
 | Zoneless | Écrans figés | Optionnel (D6), recette complète |
+| Configuration `angular-eslint` (introduite par l'itération 06, `ng lint` bloquant dans le job `quality`) à migrer à chaque montée de version majeure d'Angular | Job `quality` rouge, ou règles de lint silencieusement perdues | Migrer `angular-eslint` et sa configuration avec chaque saut d'Angular (`ng update`) ; `ng lint` vert avant de passer au saut suivant ; ne jamais désactiver une règle pour faire passer le job sans le consigner |
 
 ## Décision de sortie
 

@@ -19,7 +19,7 @@ Les six rôles sont des **rôles de realm** Keycloak. Ils figurent à l'identiqu
 | `billing_staff` | `Roles.BillingStaff` | Billing staff | Facturation |
 | `user` | `Roles.User` | Application user | Utilisateur authentifié **sans droit** : **n'ouvre aucune ressource** (403 partout) |
 
-Le realm ne définit aucun utilisateur (`"users": []`) ni rôle composite : les rôles sont attribués à la main (Keycloak, Realm, Users, Role mapping). Les rôles sont lus dans `realm_access.roles` ou `resource_access.<audience>.roles` et convertis en claims `Role` par `KeycloakRoleClaimsTransformation`. La comparaison d'un rôle par `RequireRole` est sensible à la casse : les valeurs ci-dessus sont en minuscules.
+Le realm **de développement** (`docker/keycloak/realm-healthy.json`) définit un seul utilisateur, `e2e-admin` (mot de passe de développement `e2e-dev-password`, rôle `admin`), destiné au développement local et aux tests E2E (AN-08). Le client public `healthy-api` autorise le *password grant* (`directAccessGrantsEnabled`) et porte un mapper d'audience `healthy-api` (`oidc-audience-mapper`, claim `aud` du jeton d'accès). Ce realm ne doit **jamais être importé** dans un environnement autre que le développement : un environnement réel crée ses utilisateurs sans mot de passe connu et désactive le *password grant*. Le realm ne définit aucun rôle composite : les autres rôles sont attribués à la main (Keycloak, Realm, Users, Role mapping). Les rôles sont lus dans `realm_access.roles` ou `resource_access.<audience>.roles` et convertis en claims `Role` par `KeycloakRoleClaimsTransformation`. La comparaison d'un rôle par `RequireRole` est sensible à la casse : les valeurs ci-dessus sont en minuscules.
 
 ## 2. Catalogue des politiques
 

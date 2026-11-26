@@ -10,7 +10,7 @@ namespace Healthy.Gateway.Middleware;
 public static class CorrelationIdProxyTransform
 {
     /// <summary>
-    /// Adds a request transform that sets X-Correlation-ID on the proxy request from HttpContext.Items (replacing the value copied by YARP, never adding a second one).
+    /// Ajoute une transformation de requête qui positionne X-Correlation-ID sur la requête proxifiée à partir de HttpContext.Items (elle remplace la valeur copiée par YARP, sans jamais en ajouter une seconde).
     /// </summary>
     public static void AddCorrelationIdForwarding(this TransformBuilderContext builderContext)
     {

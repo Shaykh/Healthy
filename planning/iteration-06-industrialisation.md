@@ -228,10 +228,10 @@ Limite restante de l'itération 05, également reprise ici : **concurrence sur l
 
 **Files:** Create `.github/workflows/images.yml`
 
-- [ ] **Step 1:** Matrice des 9 composants ; `docker/setup-buildx-action`, `docker/metadata-action` (tags `sha-<court>`, `develop`, et `X.Y.Z`, `X.Y` sur tag), `docker/build-push-action` avec `sbom: true`, `provenance: mode=max`, cache `type=gha`.
-- [ ] **Step 2:** Déclencheurs (D11) : PR → build et scan sans `push` ; `push` sur `develop` → publication ; appel depuis `release.yml` (`workflow_call`) pour les tags.
-- [ ] **Step 3:** Trivy (D12) sur l'image construite, `severity: CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: 1` ; résultats SARIF envoyés à l'onglet Sécurité si disponible (D10).
-- [ ] **Step 4:** `actions/attest-build-provenance` sur chaque image publiée ; permissions `packages: write`, `id-token: write`, `attestations: write` limitées à ce job (D14).
+- [x] **Step 1:** Matrice des 9 composants ; `docker/setup-buildx-action`, `docker/metadata-action` (tags `sha-<court>`, `develop`, et `X.Y.Z`, `X.Y` sur tag), `docker/build-push-action` avec `sbom: true`, `provenance: mode=max`, cache `type=gha`.
+- [x] **Step 2:** Déclencheurs (D11) : PR → build et scan sans `push` ; `push` sur `develop` → publication ; appel depuis `release.yml` (`workflow_call`) pour les tags.
+- [x] **Step 3:** Trivy (D12) sur l'image construite, `severity: CRITICAL,HIGH`, `ignore-unfixed: true`, `exit-code: 1` ; résultats SARIF envoyés à l'onglet Sécurité si disponible (D10).
+- [x] **Step 4:** `actions/attest-build-provenance` sur chaque image publiée ; permissions `packages: write`, `id-token: write`, `attestations: write` limitées à ce job (D14).
 - [ ] **Step 5: Vérifier** (après la fusion dans `develop`, D16 ; `gh` requis)
 
   ```powershell
@@ -242,23 +242,29 @@ Limite restante de l'itération 05, également reprise ici : **concurrence sur l
 
   Expected : image téléchargeable, attestation valide, SBOM présente ; visibilité des paquets GHCR décidée par l'utilisateur (privée par défaut).
 
+- **Précisions (D35, D37 de la note) :** provenance et SBOM par Buildx, sans `attest-build-provenance` (Step 4) ; vérification du Step 5 par `docker buildx imagetools inspect ... --format "{{ json .Provenance }}"` et `"{{ json .SBOM }}"` au lieu de `gh attestation verify` ; Trivy par image épinglée, scan avant publication ; SARIF en artefact (pas de code scanning, D10).
+
 ### Task 11: Release par tag (6.10)
 
 **Files:** Create `.github/workflows/release.yml`, `cliff.toml`, `CHANGELOG.md`
 
-- [ ] **Step 1:** `cliff.toml` : groupes par type Conventional Commits (`feat`, `fix`, `perf`, `refactor`, `docs`, `chore`…), titres de section en français, commits `chore(deps)` regroupés.
-- [ ] **Step 2:** `release.yml` (D13) : déclenché par un tag `v*.*.*` ; vérifie que le commit tagué appartient à `main` ; appelle `images.yml` ; génère les notes avec git-cliff ; crée la GitHub Release ; met à jour `CHANGELOG.md` par une PR (jamais de push direct sur `main`).
-- [ ] **Step 3:** Documenter la règle de version (SemVer : `feat` → mineure, `fix` → corrective, `!` ou `BREAKING CHANGE` → majeure) et la procédure de release dans `docs/CHAINE_CI_CD.md`.
+- [x] **Step 1:** `cliff.toml` : groupes par type Conventional Commits (`feat`, `fix`, `perf`, `refactor`, `docs`, `chore`…), titres de section en français, commits `chore(deps)` regroupés.
+- [x] **Step 2:** `release.yml` (D13) : déclenché par un tag `v*.*.*` ; vérifie que le commit tagué appartient à `main` ; appelle `images.yml` ; génère les notes avec git-cliff ; crée la GitHub Release ; met à jour `CHANGELOG.md` par une PR (jamais de push direct sur `main`).
+- [x] **Step 3:** Documenter la règle de version (SemVer : `feat` → mineure, `fix` → corrective, `!` ou `BREAKING CHANGE` → majeure) et la procédure de release dans `docs/CHAINE_CI_CD.md`.
 - [ ] **Step 4: Vérifier** (après la fusion dans `develop` puis dans `main`, D16) : tag de pré-version `v0.1.0-rc.1` (accord explicite de l'utilisateur : action visible sur GitHub) ; release créée en pré-version, images `0.1.0-rc.1` publiées et attestées.
+
+- **Précisions (D36, D37 de la note) :** `CHANGELOG.md` généré avant le tag dans la PR de version ; `release.yml` crée seulement la GitHub Release (notes git-cliff de la version) après avoir vérifié l'appartenance du commit à `main` et la présence de la section dans `CHANGELOG.md` ; git-cliff par binaire vérifié. Step 4 : pré-version `v0.1.0-rc.1`, images `0.1.0-rc.1` publiées avec provenance et SBOM.
 
 ### Task 12: Documentation, ADR et clôture
 
-- [ ] **Step 1:** `docs/adr/0001-shared-en-project-reference.md` : contexte, options (ProjectReference, NuGet interne, sous-module), décision D5, conditions de révision.
-- [ ] **Step 2:** `docs/CHAINE_CI_CD.md` : schéma de la chaîne (Mermaid), déclencheurs, jobs et checks, seuils et règle du cliquet, gestion des exceptions d'audit, traitement des PR Dependabot, procédure de release, vérification d'une image (attestation, SBOM).
-- [ ] **Step 3:** `README.md` : section démarrage avec le compose « full » et badges de CI (la traduction vient à l'itération 08) ; `CLAUDE.md` : commandes CI, Docker et release.
+- [x] **Step 1:** `docs/adr/0001-shared-en-project-reference.md` : contexte, options (ProjectReference, NuGet interne, sous-module), décision D5, conditions de révision.
+- [x] **Step 2:** `docs/CHAINE_CI_CD.md` : schéma de la chaîne (Mermaid), déclencheurs, jobs et checks, seuils et règle du cliquet, gestion des exceptions d'audit, traitement des PR Dependabot, procédure de release, vérification d'une image (attestation, SBOM).
+- [x] **Step 3:** `README.md` : section démarrage avec le compose « full » et badges de CI (la traduction vient à l'itération 08) ; `CLAUDE.md` : commandes CI, Docker et release.
 - [ ] **Step 4:** Recommander à l'utilisateur de rendre obligatoires les checks `backend`, `integration`, `frontend`, `quality`, `audit`, `e2e` et CodeQL sur `develop` et `main` ; consigner sa décision.
-- [ ] **Step 5:** Note, statuts (6.1 à 6.11, 7.1, 7.5, 7.6, 7.7, 5.C.1, 5.C.2 ; AN-02, AN-03, AN-05 à AN-08 dans la note).
-- [ ] **Step 6:** Itération 07 : ajouter à ses risques la migration de la configuration `angular-eslint` introduite ici, à chaque montée de version majeure d'Angular.
+- [x] **Step 5:** Note, statuts (6.1 à 6.11, 7.1, 7.5, 7.6, 7.7, 5.C.1, 5.C.2 ; AN-02, AN-03, AN-05 à AN-08 dans la note).
+- [x] **Step 6:** Itération 07 : ajouter à ses risques la migration de la configuration `angular-eslint` introduite ici, à chaque montée de version majeure d'Angular.
+
+- **Précisions :** Step 4 : checks recommandés `backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` (CodeQL remplacé, D10, D33) ; protection des branches soumise au plan GitHub du compte (dépôt privé). Step 5 : clôture de la note limitée à ce qui est vérifiable avant fusion ; les validations après fusion (D16 : Task 8 Step 5, Task 9 Steps 4-5, Task 10 Step 5, Task 11 Step 4) restent listées comme conditions de clôture.
 
 ### Task 13: Anomalies reportées de l'itération 05 (AN-05, AN-06, AN-07, numérotation concurrente)
 
@@ -346,3 +352,4 @@ Le déploiement vers un environnement fera l'objet d'une itération dédiée qua
 | 25/11/2026 | Démarrage : état GitHub complété (dépôt privé sans GHAS, `develop` non protégée) ; choix ouverts tranchés et reportés dans les Tasks 3, 4 et 13 (D18 à D21 de la note) | Task 1 ; réponses de l'utilisateur |
 | 25/11/2026 | Préparation du point d'arrêt 2 : précisions des Tasks 6 et 7 (D24 à D29 de la note : émetteur Keycloak, modes d'authentification, `HEALTHCHECK`, migrations, ports, backend lent) | Orchestrateur ; D24 à D29 validées par l'utilisateur le 25/11/2026 |
 | 26/11/2026 | Préparation du point d'arrêt 3 : précisions des Tasks 8 et 9 (D30 à D34 de la note : images d'infrastructure épinglées, couverture, E2E en CI, Semgrep et gitleaks, audit) | Utilisateur (D30) ; orchestrateur, D31 à D34 validées par l'utilisateur le 26/11/2026 |
+| 26/11/2026 | Préparation du point d'arrêt 4 : précisions des Tasks 10 à 12 (D35 à D37 de la note : provenance par Buildx, CHANGELOG avant le tag, outils tiers sans action tierce, scan avant publication) | Utilisateur (D35, D36) ; orchestrateur (D37, validée par l'utilisateur le 26/11/2026) |

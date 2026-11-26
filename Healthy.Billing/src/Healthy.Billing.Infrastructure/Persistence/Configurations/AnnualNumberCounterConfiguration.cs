@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Healthy.Billing.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// EF Core configuration of the annual number counter table (D21).
+/// Configuration EF Core de la table du compteur annuel de numéros (D21).
 /// </summary>
 internal sealed class AnnualNumberCounterConfiguration : IEntityTypeConfiguration<AnnualNumberCounter>
 {
