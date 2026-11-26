@@ -153,6 +153,8 @@ _TeamCity*
 coverage*.json
 coverage*.xml
 coverage*.info
+# Seuils de couverture suivis par la CI (D31)
+!.github/coverage-thresholds.json
 
 # Visual Studio code coverage results
 *.coverage

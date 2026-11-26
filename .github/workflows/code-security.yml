@@ -1,0 +1,99 @@
+name: code-security
+
+# Static analysis (Semgrep CE) and secret scanning (gitleaks). CodeQL and GitHub secret scanning are unavailable on a
+# private repository without GitHub Advanced Security (D10, D33).
+on:
+  pull_request:
+    branches: [develop, main]
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      # Image pinned by digest; update the digest by hand (not tracked by Dependabot).
+      SEMGREP_IMAGE: semgrep/semgrep@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: Semgrep scan (blocking on ERROR)
+        run: |
+          mkdir -p "${RUNNER_TEMP}/semgrep"
+          set +e
+          docker run --rm -v "${GITHUB_WORKSPACE}:/src" -v "${RUNNER_TEMP}/semgrep:/out" \
+            "${SEMGREP_IMAGE}" semgrep scan --config p/default --error --severity ERROR --metrics=off \
+            --sarif-output=/out/semgrep.sarif /src
+          code=$?
+          set -e
+          {
+            echo "### Semgrep"
+            echo
+            echo "Findings of severity ERROR: **$(jq '[.runs[].results[]] | length' "${RUNNER_TEMP}/semgrep/semgrep.sarif" 2> /dev/null || echo '?')**"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${code}"
+      - name: Upload SARIF
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-sarif
+          path: ${{ runner.temp }}/semgrep/semgrep.sarif
+          if-no-files-found: warn
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0 # full history
+      - name: Install gitleaks (checksum verified)
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --output "${RUNNER_TEMP}/${archive}" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/${archive}" | sha256sum --check -
+          mkdir -p "${RUNNER_TEMP}/gitleaks"
+          tar -xzf "${RUNNER_TEMP}/${archive}" -C "${RUNNER_TEMP}/gitleaks" gitleaks
+      - name: Gitleaks scan (full history)
+        run: >
+          "${RUNNER_TEMP}/gitleaks/gitleaks" git
+          --config .gitleaks.toml
+          --redact
+          --verbose
+          --exit-code 1
+          --report-format sarif
+          --report-path "${RUNNER_TEMP}/gitleaks.sarif"
+          .
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Gitleaks"
+            echo
+            echo "Leaks found: **$(jq '[.runs[].results[]] | length' "${RUNNER_TEMP}/gitleaks.sarif" 2> /dev/null || echo '?')**"
+          } >> "${GITHUB_STEP_SUMMARY}"
+      - name: Upload SARIF
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gitleaks-sarif
+          path: ${{ runner.temp }}/gitleaks.sarif
+          if-no-files-found: warn

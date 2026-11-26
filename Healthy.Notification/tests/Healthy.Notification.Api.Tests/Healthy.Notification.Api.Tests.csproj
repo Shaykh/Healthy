@@ -3,6 +3,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Healthy.Notification.Api\Healthy.Notification.Api.csproj" />
     <ProjectReference Include="..\..\..\Healthy.Shared\tests\Healthy.Shared.Testing\Healthy.Shared.Testing.csproj" />
+    <PackageReference Include="coverlet.collector">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Moq" />
     <PackageReference Include="Shouldly" />

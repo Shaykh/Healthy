@@ -43,6 +43,11 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D27 | Migrations : un service `migrations` construit par `docker/migrations/Dockerfile` (10ᵉ Dockerfile, écart au « 9 Dockerfiles » du plan) : 7 *bundles* `dotnet ef migrations bundle` (outil `dotnet-ef` 10.0.6, aligné sur EF Core) exécutés en séquence ; les API en dépendent par `service_completed_successfully` | Orchestrateur, validé par l'utilisateur le 25/11/2026 |
 | D28 | Réseau du compose « full » : conteneurs en HTTP sur le port 8080 (défaut .NET 10), sans HTTPS ; ports hôte = ports HTTP de `launchSettings.json` (Gateway 5160, Appointment 5164, Patient 5165, Inventory 5166, MedicalRecords 5167, Staff 5168, Billing 5170, Notification 5171) ; Dashboard sur 4300 (4200 reste à `ng serve`) servi par `nginxinc/nginx-unprivileged:alpine` (non root par construction, variante de `nginx:alpine` du plan) ; destinations YARP surchargées par variables d'environnement vers `http://<service>:8080` | Orchestrateur, validé par l'utilisateur le 25/11/2026 |
 | D29 | Backend lent (3ᵉ `Skip`) : simulé par `docker compose pause billing-api` (le noyau accepte la connexion, la requête n'obtient pas de réponse), sans code de test dans les API ; la Gateway répond 504 à l'expiration de l'`ActivityTimeout` existant (30 s) ; état restauré (`unpause`) dans un `finally`. Les tests qui pilotent Docker (arrêt, pause) sont regroupés dans une collection xUnit non parallèle | Orchestrateur, validé par l'utilisateur le 25/11/2026 |
+| D30 | Images d'infrastructure du compose (`postgres:16-alpine`, `rabbitmq:3-management-alpine`, `redis:7-alpine`, `quay.io/keycloak/keycloak:25.0`) **épinglées par digest** (`image: <nom>:<tag>@sha256:…`, tag conservé pour la lisibilité) ; Dependabot les suit par l'écosystème `docker-compose`. Les images démarrées par Testcontainers dans les tests restent hors champ | Utilisateur (26/11/2026, ouverture du point d'arrêt 3) |
+| D31 | Couverture (D7) : seuil bloquant appliqué à la couverture **de lignes des tests unitaires** par solution, dans le job `backend` (collecteur `XPlat Code Coverage`, ReportGenerator en outil local épinglé dans `.config/dotnet-tools.json`) ; seuils dans `.github/coverage-thresholds.json` (`{ "<Solution>": <entier> }`), valeur mesurée arrondie à l'entier inférieur ; couverture du job `integration` collectée et publiée dans le résumé, **non bloquante** | Orchestrateur (préparation du point d'arrêt 3), validé par l'utilisateur le 26/11/2026 |
+| D32 | Job `e2e` de la CI en mode **Keycloak** seulement (mode par défaut du compose « full ») ; le mode Development reste une vérification locale (D15 : un seul `up` par exécution) | Orchestrateur, validé par l'utilisateur le 26/11/2026 |
+| D33 | Task 9 selon D10 : workflow `.github/workflows/code-security.yml` (au lieu de `codeql.yml`), déclencheurs PR vers `develop` et `main`, hebdomadaire et `workflow_dispatch`, `permissions: contents: read`. Job `semgrep` : image `semgrep/semgrep` épinglée par digest, `semgrep scan --config p/default --error --severity ERROR` (bloquant sur `ERROR`), SARIF en artefact et synthèse dans le résumé (pas d'envoi en code scanning sans GHAS). Job `gitleaks` : binaire de release à version fixe, **somme SHA-256 vérifiée** (pas de `gitleaks-action`, qui exige une licence pour les comptes d'organisation), historique complet (`fetch-depth: 0`), `.gitleaks.toml` étendant la configuration par défaut avec une liste d'autorisation limitée aux identifiants de développement documentés (realm, compose). Constats triés : corrigés, ou ignorés avec justification (`nosemgrep`, allowlist) consignée dans la note | Orchestrateur, validé par l'utilisateur le 26/11/2026 |
+| D34 | Audit (D9) : `dotnet list <solution> package --vulnerable --include-transitive --format json` par solution et `npm audit --json` (Dashboard), analysés par un script (`bash` + `jq`) ; échec sur `High` ou `Critical` sauf avis listé dans le tableau de `.github/audit-exceptions.md` (colonnes : identifiant d'avis GHSA ou CVE, package, justification, date de réexamen) ; une exception dont la date de réexamen est dépassée ne s'applique plus | Orchestrateur, validé par l'utilisateur le 26/11/2026 |
 
 ## Etat GitHub au demarrage (Task 1, Step 1)
 
@@ -84,8 +89,8 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 13 : anomalies reportées | Fait (à valider au point d'arrêt 1) ; rouge du Step 4 et intégration constatés à la passe groupée |
 | Task 6 : Dockerfiles et compose « full » | Fait (à valider au point d'arrêt 2) |
 | Task 7 : E2E déterministes | Fait (à valider au point d'arrêt 2) |
-| Task 8 : CI complète | À faire |
-| Task 9 : sécurité du code | À faire |
+| Task 8 : CI complète | Fait, Steps 1 à 4 (à valider au point d'arrêt 3) ; Step 5 (PR de test et PR fautive) à faire par l'utilisateur sur GitHub |
+| Task 9 : sécurité du code | Fait, Steps 1 à 3 (à valider au point d'arrêt 3) ; Steps 4 et 5 à faire par l'utilisateur sur GitHub |
 | Task 10 : images | À faire |
 | Task 11 : release | À faire |
 | Task 12 : documentation et clôture | À faire |
@@ -445,3 +450,162 @@ Les premières exécutions ont montré les défauts de test corrigés ci-dessus 
 - Vérifications de l'implémenteur sous WSL retenues : Gateway `/health` à 200 (tous les backends sains), E2E 23/23 en mode Keycloak (joué deux fois) et en mode Development, aucun test ignoré.
 - Ajout à D24 retenu : `Authentication__Audience: healthy-api` dans le compose « full » (sans cette valeur, les API refusaient l'audience du jeton).
 - Point ouvert : épinglage par digest des images d'infrastructure du compose (postgres, rabbitmq, redis, keycloak), hors du champ de D6 (images applicatives) ; à trancher par l'utilisateur.
+
+## Avancement Task 8 : compléter la CI (6.1, 6.6, 6.7)
+
+Réalisé par l'implémenteur (26/11/2026), décisions D30 à D34 appliquées telles quelles ; Step 5 (PR de test et PR fautive sur GitHub) à faire par l'utilisateur.
+
+### Formatage initial (Step 2, 1er point) : à committer à part
+
+`dotnet format <solution>` exécuté sur les 10 solutions (hors `healthy.slnx`) **avant** toute autre modification du lot ; `.editorconfig` de la Task 2 inchangé. Résultat : **202 fichiers `.cs` modifiés**, aucun autre type de fichier (366 insertions, 340 suppressions ; 323 / 297 en ignorant les espaces). 36 de ces fichiers avaient un BOM (retiré par `charset = utf-8`).
+
+| Solution | Fichiers modifiés |
+| --- | --- |
+| Shared | 7 |
+| Gateway | 1 |
+| Appointment | 40 |
+| Billing | 26 |
+| Inventory | 25 |
+| MedicalRecords | 27 |
+| Notification | 19 |
+| Patient | 26 |
+| Staff | 31 |
+| E2E | 0 |
+| **Total** | **202** |
+
+Reproduction (depuis la base de ce lot, avant le commit de formatage) : `dotnet format Healthy.<S>/Healthy.<S>.slnx` pour chacune des 10 solutions, puis `git diff --name-only -- '*.cs'` donne la liste. Commit proposé à l'utilisateur : `style: apply dotnet format`, **avant** le reste du lot (les `.csproj`, `ci.yml`, etc. de ce lot ne sont pas concernés : `git add -- '*.cs'` suffit à l'isoler).
+
+Aucun de ces 202 fichiers n'a été modifié ensuite. Les fichiers `.csproj` de tests ont été modifiés (ajout de `coverlet.collector`, voir Step 1) mais ils ne font pas partie du formatage.
+
+Vérifications après formatage : `dotnet build` des 10 solutions et tests unitaires (`--filter "Category!=Integration"`) des 9 solutions de code, verts (Shared 316, Gateway 19, Appointment 247, Billing 158, Inventory 107, MedicalRecords 107, Notification 65, Patient 141, Staff 128 ; E2E : build seulement, 0 avertissement, 0 erreur). Ces tests ont été exécutés avec la collecte de couverture (même exécution que la mesure du Step 1). `dotnet format <solution> --verify-no-changes` : vert sur les 10 solutions, sous Windows et sous Linux (WSL, fichiers en CRLF puis, pour Gateway et Staff, convertis en LF comme sur le runner).
+
+### Step 1 : couverture (D7, D31)
+
+- `.config/dotnet-tools.json` : ReportGenerator 5.6.1 en outil local épinglé (`dotnet tool restore`).
+- `coverlet.collector` ajouté (`PackageReference`, mêmes `IncludeAssets` / `PrivateAssets` que les projets existants) aux **13** projets de tests unitaires qui ne l'avaient pas (Billing 4, Gateway 1, Inventory.Domain, MedicalRecords.Domain, Notification 4, Patient.Domain, Staff.Domain) : sans cela, ces assemblies n'étaient pas mesurés.
+- `.github/scripts/check-coverage.sh <solution> <résultats> <sortie>` : ReportGenerator fusionne les rapports Cobertura (JsonSummary et MarkdownSummaryGithub), résumé dans `$GITHUB_STEP_SUMMARY`, comparaison au seuil de `.github/coverage-thresholds.json` (valeur arrondie à l'entier inférieur ; `::notice::` invitant à relever le seuil si la mesure le dépasse, règle du cliquet). `COVERAGE_ENFORCE=false` publie sans seuil (job `integration`, non bloquant, `continue-on-error`).
+- Périmètre mesuré : assemblies `Healthy.<Solution>*` ; exclus : projets de tests (`*Tests*`, `*.Testing`) et fichiers `*Migrations*`. Les assemblies de Shared ne comptent donc pas dans les solutions de service.
+- `ci.yml` : job `backend` : `--collect:"XPlat Code Coverage"` et répertoire de résultats commun (`trx` et couverture), étape « Coverage threshold » ; job `integration` : même collecte sur les 8 projets, étape de synthèse non bloquante.
+- `.gitignore` : `coverage*.json` ignorait le fichier de seuils ; exception `!.github/coverage-thresholds.json` ajoutée.
+
+Seuils mesurés (couverture de lignes des tests unitaires, mesure sous WSL sur les résultats de la passe de tests ci-dessus) :
+
+| Solution | Mesure | Lignes couvertes / couvrables | Branches | Seuil fixé |
+| --- | --- | --- | --- | --- |
+| Shared | 60,0 % | 1371 / 2285 | 50,4 % | 60 |
+| Gateway | 88,7 % | 236 / 266 | 78,9 % | 88 |
+| Appointment | 93,2 % | 1035 / 1110 | 80,1 % | 93 |
+| Billing | 89,2 % | 771 / 864 | 84,6 % | 89 |
+| Inventory | 88,4 % | 606 / 685 | 69,5 % | 88 |
+| MedicalRecords | 90,8 % | 487 / 536 | 75,0 % | 90 |
+| Notification | 83,6 % | 482 / 576 | 63,2 % | 83 |
+| Patient | 88,8 % | 636 / 716 | 92,1 % | 88 |
+| Staff | 88,2 % | 815 / 924 | 78,5 % | 88 |
+
+Point d'attention : ReportGenerator publie la couverture arrondie à une décimale, le script prend la partie entière de cette valeur arrondie (écart possible d'un point seulement si la vraie valeur est de la forme x,95 à x,99, sans conséquence sur ces neuf mesures). Shared est exactement à son seuil (60,0 %) : toute suppression de test peut le faire échouer, c'est voulu (cliquet), mais à garder en tête pour la PR fautive.
+
+Échec provoqué : seuil Staff relevé à 89 (mesure 88,2 %) : `::error::Line coverage of Staff is 88.2% (floor 88%), below the threshold of 89%`, code 1. Solution absente du fichier de seuils ou sans données : erreur explicite, code 1. Seuil abaissé à 80 : succès avec le `::notice::` du cliquet.
+
+### Step 2 : job `quality` (D8)
+
+- `dotnet format … --verify-no-changes` sur les 10 solutions dans une boucle qui n'arrête pas au premier échec (une annotation `::error::` par solution non formatée).
+- `ng lint` : `angular-eslint` **19.8.1** (dernière 19.x, compatible Angular 19.2), `eslint` ^9.28, `typescript-eslint` 8.33.1, ajoutés par `ng add angular-eslint@19` (`eslint.config.js` généré, cible `lint` dans `angular.json`, script `npm run lint`). Versions resserrées en `~19.8.1` / `~8.33.1` dans `package.json` ; `package-lock.json` mis à jour. Les règles sont celles de la configuration recommandée générée (`recommended`, `stylistic`, `tsRecommended`, `templateRecommended`, `templateAccessibility`) : **aucune règle désactivée ni abaissée**, **aucune erreur de lint** sur `src/**/*.ts` et `src/**/*.html` (le Dashboard était déjà conforme), aucun correctif de code nécessaire.
+- Échecs provoqués : fichier `ZzBadFormat.cs` mal formaté dans la Gateway : `dotnet format --verify-no-changes` en échec (`error WHITESPACE …`, code 2), puis succès après suppression du fichier ; fichier TypeScript `var unused: any` : `ng lint` en échec (`no-var`, `@typescript-eslint/no-explicit-any`, 2 erreurs), vert après suppression.
+
+### Step 3 : job `audit` (D9, D34)
+
+- `.github/scripts/check-audit.sh <exceptions> <rapport.json>...` (bash + `jq`) : lit les sorties de `dotnet list <solution> package --vulnerable --include-transitive --format json` et de `npm audit --json`, extrait (identifiant d'avis, package, gravité), échoue sur `High` / `Critical` sauf exception **active** (même avis et même package, date de réexamen non dépassée) du tableau de `.github/audit-exceptions.md` ; exception expirée : `::warning::` et elle ne s'applique plus ; erreur de `dotnet list` ou rapport illisible : échec ; résumé dans `$GITHUB_STEP_SUMMARY`. `AUDIT_TODAY` permet de simuler la date.
+- `ci.yml` : job `audit` : `dotnet restore` puis `dotnet list … --no-restore` pour les 10 solutions, `npm ci` et `npm audit --json || true` (le code de retour de `npm audit` n'est pas le critère), puis le script.
+- **Constat NuGet** : aucune vulnérabilité (10 solutions, dépendances transitives comprises).
+- **Constat npm (Dashboard)** : `npm audit` rapporte 83 vulnérabilités (1 faible, 43 modérées, 34 élevées, 5 critiques), soit **81 couples (avis, package) de niveau High ou Critical**. Ils proviennent d'Angular 19.2 lui-même (10 avis sur `@angular/common`, `compiler`, `core`, `router`, dépendances d'exécution) et de l'outillage de build et de test (`@angular-devkit/*`, `@angular/cli` via `pacote` et `tar`, `vite`, `webpack-dev-middleware`, `karma` via `socket.io`, etc.). Sans exception, le job `audit` échouerait dès sa première exécution. Le correctif est la montée Angular 19 vers 22 (itération 07), hors périmètre de cette tâche.
+  - Les 81 couples sont donc listés dans `.github/audit-exceptions.md`, avec justification par catégorie : 15 en **dépendance d'exécution** (10 `@angular/*` et 5 `brace-expansion`, ceux de `npm audit --omit=dev`) à réexaminer le **31/12/2026**, 66 en **outillage de build** (absent de l'image du Dashboard, qui sert des fichiers statiques par nginx) à réexaminer le **31/01/2027**. Pour les avis `@angular/*`, la justification s'appuie sur ce qui a été vérifié dans `Healthy.Dashboard/src` : ni rendu serveur, ni hydratation, ni `HttpTransferCache`, ni i18n d'Angular (traduction à l'exécution par Transloco) ; les pipes `number` et `date` sont utilisés avec des formats constants.
+  - Réserve à valider par l'utilisateur : ces exceptions rendent le job vert tout en laissant des avis réels ; elles sont temporaires par construction (date de réexamen) et la montée Angular les lèvera. Alternative non retenue car hors D34 : limiter l'audit npm aux dépendances d'exécution (`--omit=dev`).
+- Échecs provoqués (scripts rejoués sous WSL avec les rapports réels, sans ajouter aucun package au dépôt) : exceptions vides sur le rapport npm : échec (162 lignes d'erreur et de blocage) ; date simulée au 01/02/2027 (toutes expirées) : échec ; date au 15/01/2027 (seules les exceptions d'exécution expirées) : échec ; rapport `dotnet list` fictif avec un avis `High` sur un package inexistant : échec (`BLOCKING`), puis succès avec une exception datée dans le futur, succès aussi si la gravité est `Moderate` ; `problems` de niveau erreur dans le rapport `dotnet list` : échec.
+
+### Step 4 : job `e2e` (D32)
+
+- Compose « full » construit sur le runner (`up -d --build`), attente de `http://localhost:5160/health` (90 tentatives de 5 s, échec avec annotation sinon), `dotnet test Healthy.E2E/Healthy.E2E.slnx` en `E2E__AuthMode=Keycloak` (D32), journaux des conteneurs (`docker compose logs`) publiés en artefact `e2e-compose-logs` en cas d'échec, résultats `trx`. Aucun `needs` : le job est indépendant de la matrice `backend`.
+- Pas de cache de couches Docker (`type=gha`) : le compose construit avec le builder par défaut ; à mesurer en D15 si le job dépasse sa marge.
+- Rejeu local : partiel, voir « Vérifications » ci-dessous (port 8080 occupé sur le poste).
+
+### Permissions, caches, épinglage (D14, D15)
+
+- `permissions: contents: read` posé au niveau du workflow **et** explicitement dans chaque job. Aucun `pull_request_target`. Aucune nouvelle action tierce : `ci.yml` n'utilise que `actions/checkout`, `setup-dotnet`, `cache`, `setup-node` et `upload-artifact`, déjà épinglées par SHA de commit complet (aucun SHA nouveau à résoudre) ; Semgrep, gitleaks et ReportGenerator passent par image, binaire vérifié ou outil local.
+- Caches : NuGet (clé `Directory.Packages.props` + `**/*.csproj`) dans `backend`, `integration`, `quality`, `audit`, `e2e` ; npm (`setup-node`, `package-lock.json`) dans `frontend`, `quality`, `audit`.
+- Durée : non mesurable ici (CI GitHub), à relever à la PR de test (D15). Jobs ajoutés en parallèle de l'existant.
+
+### D30 : images d'infrastructure épinglées par digest
+
+Digests d'index multi-architecture, relevés par `docker pull` sous WSL le 26/11/2026, posés dans `docker-compose.yml` (`image: <nom>:<tag>@sha256:…`, tag conservé) :
+
+| Image | Digest |
+| --- | --- |
+| `postgres:16-alpine` | `sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857` |
+| `rabbitmq:3-management-alpine` | `sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281` |
+| `redis:7-alpine` | `sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe` |
+| `quay.io/keycloak/keycloak:25.0` | `sha256:82c5b7a110456dbd42b86ea572e728878549954cc8bd03cd65410d75328095d2` |
+
+Dependabot les suit par l'écosystème `docker-compose` (Task 9). Les images de Testcontainers restent hors champ.
+
+### Vérifications (Tasks 8 et 9, poste de l'implémenteur)
+
+| Contrôle | Résultat |
+| --- | --- |
+| `dotnet build` et tests unitaires, 9 solutions + build E2E, après formatage | verts (voir plus haut) |
+| `dotnet format --verify-no-changes`, 10 solutions (Windows, puis WSL) | verts |
+| `npx ng lint` | « All files pass linting » |
+| `npm test` (Karma, ChromeHeadless) et `ng build` du Dashboard | `npm test` : 2 spécifications réussies (ChromeHeadless) ; `ng build` réussi (avertissement de budget de bundle, 1,17 Mo pour 1,10 Mo, sans lien avec ce lot : aucun code applicatif modifié) |
+| `actionlint` (image `rhysd/actionlint`, sous WSL) sur `.github/workflows` | aucune erreur |
+| `docker compose -f docker-compose.yml -f docker-compose.full.yml config` avec les digests | valide, les 4 digests présents |
+| `git grep -nE "uses: [^@]+@(v[0-9]\|main\|master)" -- .github/workflows` | vide |
+| Rejeu du job `e2e` (compose « full » construit, attente de `/health`, E2E Keycloak) sous WSL | **Partiel** : construction des 10 images avec le compose épinglé par digest réussie ; postgres, rabbitmq, redis (digests) sains, service `migrations` exécuté. Keycloak n'a pas pu démarrer : le port hôte 8080 est occupé par un processus Java étranger au dépôt (hors Docker, non arrêté), et D24 impose `localhost:8080` ; le test E2E et l'attente de `/health` n'ont donc pas été rejoués sur ce poste (pile arrêtée, `down -v`). Le dernier E2E complet reste celui du point d'arrêt 2 (23 sur 23, Keycloak) ; à constater au premier run du job `e2e` |
+| Tests d'intégration Testcontainers | non lancés (D22 : passe de l'orchestrateur) |
+
+Environnement : le SDK de WSL est plus ancien que `global.json` ; `global.json` a été retiré de la copie jetable `~/hs-it` seulement (après la construction des images, qui le copient). `jq` n'étant pas installé sur le poste, les scripts ont été rejoués sous WSL avec l'image `ghcr.io/jqlang/jq:1.7.1` derrière un script `jq` ; `jq` est préinstallé sur `ubuntu-latest`.
+
+## Avancement Task 9 : sécurité du code (6.8)
+
+Step 1 : voir « Etat GitHub au demarrage » et « Conséquences du dépôt privé » (D10) : CodeQL et secret scanning indisponibles, variante Semgrep CE et gitleaks retenue (D33).
+
+### Livré
+
+- `.github/workflows/code-security.yml` (D33) : déclencheurs PR vers `develop` et `main`, `schedule` hebdomadaire (lundi 05:00 UTC) et `workflow_dispatch` ; `permissions: contents: read` au niveau du workflow et de chaque job.
+  - Job `semgrep` : image `semgrep/semgrep@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1` (relevée le 26/11/2026, épinglée par digest) lancée par `docker run`, **pas** en `container:` du job (l'image n'est pas garantie compatible avec le Node des actions JavaScript) ; `semgrep scan --config p/default --error --severity ERROR --metrics=off --sarif-output=…` ; SARIF en artefact, nombre de constats dans le résumé. Bloquant sur `ERROR`.
+  - Job `gitleaks` : binaire v8.30.1 téléchargé depuis la release officielle, **somme SHA-256 vérifiée** (`551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb`, fichier `gitleaks_8.30.1_checksums.txt` de la release, archive `linux_x64`), historique complet (`fetch-depth: 0`), `gitleaks git --config .gitleaks.toml --redact --exit-code 1` ; SARIF en artefact, nombre de fuites dans le résumé.
+  - Pas de `gitleaks-action` (licence exigée pour les comptes d'organisation).
+- `.gitleaks.toml` : `useDefault = true` et une seule autorisation, restreinte à un fichier **et** à un texte (voir constats).
+- `.github/dependabot.yml` : écosystèmes `nuget` (racine, CPM), `npm` (`/Healthy.Dashboard`), `github-actions` (`/`), `docker` (`directories` : les 10 dossiers des Dockerfiles : 7 API, Gateway, Dashboard, `docker/migrations`), `docker-compose` (`/`, D30) ; fréquence hebdomadaire ; groupe `minor-and-patch` (types `minor` et `patch`) par écosystème ; préfixe de commit `chore(deps)`.
+- Le digest de l'image Semgrep et la version de gitleaks sont des valeurs de workflow : Dependabot ne les suit pas, à mettre à jour à la main (commentaire dans le workflow).
+
+### Constats triés (D33)
+
+| Outil | Constat | Décision |
+| --- | --- | --- |
+| Semgrep CE (`p/default`, 184 règles, 734 fichiers suivis, `--severity ERROR`) | **0 constat** | Rien à corriger. Semgrep ignore par défaut (`.semgrepignore`) 370 fichiers (dont `tests/`, `docs/`) : c'est le comportement de la CI, non modifié |
+| gitleaks 8.30.1 (139 commits, ~5,6 Mo) | **1 constat** : règle `generic-api-key`, `docs/realisation/revues/iteration-02-revue-1.md` ligne 128, commit `9617d20`. Le texte est le nom de clé de configuration `Authentication:Disabled=true` cité dans la revue de l'itération 02 ; ce n'est pas un secret | **Faux positif, ignoré** : autorisation de `.gitleaks.toml` restreinte à ce fichier ET à ce texte (`condition = "AND"`, `regexTarget = "match"`). Après autorisation : « no leaks found » |
+| gitleaks : identifiants de développement (realm Keycloak, compose : `e2e-dev-password`, `postgres`, `guest`, `admin`) | non signalés par les règles par défaut | Aucune autorisation ajoutée pour eux |
+
+Échecs provoqués (dépôt Git jetable sous WSL, rien ajouté au dépôt) : un jeton factice de forme `ghp_…` committé fait échouer gitleaks (« leaks found: 1 », code 1) ; un fichier C# avec requête SQL concaténée et un fichier TypeScript avec `child_process.exec` concaténé font échouer Semgrep (« Findings: 2 (2 blocking) », code 1).
+
+### À faire par l'utilisateur (Steps 4 et 5)
+
+- **Task 8, Step 5** : committer d'abord le formatage seul (`style: apply dotnet format`, les 202 `.cs`), puis le reste du lot ; ouvrir une PR de test vers `develop` : `backend` (9), `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` verts ; relever la durée totale (D15, cible 20 min) et la consommation de minutes. PR volontairement fautive : fichier mal formaté (→ `quality`), test supprimé faisant passer Shared sous 60 % (→ `backend (Shared)`), exception d'audit retirée ou avis High ajouté (→ `audit`).
+- **Task 9, Step 4** : dans les réglages du dépôt, activer les alertes Dependabot et les mises à jour de sécurité Dependabot (réglage GitHub). Les mises à jour de version viennent de `dependabot.yml`. Secret scanning et push protection restent indisponibles (D10).
+- **Task 9, Step 5** : première exécution de `code-security` (semgrep, gitleaks) sur la PR de test ; au moins une PR Dependabot ouverte et verte (les premières arriveront au premier lundi après la fusion ; les groupes `minor-and-patch` peuvent produire de grosses PR, notamment pour npm, qui sera aussi concerné par la montée Angular de l'itération 07).
+
+### Écarts à D30 à D34 et au plan
+
+- **Aucun écart à D30** (4 digests, tags conservés, suivi `docker-compose`).
+- **D31** : un seuil par solution comme demandé ; ajout de `coverlet.collector` à 13 projets de tests (nécessaire à la mesure) ; filtre de mesure (assemblies `Healthy.<Solution>*`, hors tests et migrations) précisé par l'implémenteur, le plan ne le fixant pas.
+- **D32, D33** : appliqués ; D33 : Semgrep lancé par `docker run` plutôt qu'en `container:` (raison ci-dessus), c'est une modalité d'exécution de la même image épinglée.
+- **D34** : appliqué ; 81 exceptions npm datées créées (voir Step 3), à valider.
+- Plan, Task 8 Step 2 : le « commit de formatage » est consigné et non committé (règle du dépôt). Task 9 Step 2 : `code-security.yml` remplace `codeql.yml` (D10, D33).
+- `.gitignore` : exception pour `.github/coverage-thresholds.json` (le motif `coverage*.json` l'ignorait).
+
+## Point d'arret 3 : passe d'integration groupee (D22)
+
+Exécutée par l'orchestrateur le 26/11/2026 sous WSL (copie `~/hs-it`, état de fin des Tasks 8 et 9, formatage compris), `dotnet test Healthy.<S>/Healthy.<S>.slnx --filter "Category=Integration"` : Shared 40, Patient 26, Staff 30, Appointment 34, Billing 50, Inventory 24, MedicalRecords 27, Notification 33 réussis ; total 264, 0 échec. Le formatage et l'ajout de `coverlet.collector` n'ont rien cassé.
+
+- E2E non rejoués à ce point d'arrêt : le port 8080 de WSL était occupé par une application étrangère au dépôt ; le premier run du job `e2e` sur la PR en tiendra lieu.
+- Point d'attention : la couverture de Shared vaut exactement son seuil (1371 / 2285 = 60,0 %) ; une différence de mesure sur le runner Linux ferait échouer `backend (Shared)` dès la PR de test.
+- À trancher par l'utilisateur : les 81 exceptions d'audit npm (Angular 19.2 et outillage), à réexaminer le 31/12/2026 et le 31/01/2027.

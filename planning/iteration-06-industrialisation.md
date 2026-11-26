@@ -201,24 +201,28 @@ Limite restante de l'itération 05, également reprise ici : **concurrence sur l
 
 **Files:** Modify `.github/workflows/ci.yml` ; Create `.github/audit-exceptions.md`, `coverage-thresholds.json` (ou propriété MSBuild par solution) ; Modify `Healthy.Dashboard/package.json`, `angular.json` (angular-eslint)
 
-- [ ] **Step 1:** Couverture (D7) : collecte coverlet dans `backend` et `integration`, fusion par ReportGenerator, résumé dans `$GITHUB_STEP_SUMMARY`. Mesurer, fixer les seuils par solution, consigner les valeurs dans la note. Échec du job sous le seuil.
-- [ ] **Step 2:** Job `quality` (D8) :
+- [x] **Step 1:** Couverture (D7) : collecte coverlet dans `backend` et `integration`, fusion par ReportGenerator, résumé dans `$GITHUB_STEP_SUMMARY`. Mesurer, fixer les seuils par solution, consigner les valeurs dans la note. Échec du job sous le seuil.
+- [x] **Step 2:** Job `quality` (D8) :
   - commit de formatage initial isolé (`style: apply dotnet format`), relu à part, avec le `.editorconfig` de la Task 2 (D17) ; à faire quand aucune autre branche n'est ouverte sur le code .NET (PR de l'itération 05 fusionnée) ;
   - `dotnet format <solution> --verify-no-changes` pour chaque solution ;
   - `ng lint` (ajout d'`angular-eslint` à la version compatible avec l'Angular en place ; si l'itération 07 est déjà close, reprendre sa configuration).
-- [ ] **Step 3:** Job `audit` (D9) : NuGet et npm, échec au niveau élevé ou critique, sauf exception listée dans `.github/audit-exceptions.md` (package, CVE, justification, date de réexamen).
-- [ ] **Step 4:** Job `e2e` : sans dépendance (le compose construit tout ; dépendre de la matrice `backend` ferait attendre la solution la plus lente) ; compose « full » construit sur le runner, attente du `/health` de la Gateway, `dotnet test Healthy.E2E/Healthy.E2E.slnx`, journaux des conteneurs publiés en artefact en cas d'échec.
+- [x] **Step 3:** Job `audit` (D9) : NuGet et npm, échec au niveau élevé ou critique, sauf exception listée dans `.github/audit-exceptions.md` (package, CVE, justification, date de réexamen).
+- [x] **Step 4:** Job `e2e` : sans dépendance (le compose construit tout ; dépendre de la matrice `backend` ferait attendre la solution la plus lente) ; compose « full » construit sur le runner, attente du `/health` de la Gateway, `dotnet test Healthy.E2E/Healthy.E2E.slnx`, journaux des conteneurs publiés en artefact en cas d'échec.
 - [ ] **Step 5: Vérifier** : PR de test ; tous les jobs verts ; une PR volontairement fautive (fichier mal formaté, package vulnérable connu, test supprimé faisant baisser la couverture) fait échouer respectivement `quality`, `audit` et `backend`. Durée totale consignée (D15).
+
+- **Précisions (préparation du point d'arrêt 3, D30 à D34 de la note) :** seuil sur la couverture des tests unitaires, intégration non bloquante (D31) ; E2E de la CI en mode Keycloak (D32) ; audit scripté avec exceptions datées (D34) ; images d'infrastructure du compose épinglées par digest (D30). Le formatage initial est fait **en premier**, et la liste des fichiers qu'il modifie est consignée : l'utilisateur le committe à part (`style: apply dotnet format`) avant le reste du lot. Step 5 : PR de test et PR fautive faites par l'utilisateur sur GitHub ; localement, chaque contrôle est rejoué et son échec provoqué.
 
 ### Task 9: Sécurité du code (6.8)
 
 **Files:** Create `.github/workflows/codeql.yml`, `.github/dependabot.yml`
 
-- [ ] **Step 1:** Vérifier la visibilité du dépôt et la disponibilité de CodeQL et du secret scanning (D10) ; consigner. Si indisponibles : Semgrep CE pour l'analyse statique, gitleaks pour les secrets, avec les mêmes déclencheurs.
-- [ ] **Step 2:** `codeql.yml` : langages `csharp` (`build-mode: none`) et `javascript-typescript` ; sur PR vers `develop` et `main`, et chaque semaine (`schedule`) ; permissions `security-events: write` sur ce seul job.
-- [ ] **Step 3:** `dependabot.yml` : écosystèmes `nuget` (racine, grâce à CPM), `npm` (`/Healthy.Dashboard`), `github-actions`, `docker` (dossiers des Dockerfiles) ; fréquence hebdomadaire ; groupes `minor-and-patch` par écosystème ; préfixe de commit `chore(deps)` (Conventional Commits, H4).
+- [x] **Step 1:** Vérifier la visibilité du dépôt et la disponibilité de CodeQL et du secret scanning (D10) ; consigner. Si indisponibles : Semgrep CE pour l'analyse statique, gitleaks pour les secrets, avec les mêmes déclencheurs.
+- [x] **Step 2:** `codeql.yml` : langages `csharp` (`build-mode: none`) et `javascript-typescript` ; sur PR vers `develop` et `main`, et chaque semaine (`schedule`) ; permissions `security-events: write` sur ce seul job.
+- [x] **Step 3:** `dependabot.yml` : écosystèmes `nuget` (racine, grâce à CPM), `npm` (`/Healthy.Dashboard`), `github-actions`, `docker` (dossiers des Dockerfiles) ; fréquence hebdomadaire ; groupes `minor-and-patch` par écosystème ; préfixe de commit `chore(deps)` (Conventional Commits, H4).
 - [ ] **Step 4:** Demander à l'utilisateur d'activer dans les réglages du dépôt : alertes Dependabot, secret scanning et push protection (réglages GitHub, hors dépôt). Consigner l'état.
 - [ ] **Step 5: Vérifier** : première analyse CodeQL terminée ; alertes triées (corrigées, ou rejetées avec justification dans la note) ; au moins une PR Dependabot ouverte et verte.
+
+- **Précisions (D10, D33 de la note) :** dépôt privé sans GHAS (Step 1 consigné à la Task 1) : Steps 2 et 5 réalisés par `.github/workflows/code-security.yml` (Semgrep CE et gitleaks) au lieu de `codeql.yml` ; Dependabot ajoute l'écosystème `docker-compose` (D30) ; Step 4 limité aux alertes et mises à jour de sécurité Dependabot.
 
 ### Task 10: Images, scan et traçabilité (6.9)
 
@@ -341,3 +345,4 @@ Le déploiement vers un environnement fera l'objet d'une itération dédiée qua
 | 25/11/2026 | Relecture avant réalisation, confrontée au dépôt : état constaté (86 `.csproj`, aucune version divergente, `GetResult()` du health check RabbitMQ, défauts `"USD"` du domaine, 3 `Skip` E2E, `gh` absent) ; Task 1, Step 2 (choix ouverts tranchés au démarrage) ; Task 2 (mesure des avertissements, retrait des propriétés communes des `.csproj`, `.editorconfig`, clé de cache) ; Task 3 étendue au health check ; Task 4 étendue aux défauts du domaine et des DTO ; Task 7 complétée (AN-08, AN-02, 3ᵉ `Skip`) ; job `e2e` sans dépendance ; nouvelle Task 13 (AN-05, AN-06, AN-07, numérotation concurrente) au point d'arrêt 1 ; D16 (validations de publication après fusion) et D17 (`.editorconfig`) ; D3, D4 et D15 précisés ; critères d'acceptation et risques complétés | Analyse du plan demandée par l'utilisateur ; corrections validées par l'utilisateur |
 | 25/11/2026 | Démarrage : état GitHub complété (dépôt privé sans GHAS, `develop` non protégée) ; choix ouverts tranchés et reportés dans les Tasks 3, 4 et 13 (D18 à D21 de la note) | Task 1 ; réponses de l'utilisateur |
 | 25/11/2026 | Préparation du point d'arrêt 2 : précisions des Tasks 6 et 7 (D24 à D29 de la note : émetteur Keycloak, modes d'authentification, `HEALTHCHECK`, migrations, ports, backend lent) | Orchestrateur ; D24 à D29 validées par l'utilisateur le 25/11/2026 |
+| 26/11/2026 | Préparation du point d'arrêt 3 : précisions des Tasks 8 et 9 (D30 à D34 de la note : images d'infrastructure épinglées, couverture, E2E en CI, Semgrep et gitleaks, audit) | Utilisateur (D30) ; orchestrateur, D31 à D34 validées par l'utilisateur le 26/11/2026 |
