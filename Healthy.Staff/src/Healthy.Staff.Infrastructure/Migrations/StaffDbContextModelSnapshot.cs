@@ -180,6 +180,21 @@ namespace Healthy.Staff.Infrastructure.Migrations
 
                     b.ToTable("Staff", (string)null);
                 });
+
+            modelBuilder.Entity("Healthy.Staff.Infrastructure.Persistence.AnnualNumberCounter", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("Year");
+
+                    b.Property<int>("LastValue")
+                        .HasColumnType("integer")
+                        .HasColumnName("LastValue");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("AnnualNumberCounters", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }

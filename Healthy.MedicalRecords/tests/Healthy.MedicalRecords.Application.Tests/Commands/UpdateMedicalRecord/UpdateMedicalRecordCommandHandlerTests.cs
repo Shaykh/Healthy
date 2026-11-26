@@ -1,9 +1,9 @@
 using Healthy.MedicalRecords.Application.Commands.UpdateMedicalRecord;
 using Healthy.MedicalRecords.Application.Tests.Helpers;
+using Healthy.MedicalRecords.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Domain.Events;
-using Healthy.MedicalRecords.Domain.Repositories;
 using Moq;
 using Shouldly;
 using MedicalRecordAggregate = Healthy.MedicalRecords.Domain.Aggregates.MedicalRecord;

@@ -1,7 +1,7 @@
 using Healthy.Inventory.Application.Queries.GetItems;
 using Healthy.Inventory.Application.Tests.Helpers;
-using Healthy.Shared.Domain.Common;
 using Healthy.Inventory.Domain.Repositories;
+using Healthy.Shared.Domain.Common;
 using Moq;
 using Shouldly;
 using InventoryItemAggregate = Healthy.Inventory.Domain.Aggregates.InventoryItem;

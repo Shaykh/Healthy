@@ -6,72 +6,65 @@ using Xunit;
 namespace Healthy.E2E.Tests;
 
 /// <summary>
-/// E2E tests against the running stack. Require infrastructure (docker compose) and Gateway + at least one API (e.g. Billing) to be running.
-/// See Healthy.E2E/README.md for how to start the stack.
+/// Tests E2E contre la pile en marche (compose « full », voir Healthy.E2E/README.md). Chaque scénario attend <b>un seul</b> statut,
+/// déterminé par le mode d'authentification (<see cref="GatewayE2EFixture.AuthMode"/>) : en mode Keycloak, les requêtes authentifiées
+/// portent un jeton obtenu par <i>password grant</i> et une requête sans jeton reçoit 401 ; en mode Development, aucun jeton n'est exigé.
 /// </summary>
-public sealed class GatewayE2ETests : IClassFixture<GatewayE2EFixture>
+[Collection(E2ECollection.Name)]
+public sealed class GatewayE2ETests
 {
     private const string CorrelationIdHeaderName = "X-Correlation-ID";
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly string[] BackendClusters =
+        ["patient-api", "staff-api", "billing-api", "inventory-api", "medicalrecords-api", "appointment-api", "notification-api"];
 
     private readonly GatewayE2EFixture _fixture;
 
     public GatewayE2ETests(GatewayE2EFixture fixture) => _fixture = fixture;
 
-    #region 1–2: Health and Billing proxy (existing)
+    #region Santé
 
     [Fact]
-    public async Task Gateway_Health_Returns200Or503()
+    public async Task Gateway_Health_Returns200_WithAllBackendsHealthy()
     {
-        var response = await _fixture.HttpClient.GetAsync("/health");
+        var response = await _fixture.GetAsync("/health", authenticated: false);
 
-        response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.ServiceUnavailable);
-        if (response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType is { } mt)
-            mt.ShouldContain("json");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (response.Content.Headers.ContentType?.MediaType ?? "").ShouldContain("json");
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("status").GetString().ShouldBe("Healthy");
+        var entries = doc.RootElement.GetProperty("entries");
+        foreach (var cluster in BackendClusters)
+            entries.GetProperty(cluster).GetProperty("status").GetString().ShouldBe("Healthy", $"backend '{cluster}'");
     }
 
     [Fact]
-    public async Task Gateway_ProxiesToBillingInvoices_Returns200Or401()
+    public async Task Gateway_HealthLive_Returns200()
     {
-        var response = await _fixture.HttpClient.GetAsync("/api/invoices");
+        var response = await _fixture.GetAsync("/health/live", authenticated: false);
 
-        response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized);
-        if (response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType is { } mt)
-            mt.ShouldContain("json");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     #endregion
 
-    #region 3–8: Gateway → API routing (existing)
+    #region Routage Gateway vers API (requêtes authentifiées)
 
+    // Routes réellement exposées : pas de liste à la racine pour Appointment, MedicalRecords et Notification.
     [Theory]
+    [InlineData("/api/invoices")]
+    [InlineData("/api/v1/invoices")]
     [InlineData("/api/patients")]
     [InlineData("/api/staff")]
-    [InlineData("/api/appointments")]
     [InlineData("/api/items")]
-    [InlineData("/api/medicalrecords")]
-    [InlineData("/api/notifications")]
-    public async Task Gateway_ProxiesToApi_Returns200Or401(string path)
+    [InlineData("/api/appointments/patient/00000000-0000-0000-0000-000000000001")]
+    [InlineData("/api/medicalrecords/patient/00000000-0000-0000-0000-000000000001")]
+    [InlineData("/api/notifications?targetId=00000000-0000-0000-0000-000000000001")]
+    public async Task Gateway_ProxiesToApi_WhenAuthenticated_Returns200Json(string path)
     {
-        var response = await _fixture.HttpClient.GetAsync(path);
+        var response = await _fixture.GetAsync(path);
 
-        response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized);
-        if (response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType is { } mt)
-            mt.ShouldContain("json");
-    }
-
-    #endregion
-
-    #region 9–10: Versioned route, unknown route
-
-    [Fact]
-    public async Task Gateway_VersionedRoute_ApiV1Invoices_Returns200Or401()
-    {
-        var response = await _fixture.HttpClient.GetAsync("/api/v1/invoices");
-
-        response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized);
-        if (response.StatusCode == HttpStatusCode.OK && response.Content.Headers.ContentType?.MediaType is { } mt)
-            mt.ShouldContain("json");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (response.Content.Headers.ContentType?.MediaType ?? "").ShouldContain("json");
     }
 
     [Theory]
@@ -79,29 +72,23 @@ public sealed class GatewayE2ETests : IClassFixture<GatewayE2EFixture>
     [InlineData("/api/invalid-path-12345")]
     public async Task Gateway_UnknownRoute_Returns404(string path)
     {
-        var response = await _fixture.HttpClient.GetAsync(path);
+        var response = await _fixture.GetAsync(path);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     #endregion
 
-    #region 11–13: Response shape, ProblemDetails, Correlation ID
+    #region Forme des réponses, ProblemDetails, identifiant de corrélation
 
     [Fact]
-    public async Task Invoices_ResponseShape_When200_HasItemsAndPage()
+    public async Task Invoices_ResponseShape_HasItemsAndPaging()
     {
-        var response = await _fixture.HttpClient.GetAsync("/api/invoices");
-        if (response.StatusCode != HttpStatusCode.OK)
-        {
-            // Auth on or backend down – skip shape assertion
-            response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized, HttpStatusCode.ServiceUnavailable);
-            return;
-        }
+        var response = await _fixture.GetAsync("/api/invoices");
 
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
         (response.Content.Headers.ContentType?.MediaType ?? "").ShouldContain("json");
-        var json = await response.Content.ReadAsStringAsync();
-        using var doc = JsonDocument.Parse(json);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var root = doc.RootElement;
         root.TryGetProperty("items", out _).ShouldBeTrue("Expected top-level 'items'");
         root.TryGetProperty("page", out _).ShouldBeTrue("Expected top-level 'page'");
@@ -109,21 +96,16 @@ public sealed class GatewayE2ETests : IClassFixture<GatewayE2EFixture>
         root.TryGetProperty("totalCount", out _).ShouldBeTrue("Expected top-level 'totalCount'");
     }
 
-    [Theory]
-    [InlineData("/api/invoices")] // 401 when auth on
-    [InlineData("/api/patients/00000000-0000-0000-0000-000000000000")] // 404 when not found
-    public async Task ProblemDetails_On4xx_HasContentTypeAndExpectedFields(string path)
+    [Fact]
+    public async Task ProblemDetails_OnUnknownPatient_Returns404WithProblemJson()
     {
-        var response = await _fixture.HttpClient.GetAsync(path);
-        if (response.StatusCode != HttpStatusCode.Unauthorized && response.StatusCode != HttpStatusCode.NotFound)
-            return; // e.g. 200 when auth off, or 502 when backend down – skip
+        var response = await _fixture.GetAsync($"/api/patients/{Guid.NewGuid()}");
 
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
-        var json = await response.Content.ReadAsStringAsync();
-        using var doc = JsonDocument.Parse(json);
-        var root = doc.RootElement;
-        root.TryGetProperty("status", out _).ShouldBeTrue("Expected 'status'");
-        root.TryGetProperty("detail", out _).ShouldBeTrue("Expected 'detail'");
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        doc.RootElement.GetProperty("status").GetInt32().ShouldBe(404);
+        doc.RootElement.TryGetProperty("detail", out _).ShouldBeTrue("Expected 'detail'");
     }
 
     [Fact]
@@ -141,217 +123,185 @@ public sealed class GatewayE2ETests : IClassFixture<GatewayE2EFixture>
 
     #endregion
 
-    #region 14–15: Authentication
+    #region Authentification
 
     [Fact]
-    public async Task NoToken_WhenAuthEnabled_Returns401()
+    public async Task NoToken_OnProtectedRoute_ReturnsStatusOfAuthMode()
     {
-        // Explicit no-auth request; when auth is off we may get 200
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/invoices");
-        request.Headers.Remove("Authorization");
+        var response = await _fixture.GetAsync("/api/invoices", authenticated: false);
 
-        var response = await _fixture.HttpClient.SendAsync(request);
-
-        response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized);
+        // 401 en mode Keycloak ; 200 en mode Development (identité de développement administrateur).
+        response.StatusCode.ShouldBe(_fixture.UnauthenticatedStatus);
+        if (_fixture.AuthMode == E2EAuthMode.Keycloak)
+            response.Headers.WwwAuthenticate.ToString().ShouldContain("Bearer");
     }
 
     [Fact]
-    public async Task ValidToken_WhenConfigured_Returns200Or401()
+    public async Task InvalidToken_OnProtectedRoute_ReturnsStatusOfAuthMode()
     {
-        if (string.IsNullOrWhiteSpace(_fixture.BearerToken))
-        {
-            // Skip when no token configured (e.g. local without Keycloak)
-            return;
-        }
+        var response = await _fixture.SendAsync(HttpMethod.Get, "/api/invoices", bearerToken: "not-a-valid-token");
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/invoices");
-        request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + _fixture.BearerToken.Trim());
+        // Mode Keycloak : jeton rejeté (401). Mode Development : l'en-tête est ignoré par le schéma de développement (200).
+        response.StatusCode.ShouldBe(_fixture.UnauthenticatedStatus);
+    }
 
-        var response = await _fixture.HttpClient.SendAsync(request);
+    [Fact]
+    public async Task ValidToken_OnProtectedRoute_Returns200()
+    {
+        if (_fixture.AuthMode == E2EAuthMode.Keycloak)
+            _fixture.BearerToken.ShouldNotBeNullOrWhiteSpace("Keycloak mode requires a token (password grant)");
 
-        response.StatusCode.ShouldBeOneOf(HttpStatusCode.OK, HttpStatusCode.Unauthorized);
+        var response = await _fixture.GetAsync("/api/invoices");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     #endregion
 
-    #region 16–17, 20: Resilience / messaging (manual or optional)
-
-    [Fact(Skip = "Manual: stop Billing API, run GET /health (expect 503), start Billing, run GET /health (expect 200). See docs/RUNBOOKS.md.")]
-    public void Health_WhenBackendDown_Returns503_Then200() { }
-
-    [Fact(Skip = "Optional: requires slow backend; assert Gateway returns 504/503 or timeout as configured.")]
-    public void Gateway_Timeout_WhenBackendSlow_Returns504Or503() { }
-
-    [Fact(Skip = "Event-driven: trigger appointment completed, wait, assert Billing has invoice or Notification has record. See docs/RUNBOOKS.md.")]
-    public void Publish_ConsumerSideEffect_VisibleViaApi() { }
-
-    #endregion
-
-    #region 18: CRUD one resource (Patient)
+    #region CRUD d'une ressource (Patient)
 
     [Fact]
     public async Task Patient_CRUD_CreateGetUpdateDeleteThen404()
     {
-        var client = _fixture.HttpClient;
+        var unique = Guid.NewGuid().ToString("N")[..8];
 
-        // POST create
-        var createBody = JsonSerializer.Serialize(new
+        var createResponse = await _fixture.SendAsync(HttpMethod.Post, "/api/patients", new
         {
             firstName = "E2E",
-            lastName = "Patient",
+            lastName = $"Patient{unique}",
             dateOfBirth = "1990-01-15",
-            email = "e2e@example.com",
+            email = $"e2e.{unique}@example.com",
             phoneNumber = "+15550000000"
-        }, JsonOptions);
-        using var createRequest = new HttpRequestMessage(HttpMethod.Post, "/api/patients")
+        });
+        createResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await createResponse.Content.ReadAsStringAsync());
+        var id = await ReadIdAsync(createResponse);
+
+        var getResponse = await _fixture.GetAsync($"/api/patients/{id}");
+        getResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var updateResponse = await _fixture.SendAsync(HttpMethod.Put, $"/api/patients/{id}", new
         {
-            Content = new StringContent(createBody, System.Text.Encoding.UTF8, "application/json")
-        };
-        var createResponse = await client.SendAsync(createRequest);
-        if (createResponse.StatusCode == HttpStatusCode.Unauthorized)
-            return; // Auth on – skip CRUD
+            firstName = "E2E",
+            lastName = $"Updated{unique}",
+            dateOfBirth = "1990-01-15",
+            email = $"e2e.updated.{unique}@example.com",
+            phoneNumber = "+15550000001"
+        });
+        updateResponse.StatusCode.ShouldBe(HttpStatusCode.OK, await updateResponse.Content.ReadAsStringAsync());
 
-        if (createResponse.StatusCode != HttpStatusCode.Created)
-        {
-            createResponse.StatusCode.ShouldBeOneOf(HttpStatusCode.Created, HttpStatusCode.Unauthorized, HttpStatusCode.BadRequest, HttpStatusCode.ServiceUnavailable);
-            return;
-        }
+        var deleteResponse = await _fixture.SendAsync(HttpMethod.Delete, $"/api/patients/{id}");
+        deleteResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        // Parse created resource id from Location or body
-        var createJson = await createResponse.Content.ReadAsStringAsync();
-        using (var createDoc = JsonDocument.Parse(createJson))
-        {
-            if (!createDoc.RootElement.TryGetProperty("id", out var idEl))
-                return;
-            var id = idEl.GetGuid();
-
-            // GET by id
-            var getResponse = await client.GetAsync($"/api/patients/{id}");
-            getResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-
-            // PUT update
-            var updateBody = JsonSerializer.Serialize(new
-            {
-                firstName = "E2E",
-                lastName = "Updated",
-                dateOfBirth = "1990-01-15",
-                email = "e2e.updated@example.com",
-                phoneNumber = "+15550000001"
-            }, JsonOptions);
-            using var updateRequest = new HttpRequestMessage(HttpMethod.Put, $"/api/patients/{id}")
-            {
-                Content = new StringContent(updateBody, System.Text.Encoding.UTF8, "application/json")
-            };
-            var updateResponse = await client.SendAsync(updateRequest);
-            updateResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-
-            // DELETE
-            var deleteResponse = await client.DeleteAsync($"/api/patients/{id}");
-            deleteResponse.StatusCode.ShouldBeOneOf(HttpStatusCode.NoContent, HttpStatusCode.NotFound);
-
-            // GET after delete → 404
-            var getAfterResponse = await client.GetAsync($"/api/patients/{id}");
-            getAfterResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        }
+        var getAfterResponse = await _fixture.GetAsync($"/api/patients/{id}");
+        getAfterResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     #endregion
 
-    #region 19: Cross-service flow (Patient → Appointment)
+    #region Parcours inter-services (Patient, Staff, Appointment, Billing)
 
     [Fact]
     public async Task CrossService_CreatePatient_ThenCreateAppointment_ThenGetAppointmentsByPatient()
     {
-        var client = _fixture.HttpClient;
+        var (patientId, _, _, appointmentId) = await CreateAppointmentAsync();
 
-        // Create patient
-        var createPatientBody = JsonSerializer.Serialize(new
+        var getByPatientResponse = await _fixture.GetAsync($"/api/appointments/patient/{patientId}");
+
+        getByPatientResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var doc = JsonDocument.Parse(await getByPatientResponse.Content.ReadAsStringAsync());
+        doc.RootElement.EnumerateArray()
+            .Any(e => e.GetProperty("id").GetGuid() == appointmentId)
+            .ShouldBeTrue("Created appointment should appear in GET /api/appointments/patient/{patientId}");
+    }
+
+    // Événement appointment.completed : Appointment (outbox) -> RabbitMQ -> Billing crée une facture brouillon, visible par la Gateway.
+    [Fact]
+    public async Task Publish_AppointmentCompleted_InvoiceVisibleViaGateway()
+    {
+        var (patientId, _, _, appointmentId) = await CreateAppointmentAsync();
+
+        var confirmResponse = await _fixture.SendAsync(HttpMethod.Post, $"/api/appointments/{appointmentId}/confirm");
+        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent, await confirmResponse.Content.ReadAsStringAsync());
+        var completeResponse = await _fixture.SendAsync(HttpMethod.Post, $"/api/appointments/{appointmentId}/complete");
+        completeResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent, await completeResponse.Content.ReadAsStringAsync());
+
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        Guid? invoiceAppointmentId = null;
+        while (DateTime.UtcNow < deadline)
+        {
+            var listResponse = await _fixture.GetAsync($"/api/invoices?patientId={patientId}");
+            listResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+            using var doc = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
+            var match = doc.RootElement.GetProperty("items").EnumerateArray()
+                .Where(i => i.TryGetProperty("appointmentId", out var a) && a.ValueKind == JsonValueKind.String && a.GetGuid() == appointmentId)
+                .ToList();
+            if (match.Count > 0)
+            {
+                invoiceAppointmentId = match[0].GetProperty("appointmentId").GetGuid();
+                break;
+            }
+
+            await Task.Delay(500);
+        }
+
+        invoiceAppointmentId.ShouldBe(appointmentId, "A draft invoice should be created for the completed appointment within 15 seconds");
+    }
+
+    #endregion
+
+    /// <summary>Crée un patient, un membre du personnel médical et un rendez-vous ; chaque étape doit réussir (201).</summary>
+    private async Task<(Guid PatientId, Guid StaffId, string StaffCode, Guid AppointmentId)> CreateAppointmentAsync()
+    {
+        var unique = Guid.NewGuid().ToString("N")[..8];
+
+        var patientResponse = await _fixture.SendAsync(HttpMethod.Post, "/api/patients", new
         {
             firstName = "E2E",
-            lastName = "Cross",
+            lastName = $"Cross{unique}",
             dateOfBirth = "1985-06-20",
-            email = "e2e.cross@example.com",
+            email = $"e2e.cross.{unique}@example.com",
             phoneNumber = "+15550000002"
-        }, JsonOptions);
-        using var createPatientRequest = new HttpRequestMessage(HttpMethod.Post, "/api/patients")
-        {
-            Content = new StringContent(createPatientBody, System.Text.Encoding.UTF8, "application/json")
-        };
-        var createPatientResponse = await client.SendAsync(createPatientRequest);
-        if (createPatientResponse.StatusCode == HttpStatusCode.Unauthorized)
-            return;
-        if (createPatientResponse.StatusCode != HttpStatusCode.Created)
-            return;
+        });
+        patientResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await patientResponse.Content.ReadAsStringAsync());
+        var patientId = await ReadIdAsync(patientResponse);
 
-        var patientJson = await createPatientResponse.Content.ReadAsStringAsync();
-        Guid patientId;
-        using (var doc = JsonDocument.Parse(patientJson))
+        var staffResponse = await _fixture.SendAsync(HttpMethod.Post, "/api/staff", new
         {
-            if (!doc.RootElement.TryGetProperty("id", out var idEl))
-                return;
-            patientId = idEl.GetGuid();
-        }
+            firstName = "E2E",
+            lastName = $"Doctor{unique}",
+            staffType = "Medical",
+            role = "Doctor",
+            department = "Emergency",
+            specialties = Array.Empty<string>(),
+            schedule = Array.Empty<object>(),
+            email = $"e2e.doctor.{unique}@example.com"
+        });
+        staffResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await staffResponse.Content.ReadAsStringAsync());
+        using var staffDoc = JsonDocument.Parse(await staffResponse.Content.ReadAsStringAsync());
+        var staffId = staffDoc.RootElement.GetProperty("id").GetGuid();
+        // Le code du personnel d'un rendez-vous (10 caractères au plus) entre dans le code du rendez-vous, qui est unique : il n'est
+        // pas exposé par l'API Staff, on en fournit un code de test unique par parcours.
+        var staffCode = $"E{unique}";
 
-        // Get one staff (required for appointment)
-        var staffResponse = await client.GetAsync("/api/staff?pageSize=1");
-        if (staffResponse.StatusCode != HttpStatusCode.OK)
-            return;
-        var staffJson = await staffResponse.Content.ReadAsStringAsync();
-        Guid staffId;
-        string staffCode;
-        using (var doc = JsonDocument.Parse(staffJson))
-        {
-            if (!doc.RootElement.TryGetProperty("items", out var items) || items.GetArrayLength() == 0)
-                return;
-            var first = items[0];
-            if (!first.TryGetProperty("id", out var idEl) || !first.TryGetProperty("staffCode", out var codeEl))
-                return;
-            staffId = idEl.GetGuid();
-            staffCode = codeEl.GetString() ?? "E2E-001";
-        }
-
-        // Create appointment
-        var start = DateTime.UtcNow.AddDays(1).Date.AddHours(10);
-        var end = start.AddHours(1);
-        var createAppointmentBody = JsonSerializer.Serialize(new
+        var start = DateTime.UtcNow.AddDays(1).Date.AddHours(10).AddMinutes(Random.Shared.Next(0, 600));
+        var appointmentResponse = await _fixture.SendAsync(HttpMethod.Post, "/api/appointments", new
         {
             patientId,
             staffId,
             staffCode,
             startTime = start.ToString("O"),
-            endTime = end.ToString("O"),
+            endTime = start.AddMinutes(30).ToString("O"),
             notes = "E2E cross-service"
-        }, JsonOptions);
-        using var createAppointmentRequest = new HttpRequestMessage(HttpMethod.Post, "/api/appointments")
-        {
-            Content = new StringContent(createAppointmentBody, System.Text.Encoding.UTF8, "application/json")
-        };
-        var createAppointmentResponse = await client.SendAsync(createAppointmentRequest);
-        if (createAppointmentResponse.StatusCode == HttpStatusCode.Unauthorized)
-            return;
-        if (createAppointmentResponse.StatusCode != HttpStatusCode.Created)
-            return;
+        });
+        appointmentResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await appointmentResponse.Content.ReadAsStringAsync());
+        var appointmentId = await ReadIdAsync(appointmentResponse);
 
-        var appointmentJson = await createAppointmentResponse.Content.ReadAsStringAsync();
-        Guid appointmentId;
-        using (var doc = JsonDocument.Parse(appointmentJson))
-        {
-            if (!doc.RootElement.TryGetProperty("id", out var idEl))
-                return;
-            appointmentId = idEl.GetGuid();
-        }
-
-        // GET appointments by patient id – assert new appointment is present
-        var getByPatientResponse = await client.GetAsync($"/api/appointments/patient/{patientId}");
-        getByPatientResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var listJson = await getByPatientResponse.Content.ReadAsStringAsync();
-        using (var doc = JsonDocument.Parse(listJson))
-        {
-            var found = doc.RootElement.EnumerateArray().Any(e =>
-                e.TryGetProperty("id", out var idEl) && idEl.GetGuid() == appointmentId);
-            found.ShouldBeTrue("Created appointment should appear in GET /api/appointments/patient/{patientId}");
-        }
+        return (patientId, staffId, staffCode, appointmentId);
     }
 
-    #endregion
+    private static async Task<Guid> ReadIdAsync(HttpResponseMessage response)
+    {
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return doc.RootElement.GetProperty("id").GetGuid();
+    }
 }

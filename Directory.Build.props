@@ -1,0 +1,43 @@
+<Project>
+
+  <!-- Propriétés communes à tous les projets .NET du dépôt (Task 2, itération 06). Les exceptions éventuelles restent dans le .csproj concerné. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- D3 : seuls les avertissements de nullabilité sont des erreurs ; les autres restent des avertissements. -->
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Analyseurs .NET au niveau par défaut (pas d'AnalysisMode plus strict). -->
+  <PropertyGroup>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+  </PropertyGroup>
+
+  <!--
+    D4 : documentation XML générée pour le code de production. NoWarn :
+    - CS1591 (membre public sans commentaire) : traité à l'itération 08, qui le retirera pour Shared ;
+    - CS1573 (commentaire XML ne documentant qu'une partie des paramètres) : 25 occurrences dans le code de production
+      (contrôleur et agrégat Appointment, agrégat Invoice), corrigées avec la documentation XML à l'itération 08.
+  -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <!-- Les projets de tests (xxxTests, Healthy.Shared.Testing) ne publient pas de documentation XML. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests')) Or $(MSBuildProjectName.EndsWith('.Testing'))">
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!-- Builds déterministes en CI (chemins sources normalisés). -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

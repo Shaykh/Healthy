@@ -1,0 +1,12 @@
+# Configuration de gitleaks (D33) : règles par défaut, plus une liste d'autorisation limitée aux faux positifs triés.
+[extend]
+useDefault = true
+
+# Faux positif (règle generic-api-key) : le nom de clé de configuration `Authentication:Disabled=true`, cité en
+# documentation dans la revue de l'itération 02, n'est pas un secret. Autorisation restreinte à ce fichier ET à ce texte.
+[[allowlists]]
+description = "Configuration key name cited in the iteration 02 review (not a secret)"
+condition = "AND"
+paths = ['''docs/realisation/revues/iteration-02-revue-1\.md''']
+regexTarget = "match"
+regexes = ['''Authentication:Disabled=true''']

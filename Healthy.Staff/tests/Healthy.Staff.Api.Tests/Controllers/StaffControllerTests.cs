@@ -1,18 +1,18 @@
+using System.Net;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
+using Healthy.Staff.Api.Controllers;
 using Healthy.Staff.Application.Commands.CreateStaff;
 using Healthy.Staff.Application.Commands.DeleteStaff;
 using Healthy.Staff.Application.Commands.UpdateStaff;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Queries.GetStaff;
 using Healthy.Staff.Application.Queries.GetStaffById;
-using Healthy.Staff.Api.Controllers;
 using Healthy.Staff.Domain;
-using Healthy.Shared.Application.Cqrs;
-using Healthy.Shared.Application.Pagination;
-using Healthy.Shared.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
-using System.Net;
 
 namespace Healthy.Staff.Api.Tests.Controllers;
 

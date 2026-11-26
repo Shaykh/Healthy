@@ -1,17 +1,17 @@
+using System.Net;
+using Healthy.MedicalRecords.Api.Controllers;
 using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
 using Healthy.MedicalRecords.Application.Commands.DeleteMedicalRecord;
 using Healthy.MedicalRecords.Application.Commands.UpdateMedicalRecord;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordById;
 using Healthy.MedicalRecords.Application.Queries.GetMedicalRecordsByPatientId;
-using Healthy.MedicalRecords.Api.Controllers;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
-using System.Net;
 
 namespace Healthy.MedicalRecords.Api.Tests.Controllers;
 

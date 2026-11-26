@@ -115,6 +115,29 @@ public sealed class PatientsApiTests(PostgreSqlFixture postgres)
         secondBody.GetProperty("patientNumber").GetString().ShouldNotBe(firstBody.GetProperty("patientNumber").GetString());
     }
 
+    /// <summary>
+    /// Numérotation annuelle concurrente (D21, itération 06) : 10 créations simultanées dans la même année réussissent toutes (201)
+    /// et reçoivent des numéros distincts (avant le compteur PostgreSQL, deux créations lisaient le même plus grand numéro
+    /// et l'index unique <c>IX_Patients_PatientNumber</c> en rejetait une).
+    /// </summary>
+    [Fact]
+    public async Task Given_ConcurrentCreations_When_CreatingInSameYear_Then_AllSucceedWithDistinctNumbers()
+    {
+        await using var host = await PatientApiHost.StartAsync(postgres, Roles.Receptionist);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => host.Client.PostAsJsonAsync("/api/patients", NewPatient())));
+
+        var numbers = new List<string?>();
+        foreach (var response in responses)
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+            numbers.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("patientNumber").GetString());
+        }
+
+        numbers.Distinct().Count().ShouldBe(10);
+    }
+
     /// <summary>Bornes de pagination : 1 et 100 acceptés ; 0, 101 et page 0 rejetés (le validateur de la requête de liste les contrôle).</summary>
     [Theory]
     [InlineData("page=1&pageSize=1", HttpStatusCode.OK)]

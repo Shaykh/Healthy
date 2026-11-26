@@ -1,7 +1,7 @@
 using Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 using Healthy.Appointment.Application.Tests.Helpers;
-using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
+using Healthy.Shared.Domain.Common;
 using Moq;
 using Shouldly;
 

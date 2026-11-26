@@ -1,6 +1,6 @@
-using Healthy.Shared.Application.Cqrs;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Domain;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Billing.Application.Commands.CreateInvoice;
@@ -12,7 +12,7 @@ public sealed record CreateInvoiceCommand(
     Guid PatientId,
     InvoiceStatus Status,
     decimal Amount,
-    string Currency = "USD",
+    string Currency = "XOF",
     DateOnly? IssueDate = null,
     DateOnly? DueDate = null,
     string? Description = null,

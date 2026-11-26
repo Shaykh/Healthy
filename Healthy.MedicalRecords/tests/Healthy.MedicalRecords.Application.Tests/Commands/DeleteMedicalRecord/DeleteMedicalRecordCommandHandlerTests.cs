@@ -1,8 +1,8 @@
-using Healthy.Shared.Application.Common;
 using Healthy.MedicalRecords.Application.Commands.DeleteMedicalRecord;
 using Healthy.MedicalRecords.Application.Tests.Helpers;
-using Healthy.Shared.Domain.Common;
 using Healthy.MedicalRecords.Domain.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Domain.Common;
 using Moq;
 using Shouldly;
 using MedicalRecordAggregate = Healthy.MedicalRecords.Domain.Aggregates.MedicalRecord;

@@ -1,7 +1,7 @@
 using System.Text.Json;
+using Healthy.Appointment.Domain.Events;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
-using Healthy.Appointment.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.Extensions.Logging;

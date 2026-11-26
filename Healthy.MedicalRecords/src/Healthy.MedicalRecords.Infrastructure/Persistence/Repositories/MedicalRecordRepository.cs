@@ -1,5 +1,5 @@
-using Healthy.Shared.Domain.Common;
 using Healthy.MedicalRecords.Domain.Repositories;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using MedicalRecordAggregate = Healthy.MedicalRecords.Domain.Aggregates.MedicalRecord;
 

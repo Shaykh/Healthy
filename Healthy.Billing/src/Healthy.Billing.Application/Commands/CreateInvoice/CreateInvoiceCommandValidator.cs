@@ -1,4 +1,5 @@
 using FluentValidation;
+using Healthy.Billing.Domain;
 
 namespace Healthy.Billing.Application.Commands.CreateInvoice;
 
@@ -26,6 +27,10 @@ public sealed class CreateInvoiceCommandValidator : AbstractValidator<CreateInvo
             .WithMessage("Currency is required.")
             .MaximumLength(10)
             .WithMessage("Currency cannot exceed 10 characters.");
+
+        RuleFor(x => x.Amount)
+            .Must((command, amount) => MonetaryRules.HasValidPrecision(amount, command.Currency))
+            .WithMessage(MonetaryRules.XofDecimalsMessage);
 
         RuleFor(x => x.Description)
             .MaximumLength(2000)

@@ -1,4 +1,9 @@
 using Asp.Versioning;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Infrastructure.Authorization;
+using Healthy.Shared.Web;
 using Healthy.Staff.Application.Commands.CreateStaff;
 using Healthy.Staff.Application.Commands.DeleteStaff;
 using Healthy.Staff.Application.Commands.UpdateStaff;
@@ -6,11 +11,6 @@ using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Queries.GetStaff;
 using Healthy.Staff.Application.Queries.GetStaffById;
 using Healthy.Staff.Domain;
-using Healthy.Shared.Application.Cqrs;
-using Healthy.Shared.Application.Pagination;
-using Healthy.Shared.Domain.Common;
-using Healthy.Shared.Infrastructure.Authorization;
-using Healthy.Shared.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

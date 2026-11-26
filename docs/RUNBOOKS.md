@@ -145,6 +145,21 @@ cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database updat
 
 Requires the EF Core tool: `dotnet tool install --global dotnet-ef`. Ensure the correct connection string (env or config) for the environment before running.
 
+**Pile complète en conteneurs (itération 06, Task 6).** Le service `migrations` de `docker-compose.full.yml` (image construite par `docker/migrations/Dockerfile`) applique les migrations des 7 services à chaque démarrage de la pile, avant les API (*bundles* `dotnet ef migrations bundle`, un par service, exécutés en séquence par `docker/migrations/run-migrations.sh`). Pour le rejouer seul : `docker compose -f docker-compose.yml -f docker-compose.full.yml run --rm migrations`. Variables : `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`.
+
+## Pile complète en conteneurs (compose « full »)
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
+curl http://localhost:5160/health        # 200 quand les 7 backends sont sains
+docker compose -f docker-compose.yml -f docker-compose.full.yml down      # ajouter -v pour supprimer aussi les volumes de la pile
+```
+
+- **Ports hôte** : Gateway 5160, Appointment 5164, Patient 5165, Inventory 5166, MedicalRecords 5167, Staff 5168, Billing 5170, Notification 5171, Dashboard 4300, Keycloak 8080, RabbitMQ 5672 et 15672, PostgreSQL `POSTGRES_PORT` (5432 par défaut), Redis `REDIS_PORT` (6379 par défaut). Si un de ces ports est déjà pris sur le poste, surcharger `POSTGRES_PORT` et `REDIS_PORT` (les autres sont fixes).
+- **Deux modes d'authentification** (variable `HEALTHY_AUTH_AUTHORITY`) : **Keycloak** par défaut (jetons émis par `http://localhost:8080/realms/healthy`, utilisateur de développement `e2e-admin` / `e2e-dev-password`, rôle `admin`, uniquement pour le développement et les E2E) ; **Development** avec `HEALTHY_AUTH_AUTHORITY=` (valeur vide : identité de développement administrateur, aucun jeton). Les conteneurs tournent en `ASPNETCORE_ENVIRONMENT=Development` (pile locale, pas un déploiement).
+- **Émetteur Keycloak unique** : `KC_HOSTNAME=http://localhost:8080` et `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` ; les conteneurs lisent les métadonnées sur `http://keycloak:8080` et acceptent les jetons dont l'émetteur est `http://localhost:8080/realms/healthy`.
+- **Dashboard** : `http://localhost:4300` ; sa configuration (`DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `DASHBOARD_KEYCLOAK_URL`, `DASHBOARD_KEYCLOAK_REALM`, `DASHBOARD_KEYCLOAK_CLIENT_ID`) est injectée au démarrage du conteneur dans `env.js`.
+
 ### Itération 02 : contrôle de doublons avant les migrations d'index uniques
 
 Quatre migrations de l'itération 02 créent des **index uniques** (`InvoiceAppointmentIdUnique` pour Billing, `RegistrationRecordUnique` pour MedicalRecords) ou des tables (`AddProcessedIntegrationMessages` pour MedicalRecords et Notification, `AddNotificationSourceEventId` pour Notification). Une migration d'index unique **échoue** si la table contient déjà des doublons, et elle ne peut pas demander d'arbitrage : **exécuter les contrôles ci-dessous sur chaque environnement avant `dotnet ef database update`**. Aucun résultat attendu ; en présence de lignes, **ne rien supprimer automatiquement** : faire arbitrer par le métier quelle ligne conserver (en général la plus ancienne, après vérification de ce qu'elle référence), puis corriger à la main et relancer.
@@ -198,6 +213,10 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
 ```
 
 ---
+
+### Itération 06 : compteur annuel de numérotation (Patient, Staff, Billing)
+
+La migration `AddAnnualNumberCounter` de chacun des trois services crée la table `AnnualNumberCounters` (`Year` clé primaire, `LastValue` dernier numéro attribué) ; aucune donnée n'est insérée et aucun contrôle préalable n'est nécessaire. Le compteur d'une année est initialisé **à la première création de l'année** après la migration, à partir du plus grand numéro existant de l'année (lignes supprimées logiquement comprises) : une base existante continue sans collision. Ordre : appliquer la migration (`dotnet ef database update`), puis déployer l'API. Des trous de numérotation sont possibles si une création échoue après l'incrément (accepté, D21). Pour inspecter un compteur : `SELECT * FROM "AnnualNumberCounters";` ; ne jamais le faire baisser sous le plus grand numéro de l'année (collision sur l'index unique).
 
 ## Gateway health and timeouts
 

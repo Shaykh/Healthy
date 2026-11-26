@@ -101,6 +101,29 @@ public sealed class InvoicesApiTests(PostgreSqlFixture postgres)
         secondBody.GetProperty("invoiceNumber").GetString().ShouldNotBe(firstBody.GetProperty("invoiceNumber").GetString());
     }
 
+    /// <summary>
+    /// Numérotation annuelle concurrente (D21, itération 06) : 10 créations simultanées dans la même année réussissent toutes (201)
+    /// et reçoivent des numéros distincts (avant le compteur PostgreSQL, deux créations lisaient le même plus grand numéro
+    /// et l'index unique <c>IX_Invoices_InvoiceNumber</c> en rejetait une).
+    /// </summary>
+    [Fact]
+    public async Task Given_ConcurrentCreations_When_CreatingInSameYear_Then_AllSucceedWithDistinctNumbers()
+    {
+        await using var host = await BillingApiHost.StartAsync(postgres, Roles.BillingStaff);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => host.Client.PostAsJsonAsync("/api/invoices", new { patientId = PatientId, status = 0, amount = 10m, currency = "USD" })));
+
+        var numbers = new List<string?>();
+        foreach (var response in responses)
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+            numbers.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("invoiceNumber").GetString());
+        }
+
+        numbers.Distinct().Count().ShouldBe(10);
+    }
+
     /// <summary>Bornes de pagination : 1 et 100 acceptés ; 0, 101 et page 0 rejetés (le validateur de la requête de liste les contrôle).</summary>
     [Theory]
     [InlineData("page=1&pageSize=1", HttpStatusCode.OK)]
@@ -139,5 +162,44 @@ public sealed class InvoicesApiTests(PostgreSqlFixture postgres)
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+    }
+
+    /// <summary>7.5, AN-03, D20 : un montant XOF avec décimales est rejeté (400), jamais arrondi.</summary>
+    [Fact]
+    public async Task Given_XofAmountWithDecimals_When_CreateInvoice_Then_400ProblemJson()
+    {
+        await using var host = await BillingApiHost.StartAsync(postgres, Roles.BillingStaff);
+
+        var response = await host.Client.PostAsJsonAsync("/api/invoices", new { patientId = PatientId, status = 0, amount = 100.5m, currency = "XOF" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest, await response.Content.ReadAsStringAsync());
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+    }
+
+    /// <summary>7.5, AN-03, D19 : une facture créée sans devise est en XOF ; un montant XOF entier est accepté.</summary>
+    [Fact]
+    public async Task Given_NoCurrency_When_CreateInvoice_Then_CurrencyIsXof()
+    {
+        await using var host = await BillingApiHost.StartAsync(postgres, Roles.BillingStaff);
+
+        var created = await host.Client.PostAsJsonAsync("/api/invoices", new { patientId = PatientId, status = 0, amount = 5000m });
+
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("currency").GetString().ShouldBe("XOF");
+    }
+
+    /// <summary>7.5, D20 : un montant XOF avec décimales est aussi rejeté à la mise à jour ; les autres devises gardent leurs décimales.</summary>
+    [Fact]
+    public async Task Given_ExistingInvoice_When_UpdateWithXofDecimals_Then_400AndUsdDecimalsAccepted()
+    {
+        await using var host = await BillingApiHost.StartAsync(postgres, Roles.BillingStaff);
+        var created = await host.Client.PostAsJsonAsync("/api/invoices", new { patientId = PatientId, status = 0, amount = 10m, currency = "USD" });
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var rejected = await host.Client.PutAsJsonAsync($"/api/invoices/{id}", new { status = 0, amount = 10.5m, currency = "XOF" });
+        var accepted = await host.Client.PutAsJsonAsync($"/api/invoices/{id}", new { status = 0, amount = 10.55m, currency = "USD" });
+
+        rejected.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        accepted.StatusCode.ShouldBe(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync());
     }
 }

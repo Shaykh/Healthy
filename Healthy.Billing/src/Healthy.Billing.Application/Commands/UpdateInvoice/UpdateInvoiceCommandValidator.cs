@@ -28,6 +28,10 @@ public sealed class UpdateInvoiceCommandValidator : AbstractValidator<UpdateInvo
             .MaximumLength(10)
             .WithMessage("Currency cannot exceed 10 characters.");
 
+        RuleFor(x => x.Amount)
+            .Must((command, amount) => MonetaryRules.HasValidPrecision(amount, command.Currency))
+            .WithMessage(MonetaryRules.XofDecimalsMessage);
+
         RuleFor(x => x.Description)
             .MaximumLength(2000)
             .WithMessage("Description cannot exceed 2000 characters.")

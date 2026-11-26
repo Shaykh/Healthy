@@ -96,8 +96,8 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
     private async Task RunPublicationScenarioAsync()
     {
         var names = MessagingTestNames.Create();
-        // Le constructeur du publisher se connecte de façon synchrone : l'instancier après le démarrage de la fixture.
-        using var publisher = new RabbitMQMessagePublisher(
+        // Le publisher se connecte paresseusement, à la première publication.
+        await using var publisher = new RabbitMQMessagePublisher(
             names.ToConfiguration(rabbit.ConnectionString),
             NullLogger<RabbitMQMessagePublisher>.Instance);
         await using var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);

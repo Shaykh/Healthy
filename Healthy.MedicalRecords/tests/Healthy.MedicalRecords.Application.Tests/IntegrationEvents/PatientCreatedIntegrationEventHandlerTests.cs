@@ -1,6 +1,6 @@
 using Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;
-using Healthy.MedicalRecords.Application.IntegrationEvents;
 using Healthy.MedicalRecords.Application.DTOs;
+using Healthy.MedicalRecords.Application.IntegrationEvents;
 using Healthy.MedicalRecords.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;

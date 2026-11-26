@@ -107,20 +107,33 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
             "patient.created" => new PatientCreatedIntegrationEvent { PatientId = patientId, FirstName = "Awa", LastName = "Diop" },
             "billing.invoice.created" => new InvoiceCreatedIntegrationEvent
             {
-                InvoiceId = entityId, PatientId = patientId, InvoiceNumber = "INV-2026-00001", Status = "Draft",
-                Amount = 10m, Currency = "USD", IssueDate = DateOnly.FromDateTime(DateTime.UtcNow)
+                InvoiceId = entityId,
+                PatientId = patientId,
+                InvoiceNumber = "INV-2026-00001",
+                Status = "Draft",
+                Amount = 10m,
+                Currency = "USD",
+                IssueDate = DateOnly.FromDateTime(DateTime.UtcNow)
             },
             "appointment.cancelled" => new AppointmentCancelledIntegrationEvent { AppointmentId = entityId, PatientId = patientId, Reason = "Test" },
             "appointment.completed" => new AppointmentCompletedIntegrationEvent { AppointmentId = entityId, PatientId = patientId },
             "appointment.created" => new AppointmentCreatedIntegrationEvent
             {
-                AppointmentId = entityId, PatientId = patientId, StaffId = Guid.NewGuid(), StartTime = start, EndTime = start.AddMinutes(30)
+                AppointmentId = entityId,
+                PatientId = patientId,
+                StaffId = Guid.NewGuid(),
+                StartTime = start,
+                EndTime = start.AddMinutes(30)
             },
             "appointment.confirmed" => new AppointmentConfirmedIntegrationEvent { AppointmentId = entityId, PatientId = patientId },
             "appointment.rescheduled" => new AppointmentRescheduledIntegrationEvent
             {
-                AppointmentId = entityId, PatientId = patientId, OldStartTime = start, OldEndTime = start.AddMinutes(30),
-                NewStartTime = start.AddDays(1), NewEndTime = start.AddDays(1).AddMinutes(30)
+                AppointmentId = entityId,
+                PatientId = patientId,
+                OldStartTime = start,
+                OldEndTime = start.AddMinutes(30),
+                NewStartTime = start.AddDays(1),
+                NewEndTime = start.AddDays(1).AddMinutes(30)
             },
             "appointment.noshow" => new AppointmentNoShowIntegrationEvent { AppointmentId = entityId, PatientId = patientId },
             _ => throw new ArgumentOutOfRangeException(nameof(routingKey), routingKey, "Unknown routing key.")

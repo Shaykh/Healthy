@@ -1,7 +1,9 @@
 using System.Reflection;
 using FluentValidation;
+using Healthy.Billing.Application.IntegrationEvents;
 using Healthy.Shared.Application.Cqrs;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Healthy.Billing.Application;
 
@@ -18,6 +20,11 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
         services.AddCqrsHandlers(Assembly.GetExecutingAssembly());
+
+        services.AddSingleton<IValidateOptions<DraftInvoiceOptions>, DraftInvoiceOptionsValidator>();
+        services.AddOptions<DraftInvoiceOptions>()
+            .BindConfiguration(DraftInvoiceOptions.SectionName)
+            .ValidateOnStart();
 
         return services;
     }

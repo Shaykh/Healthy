@@ -1,3 +1,5 @@
+using System.Net;
+using Healthy.Patient.Api.Controllers;
 using Healthy.Patient.Application.Commands.CreatePatient;
 using Healthy.Patient.Application.Commands.DeletePatient;
 using Healthy.Patient.Application.Commands.UpdateLastActivityDate;
@@ -5,14 +7,12 @@ using Healthy.Patient.Application.Commands.UpdatePatient;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Queries.GetPatientById;
 using Healthy.Patient.Application.Queries.GetPatients;
-using Healthy.Patient.Api.Controllers;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
-using System.Net;
 
 namespace Healthy.Patient.Api.Tests.Controllers;
 

@@ -92,6 +92,29 @@ public sealed class StaffApiTests(PostgreSqlFixture postgres)
         afterDelete.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
     }
 
+    /// <summary>
+    /// Numérotation annuelle concurrente (D21, itération 06) : 10 créations simultanées dans la même année réussissent toutes (201)
+    /// et reçoivent des numéros distincts (avant le compteur PostgreSQL, deux créations lisaient le même plus grand numéro
+    /// et l'index unique <c>IX_Staff_EmployeeNumber</c> en rejetait une).
+    /// </summary>
+    [Fact]
+    public async Task Given_ConcurrentCreations_When_CreatingInSameYear_Then_AllSucceedWithDistinctNumbers()
+    {
+        await using var host = await StaffApiHost.StartAsync(postgres, Roles.Receptionist);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 10)
+            .Select(_ => host.Client.PostAsJsonAsync("/api/staff", NewStaff())));
+
+        var numbers = new List<string?>();
+        foreach (var response in responses)
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+            numbers.Add((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("employeeNumber").GetString());
+        }
+
+        numbers.Distinct().Count().ShouldBe(10);
+    }
+
     /// <summary>Bornes de pagination : 1 et 100 acceptés ; 0, 101 et page 0 rejetés (le validateur de la requête de liste les contrôle).</summary>
     [Theory]
     [InlineData("page=1&pageSize=1", HttpStatusCode.OK)]
@@ -150,5 +173,39 @@ public sealed class StaffApiTests(PostgreSqlFixture postgres)
         second.StatusCode.ShouldBe(HttpStatusCode.Created, await second.Content.ReadAsStringAsync());
         var secondBody = await second.Content.ReadFromJsonAsync<JsonElement>();
         secondBody.GetProperty("employeeNumber").GetString().ShouldNotBe(firstBody.GetProperty("employeeNumber").GetString());
+    }
+
+    /// <summary>
+    /// AN-07 : <c>staffType</c> est accepté en chaîne (« Medical », « NonMedical », casse libre) comme en entier ; la sortie reste un entier
+    /// (contrat existant, Dashboard compris) ; une chaîne inconnue est refusée en 400.
+    /// </summary>
+    [Theory]
+    [InlineData("\"NonMedical\"", 1)]
+    [InlineData("\"nonmedical\"", 1)]
+    [InlineData("\"Medical\"", 0)]
+    [InlineData("1", 1)]
+    [InlineData("0", 0)]
+    public async Task Given_StaffTypeAsStringOrInteger_When_CreateStaff_Then_201AndStaffTypeSerializedAsInteger(string staffTypeJson, int expected)
+    {
+        await using var host = await StaffApiHost.StartAsync(postgres, Roles.Receptionist);
+        var body = $$"""{"firstName":"Paul","lastName":"Leroy","staffType":{{staffTypeJson}},"role":"Receptionist","department":"Cardiology"}""";
+
+        var response = await host.Client.PostAsync("/api/staff", new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>();
+        created.GetProperty("staffType").ValueKind.ShouldBe(JsonValueKind.Number);
+        created.GetProperty("staffType").GetInt32().ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task Given_UnknownStaffTypeString_When_CreateStaff_Then_400()
+    {
+        await using var host = await StaffApiHost.StartAsync(postgres, Roles.Receptionist);
+
+        var response = await host.Client.PostAsync("/api/staff", new StringContent(
+            """{"firstName":"Paul","lastName":"Leroy","staffType":"Alien","role":"Receptionist"}""", System.Text.Encoding.UTF8, "application/json"));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 }

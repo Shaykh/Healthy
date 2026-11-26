@@ -29,7 +29,7 @@ public sealed class OutboxProcessorInstance : IAsyncDisposable
         _processor = processor;
     }
 
-    /// <summary>Crée l'instance (la connexion RabbitMQ est établie ici, de façon synchrone, par le constructeur du publisher).</summary>
+    /// <summary>Crée l'instance (la connexion RabbitMQ est établie paresseusement par le publisher, à la première publication).</summary>
     /// <param name="postgresConnectionString">Base PostgreSQL contenant l'outbox.</param>
     /// <param name="configuration">Configuration RabbitMQ (voir <c>MessagingTestNames.ToConfiguration</c>).</param>
     /// <param name="options">Options du processeur d'outbox.</param>
@@ -80,7 +80,7 @@ public sealed class OutboxProcessorInstance : IAsyncDisposable
         finally
         {
             _processor.Dispose();
-            _publisher.Dispose();
+            await _publisher.DisposeAsync();
             await _provider.DisposeAsync();
         }
     }

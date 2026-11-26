@@ -1,6 +1,6 @@
+using Healthy.Inventory.Application.DTOs;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
-using Healthy.Inventory.Application.DTOs;
 using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Inventory.Application.Queries.GetItems;

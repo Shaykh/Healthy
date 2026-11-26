@@ -1,8 +1,8 @@
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Mappings;
-using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Domain.Repositories;
 
 namespace Healthy.Staff.Application.Queries.GetStaff;

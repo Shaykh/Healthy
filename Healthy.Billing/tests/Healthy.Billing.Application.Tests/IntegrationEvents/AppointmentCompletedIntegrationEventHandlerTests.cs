@@ -8,6 +8,7 @@ using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using Shouldly;
 using Xunit;
@@ -27,7 +28,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
         _repositoryMock = new Mock<IInvoiceRepository>();
         _createInvoiceHandlerMock = new Mock<ICommandHandler<CreateInvoiceCommand, Result<DTOs.InvoiceResponse>>>();
         _loggerMock = new Mock<ILogger<AppointmentCompletedIntegrationEventHandler>>();
-        _handler = new AppointmentCompletedIntegrationEventHandler(_repositoryMock.Object, _createInvoiceHandlerMock.Object, _loggerMock.Object);
+        _handler = new AppointmentCompletedIntegrationEventHandler(_repositoryMock.Object, _createInvoiceHandlerMock.Object, Options.Create(new DraftInvoiceOptions()), _loggerMock.Object);
     }
 
     [Fact]
@@ -57,7 +58,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
                 InvoiceNumber = "INV-2025-00001",
                 Status = InvoiceStatus.Draft,
                 Amount = 0,
-                Currency = "USD",
+                Currency = "XOF",
                 IssueDate = DateOnly.FromDateTime(DateTime.UtcNow),
                 DueDate = null,
                 Description = "Appointment completed",
@@ -72,7 +73,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
                     c.PatientId == patientId &&
                     c.Status == InvoiceStatus.Draft &&
                     c.Amount == 0 &&
-                    c.Currency == "USD" &&
+                    c.Currency == "XOF" &&
                     c.Description == "Appointment completed" &&
                     c.AppointmentId == appointmentId),
                 It.IsAny<CancellationToken>()),
@@ -183,5 +184,31 @@ public class AppointmentCompletedIntegrationEventHandlerTests
         await _handler.HandleAsync(integrationEvent, CancellationToken.None);
 
         _createInvoiceHandlerMock.Verify(m => m.HandleAsync(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GivenCustomDraftInvoiceOptions_WhenNoExistingDraft_ThenCommandUsesConfiguredCurrencyAndAmount()
+    {
+        var appointmentId = Guid.NewGuid();
+        var integrationEvent = new AppointmentCompletedIntegrationEvent { AppointmentId = appointmentId, PatientId = Guid.NewGuid(), OccurredOn = DateTime.UtcNow };
+        var handler = new AppointmentCompletedIntegrationEventHandler(
+            _repositoryMock.Object,
+            _createInvoiceHandlerMock.Object,
+            Options.Create(new DraftInvoiceOptions { Currency = "EUR", DefaultAmount = 25.5m }),
+            _loggerMock.Object);
+        _repositoryMock
+            .Setup(r => r.GetByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
+        _createInvoiceHandlerMock
+            .Setup(m => m.HandleAsync(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new DTOs.InvoiceResponse { Id = Guid.NewGuid(), AppointmentId = appointmentId }));
+
+        await handler.HandleAsync(integrationEvent, CancellationToken.None);
+
+        _createInvoiceHandlerMock.Verify(
+            m => m.HandleAsync(
+                It.Is<CreateInvoiceCommand>(c => c.Currency == "EUR" && c.Amount == 25.5m),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }

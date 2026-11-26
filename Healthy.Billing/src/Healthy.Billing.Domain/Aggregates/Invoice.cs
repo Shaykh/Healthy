@@ -12,7 +12,7 @@ public sealed class Invoice : AggregateRoot
     public string InvoiceNumber { get; private set; } = string.Empty;
     public InvoiceStatus Status { get; private set; }
     public decimal Amount { get; private set; }
-    public string Currency { get; private set; } = "USD";
+    public string Currency { get; private set; } = "XOF";
     public DateOnly IssueDate { get; private set; }
     public DateOnly? DueDate { get; private set; }
     public string? Description { get; private set; }
@@ -58,7 +58,7 @@ public sealed class Invoice : AggregateRoot
         string invoiceNumber,
         InvoiceStatus status,
         decimal amount,
-        string currency = "USD",
+        string currency = "XOF",
         DateOnly? issueDate = null,
         DateOnly? dueDate = null,
         string? description = null,
@@ -75,6 +75,9 @@ public sealed class Invoice : AggregateRoot
 
         if (string.IsNullOrWhiteSpace(currency))
             return Result.Failure<Invoice>(Error.Validation("Currency is required."));
+
+        if (!MonetaryRules.HasValidPrecision(amount, currency))
+            return Result.Failure<Invoice>(Error.Validation(MonetaryRules.XofDecimalsMessage));
 
         var effectiveIssueDate = issueDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -120,6 +123,9 @@ public sealed class Invoice : AggregateRoot
 
         if (string.IsNullOrWhiteSpace(currency))
             return Result.Failure(Error.Validation("Currency is required."));
+
+        if (!MonetaryRules.HasValidPrecision(amount, currency))
+            return Result.Failure(Error.Validation(MonetaryRules.XofDecimalsMessage));
 
         Status = status;
         Amount = amount;

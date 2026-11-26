@@ -1,7 +1,8 @@
 using System.Globalization;
-using Healthy.Shared.Domain.Common;
 using Healthy.Patient.Domain.Repositories;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 
 namespace Healthy.Patient.Infrastructure.Persistence.Repositories;
@@ -112,6 +113,12 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         {
             var prefix = $"PAT-{year}-";
 
+            // D21 : compteur annuel PostgreSQL, incrémenté atomiquement (pas de course entre créations simultanées).
+            if (_context.Database.IsRelational())
+                return Result.Success(await IncrementAnnualCounterAsync(year, prefix, cancellationToken));
+
+            // Fournisseur non relationnel (tests unitaires avec la base InMemory, qui n'exécute pas de SQL brut) : repli sur le plus grand numéro existant.
+
             // Les lignes supprimées logiquement sont incluses : l'index unique les couvre encore.
             // Les suffixes sont complétés par des zéros à 5 chiffres au minimum (6 chiffres ou plus au-delà de 99 999) :
             // le tri se fait par longueur puis par valeur, ce qui suit l'ordre numérique (traduit en SQL par length()).
@@ -137,6 +144,50 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
     }
 
+    /// <summary>
+    /// Incrémente atomiquement le compteur de l'année et renvoie le numéro attribué (D21). Au premier incrément d'une année,
+    /// le compteur part du plus grand suffixe existant (lignes supprimées logiquement comprises, AN-01), + 1, dans la même instruction :
+    /// une base existante continue sans collision. L'incrément n'est pas dans la transaction de <c>SaveChanges</c> (aucune transaction
+    /// explicite n'englobe la création) : si la création échoue ensuite, le numéro est perdu (trou accepté par D21).
+    /// </summary>
+    private async Task<int> IncrementAnnualCounterAsync(int year, string prefix, CancellationToken cancellationToken)
+    {
+        var database = _context.Database;
+        await database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await using var command = database.GetDbConnection().CreateCommand();
+            command.Transaction = database.CurrentTransaction?.GetDbTransaction();
+            command.CommandText = """
+                INSERT INTO "AnnualNumberCounters" ("Year", "LastValue")
+                VALUES (
+                    CAST(@year AS integer),
+                    COALESCE((SELECT MAX(CAST(substring("PatientNumber" FROM CAST(@suffixStart AS integer)) AS integer))
+                              FROM "Patients"
+                              WHERE "PatientNumber" LIKE @pattern), 0) + 1)
+                ON CONFLICT ("Year") DO UPDATE SET "LastValue" = "AnnualNumberCounters"."LastValue" + 1
+                RETURNING "LastValue"
+                """;
+            AddParameter(command, "@year", year);
+            AddParameter(command, "@suffixStart", prefix.Length + 1);
+            AddParameter(command, "@pattern", prefix + "%");
+
+            var value = await command.ExecuteScalarAsync(cancellationToken);
+            return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            await database.CloseConnectionAsync();
+        }
+    }
+
+    private static void AddParameter(System.Data.Common.DbCommand command, string name, object value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
+    }
     public async Task<Result<PatientAggregate>> AddAsync(PatientAggregate patient, CancellationToken cancellationToken = default)
     {
         try

@@ -31,6 +31,15 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     /// <summary>Attente avant de remettre en file un original dont la copie n'a pu être confirmée même après redéclaration (REV-01-015).</summary>
     private static readonly TimeSpan RequeueDelayOnCopyFailure = TimeSpan.FromSeconds(1);
 
+    /// <summary>Attente avant la première tentative de recréation du canal d'un consommateur (D18).</summary>
+    private static readonly TimeSpan RecoveryInitialDelay = TimeSpan.FromSeconds(1);
+
+    /// <summary>Plafond de l'attente croissante entre deux tentatives de recréation (D18).</summary>
+    private static readonly TimeSpan RecoveryMaxDelay = TimeSpan.FromSeconds(30);
+
+    /// <summary>Durée maximale de la tentative de connexion faite pendant <see cref="StartAsync"/> ; au-delà, la connexion se poursuit en arrière-plan (D23).</summary>
+    private static readonly TimeSpan StartupAttemptTimeout = TimeSpan.FromSeconds(5);
+
     private readonly ConnectionFactory _factory;
     private IConnection? _connection;
     private readonly IConfiguration _configuration;
@@ -39,12 +48,19 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private readonly IntegrationEventConsumerOptions _options;
     private readonly IProcessedMessageStore _processedMessageStore;
     private readonly string _exchangeName;
-    private readonly ConcurrentBag<IChannel> _channels = [];
+    /// <summary>Canal courant de chaque abonnement, par nom de file ; remplacé quand le consommateur est recréé (7.7).</summary>
+    private readonly ConcurrentDictionary<string, IChannel> _channels = new();
+    /// <summary>Abonnements dont la reprise est en cours (un seul <see cref="RecoverSubscriptionAsync"/> par file).</summary>
+    private readonly ConcurrentDictionary<string, Task> _recoveries = new();
     /// <summary>Annulé en tête de <see cref="StopAsync"/> : interrompt l'attente avant requeue et distingue un arrêt normal d'un canal fermé (REV-01-024).</summary>
     private readonly CancellationTokenSource _stopping = new();
-    private readonly List<AsyncEventingBasicConsumer> _consumers = [];
+    /// <summary>Tâche de connexion en arrière-plan (D23), non nulle seulement si le courtier était injoignable au démarrage.</summary>
+    private Task? _startup;
     private Dictionary<Type, IIntegrationEventInvoker> _invokers = [];
     private Dictionary<Type, Type> _handlerTypes = [];
+
+    /// <summary>Canaux actuellement associés aux abonnements (un par abonnement) ; interne pour les tests de reprise.</summary>
+    internal IReadOnlyCollection<IChannel> ConsumerChannels => _channels.Values.ToArray();
 
     public RabbitMQIntegrationEventConsumerHost(
         IConfiguration configuration,
@@ -82,16 +98,22 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         return options;
     }
 
-    private async Task EnsureConnectionAsync()
+    private async Task EnsureConnectionAsync(CancellationToken cancellationToken)
     {
         if (_connection != null)
             return;
-        _connection = await _factory.CreateConnectionAsync();
+        _connection = await _factory.CreateConnectionAsync(cancellationToken);
+        _logger.LogInformation("Connected to RabbitMQ.");
     }
 
+    /// <summary>
+    /// Démarre l'hôte. Si le courtier est injoignable, le démarrage de l'application n'échoue pas et n'est pas bloqué (D23) : après une
+    /// première tentative bornée à <see cref="StartupAttemptTimeout"/>, la connexion puis les abonnements sont établis en arrière-plan
+    /// avec l'attente croissante bornée de la reprise (<see cref="NextRecoveryDelay"/>), jusqu'au succès ou à l'arrêt (<see cref="StopAsync"/>).
+    /// Une fois connecté, la reprise par canal (D18) et la récupération automatique de connexion du client s'appliquent comme avant.
+    /// </summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        await EnsureConnectionAsync();
         if (_options.Subscriptions.Count == 0)
         {
             _logger.LogInformation("No integration event subscriptions configured; consumer host is idle.");
@@ -109,63 +131,212 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         _invokers = invokers;
         _handlerTypes = handlerTypes;
 
+        try
+        {
+            using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
+            attempt.CancelAfter(StartupAttemptTimeout);
+            await ConnectAndSubscribeAsync(attempt.Token);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || _stopping.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "RabbitMQ is unavailable at startup; connecting and subscribing in the background (next attempt in {Delay}).", RecoveryInitialDelay);
+            _startup = Task.Run(ConnectInBackgroundAsync);
+        }
+    }
+
+    /// <summary>Établit la connexion si besoin, puis démarre les abonnements qui n'ont pas encore de canal (reprise possible après un échec partiel).</summary>
+    private async Task ConnectAndSubscribeAsync(CancellationToken cancellationToken)
+    {
+        await EnsureConnectionAsync(cancellationToken);
         foreach (var sub in _options.Subscriptions)
+        {
+            if (!_channels.ContainsKey(sub.QueueName))
+                await StartSubscriptionAsync(sub, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Connexion et abonnements en arrière-plan quand le courtier était injoignable au démarrage (D23) : même attente croissante bornée
+    /// que <see cref="RecoverSubscriptionAsync"/> (<see cref="NextRecoveryDelay"/>), jusqu'au succès ou à l'arrêt de l'hôte.
+    /// </summary>
+    private async Task ConnectInBackgroundAsync()
+    {
+        var delay = RecoveryInitialDelay;
+        while (!_stopping.IsCancellationRequested)
         {
             try
             {
-                var channel = await _connection!.CreateChannelAsync(
-                    new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
-                    cancellationToken);
-                _channels.Add(channel);
-
-                await channel.ExchangeDeclareAsync(
-                    exchange: _exchangeName,
-                    type: ExchangeType.Topic,
-                    durable: true,
-                    autoDelete: false,
-                    cancellationToken: cancellationToken);
-
-                if (_options.UseDeadLetterQueue)
-                    await DeclareDeadLetterQueueAsync(channel, sub, cancellationToken);
-
-                var queueArguments = new Dictionary<string, object?>();
-                if (_options.UseDeadLetterQueue)
-                {
-                    queueArguments["x-dead-letter-exchange"] = DeadLetterExchangeName;
-                    queueArguments["x-dead-letter-routing-key"] = sub.QueueName + _options.DeadLetterQueueSuffix;
-                }
-
-                await channel.QueueDeclareAsync(
-                    queue: sub.QueueName,
-                    durable: true,
-                    exclusive: false,
-                    autoDelete: false,
-                    arguments: queueArguments.Count > 0 ? queueArguments : null,
-                    cancellationToken: cancellationToken);
-                await channel.QueueBindAsync(sub.QueueName, _exchangeName, sub.RoutingKey, cancellationToken: cancellationToken);
-
-                // One retry queue per distinct delay (TTL fixed on the queue); expired messages return to the main queue via the default exchange.
-                foreach (var delay in _options.RetryDelays.Distinct())
-                    await DeclareRetryQueueAsync(channel, sub, delay, cancellationToken);
-
-                var consumer = new AsyncEventingBasicConsumer(channel);
-                consumer.ReceivedAsync += async (_, ea) => await OnMessageReceivedAsync(sub, ea, channel);
-                await channel.BasicConsumeAsync(
-                    queue: sub.QueueName,
-                    autoAck: false,
-                    consumer: consumer,
-                    cancellationToken: cancellationToken);
-                _consumers.Add(consumer);
-
-                _logger.LogInformation(
-                    "Integration event consumer started: Queue={Queue}, RoutingKey={RoutingKey}, " + LogPropertyNames.EventType + "={" + LogPropertyNames.EventType + "}, DLQ={UseDlq}",
-                    sub.QueueName, sub.RoutingKey, sub.EventType.Name, _options.UseDeadLetterQueue);
+                await Task.Delay(delay, _stopping.Token);
+                await ConnectAndSubscribeAsync(_stopping.Token);
+                _logger.LogInformation("Integration event consumers started in the background after RabbitMQ became available.");
+                return;
+            }
+            catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
+            {
+                return;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed to start consumer for queue {Queue}", sub.QueueName);
-                throw;
+                delay = NextRecoveryDelay(delay);
+                _logger.LogWarning(ex, "Could not connect to RabbitMQ and start the consumers; next attempt in {Delay}.", delay);
             }
+        }
+    }
+
+    /// <summary>
+    /// Crée le canal d'un abonnement, déclare sa topologie (exchange, file, DLQ, files de retry) et démarre son consommateur
+    /// (acquittement manuel). Utilisé au démarrage et par la reprise après fermeture du canal (7.7, D18) ; la topologie étant
+    /// déclarée de façon idempotente, la recréation est sans effet de bord.
+    /// </summary>
+    private async Task StartSubscriptionAsync(SubscriptionRegistration sub, CancellationToken cancellationToken)
+    {
+        IChannel? channel = null;
+        try
+        {
+            channel = await _connection!.CreateChannelAsync(
+                new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
+                cancellationToken);
+
+            await channel.ExchangeDeclareAsync(
+                exchange: _exchangeName,
+                type: ExchangeType.Topic,
+                durable: true,
+                autoDelete: false,
+                cancellationToken: cancellationToken);
+
+            if (_options.UseDeadLetterQueue)
+                await DeclareDeadLetterQueueAsync(channel, sub, cancellationToken);
+
+            var queueArguments = new Dictionary<string, object?>();
+            if (_options.UseDeadLetterQueue)
+            {
+                queueArguments["x-dead-letter-exchange"] = DeadLetterExchangeName;
+                queueArguments["x-dead-letter-routing-key"] = sub.QueueName + _options.DeadLetterQueueSuffix;
+            }
+
+            await channel.QueueDeclareAsync(
+                queue: sub.QueueName,
+                durable: true,
+                exclusive: false,
+                autoDelete: false,
+                arguments: queueArguments.Count > 0 ? queueArguments : null,
+                cancellationToken: cancellationToken);
+            await channel.QueueBindAsync(sub.QueueName, _exchangeName, sub.RoutingKey, cancellationToken: cancellationToken);
+
+            // Une file de retry par délai distinct (TTL fixé sur la file) ; les messages expirés retournent dans la file principale via l'exchange par défaut.
+            foreach (var delay in _options.RetryDelays.Distinct())
+                await DeclareRetryQueueAsync(channel, sub, delay, cancellationToken);
+
+            var current = channel;
+            var consumer = new AsyncEventingBasicConsumer(channel);
+            consumer.ReceivedAsync += async (_, ea) => await OnMessageReceivedAsync(sub, ea, current);
+            _channels[sub.QueueName] = channel;
+            channel.ChannelShutdownAsync += (_, args) => OnChannelShutdownAsync(sub, current, args);
+            await channel.BasicConsumeAsync(
+                queue: sub.QueueName,
+                autoAck: false,
+                consumer: consumer,
+                cancellationToken: cancellationToken);
+
+            _logger.LogInformation(
+                "Integration event consumer started: Queue={Queue}, RoutingKey={RoutingKey}, " + LogPropertyNames.EventType + "={" + LogPropertyNames.EventType + "}, DLQ={UseDlq}",
+                sub.QueueName, sub.RoutingKey, sub.EventType.Name, _options.UseDeadLetterQueue);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to start consumer for queue {Queue}", sub.QueueName);
+            if (channel is not null)
+            {
+                _channels.TryRemove(new KeyValuePair<string, IChannel>(sub.QueueName, channel));
+                TryDisposeChannel(channel);
+            }
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Fermeture du canal d'un consommateur (par le courtier, par une erreur de protocole ou par l'application) : l'hôte recrée le canal
+    /// et le consommateur dans le processus (7.7, D18), sans arrêter l'application. Ne fait rien si l'hôte s'arrête, si le canal a déjà
+    /// été remplacé, ou si la connexion est coupée (la récupération automatique du client recrée alors les canaux et les consommateurs ;
+    /// les recréer ici les dupliquerait).
+    /// </summary>
+    private Task OnChannelShutdownAsync(SubscriptionRegistration sub, IChannel channel, ShutdownEventArgs args)
+    {
+        if (_stopping.IsCancellationRequested)
+            return Task.CompletedTask;
+        if (!_channels.TryGetValue(sub.QueueName, out var current) || !ReferenceEquals(current, channel))
+            return Task.CompletedTask;
+        if (_connection is not { IsOpen: true })
+        {
+            _logger.LogInformation("Channel of queue {Queue} closed because the connection is down; the client automatic recovery restores it.", sub.QueueName);
+            return Task.CompletedTask;
+        }
+
+        _logger.LogWarning(
+            "Channel of the consumer of queue {Queue} was closed (initiator {Initiator}, code {ReplyCode}, {ReplyText}); recreating the channel and the consumer.",
+            sub.QueueName, args.Initiator, args.ReplyCode, args.ReplyText);
+        // Une seule reprise par file ; elle s'exécute hors du thread de l'événement de fermeture.
+        _recoveries.GetOrAdd(sub.QueueName, _ => Task.Run(() => RecoverSubscriptionAsync(sub, channel)));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Recrée le canal et le consommateur d'un abonnement, avec une attente croissante bornée entre les tentatives
+    /// (<see cref="NextRecoveryDelay"/>), jusqu'au succès ou à l'arrêt de l'hôte. Les messages non acquittés du canal fermé sont remis
+    /// en file par le courtier ; l'idempotence par <c>MessageId</c> absorbe les redélivrances.
+    /// </summary>
+    private async Task RecoverSubscriptionAsync(SubscriptionRegistration sub, IChannel closedChannel)
+    {
+        var delay = RecoveryInitialDelay;
+        try
+        {
+            while (!_stopping.IsCancellationRequested)
+            {
+                try
+                {
+                    await Task.Delay(delay, _stopping.Token);
+                    TryDisposeChannel(closedChannel);
+                    _channels.TryRemove(new KeyValuePair<string, IChannel>(sub.QueueName, closedChannel));
+                    if (_connection is not { IsOpen: true })
+                        throw new InvalidOperationException("The RabbitMQ connection is not open.");
+                    await StartSubscriptionAsync(sub, _stopping.Token);
+                    _logger.LogInformation("Consumer of queue {Queue} recreated after the channel was closed.", sub.QueueName);
+                    return;
+                }
+                catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    delay = NextRecoveryDelay(delay);
+                    _logger.LogWarning(ex, "Could not recreate the consumer of queue {Queue}; next attempt in {Delay}.", sub.QueueName, delay);
+                }
+            }
+        }
+        finally
+        {
+            _recoveries.TryRemove(sub.QueueName, out _);
+        }
+    }
+
+    /// <summary>Attente avant la tentative suivante : doublement, plafonné à <see cref="RecoveryMaxDelay"/> (1 s, 2 s, 4 s, ... 30 s). Interne pour être testable.</summary>
+    internal static TimeSpan NextRecoveryDelay(TimeSpan current) =>
+        TimeSpan.FromTicks(Math.Min(current.Ticks * 2, RecoveryMaxDelay.Ticks));
+
+    private void TryDisposeChannel(IChannel channel)
+    {
+        try
+        {
+            channel.Dispose();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Error disposing a consumer channel (may already be closed).");
         }
     }
 
@@ -440,8 +611,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     /// après une attente bornée de <see cref="RequeueDelayOnCopyFailure"/>, il est rejeté avec requeue, ce qui borne la fréquence de
     /// redélivrance au lieu de le faire boucler (D11, REV-01-002, REV-01-015). Si le canal est fermé (par exemple par le courtier lors de
     /// la redéclaration), le rejet échoue : l'échec est journalisé en <c>Critical</c> et n'est pas propagé. Aucun message n'est perdu, le
-    /// courtier remet en file tout message non acquitté à la fermeture du canal, mais le consommateur de cette file reste arrêté sur
-    /// l'instance jusqu'à son redémarrage, car le canal n'est pas recréé (REV-01-019).
+    /// courtier remet en file tout message non acquitté à la fermeture du canal, et l'hôte recrée le canal et le consommateur de cette
+    /// file dans le processus (7.7, D18 ; limite de REV-01-019 levée par l'itération 06).
     /// Si l'hôte s'arrête pendant l'attente (<see cref="StopAsync"/>), l'attente est interrompue et l'échec du rejet est journalisé en <c>Information</c> (REV-01-024).
     /// </summary>
     internal async Task ForwardAsync(
@@ -506,10 +677,10 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         }
         catch (Exception nackError)
         {
-            // The channel is closed (e.g. closed by the broker while redeclaring the target queue): the broker requeues every
-            // unacknowledged message on channel closure, so nothing is lost, but this consumer cannot resume on that channel (REV-01-019).
+            // Le canal est fermé (par exemple par le courtier pendant la redéclaration de la file cible) : le courtier remet en file
+            // tout message non acquitté à la fermeture du canal, rien n'est donc perdu ; l'hôte recrée le canal et le consommateur (7.7, D18).
             _logger.LogCritical(nackError,
-                "Could not nack the original message after {Reason}; the channel is closed. The broker requeues the message, but the consumer of this subscription is stopped on this instance until the application restarts.",
+                "Could not nack the original message after {Reason}; the channel is closed. The broker requeues the message and the host recreates the consumer of this subscription.",
                 reason);
         }
     }
@@ -566,7 +737,16 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await _stopping.CancelAsync();
-        foreach (var ch in _channels)
+        // La connexion en arrière-plan et les reprises en cours observent l'annulation ; on les attend (bornées par le jeton d'arrêt de l'hôte).
+        try
+        {
+            var pending = _recoveries.Values.ToList();
+            if (_startup is not null)
+                pending.Add(_startup);
+            await Task.WhenAll(pending).WaitAsync(cancellationToken);
+        }
+        catch { /* ignore */ }
+        foreach (var ch in _channels.Values)
         {
             try
             {
@@ -579,7 +759,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
 
     public void Dispose()
     {
-        foreach (var ch in _channels)
+        foreach (var ch in _channels.Values)
             ch?.Dispose();
         _connection?.Dispose();
         _stopping.Dispose();

@@ -1,7 +1,7 @@
+using Healthy.MedicalRecords.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
-using Healthy.MedicalRecords.Domain.Repositories;
 
 namespace Healthy.MedicalRecords.Application.Commands.DeleteMedicalRecord;
 

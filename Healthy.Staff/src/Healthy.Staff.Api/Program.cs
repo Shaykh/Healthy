@@ -1,12 +1,14 @@
-using Healthy.Staff.Application;
-using Healthy.Staff.Infrastructure;
 using Healthy.Shared.HealthChecks;
 using Healthy.Shared.Web;
+using Healthy.Staff.Api.Json;
+using Healthy.Staff.Application;
+using Healthy.Staff.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddSharedApiDefaults("Staff API");
 builder.Services.AddApplicationServices();
+builder.Services.AddStaffJsonOptions();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiHealthChecks(builder.Configuration);
 

@@ -98,6 +98,21 @@ namespace Healthy.Patient.Infrastructure.Migrations
                     b.ToTable("Patients", (string)null);
                 });
 
+            modelBuilder.Entity("Healthy.Patient.Infrastructure.Persistence.AnnualNumberCounter", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("Year");
+
+                    b.Property<int>("LastValue")
+                        .HasColumnType("integer")
+                        .HasColumnName("LastValue");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("AnnualNumberCounters", (string)null);
+                });
+
             modelBuilder.Entity("Healthy.Shared.Infrastructure.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")

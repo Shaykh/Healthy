@@ -1,0 +1,11 @@
+{
+  "Shared": 60,
+  "Gateway": 88,
+  "Appointment": 93,
+  "Billing": 89,
+  "Inventory": 88,
+  "MedicalRecords": 90,
+  "Notification": 83,
+  "Patient": 88,
+  "Staff": 88
+}

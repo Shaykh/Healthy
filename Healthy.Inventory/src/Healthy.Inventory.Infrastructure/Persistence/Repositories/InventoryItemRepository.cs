@@ -1,5 +1,5 @@
-using Healthy.Shared.Domain.Common;
 using Healthy.Inventory.Domain.Repositories;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using InventoryItemAggregate = Healthy.Inventory.Domain.Aggregates.InventoryItem;
 

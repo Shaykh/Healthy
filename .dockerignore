@@ -1,0 +1,16 @@
+# Build context = repository root (Dockerfiles of the APIs, the Gateway, the migrations job and the Dashboard).
+**/bin
+**/obj
+**/node_modules
+**/.angular
+**/dist
+**/tests
+.git
+.github
+.vs
+.vscode
+.idea
+docs
+planning
+Healthy.E2E
+Healthy.Tools

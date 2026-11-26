@@ -1,8 +1,8 @@
-using Microsoft.Extensions.DependencyInjection;
-using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 using Healthy.Notification.Infrastructure.Persistence;
 using Healthy.Shared.Testing.Containers;
 using Healthy.Shared.Testing.Web;
+using Microsoft.Extensions.DependencyInjection;
+using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 
 namespace Healthy.Notification.IntegrationTests.Infrastructure;
 

@@ -1,6 +1,6 @@
-using Healthy.Shared.Domain.Common;
 using System.Diagnostics;
 using Healthy.Shared.Application.Logging;
+using Healthy.Shared.Domain.Common;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Shared.Application.Cqrs.Decorators;

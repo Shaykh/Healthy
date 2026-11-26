@@ -1,7 +1,7 @@
+using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
-using Healthy.Appointment.Domain.Repositories;
 
 namespace Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 

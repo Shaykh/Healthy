@@ -1,5 +1,5 @@
-using Healthy.Shared.Domain.Common;
 using Healthy.Billing.Domain;
+using Healthy.Shared.Domain.Common;
 using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 
 namespace Healthy.Billing.Domain.Repositories;

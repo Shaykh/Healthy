@@ -1,9 +1,9 @@
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Mappings;
+using Healthy.Patient.Domain.Repositories;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
-using Healthy.Patient.Domain.Repositories;
 
 namespace Healthy.Patient.Application.Queries.GetPatients;
 

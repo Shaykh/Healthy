@@ -1,6 +1,6 @@
-using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 

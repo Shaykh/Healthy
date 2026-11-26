@@ -1,10 +1,10 @@
+using System.Text;
+using System.Text.Json;
 using Healthy.Shared.Infrastructure.Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Shouldly;
-using System.Text;
-using System.Text.Json;
 
 namespace Healthy.Shared.Infrastructure.Tests.Messaging;
 

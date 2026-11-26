@@ -1,10 +1,10 @@
-using Healthy.Billing.Application.Tests.Helpers;
 using Healthy.Billing.Application.Queries.GetInvoiceById;
-using Xunit;
-using Healthy.Shared.Domain.Common;
+using Healthy.Billing.Application.Tests.Helpers;
 using Healthy.Billing.Domain.Repositories;
+using Healthy.Shared.Domain.Common;
 using Moq;
 using Shouldly;
+using Xunit;
 using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 
 namespace Healthy.Billing.Application.Tests.Queries.GetInvoiceById;

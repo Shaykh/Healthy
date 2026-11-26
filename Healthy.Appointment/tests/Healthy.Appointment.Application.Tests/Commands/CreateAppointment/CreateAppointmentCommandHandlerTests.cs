@@ -1,9 +1,9 @@
 using Healthy.Appointment.Application.Commands.CreateAppointment;
+using Healthy.Appointment.Domain.Repositories;
+using Healthy.Appointment.Domain.ValueObjects;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
-using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Domain.Events;
-using Healthy.Appointment.Domain.ValueObjects;
 using Moq;
 using Shouldly;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;

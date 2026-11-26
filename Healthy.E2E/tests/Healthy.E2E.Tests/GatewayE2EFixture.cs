@@ -1,35 +1,63 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
+using Xunit;
 
 namespace Healthy.E2E.Tests;
 
 /// <summary>
-/// Provides an HttpClient configured for the E2E Gateway base URL (from E2E:GatewayBaseUrl or E2E__GatewayBaseUrl env).
-/// Optional E2E:BearerToken / E2E__BearerToken for auth tests.
+/// Mode d'authentification de la pile testée (voir <c>HEALTHY_AUTH_AUTHORITY</c> du compose « full », D25).
 /// </summary>
-public sealed class GatewayE2EFixture : IDisposable
+public enum E2EAuthMode
 {
+    /// <summary>Schéma d'identité de développement : aucun jeton n'est exigé, toute requête est administrateur.</summary>
+    Development,
+
+    /// <summary>Jetons Keycloak : une requête sans jeton valide reçoit 401. Le jeton est obtenu par <i>password grant</i>.</summary>
+    Keycloak
+}
+
+/// <summary>
+/// Fixture partagée de tous les tests E2E (une seule instance par exécution, collection <see cref="E2ECollection"/>) : client HTTP
+/// vers la Gateway, mode d'authentification (<c>E2E:AuthMode</c> ou variable <c>E2E__AuthMode</c>) et jeton Keycloak.
+/// Chaque réglage peut être surchargé par une variable d'environnement <c>E2E__&lt;Nom&gt;</c> (priorité) ou par <c>appsettings.E2E.json</c>.
+/// </summary>
+public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private readonly IConfiguration _config;
+
+    /// <summary>Client HTTP vers la Gateway, sans en-tête d'authentification.</summary>
     public HttpClient HttpClient { get; }
 
+    /// <summary>Mode d'authentification de la pile (<c>E2E:AuthMode</c>, <see cref="E2EAuthMode.Keycloak"/> par défaut).</summary>
+    public E2EAuthMode AuthMode { get; }
+
     /// <summary>
-    /// When set, use this token for requests that require auth (e.g. test 15). From E2E:BearerToken or E2E__BearerToken.
+    /// Jeton d'accès envoyé aux requêtes authentifiées. Mode Keycloak : <c>E2E:BearerToken</c> s'il est renseigné, sinon obtenu par
+    /// <i>password grant</i> à l'initialisation. Mode Development : toujours nul (aucun jeton n'est exigé).
     /// </summary>
-    public string? BearerToken { get; }
+    public string? BearerToken { get; private set; }
+
+    /// <summary>Statut attendu pour une requête sans jeton sur une route protégée : 401 en mode Keycloak, 200 en mode Development.</summary>
+    public HttpStatusCode UnauthenticatedStatus => AuthMode == E2EAuthMode.Keycloak ? HttpStatusCode.Unauthorized : HttpStatusCode.OK;
 
     public GatewayE2EFixture()
     {
-        var config = new ConfigurationBuilder()
+        _config = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.E2E.json", optional: true)
             .Build();
 
-        var baseUrl = Environment.GetEnvironmentVariable("E2E__GatewayBaseUrl")
-            ?? config["E2E:GatewayBaseUrl"]
-            ?? "http://localhost:5160";
-        baseUrl = baseUrl.TrimEnd('/');
+        var baseUrl = Setting("GatewayBaseUrl", "http://localhost:5160").TrimEnd('/');
 
-        BearerToken = Environment.GetEnvironmentVariable("E2E__BearerToken")
-            ?? config["E2E:BearerToken"];
+        var configuredMode = Setting("AuthMode", nameof(E2EAuthMode.Keycloak));
+        if (!Enum.TryParse(configuredMode, ignoreCase: true, out E2EAuthMode mode))
+            throw new InvalidOperationException($"E2E:AuthMode must be 'Development' or 'Keycloak' (got '{configuredMode}').");
+        AuthMode = mode;
 
         var handler = new HttpClientHandler();
         if (baseUrl.StartsWith("https", StringComparison.OrdinalIgnoreCase))
@@ -38,9 +66,77 @@ public sealed class GatewayE2EFixture : IDisposable
         HttpClient = new HttpClient(handler)
         {
             BaseAddress = new Uri(baseUrl),
-            Timeout = TimeSpan.FromSeconds(10)
+            // Supérieur à l'ActivityTimeout de la Gateway (30 s) pour observer le 504 d'un backend lent.
+            Timeout = TimeSpan.FromSeconds(60)
         };
         HttpClient.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
+    }
+
+    /// <inheritdoc />
+    public async Task InitializeAsync()
+    {
+        if (AuthMode == E2EAuthMode.Development)
+            return;
+
+        var configured = Setting("BearerToken", string.Empty);
+        BearerToken = string.IsNullOrWhiteSpace(configured) ? await RequestTokenAsync() : configured.Trim();
+    }
+
+    /// <inheritdoc />
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// Envoie une requête à la Gateway. Avec <paramref name="authenticated"/>, ajoute le jeton Bearer (mode Keycloak) ;
+    /// <paramref name="bearerToken"/> impose un jeton précis (par exemple invalide).
+    /// </summary>
+    public Task<HttpResponseMessage> SendAsync(
+        HttpMethod method,
+        string path,
+        object? body = null,
+        bool authenticated = true,
+        string? bearerToken = null)
+    {
+        var request = new HttpRequestMessage(method, path);
+        if (body is not null)
+            request.Content = new StringContent(JsonSerializer.Serialize(body, JsonOptions), Encoding.UTF8, "application/json");
+
+        var token = bearerToken ?? (authenticated ? BearerToken : null);
+        if (!string.IsNullOrWhiteSpace(token))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        return HttpClient.SendAsync(request);
+    }
+
+    /// <summary>Raccourci : requête GET authentifiée.</summary>
+    public Task<HttpResponseMessage> GetAsync(string path, bool authenticated = true) =>
+        SendAsync(HttpMethod.Get, path, authenticated: authenticated);
+
+    private string Setting(string name, string defaultValue) =>
+        Environment.GetEnvironmentVariable($"E2E__{name}")
+        ?? _config[$"E2E:{name}"]
+        ?? defaultValue;
+
+    /// <summary>Obtient un jeton d'accès par <i>password grant</i> sur l'utilisateur de test du realm de développement (AN-08).</summary>
+    private async Task<string> RequestTokenAsync()
+    {
+        var tokenUrl = Setting("KeycloakTokenUrl", "http://localhost:8080/realms/healthy/protocol/openid-connect/token");
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "password",
+            ["client_id"] = Setting("KeycloakClientId", "healthy-api"),
+            ["username"] = Setting("KeycloakUsername", "e2e-admin"),
+            ["password"] = Setting("KeycloakPassword", "e2e-dev-password")
+        });
+
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        using var response = await client.PostAsync(tokenUrl, form);
+        var content = await response.Content.ReadAsStringAsync();
+        if (response.StatusCode != HttpStatusCode.OK)
+            throw new InvalidOperationException($"Keycloak token request failed ({(int)response.StatusCode}) at {tokenUrl}: {content}");
+
+        using var doc = JsonDocument.Parse(content);
+        return doc.RootElement.GetProperty("access_token").GetString()
+            ?? throw new InvalidOperationException("Keycloak token response has no access_token.");
     }
 
     public void Dispose() => HttpClient.Dispose();

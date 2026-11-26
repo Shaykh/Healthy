@@ -1,6 +1,6 @@
 using Healthy.Shared.Infrastructure.Outbox;
-using Healthy.Shared.Testing.Messaging;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.Testing.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace Healthy.Shared.Infrastructure.IntegrationTests.Infrastructure;

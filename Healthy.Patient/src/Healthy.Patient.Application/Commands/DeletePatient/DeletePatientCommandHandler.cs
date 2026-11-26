@@ -1,7 +1,7 @@
+using Healthy.Patient.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
-using Healthy.Patient.Domain.Repositories;
 
 namespace Healthy.Patient.Application.Commands.DeletePatient;
 

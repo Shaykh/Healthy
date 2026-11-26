@@ -1,9 +1,9 @@
-using Healthy.Shared.Application.Common;
-using Healthy.Shared.Application.Cqrs;
 using Healthy.Patient.Application.DTOs;
 using Healthy.Patient.Application.Mappings;
-using Healthy.Shared.Domain.Common;
 using Healthy.Patient.Domain.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 
 namespace Healthy.Patient.Application.Commands.CreatePatient;

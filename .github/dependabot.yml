@@ -1,0 +1,63 @@
+# Weekly dependency updates, grouped (minor and patch), Conventional Commits prefix (Iteration 06, Task 9).
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /Healthy.Dashboard
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - /Healthy.Appointment/src/Healthy.Appointment.Api
+      - /Healthy.Billing/src/Healthy.Billing.Api
+      - /Healthy.Dashboard
+      - /Healthy.Gateway/src/Healthy.Gateway
+      - /Healthy.Inventory/src/Healthy.Inventory.Api
+      - /Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api
+      - /Healthy.Notification/src/Healthy.Notification.Api
+      - /Healthy.Patient/src/Healthy.Patient.Api
+      - /Healthy.Staff/src/Healthy.Staff.Api
+      - /docker/migrations
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # Infrastructure images of the compose files, pinned by digest (D30).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

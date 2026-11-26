@@ -1,8 +1,8 @@
 using Healthy.Notification.Domain.Repositories;
-using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.Extensions.Logging;
+using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 
 namespace Healthy.Notification.Application.IntegrationEvents;
 
@@ -26,7 +26,7 @@ public sealed class PatientCreatedIntegrationEventHandler(
             "Welcome",
             $"Welcome, {integrationEvent.FirstName} {integrationEvent.LastName}. Your account has been created.",
             "PatientCreated",
-            "MedicalRecords",
+            "Patient",
             integrationEvent.PatientId,
             integrationEvent.OccurredOn,
             sourceEventId: integrationEvent.EventId);

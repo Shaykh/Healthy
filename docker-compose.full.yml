@@ -1,0 +1,172 @@
+# Full stack: 7 APIs, Gateway, Dashboard and migration job, on top of the infrastructure of docker-compose.yml.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
+#
+# Authentication modes (D25), selected by HEALTHY_AUTH_AUTHORITY:
+#   - Keycloak (default)        : Authority = internal Keycloak URL; tokens come from http://localhost:8080 (single issuer, D24);
+#   - Development (HEALTHY_AUTH_AUTHORITY= empty): development identity scheme (role admin), no token needed.
+# Host ports follow the HTTP ports of launchSettings.json (D28); containers listen on 8080 in plain HTTP.
+
+x-auth-environment: &auth-environment
+  ASPNETCORE_ENVIRONMENT: Development
+  Authentication__Authority: ${HEALTHY_AUTH_AUTHORITY-http://keycloak:8080/realms/healthy}
+  Authentication__RequireHttpsMetadata: "false"
+  Authentication__Audience: healthy-api
+
+x-backend-environment: &backend-environment
+  <<: *auth-environment
+  ConnectionStrings__RabbitMQ: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672/
+
+x-backend-depends-on: &backend-depends-on
+  migrations:
+    condition: service_completed_successfully
+  postgres:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+  keycloak:
+    condition: service_healthy
+
+services:
+  migrations:
+    build:
+      context: .
+      dockerfile: docker/migrations/Dockerfile
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  appointment-api:
+    build:
+      context: .
+      dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyAppointment;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5164:8080"
+    depends_on: *backend-depends-on
+
+  billing-api:
+    build:
+      context: .
+      dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyBilling;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5170:8080"
+    depends_on: *backend-depends-on
+
+  inventory-api:
+    build:
+      context: .
+      dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyInventory;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5166:8080"
+    depends_on: *backend-depends-on
+
+  medicalrecords-api:
+    build:
+      context: .
+      dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyMedicalRecords;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5167:8080"
+    depends_on: *backend-depends-on
+
+  notification-api:
+    build:
+      context: .
+      dockerfile: Healthy.Notification/src/Healthy.Notification.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyNotification;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5171:8080"
+    depends_on: *backend-depends-on
+
+  patient-api:
+    build:
+      context: .
+      dockerfile: Healthy.Patient/src/Healthy.Patient.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyPatient;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5165:8080"
+    depends_on: *backend-depends-on
+
+  staff-api:
+    build:
+      context: .
+      dockerfile: Healthy.Staff/src/Healthy.Staff.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyStaff;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5168:8080"
+    depends_on: *backend-depends-on
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile
+    environment:
+      <<: *auth-environment
+      Redis__ConnectionString: redis:6379
+      ReverseProxy__Clusters__patient-api__Destinations__default__Address: http://patient-api:8080
+      ReverseProxy__Clusters__staff-api__Destinations__default__Address: http://staff-api:8080
+      ReverseProxy__Clusters__billing-api__Destinations__default__Address: http://billing-api:8080
+      ReverseProxy__Clusters__inventory-api__Destinations__default__Address: http://inventory-api:8080
+      ReverseProxy__Clusters__medicalrecords-api__Destinations__default__Address: http://medicalrecords-api:8080
+      ReverseProxy__Clusters__appointment-api__Destinations__default__Address: http://appointment-api:8080
+      ReverseProxy__Clusters__notification-api__Destinations__default__Address: http://notification-api:8080
+    ports:
+      - "5160:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      appointment-api:
+        condition: service_healthy
+      billing-api:
+        condition: service_healthy
+      inventory-api:
+        condition: service_healthy
+      medicalrecords-api:
+        condition: service_healthy
+      notification-api:
+        condition: service_healthy
+      patient-api:
+        condition: service_healthy
+      staff-api:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Healthy.Dashboard/Dockerfile
+    environment:
+      # URLs seen from the user's browser (not from the containers).
+      DASHBOARD_GATEWAY_URL: http://localhost:5160
+      DASHBOARD_KEYCLOAK_ENABLED: ${DASHBOARD_KEYCLOAK_ENABLED:-true}
+      DASHBOARD_KEYCLOAK_URL: http://localhost:8080
+      DASHBOARD_KEYCLOAK_REALM: healthy
+      DASHBOARD_KEYCLOAK_CLIENT_ID: healthy-api
+    ports:
+      - "4300:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy

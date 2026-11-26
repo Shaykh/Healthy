@@ -1,7 +1,7 @@
 using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Domain;
-using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Staff.Application.Commands.UpdateStaff;
 

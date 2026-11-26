@@ -66,6 +66,38 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
             store ?? Mock.Of<IProcessedMessageStore>());
     }
 
+    /// <summary>
+    /// Itération 06, Task 3, Step 5 (D23) : courtier injoignable (port fermé) au démarrage. <c>StartAsync</c> ne lève pas, ne bloque
+    /// pas le démarrage de l'application, journalise un <c>Warning</c>, et <c>StopAsync</c> annule la connexion en arrière-plan proprement.
+    /// </summary>
+    [Fact]
+    public async Task Given_BrokerUnreachable_When_Starting_Then_StartCompletesWithoutExceptionAndStopCompletes()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var closedPort = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+
+        var logger = new CapturingLogger<RabbitMQIntegrationEventConsumerHost>();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:RabbitMQ"] = $"amqp://guest:guest@127.0.0.1:{closedPort}" })
+            .Build();
+        var options = new IntegrationEventConsumerOptions
+        {
+            Subscriptions = [new SubscriptionRegistration(typeof(PatientCreatedIntegrationEvent), "unreachable.queue", "patient.created")]
+        };
+        using var host = new RabbitMQIntegrationEventConsumerHost(
+            configuration, Mock.Of<IServiceProvider>(), logger, options, Mock.Of<IProcessedMessageStore>());
+
+        var stopwatch = Stopwatch.StartNew();
+        await Should.NotThrowAsync(() => host.StartAsync(CancellationToken.None));
+        stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(10));
+
+        await Should.NotThrowAsync(() => host.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
+        logger.Entries.ShouldContain(e => e.Level == LogLevel.Warning && e.Message.Contains("unavailable at startup"));
+        host.ConsumerChannels.ShouldBeEmpty();
+    }
+
     [Fact]
     public void Given_EmptyRetryDelays_When_CreatingConsumerHost_Then_Throws()
     {

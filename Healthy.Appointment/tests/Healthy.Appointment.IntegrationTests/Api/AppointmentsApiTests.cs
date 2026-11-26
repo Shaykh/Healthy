@@ -50,7 +50,7 @@ public sealed class AppointmentsApiTests(PostgreSqlFixture postgres)
         var body = await read.Content.ReadFromJsonAsync<JsonElement>();
         body.GetProperty("patientId").GetGuid().ShouldBe(PatientId);
         body.GetProperty("status").GetString().ShouldBe("Scheduled");
-        body.GetProperty("code").GetString().ShouldContain("DOC");
+        body.GetProperty("code").GetString()!.ShouldContain("DOC");
 
         (await client.GetFromJsonAsync<JsonElement>($"/api/appointments/patient/{PatientId}")).EnumerateArray()
             .Select(a => a.GetProperty("id").GetGuid()).ShouldContain(id);

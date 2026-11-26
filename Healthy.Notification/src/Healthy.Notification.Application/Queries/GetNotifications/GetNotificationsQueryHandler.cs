@@ -1,9 +1,9 @@
 using Healthy.Notification.Application.DTOs;
 using Healthy.Notification.Application.Mappings;
+using Healthy.Notification.Domain.Repositories;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
-using Healthy.Notification.Domain.Repositories;
 
 namespace Healthy.Notification.Application.Queries.GetNotifications;
 

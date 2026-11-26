@@ -6,6 +6,7 @@ using Healthy.Shared.Infrastructure.Middleware;
 using Healthy.Shared.Infrastructure.RateLimiting;
 using Healthy.Shared.Infrastructure.Telemetry;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.OpenApi;
 
 namespace Healthy.Shared.Web;
@@ -56,7 +57,7 @@ public static class ApiDefaultsExtensions
     }
 
     /// <summary>
-    /// Configures the shared API pipeline and maps health checks and controllers with rate limiting.
+    /// Configures the shared API pipeline and maps health checks (<c>/health/live</c>, <c>/health/ready</c>, <c>/health</c>) and controllers with rate limiting.
     /// Call after building the <see cref="WebApplication"/>.
     /// </summary>
     public static WebApplication UseSharedApiDefaults(this WebApplication app)
@@ -76,7 +77,11 @@ public static class ApiDefaultsExtensions
         app.UseAuthorization();
         app.UseRateLimiter();
 
+        // /health/live : liveness sans dépendance (aucune sonde exécutée, 200 tant que le processus répond) ;
+        // /health et /health/ready (alias) : readiness, toutes les sondes (PostgreSQL, RabbitMQ...).
         app.MapHealthChecks("/health").WithMetadata(new AllowAnonymousAttribute());
+        app.MapHealthChecks("/health/ready").WithMetadata(new AllowAnonymousAttribute());
+        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).WithMetadata(new AllowAnonymousAttribute());
         app.MapControllers().RequireRateLimiting(RateLimitingServiceCollectionExtensions.DefaultPolicyName);
 
         return app;

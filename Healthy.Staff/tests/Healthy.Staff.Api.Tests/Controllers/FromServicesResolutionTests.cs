@@ -1,9 +1,10 @@
-using Healthy.Staff.Api.Controllers;
-using Healthy.Staff.Application;
-using Healthy.Staff.Infrastructure;
 using Healthy.Shared.HealthChecks;
 using Healthy.Shared.Testing.Api;
 using Healthy.Shared.Web;
+using Healthy.Staff.Api.Controllers;
+using Healthy.Staff.Api.Json;
+using Healthy.Staff.Application;
+using Healthy.Staff.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -35,6 +36,7 @@ public class FromServicesResolutionTests
         });
         builder.AddSharedApiDefaults("Staff API");
         builder.Services.AddApplicationServices();
+        builder.Services.AddStaffJsonOptions();
         builder.Services.AddInfrastructureServices(builder.Configuration);
         builder.Services.AddApiHealthChecks(builder.Configuration);
         using var app = builder.Build();

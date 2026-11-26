@@ -1,8 +1,8 @@
 using Healthy.Notification.Domain.Repositories;
-using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.Extensions.Logging;
+using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 
 namespace Healthy.Notification.Application.IntegrationEvents;
 
