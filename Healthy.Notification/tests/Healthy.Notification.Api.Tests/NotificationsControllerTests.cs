@@ -1,3 +1,4 @@
+using System.Net;
 using Healthy.Notification.Api.Controllers;
 using Healthy.Notification.Application.DTOs;
 using Healthy.Notification.Application.Queries.GetNotificationById;
@@ -6,7 +7,6 @@ using Healthy.Shared.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
-using System.Net;
 using Xunit;
 
 namespace Healthy.Notification.Api.Tests;

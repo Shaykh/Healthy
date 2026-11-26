@@ -3,8 +3,8 @@ using Healthy.Gateway.Middleware;
 using Healthy.Gateway.Resilience;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Caching;
-using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.CorrelationId;
+using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.RateLimiting;
 using Healthy.Shared.Infrastructure.Telemetry;
 

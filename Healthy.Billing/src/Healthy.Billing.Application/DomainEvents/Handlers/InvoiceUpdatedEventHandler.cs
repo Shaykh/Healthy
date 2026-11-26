@@ -1,7 +1,7 @@
 using System.Text.Json;
+using Healthy.Billing.Domain.Events;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
-using Healthy.Billing.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Microsoft.Extensions.Logging;

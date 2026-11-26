@@ -1,8 +1,8 @@
 using Healthy.Patient.Application.Commands.DeletePatient;
 using Healthy.Patient.Application.Tests.Helpers;
+using Healthy.Patient.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
-using Healthy.Patient.Domain.Repositories;
 using Moq;
 using Shouldly;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;

@@ -1,9 +1,9 @@
-using Healthy.Shared.Application.Cqrs;
-using Healthy.Shared.Application.Pagination;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Mappings;
-using Healthy.Shared.Domain.Common;
 using Healthy.MedicalRecords.Domain.Repositories;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Application.Pagination;
+using Healthy.Shared.Domain.Common;
 
 namespace Healthy.MedicalRecords.Application.Queries.GetMedicalRecordsByPatientId;
 

@@ -1,6 +1,6 @@
 using System.Globalization;
-using Healthy.Shared.Domain.Common;
 using Healthy.Patient.Domain.Repositories;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;

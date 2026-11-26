@@ -1,8 +1,8 @@
 using Healthy.Appointment.Application.Commands.MarkAppointmentAsNoShow;
-using Healthy.Shared.Application.Common;
 using Healthy.Appointment.Application.Tests.Helpers;
-using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Domain.Events;
 using Moq;
 using Shouldly;

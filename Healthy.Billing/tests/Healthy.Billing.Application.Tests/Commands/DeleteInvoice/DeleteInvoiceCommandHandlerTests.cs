@@ -1,8 +1,8 @@
-using Healthy.Shared.Application.Common;
 using Healthy.Billing.Application.Commands.DeleteInvoice;
 using Healthy.Billing.Application.Tests.Helpers;
-using Healthy.Shared.Domain.Common;
 using Healthy.Billing.Domain.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Domain.Common;
 using Moq;
 using Shouldly;
 using Xunit;

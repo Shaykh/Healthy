@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
-using Healthy.Staff.Domain.Events;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Staff;
+using Healthy.Staff.Domain.Events;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Staff.Application.DomainEvents.Handlers;

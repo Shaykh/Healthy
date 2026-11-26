@@ -1,10 +1,10 @@
-using Healthy.Shared.Application.Common;
-using Healthy.Shared.Application.Cqrs;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Mappings;
+using Healthy.Inventory.Domain.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Domain.Events;
-using Healthy.Inventory.Domain.Repositories;
 
 namespace Healthy.Inventory.Application.Commands.UpdateItem;
 

@@ -1,10 +1,10 @@
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.DomainEvents;
+using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Staff.Application;
 using Healthy.Staff.Domain.Repositories;
 using Healthy.Staff.Infrastructure.Persistence;
 using Healthy.Staff.Infrastructure.Persistence.Repositories;
-using Healthy.Shared.Application.Common;
-using Healthy.Shared.Infrastructure.DomainEvents;
-using Healthy.Shared.Infrastructure.Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;

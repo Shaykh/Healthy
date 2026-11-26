@@ -1,10 +1,10 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.IntegrationEvents;
+using Healthy.Shared.IntegrationEvents.Staff;
 using Healthy.Staff.Application.DomainEvents.Handlers;
 using Healthy.Staff.Domain;
 using Healthy.Staff.Domain.Events;
-using Healthy.Shared.IntegrationEvents;
-using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Shouldly;

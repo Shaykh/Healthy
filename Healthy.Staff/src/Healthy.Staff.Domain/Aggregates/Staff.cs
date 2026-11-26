@@ -1,5 +1,5 @@
-using Healthy.Staff.Domain.Events;
 using Healthy.Shared.Domain.Common;
+using Healthy.Staff.Domain.Events;
 
 namespace Healthy.Staff.Domain.Aggregates;
 

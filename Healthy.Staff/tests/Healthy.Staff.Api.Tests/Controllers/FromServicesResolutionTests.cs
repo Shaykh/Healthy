@@ -1,10 +1,10 @@
+using Healthy.Shared.HealthChecks;
+using Healthy.Shared.Testing.Api;
+using Healthy.Shared.Web;
 using Healthy.Staff.Api.Controllers;
 using Healthy.Staff.Api.Json;
 using Healthy.Staff.Application;
 using Healthy.Staff.Infrastructure;
-using Healthy.Shared.HealthChecks;
-using Healthy.Shared.Testing.Api;
-using Healthy.Shared.Web;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;

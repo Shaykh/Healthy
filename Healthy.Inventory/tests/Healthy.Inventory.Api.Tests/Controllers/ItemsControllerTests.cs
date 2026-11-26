@@ -1,3 +1,5 @@
+using System.Net;
+using Healthy.Inventory.Api.Controllers;
 using Healthy.Inventory.Application.Commands.AdjustItemQuantity;
 using Healthy.Inventory.Application.Commands.CreateItem;
 using Healthy.Inventory.Application.Commands.DeleteItem;
@@ -5,14 +7,12 @@ using Healthy.Inventory.Application.Commands.UpdateItem;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Queries.GetItemById;
 using Healthy.Inventory.Application.Queries.GetItems;
-using Healthy.Inventory.Api.Controllers;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
-using System.Net;
 
 namespace Healthy.Inventory.Api.Tests.Controllers;
 

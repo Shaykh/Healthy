@@ -1,7 +1,7 @@
+using Healthy.Inventory.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
-using Healthy.Inventory.Domain.Repositories;
 
 namespace Healthy.Inventory.Application.Commands.DeleteItem;
 

@@ -1,10 +1,11 @@
+using System.Net;
+using Healthy.Billing.Api.Controllers;
 using Healthy.Billing.Application.Commands.CreateInvoice;
 using Healthy.Billing.Application.Commands.DeleteInvoice;
 using Healthy.Billing.Application.Commands.UpdateInvoice;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Application.Queries.GetInvoiceById;
 using Healthy.Billing.Application.Queries.GetInvoices;
-using Healthy.Billing.Api.Controllers;
 using Healthy.Billing.Domain;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Pagination;
@@ -12,7 +13,6 @@ using Healthy.Shared.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
-using System.Net;
 using Xunit;
 
 namespace Healthy.Billing.Api.Tests.Controllers;

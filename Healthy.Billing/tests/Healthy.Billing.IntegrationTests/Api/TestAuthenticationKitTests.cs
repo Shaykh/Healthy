@@ -1,11 +1,11 @@
 using System.Net;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Healthy.Billing.IntegrationTests.Infrastructure;
 using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Testing.Containers;
 using Healthy.Shared.Testing.Messaging;
 using Healthy.Shared.Testing.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Shouldly;
 
 namespace Healthy.Billing.IntegrationTests.Api;

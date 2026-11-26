@@ -1,5 +1,5 @@
-using Healthy.Shared.Application.Cqrs;
 using Healthy.Appointment.Application.DTOs;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Appointment.Application.Queries.GetAppointmentById;

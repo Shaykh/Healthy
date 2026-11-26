@@ -1,6 +1,6 @@
+using Healthy.Notification.Domain.Repositories;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
-using Healthy.Notification.Domain.Repositories;
 
 namespace Healthy.Notification.Application.Commands.MarkNotificationAsRead;
 

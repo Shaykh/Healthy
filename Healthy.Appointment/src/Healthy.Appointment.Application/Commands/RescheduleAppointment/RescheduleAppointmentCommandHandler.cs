@@ -1,10 +1,10 @@
-using Healthy.Shared.Application.Common;
-using Healthy.Shared.Application.Cqrs;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Mappings;
-using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Appointment.Application.Commands.RescheduleAppointment;
 

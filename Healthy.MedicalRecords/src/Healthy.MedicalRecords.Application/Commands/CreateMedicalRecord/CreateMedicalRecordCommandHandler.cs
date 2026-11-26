@@ -1,10 +1,10 @@
-using Healthy.Shared.Application.Common;
-using Healthy.Shared.Application.Cqrs;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Mappings;
+using Healthy.MedicalRecords.Domain.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Domain.Events;
-using Healthy.MedicalRecords.Domain.Repositories;
 using MedicalRecordAggregate = Healthy.MedicalRecords.Domain.Aggregates.MedicalRecord;
 
 namespace Healthy.MedicalRecords.Application.Commands.CreateMedicalRecord;

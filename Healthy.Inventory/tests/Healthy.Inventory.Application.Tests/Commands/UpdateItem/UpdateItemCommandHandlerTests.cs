@@ -1,9 +1,9 @@
 using Healthy.Inventory.Application.Commands.UpdateItem;
 using Healthy.Inventory.Application.Tests.Helpers;
+using Healthy.Inventory.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Domain.Events;
-using Healthy.Inventory.Domain.Repositories;
 using Moq;
 using Shouldly;
 using InventoryItemAggregate = Healthy.Inventory.Domain.Aggregates.InventoryItem;

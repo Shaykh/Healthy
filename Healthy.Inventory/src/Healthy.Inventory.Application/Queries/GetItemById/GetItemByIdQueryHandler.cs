@@ -1,8 +1,8 @@
-using Healthy.Shared.Application.Cqrs;
 using Healthy.Inventory.Application.DTOs;
 using Healthy.Inventory.Application.Mappings;
-using Healthy.Shared.Domain.Common;
 using Healthy.Inventory.Domain.Repositories;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Inventory.Application.Queries.GetItemById;
 

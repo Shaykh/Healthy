@@ -1,7 +1,7 @@
-using Healthy.Shared.Application.Cqrs;
-using Healthy.Shared.Application.Pagination;
 using Healthy.Billing.Application.DTOs;
 using Healthy.Billing.Domain;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Application.Pagination;
 using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Billing.Application.Queries.GetInvoices;

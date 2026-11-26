@@ -1,5 +1,5 @@
-using Healthy.Shared.Application.Cqrs;
 using Healthy.MedicalRecords.Application.DTOs;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 
 namespace Healthy.MedicalRecords.Application.Commands.UpdateMedicalRecord;

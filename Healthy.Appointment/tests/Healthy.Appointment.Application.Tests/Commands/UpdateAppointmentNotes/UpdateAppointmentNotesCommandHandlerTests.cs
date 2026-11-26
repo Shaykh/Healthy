@@ -1,8 +1,8 @@
-using Healthy.Shared.Application.Common;
 using Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 using Healthy.Appointment.Application.Tests.Helpers;
-using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Domain.Common;
 using Moq;
 using Shouldly;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;

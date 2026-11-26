@@ -1,10 +1,10 @@
 using Healthy.Appointment.Application.Commands.RescheduleAppointment;
-using Healthy.Shared.Application.Common;
 using Healthy.Appointment.Application.Tests.Helpers;
-using Healthy.Shared.Domain.Common;
 using Healthy.Appointment.Domain.Repositories;
-using Healthy.Shared.Domain.Events;
 using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Domain.Events;
 using Moq;
 using Shouldly;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;

@@ -1,5 +1,5 @@
-using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Application.Resilience;
+using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Shared.Application.Cqrs.Decorators;
 

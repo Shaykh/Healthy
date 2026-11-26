@@ -51,64 +51,77 @@ public sealed class NotificationSourceEventIdTests
         switch (routingKey)
         {
             case "patient.created":
-            {
-                var e = new PatientCreatedIntegrationEvent { PatientId = patientId, FirstName = "Awa", LastName = "Diop" };
-                await new PatientCreatedIntegrationEventHandler(repository, Logger<PatientCreatedIntegrationEventHandler>()).HandleAsync(e, token);
-                return e.EventId;
-            }
+                {
+                    var e = new PatientCreatedIntegrationEvent { PatientId = patientId, FirstName = "Awa", LastName = "Diop" };
+                    await new PatientCreatedIntegrationEventHandler(repository, Logger<PatientCreatedIntegrationEventHandler>()).HandleAsync(e, token);
+                    return e.EventId;
+                }
             case "billing.invoice.created":
-            {
-                var e = new InvoiceCreatedIntegrationEvent
                 {
-                    InvoiceId = entityId, PatientId = patientId, InvoiceNumber = "INV-2026-00001", Status = "Draft",
-                    Amount = 10m, Currency = "USD", IssueDate = DateOnly.FromDateTime(DateTime.UtcNow)
-                };
-                await new InvoiceCreatedIntegrationEventHandler(repository, Logger<InvoiceCreatedIntegrationEventHandler>()).HandleAsync(e, token);
-                return e.EventId;
-            }
+                    var e = new InvoiceCreatedIntegrationEvent
+                    {
+                        InvoiceId = entityId,
+                        PatientId = patientId,
+                        InvoiceNumber = "INV-2026-00001",
+                        Status = "Draft",
+                        Amount = 10m,
+                        Currency = "USD",
+                        IssueDate = DateOnly.FromDateTime(DateTime.UtcNow)
+                    };
+                    await new InvoiceCreatedIntegrationEventHandler(repository, Logger<InvoiceCreatedIntegrationEventHandler>()).HandleAsync(e, token);
+                    return e.EventId;
+                }
             case "appointment.cancelled":
-            {
-                var e = new AppointmentCancelledIntegrationEvent { AppointmentId = entityId, PatientId = patientId, Reason = "Test" };
-                await new AppointmentCancelledIntegrationEventHandler(repository, Logger<AppointmentCancelledIntegrationEventHandler>()).HandleAsync(e, token);
-                return e.EventId;
-            }
+                {
+                    var e = new AppointmentCancelledIntegrationEvent { AppointmentId = entityId, PatientId = patientId, Reason = "Test" };
+                    await new AppointmentCancelledIntegrationEventHandler(repository, Logger<AppointmentCancelledIntegrationEventHandler>()).HandleAsync(e, token);
+                    return e.EventId;
+                }
             case "appointment.completed":
-            {
-                var e = new AppointmentCompletedIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
-                await new AppointmentCompletedIntegrationEventHandler(repository, Logger<AppointmentCompletedIntegrationEventHandler>()).HandleAsync(e, token);
-                return e.EventId;
-            }
+                {
+                    var e = new AppointmentCompletedIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
+                    await new AppointmentCompletedIntegrationEventHandler(repository, Logger<AppointmentCompletedIntegrationEventHandler>()).HandleAsync(e, token);
+                    return e.EventId;
+                }
             case "appointment.created":
-            {
-                var e = new AppointmentCreatedIntegrationEvent
                 {
-                    AppointmentId = entityId, PatientId = patientId, StaffId = Guid.NewGuid(), StartTime = start, EndTime = start.AddMinutes(30)
-                };
-                await new AppointmentCreatedIntegrationEventHandler(repository, Logger<AppointmentCreatedIntegrationEventHandler>()).HandleAsync(e, token);
-                return e.EventId;
-            }
+                    var e = new AppointmentCreatedIntegrationEvent
+                    {
+                        AppointmentId = entityId,
+                        PatientId = patientId,
+                        StaffId = Guid.NewGuid(),
+                        StartTime = start,
+                        EndTime = start.AddMinutes(30)
+                    };
+                    await new AppointmentCreatedIntegrationEventHandler(repository, Logger<AppointmentCreatedIntegrationEventHandler>()).HandleAsync(e, token);
+                    return e.EventId;
+                }
             case "appointment.confirmed":
-            {
-                var e = new AppointmentConfirmedIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
-                await new AppointmentConfirmedIntegrationEventHandler(repository, Logger<AppointmentConfirmedIntegrationEventHandler>()).HandleAsync(e, token);
-                return e.EventId;
-            }
-            case "appointment.rescheduled":
-            {
-                var e = new AppointmentRescheduledIntegrationEvent
                 {
-                    AppointmentId = entityId, PatientId = patientId, OldStartTime = start, OldEndTime = start.AddMinutes(30),
-                    NewStartTime = start.AddDays(1), NewEndTime = start.AddDays(1).AddMinutes(30)
-                };
-                await new AppointmentRescheduledIntegrationEventHandler(repository, Logger<AppointmentRescheduledIntegrationEventHandler>()).HandleAsync(e, token);
-                return e.EventId;
-            }
+                    var e = new AppointmentConfirmedIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
+                    await new AppointmentConfirmedIntegrationEventHandler(repository, Logger<AppointmentConfirmedIntegrationEventHandler>()).HandleAsync(e, token);
+                    return e.EventId;
+                }
+            case "appointment.rescheduled":
+                {
+                    var e = new AppointmentRescheduledIntegrationEvent
+                    {
+                        AppointmentId = entityId,
+                        PatientId = patientId,
+                        OldStartTime = start,
+                        OldEndTime = start.AddMinutes(30),
+                        NewStartTime = start.AddDays(1),
+                        NewEndTime = start.AddDays(1).AddMinutes(30)
+                    };
+                    await new AppointmentRescheduledIntegrationEventHandler(repository, Logger<AppointmentRescheduledIntegrationEventHandler>()).HandleAsync(e, token);
+                    return e.EventId;
+                }
             case "appointment.noshow":
-            {
-                var e = new AppointmentNoShowIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
-                await new AppointmentNoShowIntegrationEventHandler(repository, Logger<AppointmentNoShowIntegrationEventHandler>()).HandleAsync(e, token);
-                return e.EventId;
-            }
+                {
+                    var e = new AppointmentNoShowIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
+                    await new AppointmentNoShowIntegrationEventHandler(repository, Logger<AppointmentNoShowIntegrationEventHandler>()).HandleAsync(e, token);
+                    return e.EventId;
+                }
             default:
                 throw new ArgumentOutOfRangeException(nameof(routingKey), routingKey, "Unknown routing key.");
         }

@@ -1,8 +1,8 @@
+using Healthy.Shared.HealthChecks;
+using Healthy.Shared.Web;
 using Healthy.Staff.Api.Json;
 using Healthy.Staff.Application;
 using Healthy.Staff.Infrastructure;
-using Healthy.Shared.HealthChecks;
-using Healthy.Shared.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 

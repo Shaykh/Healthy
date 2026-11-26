@@ -1,6 +1,6 @@
 using Healthy.Shared.Application.Cqrs;
-using Healthy.Staff.Application.DTOs;
 using Healthy.Shared.Domain.Common;
+using Healthy.Staff.Application.DTOs;
 
 namespace Healthy.Staff.Application.Queries.GetStaffById;
 

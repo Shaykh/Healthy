@@ -1,8 +1,8 @@
-using Healthy.Staff.Application.Commands.CreateStaff;
-using Healthy.Staff.Domain;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Domain.Events;
+using Healthy.Staff.Application.Commands.CreateStaff;
+using Healthy.Staff.Domain;
 using Healthy.Staff.Domain.Repositories;
 using Moq;
 using Shouldly;

@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Healthy.MedicalRecords.Domain.Events;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.MedicalRecords;
-using Healthy.Shared.Application.Cqrs;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.MedicalRecords.Application.DomainEvents.Handlers;

@@ -1,6 +1,6 @@
-using Healthy.Staff.Domain;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
+using Healthy.Staff.Domain;
 using Microsoft.EntityFrameworkCore;
 using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
 

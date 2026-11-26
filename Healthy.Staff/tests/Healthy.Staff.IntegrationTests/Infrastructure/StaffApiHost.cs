@@ -1,6 +1,6 @@
-using Healthy.Staff.Infrastructure.Persistence;
 using Healthy.Shared.Testing.Containers;
 using Healthy.Shared.Testing.Web;
+using Healthy.Staff.Infrastructure.Persistence;
 
 namespace Healthy.Staff.IntegrationTests.Infrastructure;
 

@@ -1,5 +1,5 @@
-using Healthy.Shared.Application.Cqrs;
 using Healthy.Patient.Application.DTOs;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Patient.Application.Commands.UpdatePatient;

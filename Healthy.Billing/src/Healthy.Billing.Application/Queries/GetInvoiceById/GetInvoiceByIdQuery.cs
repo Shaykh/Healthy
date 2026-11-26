@@ -1,5 +1,5 @@
-using Healthy.Shared.Application.Cqrs;
 using Healthy.Billing.Application.DTOs;
+using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 
 namespace Healthy.Billing.Application.Queries.GetInvoiceById;

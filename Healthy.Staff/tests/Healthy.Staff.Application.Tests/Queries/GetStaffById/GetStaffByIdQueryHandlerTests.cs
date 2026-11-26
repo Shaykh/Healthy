@@ -1,6 +1,6 @@
-using Healthy.Staff.Application.Tests.Helpers;
-using Healthy.Staff.Application.Queries.GetStaffById;
 using Healthy.Shared.Domain.Common;
+using Healthy.Staff.Application.Queries.GetStaffById;
+using Healthy.Staff.Application.Tests.Helpers;
 using Healthy.Staff.Domain.Repositories;
 using Moq;
 using Shouldly;

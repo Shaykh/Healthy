@@ -1,8 +1,8 @@
-using Healthy.Shared.Application.Cqrs;
 using Healthy.MedicalRecords.Application.DTOs;
 using Healthy.MedicalRecords.Application.Mappings;
-using Healthy.Shared.Domain.Common;
 using Healthy.MedicalRecords.Domain.Repositories;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 
 namespace Healthy.MedicalRecords.Application.Queries.GetMedicalRecordById;
 

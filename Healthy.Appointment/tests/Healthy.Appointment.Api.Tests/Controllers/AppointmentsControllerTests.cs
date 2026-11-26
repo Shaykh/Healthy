@@ -1,3 +1,5 @@
+using System.Net;
+using Healthy.Appointment.Api.Controllers;
 using Healthy.Appointment.Application.Commands.CancelAppointment;
 using Healthy.Appointment.Application.Commands.CompleteAppointment;
 using Healthy.Appointment.Application.Commands.ConfirmAppointment;
@@ -10,13 +12,11 @@ using Healthy.Appointment.Application.Queries.GetAppointmentById;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 using Healthy.Appointment.Application.Queries.GetAppointmentsByStaffId;
-using Healthy.Appointment.Api.Controllers;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
-using System.Net;
 
 namespace Healthy.Appointment.Api.Tests.Controllers;
 
