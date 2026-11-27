@@ -29,6 +29,13 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D13 | « Build sans avertissement » vise les dépréciations ; l'avertissement de budget est consigné à chaque étape, seuil relevé seulement par décision consignée | Utilisateur, 27/11/2026 (confirmation explicite) |
 | D14 | Seuil de couverture du Dashboard décidé au point d'arrêt 4, sur la couverture mesurée sous Vitest | Utilisateur, 27/11/2026 (confirmation explicite) |
 | D15 | **Task 5 (Transloco) avancée avant la Task 3**, sur Angular 19 : les `peerDependencies` de `@jsverse/transloco@8` acceptent Angular `>=16` (Task 1, Step 4) ; sépare le changement de bibliothèque des montées Angular | Utilisateur, 27/11/2026 |
+| D16 | PrimeNG 22 passe sous licence commerciale (PrimeUI License, clé obligatoire) : **Task 6 suspendue** ; **Task 11** d'étude d'une bibliothèque de composants libre et open source pour remplacer PrimeNG, conclue par un ADR et une décision de l'utilisateur ; le lot de la Task 6 est conservé sur la branche locale `wip/07-angular-22-primeng-22` (commit `6006df2`) | Utilisateur, 27/11/2026 |
+| D17 | Bibliothèque de composants : **Angular Material + CDK** (MIT ; `@angular/material@21.2.14` : pairs `^21 \|\| ^22`), conformément à l'ADR 0002 | Utilisateur, 27/11/2026 |
+| D18 | Scénario **(a)** de l'ADR : remplacement **dans l'itération 07, sur Angular 21**, puis Task 6 réduite à la montée Angular 22 (lot suspendu réutilisé sans PrimeNG 22 ni `@primeuix/themes` 3), puis Tasks 7 à 10 ; nouvelle Task 12 ; points d'arrêt renumérotés (4 à 8) | Utilisateur, 27/11/2026 |
+| D19 | Exceptions d'audit `brace-expansion` (5) : justification corrigée (outillage de build) et réexamen reporté au **31/01/2027** ; échéance effective de l'itération : 31/01/2027 | Utilisateur, 27/11/2026 |
+| D20 | Icônes : `mat-icon` avec Material Symbols, police **auto-hébergée via npm** (aucun CDN externe) ; `primeicons` retiré | Utilisateur, 27/11/2026 |
+| D21 | Notifications : **`MatSnackBar` accepté** (un message à la fois, file d'attente) ; changement de comportement consigné et recetté | Utilisateur, 27/11/2026 |
+| D22 | Aspect : thème Material 3 proche de la palette actuelle ; recette sur le **comportement** (CT-07-001 à 008) ; **nouvelles captures** prises après la migration, nouvelle référence visuelle | Utilisateur, 27/11/2026 |
 
 ## Avancement des taches
 
@@ -39,7 +46,9 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 5 : Transloco `@jsverse` (avancée avant la Task 3, validée par l'utilisateur le 27/11/2026) | Fait sur Angular 19 (97 tests verts) ; CT-07-005 à jouer par l'utilisateur |
 | Task 3 : Angular 20 et Node 24 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `e567494` |
 | Task 4 : Angular 21 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `275f457` |
-| Task 6 : Angular 22, PrimeNG 22, thème 3 | Réalisée et vérifiée sauf la comparaison CT-07-001 à 008 ; **non commitable en l'état : licence PrimeNG 22 à trancher** ; non commitée |
+| Task 6 : Angular 22 (sans PrimeNG 22) | Lot Angular 22 + PrimeNG 22 réalisé puis **suspendu** (D16), conservé sur `wip/07-angular-22-primeng-22` (commit `6006df2`, local) ; **reprise réduite après la Task 12** (point d'arrêt 6) |
+| Task 11 : étude d'une bibliothèque de composants libre (D16) | Faite : Steps 1 à 6 (ADR 0002 **accepté** le 27/11/2026, décisions D17 à D22) ; non commitée |
+| Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | À faire (points d'arrêt 4 et 5) |
 | Tasks 7 à 10 | À faire |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
@@ -284,6 +293,37 @@ Changements de code applicatif, **un par un et justifiés** :
 - `ng update` réécrit `package.json`, `package-lock.json` et les composants migrés en LF : CRLF rétablis sur tous les fichiers modifiés.
 - Le bundle initial gagne 160 ko avec PrimeNG 22 et le thème 3 (preset `aura-compat` plus volumineux) ; il reste ~90 ko avant l'erreur de budget.
 - TypeScript 6 avec `typescript-eslint` 8.74 : lint vert, aucun avertissement.
+
+## Avancement Task 11 : étude d'une bibliothèque de composants libre (D16)
+
+### Contexte et décision D16
+
+Le 27/11/2026, l'utilisateur a décidé de ne pas dépendre d'une bibliothèque commerciale ni d'une clé (D16) : **Task 6 suspendue** (PrimeNG 22 et `@primeuix/themes` 3 sous « PrimeUI License », clé obligatoire, bandeau « Invalid PrimeUI License » ; voir « Avancement Task 6 »). Le lot réalisé de la Task 6 est conservé sur la branche locale **`wip/07-angular-22-primeng-22`** (commit `6006df2`, non poussée) ; `iteration/07_migration_angular` est revenue en Angular 21 + PrimeNG 21 (MIT). La Task 11 étudie le remplacement de PrimeNG et se conclut par l'ADR `docs/adr/0002-bibliotheque-composants-dashboard.md` (statut « Proposé ») et la décision de l'utilisateur (Step 6, point d'arrêt).
+
+### Réalisé (Steps 1 à 5)
+
+- **Step 1 : besoin.** Inventaire du plan vérifié sur le code (Angular 21) et complété : 73 éléments PrimeNG dans 10 gabarits ; **aucun tri** dans `p-table` (hypothèse du plan corrigée) mais **2 tables serveur** (Patients, Staff : `[lazy]`, paginateur, `rowsPerPageOptions` 10/20/50, libellé de page via Transloco, `TableLazyLoadEvent`) et 2 tables simples ; `ConfirmationService` (2 appels, `acceptButtonStyleClass`), `MessageService` (21 appels `add`, `life` 8000 ms sur erreur, empilement), `MenuItem` (fil d'Ariane) ; 27 icônes `primeicons` ; 42 `var(--p-…)` dans 7 feuilles de style et 4 sélecteurs `::ng-deep` sur des classes `.p-*` ; aucune classe PrimeFlex/Tailwind réelle (`w-full` défini à la main, `justify-start` sans effet) ; aucun spec n'importe PrimeNG.
+- **Steps 2 et 3 : candidats et grille.** Angular Material + CDK, NG-ZORRO, Taiga UI, Spartan UI, ng-bootstrap, Clarity (ngx-bootstrap cité, non étudié en détail). Licences, pairs `@angular/core`, dates, étoiles, téléchargements : relevés au registre npm, aux `LICENSE` des dépôts et à l'API GitHub le 27/11/2026 ; recherche textuelle de mécanismes de clé ou de télémétrie dans les archives npm (aucun trouvé) ; installabilité avec `@angular/core` 21 et 22 par `npm install --dry-run` hors dépôt (Taiga UI sur Angular 21 exige de fixer `@angular/cdk@21`). Détail et sources : annexe de l'ADR. Constat accessoire : `primeicons` 8.x déclare « SEE LICENSE IN LICENSE.md » sans fichier de licence dans l'archive (non vérifié) ; 7.0.0 est MIT.
+- **Step 4 : preuve de faisabilité (faite, jetable).** Quatre projets générés dans `%TEMP%` (aucun fichier ajouté au dépôt) : écran représentatif construit avec PrimeNG 21, Angular Material 21 et NG-ZORRO 21, build de production Angular 21 : bundle initial **91,97 ko** (application vide), **1,14 Mo** (PrimeNG), **667,28 ko** (Material), **1,44 Mo** (NG-ZORRO). Taiga UI et Spartan UI non mesurés (écartés pour d'autres raisons, voir l'ADR). Les prototypes ont été conservés hors dépôt et ne sont pas commités.
+- **Step 5 : ADR.** `docs/adr/0002-bibliotheque-composants-dashboard.md` : contexte, besoin, options, grille, **recommandation Angular Material + CDK** (MIT, pairs `^21 || ^22` : migration possible sur Angular 21 puis passage à Angular 22 sans changer de bibliothèque ; prototype 667 ko contre 1,14 Mo pour PrimeNG), alternative NG-ZORRO, conséquences, plan de migration chiffré (environ 12 jours-personne, hypothèse), scénarios (a) dans l'itération 07 (tient avec une marge d'environ 3 jours ouvrés avant le 31/12/2026, très sensible aux aléas) et (b) itération dédiée (Angular 21 supporté en LTS jusqu'en 06/2027), faisabilité des Tasks 7 à 10 sur Angular 21 (builder `@angular/build`, Vitest par `@angular/build:unit-test`, zoneless : faisables ; zoneless avec Material non vérifié), questions pour la décision.
+
+### Constat annexe : exceptions d'audit `brace-expansion`
+
+Les 5 exceptions `brace-expansion` (réexamen **31/12/2026**) ne disparaissent pas avec Angular 22 (encore présentes dans le lot suspendu) et proviennent de l'outillage (`@angular/cli` → `pacote` → `glob` / `minimatch`, `eslint`, `typescript-eslint`), alors que leur justification les présente comme une dépendance d'exécution corrigée par la montée vers Angular 22 : **justification à corriger et date à réexaminer avant le 31/12/2026** quel que soit le scénario (D12). Traité au Step 6 (décision D19 ci-dessous) : justification corrigée et date de réexamen reportée au 31/01/2027.
+
+### Step 6 : décision de l'utilisateur (27/11/2026)
+
+L'ADR 0002 est **accepté** (statut, date et décideur mis à jour) avec les décisions D17 à D22 ci-dessus : Angular Material + CDK, scénario (a), exceptions `brace-expansion` corrigées, `mat-icon` avec Material Symbols auto-hébergées, `MatSnackBar`, thème Material 3 proche de la palette actuelle et nouvelles captures de référence après migration.
+
+Conséquences appliquées au plan (`planning/iteration-07-migration-angular.md`) : but, architecture, pile technique, périmètre, choix de cadrage (D17 à D22), livrables, critères d'acceptation, risques, dépendances, décision de sortie et exécution mis à jour ; **Task 12** créée (remplacement de PrimeNG sur Angular 21, 5 commits verts C1 à C5) ; **Task 6** reformulée (Angular 22 et Material 22, réutilisation du lot `wip/07-angular-22-primeng-22`, sans PrimeNG 22 ni `@primeuix/themes`) ; points d'arrêt renumérotés : 4 (Task 12, Steps 1 à 4), 5 (Task 12, Steps 5 à 10), 6 (Task 6 réduite), 7 (Tasks 7 et 8, D6 et D14), 8 (Tasks 9 et 10).
+
+**Exceptions d'audit `brace-expansion` (D19).** Chaîne vérifiée le 27/11/2026 sur l'arbre Angular 21 par `npm ls --package-lock-only --all brace-expansion` et `npm audit --json` : les cinq avis (`GHSA-3jxr-9vmj-r5cp`, `GHSA-6j4f-fj2g-mc7p`, `GHSA-mh99-v99m-4gvg`, `GHSA-qhr7-859c-m2p7`, `GHSA-rgw5-rvv9-x895`) visent `brace-expansion <=1.1.20` ; seule la copie hoistée `brace-expansion@1.1.12` est concernée, atteinte par `eslint@9.39.5` → `minimatch@3.1.5` ; les copies `5.1.0` (via `@angular/cli` → `pacote` → `glob` / `minimatch` / `ignore-walk` / `tuf-js`, et `typescript-eslint` → `@typescript-eslint/typescript-estree` → `minimatch@11`) ne sont pas dans la plage touchée. Les six copies sont marquées `dev` dans `package-lock.json` ; l'image nginx ne contient que `dist/healthy-dashboard/browser`. `.github/audit-exceptions.md` : justification des cinq lignes réécrite (outillage de build, chaîne ci-dessus, correctif à examiner en Task 10 : `brace-expansion` 1.1.21 ou plus, indiqué disponible par `npm audit`) et réexamen au **2027-01-31** ; format et colonnes conservés ; constat : 21 exceptions sur 21 au 31/01/2027, aucune au 31/12/2026.
+
+**Calendrier et effort révisés** (hypothèses de l'ADR) : Task 12 environ 12 jours-personne, Task 6 réduite 1 jour, Tasks 7 à 10 environ 5 à 6 jours : 18 à 19 jours-personne. Jours ouvrés restants au 27/11/2026 : environ 23 jusqu'au 31/12/2026 (marge d'environ 4 jours) et environ 43 jusqu'au 31/01/2027 (marge d'environ 24 jours) ; échéance effective : 31/01/2027.
+
+**Points restant à décider** (plus tard, non bloquants pour la Task 12) : sort de `justify-start` (supprimée ou définie, Task 12 Step 7) ; correctif de fond de `brace-expansion` (Task 10) ; OnPush ou zoneless et compatibilité de Material en zoneless (Task 9) ; seuil de couverture (D14).
+
+Aucune modification du Dashboard n'a été faite pour la décision : le remplacement n'est pas commencé.
 
 ## Ecarts au plan
 

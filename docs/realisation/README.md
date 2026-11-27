@@ -106,6 +106,8 @@ Contrats auxquels l'implémentation reste alignée :
 
 Aucun comportement fonctionnel n'est modifié ; la recette de référence (Angular 19) puis la campagne finale (Angular 22) rejouent CT-07-001 à 008.
 
+ADR : [0002-bibliotheque-composants-dashboard.md](../adr/0002-bibliotheque-composants-dashboard.md) (remplacement de PrimeNG par Angular Material, décisions D16 à D22, statut « accepté » le 27/11/2026).
+
 Note : [implementation-notes/iteration-07.md](implementation-notes/iteration-07.md) ; cahier de recette : [recette/iteration-07.md](recette/iteration-07.md).
 
 ## Statut
