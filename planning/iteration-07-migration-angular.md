@@ -136,7 +136,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 
 ### Task 4: Angular 21 (9.3)
 
-- [ ] **Step 1:** `npx ng update @angular/core@21 @angular/cli@21 angular-eslint@21`, puis `npm install primeng@21`. Si `ng update` propose `@angular/build`, Vitest ou le mode zoneless : **refuser** à ce stade (Tasks 7 à 9) et le consigner.
+- [x] **Step 1:** `npx ng update @angular/core@21 @angular/cli@21 angular-eslint@21`, puis `npm install primeng@21`. Si `ng update` propose `@angular/build`, Vitest ou le mode zoneless : **refuser** à ce stade (Tasks 7 à 9) et le consigner.
 - [ ] **Step 2: Vérifier** : comme à la Task 3, Step 4. Commit proposé.
 
 ### Task 5: Transloco (9.5)

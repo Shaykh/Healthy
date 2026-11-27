@@ -37,8 +37,8 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 1 : trace, environnement, cahier de recette de référence | Fait sauf le jeu des CT et les captures (à faire par l'utilisateur, sur Angular 19, avant la Task 3) |
 | Task 2 : filet de tests unitaires | Fait (97 tests verts sur Angular 19.2 / Karma) |
 | Task 5 : Transloco `@jsverse` (avancée avant la Task 3, validée par l'utilisateur le 27/11/2026) | Fait sur Angular 19 (97 tests verts) ; CT-07-005 à jouer par l'utilisateur |
-| Task 3 : Angular 20 et Node 24 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; non commitée |
-| Task 4 : Angular 21 | À faire (après le commit de la Task 3) |
+| Task 3 : Angular 20 et Node 24 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `e567494` |
+| Task 4 : Angular 21 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; non commitée |
 | Tasks 6 à 10 | À faire |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
@@ -183,6 +183,39 @@ Pas de commit intermédiaire possible côté implémenteur : `package.json`, `pa
 - `ng update` impose des pairs compatibles : `typescript-eslint` récent nécessaire pour TypeScript 5.9 (voir Step 1).
 - `package.json` et `package-lock.json` : fins de ligne CRLF rétablies après `ng update` (qui les avait réécrits en LF).
 - Le bundle initial gagne 43 ko avec PrimeNG 20 ; budget à suivre aux Tasks 4 et 6 (D13).
+
+## Avancement Task 4 : Angular 21 (9.3)
+
+Réalisée sur l'arbre propre après le commit de la Task 3 (`e567494`) : `ng update` sans `--allow-dirty`.
+
+### Step 1 : `ng update` et PrimeNG 21
+
+- `npx ng update @angular/core@21 @angular/cli@21 angular-eslint@21` : Angular 21.2.26, CLI 21.2.31, `@angular-devkit/build-angular` 21.2.31, `angular-eslint` 21.4.0 ; TypeScript reste en 5.9.3 (`~5.9.3`, accepté par Angular 21). Aucune erreur de pairs.
+  - Migrations **appliquées** : aucune n'a modifié de fichier (« No changes made » pour toutes) : suppression de la configuration Karma par défaut, `moduleResolution` `bundler`, `lib` `es2022` des tsconfig, `BootstrapContext` (`main.server.ts`), `ApplicationConfig` déplacé vers `@angular/core`, options de bootstrap dépréciées vers des providers, conversion au control flow, `Router.lastSuccessfulNavigation` en signal. Aucune migration `angular-eslint` à exécuter ; `eslint.config.js` inchangé.
+  - Migrations **optionnelles proposées et refusées** : `use-application-builder` (`@angular/build` : Task 7) ; `router-current-navigation` (aucun usage de `Router.getCurrentNavigation`). Aucune bascule vers Vitest ni vers le zoneless proposée.
+- `npm install primeng@21 @angular/cdk@^21` : PrimeNG **21.1.10**, `@angular/cdk` 21.2.14. `@angular/animations` aligné en 21.2.26 par `ng update` : PrimeNG 21 ne le demande plus en pair, mais l'application l'utilise encore via `provideAnimationsAsync()` (`app.config.ts`) : conservé.
+- **Guide de migration PrimeNG 21** (`primeng.dev/migration/v21`) : un seul changement cassant, `showTransitionOptions` et `hideTransitionOptions` ne fonctionnent plus (passage aux animations CSS natives ; propriétés encore acceptées, valeurs ignorées silencieusement) : **aucun usage dans `src/`** ; aucune suppression d'API. Dépréciations (retrait annoncé en v22) : les deux options ci-dessus, noms d'attributs des *pass-through* de directives (`ptInputText` → `pInputTextPT`), `contextMenuSelectionMode` (Tree, TreeTable, Table) : aucun usage. Notes : `provideAnimationsAsync` « peut être retiré » (côté PrimeNG) ; `@primeuix/themes` et `@primeuix/styles` doivent être en 2.0.2 ou plus : `@primeuix/themes` 2.0.3 convient (passage en 3.x : Task 6). **Aucun code applicatif modifié.** Restent à traiter en Task 6 : `pTemplate` (21 occurrences) et `styleClass` (21 occurrences) hérités de la v20, et l'éventuel retrait de `provideAnimationsAsync()` avec `@angular/animations` (à valider avec la recette, car il touche toutes les animations de PrimeNG).
+- **Correction de la Task 3 : plage de `typescript-eslint`.** La Task 3 avait laissé `"^8.33.1"` dans `package.json` alors que 8.74.0 est installé et que l'itération 06 fige ces outils en `~`. Plage alignée en **`~8.74.0`** (version effectivement installée et requise par `angular-eslint` 21 / TypeScript 5.9) ; le lock est cohérent (`npm install -D typescript-eslint@~8.74.0` : « up to date »).
+
+### Step 2 : vérification (Angular 21.2, Karma, Node 24.22.1)
+
+| Commande | Résultat |
+| --- | --- |
+| `npm ci` | OK |
+| `npm run build` | OK. Bundle initial **1,26 Mo** (263,84 ko transférés ; 1,22 Mo en Angular 20, 1,17 Mo en Angular 19) ; avertissement de budget conservé (D13), dépassement de **155,52 ko** (116,49 ko en Task 3, 73,68 ko en Angular 19) ; marge restante avant le seuil d'erreur de 1,5 Mo : environ 240 ko. Aucun avertissement de dépréciation à la compilation |
+| `npx ng lint` | « All files pass linting. » |
+| `npx ng test --watch=false --browsers=ChromeHeadless` | **97 / 97 SUCCESS** (aucun test modifié) |
+| `docker build -f Healthy.Dashboard/Dockerfile .` (WSL, copie hors `/mnt/c`) | OK ; image de test supprimée ensuite |
+| `npm audit` | 34 avis (26 moderate, 8 high, 0 critical) contre 33 en Task 3 ; High / Critical : **23 → 21 couples** avis / paquet, tous couverts |
+
+**Audit (D12)** : 2 exceptions retirées (`GHSA-v56q-mh7h-f735` et `GHSA-xvcm-6775-5m9r`, paquet `immutable`) ; **21 restent** (`brace-expansion` 5, réexamen 31/12/2026 ; 16 avis d'outillage de build, réexamen 31/01/2027). Format et colonnes inchangés ; 0 avis non couvert (script équivalent à `check-audit.sh`, `jq` absent du poste).
+
+**Non fait** : comparaison CT-07-001 à 008 aux captures de référence, toujours absentes (voir le cahier : checkout séparé de `a9f0e8c`) : **à jouer par l'utilisateur** ; le Step 2 de la Task 4 du plan reste donc décoché (build, lint, tests, `docker build` et audit sont faits).
+
+### Points d'attention
+
+- Le bundle initial grossit à chaque étape (+91 ko depuis Angular 19) : le budget d'avertissement reste dépassé (D13) ; à suivre en Task 6 (PrimeNG 22), seuil d'erreur à 1,5 Mo.
+- `package.json` : fins de ligne CRLF rétablies après `ng update` (qui le réécrit en LF), `package-lock.json` idem.
 
 ## Ecarts au plan
 
