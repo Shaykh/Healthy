@@ -14,6 +14,10 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
+      // Itération 07, Task 6 (écart consigné) : Angular 22 rend OnPush par défaut ; la migration `ng update` a posé
+      // `ChangeDetectionStrategy.Eager` sur les composants pour conserver le comportement actuel. La règle recommandée
+      // les signale ; elle est désactivée jusqu'à la décision sur OnPush / zoneless (Task 9, point d'arrêt 8).
+      "@angular-eslint/prefer-on-push-component-change-detection": "off",
       "@angular-eslint/directive-selector": [
         "error",
         {

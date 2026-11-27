@@ -5,6 +5,7 @@ import {
   inject,
   input,
   output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -86,6 +87,7 @@ function normalizeTimeForApi(t: string): string {
   ],
   providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './staff-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './staff-form.component.scss',
 })
 export class StaffFormComponent {

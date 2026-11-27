@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, TemplateRef, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, TemplateRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -40,6 +40,7 @@ import type { PatientResponse, PatientWriteRequest } from '../models/patient.mod
   ],
   providers: [FORM_FIELD_DEFAULTS, PAGINATOR_INTL_PROVIDER],
   templateUrl: './patient-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './patient-list.component.scss',
 })
 export class PatientListComponent {

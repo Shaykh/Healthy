@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -8,6 +8,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   selector: 'app-access-denied',
   imports: [RouterLink, MatButtonModule, MatIconModule, TranslocoPipe],
   templateUrl: './access-denied.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './access-denied.component.scss',
 })
 export class AccessDeniedComponent {

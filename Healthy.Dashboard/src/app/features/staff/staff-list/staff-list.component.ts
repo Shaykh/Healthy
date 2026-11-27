@@ -1,4 +1,4 @@
-import { Component, DestroyRef, TemplateRef, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, TemplateRef, inject, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -39,6 +39,7 @@ import type { StaffResponse, StaffWriteRequest } from '../models/staff.models';
   ],
   providers: [FORM_FIELD_DEFAULTS, PAGINATOR_INTL_PROVIDER],
   templateUrl: './staff-list.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './staff-list.component.scss',
 })
 export class StaffListComponent {

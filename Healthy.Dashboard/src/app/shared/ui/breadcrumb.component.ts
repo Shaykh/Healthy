@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 
@@ -40,6 +40,7 @@ export interface BreadcrumbItem {
       </ol>
     </nav>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .hd-breadcrumb__list {
       display: flex;

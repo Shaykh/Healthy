@@ -4,6 +4,7 @@ import {
   inject,
   input,
   output,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   AbstractControl,
@@ -47,6 +48,7 @@ function optionalEmail(): ValidatorFn {
   ],
   providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './patient-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './patient-form.component.scss',
 })
 export class PatientFormComponent {

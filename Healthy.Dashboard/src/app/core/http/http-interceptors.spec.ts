@@ -1,4 +1,4 @@
-import { HttpClient, HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpInterceptorFn, provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -27,7 +27,7 @@ describe('http interceptors', () => {
   const setup = (interceptor: HttpInterceptorFn, auth?: FakeAuthService): void => {
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withInterceptors([interceptor])),
+        provideHttpClient(withXhr(), withInterceptors([interceptor])),
         provideHttpClientTesting(),
         ...(auth ? [{ provide: AuthService, useValue: auth }] : []),
       ],
