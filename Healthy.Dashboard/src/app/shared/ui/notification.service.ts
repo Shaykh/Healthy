@@ -21,7 +21,7 @@ export const DEFAULT_NOTIFICATION_LIFE_MS = 3000;
 /**
  * Notifications du Dashboard, au-dessus de `MatSnackBar`.
  * `MatSnackBar` n'affiche qu'un message à la fois : les messages sont mis en file d'attente et affichés l'un après l'autre
- * (décision D21, changement de comportement par rapport aux messages empilés de `p-toast`).
+ * (décision D21, changement de comportement par rapport aux messages empilés de l'ancien toast PrimeNG).
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {

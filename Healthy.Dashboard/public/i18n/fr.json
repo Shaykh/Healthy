@@ -47,8 +47,7 @@
       "lastActivity": "Dernière activité",
       "actions": "Actions",
       "viewAria": "Voir le patient",
-      "empty": "Aucun patient trouvé.",
-      "pageReport": "Affichage de {first} à {last} sur {totalRecords}"
+      "empty": "Aucun patient trouvé."
     },
     "dialogNew": "Nouveau patient",
     "form": {
@@ -116,8 +115,7 @@
       "phone": "Téléphone",
       "actions": "Actions",
       "viewAria": "Voir le membre du personnel",
-      "empty": "Aucun membre du personnel trouvé.",
-      "pageReport": "Affichage de {first} à {last} sur {totalRecords}"
+      "empty": "Aucun membre du personnel trouvé."
     },
     "dialogNew": "Nouveau membre du personnel",
     "form": {

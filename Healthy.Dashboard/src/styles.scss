@@ -21,7 +21,7 @@ html {
   );
 
   /*
-   * Variables du Dashboard (--hd-*), qui remplacent les variables PrimeNG (--p-*) des feuilles de style.
+   * Variables du Dashboard (--hd-*), qui remplacent les variables de l'ancien thème PrimeNG dans les feuilles de style.
    * Valeurs identiques à celles qu'Aura produisait en thème clair, pour conserver l'aspect des écrans.
    *   --hd-surface        fond de page
    *   --hd-content-bg     fond des cartes et des zones de contenu
@@ -44,6 +44,14 @@ html {
   /* Couleur primaire : émeraude foncée (contraste suffisant avec le texte blanc des boutons), proche de celle d'Aura. */
   --mat-sys-primary: #047857;
   --mat-sys-on-primary: #ffffff;
+
+  /* Champs de formulaire : contour gris clair et coins de 6 px, comme les champs d'Aura. */
+  --mat-form-field-outlined-outline-color: #cbd5e1;
+  --mat-form-field-outlined-hover-outline-color: #94a3b8;
+  --mat-form-field-outlined-container-shape: var(--hd-radius);
+
+  /* Pagination : fond blanc, comme les tableaux. */
+  --mat-paginator-container-background-color: var(--hd-content-bg);
 
   /* Cartes : contour fin et fond blanc, comme les cartes d'Aura. */
   --mat-card-outlined-container-color: var(--hd-content-bg);

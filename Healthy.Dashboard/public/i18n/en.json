@@ -47,8 +47,7 @@
       "lastActivity": "Last activity",
       "actions": "Actions",
       "viewAria": "View patient",
-      "empty": "No patients found.",
-      "pageReport": "Showing {first} to {last} of {totalRecords}"
+      "empty": "No patients found."
     },
     "dialogNew": "New patient",
     "form": {
@@ -116,8 +115,7 @@
       "phone": "Phone",
       "actions": "Actions",
       "viewAria": "View staff member",
-      "empty": "No staff found.",
-      "pageReport": "Showing {first} to {last} of {totalRecords}"
+      "empty": "No staff found."
     },
     "dialogNew": "New staff member",
     "form": {
