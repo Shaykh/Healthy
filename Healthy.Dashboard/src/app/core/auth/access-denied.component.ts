@@ -1,11 +1,12 @@
 import { Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-access-denied',
-  imports: [RouterLink, ButtonModule, TranslocoPipe],
+  imports: [RouterLink, MatButtonModule, MatIconModule, TranslocoPipe],
   templateUrl: './access-denied.component.html',
   styleUrl: './access-denied.component.scss',
 })

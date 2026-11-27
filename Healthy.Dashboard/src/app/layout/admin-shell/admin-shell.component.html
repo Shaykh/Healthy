@@ -5,38 +5,45 @@
       <span class="shell__brand-sub">{{ 'shell.brandSub' | transloco }}</span>
     </div>
     <nav class="shell__nav">
-      <p-button
-        [label]="'shell.navDashboard' | transloco"
-        icon="pi pi-th-large"
-        [text]="true"
-        styleClass="shell__nav-btn w-full justify-start"
+      <a
+        mat-button
+        class="shell__nav-btn"
         routerLink="/"
         routerLinkActive="shell__nav-btn--active"
+        ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ exact: true }"
-      />
+      >
+        <mat-icon aria-hidden="true">dashboard</mat-icon>
+        {{ 'shell.navDashboard' | transloco }}
+      </a>
       @if (canAccessPatients()) {
-        <p-button
-          [label]="'shell.navPatients' | transloco"
-          icon="pi pi-users"
-          [text]="true"
-          styleClass="shell__nav-btn w-full justify-start"
+        <a
+          mat-button
+          class="shell__nav-btn"
           routerLink="/patients"
           routerLinkActive="shell__nav-btn--active"
-        />
+          ariaCurrentWhenActive="page"
+        >
+          <mat-icon aria-hidden="true">group</mat-icon>
+          {{ 'shell.navPatients' | transloco }}
+        </a>
       }
       @if (canAccessStaff()) {
-        <p-button
-          [label]="'shell.navStaff' | transloco"
-          icon="pi pi-id-card"
-          [text]="true"
-          styleClass="shell__nav-btn w-full justify-start"
+        <a
+          mat-button
+          class="shell__nav-btn"
           routerLink="/staff"
           routerLinkActive="shell__nav-btn--active"
-        />
+          ariaCurrentWhenActive="page"
+        >
+          <mat-icon aria-hidden="true">badge</mat-icon>
+          {{ 'shell.navStaff' | transloco }}
+        </a>
       }
     </nav>
   </aside>
   <div class="shell__main">
+    <!-- Les écrans Patients et Staff notifient encore par MessageService (PrimeNG) : p-toast reste jusqu'à leur migration. -->
     <p-toast position="top-right" />
     @if (auth.initError()) {
       <div class="shell__auth-banner" role="alert">
@@ -64,20 +71,15 @@
             <span class="shell__user" data-testid="user-display">{{
               auth.preferredUsername()
             }}</span>
-            <p-button
-              [label]="'shell.signOut' | transloco"
-              icon="pi pi-sign-out"
-              [text]="true"
-              styleClass="shell__auth-btn"
-              (onClick)="auth.logout()"
-            />
+            <button mat-button type="button" class="shell__auth-btn" (click)="auth.logout()">
+              <mat-icon aria-hidden="true">logout</mat-icon>
+              {{ 'shell.signOut' | transloco }}
+            </button>
           } @else {
-            <p-button
-              [label]="'shell.signIn' | transloco"
-              icon="pi pi-sign-in"
-              styleClass="shell__auth-btn"
-              (onClick)="auth.login()"
-            />
+            <button mat-flat-button type="button" class="shell__auth-btn" (click)="auth.login()">
+              <mat-icon aria-hidden="true">login</mat-icon>
+              {{ 'shell.signIn' | transloco }}
+            </button>
           }
         }
       </div>

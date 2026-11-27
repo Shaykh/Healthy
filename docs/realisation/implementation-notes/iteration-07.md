@@ -48,7 +48,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 4 : Angular 21 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `275f457` |
 | Task 6 : Angular 22 (sans PrimeNG 22) | Lot Angular 22 + PrimeNG 22 réalisé puis **suspendu** (D16), conservé sur `wip/07-angular-22-primeng-22` (commit `6006df2`, local) ; **reprise réduite après la Task 12** (point d'arrêt 6) |
 | Task 11 : étude d'une bibliothèque de composants libre (D16) | Faite : Steps 1 à 6 (ADR 0002 **accepté** le 27/11/2026, décisions D17 à D22) ; non commitée |
-| Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | À faire (points d'arrêt 4 et 5) |
+| Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | **En cours** : Steps 1 à 4 réalisés (lots C1 et C2, non commités) au point d'arrêt 4 ; Steps 5 à 10 à faire (point d'arrêt 5) |
 | Tasks 7 à 10 | À faire |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
@@ -324,6 +324,56 @@ Conséquences appliquées au plan (`planning/iteration-07-migration-angular.md`)
 **Points restant à décider** (plus tard, non bloquants pour la Task 12) : sort de `justify-start` (supprimée ou définie, Task 12 Step 7) ; correctif de fond de `brace-expansion` (Task 10) ; OnPush ou zoneless et compatibilité de Material en zoneless (Task 9) ; seuil de couverture (D14).
 
 Aucune modification du Dashboard n'a été faite pour la décision : le remplacement n'est pas commencé.
+
+## Avancement Task 12 : remplacement de PrimeNG par Angular Material, Steps 1 à 4 (D17 à D22)
+
+Réalisé sur Angular 21.2 (`iteration/07_migration_angular`, base `8ac9bf2`), PrimeNG 21 coexistant. **Deux lots séparables (C1, C2), non commités.**
+
+### Lot C1 (Steps 1 et 2) : socle, icônes, composants communs
+
+- **Installation** : `@angular/material` et `@angular/cdk` en `~21.2.14` (même mineure que le CDK déjà présent ; `@angular/material@21.2.14` exige `@angular/cdk` à l'identique en pair, d'où le `~` commun), `@material-symbols/font-400` `^0.49.0`.
+- **Police d'icônes (écart au plan : paquet différent, même licence).** Le plan citait `material-symbols` (polices variables : `material-symbols-outlined.woff2` de **4,0 Mo**). Retenu : **`@material-symbols/font-400`** 0.49.0 (même dépôt `marella/material-symbols`, même éditeur), poids 400 fixe, `material-symbols-outlined.woff2` de **494 ko**. **Licence : Apache-2.0**, vérifiée par le champ `license` de `package.json` et par le texte intégral d'Apache License 2.0 présent dans `LICENSE` de l'archive npm ; paquet libre, sans clé ni télémétrie. **Auto-hébergement constaté dans le build** : `styles.css` référence `./media/material-symbols-outlined-<hash>.woff2` et le fichier se trouve dans `dist/healthy-dashboard/browser/media/` (et dans l'image Docker, `docker run … ls /usr/share/nginx/html/media`) ; recherche de `googleapis`, `gstatic` et de toute URL `http(s)` dans `dist/` : **aucune occurrence**, aucune requête vers Google Fonts. Feuille déclarée dans `angular.json` (cibles `build` et `test`) ; `MAT_ICON_DEFAULT_OPTIONS` fixe le jeu `material-symbols-outlined` par défaut (`app.config.ts`).
+- **Thème Material 3** (`src/styles.scss`) : clair, `mat.$green-palette`, surcharge de `--mat-sys-primary` en `#047857` (émeraude foncée : proche de la couleur primaire d'Aura, avec un contraste suffisant pour le texte blanc des boutons), polices système inchangées. **Variables `--hd-*` documentées dans `styles.scss`** (remplacent les `--p-*` ; valeurs identiques à celles qu'Aura produisait) : `--hd-surface` `#f6f7f9`, `--hd-content-bg` `#ffffff`, `--hd-text` `#334155`, `--hd-text-muted` `#64748b`, `--hd-border` `#e2e8f0`, `--hd-radius` `6px`, `--hd-danger` `#ef4444`, `--hd-code-bg` `#f1f5f9`. Cartes : contour fin, fond blanc, rayon 12 px (jetons `--mat-card-outlined-*`). Couleurs des notifications par gravité (`.hd-snack--success|info|warn|error`, jetons `--mat-snack-bar-*`).
+- **Composants communs** (`src/app/shared/ui/`, tous standalone, textes visibles par Transloco) :
+  - `NotificationService` : enveloppe de `MatSnackBar`, forme de l'ancien `MessageService.add` (`severity`, `summary`, `detail`, `life`), **file d'attente** (un message à la fois, D21), durée par défaut 3000 ms, position haut à droite, `politeness` assertive pour les erreurs ; `NotificationSnackComponent` (résumé en gras, détail, bouton de fermeture à `aria-label` traduit).
+  - `ConfirmService` + `ConfirmDialogComponent` : même contrat que `ConfirmationService.confirm` utilisé aujourd'hui (`message`, `header`, `icon`, `danger`, `accept`, `reject`, libellés optionnels), `MatDialog` en rôle `alertdialog`, `restoreFocus`, `autoFocus: first-tabbable` (premier bouton = « Non », choix sûr), Échap ou clic extérieur = refus, icône `aria-hidden`.
+  - `BreadcrumbComponent` (`app-ui-breadcrumb`) : `nav` étiqueté, `ol`, lien d'accueil à icône avec `aria-label`, séparateurs `aria-hidden`, `aria-current="page"` sur le dernier élément sans lien ; type local `BreadcrumbItem` (remplace `MenuItem`).
+  - `TranslocoPaginatorIntl` (`MatPaginatorIntl`) : libellés et libellé de plage (« Showing x to y of z » / « Affichage de x à y sur z », « No results » / « Aucun résultat ») traduits, recalculés au changement de langue (`changes`) ; fourni dans `app.config.ts`.
+  - Clés i18n ajoutées en **FR et EN** (`public/i18n/*.json`) : `ui.confirm.accept|reject` (Oui/Non, Yes/No), `ui.notifications.close`, `ui.paginator.*` (7 clés), `breadcrumb.home`.
+- **Tests (Jasmine/Karma, D2, noms en anglais)** : 37 tests nouveaux, **134 au total (97 + 37)** : `notification.service.spec` (7), `notification-snack.component.spec` (4), `confirm.service.spec` (5), `confirm-dialog.component.spec` (10), `breadcrumb.component.spec` (6), `transloco-paginator-intl.spec` (5) ; utilitaire `src/app/testing/transloco-testing.ts` (Transloco en mémoire). Aucun `spyOn` ni `createSpyObj` ; faux `MatSnackBar`, `MatDialog`, `MatDialogRef`, `MatSnackBarRef`.
+
+### Lot C2 (Steps 3 et 4) : shell, accès refusé, fil d'Ariane, tableau de bord
+
+- **Shell** (`admin-shell`) : boutons de navigation en `<a mat-button>` avec `routerLink`, `routerLinkActive` et `ariaCurrentWhenActive="page"` (liens plutôt que boutons : `aria-current` ajouté) ; connexion et déconnexion en `mat-flat-button` / `mat-button` avec `mat-icon` ; la classe `justify-start`, sans définition dans le dépôt, est **supprimée** (décision du Step 7 prise pour le shell : `justify-content: flex-start` écrit dans la feuille de style) ; `::ng-deep .shell__nav-btn.p-button` remplacé par des jetons `--mat-button-text-*` sur la classe du lien. Icônes : `dashboard`, `group`, `badge`, `logout`, `login`.
+- **Écart au plan (Step 3)** : **`<p-toast>` reste dans le shell** jusqu'à la migration des écrans Patients et Staff (ils notifient encore par `MessageService`) ; sinon les commits C2 et C3 perdraient les notifications. Retrait prévu au Step 6 (Staff, dernier écran). Le plan est ajusté.
+- **Accès refusé** : bouton de retour en `<a mat-flat-button routerLink="/">` avec icône `home`.
+- **Fil d'Ariane** (`app-breadcrumb`) : `p-breadcrumb` remplacé par `app-ui-breadcrumb` ; `MenuItem` remplacé par `BreadcrumbItem` ; l'étiquette du lien d'accueil, auparavant « Home » en dur, est traduite (`breadcrumb.home`) ; règles `::ng-deep` supprimées.
+- **Tableau de bord** : cartes `mat-card` (contour fin), gabarits d'en-tête remplacés par `mat-card-header`, tableau des sondes en `mat-table` (colonnes `cluster`, `status`, `probe`, ligne vide `matNoDataRow`, taille réduite 40 px, couleurs de bordure et de fond par jetons `--mat-table-*`), pastilles d'état (`.hd-tag` avec `data-severity`) à la place de `p-tag`, `mat-progress-spinner`, boutons `mat-stroked-button` (réessayer) et `mat-button` (actualiser) ; les 11 `var(--p-…)` de la feuille de style (plus `.p-card-body` en `::ng-deep`) sont remplacés par `--hd-*`.
+- **Écarts d'aspect décidés ou induits (D22), à regarder** : primaire `#047857` à la place de l'émeraude d'Aura ; pastilles d'état à fond clair (success `#dcfce7` / `#166534`, warn `#ffedd5` / `#9a3412`, danger `#fee2e2` / `#991b1b`, autre `#e2e8f0` / `#334155`) au lieu des fonds pleins de `p-tag`, pour le contraste ; spinner de 48 px (Aura : 100 px par défaut) ; fond des extraits de code `#f1f5f9` (`--hd-code-bg`, l'intention de l'ancienne valeur de repli) alors que `--p-content-background` rendait en pratique du blanc ; cartes à contour fin au lieu d'une ombre.
+- **Comportement inchangé** : routes, gardes, libellés, sélecteur de langue natif, bannière d'erreur d'authentification, `data-testid="user-display"`.
+
+### Vérifications
+
+| Commande | C1 (socle et composants, avant C2) | C2 (état final du Step 4) |
+| --- | --- | --- |
+| `npm ci` | OK | OK (1036 paquets) |
+| `npm run build -- --configuration production` | OK ; initial **1,27 Mo** (265,69 ko transférés) ; avertissement de budget conservé (D13), dépassement de **167,29 ko** (1,26 Mo avant : +10 ko, PrimeNG et Material coexistent) | OK ; initial **844,97 ko** (196,80 ko transférés) ; **plus d'avertissement de budget** (seuil de 1,1 Mo respecté) ; aucune dépréciation ; seuil d'erreur de 1,5 Mo loin |
+| `npx ng lint` | « All files pass linting. » | idem |
+| `npx ng test --watch=false --browsers=ChromeHeadless` | **134 / 134** | **134 / 134** |
+| `npm audit` | 34 avis ; 21 couples high / critical, 21 exceptions, 0 non couvert, 0 à retirer | idem |
+| `docker build -f Healthy.Dashboard/Dockerfile .` (WSL) | OK ; police servie dans l'image | OK |
+
+**Constat de rendu (pas une recette)** : `ng serve --configuration production` (Keycloak désactivé, `/health` simulé par un petit serveur local hors dépôt via `--proxy-config`) et captures par Chrome headless (hors dépôt) de `/`, `/patients` et `/access-denied?policy=RequireAdmin` : pages rendues, icônes Material Symbols affichées, aucune erreur console (seules lignes relevées : `[vite]`). L'écran Patients (PrimeNG, non migré) s'affiche correctement dans le nouveau shell.
+
+### Anomalie préexistante (AN-07-04, non corrigée)
+
+Au chargement direct d'une page profonde (`/patients`, `/access-denied`), le fil d'Ariane affiche la clé brute (`breadcrumb.patients`, `breadcrumb.accessDenied`) : l'étiquette est calculée avant la fin du chargement des traductions et n'est pas recalculée. **Constaté à l'identique sur le commit `8ac9bf2` (avant Task 12, `p-breadcrumb`)** : l'anomalie ne vient pas du remplacement. Cause probable : `langChanges$` n'émet pas à la fin du chargement ; correctif possible (recalcul après `transloco.load(lang)`) hors périmètre, à décider. À éviter en recette : naviguer par les liens plutôt que recharger sur une page profonde (CT-07-008).
+
+### Points d'attention
+
+- `package.json` et `package-lock.json` : CRLF rétablis après les installations.
+- Le bundle initial passe sous le seuil d'avertissement dès C2 (845 ko) ; il remontera si des écrans PrimeNG restent eagers ; mesure à refaire après C5.
+- PrimeNG, `primeicons`, `providePrimeNG`, `MessageService` et `ConfirmationService` restent en place jusqu'à C5 (Steps 7 et 8).
 
 ## Ecarts au plan
 

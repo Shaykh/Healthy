@@ -2,9 +2,9 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
-import { MenuItem } from 'primeng/api';
-import { BreadcrumbModule } from 'primeng/breadcrumb';
 import { filter, startWith } from 'rxjs';
+
+import { BreadcrumbItem, BreadcrumbComponent } from '../../shared/ui/breadcrumb.component';
 
 import { BreadcrumbService } from './breadcrumb.service';
 
@@ -20,7 +20,7 @@ function buildModel(
   path: string,
   detailLabel: string | null,
   t: (key: string, params?: Record<string, string>) => string,
-): MenuItem[] {
+): BreadcrumbItem[] {
   const u = normalizePath(path);
 
   if (u === '/' || u === '') {
@@ -56,7 +56,7 @@ function buildModel(
 
 @Component({
   selector: 'app-breadcrumb',
-  imports: [BreadcrumbModule, TranslocoPipe],
+  imports: [BreadcrumbComponent, TranslocoPipe],
   templateUrl: './app-breadcrumb.component.html',
   styleUrl: './app-breadcrumb.component.scss',
 })
@@ -92,9 +92,4 @@ export class AppBreadcrumbComponent {
       this.transloco.translate(key, params),
     );
   });
-
-  readonly home: MenuItem = {
-    icon: 'pi pi-home',
-    routerLink: '/',
-  };
 }

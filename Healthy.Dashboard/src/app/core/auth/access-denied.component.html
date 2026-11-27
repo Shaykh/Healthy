@@ -9,9 +9,8 @@
       <code class="access-denied__code">{{ policy }}</code>
     </p>
   }
-  <p-button
-    [label]="'accessDenied.back' | transloco"
-    icon="pi pi-home"
-    routerLink="/"
-  />
+  <a mat-flat-button routerLink="/">
+    <mat-icon aria-hidden="true">home</mat-icon>
+    {{ 'accessDenied.back' | transloco }}
+  </a>
 </section>

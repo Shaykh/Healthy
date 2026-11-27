@@ -4,13 +4,3 @@
   background: #fff;
   border-bottom: 1px solid #e2e8f0;
 }
-
-:host ::ng-deep .app-breadcrumb__p.p-breadcrumb {
-  padding: 0;
-  border: none;
-  background: transparent;
-}
-
-:host ::ng-deep .app-breadcrumb__p .p-breadcrumb-list {
-  margin: 0;
-}
