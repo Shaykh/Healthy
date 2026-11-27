@@ -167,7 +167,8 @@ jobs:
           cache-dependency-path: Healthy.Dashboard/package-lock.json
       - run: npm ci
       - run: npx ng build
-      - run: npx ng test --watch=false --browsers=ChromeHeadless
+      # Vitest (jsdom, no browser); the coverage thresholds of angular.json (lines, branches) are blocking (D14).
+      - run: npx ng test --watch=false --coverage
 
   # Formatting (D8): `dotnet format --verify-no-changes` on every solution, and Angular lint.
   quality:
