@@ -2,7 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
-import { filter, startWith } from 'rxjs';
+import { filter, map, switchMap } from 'rxjs';
 
 import { BreadcrumbItem, BreadcrumbComponent } from '../../shared/ui/breadcrumb.component';
 
@@ -68,9 +68,16 @@ export class AppBreadcrumbComponent {
 
   private readonly path = signal(normalizePath(this.router.url));
 
+  /**
+   * Langue active **une fois ses traductions chargées**. `langChanges$` n'émet qu'au changement de langue, avant l'arrivée
+   * du fichier de traduction : les libellés calculés à ce moment restaient des clés brutes (AN-07-04). On recalcule donc
+   * à la fin du chargement (immédiat si la langue est déjà en cache).
+   */
   private readonly langTick = toSignal(
-    this.transloco.langChanges$.pipe(startWith(this.transloco.getActiveLang())),
-    { initialValue: this.transloco.getActiveLang() },
+    this.transloco.langChanges$.pipe(
+      switchMap((lang) => this.transloco.load(lang).pipe(map(() => lang))),
+    ),
+    { initialValue: null },
   );
 
   constructor() {
