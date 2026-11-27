@@ -129,9 +129,9 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 
 **Files:** Modify `package.json`, `package-lock.json`, `angular.json`, `eslint.config.js`, `src/**`, `.github/workflows/ci.yml`, `Healthy.Dashboard/Dockerfile`
 
-- [ ] **Step 1:** `npx ng update @angular/core@20 @angular/cli@20 angular-eslint@20`, puis relire et consigner les migrations appliquées. Si `ng update` propose la bascule vers `@angular/build`, Vitest ou le mode zoneless : **refuser** à ce stade (Tasks 7, 8 et 9) et le consigner.
-- [ ] **Step 2:** `npm install primeng@20` ; guide de migration PrimeNG 20 ; `@angular-devkit/build-angular` à la même version majeure.
-- [ ] **Step 3: Node 24 (D8, D11).** `node-version: 24` dans les jobs `frontend`, `quality` et `audit` de `ci.yml` ; `Healthy.Dashboard/Dockerfile` en `node:24-alpine` épinglé par le digest courant (relevé et consigné).
+- [x] **Step 1:** `npx ng update @angular/core@20 @angular/cli@20 angular-eslint@20`, puis relire et consigner les migrations appliquées. Si `ng update` propose la bascule vers `@angular/build`, Vitest ou le mode zoneless : **refuser** à ce stade (Tasks 7, 8 et 9) et le consigner.
+- [x] **Step 2:** `npm install primeng@20` ; guide de migration PrimeNG 20 ; `@angular-devkit/build-angular` à la même version majeure.
+- [x] **Step 3: Node 24 (D8, D11).** `node-version: 24` dans les jobs `frontend`, `quality` et `audit` de `ci.yml` ; `Healthy.Dashboard/Dockerfile` en `node:24-alpine` épinglé par le digest courant (relevé et consigné).
 - [ ] **Step 4: Vérifier** : build, `ng lint`, tests, `docker build -f Healthy.Dashboard/Dockerfile .` (sous WSL), CT-07-001 à 008 comparés aux captures. Retirer de `.github/audit-exceptions.md` les avis npm qui ont disparu (D12). Commit proposé.
 
 ### Task 4: Angular 21 (9.3)

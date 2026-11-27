@@ -37,7 +37,9 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 1 : trace, environnement, cahier de recette de référence | Fait sauf le jeu des CT et les captures (à faire par l'utilisateur, sur Angular 19, avant la Task 3) |
 | Task 2 : filet de tests unitaires | Fait (97 tests verts sur Angular 19.2 / Karma) |
 | Task 5 : Transloco `@jsverse` (avancée avant la Task 3, validée par l'utilisateur le 27/11/2026) | Fait sur Angular 19 (97 tests verts) ; CT-07-005 à jouer par l'utilisateur |
-| Tasks 3, 4, 6 à 10 | À faire |
+| Task 3 : Angular 20 et Node 24 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; non commitée |
+| Task 4 : Angular 21 | À faire (après le commit de la Task 3) |
+| Tasks 6 à 10 | À faire |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
 
@@ -142,6 +144,45 @@ Décision D15 : Task 5 réalisée juste après le point d'arrêt 1 (Tasks 1 et 2
 ### Recette et captures de référence
 
 CT-07-005 (langue, persistance) **à jouer par l'utilisateur**. Pour que les captures de la recette de référence restent une vraie référence Angular 19 + `@ngneat/transloco`, elles doivent être prises **sur le commit d'avant la Task 5** (Tasks 1 et 2 commitées, Task 5 non appliquée). Alternative si les captures sont prises après le commit de la Task 5 : la référence devient « Angular 19 + `@jsverse/transloco` 8 », sans différence visuelle attendue (aucun changement de rendu ni de style) ; à consigner dans le cahier le jour de la prise.
+
+## Avancement Task 3 : Angular 20 et Node 24 (9.2)
+
+### Étapes réalisées
+
+- **Step 1 : `ng update`.** `npx ng update @angular/core@20 @angular/cli@20 angular-eslint@20` a d'abord échoué : `typescript-eslint` 8.33.1 exige `typescript <5.9` alors qu'Angular 20 installe TypeScript 5.9.3 (« Incompatible peer dependencies found »). Choix : monter `typescript-eslint` en 8.x courant (`npm install -D typescript-eslint@8` → 8.74.0, peer `typescript >=4.8.4 <6.1.0`), puis relancer avec **`--allow-dirty`** (l'arbre contenait cette modification de `package.json`, rien n'est commité). Versions obtenues : Angular 20.3.35, CLI 20.3.43, `angular-eslint` 20.7.0, TypeScript 5.9.3, `zone.js` 0.15.1.
+  - Migrations **appliquées** : `@angular/cli` : « Update workspace generation defaults to maintain previous style guide behavior » (bloc `schematics` ajouté à `angular.json` : `type` des composants, directives et services, `typeSeparator` « . » des gardes, intercepteurs, modules, pipes et résolveurs : conserve le style de nommage existant, sans effet sur l'application) ; `angular-eslint` : « Updates @angular-eslint to v20 » (`package.json`). **Sans changement** : `provideServerRendering` vers `@angular/ssr` (2 migrations), `moduleResolution` `bundler`, suppression de la configuration Karma par défaut, `DOCUMENT` vers `@angular/core`, `InjectFlags`, `TestBed.get`, `BootstrapContext` (`main.server.ts`).
+  - Migrations **optionnelles proposées et refusées** : nouveau système de build (`use-application-builder`, `@angular/build` : Task 7) ; conversion au control flow (`control-flow-migration` : déjà en `@if` / `@for`, sans objet) ; `router-current-navigation` (aucun usage de `Router.getCurrentNavigation`, non lancée). Aucune bascule vers Vitest ni vers le zoneless n'a été proposée.
+  - `eslint.config.js` : inchangé, `ng lint` vert sans modification de règle.
+- **Step 2 : PrimeNG.** `primeng@20.4.0` ; `@angular-devkit/build-angular` 20.3.43 (monté par `ng update`). `npm install primeng@20` seul échoue (ERESOLVE) : PrimeNG 20 exige `@angular/animations` et `@angular/cdk` en `^20`, jusque-là présents seulement comme pairs installés automatiquement en 19.x. Ils sont donc **déclarés explicitement** dans `package.json` (`@angular/animations` `^20.3.35`, `@angular/cdk` `^20.2.14`) : ce sont des dépendances que PrimeNG impose déjà, pas un nouveau choix de bibliothèque. `@primeuix/themes` reste en 2.0.3 (passage en 3.x : Task 6). Avertissement npm : `@angular/animations` est déprécié à partir de 20.2 (remplacé par `animate.enter` / `animate.leave`) ; l'application l'utilise via `provideAnimationsAsync()` et PrimeNG 20 en dépend en pair : **à traiter avec Angular 22 / PrimeNG 22** (aucun avertissement de compilation).
+  - **Guide de migration PrimeNG 20** (`primeng.dev/migration/v20`) : « aucun changement cassant » ; suppressions de composants (Calendar, Dropdown, InputSwitch, OverlayPanel, Sidebar, Chips, TabView…, remplacés par DatePicker, Select, etc.) et de propriétés (`Table` : `responsive`, `autoLayout`, `scrollDirection`, `virtualRowHeight` ; `Dialog` : `positionLeft`, `responsive`, `breakpoint`…). Le Dashboard utilise uniquement `api`, `breadcrumb`, `button`, `card`, `config`, `confirmdialog`, `dialog`, `inputtext`, `progressspinner`, `table`, `tag`, `toast`, `toolbar` : **aucun usage** des éléments supprimés (recherche dans `src/`) ; aucun changement de code applicatif. **Dépréciations (retrait annoncé en v22) à traiter en Task 6** : `pTemplate` (21 occurrences, à remplacer par `ng-template`) et `styleClass` (21 occurrences, remplaçable par `class` sur les hôtes) ; `@primeng/themes` n'est pas utilisé (déjà `@primeuix/themes`).
+- **Step 3 : Node 24 (D8, D11).** `node-version: 24` dans les jobs `frontend`, `quality` et `audit` de `ci.yml` (3 lignes). `Healthy.Dashboard/Dockerfile` : `node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5` (digest de l'**index multi-architecture**, relevé le 27/11/2026 par `docker buildx imagetools inspect node:24-alpine` ; l'image contient **Node v24.22.3**, npm 11.19.1, Alpine 3.24 ; remplace `node:22-alpine@sha256:1314fb30…`). Plus aucune référence à Node 22 dans `.github/`, `docker-compose*` ni le Dockerfile (seuls `ci.yml` et le Dockerfile étaient concernés ; `images.yml` construit depuis le Dockerfile).
+
+### Step 4 : vérification (Angular 20.3, Karma, Node 24.22.1)
+
+| Commande | Résultat |
+| --- | --- |
+| `npm ci` | OK (lock cohérent) |
+| `npm run build` | OK. Bundle initial **1,22 Mo** (255,90 ko transférés ; 1,17 Mo avant) ; avertissement de budget conservé (D13), dépassement de **116,49 ko** (73,68 ko avant : +42,8 ko, PrimeNG 20) ; seuil d'erreur (1,5 Mo) non atteint. Aucun avertissement de dépréciation à la compilation |
+| `npx ng lint` | « All files pass linting. » |
+| `npx ng test --watch=false --browsers=ChromeHeadless` | **97 / 97 SUCCESS** (aucun test modifié) |
+| `docker build -f Healthy.Dashboard/Dockerfile .` (WSL, copie hors `/mnt/c` sans `node_modules`, `.angular`, `dist`) | OK (étape de build `node:24-alpine`, image nginx finale) ; image de test supprimée ensuite |
+| `npm audit` | **82 → 33 avis** (24 moderate, 9 high, **0 critical** ; avant : 1 low, 43 moderate, 34 high, 5 critical). High / Critical : **81 → 23 couples** avis / paquet, tous couverts par une exception active |
+
+**Audit (D12)** : 58 exceptions de `.github/audit-exceptions.md` retirées (les couples avis / paquet n'apparaissent plus) ; **23 restent** : `brace-expansion` (5, réexamen 31/12/2026) et 18 avis d'outillage de build (`engine.io`, `fast-uri`, `immutable`, `lodash`, `socket.io-parser`, `source-map-js`, `tmp`, `ws`), réexamen 31/01/2027. Format et colonnes inchangés. Contrôle fait par un script équivalent à `check-audit.sh` (absence de `jq` sur le poste) : 0 avis non couvert.
+
+### Non fait : comparaison aux captures (CT-07-001 à 008)
+
+Les captures de référence **n'existent pas encore** (`docs/realisation/recette/captures/iteration-07/` absent) : elles restent à prendre sur `f3589de` (Tasks 1-2, Transloco `@ngneat`) ou `a9f0e8c` (Task 5, Transloco `@jsverse`) par un **checkout séparé** (par exemple `git worktree add ../healthy-ref a9f0e8c`, avec son propre `npm ci`), avant de comparer. Les comparaisons de la Task 3 sont **« à jouer » par l'utilisateur** ; le Step 4 de la Task 3 du plan reste donc décoché (build, lint, tests, `docker build` et audit sont faits).
+
+### Séparation avec la Task 4
+
+Pas de commit intermédiaire possible côté implémenteur : `package.json`, `package-lock.json` et `angular.json` seraient mélangés entre les Tasks 3 et 4. **Arrêt après la Task 3 vérifiée** pour que l'utilisateur la commite ; la Task 4 reprend ensuite sur un arbre propre (sans `--allow-dirty` a priori).
+
+### Anomalies et points d'attention
+
+- `ng update` impose des pairs compatibles : `typescript-eslint` récent nécessaire pour TypeScript 5.9 (voir Step 1).
+- `package.json` et `package-lock.json` : fins de ligne CRLF rétablies après `ng update` (qui les avait réécrits en LF).
+- Le bundle initial gagne 43 ko avec PrimeNG 20 ; budget à suivre aux Tasks 4 et 6 (D13).
 
 ## Ecarts au plan
 

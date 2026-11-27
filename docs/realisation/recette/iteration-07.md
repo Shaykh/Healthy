@@ -11,6 +11,11 @@ Statut de la campagne : **recette de référence sur Angular 19 : à jouer** (pa
 - Les captures de la référence sont prises **sur Angular 19, avant la Task 3**, et rangées dans `docs/realisation/recette/captures/iteration-07/` (dossier à créer par l'utilisateur), nommées `CT-07-00X-<étape>-ng19.png` ; les campagnes suivantes utilisent le suffixe `-ng20`, `-ng21`, `-ng22`.
 - Un cas est « OK » si les résultats attendus sont obtenus **et** si l'aspect visuel (thème PrimeNG) est comparable à la capture de référence.
 
+## État de la référence et des campagnes (27/11/2026)
+
+- Les captures de référence ne sont **pas encore prises** : `docs/realisation/recette/captures/iteration-07/` est absent. Elles se prennent sur `f3589de` (Angular 19, Transloco `@ngneat`) ou `a9f0e8c` (Angular 19, Transloco `@jsverse`, sans différence visuelle attendue) **par un checkout séparé** (par exemple `git worktree add ../healthy-ref a9f0e8c`, puis `npm ci` dans `Healthy.Dashboard`), jamais sur la branche de travail qui porte Angular 20 ou plus.
+- La comparaison CT-07-001 à 008 de la **Task 3 (Angular 20, PrimeNG 20)** est **à jouer** par l'utilisateur ; idem pour la Task 4 le moment venu. Aucun résultat n'est consigné ici.
+
 ## Prérequis de l'environnement de recette
 
 Voir [environnement-recette-locale.md](environnement-recette-locale.md) (étapes 1 à 5) ; ci-dessous la version propre à cette recette.
