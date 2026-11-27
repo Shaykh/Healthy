@@ -4,7 +4,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ToastModule } from 'primeng/toast';
 import { startWith } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -20,7 +19,6 @@ import { AppBreadcrumbComponent } from '../../core/navigation/app-breadcrumb.com
     RouterLinkActive,
     MatButtonModule,
     MatIconModule,
-    ToastModule,
     AppBreadcrumbComponent,
     TranslocoPipe,
   ],

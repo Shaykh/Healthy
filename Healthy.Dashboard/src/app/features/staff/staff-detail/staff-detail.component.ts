@@ -1,16 +1,17 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { TableModule } from 'primeng/table';
 import { catchError, EMPTY, finalize, map, switchMap, tap } from 'rxjs';
 
 import { httpErrorDetail } from '../../../core/http/http-error.util';
 import { BreadcrumbService } from '../../../core/navigation/breadcrumb.service';
+import { ConfirmService } from '../../../shared/ui/confirm.service';
+import { NotificationService } from '../../../shared/ui/notification.service';
 import { StaffType } from '../models/staff.models';
 import { StaffApiService } from '../staff-api.service';
 import { StaffFormComponent } from '../staff-form/staff-form.component';
@@ -19,11 +20,11 @@ import type { StaffResponse, StaffWriteRequest } from '../models/staff.models';
 @Component({
   selector: 'app-staff-detail',
   imports: [
-    CardModule,
-    ButtonModule,
-    ConfirmDialogModule,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatTableModule,
     StaffFormComponent,
-    TableModule,
     TranslocoPipe,
   ],
   templateUrl: './staff-detail.component.html',
@@ -33,8 +34,8 @@ export class StaffDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(StaffApiService);
-  private readonly messages = inject(MessageService);
-  private readonly confirm = inject(ConfirmationService);
+  private readonly messages = inject(NotificationService);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breadcrumb = inject(BreadcrumbService);
   private readonly transloco = inject(TranslocoService);
@@ -46,6 +47,9 @@ export class StaffDetailComponent {
   readonly saving = signal(false);
 
   readonly StaffType = StaffType;
+
+  /** Colonnes du tableau du planning. */
+  readonly scheduleColumns = ['day', 'start', 'end'];
 
   readonly scheduleRows = signal<{ dayKey: string; start: string; end: string }[]>([]);
 
@@ -180,8 +184,8 @@ export class StaffDetailComponent {
     this.confirm.confirm({
       message: this.transloco.translate('staffDetail.confirmDeleteMessage'),
       header: this.transloco.translate('staffDetail.confirmDeleteHeader'),
-      icon: 'pi pi-exclamation-triangle',
-      acceptButtonStyleClass: 'p-button-danger',
+      icon: 'warning',
+      danger: true,
       accept: () => {
         this.api
           .delete(id)

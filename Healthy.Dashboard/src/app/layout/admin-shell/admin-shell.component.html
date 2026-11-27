@@ -43,8 +43,6 @@
     </nav>
   </aside>
   <div class="shell__main">
-    <!-- Les écrans Patients et Staff notifient encore par MessageService (PrimeNG) : p-toast reste jusqu'à leur migration. -->
-    <p-toast position="top-right" />
     @if (auth.initError()) {
       <div class="shell__auth-banner" role="alert">
         <strong>{{ 'shell.authBannerStrong' | transloco }}</strong>

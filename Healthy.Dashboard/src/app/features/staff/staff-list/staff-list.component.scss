@@ -1,11 +1,24 @@
 .staff-toolbar {
+  --mat-toolbar-container-background-color: var(--hd-content-bg);
+  --mat-toolbar-container-text-color: var(--hd-text);
+
+  height: auto;
+  min-height: 3.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
   margin-bottom: 1rem;
-  border-radius: var(--p-content-border-radius, 8px);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius);
 }
 
 .staff-toolbar__title {
   font-weight: 600;
   font-size: 1.125rem;
+}
+
+.staff-toolbar__spacer {
+  flex: 1 1 auto;
 }
 
 .staff-toolbar__filters {
@@ -16,18 +29,46 @@
   margin-right: 0.5rem;
 }
 
+.staff-toolbar__field {
+  width: 12rem;
+}
+
 .staff-toolbar__select {
-  font-size: 0.9375rem;
-  padding: 0.45rem 0.5rem;
-  border: 1px solid var(--p-content-border-color, #e2e8f0);
-  border-radius: var(--p-content-border-radius, 6px);
-  background: var(--p-content-background, #fff);
   min-width: 9rem;
+}
+
+.staff-table-wrap {
+  position: relative;
+  background: var(--hd-content-bg);
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius);
+  overflow: hidden;
+}
+
+.staff-table-wrap__loading {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.staff-table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 40px;
+  --mat-table-background-color: var(--hd-content-bg);
+  --mat-table-row-item-outline-color: var(--hd-border);
+
+  width: 100%;
 }
 
 .staff-table__col-actions {
   width: 4rem;
   text-align: end;
+}
+
+.staff-table__empty {
+  padding: 1rem;
 }
 
 .staff-table code {
