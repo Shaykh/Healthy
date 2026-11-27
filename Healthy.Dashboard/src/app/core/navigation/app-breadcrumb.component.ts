@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
@@ -58,7 +58,6 @@ function buildModel(
   selector: 'app-breadcrumb',
   imports: [BreadcrumbComponent, TranslocoPipe],
   templateUrl: './app-breadcrumb.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './app-breadcrumb.component.scss',
 })
 export class AppBreadcrumbComponent {

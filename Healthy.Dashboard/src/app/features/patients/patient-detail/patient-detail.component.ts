@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -28,7 +28,6 @@ import type { PatientResponse, PatientWriteRequest } from '../models/patient.mod
     TranslocoPipe,
   ],
   templateUrl: './patient-detail.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './patient-detail.component.scss',
 })
 export class PatientDetailComponent {

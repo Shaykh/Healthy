@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -28,7 +28,6 @@ import type { StaffResponse, StaffWriteRequest } from '../models/staff.models';
     TranslocoPipe,
   ],
   templateUrl: './staff-detail.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './staff-detail.component.scss',
 })
 export class StaffDetailComponent {

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Translation, TranslocoLoader, TranslocoService, provideTransloco } from '@jsverse/transloco';
@@ -42,7 +42,7 @@ class DeferredLoader implements TranslocoLoader {
   }
 }
 
-@Component({ template: '', changeDetection: ChangeDetectionStrategy.Eager })
+@Component({ template: '' })
 class BlankPageComponent {}
 
 /** Laisse les abonnements asynchrones de Transloco et du routeur se terminer. */

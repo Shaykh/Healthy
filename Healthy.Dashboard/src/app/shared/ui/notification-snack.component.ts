@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import {
   MAT_SNACK_BAR_DATA,
@@ -34,7 +34,6 @@ import type { NotificationMessage } from './notification.service';
       </button>
     </span>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .hd-snack__text {
       display: flex;

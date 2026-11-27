@@ -1,4 +1,4 @@
-import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,7 +23,6 @@ import { AppBreadcrumbComponent } from '../../core/navigation/app-breadcrumb.com
     TranslocoPipe,
   ],
   templateUrl: './admin-shell.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-shell.component.scss',
 })
 export class AdminShellComponent {

@@ -3,7 +3,7 @@ import {
   ApplicationConfig,
   inject,
   provideAppInitializer,
-  provideZoneChangeDetection,
+  provideZonelessChangeDetection,
 } from '@angular/core';
 import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { provideRouter } from '@angular/router';
@@ -34,7 +34,7 @@ export const appConfig: ApplicationConfig = {
       return Promise.resolve();
     }),
     provideAppInitializer(() => inject(AuthService).initKeycloak()),
-    provideZoneChangeDetection({ eventCoalescing: true }),
+    provideZonelessChangeDetection(),
     provideRouter(routes),
     provideHttpClient(
       withXhr(),

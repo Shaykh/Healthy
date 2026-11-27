@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -27,7 +27,6 @@ import {
     TranslocoPipe,
   ],
   templateUrl: './admin-dashboard.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './admin-dashboard.component.scss',
 })
 export class AdminDashboardComponent {
