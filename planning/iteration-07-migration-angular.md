@@ -65,6 +65,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 | D12 | Les exceptions d'audit npm (`.github/audit-exceptions.md`) sont retirées dès que l'avis n'apparaît plus ; à la clôture, plus aucune exception npm ne subsiste sans justification nouvelle et datée | Laisser expirer | Une exception inutile masque un futur avis ; échéance du 31/12/2026 |
 | D13 | Le critère « build sans avertissement » vise les **dépréciations** ; l'avertissement de budget existant est consigné à chaque étape (taille mesurée) et ne peut être levé en relevant le seuil qu'avec une décision consignée | Relever le seuil sans trace | Le budget dérive avec PrimeNG ; écart visible plutôt que masqué |
 | D14 | Seuil de couverture du Dashboard (cliquet de `.github/coverage-thresholds.json`) : **décidé au point d'arrêt 4**, sur la couverture mesurée sous Vitest | Aucun seuil ; seuil imposé d'emblée | Le filet de tests n'existe pas encore ; la mesure précède le seuil |
+| D16 | PrimeNG 22 passe sous licence commerciale (PrimeUI License, clé obligatoire) : **Task 6 suspendue** ; nouvelle **Task 11** d'étude d'une bibliothèque de composants libre et open source pour remplacer PrimeNG, conclue par un ADR et une décision de l'utilisateur | Licence Community ; licence commerciale ; rester durablement sur PrimeNG 21 | Pas de dépendance commerciale ni de clé dans le Dashboard. Décision de l'utilisateur du 27/11/2026 (D15 est consignée dans la note) |
 
 ## Livrables
 
@@ -155,15 +156,35 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 
 ### Task 6: Angular 22 et PrimeNG 22 (9.4)
 
-- [ ] **Step 1:**
+- [x] **Step 1:**
 
   ```powershell
   npx ng update @angular/core@22 @angular/cli@22 angular-eslint@22
   npm install primeng@22 @primeuix/themes@3
   ```
 
-- [ ] **Step 2:** Guide PrimeNG 22 et migration du preset Aura vers `@primeuix/themes` 3 ; consigner chaque changement.
+- [x] **Step 2:** Guide PrimeNG 22 et migration du preset Aura vers `@primeuix/themes` 3 ; consigner chaque changement.
 - [ ] **Step 3: Vérifier** : build de production (aucun avertissement de dépréciation ; budget consigné, D13), `ng lint`, tests, `docker build` du Dashboard, CT-07-001 à 008, exceptions d'audit npm devenues inutiles retirées (D12). Commit proposé.
+
+**Suspendue (D16).** Constat du 27/11/2026 : PrimeNG 22.x et `@primeuix/themes` 3.x ne sont plus sous MIT (« PrimeUI License » commerciale, licence Community sous conditions, **clé obligatoire**, bandeau « Invalid PrimeUI License » injecté sans clé). PrimeNG 19 à 21 sont MIT ; Angular 22 exige PrimeNG 22. Le lot réalisé et vérifié (Steps 1 et 2) n'est pas commité ; sa suite dépend de la conclusion de la Task 11.
+
+### Task 11: Étude d'une bibliothèque de composants libre pour remplacer PrimeNG (D16)
+
+**Files:** Create `docs/adr/0002-bibliotheque-composants-dashboard.md` ; Modify `docs/realisation/implementation-notes/iteration-07.md`
+
+- [ ] **Step 1: Besoin.** Inventaire des usages de PrimeNG dans `Healthy.Dashboard/src` (constat du 27/11/2026) : `p-button` (28), `p-card` (17), `pInputText` (13), `p-table` (4 : pagination, tri, taille réduite, gabarits de colonnes), `p-toolbar` (2), `p-tag` (2), `p-dialog` (2), `p-confirm-dialog` (2, `ConfirmationService`), `p-toast` (1, `MessageService`), `p-progress-spinner` (1), `p-breadcrumb` (1, `MenuItem`), `providePrimeNG` et thème Aura. Compléter par les comportements attendus (accessibilité, i18n via Transloco, thème clair).
+- [ ] **Step 2: Candidats.** Au minimum : Angular Material + CDK (MIT), Spartan UI (MIT, sur CDK), NG-ZORRO (MIT), Taiga UI (Apache-2.0), ng-bootstrap (MIT) ; tout autre candidat pertinent trouvé est ajouté. Écarter d'emblée toute bibliothèque sous licence non libre, à double licence avec clé, ou dont la licence a changé récemment sans garantie.
+- [ ] **Step 3: Critères et grille.** Pour chaque candidat, sources citées (dépôt, `package.json`, `LICENSE`, notes de version) :
+  - licence (OSI, sans clé ni télémétrie) et gouvernance (mainteneur, financement, risque de changement de licence) ;
+  - compatibilité **Angular 22** constatée (pairs déclarés de la dernière version) et rythme de suivi des versions majeures d'Angular ;
+  - couverture des composants du Step 1, en particulier un tableau de données (pagination, tri) et un dialogue de confirmation ;
+  - thème et personnalisation, accessibilité (WAI-ARIA, clavier), compatibilité standalone, signaux et zoneless (Task 9) ;
+  - taille ajoutée au bundle (budget, D13 : marge actuelle faible) ;
+  - maintenance (dernière publication, fréquence, tickets ouverts, téléchargements npm) ;
+  - effort de migration estimé (fichiers et gabarits touchés, tests, recette).
+- [ ] **Step 4: Preuve de faisabilité (facultative).** Si deux candidats restent proches, prototype jetable hors dépôt (ou sur une branche non poussée) d'un écran représentatif (liste Patients : tableau paginé, barre d'outils, dialogue) ; mesure de la taille du bundle. Aucun changement du Dashboard commité dans cette tâche.
+- [ ] **Step 5: ADR.** Rédiger l'ADR (statut « proposé ») : contexte (changement de licence de PrimeNG 22), options, grille, recommandation, conséquences, et **plan de migration** chiffré : soit dans cette itération (nouvelle tâche à insérer avant la reprise de la Task 6), soit dans une itération dédiée (Angular 21 + PrimeNG 21 MIT conservés d'ici là ; Angular 21 en support LTS jusqu'à mi-2027 environ).
+- [ ] **Step 6: Point d'arrêt.** Décision de l'utilisateur sur l'ADR, consignée dans la note ; selon la décision : sort du lot de la Task 6 non commité (conservé, repris sans PrimeNG 22, ou abandonné), mise à jour du but, du périmètre, des critères d'acceptation et de l'exécution de ce plan.
 
 ### Task 7: Builder `@angular/build` (9.6)
 
@@ -244,6 +265,8 @@ Sous WSL : `docker build -f Healthy.Dashboard/Dockerfile .` depuis la racine du 
 | Ajout d'un utilisateur au realm | Régression des E2E | E2E rejoués (WSL ou job `e2e` de la PR) |
 | PR Dependabot concurrentes | Conflits sur `package.json` / `package-lock.json` | `ignore` temporaire des majeures (D10) |
 | Hausse de la taille du bundle avec PrimeNG 22 | Avertissement puis erreur de budget (1,5 Mo) | Mesure consignée à chaque étape (D13) |
+| Licence commerciale de PrimeNG 22 (constatée le 27/11/2026) | Angular 22 inatteignable sans clé ni licence ; remplacement de la bibliothèque de composants coûteux | Task 6 suspendue, étude et ADR (Task 11, D16) ; Angular 21 + PrimeNG 21 (MIT) conservés en attendant |
+| Remplacement de PrimeNG plus lourd que prévu | Itération 07 allongée au-delà du 31/12/2026 (exceptions d'audit) | Effort chiffré dans l'ADR ; option d'une itération dédiée ; échéance d'audit suivie à chaque point d'arrêt |
 
 ## Décision de sortie
 
@@ -253,7 +276,7 @@ Clôture quand Angular 22 est recetté sans dépendance dépréciée, avec la CI
 
 - **Point d'arrêt 1 : tâches 1 et 2** (environnement, realm, Dependabot, recette de référence, filet de tests ; et Task 5 si le constat de la Task 1, Step 4 le permet).
 - **Point d'arrêt 2 : tâches 3 et 4** (Node 24, Angular 20 puis 21).
-- **Point d'arrêt 3 : tâches 5 et 6** (Transloco si non avancée, Angular 22).
+- **Point d'arrêt 3 : tâches 5 et 6** (Transloco si non avancée, Angular 22), **puis Task 11** (D16 : Task 6 suspendue, étude et ADR de remplacement de PrimeNG, décision de l'utilisateur sur la suite).
 - **Point d'arrêt 4 : tâches 7 et 8**, plus les décisions D6 et D14.
 - **Point d'arrêt 5 : tâches 9 et 10.**
 
@@ -262,3 +285,4 @@ Clôture quand Angular 22 est recetté sans dépendance dépréciée, avec la CI
 | Date | Modification | Origine |
 | --- | --- | --- |
 | 27/11/2026 | Relecture avant réalisation, confrontée au dépôt après les itérations 03 et 06 : état de départ mis à jour (`RequireStaffMember` présente, code déjà standalone, en control flow et en `input()`, budget déjà dépassé, héritage CI de l'itération 06) ; échéance du 31/12/2026 (exceptions d'audit) ; décisions D8 à D14 ; Task 1 complétée (port 8080, utilisateur de recette, Dependabot, constat Transloco) ; Task 2 complétée (`gatewayBaseUrlInterceptor`, `httpErrorDetail`, 6 policies, D2 précisé) ; `angular-eslint`, Node 24, `docker build` et retrait des exceptions d'audit intégrés aux Tasks 3, 4 et 6 ; job `frontend` modifié en Task 8 ; Task 9 réduite au zoneless ; Task 10 (Dependabot, CI de bout en bout) ; critères d'acceptation et risques complétés | Analyse du plan demandée par l'utilisateur ; D8, D9 et D10 validées par l'utilisateur le 27/11/2026 |
+| 27/11/2026 | Point d'arrêt 3 : licence commerciale de PrimeNG 22 constatée (PrimeUI License, clé obligatoire) ; Task 6 suspendue, lot non commité ; décision D16 ; nouvelle Task 11 (étude d'une bibliothèque de composants libre, ADR `0002`) ; risques et exécution complétés | Constat de l'implémenteur, vérifié par l'orchestrateur ; décision de l'utilisateur |

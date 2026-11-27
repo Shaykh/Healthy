@@ -38,8 +38,9 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 2 : filet de tests unitaires | Fait (97 tests verts sur Angular 19.2 / Karma) |
 | Task 5 : Transloco `@jsverse` (avancée avant la Task 3, validée par l'utilisateur le 27/11/2026) | Fait sur Angular 19 (97 tests verts) ; CT-07-005 à jouer par l'utilisateur |
 | Task 3 : Angular 20 et Node 24 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `e567494` |
-| Task 4 : Angular 21 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; non commitée |
-| Tasks 6 à 10 | À faire |
+| Task 4 : Angular 21 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `275f457` |
+| Task 6 : Angular 22, PrimeNG 22, thème 3 | Réalisée et vérifiée sauf la comparaison CT-07-001 à 008 ; **non commitable en l'état : licence PrimeNG 22 à trancher** ; non commitée |
+| Tasks 7 à 10 | À faire |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
 
@@ -216,6 +217,73 @@ Réalisée sur l'arbre propre après le commit de la Task 3 (`e567494`) : `ng up
 
 - Le bundle initial grossit à chaque étape (+91 ko depuis Angular 19) : le budget d'avertissement reste dépassé (D13) ; à suivre en Task 6 (PrimeNG 22), seuil d'erreur à 1,5 Mo.
 - `package.json` : fins de ligne CRLF rétablies après `ng update` (qui le réécrit en LF), `package-lock.json` idem.
+
+## Avancement Task 6 : Angular 22, PrimeNG 22 et `@primeuix/themes` 3 (9.4)
+
+> **POINT BLOQUANT À TRANCHER PAR L'UTILISATEUR AVANT TOUT COMMIT : licence de PrimeNG 22.** Voir « Constat de licence » ci-dessous. Le lot est réalisé et vérifié dans l'arbre de travail, mais il ne doit pas être commité tant que la décision n'est pas prise.
+
+### Step 1 : `ng update` et PrimeNG
+
+- `npx ng update @angular/core@22 @angular/cli@22 angular-eslint@22` refuse d'abord de s'exécuter : `primeng` 21 déclare des pairs `@angular/* ^21` incompatibles avec 22 (impasse circulaire avec `primeng@22`, qui exige Angular 22). Lancé avec **`--force`** (consigné), puis `npm install primeng@22 @primeuix/themes@3 @angular/cdk@^22`. Versions : Angular 22.3.0, CLI et `@angular-devkit/build-angular` 22.3.0, `angular-eslint` 22.8.0, TypeScript **6.0.3** (`~6.0.3`, posé par `ng update` ; `typescript-eslint` reste en `~8.74.0`, dont le pair TypeScript est `<6.1`), PrimeNG **22.1.5**, `@primeuix/themes` **3.1.1**, `@angular/cdk` 22.3.0.
+- **Migrations appliquées par `ng update`** (la sortie du terminal n'a été conservée que pour ses 70 dernières lignes ; les migrations ayant modifié des fichiers sont toutes recensées par `git diff`) :
+  - « Adds `ChangeDetectionStrategy.Eager` to all components » : 11 composants (`app.component.ts`, `access-denied`, `app-breadcrumb`, `admin-dashboard`, `admin-shell`, formulaires, listes et détails Patients et Staff) reçoivent `changeDetection: ChangeDetectionStrategy.Eager`. Raison : Angular 22 rend `OnPush` par défaut ; `Eager` conserve le comportement actuel (détection par Zone). **Conservé tel quel.**
+  - « Adds `withXhr` to `provideHttpClient` » : `app.config.ts` et 4 specs (`http-interceptors`, `gateway-health.service`, `patient-api.service`, `staff-api.service`) : Angular 22 utilise `fetch` par défaut ; `withXhr()` conserve le backend XHR actuel. Le formatage a été remis en forme (un argument par ligne). **Conservé** (les specs de la Task 2 sont modifiés par cette migration : changement mécanique, aucun test supprimé ni affaibli).
+  - « Disables the `nullishCoalescingNotNullable` and `optionalChainNotNullable` extended diagnostics » : `tsconfig.app.json` et `tsconfig.spec.json` (`extendedDiagnostics.checks`, `suppress`). Conserve le comportement actuel du compilateur.
+  - « Add `istanbul-lib-instrument` to devDependencies if Karma is used » : `package.json` (`^6.0.3`).
+  - Sans changement : `canMatch` (3ᵉ argument), hydratation (`withNoIncrementalHydration`), sorties dupliquées, chaînage optionnel (`$safeNavigationMigration`), `strictTemplates`, `trustProxyHeaders`, configuration du workspace.
+  - Optionnelles **proposées et refusées** : `migrate-karma-to-vitest` (Task 8), `use-application-builder` (`@angular/build`, Task 7), `use-library-builder` (sans objet : aucune bibliothèque). Aucune bascule vers le zoneless proposée.
+- **Règle `angular-eslint` 22 `prefer-on-push-component-change-detection`** : elle signale les 11 `Eager` posés par la migration (11 erreurs). Décision consignée : **règle désactivée** dans `eslint.config.js` (commentaire en français expliquant l'écart), jusqu'à la décision sur OnPush / zoneless (Task 9, point d'arrêt 5). Alternative écartée à ce stade : retirer `Eager` et passer en OnPush par défaut, ce qui changerait le comportement sans recette ni tests de composants. Seule règle modifiée de l'itération à ce stade.
+
+### Step 2 : PrimeNG 22 et thème
+
+**Guide PrimeNG 22** (`primeng.dev/migration/v22`) : retraits (dépréciés en v20 et v21) : `pTemplate`, `styleClass` des composants à hôte, `@primeng/themes`, `inputStyle`, **sélecteurs en camelCase**, `pButton` (`iconPos`, `loadingIcon`, `icon`, `label`, `buttonProps`), `badgeClass`, `Table` `responsiveLayout`, `showTransitionOptions` et `hideTransitionOptions`, noms d'attributs *pass-through* (`ptInputText`), etc. Nouveautés : **base de 16 px** (les `rem` supposent une racine à 16 px au lieu de 14 px ; chaque preset fournit une variante *compat* calibrée sur 14 px) ; animations d'entrée et sortie du Toast. Dépréciations (retrait en v24) : sans usage dans `src/`.
+
+Changements de code applicatif, **un par un et justifiés** :
+
+| Fichier(s) | Changement | Raison |
+| --- | --- | --- |
+| `admin-dashboard.component.html` | `<p-progressSpinner>` → `<p-progress-spinner>` | Sélecteur camelCase retiré en v22 (erreur NG8001 constatée) |
+| `patient-detail.component.html`, `staff-detail.component.html` | `<p-confirmDialog />` → `<p-confirm-dialog />` | Idem |
+| 4 gabarits (`admin-dashboard`, `patient-list`, `staff-list`, `staff-detail`) | 21 `<ng-template pTemplate="x">` → `<ng-template #x>` (`header`, `body`, `emptymessage`, `start`, `end`, avec `let-row` conservé) | `pTemplate` retiré : remplacement officiel par une variable de référence de gabarit |
+| `admin-dashboard`, `patient-list`, `staff-list`, `staff-detail` (`.html`) | `styleClass` → `class` sur `p-card`, `p-toolbar`, `p-table` ; sur `p-table`, `styleClass="p-datatable-sm …"` → `size="small" class="…"` | `Card`, `Toolbar` et `Table` n'ont plus d'entrée `styleClass` (un attribut `styleClass` statique n'aurait plus aucun effet, sans erreur de compilation) ; la classe d'hôte de ces composants porte désormais directement le style (`p-datatable-sm` est produit par `size="small"`). Constaté en rendu : `class="patient-table p-component p-datatable p-datatable-sm"`, `class="patient-toolbar p-component p-toolbar"`, `class="hd-metric-card p-card p-component"` |
+| `app.config.ts` | `Aura` → `AuraCompat` (`@primeuix/themes/aura-compat`) | **Rendu identique visé** : le dépôt ne fixe pas la taille de police racine (16 px par défaut du navigateur) ; les tokens du preset Aura 3 sont calibrés pour 16 px, ceux de l'ancien Aura pour 14 px. La variante *compat* reproduit l'ancien dimensionnement. Passer au preset standard `Aura` réduirait les composants (~12 %) : décision de design à prendre plus tard |
+| `app.config.ts`, `package.json` | retrait de `provideAnimationsAsync()` et désinstallation de `@angular/animations` | PrimeNG 22 n'en dépend plus (animations CSS natives) ; l'application n'utilise aucune animation Angular (`trigger`, `[@…]`) ; `@angular/animations` est déprécié. Constaté : build sans erreur ; le build échouait en revanche (`Could not resolve "@angular/animations/browser"`) tant que le fournisseur restait sans le paquet |
+
+**Conservés volontairement** : `styleClass` sur `p-button` (5, `shell__nav-btn`, `shell__auth-btn`) et `p-breadcrumb` (1, `app-breadcrumb__p`) : l'entrée `styleClass` existe toujours dans les types de PrimeNG 22.1.5 et la classe doit rester sur l'élément interne (`.shell__nav-btn.p-button`, `.app-breadcrumb__p.p-breadcrumb` dans les feuilles de style) ; aucun avertissement. Aucun test existant n'a été supprimé ni affaibli.
+
+### Constat de licence (point bloquant)
+
+- **PrimeNG 22.1.5 et `@primeuix/themes` 3.1.1 ne sont plus sous licence MIT** : `LICENSE.md` « PrimeUI License », bibliothèques commerciales de PrimeTek, deux licences : *Community* (gratuite si l'organisation a moins de 1 M USD de chiffre d'affaires annuel, moins de 5 développeurs, moins de 10 employés et moins de 3 M USD de financement ; renouvellement annuel par confirmation d'éligibilité ; particuliers, étudiants, organisations à but non lucratif et projets open source non commerciaux admis) ou *Commercial* (payante, par développeur). **Une clé de licence est exigée** (vérification hors ligne, sans télémétrie). Sans clé valide, `providePrimeNG` affiche `console.warn("[PrimeUI] PrimeUI license is not configured.")` et **un bandeau rouge « Invalid PrimeUI License » est injecté dans la page** (`#p-license-host`, constaté au rendu en mode production servi localement).
+- PrimeNG 19, 20 et 21 (`19.1.4`, `20.4.0`, `21.1.10`, vérifiés par `npm pack`) restent sous **licence MIT** sans vérification de clé ; `@primeuix/themes` 2.0.3 est MIT.
+- **Conflit avec les règles de l'itération** : règle 8 de `docs/realisation/README.md` (« dépendances externes sous licence libre (MIT, Apache 2.0, BSD), sauf décision consignée dans la note d'itération ») et critère d'acceptation du plan (« `primeng` en 22.x »). Aucune décision n'est consignée : **à trancher par l'utilisateur**.
+- Options (à décider, rien n'est fait) :
+  1. **Accepter la licence PrimeUI Community** (si l'organisation y est éligible) : consigner la décision (règle 8), obtenir la clé et la fournir à `providePrimeNG({ license })` sans la committer en clair (variable d'exécution `env.js` / secret de CI, à concevoir) ; le renouvellement annuel est une charge d'exploitation.
+  2. **Licence commerciale** : idem avec achat.
+  3. **Rester sur PrimeNG 21 (MIT)** : Angular 21 (maintenu) + PrimeNG 21 + `@primeuix/themes` 2 ; l'itération s'arrêterait à la Task 4 pour la montée Angular, avec un critère d'acceptation 22.x à réviser. (Angular 22 avec PrimeNG 21 déclare des pairs `^21` incompatibles : à écarter.)
+  4. **Remplacer PrimeNG** par une bibliothèque libre : hors périmètre de cette itération.
+- L'état de l'arbre de travail est le lot « Angular 22 + PrimeNG 22 » complet ; en cas d'option 3, il faudra le jeter (`git checkout`) ; en cas d'option 1 ou 2, il manquera la clé de licence et la décision consignée avant commit.
+
+### Step 3 : vérification (Angular 22.3, Karma, Node 24.22.1)
+
+| Commande | Résultat |
+| --- | --- |
+| `npm ci` | OK |
+| `npm run build -- --configuration production` | OK. Bundle initial **1,41 Mo** (273,10 ko transférés ; 1,26 Mo en Angular 21) ; avertissement de budget conservé (D13) : dépassement de **308,01 ko** (155,52 ko en Task 4) ; **marge avant le seuil d'erreur de 1,5 Mo : environ 90 ko** ; seuil non relevé. **Aucun avertissement de dépréciation** |
+| `npx ng lint` | « All files pass linting. » (avec la règle `prefer-on-push-component-change-detection` désactivée, voir Step 1) |
+| `npx ng test --watch=false --browsers=ChromeHeadless` | **97 / 97 SUCCESS** |
+| `docker build -f Healthy.Dashboard/Dockerfile .` (WSL, copie hors `/mnt/c`) | OK ; image de test supprimée |
+| `npm audit` | **9 avis** (2 moderate, 7 high, 0 critical) contre 34 en Task 4 ; High / Critical : **21 → 20 couples**, tous couverts |
+| Démarrage local (`ng serve --configuration production`, Keycloak désactivé par défaut de `environment.ts`, Chrome headless `--dump-dom`) | **Constat de démarrage, pas une recette.** `/`, `/patients` et `/access-denied?policy=RequireAdmin` se rendent sans erreur de compilation ni erreur console (seules lignes : « [vite] connected » et l'avertissement de licence PrimeUI) ; `p-toolbar`, `p-table` (`p-datatable-sm`), `p-card` et `p-dialog` présents ; le serveur de test a été arrêté ensuite |
+
+**Audit (D12)** : 1 exception retirée (`GHSA-68fv-2mgg-jv7q`, `source-map-js`) ; **20 restent** : `brace-expansion` 5 (réexamen 31/12/2026), `engine.io` 3, `fast-uri` 8, `lodash` 1, `socket.io-parser` 1, `tmp` 1, `ws` 1 (réexamen 31/01/2027). Format et colonnes inchangés ; 0 avis non couvert (script équivalent à `check-audit.sh`).
+
+**Non fait** : comparaison CT-07-001 à 008 aux captures (toujours absentes ; checkout séparé de `a9f0e8c`) : **à jouer par l'utilisateur** ; le Step 3 de la Task 6 reste décoché. Écrans les plus exposés pour la recette : tableau de bord (cartes `p-card`, tableau des sondes, spinner), listes Patients et Staff (barre d'outils, tableaux en `size="small"`, pagination, pop-up de création), détails Patients et Staff (cartes, tableau du planning, boîte de confirmation de suppression, toasts), shell (boutons de navigation, fil d'Ariane) ; **aspect général lié au thème** (`AuraCompat`, dimensions et couleurs) et **bandeau de licence**.
+
+### Points d'attention
+
+- `ng update` réécrit `package.json`, `package-lock.json` et les composants migrés en LF : CRLF rétablis sur tous les fichiers modifiés.
+- Le bundle initial gagne 160 ko avec PrimeNG 22 et le thème 3 (preset `aura-compat` plus volumineux) ; il reste ~90 ko avant l'erreur de budget.
+- TypeScript 6 avec `typescript-eslint` 8.74 : lint vert, aucun avertissement.
 
 ## Ecarts au plan
 
