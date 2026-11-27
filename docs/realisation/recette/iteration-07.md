@@ -6,6 +6,7 @@ Statut de la campagne : **recette de référence sur Angular 19 : à jouer** (pa
 
 ## Principe
 
+- **Task 5 avancée (D15)** : Transloco est passé à `@jsverse/transloco` 8 sur Angular 19. Les captures de référence se prennent de préférence **sur le commit d'avant la Task 5** (Tasks 1 et 2 seulement) ; sinon la référence est « Angular 19 + `@jsverse/transloco` 8 » (sans différence visuelle attendue) et l'indiquer ici à la prise des captures : « Référence prise sur : ______ ».
 - Les 8 cas sont **manuels** (navigateur, connexion Keycloak) et se rejouent à l'identique à chaque étape (D3).
 - Les captures de la référence sont prises **sur Angular 19, avant la Task 3**, et rangées dans `docs/realisation/recette/captures/iteration-07/` (dossier à créer par l'utilisateur), nommées `CT-07-00X-<étape>-ng19.png` ; les campagnes suivantes utilisent le suffixe `-ng20`, `-ng21`, `-ng22`.
 - Un cas est « OK » si les résultats attendus sont obtenus **et** si l'aspect visuel (thème PrimeNG) est comparable à la capture de référence.

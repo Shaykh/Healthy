@@ -28,6 +28,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D12 | Exceptions d'audit npm retirées dès que l'avis disparaît ; plus aucune exception npm sans justification nouvelle et datée à la clôture | Utilisateur, 27/11/2026 (confirmation explicite) |
 | D13 | « Build sans avertissement » vise les dépréciations ; l'avertissement de budget est consigné à chaque étape, seuil relevé seulement par décision consignée | Utilisateur, 27/11/2026 (confirmation explicite) |
 | D14 | Seuil de couverture du Dashboard décidé au point d'arrêt 4, sur la couverture mesurée sous Vitest | Utilisateur, 27/11/2026 (confirmation explicite) |
+| D15 | **Task 5 (Transloco) avancée avant la Task 3**, sur Angular 19 : les `peerDependencies` de `@jsverse/transloco@8` acceptent Angular `>=16` (Task 1, Step 4) ; sépare le changement de bibliothèque des montées Angular | Utilisateur, 27/11/2026 |
 
 ## Avancement des taches
 
@@ -35,7 +36,8 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | --- | --- |
 | Task 1 : trace, environnement, cahier de recette de référence | Fait sauf le jeu des CT et les captures (à faire par l'utilisateur, sur Angular 19, avant la Task 3) |
 | Task 2 : filet de tests unitaires | Fait (97 tests verts sur Angular 19.2 / Karma) |
-| Tasks 3 à 10 | À faire |
+| Task 5 : Transloco `@jsverse` (avancée avant la Task 3, validée par l'utilisateur le 27/11/2026) | Fait sur Angular 19 (97 tests verts) ; CT-07-005 à jouer par l'utilisateur |
+| Tasks 3, 4, 6 à 10 | À faire |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
 
@@ -115,6 +117,32 @@ Conventions : noms `Given_When_Then` en anglais, commentaires en français, fins
 
 **Référence pour la Task 8 : 97 tests** (95 + 2).
 
+## Avancement Task 5 : Transloco `@jsverse` (9.5), avancée avant la Task 3
+
+Décision D15 : Task 5 réalisée juste après le point d'arrêt 1 (Tasks 1 et 2), **sur Angular 19.2**, validée par l'utilisateur le 27/11/2026. Lot séparable des Tasks 1 et 2 (commit distinct).
+
+### Livré
+
+- `npm uninstall @ngneat/transloco` puis `npm install @jsverse/transloco@8` : `@jsverse/transloco` **8.4.0** (`^8.4.0` dans `package.json`). Le lock ne change que pour Transloco : disparition de `@ngneat/transloco`, `@ngneat/transloco-utils`, `replace-in-file`, `lodash.kebabcase` et de leurs dépendances imbriquées (`glob`, `minimatch`, `brace-expansion`, `fs-extra`, `flat`…) ; arrivée de `@jsverse/transloco`, `@jsverse/transloco-utils` et `@jsverse/utils`. Aucune autre dépendance n'a bougé.
+- Imports `@ngneat/transloco` → `@jsverse/transloco` dans les **14 fichiers** de `src/` (liste : `app.component.spec.ts`, `app.config.ts`, `access-denied.component.ts`, `transloco-app.config.ts`, `transloco-http.loader.ts`, `app-breadcrumb.component.ts`, `admin-dashboard.component.ts`, `patient-detail`, `patient-form`, `patient-list`, `staff-detail`, `staff-form`, `staff-list` et `admin-shell.component.ts`). Une ligne modifiée par fichier ; CRLF préservés. Aucun des specs de la Task 2 n'importe Transloco : aucun fichier n'est touché par les deux lots, hormis la note, le plan et le README de réalisation.
+- **Écarts d'API entre `@ngneat/transloco` 6 et `@jsverse/transloco` 8 : aucun** pour les symboles utilisés (`provideTransloco`, `TranslocoService`, `TranslocoPipe`, `TranslocoLoader`, `Translation`) : le code compile et se comporte à l'identique, sans autre modification que le nom du paquet. Aucun changement de configuration (`provideTransloco({ config, loader })`).
+- Restent mentionnés `@ngneat/transloco` dans `Healthy.Dashboard/README.md` (lignes 20 et 58) et dans le `README.md` racine (ligne 185) : documentation, mise à jour à l'itération 08 (8.3.8, hors périmètre du plan). Le `package-lock.json` n'en contient plus.
+
+### Vérification (Angular 19.2, Karma, 27/11/2026)
+
+| Commande | Résultat |
+| --- | --- |
+| `npm ci` (après mise à jour du lock) | OK |
+| `npm run build` | OK. Bundle initial **1,17 Mo** (248,96 ko transférés, contre 249,49 ko avant) ; avertissement de budget conservé (D13) : dépassement de **73,68 ko** (74,81 ko avant). Aucun avertissement de dépréciation |
+| `npx ng lint` | « All files pass linting. » |
+| `npx ng test --watch=false --browsers=ChromeHeadless` | **97 tests, 97 SUCCESS** (inchangé) |
+| `git grep -n "@ngneat/transloco" -- Healthy.Dashboard` | Uniquement la documentation (`Healthy.Dashboard/README.md`, 2 lignes, voir ci-dessus) ; vide ailleurs, `package-lock.json` compris |
+| `npm audit` | 82 avis au total (83 avant : un avis *moderate* en moins) ; **high + critical : 34 + 5, mêmes 81 couples avis/paquet qu'avant** (aucun disparu, aucun apparu). Aucune exception de `.github/audit-exceptions.md` à retirer (D12) |
+
+### Recette et captures de référence
+
+CT-07-005 (langue, persistance) **à jouer par l'utilisateur**. Pour que les captures de la recette de référence restent une vraie référence Angular 19 + `@ngneat/transloco`, elles doivent être prises **sur le commit d'avant la Task 5** (Tasks 1 et 2 commitées, Task 5 non appliquée). Alternative si les captures sont prises après le commit de la Task 5 : la référence devient « Angular 19 + `@jsverse/transloco` 8 », sans différence visuelle attendue (aucun changement de rendu ni de style) ; à consigner dans le cahier le jour de la prise.
+
 ## Ecarts au plan
 
 - Task 1, Step 2 : le port 8080 n'est plus occupé (le plan prévoyait un blocage) ; la pile n'a cependant pas été démarrée par l'implémenteur et l'E2E n'a pas été rejoué en local (voir ci-dessus).
@@ -128,4 +156,4 @@ Conventions : noms `Given_When_Then` en anglais, commentaires en français, fins
 1. Démarrer la pile de recette et jouer **CT-07-001 à CT-07-008 sur Angular 19**, avec captures (cahier de recette).
 2. Fermer la PR Dependabot `build-angular-22.3.0` (D10).
 3. Relire et commiter les lots proposés dans le compte rendu.
-4. Décider d'avancer la Task 5 (Transloco) avant la Task 3.
+4. Task 5 avancée (D15) : prendre les captures de référence sur le commit d'avant la Task 5, ou consigner l'alternative (voir « Avancement Task 5 »).

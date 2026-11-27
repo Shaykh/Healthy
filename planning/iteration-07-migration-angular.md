@@ -143,7 +143,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 
 **Files:** Modify `package.json`, `src/app/core/i18n/*.ts`, fichiers important `@ngneat/transloco` (14 au départ, `app.component.spec.ts` compris)
 
-- [ ] **Step 1:**
+- [x] **Step 1:**
 
   ```powershell
   npm uninstall @ngneat/transloco
@@ -151,7 +151,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
   ```
 
   Remplacer les imports (`git grep -l "@ngneat/transloco" -- Healthy.Dashboard/src`). Ordre : selon le constat de la Task 1, Step 4 ; si `@ngneat/transloco` bloque une montée, avancer cette tâche et le consigner.
-- [ ] **Step 2: Vérifier** : build, `ng lint`, tests, CT-07-005 ; `git grep "@ngneat/transloco" -- Healthy.Dashboard` vide (hors `package-lock.json` éventuel, à justifier).
+- [x] **Step 2: Vérifier** : build, `ng lint`, tests, CT-07-005 ; `git grep "@ngneat/transloco" -- Healthy.Dashboard` vide (hors `package-lock.json` éventuel, à justifier).
 
 ### Task 6: Angular 22 et PrimeNG 22 (9.4)
 

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideTransloco, Translation, TranslocoLoader } from '@ngneat/transloco';
+import { provideTransloco, Translation, TranslocoLoader } from '@jsverse/transloco';
 import { of } from 'rxjs';
 
 import { AppComponent } from './app.component';
