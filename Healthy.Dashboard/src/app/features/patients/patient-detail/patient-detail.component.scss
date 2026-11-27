@@ -20,7 +20,7 @@
   font-size: 0.875rem;
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
-  background: var(--p-content-background, #f1f5f9);
+  background: var(--hd-code-bg);
 }
 
 .patient-detail__dl {
@@ -35,7 +35,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--p-text-muted-color, #64748b);
+    color: var(--hd-text-muted);
   }
 
   dd {
@@ -50,10 +50,24 @@
   gap: 0.5rem;
   margin-top: 1.25rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--p-content-border-color, #e2e8f0);
+  border-top: 1px solid var(--hd-border);
 }
 
 .patient-detail__error {
-  color: var(--p-red-500, #dc2626);
+  color: var(--hd-danger);
   margin: 0 0 1rem;
+}
+
+/* Titre des cartes (équivalent du titre d'en-tête de p-card). */
+.patient-detail__card-title {
+  margin-bottom: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--hd-text);
+}
+
+/* Bouton de suppression : contour et libellé en couleur d'erreur (équivalent de severity="danger" outlined). */
+.patient-detail__delete {
+  --mat-button-outlined-label-text-color: var(--hd-danger);
+  --mat-button-outlined-outline-color: var(--hd-danger);
 }

@@ -13,10 +13,14 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
 
+import { FORM_FIELD_DEFAULTS } from '../../../shared/ui/form-field-defaults';
 import type { PatientResponse, PatientWriteRequest } from '../models/patient.models';
 
 /** Email format only when non-empty (avoids edge cases with Validators.email + empty string). */
@@ -32,7 +36,16 @@ function optionalEmail(): ValidatorFn {
 
 @Component({
   selector: 'app-patient-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TranslocoPipe],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    TranslocoPipe,
+  ],
+  providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './patient-form.component.html',
   styleUrl: './patient-form.component.scss',
 })

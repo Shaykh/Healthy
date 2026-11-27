@@ -1,24 +1,24 @@
-<p-confirmDialog />
 <div class="patient-detail">
   <div class="patient-detail__toolbar">
-    <p-button
-      [label]="'patientDetail.backToList' | transloco"
-      icon="pi pi-arrow-left"
-      [text]="true"
-      type="button"
-      (onClick)="back()"
-    />
+    <button mat-button type="button" (click)="back()">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon>
+      {{ 'patientDetail.backToList' | transloco }}
+    </button>
   </div>
 
   @if (loading()) {
-    <p-card>
-      <p>{{ 'patientDetail.loading' | transloco }}</p>
-    </p-card>
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <p>{{ 'patientDetail.loading' | transloco }}</p>
+      </mat-card-content>
+    </mat-card>
   } @else if (error()) {
-    <p-card>
-      <p class="patient-detail__error">{{ error() }}</p>
-      <p-button [label]="'patientDetail.back' | transloco" (onClick)="back()" />
-    </p-card>
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <p class="patient-detail__error">{{ error() }}</p>
+        <button mat-flat-button type="button" (click)="back()">{{ 'patientDetail.back' | transloco }}</button>
+      </mat-card-content>
+    </mat-card>
   } @else if (patient()) {
     @let p = patient()!;
     <div class="patient-detail__header">
@@ -27,46 +27,56 @@
     </div>
 
     @if (!editMode()) {
-      <p-card [header]="'patientDetail.detailsCard' | transloco">
-        <dl class="patient-detail__dl">
-          <div>
-            <dt>{{ 'patientDetail.dateOfBirth' | transloco }}</dt>
-            <dd>{{ p.dateOfBirth }}</dd>
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <mat-card-title class="patient-detail__card-title">{{ 'patientDetail.detailsCard' | transloco }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <dl class="patient-detail__dl">
+            <div>
+              <dt>{{ 'patientDetail.dateOfBirth' | transloco }}</dt>
+              <dd>{{ p.dateOfBirth }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'patientDetail.email' | transloco }}</dt>
+              <dd>{{ p.email ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'patientDetail.phone' | transloco }}</dt>
+              <dd>{{ p.phoneNumber ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'patientDetail.lastActivity' | transloco }}</dt>
+              <dd>{{ p.lastActivityDate | date: 'medium' }}</dd>
+            </div>
+          </dl>
+          <div class="patient-detail__actions">
+            <button mat-flat-button type="button" (click)="startEdit()">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+              {{ 'patientDetail.edit' | transloco }}
+            </button>
+            <button mat-stroked-button type="button" class="patient-detail__delete" (click)="confirmDelete()">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+              {{ 'patientDetail.delete' | transloco }}
+            </button>
           </div>
-          <div>
-            <dt>{{ 'patientDetail.email' | transloco }}</dt>
-            <dd>{{ p.email ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'patientDetail.phone' | transloco }}</dt>
-            <dd>{{ p.phoneNumber ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'patientDetail.lastActivity' | transloco }}</dt>
-            <dd>{{ p.lastActivityDate | date: 'medium' }}</dd>
-          </div>
-        </dl>
-        <div class="patient-detail__actions">
-          <p-button [label]="'patientDetail.edit' | transloco" icon="pi pi-pencil" (onClick)="startEdit()" />
-          <p-button
-            [label]="'patientDetail.delete' | transloco"
-            icon="pi pi-trash"
-            severity="danger"
-            [outlined]="true"
-            (onClick)="confirmDelete()"
-          />
-        </div>
-      </p-card>
+        </mat-card-content>
+      </mat-card>
     } @else {
-      <p-card [header]="'patientDetail.editCard' | transloco">
-        <app-patient-form
-          [patient]="p"
-          [saving]="saving()"
-          [submitLabel]="'patients.form.saveChanges' | transloco"
-          (save)="onSave($event)"
-          (cancelled)="cancelEdit()"
-        />
-      </p-card>
+      <mat-card appearance="outlined">
+        <mat-card-header>
+          <mat-card-title class="patient-detail__card-title">{{ 'patientDetail.editCard' | transloco }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <app-patient-form
+            [patient]="p"
+            [saving]="saving()"
+            [submitLabel]="'patients.form.saveChanges' | transloco"
+            (save)="onSave($event)"
+            (cancelled)="cancelEdit()"
+          />
+        </mat-card-content>
+      </mat-card>
     }
   }
 </div>

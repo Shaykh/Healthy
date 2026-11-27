@@ -1,35 +1,15 @@
 .patient-form__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1rem 1.25rem;
+  gap: 0.25rem 1.25rem;
 }
 
 .patient-form__field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  width: 100%;
 
   &--wide {
     grid-column: 1 / -1;
   }
-}
-
-.patient-form__label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color, #64748b);
-}
-
-.patient-form__date {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--p-content-border-color, #e2e8f0);
-  border-radius: var(--p-content-border-radius, 6px);
-  font: inherit;
-}
-
-.patient-form__error {
-  color: var(--p-red-500, #dc2626);
 }
 
 .patient-form__actions {
@@ -38,9 +18,5 @@
   gap: 0.5rem;
   margin-top: 1.25rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--p-content-border-color, #e2e8f0);
-}
-
-.w-full {
-  width: 100%;
+  border-top: 1px solid var(--hd-border);
 }

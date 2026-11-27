@@ -1,17 +1,18 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { EMPTY } from 'rxjs';
 import { catchError, finalize, map, switchMap, tap } from 'rxjs';
 
 import { httpErrorDetail } from '../../../core/http/http-error.util';
 import { BreadcrumbService } from '../../../core/navigation/breadcrumb.service';
+import { ConfirmService } from '../../../shared/ui/confirm.service';
+import { NotificationService } from '../../../shared/ui/notification.service';
 import { PatientApiService } from '../patient-api.service';
 import { PatientFormComponent } from '../patient-form/patient-form.component';
 import type { PatientResponse, PatientWriteRequest } from '../models/patient.models';
@@ -20,9 +21,9 @@ import type { PatientResponse, PatientWriteRequest } from '../models/patient.mod
   selector: 'app-patient-detail',
   imports: [
     DatePipe,
-    CardModule,
-    ButtonModule,
-    ConfirmDialogModule,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
     PatientFormComponent,
     TranslocoPipe,
   ],
@@ -33,8 +34,8 @@ export class PatientDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(PatientApiService);
-  private readonly messages = inject(MessageService);
-  private readonly confirm = inject(ConfirmationService);
+  private readonly messages = inject(NotificationService);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly breadcrumb = inject(BreadcrumbService);
   private readonly transloco = inject(TranslocoService);
@@ -153,8 +154,8 @@ export class PatientDetailComponent {
     this.confirm.confirm({
       message: this.transloco.translate('patientDetail.confirmDeleteMessage'),
       header: this.transloco.translate('patientDetail.confirmDeleteHeader'),
-      icon: 'pi pi-exclamation-triangle',
-      acceptButtonStyleClass: 'p-button-danger',
+      icon: 'warning',
+      danger: true,
       accept: () => {
         this.api
           .delete(id)

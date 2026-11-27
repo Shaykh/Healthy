@@ -1,76 +1,45 @@
 <form class="patient-form" [formGroup]="form" (ngSubmit)="onSubmit()">
   <div class="patient-form__grid">
-    <label class="patient-form__field">
-      <span class="patient-form__label">{{ 'patientForm.firstName' | transloco }}</span>
-      <input
-        pInputText
-        type="text"
-        formControlName="firstName"
-        autocomplete="given-name"
-        class="w-full"
-      />
-      @if (form.controls.firstName.invalid && form.controls.firstName.touched) {
-        <small class="patient-form__error">{{ 'patientForm.required' | transloco }}</small>
-      }
-    </label>
-    <label class="patient-form__field">
-      <span class="patient-form__label">{{ 'patientForm.lastName' | transloco }}</span>
-      <input
-        pInputText
-        type="text"
-        formControlName="lastName"
-        autocomplete="family-name"
-        class="w-full"
-      />
-      @if (form.controls.lastName.invalid && form.controls.lastName.touched) {
-        <small class="patient-form__error">{{ 'patientForm.required' | transloco }}</small>
-      }
-    </label>
-    <label class="patient-form__field">
-      <span class="patient-form__label">{{ 'patientForm.dateOfBirth' | transloco }}</span>
-      <input type="date" formControlName="dateOfBirth" class="patient-form__date" />
-      @if (form.controls.dateOfBirth.invalid && form.controls.dateOfBirth.touched) {
-        <small class="patient-form__error">{{ 'patientForm.required' | transloco }}</small>
-      }
-    </label>
-    <label class="patient-form__field">
-      <span class="patient-form__label">{{ 'patientForm.email' | transloco }}</span>
-      <input
-        pInputText
-        type="email"
-        formControlName="email"
-        autocomplete="email"
-        class="w-full"
-      />
-      @if (form.controls.email.invalid && form.controls.email.touched) {
-        <small class="patient-form__error">{{ 'patientForm.invalidEmail' | transloco }}</small>
-      }
-    </label>
-    <label class="patient-form__field patient-form__field--wide">
-      <span class="patient-form__label">{{ 'patientForm.phone' | transloco }}</span>
-      <input
-        pInputText
-        type="tel"
-        formControlName="phoneNumber"
-        autocomplete="tel"
-        class="w-full"
-      />
-    </label>
+    <mat-form-field class="patient-form__field">
+      <mat-label>{{ 'patientForm.firstName' | transloco }}</mat-label>
+      <input matInput type="text" formControlName="firstName" autocomplete="given-name" />
+      <mat-error>{{ 'patientForm.required' | transloco }}</mat-error>
+    </mat-form-field>
+    <mat-form-field class="patient-form__field">
+      <mat-label>{{ 'patientForm.lastName' | transloco }}</mat-label>
+      <input matInput type="text" formControlName="lastName" autocomplete="family-name" />
+      <mat-error>{{ 'patientForm.required' | transloco }}</mat-error>
+    </mat-form-field>
+    <mat-form-field class="patient-form__field" floatLabel="always">
+      <mat-label>{{ 'patientForm.dateOfBirth' | transloco }}</mat-label>
+      <input matInput type="date" formControlName="dateOfBirth" />
+      <mat-error>{{ 'patientForm.required' | transloco }}</mat-error>
+    </mat-form-field>
+    <mat-form-field class="patient-form__field">
+      <mat-label>{{ 'patientForm.email' | transloco }}</mat-label>
+      <input matInput type="email" formControlName="email" autocomplete="email" />
+      <mat-error>{{ 'patientForm.invalidEmail' | transloco }}</mat-error>
+    </mat-form-field>
+    <mat-form-field class="patient-form__field patient-form__field--wide">
+      <mat-label>{{ 'patientForm.phone' | transloco }}</mat-label>
+      <input matInput type="tel" formControlName="phoneNumber" autocomplete="tel" />
+    </mat-form-field>
   </div>
   <div class="patient-form__actions">
-    <p-button
-      [label]="'patientForm.cancel' | transloco"
-      type="button"
-      [text]="true"
-      severity="secondary"
-      (onClick)="cancel()"
-    />
-    <p-button
-      [label]="submitLabel()"
+    <button mat-button type="button" (click)="cancel()">
+      {{ 'patientForm.cancel' | transloco }}
+    </button>
+    <button
+      mat-flat-button
       type="submit"
-      icon="pi pi-check"
-      [loading]="saving()"
       [disabled]="form.invalid || saving()"
-    />
+    >
+      @if (saving()) {
+        <mat-progress-spinner mode="indeterminate" diameter="18" aria-hidden="true" />
+      } @else {
+        <mat-icon aria-hidden="true">check</mat-icon>
+      }
+      {{ submitLabel() }}
+    </button>
   </div>
 </form>

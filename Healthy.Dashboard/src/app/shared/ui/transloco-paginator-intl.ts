@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Provider, inject } from '@angular/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { TranslocoService } from '@jsverse/transloco';
 import { switchMap } from 'rxjs';
@@ -38,3 +38,13 @@ export class TranslocoPaginatorIntl extends MatPaginatorIntl {
     };
   }
 }
+
+/**
+ * Fournisseur du paginateur traduit. À déclarer dans `providers` des composants qui affichent un `mat-paginator`
+ * (et non globalement : l'import dans `app.config.ts` rattacherait le paginateur, le sélecteur et la superposition CDK
+ * au bundle initial).
+ */
+export const PAGINATOR_INTL_PROVIDER: Provider = {
+  provide: MatPaginatorIntl,
+  useClass: TranslocoPaginatorIntl,
+};
