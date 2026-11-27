@@ -14,6 +14,7 @@ Statut de la campagne : **recette de référence sur Angular 19 : à jouer** (pa
 ## État de la référence et des campagnes (27/11/2026)
 
 - Les captures de référence ne sont **pas encore prises** : `docs/realisation/recette/captures/iteration-07/` est absent. Elles se prennent sur `f3589de` (Angular 19, Transloco `@ngneat`) ou `a9f0e8c` (Angular 19, Transloco `@jsverse`, sans différence visuelle attendue) **par un checkout séparé** (par exemple `git worktree add ../healthy-ref a9f0e8c`, puis `npm ci` dans `Healthy.Dashboard`), jamais sur la branche de travail qui porte Angular 20 ou plus.
+- **Mise à jour du point d'arrêt 5** : la migration de PrimeNG vers Angular Material (Task 12) change l'aspect (D22) ; les captures Angular 19 ne sont plus la référence. **La référence visuelle est prise sur l'état final de la Task 12** (voir « Référence après la migration de bibliothèque ») ; la comparaison du comportement reste celle des cas ci-dessous.
 - La comparaison CT-07-001 à 008 de la **Task 3 (Angular 20, PrimeNG 20)** est **à jouer** par l'utilisateur ; idem pour la Task 4 le moment venu. Aucun résultat n'est consigné ici.
 
 ## Prérequis de l'environnement de recette
@@ -120,6 +121,50 @@ Mêmes étapes que CT-07-003, menu Staff, avec en plus : filtre par type (All ty
 3. Un identifiant de patient inexistant dans l'URL. **Attendu** : libellé de repli (« Patient <id> »), pas d'écran blanc.
 4. Boutons précédent / suivant du navigateur. **Attendu** : navigation cohérente, fil d'Ariane à jour.
 5. Menu : lien actif surligné (Dashboard, Patients, Staff).
+6. **Rechargement d'une page profonde** (correctif AN-07-04) : ouvrir le détail d'un patient puis recharger la page (F5), idem avec `/access-denied` pour `recette-user`, et ouvrir directement l'adresse `/patients` dans un nouvel onglet. **Attendu** : le fil d'Ariane affiche d'emblée des libellés traduits (« Patients », nom du patient, « Access denied »), **jamais une clé brute** (`breadcrumb.patients`, `breadcrumb.accessDenied`, `breadcrumb.patientFallback`) ; vérifier en FR et en EN.
+
+## Référence après la migration de bibliothèque (Task 12, Step 10)
+
+**État à recetter : fin du commit C5** (Dashboard sur Angular 21 + Angular Material 21, sans PrimeNG). Comme l'aspect change (D22), ces captures **deviennent la référence visuelle** pour la suite (Angular 22, Task 6) ; elles remplacent les captures Angular 19 jamais prises (voir plus haut). Les CT comparent le **comportement**.
+
+### Prérequis
+
+Ceux de ce cahier (pile Keycloak, Patient, Staff, Gateway, Dashboard `npm start`) ; `npm ci` dans `Healthy.Dashboard` si les dépendances ont changé (PrimeNG retiré). Navigateur vierge.
+
+### Captures de référence à prendre (dossier `docs/realisation/recette/captures/iteration-07/`, suffixe `-ng21mat`)
+
+| Capture | Écran |
+| --- | --- |
+| `CT-07-001-login-ng21mat.png`, `CT-07-001-dashboard-ng21mat.png` | Page de connexion Keycloak, tableau de bord connecté |
+| `CT-07-002-menu-ng21mat.png`, `CT-07-002-denied-ng21mat.png` | Menu de `recette-user`, page « accès refusé » |
+| `CT-07-003-liste-ng21mat.png`, `CT-07-003-pagination-ng21mat.png`, `CT-07-003-detail-ng21mat.png`, `CT-07-003-creation-ng21mat.png`, `CT-07-003-confirmation-ng21mat.png`, `CT-07-003-notification-ng21mat.png` | Patients : liste, sélecteur de taille de page ouvert, détail, dialogue de création (avec erreurs de saisie), boîte de confirmation de suppression, notification de succès |
+| `CT-07-004-liste-ng21mat.png`, `CT-07-004-detail-ng21mat.png`, `CT-07-004-creation-ng21mat.png`, `CT-07-004-confirmation-ng21mat.png` | Staff : mêmes écrans (détail avec tableau du planning) |
+| `CT-07-005-fr-ng21mat.png` | Interface en français, paginateur compris |
+| `CT-07-006-erreur-ng21mat.png`, `CT-07-006-reseau-ng21mat.png` | Notification d'erreur ; onglet Réseau (en-têtes) |
+| `CT-07-007-sante-ng21mat.png` | Tableau de bord, état de santé et tableau des sondes |
+| `CT-07-008-ariane-ng21mat.png` | Fil d'Ariane sur le détail d'un patient |
+
+### Écarts décidés à constater (et non à considérer comme des défauts)
+
+- **Notifications (D21)** : `MatSnackBar`, **un message à la fois**, les suivants attendent la fermeture du précédent ; erreurs affichées 8 s. Vérifier dans CT-07-003, 004 et 006 : déclencher plusieurs notifications d'affilée (par exemple créer puis supprimer rapidement) et constater qu'elles défilent l'une après l'autre sans se perdre.
+- **Icônes (D20)** : Material Symbols (police servie par l'application : onglet Réseau sans requête vers `fonts.googleapis.com` ni `fonts.gstatic.com`).
+- **Aspect (D22)** : thème Material 3 (vert émeraude foncé), champs à libellé flottant, pastilles d'état à fond clair, contour fin des cartes.
+- **Dialogues** : pas de bouton de fermeture « × » ; Annuler, Échap ou clic extérieur ferment.
+- **Pagination** : « No results » / « Aucun résultat » quand la liste est vide ; barre de progression pendant le chargement.
+- **Confirmation** : boutons « Yes / No » (« Oui / Non »).
+
+### Points d'attention propres à la migration (à regarder à chaque CT)
+
+- **CT-07-003 et 004 (tables serveur)** : pagination 10 / 20 / 50, page suivante / précédente / première / dernière, libellé de plage (« Showing 1 to 20 of N »), recherche (retour page 1), filtres Staff (type : Medical = premier choix « Medical », « All types », rôle), rechargement de la même page après création, boîtes de dialogue de création (formulaire complet, messages « Required » et « Invalid email », planning Staff : ajout et suppression d'un créneau).
+- **CT-07-005** : le libellé du paginateur et les boutons de confirmation passent en français sans recharger ; la langue persiste après rechargement.
+- **Accessibilité au clavier** : tabulation dans le menu, la liste, le dialogue (focus initial sur le premier champ ; sur la boîte de confirmation, focus sur « Non »), Échap, retour du focus sur le bouton d'origine.
+- **Animations** : `@angular/animations` est retiré ; constater l'ouverture et la fermeture des dialogues et des notifications (aucune anomalie attendue).
+
+### Résultats de la campagne de référence (à renseigner par l'utilisateur)
+
+| CT | Résultat | Écarts constatés |
+| --- | --- | --- |
+| CT-07-001 à CT-07-008 | À jouer | – |
 
 ## Remise en état
 

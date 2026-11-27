@@ -48,7 +48,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 4 : Angular 21 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `275f457` |
 | Task 6 : Angular 22 (sans PrimeNG 22) | Lot Angular 22 + PrimeNG 22 réalisé puis **suspendu** (D16), conservé sur `wip/07-angular-22-primeng-22` (commit `6006df2`, local) ; **reprise réduite après la Task 12** (point d'arrêt 6) |
 | Task 11 : étude d'une bibliothèque de composants libre (D16) | Faite : Steps 1 à 6 (ADR 0002 **accepté** le 27/11/2026, décisions D17 à D22) ; non commitée |
-| Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | **En cours** : Steps 1 à 4 réalisés (lots C1 et C2, non commités) au point d'arrêt 4 ; Steps 5 à 10 à faire (point d'arrêt 5) |
+| Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | **En cours** : Steps 1 à 4 faits et commités (C1 `8159d17`, C2 `48f3394`) ; Steps 5 à 9 faits au point d'arrêt 5 (correctif AN-07-04, C3, C4, C5, non commités) ; Step 10 (recette, nouvelles captures) à faire par l'utilisateur |
 | Tasks 7 à 10 | À faire |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
@@ -365,7 +365,7 @@ Réalisé sur Angular 21.2 (`iteration/07_migration_angular`, base `8ac9bf2`), P
 
 **Constat de rendu (pas une recette)** : `ng serve --configuration production` (Keycloak désactivé, `/health` simulé par un petit serveur local hors dépôt via `--proxy-config`) et captures par Chrome headless (hors dépôt) de `/`, `/patients` et `/access-denied?policy=RequireAdmin` : pages rendues, icônes Material Symbols affichées, aucune erreur console (seules lignes relevées : `[vite]`). L'écran Patients (PrimeNG, non migré) s'affiche correctement dans le nouveau shell.
 
-### Anomalie préexistante (AN-07-04, non corrigée)
+### Anomalie préexistante (AN-07-04) : corrigée à la Task 12, voir « Correctif AN-07-04 » plus bas
 
 Au chargement direct d'une page profonde (`/patients`, `/access-denied`), le fil d'Ariane affiche la clé brute (`breadcrumb.patients`, `breadcrumb.accessDenied`) : l'étiquette est calculée avant la fin du chargement des traductions et n'est pas recalculée. **Constaté à l'identique sur le commit `8ac9bf2` (avant Task 12, `p-breadcrumb`)** : l'anomalie ne vient pas du remplacement. Cause probable : `langChanges$` n'émet pas à la fin du chargement ; correctif possible (recalcul après `transloco.load(lang)`) hors périmètre, à décider. À éviter en recette : naviguer par les liens plutôt que recharger sur une page profonde (CT-07-008).
 
@@ -374,6 +374,80 @@ Au chargement direct d'une page profonde (`/patients`, `/access-denied`), le fil
 - `package.json` et `package-lock.json` : CRLF rétablis après les installations.
 - Le bundle initial passe sous le seuil d'avertissement dès C2 (845 ko) ; il remontera si des écrans PrimeNG restent eagers ; mesure à refaire après C5.
 - PrimeNG, `primeicons`, `providePrimeNG`, `MessageService` et `ConfirmationService` restent en place jusqu'à C5 (Steps 7 et 8).
+
+## Avancement Task 12 : Steps 5 à 9 (commits C3 à C5) et correctif AN-07-04
+
+Point d'arrêt 5, sur Angular 21 (`iteration/07_migration_angular`, base `48f3394`). **Quatre lots séparables, non commités** : correctif AN-07-04, puis C3 (Patients), C4 (Staff), C5 (nettoyage et retrait de PrimeNG).
+
+### Correctif AN-07-04 (fil d'Ariane : clé brute au chargement direct d'une page profonde)
+
+- **Test rouge d'abord** (règle 5 de CLAUDE.md) : `app-breadcrumb.component.spec.ts` (6 tests, loader Transloco « lent » piloté par le test, navigation avant l'arrivée des traductions). Résultat avant correctif : **4 échecs sur 6** (les 2 cas où les traductions sont déjà chargées passaient) :
+  - `Expected 'breadcrumb.patients' to be 'Patients'.`
+  - `Expected 'breadcrumb.accessDenied' to be 'Access denied'.`
+  - `Expected 'breadcrumb.staffFallback' to be 'Staff 42'.` (deux tests : chargement différé et passage en français).
+- **Cause constatée** (non supposée) par un test de diagnostic jetable : séquence observée `langChanges$:en` → `translate('a.b')` = `a.b` (clé brute) → `events$:translationLoadSuccess` → `load():done` → `translate` = valeur. `langChanges$` n'émet qu'**une fois, avant** l'arrivée du fichier de traduction ; le signal `langTick` du composant (alimenté par `langChanges$` + `startWith(langue active)`) ne changeait donc jamais à la fin du chargement, et `items` restait calculé avec des clés brutes. L'hypothèse de départ (`langChanges$` n'émet pas à la fin du chargement) est confirmée.
+- **Correctif** (`app-breadcrumb.component.ts`) : `langTick` suit désormais `langChanges$.pipe(switchMap((lang) => transloco.load(lang).pipe(map(() => lang))))` : le signal change quand la langue active **a fini de se charger** (immédiat si déjà en cache), ce qui recalcule les libellés. Résultat : **6 / 6 verts**, suite complète 140 / 140 (134 + 6), lint vert, build 844,95 ko.
+- **Constat en `ng serve`** (production, Keycloak désactivé, API simulée hors dépôt) : chargement direct de `/patients`, `/access-denied?policy=RequireAdmin` et `/staff/42` : fil d'Ariane « Patients », « Access denied », « Staff 42 », **aucune clé brute** (`breadcrumb.*` absent du DOM).
+- Cahier de recette : CT-07-008 complété (rechargement d'une page profonde).
+
+### C3 : Patients (Step 5)
+
+- **Liste** : `mat-toolbar` (titre, champ de recherche, boutons), `mat-table` + `mat-paginator` en **pagination serveur** (`length` = total, `pageSize` 20 par défaut, options **10 / 20 / 50**, `showFirstLastButtons`, libellés par `TranslocoPaginatorIntl`), barre de progression indéterminée pendant le chargement, ligne « No patients found. » seulement hors chargement, actions par ligne en `mat-icon-button` à `aria-label`. `onLazyLoad(TableLazyLoadEvent)` est remplacé par `onPage(PageEvent)` (`pageIndex` + 1, `first = pageIndex × pageSize`) ; **la première page est demandée dans le constructeur** (le paginateur Material n'émet aucun événement à l'initialisation, contrairement à `p-table` en mode `lazy`).
+- **Dialogue de création** : `MatDialog` ouvert sur un `ng-template` (le formulaire reste lié aux signaux du composant : `createSaving`, `onCreateSave`, `onCreateCancelled`), largeur `min(32rem, 95vw)`, fermeture à la réussite ou à l'annulation ; `createDialogVisible` disparaît.
+- **Formulaire** : `mat-form-field` en contour avec `mat-label` flottant (libellés existants, « * » conservé) et `mat-error` (mêmes messages : « Required », « Invalid email »), champ date natif en `matInput` (`floatLabel="always"`), bouton d'envoi avec pastille de chargement à la place de `[loading]`.
+- **Détail** : `mat-card` (contour fin), boutons Modifier et Supprimer (contour rouge), **suppression par `ConfirmService`** (`icon: 'warning'`, `danger: true`), notifications par `NotificationService` (même forme que l'ancien `MessageService.add`).
+- **Fournisseurs au niveau des composants (constat de bundle)** : déclarer `MatPaginatorIntl` (ou `MAT_FORM_FIELD_DEFAULT_OPTIONS`) dans `app.config.ts` rattachait le paginateur, le champ de formulaire, le sélecteur et la superposition CDK au **bundle initial** (esbuild place dans un chunk partagé, chargé au démarrage, tout module utilisé à la fois par le démarrage et par un chunk paresseux : +225 ko mesurés, initial 1,07 Mo). Corrigé : `PAGINATOR_INTL_PROVIDER` (`shared/ui/transloco-paginator-intl.ts`) et `FORM_FIELD_DEFAULTS` (`shared/ui/form-field-defaults.ts`, contour et hauteur dynamique) sont déclarés dans les `providers` des composants paresseux ; initial revenu à 842,5 ko. Le provider du paginateur est retiré d'`app.config.ts` (posé en C1).
+- **Tests ajoutés (21)** : `patient-list.component.spec.ts` (14 : première page de 20 au démarrage, configuration du paginateur 10 / 20 / 50 et total serveur, page suivante et décalage, changement de taille, recherche rognée et retour page 1, recherche vide, erreur de liste, ligne vide traduite, lignes et bouton « View patient », navigation vers le détail, création réussie avec rechargement de la page courante, création en erreur, ouverture du dialogue avec titre traduit et formulaire, fermeture sur annulation) et `patient-detail.component.spec.ts` (7 : chargement et libellé du fil d'Ariane, demande de confirmation traduite en danger, suppression non confirmée sans appel, suppression confirmée avec notification et retour à la liste, suppression en erreur, enregistrement réussi, enregistrement en erreur). Faux objets simples (D2).
+
+### C4 : Staff (Step 6)
+
+- Mêmes transformations pour la liste (filtres : recherche, type de personnel en `select` natif sous `mat-form-field` (`matNativeControl`), rôle ; 8 colonnes ; paginateur serveur 10 / 20 / 50 ; dialogue `min(40rem, 95vw)`), le formulaire (selects natifs, zone de texte, champs d'heure natifs, créneaux de planning, bouton de suppression d'un créneau à `aria-label`, message d'avertissement « département requis pour le personnel médical » en `role="alert"`), le détail (cartes, tableau du planning en `mat-table` compact, suppression confirmée).
+- **`p-toast` retiré du shell** et `ToastModule` de ses imports : dernier écran migré, toutes les notifications passent par `NotificationService`.
+- **Tests ajoutés (21)** : `staff-list.component.spec.ts` (14, dont filtres type `0` conservé, « Tous types » = pas de filtre, rôle rogné) et `staff-detail.component.spec.ts` (7, dont lignes du planning avec jour traduit).
+
+### C5 : nettoyage et retrait de PrimeNG (Steps 7 à 9)
+
+- **Feuilles de style** : plus aucun `var(--p-…)` (les 42 occurrences sont passées aux variables `--hd-*`), plus aucun `::ng-deep` ciblant des classes `.p-*`, `justify-start` supprimée (shell, C2) ; `w-full`, définie à la main, a disparu avec les formulaires.
+- **Retrait** : `npm uninstall primeng @primeuix/themes primeicons @angular/animations` (9 paquets en moins) ; `app.config.ts` sans `providePrimeNG`, `MessageService`, `ConfirmationService` ni `provideAnimationsAsync()` ; `angular.json` sans `primeicons.css` (cibles `build` et `test`). **`@angular/animations` et `provideAnimationsAsync()` sont retirés** (écart au plan, qui n'en parlait pas) : Angular Material 21 anime par CSS et ne déclare pas `@angular/animations` en pair ; le code n'utilise aucune animation Angular ; à vérifier à la recette (ouverture et fermeture des dialogues, notifications).
+- **Dependabot** : entrées `primeng` et `@primeuix/themes` du bloc `ignore` retirées ; **`@angular/*` couvre déjà `@angular/material` et `@angular/cdk`** (pas d'ajout nécessaire, contrairement au plan) ; le reste du bloc temporaire est conservé (D10).
+- **i18n** : clés devenues inutiles `patients.table.pageReport` et `staff.table.pageReport` supprimées (FR et EN) ; le libellé de plage vient de `ui.paginator.range`.
+- **Style** (`styles.scss`) : contour gris clair des champs de formulaire, coins de 6 px, fond blanc du paginateur (jetons `--mat-form-field-outlined-*` et `--mat-paginator-container-background-color`).
+- **Contrôle** : `git grep -n "primeng\|primeicons\|@primeuix\|p-toast\|pTemplate\|--p-" -- Healthy.Dashboard/src Healthy.Dashboard/angular.json Healthy.Dashboard/package.json` : **vide** ; `package-lock.json` sans `primeng`, `primeicons` ni `@primeuix`. Le `README.md` du Dashboard cite encore PrimeNG (mise à jour à l'itération 08, 8.3.8).
+
+### Vérifications
+
+| Commande | Correctif AN-07-04 | C3 (Patients) | C4 (Staff) | C5 (final) |
+| --- | --- | --- | --- | --- |
+| `npm ci` | (inchangé) | (inchangé) | (inchangé) | OK (1027 paquets) |
+| Build production, initial | 844,95 ko | 842,50 ko | 741,67 ko | **585,57 ko** (148,25 ko transférés) |
+| Avertissement de budget / dépréciation | aucun / aucune | aucun / aucune | aucun / aucune | aucun / aucune |
+| `ng lint` | vert | vert | vert | vert |
+| Tests Karma | 140 / 140 | 161 / 161 | 182 / 182 | **182 / 182** |
+| `docker build` (WSL) | (inchangé) | (inchangé) | OK | OK ; une seule police dans l'image : `media/material-symbols-outlined-<hash>.woff2` |
+
+- **Bundle** : l'initial est passé de **1,26 Mo** (Angular 21 + PrimeNG 21, avant la Task 12) à **585,57 ko** (−54 %), nettement sous le seuil d'avertissement de 1,1 Mo (D13) : l'avertissement de budget présent depuis le départ a **disparu** sans toucher au seuil.
+- **Audit (D12)** : 34 avis (26 moderate, 8 high, 0 critical), 21 couples high / critical, 21 exceptions toutes couvertes, **aucune à retirer** (aucun avis ne venait de PrimeNG).
+- **Constat de rendu (pas une recette)** : `ng serve --configuration production` (Keycloak désactivé, API Patients, Staff et santé simulées hors dépôt par un petit serveur de test via `--proxy-config`, 45 enregistrements) et captures Chrome headless : liste et détail Patients, liste et détail Staff, chargements directs de pages profondes : rendus corrects, icônes affichées, aucune erreur console. **Non constaté** (interaction requise, laissé à la recette) : dialogues de création, boîte de confirmation, notifications, tri des pages, changement de langue.
+
+### Écarts de comportement et d'aspect (D20, D21, D22 et autres)
+
+- Notifications : `MatSnackBar` en file d'attente, un message à la fois (D21).
+- Icônes : Material Symbols (D20), correspondance : accueil `home`, tableau de bord `dashboard`, patients `group`, personnel `badge`, actualiser `refresh`, retour `arrow_back`, recherche `search`, ajout `add`, œil `visibility`, modifier `edit`, supprimer `delete`, validation `check`, connexion `login`, déconnexion `logout`, avertissement `warning`.
+- Libellés de champs flottants (Material) à la place de libellés placés au-dessus ; messages d'erreur affichés aussi après une soumission (`ErrorStateMatcher` par défaut), et non plus seulement après passage du champ en « touched ».
+- Dialogues Material : pas de bouton de fermeture « × » ; fermeture par Annuler, Échap ou clic extérieur (le dialogue PrimeNG avait un bouton de fermeture).
+- Pagination : libellé de plage « Showing x to y of z » / « Affichage de x à y sur z » inchangé dans l'esprit, « No results » / « Aucun résultat » quand la liste est vide (au lieu de « Showing 0 to 0 of 0 ») ; indicateur de chargement : barre de progression (au lieu d'un voile sur le tableau).
+- Confirmation : boutons « Yes / No » (« Oui / Non ») traduits par Transloco (auparavant libellés par défaut de PrimeNG en anglais) ; l'icône d'avertissement est conservée.
+- Aspect : thème Material 3 (primaire `#047857`), contour fin des cartes, pastilles d'état à fond clair, spinner de 48 px, coins des champs à 6 px.
+
+### Points d'attention
+
+- Les 3 anomalies préexistantes AN-07-01 (messages de validation), AN-07-02 (URL absolue `http…`) et AN-07-03 (messages en anglais) restent ouvertes, sans lien avec cette tâche.
+- Tout import statique d'un module Material dans `app.config.ts` ou dans le shell grossit le bundle initial : déclarer les fournisseurs propres à un écran dans ses `providers`.
+- `package.json` et `package-lock.json` : CRLF rétablis après les installations.
+
+### Reste : Step 10 (recette par l'utilisateur)
+
+Prendre les nouvelles captures de référence sur l'état final (C5) et jouer CT-07-001 à 008 : voir la section « Référence après la migration de bibliothèque » du [cahier de recette](../recette/iteration-07.md). Point d'arrêt 5.
 
 ## Ecarts au plan
 
