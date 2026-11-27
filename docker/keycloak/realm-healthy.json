@@ -45,6 +45,18 @@
         { "type": "password", "value": "e2e-dev-password", "temporary": false }
       ],
       "realmRoles": ["admin"]
+    },
+    {
+      "username": "recette-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "recette-user@healthy.local",
+      "firstName": "Recette",
+      "lastName": "User",
+      "credentials": [
+        { "type": "password", "value": "recette-dev-password", "temporary": false }
+      ],
+      "realmRoles": ["user"]
     }
   ],
   "roles": {
