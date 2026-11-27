@@ -20,20 +20,6 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
-    # Temporary (iteration 07, remove at closure): major bumps are done by hand, one major version at a time.
-    ignore:
-      - dependency-name: "@angular/*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@angular-devkit/*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@schematics/angular"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "angular-eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "zone.js"
-        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
