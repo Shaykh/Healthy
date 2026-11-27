@@ -95,6 +95,19 @@ Aucun comportement applicatif n'est modifié (hors la catégorie de log, écart 
 
 Note : [implementation-notes/iteration-05.md](implementation-notes/iteration-05.md).
 
+## Iteration 07 - Migration Angular 19 → 22
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [SECURITE.md](../SECURITE.md) : gardes RBAC du Dashboard alignées sur les politiques `POL-001` à `POL-006` (dont `RequireStaffMember`) ; realm de développement (`e2e-admin`, `recette-user`) ;
+- [realm Keycloak](../../docker/keycloak/realm-healthy.json) : utilisateur de recette `recette-user` (rôle `user` seul, D9) ;
+- [CHAINE_CI_CD.md](../CHAINE_CI_CD.md) et `.github/` : jobs `frontend`, `quality`, `audit`, `e2e`, Dependabot (`ignore` temporaire des majeures, D10), exceptions d'audit npm (échéance du 31/12/2026) ;
+- `Healthy.Dashboard/` : code de référence ; `FRONTEND_ARCHITECTURE.md` et `Healthy.Dashboard/README.md` sont mis à jour à l'itération 08 (8.3.8).
+
+Aucun comportement fonctionnel n'est modifié ; la recette de référence (Angular 19) puis la campagne finale (Angular 22) rejouent CT-07-001 à 008.
+
+Note : [implementation-notes/iteration-07.md](implementation-notes/iteration-07.md) ; cahier de recette : [recette/iteration-07.md](recette/iteration-07.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -106,4 +119,5 @@ Note : [implementation-notes/iteration-05.md](implementation-notes/iteration-05.
 | 04 | Tests d'architecture | 🟡 tâches 1 à 4 livrées (commits `62e30c8`, `68d2dd7`, `beb8d80`), tests verts en local ; revue 1 (REV-04-001 à 009) et revue 2 (REV-04-010 à 013) traitées, à relire et commiter ; CI à constater sur la PR | [iteration-04](implementation-notes/iteration-04.md) |
 | 05 | Remplacement de MediatR | ✅ close le 25/11/2026 avec réserves : tâches 1 à 15 réalisées (MediatR supprimé, règle 5.A.7 active, parcours de bout en bout joué, AN-01 corrigée) ; tests verts en local (1230 unitaires, 249 d'intégration) ; `Healthy.E2E` non verts reportés à l'itération 06 (D18) ; revue de fin d'itération faite (D16) ; CI verte ; PR #8 fusionnée dans `develop` (`c662ec9`) | [iteration-05](implementation-notes/iteration-05.md) |
 | 06 | Industrialisation | 🟡 tâches 1 à 13 réalisées ; non close : validations après fusion (D16) à faire par l'utilisateur | [iteration-06](implementation-notes/iteration-06.md) |
-| 07 à 08 | – | ⬜ | – |
+| 07 | Migration Angular 19 → 22 | 🟡 en cours : point d'arrêt 1 (tâches 1 et 2) réalisé, non commité ; recette de référence sur Angular 19 à jouer par l'utilisateur ; 97 tests unitaires (Karma) verts | [iteration-07](implementation-notes/iteration-07.md) |
+| 08 | – | ⬜ | – |

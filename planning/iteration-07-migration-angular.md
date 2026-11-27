@@ -84,13 +84,13 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 
 **Files:** Create `docs/realisation/implementation-notes/iteration-07.md`, `docs/realisation/recette/iteration-07.md` ; Modify `docs/realisation/README.md`, `docker/keycloak/realm-healthy.json`, `.github/dependabot.yml`
 
-- [ ] **Step 1:** Note (base, D1-D14) et section dans le README de réalisation.
+- [x] **Step 1:** Note (base, D1-D14) et section dans le README de réalisation.
 - [ ] **Step 2: Environnement de recette.**
   - Libérer le port hôte 8080 (processus étranger au dépôt, constat de l'itération 06) ou consigner le blocage : sans Keycloak, aucun CT ne peut être joué et la recette de référence bloque l'itération.
   - Ajouter `recette-user` au realm (D9). Vérifier que l'E2E reste vert (`Healthy.E2E`, mode Keycloak, sous WSL) ou, à défaut, le constater sur le job `e2e` de la PR.
   - Consigner les versions effectives (Node, npm, Angular CLI).
-- [ ] **Step 3: Dependabot (D10).** Ajouter le bloc `ignore` sur l'écosystème `npm` de `/Healthy.Dashboard` ; commentaire en tête : « temporaire, itération 07, à retirer à la clôture ».
-- [ ] **Step 4: Transloco.** Relever les `peerDependencies` de `@jsverse/transloco@8` (`npm view @jsverse/transloco@8 peerDependencies`) et consigner le résultat. S'ils acceptent Angular 19, **la Task 5 est jouée juste après la Task 2** (avant la Task 3) pour séparer le changement de bibliothèque des montées Angular ; sinon, elle reste à sa place.
+- [x] **Step 3: Dependabot (D10).** Ajouter le bloc `ignore` sur l'écosystème `npm` de `/Healthy.Dashboard` ; commentaire en tête : « temporaire, itération 07, à retirer à la clôture ».
+- [x] **Step 4: Transloco.** Relever les `peerDependencies` de `@jsverse/transloco@8` (`npm view @jsverse/transloco@8 peerDependencies`) et consigner le résultat. S'ils acceptent Angular 19, **la Task 5 est jouée juste après la Task 2** (avant la Task 3) pour séparer le changement de bibliothèque des montées Angular ; sinon, elle reste à sa place.
 - [ ] **Step 5:** Cas de test manuels, chacun joué et **capturé sur Angular 19**. Les captures et le jeu des CT sont faits par l'utilisateur (navigateur, connexion Keycloak) ; l'implémenteur prépare le cahier (données, étapes, résultats attendus) et consigne les constats :
 
   | CT | Cas |
@@ -113,10 +113,10 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 - `features/patients/patient-api.service.ts`, `features/staff/staff-api.service.ts` ;
 - `core/platform/gateway-health.service.ts`, `core/navigation/breadcrumb.service.ts`.
 
-- [ ] **Step 1:** Guards : autorisé, non authentifié (redirection), rôle manquant (accès refusé), un cas par policy de `policies.ts` (6 policies, `RequireStaffMember` comprise). `keycloak-js` remplacé par un faux objet (D2).
-- [ ] **Step 2:** Intercepteurs (les trois) : `gatewayBaseUrlInterceptor` (URL relative préfixée par `gatewayUrl`, URL absolue inchangée) ; `authBearerInterceptor` (jeton Bearer si connecté, aucun en-tête sinon) ; `correlationIdInterceptor` (en-tête `X-Correlation-ID`). `httpErrorDetail` : réponse `problem+json` (`detail`, `title`, erreurs de validation) transformée en message lisible ; erreur réseau ; erreur sans corps.
-- [ ] **Step 3:** Services API : URL construite depuis `gatewayUrl`, pagination, mapping.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** Guards : autorisé, non authentifié (redirection), rôle manquant (accès refusé), un cas par policy de `policies.ts` (6 policies, `RequireStaffMember` comprise). `keycloak-js` remplacé par un faux objet (D2).
+- [x] **Step 2:** Intercepteurs (les trois) : `gatewayBaseUrlInterceptor` (URL relative préfixée par `gatewayUrl`, URL absolue inchangée) ; `authBearerInterceptor` (jeton Bearer si connecté, aucun en-tête sinon) ; `correlationIdInterceptor` (en-tête `X-Correlation-ID`). `httpErrorDetail` : réponse `problem+json` (`detail`, `title`, erreurs de validation) transformée en message lisible ; erreur réseau ; erreur sans corps.
+- [x] **Step 3:** Services API : URL construite depuis `gatewayUrl`, pagination, mapping.
+- [x] **Step 4: Vérifier**
   Run:
 
   ```powershell
