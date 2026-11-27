@@ -46,7 +46,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 5 : Transloco `@jsverse` (avancée avant la Task 3, validée par l'utilisateur le 27/11/2026) | Fait sur Angular 19 (97 tests verts) ; CT-07-005 à jouer par l'utilisateur |
 | Task 3 : Angular 20 et Node 24 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `e567494` |
 | Task 4 : Angular 21 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `275f457` |
-| Task 6 : Angular 22 (sans PrimeNG 22) | Lot Angular 22 + PrimeNG 22 réalisé puis **suspendu** (D16), conservé sur `wip/07-angular-22-primeng-22` (commit `6006df2`, local) ; **reprise réduite après la Task 12** (point d'arrêt 6) |
+| Task 6 : Angular 22 (sans PrimeNG 22) | **Reprise réduite faite** au point d'arrêt 6 : Angular 22.3 + Material 22.3, migrations de `ng update` comparées au lot suspendu (`wip/07-angular-22-primeng-22`, supprimable) ; vérifications faites sauf les CT-07-001 à 008 (recette de la Task 12 non jouée, captures de référence à prendre sur `f8ec977`) ; non commitée |
 | Task 11 : étude d'une bibliothèque de composants libre (D16) | Faite : Steps 1 à 6 (ADR 0002 **accepté** le 27/11/2026, décisions D17 à D22) ; non commitée |
 | Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | **En cours** : Steps 1 à 4 faits et commités (C1 `8159d17`, C2 `48f3394`) ; Steps 5 à 9 faits au point d'arrêt 5 (correctif AN-07-04, C3, C4, C5, non commités) ; Step 10 (recette, nouvelles captures) à faire par l'utilisateur |
 | Tasks 7 à 10 | À faire |
@@ -448,6 +448,62 @@ Point d'arrêt 5, sur Angular 21 (`iteration/07_migration_angular`, base `48f339
 ### Reste : Step 10 (recette par l'utilisateur)
 
 Prendre les nouvelles captures de référence sur l'état final (C5) et jouer CT-07-001 à 008 : voir la section « Référence après la migration de bibliothèque » du [cahier de recette](../recette/iteration-07.md). Point d'arrêt 5.
+
+## Avancement Task 6 réduite : Angular 22 et Angular Material 22 (9.4, point d'arrêt 6)
+
+Réalisée sur `iteration/07_migration_angular` (base `f8ec977`), après la Task 12. **La recette de l'étape 10 de la Task 12 n'a pas été jouée** : l'utilisateur a lancé le point d'arrêt 6 sans l'attendre (27/11/2026). Conséquence : **les captures de référence restent à prendre sur `f8ec977`** (Angular 21 + Material 21, avant cette montée), par un checkout séparé (`git archive` de `Healthy.Dashboard` si la longueur des chemins bloque un `git worktree`, avec son propre `npm ci`) ; **CT-07-001 à 008 sont ensuite comparés sur Angular 22** (cahier de recette, section « Référence après la migration de bibliothèque »).
+
+### Step 1 : `ng update`
+
+- `npx ng update @angular/core@22 @angular/cli@22 @angular/material@22 angular-eslint@22` : **aucun `--force` nécessaire** (le conflit de pairs du lot suspendu venait de `primeng` 21, qui exigeait Angular `^21` ; sans PrimeNG, Material 21.2.14 accepte Angular `^21 || ^22`). Versions : Angular 22.3.0, CLI et `@angular-devkit/build-angular` 22.3.0, `@angular/material` et `@angular/cdk` `~22.3.0` (pin commun conservé : Material exige le CDK à l'identique en pair), `angular-eslint` `~22.8.0`, TypeScript `~6.0.3`, `typescript-eslint` `~8.74.0` (inchangé, pair TypeScript `<6.1`).
+- **Migrations appliquées** (même ensemble que dans le lot suspendu, sur le code actuel) :
+  - `ChangeDetectionStrategy.Eager` sur **15 fichiers** : les 11 composants du lot suspendu, plus `breadcrumb.component`, `confirm-dialog.component`, `notification-snack.component` (Task 12) et le composant de test `BlankPageComponent` de `app-breadcrumb.component.spec.ts` ; conserve la détection par Zone (Angular 22 passe en OnPush par défaut) ;
+  - `withXhr()` dans `provideHttpClient` : `app.config.ts` et 4 specs (`http-interceptors`, `gateway-health.service`, `patient-api.service`, `staff-api.service`) ; conserve le backend XHR (Angular 22 : `fetch` par défaut) ;
+  - `tsconfig.app.json` et `tsconfig.spec.json` : `angularCompilerOptions.extendedDiagnostics.checks` (`nullishCoalescingNotNullable`, `optionalChainNotNullable` en `suppress`) ;
+  - `istanbul-lib-instrument` `^6.0.3` ajouté aux `devDependencies` (Karma).
+  - Migrations sans changement : `canMatch`, hydratation, sorties dupliquées, chaînage optionnel, `strictTemplates`, `trustProxyHeaders`, configuration du workspace.
+- **Migrations optionnelles proposées et refusées** : `migrate-karma-to-vitest` (Task 8), `use-application-builder` (`@angular/build`, Task 7), `use-library-builder` (sans objet). Aucune bascule vers le zoneless proposée.
+- Mises en forme reprises à la main : `provideHttpClient(withXhr(), withInterceptors(…))` remis sur plusieurs lignes dans `app.config.ts` ; composant de test du spec du fil d'Ariane remis sur une ligne (`@Component({ template: '', changeDetection: ChangeDetectionStrategy.Eager })`). `package.json` et `package-lock.json` : CRLF rétablis.
+
+### Step 2 : comparaison avec le lot suspendu (`wip/07-angular-22-primeng-22`, `6006df2`)
+
+| Élément du lot suspendu | Repris ? | Constat |
+| --- | --- | --- |
+| `ChangeDetectionStrategy.Eager` | oui, par `ng update` | 15 fichiers au lieu de 11 (nouveaux composants de la Task 12) |
+| `withXhr()` (app + 4 specs) | oui, par `ng update` | identique |
+| `tsconfig` `extendedDiagnostics` | oui, par `ng update` | `tsconfig.app.json` et `tsconfig.spec.json` **identiques** à ceux du lot suspendu (`git diff` vide) |
+| `istanbul-lib-instrument`, TypeScript 6.0.3, `angular-eslint` 22.8 | oui | `package.json` identique hors PrimeNG, Material, CDK et police d'icônes |
+| Règle de lint `prefer-on-push-component-change-detection` | oui (désactivée) | voir ci-dessous ; seul changement : le commentaire renvoie au point d'arrêt 8 (Task 9) |
+| `providePrimeNG`, `AuraCompat`, `@primeuix/themes` 3, `primeng` 22 | **non** | sans objet (licence, D16) |
+| Sélecteurs en kebab-case, `pTemplate`, `styleClass` | **non** | sans objet : déjà remplacés par Angular Material (Task 12) |
+| Retrait de `provideAnimationsAsync()` et `@angular/animations` | **non** | déjà fait en Task 12 (C5) |
+
+La branche `wip/07-angular-22-primeng-22` n'apporte plus rien : tout ce qui restait pertinent est repris. **Elle peut être supprimée** après le commit (`git branch -D wip/07-angular-22-primeng-22` ; branche locale non poussée, le commit `6006df2` ne subsiste alors que dans le reflog).
+
+### Règle `prefer-on-push-component-change-detection` : option présentée (non appliquée)
+
+`ng lint` signale les 15 `Eager` posés par `ng update`. **Décision conservée** (comme dans le lot suspendu) : règle désactivée dans `eslint.config.js`, commentaire en français, écart consigné, décision reportée à la **Task 9** (OnPush / zoneless). **Option constatée** : en retirant tous les `Eager` (donc OnPush par défaut en Angular 22), la suite Karma passe à **182 / 182** et `ng lint` est vert **sans** désactiver la règle. Ce résultat est un constat de test, pas une garantie de comportement : les tests appellent `fixture.detectChanges()` et ne couvrent pas la détection de changements en navigateur ; l'option est donc **présentée, pas appliquée** ; à valider par la recette (écrans à mise à jour asynchrone : listes, détails, tableau de bord, notifications) si l'utilisateur choisit OnPush à la Task 9.
+
+### Guide Material 22 / CDK 22
+
+Notes de version 22.0.0 d'Angular Components (`CHANGELOG.md` du dépôt, version du 03/06/2026), changements cassants : combobox et autocomplete historiques supprimés (nouveau combobox autonome), constantes CDK `CDK_DESCRIBEDBY_HOST_ATTRIBUTE`, `CDK_DESCRIBEDBY_ID_PREFIX` et `MESSAGES_CONTAINER_ID` supprimées, `MatListOption.checkboxPosition` remplacé par `togglePosition`, `ArrowViewState` et `ArrowViewStateTransition` supprimés, constructeurs à arguments « rest » supprimés (impact sur les classes qui étendent des composants Material). Dépréciation : couche de carte thermique de Google Maps. **Aucun impact** : le Dashboard n'utilise que `button`, `card`, `dialog`, `form-field`, `icon`, `input`, `paginator`, `progress-bar`, `progress-spinner`, `snack-bar`, `table` et `toolbar` ; la seule classe étendue, `TranslocoPaginatorIntl extends MatPaginatorIntl`, compile sans modification (build vert). **Aucune modification de code applicatif hormis les migrations de `ng update`.**
+
+### Step 3 : vérifications (Angular 22.3, Karma, Node 24.22.1)
+
+| Commande | Résultat |
+| --- | --- |
+| `npm ci` | OK. Avertissements npm de dépréciation (`glob@7.2.3`, `inflight@1.0.6`, `rimraf@3.0.2`) : dépendances transitives de l'outillage Karma (`npm ls`), à l'installation seulement ; devraient disparaître avec Karma à la Task 8 (à constater) |
+| `npm run build -- --configuration production` | OK. Bundle initial **606,35 ko** (148,50 ko transférés ; 585,57 ko en Angular 21 : +20,8 ko). **Aucun avertissement de dépréciation, aucun avertissement de budget** (seuil de 1,1 Mo : marge d'environ 490 ko) |
+| `npx ng lint` | « All files pass linting. » (règle `prefer-on-push-…` désactivée, voir ci-dessus) |
+| `npx ng test --watch=false --browsers=ChromeHeadless` | **182 / 182** |
+| `docker build -f Healthy.Dashboard/Dockerfile .` (WSL, copie hors `/mnt/c`) | OK ; une seule police dans l'image : `media/material-symbols-outlined-<hash>.woff2` (même fichier qu'en Angular 21, auto-hébergée) ; aucune occurrence de `googleapis` ni `gstatic` dans `dist/` |
+| `npm audit` | **9 avis** (2 moderate, 7 high, 0 critical) contre 34 en Angular 21 ; High / Critical : **20 couples** avis / paquet, tous couverts |
+
+**Audit (D12)** : 1 exception retirée (`GHSA-68fv-2mgg-jv7q`, `source-map-js`) ; **20 restent**, toutes au 31/01/2027 : `brace-expansion` 5, `engine.io` 3, `fast-uri` 8, `lodash` 1, `socket.io-parser` 1, `tmp` 1, `ws` 1 (format et colonnes inchangés, 0 avis non couvert, script équivalent à `check-audit.sh`).
+
+**Constat de rendu (pas une recette)** : `ng serve --configuration production` (Keycloak désactivé, API Patients, Staff et santé simulées hors dépôt, 45 enregistrements) et captures Chrome headless : tableau de bord, liste Patients, détail Staff et page d'accès refusé identiques au rendu d'Angular 21, icônes affichées, aucune erreur console ; chargements directs de `/patients`, `/staff/42` et `/access-denied` : fil d'Ariane traduit, aucune clé brute. Non constaté (interaction requise) : dialogues, confirmation, notifications, changement de langue.
+
+**Reste à faire par l'utilisateur** : prendre les captures de référence sur `f8ec977`, puis jouer CT-07-001 à 008 sur cet état (Angular 22) ; le Step 3 de la Task 6 reste donc décoché pour ce qui concerne les CT.
 
 ## Ecarts au plan
 
