@@ -167,6 +167,33 @@ Ceux de ce cahier (pile Keycloak, Patient, Staff, Gateway, Dashboard `npm start`
 | --- | --- | --- |
 | CT-07-001 à CT-07-008 | À jouer | – |
 
+## Campagne finale (état de clôture : Angular 22, zoneless, OnPush)
+
+**État à recetter : fin du commit C10** (Angular 22.3 + Angular Material 22.3, zoneless, OnPush, Vitest, ESLint 10). **Statut : à jouer** (aucun résultat n'est consigné ici). Elle remplace la comparaison avec des captures Angular 19, jamais prises.
+
+### Ordre à suivre
+
+1. **Captures de référence** : checkout séparé du commit **`f8ec977`** (Angular 21 + Material 21, avant la montée en 22 ; `git worktree add` ou `git archive f8ec977 Healthy.Dashboard | tar -x -C <dossier>`, puis `npm ci` et `npm start` dans ce dossier), prises dans `docs/realisation/recette/captures/iteration-07/` avec le suffixe `-ng21mat` (liste dans « Référence après la migration de bibliothèque »).
+2. **Campagne** sur l'état de clôture (branche de travail) : CT-07-001 à 008 ; les captures équivalentes prennent le suffixe `-ng22`, à comparer aux références (aspect attendu identique : aucun changement de thème entre Angular 21 et 22).
+3. Consigner les résultats dans le tableau « Synthèse de campagne » (ligne « Finale ») et tout écart dans la note de l'itération.
+
+### Points propres au zoneless et à OnPush (à vérifier à chaque CT)
+
+Principe : **aucun écran ne doit rester figé ni avoir besoin d'un clic ou d'une frappe pour se mettre à jour** après un chargement ou une action.
+
+- **Listes Patients et Staff (CT-07-003, 004)** : la liste se remplit toute seule à l'arrivée de la réponse ; l'indicateur de chargement disparaît ; la pagination (suivante, précédente, première, dernière, taille 10 / 20 / 50) met à jour lignes et libellé immédiatement ; la recherche recharge sans clic supplémentaire.
+- **Dialogues et confirmation (CT-07-003, 004)** : ouverture et fermeture sans retard ; le focus initial de la confirmation est sur « Non » ; après « Oui », la notification apparaît et la navigation se fait sans action supplémentaire.
+- **Notifications (CT-07-003, 004, 006)** : une à la fois, puis la suivante toute seule ; chacune se ferme seule (3 s ; erreurs 8 s) ou par le bouton de fermeture.
+- **Langue (CT-07-005)** : au changement de langue, le titre, le menu, le libellé du paginateur et le fil d'Ariane changent immédiatement, sans recharger ; la langue persiste après rechargement.
+- **Fil d'Ariane (CT-07-008)** : libellés traduits dès le chargement direct d'une page profonde (pas de clé brute) ; nom du patient ou du membre affiché dès l'arrivée de la réponse.
+- **Tableau de bord (CT-07-007)** : l'état de santé s'affiche tout seul ; « Refresh health » met à jour les valeurs. **Anomalie connue AN-07-05** : après une erreur de la Gateway (arrêt de la Gateway), « Retry » et « Refresh health » **ne relancent plus** la requête (comportement préexistant, constaté et non corrigé) : ne pas le compter comme régression de la migration.
+- **Connexion (CT-07-001, 002)** : la bannière d'erreur d'authentification et le nom de l'utilisateur apparaissent sans interaction après l'initialisation Keycloak.
+- **Erreur API (CT-07-006)** : message lisible dans une notification, correlation ID présent dans la requête.
+
+### Rappel des écarts décidés (à constater, pas à signaler comme défauts)
+
+Notifications en file d'attente (D21), icônes Material Symbols auto-hébergées (D20), thème Material 3 (D22), dialogues sans bouton « × », pagination « No results » en liste vide, boutons de confirmation « Yes / No » (« Oui / Non »), OnPush et zoneless (D6, D23).
+
 ## Remise en état
 
 Arrêter les services et fermer leurs terminaux ; `Remove-Item env:Authentication__* -ErrorAction SilentlyContinue` si un terminal est réutilisé ; relancer le conteneur arrêté pour le 5432 si besoin (`docker start docker-my-rock-db-1`).
@@ -179,7 +206,7 @@ Arrêter les services et fermer leurs terminaux ; `Remove-Item env:Authenticatio
 | Après Task 3 | – | 20 | Non jouée | – |
 | Après Task 4 | – | 21 | Non jouée | – |
 | Après Task 6 | – | 22 | Non jouée | – |
-| Finale (Task 10) | – | 22 | Non jouée | – |
+| Finale (état de clôture, C10) | – | 22 (zoneless, OnPush) | À jouer | – |
 
 ## Automatisation
 

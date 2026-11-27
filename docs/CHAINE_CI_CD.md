@@ -77,7 +77,7 @@ Le job `audit` échoue sur toute vulnérabilité `High` ou `Critical` (NuGet : `
 2. Ajouter une ligne au tableau : identifiant d'avis (GHSA ou CVE), package, **justification** (exploitabilité, absence de correctif, mesure compensatoire), **date de réexamen** (`AAAA-MM-JJ`).
 3. La relecture de la PR valide la justification. Passée la date de réexamen, l'exception **ne s'applique plus** : le job échoue de nouveau tant que l'avis n'est pas corrigé ou l'exception renouvelée.
 
-Les 81 exceptions npm actuelles (Angular 19.2 et outillage) sont validées jusqu'au 31/12/2026 et au 31/01/2027 ; elles disparaissent avec la montée d'Angular (itération 07).
+Aucune exception npm n'est active au 27/11/2026 : les 81 exceptions de l'itération 06 (Angular 19.2 et outillage) ont été retirées par la migration d'Angular, le retrait de Karma et une mise à jour du `package-lock.json` (itération 07) ; `npm audit` ne signale aucune vulnérabilité.
 
 ## Pull requests Dependabot
 

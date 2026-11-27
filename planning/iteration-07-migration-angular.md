@@ -73,6 +73,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 | D20 | Icônes : **`mat-icon` avec Material Symbols**, police **auto-hébergée via npm** (`material-symbols`, Apache-2.0 ; aucun CDN externe) ; `primeicons` retiré | `primeicons` 7.0.0 épinglé | Plus aucune dépendance PrimeTek ; `primeicons` 8.x de licence non vérifiée. Décision de l'utilisateur du 27/11/2026 |
 | D21 | Notifications : **`MatSnackBar` accepté** (un seul message à la fois, file d'attente) derrière un service d'enveloppe ; changement de comportement par rapport à `p-toast` (messages empilés) consigné et recetté (CT-07-003, 004, 006) | Composant d'empilement maison | Effort réduit ; les erreurs durent 8 s (`life`), la file d'attente allonge l'affichage de plusieurs messages. Décision de l'utilisateur du 27/11/2026 |
 | D22 | Aspect : **thème Material 3 proche de la palette actuelle** (thème clair) ; la recette compare le **comportement** (CT-07-001 à 008) ; de **nouvelles captures** prises après la migration de bibliothèque deviennent la référence visuelle pour Angular 22 | Reproduire Aura à l'identique | Material remplace Aura : une comparaison au pixel n'a plus de sens. Décision de l'utilisateur du 27/11/2026 |
+| D23 | **Passage en OnPush** : retrait des `ChangeDetectionStrategy.Eager` posés par `ng update` (OnPush par défaut en Angular 22) et réactivation de la règle de lint `prefer-on-push-component-change-detection` | Garder `Eager` et la règle désactivée | Cohérence avec le zoneless (D6) ; 182 tests et lint verts en OnPush (constat du point d'arrêt 6). Décision de l'utilisateur du 27/11/2026 |
 
 ## Livrables
 
@@ -245,17 +246,17 @@ Découpage en commits **verts** (PrimeNG et Material coexistent jusqu'au dernier
 ### Task 9: Modernisation optionnelle (9.8, décision D6)
 
 - [x] **Step 1:** État des lieux présenté au point d'arrêt 7 (fait, voir la note : « État des lieux zoneless ») : standalone, control flow et `input()` déjà en place (à reconfirmer après les montées) ; dépendances à `zone.js` (`provideZoneChangeDetection`, polyfills de `build` et `test`, usages de `NgZone` éventuels, composants Angular Material : compatibilité zoneless **non vérifiée**, à contrôler ici) ; composants marqués `ChangeDetectionStrategy.Eager` et règle de lint `prefer-on-push-component-change-detection` désactivée en Task 6 (à reprendre : OnPush ou zoneless).
-- [ ] **Step 2:** **Validé (D6, 27/11/2026) : à réaliser au point d'arrêt 8.** Passage en zoneless (`provideZonelessChangeDetection()`, retrait de `zone.js` des polyfills et de `package.json`). Les schematics `@angular/core:control-flow`, `signal-input-migration` et `output-migration` ne sont lancés que si l'état des lieux révèle du code à migrer.
-- [ ] **Step 3: Vérifier** : build, `ng lint`, tests et recette complète.
+- [x] **Step 2:** **Validé (D6, 27/11/2026) : à réaliser au point d'arrêt 8.** Passage en zoneless (`provideZonelessChangeDetection()`, retrait de `zone.js` des polyfills et de `package.json`). Les schematics `@angular/core:control-flow`, `signal-input-migration` et `output-migration` ne sont lancés que si l'état des lieux révèle du code à migrer.
+- [x] **Step 3: Vérifier** : build, `ng lint`, tests (fait) ; **recette complète à jouer par l'utilisateur** (CT-07-001 à 008, cahier de recette).
 
 ### Task 10: Sécurité des dépendances, campagne et clôture (9.9)
 
 **Files:** Modify `.github/audit-exceptions.md`, `.github/dependabot.yml`, `docs/PLAN_DE_TRAVAIL.md`, `planning/README.md`
 
-- [ ] **Step 1:** `npm audit --audit-level=high` sans vulnérabilité haute ou critique ; sinon, mettre à jour ou consigner une réserve motivée. Retirer de `.github/audit-exceptions.md` toutes les exceptions npm restantes (D12) ; toute exception maintenue reçoit une justification nouvelle et une date de réexamen.
-- [ ] **Step 2:** Retirer le bloc `ignore` temporaire de `.github/dependabot.yml` (D10).
-- [ ] **Step 3:** Contrôler la CI de bout en bout sur la PR : `frontend`, `quality`, `audit`, `e2e` et la construction de l'image Dashboard (`images.yml`) verts.
-- [ ] **Step 4:** Campagne finale CT-07-001 à 008, note (état constaté, limites, décision), statuts 9.1 à 9.9 et 5.C.3.
+- [x] **Step 1:** `npm audit --audit-level=high` sans vulnérabilité haute ou critique ; sinon, mettre à jour ou consigner une réserve motivée. Retirer de `.github/audit-exceptions.md` toutes les exceptions npm restantes (D12) ; toute exception maintenue reçoit une justification nouvelle et une date de réexamen.
+- [x] **Step 2:** Retirer le bloc `ignore` temporaire de `.github/dependabot.yml` (D10).
+- [ ] **Step 3:** (liste des checks attendus préparée dans la note ; **à constater sur la PR par l'utilisateur**) Contrôler la CI de bout en bout sur la PR : `frontend`, `quality`, `audit`, `e2e` et la construction de l'image Dashboard (`images.yml`) verts.
+- [ ] **Step 4:** Campagne finale CT-07-001 à 008 (**à jouer par l'utilisateur**), note (état constaté, limites, décision : faits), statuts 9.1 à 9.10 et 5.C.3 (« réalisé, recette à faire » : faits).
 
 ## Dépendances
 
@@ -267,16 +268,16 @@ Découpage en commits **verts** (PrimeNG et Material coexistent jusqu'au dernier
 
 ## Critères d'acceptation
 
-- [ ] Au moins un test par guard, par intercepteur (3), par service API, et pour `httpErrorDetail` ; un cas par policy (6).
-- [ ] `@angular/core`, `@angular/material`, `@angular/cdk` et `angular-eslint` en 22.x ; **plus aucune dépendance `primeng`, `@primeuix/themes` ni `primeicons`** ; build de production sans avertissement de dépréciation (budget consigné, D13).
-- [ ] Composants communs du Dashboard (confirmation, notifications, fil d'Ariane, libellés du paginateur) couverts par des tests unitaires ; polices d'icônes auto-hébergées (aucun CDN externe).
-- [ ] Plus aucune dépendance `@ngneat/transloco`, `karma*`, `jasmine*` ni `@angular-devkit/build-angular` (sauf nécessité consignée).
-- [ ] Tests verts sous Vitest, en nombre au moins égal à celui de la Task 2.
-- [ ] `ng lint` vert, sans règle désactivée ni abaissée non consignée.
-- [ ] CT-07-001 à 008 OK sur Angular 22 + Material (comportement ; nouvelles captures de référence prises après la migration de bibliothèque, D22 ; changement de notifications consigné, D21).
-- [ ] `npm audit` sans vulnérabilité haute ou critique ; plus aucune exception npm sans justification nouvelle dans `.github/audit-exceptions.md`.
-- [ ] Node 24 en CI et dans l'image du Dashboard ; `ignore` Dependabot temporaire retiré ; exceptions `brace-expansion` corrigées (D19).
-- [ ] Checks `frontend`, `quality`, `audit` et `e2e` verts sur la PR de l'itération.
+- [x] Au moins un test par guard, par intercepteur (3), par service API, et pour `httpErrorDetail` ; un cas par policy (6).
+- [x] `@angular/core`, `@angular/material`, `@angular/cdk` et `angular-eslint` en 22.x ; **plus aucune dépendance `primeng`, `@primeuix/themes` ni `primeicons`** ; build de production sans avertissement de dépréciation (budget consigné, D13).
+- [x] Composants communs du Dashboard (confirmation, notifications, fil d'Ariane, libellés du paginateur) couverts par des tests unitaires ; polices d'icônes auto-hébergées (aucun CDN externe).
+- [x] Plus aucune dépendance `@ngneat/transloco`, `karma*`, `jasmine*` ni `@angular-devkit/build-angular` (sauf nécessité consignée).
+- [x] Tests verts sous Vitest, en nombre au moins égal à celui de la Task 2.
+- [x] `ng lint` vert, sans règle désactivée ni abaissée non consignée.
+- [ ] *(à recetter par l'utilisateur)* CT-07-001 à 008 OK sur Angular 22 + Material (comportement ; nouvelles captures de référence prises après la migration de bibliothèque, D22 ; changement de notifications consigné, D21).
+- [x] `npm audit` sans vulnérabilité haute ou critique ; plus aucune exception npm sans justification nouvelle dans `.github/audit-exceptions.md`.
+- [x] Node 24 en CI et dans l'image du Dashboard ; `ignore` Dependabot temporaire retiré ; exceptions `brace-expansion` corrigées (D19).
+- [ ] *(à constater sur la PR)* Checks `frontend`, `quality`, `audit` et `e2e` verts sur la PR de l'itération.
 
 ## Tests et validations
 
@@ -330,7 +331,7 @@ Clôture quand Angular 22 est recetté avec Angular Material (sans PrimeNG, `@pr
 - **Point d'arrêt 5 : Task 12, Steps 5 à 10** (Patients, Staff, nettoyage, retrait de PrimeNG, vérifications, nouvelles captures de référence et recette ; commits C3 à C5).
 - **Point d'arrêt 6 : Task 6 réduite** (Angular 22 et Material 22, réutilisation du lot `wip/07-angular-22-primeng-22`).
 - **Point d'arrêt 7 : tâches 7 et 8**, plus les décisions D6 (oui au zoneless) et D14 (figer l'existant). *Fait.*
-- **Point d'arrêt 8 : tâches 9 et 10.**
+- **Point d'arrêt 8 : tâches 9 et 10.** *Fait* (recette et CI de la PR à faire par l'utilisateur).
 
 **Charge restante estimée (hypothèses) :** Task 12 environ 12 jours-personne ; Task 6 réduite 1 jour ; Tasks 7 à 10 environ 5 à 6 jours ; soit 18 à 19 jours-personne. Jours ouvrés restants au 27/11/2026 : environ 23 jusqu'au 31/12/2026 (marge d'environ 4 jours) et environ 43 jusqu'au 31/01/2027 (marge d'environ 24 jours) ; échéance effective : 31/01/2027 (D19).
 
@@ -341,3 +342,4 @@ Clôture quand Angular 22 est recetté avec Angular Material (sans PrimeNG, `@pr
 | 27/11/2026 | Relecture avant réalisation, confrontée au dépôt après les itérations 03 et 06 : état de départ mis à jour (`RequireStaffMember` présente, code déjà standalone, en control flow et en `input()`, budget déjà dépassé, héritage CI de l'itération 06) ; échéance du 31/12/2026 (exceptions d'audit) ; décisions D8 à D14 ; Task 1 complétée (port 8080, utilisateur de recette, Dependabot, constat Transloco) ; Task 2 complétée (`gatewayBaseUrlInterceptor`, `httpErrorDetail`, 6 policies, D2 précisé) ; `angular-eslint`, Node 24, `docker build` et retrait des exceptions d'audit intégrés aux Tasks 3, 4 et 6 ; job `frontend` modifié en Task 8 ; Task 9 réduite au zoneless ; Task 10 (Dependabot, CI de bout en bout) ; critères d'acceptation et risques complétés | Analyse du plan demandée par l'utilisateur ; D8, D9 et D10 validées par l'utilisateur le 27/11/2026 |
 | 27/11/2026 | Point d'arrêt 3 : licence commerciale de PrimeNG 22 constatée (PrimeUI License, clé obligatoire) ; Task 6 suspendue, lot non commité ; décision D16 ; nouvelle Task 11 (étude d'une bibliothèque de composants libre, ADR `0002`) ; risques et exécution complétés | Constat de l'implémenteur, vérifié par l'orchestrateur ; décision de l'utilisateur |
 | 27/11/2026 | Décision de l'utilisateur sur l'ADR 0002 : Angular Material + CDK (D17), scénario (a) dans l'itération 07 sur Angular 21 (D18), exceptions `brace-expansion` corrigées et réexamen au 31/01/2027 (D19), icônes Material Symbols auto-hébergées (D20), `MatSnackBar` (D21), thème Material 3 et nouvelles captures de référence (D22) ; Task 11 terminée ; nouvelle Task 12 (remplacement de PrimeNG) ; Task 6 reformulée (Angular 22 sans PrimeNG 22, réutilisation du lot `wip`) ; but, architecture, périmètre, livrables, critères, risques, dépendances et points d'arrêt renumérotés (4 à 8) ; échéance d'audit reportée au 31/01/2027 | Décisions de l'utilisateur du 27/11/2026 |
+| 27/11/2026 | Point d'arrêt 8 : Task 9 (zoneless D6, OnPush D23) et Task 10 (audit à 0 vulnérabilité sans exception, bloc `ignore` Dependabot retiré, ESLint 10) réalisées ; critères d'acceptation mis à jour (restent : CT-07-001 à 008 à recetter, checks de la PR à constater) ; anomalie AN-07-05 consignée | Décisions de l'utilisateur du 27/11/2026 ; constats de l'implémenteur |

@@ -36,6 +36,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D20 | Icônes : `mat-icon` avec Material Symbols, police **auto-hébergée via npm** (aucun CDN externe) ; `primeicons` retiré | Utilisateur, 27/11/2026 |
 | D21 | Notifications : **`MatSnackBar` accepté** (un message à la fois, file d'attente) ; changement de comportement consigné et recetté | Utilisateur, 27/11/2026 |
 | D22 | Aspect : thème Material 3 proche de la palette actuelle ; recette sur le **comportement** (CT-07-001 à 008) ; **nouvelles captures** prises après la migration, nouvelle référence visuelle | Utilisateur, 27/11/2026 |
+| D23 | **Passage en OnPush** : retrait des 15 `ChangeDetectionStrategy.Eager` (OnPush par défaut en Angular 22) et réactivation de la règle `@angular-eslint/prefer-on-push-component-change-detection` | Utilisateur, 27/11/2026 (point d'arrêt 8) |
 
 ## Avancement des taches
 
@@ -50,7 +51,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 11 : étude d'une bibliothèque de composants libre (D16) | Faite : Steps 1 à 6 (ADR 0002 **accepté** le 27/11/2026, décisions D17 à D22) ; non commitée |
 | Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | **En cours** : Steps 1 à 4 faits et commités (C1 `8159d17`, C2 `48f3394`) ; Steps 5 à 9 faits au point d'arrêt 5 (correctif AN-07-04, C3, C4, C5, non commités) ; Step 10 (recette, nouvelles captures) à faire par l'utilisateur |
 | Task 7 : `@angular/build` ; Task 8 : Vitest | **Faites** au point d'arrêt 7 (un seul lot, non commité) : 182 tests verts sous Vitest/jsdom, couverture mesurée (lignes 75,85 %, branches 52,12 %) et seuils D14 appliqués, CI `frontend` en `--coverage` ; D6 (zoneless) et D14 tranchées par l'utilisateur le 27/11/2026 |
-| Tasks 9 et 10 | À faire (point d'arrêt 8) |
+| Tasks 9 et 10 | **Faites** au point d'arrêt 8 (lots C9 et C10, non commités) : zoneless et OnPush (D6, D23), 203 tests verts + 1 échec attendu documenté (AN-07-05), couverture 81,94 % / 57,91 %, audit à 0 vulnérabilité et 0 exception, bloc `ignore` Dependabot retiré, ESLint 10 ; **recette (étape 10 de la Task 12 et CT-07-001 à 008 sur l'état final) et CI de la PR à faire par l'utilisateur** |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
 
@@ -574,6 +575,89 @@ Réalisées sur `iteration/07_migration_angular` (base `23a9b48`, Angular 22.3).
 
 - `package.json`, `package-lock.json` et `angular.json` : CRLF rétablis après `ng update` et `npm install` ; `ci.yml` reste en LF comme avant.
 - La couverture des branches des écrans (`features` : 27,7 %) est le principal angle d'amélioration pour relever les seuils (formulaires, détails).
+
+## Avancement Tasks 9 et 10 : zoneless, OnPush, sécurité des dépendances et clôture (9.8 et 9.9, point d'arrêt 8)
+
+Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3). Lots séparables : **C9** (Task 9), **C10** (Task 10, code), puis docs.
+
+### Décisions de l'utilisateur au point d'arrêt 8 (27/11/2026)
+
+- **D6 : zoneless** (déjà consignée) : appliquée en Task 9.
+- **D23 : passage en OnPush** (origine : utilisateur, 27/11/2026) : retrait des 15 `ChangeDetectionStrategy.Eager` posés par `ng update` (OnPush par défaut en Angular 22) et **réactivation** de la règle `@angular-eslint/prefer-on-push-component-change-detection` (désactivation et commentaire de `eslint.config.js` retirés).
+
+### Task 9 (C9) : zoneless et OnPush
+
+- `app.config.ts` : `provideZonelessChangeDetection()` à la place de `provideZoneChangeDetection({ eventCoalescing: true })`.
+- `angular.json` : `polyfills` retirés de la cible `build` (`["zone.js"]`) et de la configuration `testing` (`["zone.js", "zone.js/testing"]`). `package.json` : `npm uninstall zone.js` (le lock ne contient plus `zone.js` ; il subsiste seulement la déclaration de pair optionnel dans `@angular/core`).
+- 15 `Eager` et leurs imports retirés (composants de l'application, trois composants de `shared/ui` et le composant de test du spec du fil d'Ariane).
+- `git grep -i "zone.js\|NgZone\|ZoneChange"` dans `Healthy.Dashboard` (hors lock) : **aucune référence** ; aucun réglage zoneless spécifique n'a été nécessaire côté Vitest (le builder `unit-test` fonctionne sans `zone.js/testing`).
+- **Résultat des tests en zoneless et OnPush : 182 / 182 des tests existants verts**, lint vert avec la règle réactivée, aucune règle désactivée dans la configuration.
+- **Tests ajoutés (22, dont 1 documentant une anomalie)** pour détecter un écran qui ne se rafraîchit pas en zoneless (vrais composants Material, `await fixture.whenStable()` ou attente du DOM, **aucun `detectChanges()` manuel**) :
+  - `admin-dashboard.component.spec.ts` (7) : la réponse HTTP différée remplit la vue sans détection manuelle, tri des sondes et pastilles, carte d'erreur, rafraîchissement, ligne vide, sévérités ; `admin-shell.component.spec.ts` (7) : liens selon la politique, connexion / déconnexion, nom d'utilisateur qui apparaît quand le signal change, bannière d'erreur d'authentification, changement de langue (persistance, `lang` du document, retraduction) ; `access-denied.component.spec.ts` (2) ; `transloco-http.loader.spec.ts` (1) ;
+  - `shared/ui/zoneless-integration.spec.ts` (5, **sans aucun faux**) : libellés du paginateur qui passent en français quand la langue change (`MatPaginatorIntl.changes`), deux notifications dont la seconde n'apparaît qu'après l'expiration de la première (`afterDismissed`), fermeture par le bouton qui enchaîne la suivante, `ConfirmService` avec le vrai `MatDialog` (rôle `alertdialog`, « Oui » exécute `accept` et ferme, « Non » exécute `reject`).
+- **Anomalie préexistante AN-07-05 (non corrigée)** : après une erreur du service de santé, les boutons « Retry » et « Refresh health » du tableau de bord ne relancent plus aucune requête. Cause : l'erreur de l'observable interne traverse `switchMap` et termine la souscription principale (`refreshTrigger`), donc `refreshHealth()` n'a plus d'effet. Sans lien avec le zoneless (même comportement avec Zone). **Le test `it.fails('Given_Network_When_RequestFails_Then_RetryReloadsTheHealth')` documente le défaut** : il devient rouge dès que le composant est corrigé (retirer alors `.fails`). Correctif proposé (hors périmètre : « aucun changement fonctionnel ») : `catchError` dans le `switchMap`, ou `retry` côté composant ; à décider.
+- **Couverture** (v8) : lignes **81,94 %** (549 / 670), branches **57,91 %** (150 / 259), fonctions 80,82 %, instructions 82,52 % ; seuils appliqués 75 / 52 respectés. Note : le retrait des `Eager` a d'abord fait baisser les lignes à 73,77 % **sans qu'aucune ligne non couverte n'apparaisse** (176 lignes non couvertes avant et après : le dénominateur a perdu 58 lignes toujours exécutées) ; les tests ajoutés ont fait remonter la couverture. **Proposition de nouveau cliquet (non appliquée) : lignes 81, branches 57** (valeurs mesurées arrondies à l'entier inférieur) ; à appliquer par l'utilisateur dans `angular.json` (`coverageThresholds`).
+- **Constat de rendu avec interactions automatisées (pas une recette)** : `ng serve --configuration production` (build zoneless et OnPush, Keycloak désactivé, API Patients, Staff et santé simulées hors dépôt par un petit serveur Node de 45 enregistrements, `--proxy-config`) piloté par un script jetable hors dépôt (Chrome headless via le protocole DevTools, sans dépendance, `Runtime.evaluate` et attentes du DOM). **16 vérifications, 16 OK, aucune erreur ni exception console** :
+  - Patients : la liste se remplit sans clic (20 lignes), libellé « Showing 1 to 20 of 45 », page suivante (« 21 to 40 », lignes `P-2026-0021…`), taille de page 50 par le sélecteur, ouverture du dialogue de création puis fermeture par Annuler, messages « Required » à la perte de focus, création puis notification « Patient created » et fermeture du dialogue, notification qui se ferme seule après environ 3 s ;
+  - détail Patient : fil d'Ariane « Home > Patients > Jane3 Doe » au chargement direct, suppression avec boîte de confirmation (focus initial sur « No », message traduit), « Yes » puis notification « Deleted » et retour sur `/patients` avec liste rechargée ;
+  - langue : passage en français depuis le shell (titre « Administration système », `lang="fr"`, `localStorage` à `fr`), libellés du paginateur en français après rechargement (« Affichage de 1 à 20 sur 45 », « Lignes par page »), retour à l'anglais sans recharger (paginateur mis à jour) ;
+  - Staff : liste remplie sans clic, détail avec tableau du planning et fil d'Ariane ; tableau de bord : santé affichée sans clic ; accès refusé : politique et fil d'Ariane traduits.
+  Non couvert par ce constat : connexion Keycloak réelle, erreurs d'API réelles, comparaison visuelle (captures de référence à prendre par l'utilisateur).
+
+### Task 10 (C10) : sécurité des dépendances
+
+- **Audit** : les 13 exceptions restantes (`brace-expansion` ×5, `fast-uri` ×8) sont **corrigées**, sans `overrides` ni changement de `package.json` : `npm audit fix` (mise à jour du seul `package-lock.json`) passe `brace-expansion` de 1.1.12 à **1.1.22** (chaîne `eslint` → `minimatch` 3, plage de `minimatch` : `^1.1.7`) et `fast-uri` de 3.1.0 à **3.1.9** (chaîne `@angular/cli` → `@angular-devkit/core` → `ajv`, plage : `^3.0.1`). **`npm audit` : 0 vulnérabilité** (`npm audit --audit-level=high` : code 0). `.github/audit-exceptions.md` : tableau **vidé** (en-tête conservé, format et colonnes inchangés) avec une phrase « Aucune exception active au 27/11/2026 » (ligne ignorée par `check-audit.sh`, qui ne lit que les lignes commençant par `|`).
+- **ESLint** : l'avertissement « eslint@9.39.5 no longer supported » a conduit à vérifier la compatibilité : **`angular-eslint` 22.8.0 accepte `eslint ^9.0.0 || ^10.0.0`** (correction de ma mention du PA7, qui citait une plage plus ancienne) et `typescript-eslint` 8.74.0 accepte `^10`. Décision prise : `eslint` passé de `^9.28.0` à `~10.15.0` (dernière version 10.15.0), **avec `@eslint/js` `~10.0.1` déclaré** (ESLint 10 ne l'apporte plus : `eslint.config.js` le requiert, il n'était jusque-là fourni que par transitivité). **Vérifié** : `ng lint` vert (aucune nouvelle règle en échec) et **contrôle négatif** (un fichier avec `var` fait échouer `no-var`, supprimé ensuite) ; build, tests et audit inchangés. Écart au plan (non demandé explicitement) : à annuler si l'utilisateur préfère rester sur ESLint 9 (version « maintenance » 9.39.5, dépréciée).
+- **Dependabot (D10)** : bloc `ignore` temporaire retiré de l'écosystème `npm` de `/Healthy.Dashboard` (YAML relu : plus aucune clé `ignore`).
+- **CI de bout en bout (Step 3, à constater sur la PR par l'utilisateur)** : voir la liste des checks attendus ci-dessous.
+- `docs/CHAINE_CI_CD.md` : phrase « Les 81 exceptions npm actuelles… » remplacée par le constat « aucune exception npm active ».
+
+### Vérifications finales (état C10, Angular 22.3, zoneless, OnPush, Vitest, ESLint 10)
+
+| Commande | Résultat |
+| --- | --- |
+| `npm ci` | OK (454 paquets ; 1027 au début de la Task 7). Aucun avertissement de dépréciation (`glob`, `inflight`, `rimraf` et `eslint` 9 ont disparu) |
+| `npm run build -- --configuration production` | OK ; initial **567,78 ko** (136,55 ko transférés ; 606,35 ko avec `zone.js`), aucune dépréciation, aucun avertissement de budget (marge d'environ 530 ko sous 1,1 Mo) |
+| `npx ng lint` | « All files pass linting. », règle OnPush active, aucune règle désactivée |
+| `npx ng test --watch=false --coverage` | **203 tests verts + 1 échec attendu documenté (204)**, 27 fichiers ; seuils 75 / 52 respectés (mesure 81,94 % / 57,91 %) ; code 0 |
+| `npm audit` | **0 vulnérabilité** ; `npm audit --audit-level=high` : code 0 |
+| `docker build -f Healthy.Dashboard/Dockerfile .` (WSL, copie hors `/mnt/c`) | OK |
+| `git grep -i "primeng\|karma\|jasmine\|zone.js\|@ngneat\|build-angular\|primeicons\|primeuix"` (`Healthy.Dashboard`, `.github`) | Reliquats justifiés : deux commentaires de code en français citant PrimeNG comme historique (`styles.scss`, `notification.service.ts`), la phrase de `audit-exceptions.md` ; dans `package-lock.json`, uniquement des **déclarations de pairs optionnels non installés** (`karma` dans `@angular/build`, `zone.js` dans `@angular/build` et `@angular/core`) ; `Healthy.Dashboard/README.md` volontairement exclu (itération 08) |
+
+### Checks attendus sur la PR vers `develop` (Step 3, à constater par l'utilisateur)
+
+| Check | Ce qu'il doit montrer |
+| --- | --- |
+| `frontend` (`ci.yml`) | Node 24 ; `npm ci` ; `npx ng build` sans avertissement de budget ; `npx ng test --watch=false --coverage` : 203 verts, seuils 75 / 52 respectés |
+| `quality` | `ng lint` vert (ESLint 10, règle OnPush active) et `dotnet format` des solutions (inchangé) |
+| `audit` | `npm audit` : aucune vulnérabilité ; `check-audit.sh` : aucune exception active ; audit NuGet inchangé |
+| `e2e` | Mode Keycloak vert avec `recette-user` ajouté au realm (D9) : non-régression de `e2e-admin` |
+| `images.yml` | Construction (et scan Trivy) de l'image du Dashboard depuis `node:24-alpine` (digest épinglé) sans vulnérabilité `CRITICAL` ou `HIGH` corrigeable ; publication seulement sur `develop` et sur tag |
+| `backend`, `integration`, `semgrep`, `gitleaks`, `code-security` | Inchangés par cette itération (aucun fichier backend modifié hors `docker/keycloak/realm-healthy.json`) |
+
+### Clôture : critères d'acceptation du plan, un par un
+
+| Critère | État |
+| --- | --- |
+| Au moins un test par garde, intercepteur (3), service API, `httpErrorDetail` ; un cas par policy (6) | **Fait** (Task 2, toujours verts) |
+| `@angular/core`, `@angular/material`, `@angular/cdk`, `angular-eslint` en 22.x, plus de `primeng` / `@primeuix/themes` / `primeicons`, build sans dépréciation, budget consigné | **Fait** |
+| Composants communs testés, polices d'icônes auto-hébergées | **Fait** |
+| Plus de `@ngneat/transloco`, `karma*`, `jasmine*`, `@angular-devkit/build-angular` | **Fait** (`@angular-devkit/architect` et `core` restent comme dépendances transitives d'`@angular/cli`) |
+| Tests verts sous Vitest, au moins autant qu'en Task 2 (97) | **Fait** : 203 verts (+ 1 échec attendu documenté) |
+| `ng lint` vert sans règle désactivée ni abaissée non consignée | **Fait** (aucune règle désactivée) |
+| CT-07-001 à 008 OK sur Angular 22 + Material | **À recetter par l'utilisateur** (captures de référence à prendre sur `f8ec977`, cahier de recette prêt) |
+| `npm audit` sans vulnérabilité haute ou critique ; plus aucune exception npm sans justification | **Fait** : 0 vulnérabilité, 0 exception |
+| Node 24 en CI et dans l'image ; `ignore` Dependabot retiré ; exceptions `brace-expansion` corrigées | **Fait** |
+| Checks `frontend`, `quality`, `audit` et `e2e` verts sur la PR | **À constater sur la PR** |
+
+### Réserves et limites à la clôture
+
+- **La recette n'est pas jouée** : les captures de référence (Angular 21 + Material 21, `f8ec977`) et CT-07-001 à 008 sur l'état final (Angular 22, zoneless, OnPush) sont à faire par l'utilisateur ; le constat de rendu automatisé ci-dessus n'en tient pas lieu (pas de Keycloak réel, API simulée).
+- Anomalies préexistantes ouvertes : AN-07-01 (`httpErrorDetail` n'affiche pas les erreurs de validation), AN-07-02 (URL relative commençant par `http`), AN-07-03 (messages d'erreur en anglais, non traduits), **AN-07-05** (nouvelle : « Retry » et « Refresh health » inopérants après une erreur du tableau de bord ; test `it.fails` en place). AN-07-04 est corrigée.
+- Hors périmètre (itération 08, 8.3.8, écart consigné) : `Healthy.Dashboard/README.md` (PrimeNG, `@primeuix/themes`, PrimeIcons, commande de test Karma), `README.md` racine (lignes décrivant « Angular 19 », « PrimeNG 19 », `@ngneat/transloco`) et `docs/FRONTEND_ARCHITECTURE.md` (mentionne encore PrimeNG parmi des exemples) restent à mettre à jour ; l'écart des commandes de test du README (`ng test` désormais sous Vitest, sans navigateur) est donc connu.
+- Cliquet de couverture : nouveau seuil proposé (lignes 81, branches 57), non appliqué.
+- Branche locale `wip/07-angular-22-primeng-22` : supprimable (tout ce qui restait pertinent est repris).
+- Statuts des plans (`docs/PLAN_DE_TRAVAIL.md` 9.1 à 9.10 et 5.C.3, `planning/README.md`, `docs/realisation/README.md`) : « 🟡 réalisé, recette à faire » ; passage à ✅ à la clôture de l'itération par l'utilisateur, après la recette et la CI de la PR.
 
 ## Ecarts au plan
 
