@@ -19,7 +19,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D3 | Recette de référence avec captures **avant** la première montée | Utilisateur, 27/11/2026 |
 | D4 | Vitest via `@angular/build:unit-test` et le schematic de migration | Utilisateur, 27/11/2026 |
 | D5 | `@jsverse/transloco` 8.x (même API, imports renommés) | Utilisateur, 27/11/2026 |
-| D6 | Modernisation 9.8 optionnelle (réduite au zoneless), décidée au point d'arrêt 4 | Utilisateur, 27/11/2026 |
+| D6 | Modernisation 9.8 optionnelle (réduite au zoneless), décidée au point d'arrêt 4 | Utilisateur, 27/11/2026 ; **tranchée le 27/11/2026 au point d'arrêt 7 : oui au passage en zoneless** (Task 9 Step 2 au point d'arrêt 8) |
 | D7 | `keycloak-js` utilisé directement (pas de `keycloak-angular`) | Utilisateur, 27/11/2026 |
 | D8 | Node.js 24 partout (jobs `frontend`, `quality`, `audit` ; `Healthy.Dashboard/Dockerfile` en `node:24-alpine` épinglé par digest), dès la Task 3 | Utilisateur, 27/11/2026 (question) |
 | D9 | Utilisateur de recette `recette-user` ajouté au realm versionné (rôle realm `user` seul, mot de passe de développement `recette-dev-password`, e-mail vérifié, noms renseignés) | Utilisateur, 27/11/2026 (question) |
@@ -27,7 +27,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D11 | La CI est mise à jour dans le lot qui la casse, jamais reportée à la clôture | Utilisateur, 27/11/2026 (confirmation explicite) |
 | D12 | Exceptions d'audit npm retirées dès que l'avis disparaît ; plus aucune exception npm sans justification nouvelle et datée à la clôture | Utilisateur, 27/11/2026 (confirmation explicite) |
 | D13 | « Build sans avertissement » vise les dépréciations ; l'avertissement de budget est consigné à chaque étape, seuil relevé seulement par décision consignée | Utilisateur, 27/11/2026 (confirmation explicite) |
-| D14 | Seuil de couverture du Dashboard décidé au point d'arrêt 4, sur la couverture mesurée sous Vitest | Utilisateur, 27/11/2026 (confirmation explicite) |
+| D14 | Seuil de couverture du Dashboard décidé au point d'arrêt 4, sur la couverture mesurée sous Vitest | Utilisateur, 27/11/2026 (confirmation explicite) ; **tranchée le 27/11/2026 au point d'arrêt 7 : option 1, figer l'existant** (seuil lignes 75 %, plancher branches 52 %, `angular.json`) |
 | D15 | **Task 5 (Transloco) avancée avant la Task 3**, sur Angular 19 : les `peerDependencies` de `@jsverse/transloco@8` acceptent Angular `>=16` (Task 1, Step 4) ; sépare le changement de bibliothèque des montées Angular | Utilisateur, 27/11/2026 |
 | D16 | PrimeNG 22 passe sous licence commerciale (PrimeUI License, clé obligatoire) : **Task 6 suspendue** ; **Task 11** d'étude d'une bibliothèque de composants libre et open source pour remplacer PrimeNG, conclue par un ADR et une décision de l'utilisateur ; le lot de la Task 6 est conservé sur la branche locale `wip/07-angular-22-primeng-22` (commit `6006df2`) | Utilisateur, 27/11/2026 |
 | D17 | Bibliothèque de composants : **Angular Material + CDK** (MIT ; `@angular/material@21.2.14` : pairs `^21 \|\| ^22`), conformément à l'ADR 0002 | Utilisateur, 27/11/2026 |
@@ -49,7 +49,8 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 6 : Angular 22 (sans PrimeNG 22) | **Reprise réduite faite** au point d'arrêt 6 : Angular 22.3 + Material 22.3, migrations de `ng update` comparées au lot suspendu (`wip/07-angular-22-primeng-22`, supprimable) ; vérifications faites sauf les CT-07-001 à 008 (recette de la Task 12 non jouée, captures de référence à prendre sur `f8ec977`) ; non commitée |
 | Task 11 : étude d'une bibliothèque de composants libre (D16) | Faite : Steps 1 à 6 (ADR 0002 **accepté** le 27/11/2026, décisions D17 à D22) ; non commitée |
 | Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | **En cours** : Steps 1 à 4 faits et commités (C1 `8159d17`, C2 `48f3394`) ; Steps 5 à 9 faits au point d'arrêt 5 (correctif AN-07-04, C3, C4, C5, non commités) ; Step 10 (recette, nouvelles captures) à faire par l'utilisateur |
-| Tasks 7 à 10 | À faire |
+| Task 7 : `@angular/build` ; Task 8 : Vitest | **Faites** au point d'arrêt 7 (un seul lot, non commité) : 182 tests verts sous Vitest/jsdom, couverture mesurée (lignes 75,85 %, branches 52,12 %) et seuils D14 appliqués, CI `frontend` en `--coverage` ; D6 (zoneless) et D14 tranchées par l'utilisateur le 27/11/2026 |
+| Tasks 9 et 10 | À faire (point d'arrêt 8) |
 
 **Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
 
@@ -504,6 +505,75 @@ Notes de version 22.0.0 d'Angular Components (`CHANGELOG.md` du dépôt, version
 **Constat de rendu (pas une recette)** : `ng serve --configuration production` (Keycloak désactivé, API Patients, Staff et santé simulées hors dépôt, 45 enregistrements) et captures Chrome headless : tableau de bord, liste Patients, détail Staff et page d'accès refusé identiques au rendu d'Angular 21, icônes affichées, aucune erreur console ; chargements directs de `/patients`, `/staff/42` et `/access-denied` : fil d'Ariane traduit, aucune clé brute. Non constaté (interaction requise) : dialogues, confirmation, notifications, changement de langue.
 
 **Reste à faire par l'utilisateur** : prendre les captures de référence sur `f8ec977`, puis jouer CT-07-001 à 008 sur cet état (Angular 22) ; le Step 3 de la Task 6 reste donc décoché pour ce qui concerne les CT.
+
+## Avancement Tasks 7 et 8 : `@angular/build` et Vitest (9.6 et 9.7, point d'arrêt 7)
+
+Réalisées sur `iteration/07_migration_angular` (base `23a9b48`, Angular 22.3). **Un seul lot** : les Tasks 7 et 8 modifient les mêmes fichiers (`angular.json`, `package.json`, `package-lock.json`), elles ne se séparent pas par chemins sans commit intermédiaire.
+
+### Décisions de l'utilisateur au point d'arrêt 7 (27/11/2026)
+
+- **D6 : oui au passage en zoneless** (origine : utilisateur, 27/11/2026). Non appliqué dans ce lot : la Task 9 Step 2 est réalisée au point d'arrêt 8.
+- **D14 : option 1, figer l'existant** (origine : utilisateur, 27/11/2026) : mesure sous Vitest hors `src/app/testing/**`, `src/environments/**` et `*.spec.ts` ; seuil **lignes** = couverture de lignes mesurée arrondie à l'entier inférieur, plancher **branches** = couverture de branches mesurée arrondie à l'entier inférieur, cliquet (jamais à la baisse) ; blocage par `ng test --coverage` en CI. Appliqué ici (voir « Couverture »).
+
+### Task 7 : `@angular/build`
+
+- `npx ng update @angular/cli --name use-application-builder` : migration des builders `@angular-devkit/build-angular:{application, dev-server, extract-i18n}` vers `@angular/build:*` **et** de la cible `test` (`karma`) vers `@angular/build:karma` ; `@angular-devkit/build-angular` retiré de `package.json`, `@angular/build` `^22.3.0` ajouté. **Constat** : `@angular-devkit/build-angular` n'est plus requis, même par la cible Karma (le builder Karma existe dans `@angular/build` 22) : le plan prévoyait de le garder jusqu'à la Task 8 ; ce n'est pas nécessaire. Le schematic ne modifie que `angular.json`, `package.json` et le lock ; les `polyfills` (`zone.js`) et `budgets` sont inchangés.
+- Vérifications (état Task 7 seul) : `npm start` démarre (`@angular/build:dev-server`, « Local: http://localhost:4213/ »), build production **606,35 ko** (identique), `ng lint` vert, tests Karma **182 / 182**.
+
+### Task 8 : Vitest
+
+- **Schematic** : `npx ng update @angular/cli --name migrate-karma-to-vitest --allow-dirty` (le schematic exige un arbre propre ; `--allow-dirty` car la Task 7 n'était pas commitée, consigné). Il remplace la cible `test` par `@angular/build:unit-test` (`runner: vitest`, `buildTarget: ":build:testing"`), crée la configuration de build **`testing`** (`aot: false`, `optimization: false`, `extractLicenses: false`, polyfills `zone.js` et `zone.js/testing` conservés jusqu'à la Task 9), met `tsconfig.spec.json` en `types: ["vitest/globals"]` (type `jasmine` retiré) et ajoute `vitest`. `styles` et `assets` ne sont plus dupliqués dans la cible `test` (repris de la cible `build`).
+- **Environnement : jsdom, sans navigateur.** Le builder utilise `happy-dom` s'il est installé, sinon `jsdom` ; `jsdom` `~31.0.1` (MIT) est ajouté en `devDependencies`. Raison : les 182 tests passent tels quels sans navigateur (aucun Chrome à installer en CI, démarrage plus court) ; pas de test qui exige un vrai moteur de rendu.
+- **Paquets retirés** : `karma`, `karma-chrome-launcher`, `karma-coverage`, `karma-jasmine`, `karma-jasmine-html-reporter`, `jasmine-core`, `@types/jasmine` et `istanbul-lib-instrument` (ajouté par `ng update` « si Karma est utilisé »). **Ajoutés** : `vitest` `~5.1.2`, `@vitest/coverage-v8` `~5.1.2`, `jsdom` `~31.0.1` (plages en `~` comme les autres outils). `.vscode/launch.json` : configuration « ng test » (Karma, page de débogage `localhost:9876`) retirée, devenue sans objet.
+- **Résultat : 182 tests / 182 verts sous Vitest 5.1.2 (22 fichiers), aucune adaptation de test.** Aucun test supprimé ni affaibli ; aucune doublure Jasmine à convertir (D2 : faux objets simples, jamais `spyOn` ni `createSpyObj`) ; `ng g @schematics/angular:refactor-jasmine-vitest --dry-run` : « 22 file(s) skipped (no changes needed) » (aucun fichier créé). Référence Task 2 : 97 ; nombre actuel : 182.
+- **CI (D11)**, job `frontend` de `.github/workflows/ci.yml` : `npx ng test --watch=false --browsers=ChromeHeadless` → `npx ng test --watch=false --coverage` (le seuil de couverture devient bloquant, D14). Aucune action modifiée (SHA inchangés). Les jobs `quality` (`ng lint`) et `audit` (`npm audit`) ne dépendent pas de Karma.
+
+### Couverture (D14)
+
+- **Outil** : fournisseur **v8** (`@vitest/coverage-v8`), rapporteurs `html` et `text-summary`, configurés dans `angular.json` (cible `test`) : `coverageInclude: ["src/**/*.ts"]`, `coverageExclude: ["src/app/testing/**", "src/environments/**", "**/*.spec.ts"]`. Sortie dans `coverage/` (ignoré par git).
+- **Mesure globale (v8, 182 tests)** : lignes **75,85 %** (553 / 729), branches **52,12 %** (135 / 259), fonctions **72,53 %** (140 / 193), instructions **76,50 %** (583 / 762).
+- **Par dossier** : `core` L 87,10 % (162/186), B 85,00 % (85/100), F 91,67 % ; `features` L 72,11 % (318/441), B 27,74 % (38/137), F 73,64 % ; `shared` L 100 % (60/60), B 100 % (12/12), F 100 % ; `layout` L 31,25 % (5/16), B 0 % ; racine de `app` (`app.config.ts`, `app.routes.ts`, `app.component.ts`) L 33,33 % (8/24), B 0 % (0/4) ; `main.ts` L 0 % (0/2).
+- **Fichiers les moins couverts (lignes)** : `main.ts` 0 %, `app.config.ts` 0 %, `access-denied.component.ts` 0 %, `admin-dashboard.component.ts` 4,4 %, `admin-shell.component.ts` 31,3 %, `transloco-http.loader.ts` 33,3 %, `app.routes.ts` 42,9 %, `staff-form.component.ts` 50,0 % (branches 12,5 %), `patient-form.component.ts` 65,4 % (branches 18,8 %), `staff-detail.component.ts` 72,2 % (branches 31,3 %), `patient-detail.component.ts` 72,7 % (branches 30,0 %), `auth.service.ts` 74,1 %. Les 17 autres fichiers sont à 92,7 % ou plus (services, intercepteurs, gardes, composants partagés, listes à 100 %).
+- **Écart avec la mesure Karma / istanbul** de `23a9b48` (lignes 75,70 %, branches 53,58 %, fonctions 73,84 %, instructions 76,04 %) : lignes **+0,15** point, branches **−1,46**, fonctions **−1,31**, instructions **+0,46**. Cause : fournisseurs différents (v8 contre instrumentation istanbul : unités de branche et de fonction comptées différemment) et périmètres différents (la mesure Karma incluait `src/app/testing/**` et `src/environments/**`, exclus ici : −15 branches de `transloco-testing.ts`, etc.). Les deux mesures racontent la même chose : les formulaires, le tableau de bord et le shell sont les moins testés ; les branches des écrans (27,7 % dans `features`) sont le point faible.
+- **Seuils appliqués (décision D14, cliquet)** : `coverageThresholds: { lines: 75, branches: 52 }` dans `angular.json` (échec de `ng test --coverage` sous le seuil). **Échec provoqué** : avec `lines: 99, branches: 99`, la commande affiche `ERROR: Coverage for lines (75.85%) does not meet global threshold (99%)` et `ERROR: Coverage for branches (52.12%) does not meet global threshold (99%)` et sort en **code 1** ; avec `75 / 52`, code 0 ; valeur finale remise à `75 / 52`.
+- **`.github/coverage-thresholds.json` : non modifié.** Le format (un entier par solution) permettrait une clé `Dashboard`, mais seul `.github/scripts/check-coverage.sh` le lit, et ce script est propre au backend (rapports Cobertura de coverlet, ReportGenerator) ; le job `frontend` s'appuie sur le seuil du builder. Une entrée dans le JSON serait une **seconde source de vérité sans lecteur**, avec risque de divergence. Le seuil du Dashboard vit donc dans `angular.json` ; la règle du cliquet est consignée dans `docs/CHAINE_CI_CD.md`.
+- **Cliquet** : un seuil ne baisse jamais ; une itération qui améliore la couverture relève `lines` et `branches` d'`angular.json` à la valeur mesurée arrondie à l'entier inférieur. Une baisse demande une justification écrite dans la note de l'itération.
+
+### Vérifications finales
+
+| Commande | Résultat |
+| --- | --- |
+| `npm ci` | OK (463 paquets, contre 1027 avant : −564). Avertissements `glob@7.2.3`, `inflight@1.0.6` et `rimraf@3.0.2` **disparus** (venaient de Karma). Nouvel avertissement : `eslint@9.39.5` « no longer supported » (dist-tag `latest` : 10.15.0 ; `angular-eslint` 22.8 accepte `^8.57 \|\| ^9` : à traiter en Task 10) |
+| `npm run build -- --configuration production` | OK ; initial **606,35 ko** (148,50 ko), aucune dépréciation, aucun avertissement de budget |
+| `npx ng lint` | « All files pass linting. » |
+| `npx ng test --watch=false --coverage` | **182 / 182**, 22 fichiers, durée 7 à 15 s ; seuils 75 / 52 respectés, code 0 |
+| `npm audit` | **2 avis** (0 moderate, 2 high, 0 critical), contre 9 en Task 6 et 34 en Angular 21 ; High / Critical : **13 couples**, tous couverts |
+| `docker build -f Healthy.Dashboard/Dockerfile .` (WSL, copie hors `/mnt/c`) | OK |
+
+**Audit (D12)** : 7 exceptions retirées, disparues avec Karma : `GHSA-2gc4-cqfq-p2gv`, `GHSA-gr94-w7qr-f4j3`, `GHSA-r635-g3xr-vw7x` (`engine.io`), `GHSA-2m8v-j782-fhvr` (`socket.io-parser`), `GHSA-96hv-2xvq-fx4p` (`ws`), `GHSA-ph9p-34f9-6g65` (`tmp`), `GHSA-r5fr-rjxr-66jc` (`lodash`). **13 restent**, toutes au 31/01/2027 : `brace-expansion` ×5 (chaîne `eslint` → `minimatch` 3) et `fast-uri` ×8 ; 0 avis non couvert (script équivalent à `check-audit.sh`).
+
+### État des lieux zoneless (Task 9 Step 1, préparé ; D6 = oui)
+
+**Dépendances à `zone.js` constatées dans le dépôt** :
+- `package.json` : `zone.js` `~0.15.0` (dépendance directe) ;
+- `angular.json` : `polyfills: ["zone.js"]` de la cible `build` (ligne 24) et `polyfills: ["zone.js", "zone.js/testing"]` de la configuration `testing` (lignes 72-73, issue de la migration Vitest) ;
+- `src/app/app.config.ts` : `provideZoneChangeDetection({ eventCoalescing: true })` ;
+- aucun usage de `NgZone`, `ChangeDetectorRef`, `markForCheck`, `detectChanges` (hors tests), `setTimeout` ni `setInterval` dans le code applicatif ; aucun `ngModel` ni `async` pipe.
+
+**Ce qu'il faudra changer (Task 9 Step 2, PA8)** : `provideZonelessChangeDetection()` à la place de `provideZoneChangeDetection(...)` (`provideZonelessChangeDetection` est stable depuis Angular 20.2) ; retirer `zone.js` des deux listes de polyfills d'`angular.json` (le `testing` n'a plus besoin de `zone.js/testing`) et de `package.json` ; relancer `npm ci`. Les `ChangeDetectionStrategy.Eager` (15 fichiers) n'ont plus de sens sans Zone : à retirer ou à remplacer par OnPush, avec la règle de lint `prefer-on-push-component-change-detection` (désactivée en Task 6) à réactiver (**constat déjà fait : OnPush sur tous les composants passe 182 / 182 tests et le lint sans désactiver la règle**, hors couverture de la détection en navigateur).
+
+**Pourquoi le risque est limité** : l'état des composants est en signaux (`signal`, `computed`, `input`, `output`, `viewChild`) ou en observables convertis (`toSignal`) ; les seules propriétés non signal sont des constantes (`columns`, `pageSizeOptions`, `backendColumns`, `scheduleColumns`, `title`) ; les formulaires sont réactifs (mise à jour sur événement) ; `AuthService` publie son état par signaux (`keycloak-js` rappelle depuis des promesses : sans effet sur la détection puisqu'il écrit dans des signaux) ; `TranslocoPipe` appelle `markForCheck` lui-même (constaté dans `@jsverse/transloco` 8).
+
+**Composants Angular Material 22 sensibles** : Angular Material est testé en zoneless par l'équipe Angular : le `CHANGELOG.md` d'Angular Components (consulté le 27/11/2026) contient des correctifs explicitement « zoneless » (virtual scroll, `listbox`, comportement du focus des dialogues et du focus trap « cohérent entre zone et zoneless », `bottom-sheet`). Composants utilisés ici : `button`, `card`, `dialog`, `form-field`, `icon`, `input`, `paginator`, `progress-bar`, `progress-spinner`, `snack-bar`, `table`, `toolbar`. Pas de garantie par le seul CHANGELOG pour ces usages précis : la recette le constate.
+
+**Points de code à surveiller à la Task 9** (mise à jour par un chemin autre qu'un événement DOM ou un signal) : `MatPaginatorIntl.changes` (libellés du paginateur au changement de langue : `TranslocoPaginatorIntl`), `NotificationService` (file de `MatSnackBar`, `afterDismissed` pour enchaîner), `ConfirmService` (`afterClosed`), `AppBreadcrumbComponent` (signal alimenté par `transloco.load`, correctif AN-07-04), les listes (signaux alimentés par `switchMap` sur `HttpClient`), `AdminDashboardComponent` (`Subject` + `switchMap` + signaux), initialisation Keycloak (`provideAppInitializer`).
+
+**Ce que la recette devra vérifier après la Task 9** (CT-07-001 à 008, chaque écran sans interaction supplémentaire après le chargement) : affichage des listes et du tableau de bord à l'arrivée de la réponse HTTP (sans clic) ; indicateur de chargement qui disparaît ; notifications qui s'affichent, s'enchaînent et se ferment seules (CT-07-003, 004, 006) ; ouverture et fermeture des dialogues de création et de confirmation, focus ; libellés du paginateur et du fil d'Ariane qui suivent le changement de langue (CT-07-005, 008) et un rechargement sur page profonde ; bannière d'erreur d'authentification ; erreur API (CT-07-006). Côté tests : retirer `zone.js/testing` et constater que les 182 tests passent en zoneless ; les tests qui s'appuyaient sur `fixture.detectChanges()` explicite restent valides.
+
+### Points d'attention
+
+- `package.json`, `package-lock.json` et `angular.json` : CRLF rétablis après `ng update` et `npm install` ; `ci.yml` reste en LF comme avant.
+- La couverture des branches des écrans (`features` : 27,7 %) est le principal angle d'amélioration pour relever les seuils (formulaires, détails).
 
 ## Ecarts au plan
 

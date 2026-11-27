@@ -57,7 +57,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 | D3 | Recette de référence avec captures d'écran **avant** la première montée | – | Comparaison visuelle (thème PrimeNG) |
 | D4 | Vitest via le builder officiel `@angular/build:unit-test` et le schematic de migration | Garder Karma ; Jest | Karma est déprécié ; Vitest est l'outil par défaut des nouveaux projets Angular |
 | D5 | `@jsverse/transloco` 8.x (même API, imports renommés) | `@angular/localize` | Langue modifiable à l'exécution conservée |
-| D6 | Modernisation 9.8 **optionnelle**, décidée au point d'arrêt 7. Le code étant déjà standalone, en control flow et en `input()`, elle se réduit au passage **zoneless** | Systématique | Bénéfice réel, mais risque de régression |
+| D6 | Modernisation 9.8 **optionnelle**, décidée au point d'arrêt 7. Le code étant déjà standalone, en control flow et en `input()`, elle se réduit au passage **zoneless** | Systématique | Bénéfice réel, mais risque de régression | **Tranchée par l'utilisateur le 27/11/2026 (point d'arrêt 7) : oui au passage en zoneless ; Task 9 Step 2 réalisée au point d'arrêt 8.**
 | D7 | `keycloak-js` utilisé directement (pas de `keycloak-angular`) | `keycloak-angular` | Aucune dépendance nouvelle sans besoin |
 | D8 | **Node.js 24** partout : jobs `frontend`, `quality`, `audit` de `ci.yml` (`node-version: 24`) et `Healthy.Dashboard/Dockerfile` (`node:24-alpine`, épinglé par digest), dès la montée en Angular 20 (Task 3) | Rester en Node 22 (≥ 22.22.3) | Aligné sur le poste (24.22.1) ; Node 22 sort du support actif. Validé par l'utilisateur le 27/11/2026 |
 | D9 | Utilisateur de recette **ajouté au realm versionné** `docker/keycloak/realm-healthy.json` : `recette-user`, rôle realm `user` seul, mot de passe de développement `recette-dev-password`, e-mail vérifié et noms renseignés | Création manuelle dans la console | Recette rejouable à l'identique ; E2E à garder verts. Validé par l'utilisateur le 27/11/2026 |
@@ -65,7 +65,7 @@ Réaliser 9.1 à 9.9 et 5.C.3.
 | D11 | La CI est mise à jour **dans le lot qui la casse** (lint à chaque montée, job `frontend` avec Vitest à la Task 8, Node à la Task 3), jamais reportée à la clôture | Tout aligner en Task 10 | Chaque commit proposé garde les checks `frontend`, `quality` et `audit` verts |
 | D12 | Les exceptions d'audit npm (`.github/audit-exceptions.md`) sont retirées dès que l'avis n'apparaît plus ; à la clôture, plus aucune exception npm ne subsiste sans justification nouvelle et datée | Laisser expirer | Une exception inutile masque un futur avis ; échéance du 31/12/2026 |
 | D13 | Le critère « build sans avertissement » vise les **dépréciations** ; l'avertissement de budget existant est consigné à chaque étape (taille mesurée) et ne peut être levé en relevant le seuil qu'avec une décision consignée | Relever le seuil sans trace | Le budget dérive avec PrimeNG ; écart visible plutôt que masqué |
-| D14 | Seuil de couverture du Dashboard (cliquet de `.github/coverage-thresholds.json`) : **décidé au point d'arrêt 7**, sur la couverture mesurée sous Vitest | Aucun seuil ; seuil imposé d'emblée | Le filet de tests n'existe pas encore ; la mesure précède le seuil |
+| D14 | Seuil de couverture du Dashboard (cliquet de `.github/coverage-thresholds.json`) : **décidé au point d'arrêt 7**, sur la couverture mesurée sous Vitest | Aucun seuil ; seuil imposé d'emblée | Le filet de tests n'existe pas encore ; la mesure précède le seuil | **Tranchée par l'utilisateur le 27/11/2026 (point d'arrêt 7) : option 1, figer l'existant** (mesure hors `src/app/testing/**`, `src/environments/**` et `*.spec.ts` ; seuil lignes 75 %, plancher branches 52 % = mesures Vitest arrondies à l'entier inférieur ; cliquet ; appliqué dans `angular.json`, bloquant par `ng test --coverage` en CI).
 | D16 | PrimeNG 22 passe sous licence commerciale (PrimeUI License, clé obligatoire) : **Task 6 suspendue** ; nouvelle **Task 11** d'étude d'une bibliothèque de composants libre et open source pour remplacer PrimeNG, conclue par un ADR et une décision de l'utilisateur | Licence Community ; licence commerciale ; rester durablement sur PrimeNG 21 | Pas de dépendance commerciale ni de clé dans le Dashboard. Décision de l'utilisateur du 27/11/2026 (D15 est consignée dans la note) |
 | D17 | Bibliothèque de composants : **Angular Material + CDK** (MIT, pairs `@angular/core` `^21 \|\| ^22` pour la 21.2.14), conformément à l'ADR 0002 | NG-ZORRO ; Taiga UI ; Spartan UI ; ng-bootstrap ; Clarity ; rester sur PrimeNG 21 | Licence libre sans clé, migration possible sur Angular 21 puis passage en 22 sans changer de bibliothèque, bundle du prototype 667 ko contre 1,14 Mo pour PrimeNG. Décision de l'utilisateur du 27/11/2026 |
 | D18 | Scénario **(a)** de l'ADR : remplacement **dans l'itération 07, sur Angular 21**, puis reprise de la Task 6 réduite à la montée Angular 22 (migrations `ng update` du lot suspendu réutilisées, sans PrimeNG 22 ni `@primeuix/themes` 3), puis Tasks 7 à 10 | Itération dédiée (scénario b, Angular 21 + PrimeNG 21 conservés) | Une seule itération ; l'échéance d'audit n'est plus contraignante (D19). Décision de l'utilisateur du 27/11/2026 |
@@ -229,23 +229,23 @@ Découpage en commits **verts** (PrimeNG et Material coexistent jusqu'au dernier
 
 **Files:** Modify `angular.json`, `package.json`
 
-- [ ] **Step 1:** Remplacer `@angular-devkit/build-angular:{application,dev-server,extract-i18n}` par `@angular/build:*` ; désinstaller `@angular-devkit/build-angular` s'il n'est plus requis (la cible `test` Karma en dépend encore jusqu'à la Task 8 : le constater et le consigner).
-- [ ] **Step 2: Vérifier** : `npm start`, `npm run build`, `ng lint`, tests.
+- [x] **Step 1:** Remplacer `@angular-devkit/build-angular:{application,dev-server,extract-i18n}` par `@angular/build:*` ; désinstaller `@angular-devkit/build-angular` s'il n'est plus requis (la cible `test` Karma en dépend encore jusqu'à la Task 8 : le constater et le consigner).
+- [x] **Step 2: Vérifier** : `npm start`, `npm run build`, `ng lint`, tests.
 
 ### Task 8: Vitest (9.7)
 
 **Files:** Modify `angular.json` (cible `test`), `package.json`, `tsconfig.spec.json`, `*.spec.ts`, `.github/workflows/ci.yml` (job `frontend`)
 
-- [ ] **Step 1:** Schematic de migration de Karma vers Vitest (sinon : `@angular/build:unit-test` avec `runner: vitest`).
-- [ ] **Step 2:** Doublures Jasmine restantes → `vi.fn()` ; supprimer `karma*`, `jasmine*` et `@types/jasmine` ; `tsconfig.spec.json` sans le type `jasmine` ; désinstaller `@angular-devkit/build-angular` s'il n'est plus requis.
-- [ ] **Step 3: CI (D11).** Job `frontend` : remplacer `npx ng test --watch=false --browsers=ChromeHeadless` par `npx ng test --watch=false`, dans le même commit.
-- [ ] **Step 4: Couverture (D14).** Mesurer la couverture sous Vitest (`npx ng test --watch=false --coverage`) et la consigner ; proposer un seuil au point d'arrêt 7.
-- [ ] **Step 5: Vérifier** : `npx ng test --watch=false`, avec au moins autant de tests verts qu'en Task 2 ; `ng lint`.
+- [x] **Step 1:** Schematic de migration de Karma vers Vitest (sinon : `@angular/build:unit-test` avec `runner: vitest`).
+- [x] **Step 2:** Doublures Jasmine restantes → `vi.fn()` ; supprimer `karma*`, `jasmine*` et `@types/jasmine` ; `tsconfig.spec.json` sans le type `jasmine` ; désinstaller `@angular-devkit/build-angular` s'il n'est plus requis.
+- [x] **Step 3: CI (D11).** Job `frontend` : remplacer `npx ng test --watch=false --browsers=ChromeHeadless` par `npx ng test --watch=false --coverage` (seuil bloquant, D14), dans le même commit.
+- [x] **Step 4: Couverture (D14).** Mesurer la couverture sous Vitest (`npx ng test --watch=false --coverage`) et la consigner ; proposer un seuil au point d'arrêt 7.
+- [x] **Step 5: Vérifier** : `npx ng test --watch=false`, avec au moins autant de tests verts qu'en Task 2 ; `ng lint`.
 
 ### Task 9: Modernisation optionnelle (9.8, décision D6)
 
-- [ ] **Step 1:** État des lieux présenté au point d'arrêt 7 : standalone, control flow et `input()` déjà en place (à reconfirmer après les montées) ; dépendances à `zone.js` (`provideZoneChangeDetection`, polyfills de `build` et `test`, usages de `NgZone` éventuels, composants Angular Material : compatibilité zoneless **non vérifiée**, à contrôler ici) ; composants marqués `ChangeDetectionStrategy.Eager` et règle de lint `prefer-on-push-component-change-detection` désactivée en Task 6 (à reprendre : OnPush ou zoneless).
-- [ ] **Step 2:** Si validé : passage en zoneless (`provideZonelessChangeDetection()`, retrait de `zone.js` des polyfills et de `package.json`). Les schematics `@angular/core:control-flow`, `signal-input-migration` et `output-migration` ne sont lancés que si l'état des lieux révèle du code à migrer.
+- [x] **Step 1:** État des lieux présenté au point d'arrêt 7 (fait, voir la note : « État des lieux zoneless ») : standalone, control flow et `input()` déjà en place (à reconfirmer après les montées) ; dépendances à `zone.js` (`provideZoneChangeDetection`, polyfills de `build` et `test`, usages de `NgZone` éventuels, composants Angular Material : compatibilité zoneless **non vérifiée**, à contrôler ici) ; composants marqués `ChangeDetectionStrategy.Eager` et règle de lint `prefer-on-push-component-change-detection` désactivée en Task 6 (à reprendre : OnPush ou zoneless).
+- [ ] **Step 2:** **Validé (D6, 27/11/2026) : à réaliser au point d'arrêt 8.** Passage en zoneless (`provideZonelessChangeDetection()`, retrait de `zone.js` des polyfills et de `package.json`). Les schematics `@angular/core:control-flow`, `signal-input-migration` et `output-migration` ne sont lancés que si l'état des lieux révèle du code à migrer.
 - [ ] **Step 3: Vérifier** : build, `ng lint`, tests et recette complète.
 
 ### Task 10: Sécurité des dépendances, campagne et clôture (9.9)
@@ -329,7 +329,7 @@ Clôture quand Angular 22 est recetté avec Angular Material (sans PrimeNG, `@pr
 - **Point d'arrêt 4 : Task 12, Steps 1 à 4** (Material installé, thème, icônes, composants communs et leurs tests, shell, accès refusé, tableau de bord ; commits C1 et C2).
 - **Point d'arrêt 5 : Task 12, Steps 5 à 10** (Patients, Staff, nettoyage, retrait de PrimeNG, vérifications, nouvelles captures de référence et recette ; commits C3 à C5).
 - **Point d'arrêt 6 : Task 6 réduite** (Angular 22 et Material 22, réutilisation du lot `wip/07-angular-22-primeng-22`).
-- **Point d'arrêt 7 : tâches 7 et 8**, plus les décisions D6 et D14.
+- **Point d'arrêt 7 : tâches 7 et 8**, plus les décisions D6 (oui au zoneless) et D14 (figer l'existant). *Fait.*
 - **Point d'arrêt 8 : tâches 9 et 10.**
 
 **Charge restante estimée (hypothèses) :** Task 12 environ 12 jours-personne ; Task 6 réduite 1 jour ; Tasks 7 à 10 environ 5 à 6 jours ; soit 18 à 19 jours-personne. Jours ouvrés restants au 27/11/2026 : environ 23 jusqu'au 31/12/2026 (marge d'environ 4 jours) et environ 43 jusqu'au 31/01/2027 (marge d'environ 24 jours) ; échéance effective : 31/01/2027 (D19).
