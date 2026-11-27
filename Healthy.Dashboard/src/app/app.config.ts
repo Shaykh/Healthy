@@ -5,6 +5,8 @@ import {
   provideAppInitializer,
   provideZoneChangeDetection,
 } from '@angular/core';
+import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
+import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { TranslocoService } from '@jsverse/transloco';
@@ -23,6 +25,7 @@ import {
   TRANSLATION_STORAGE_LANG_KEY,
 } from './core/i18n/transloco-app.config';
 import { routes } from './app.routes';
+import { TranslocoPaginatorIntl } from './shared/ui/transloco-paginator-intl';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -54,5 +57,9 @@ export const appConfig: ApplicationConfig = {
     ),
     MessageService,
     ConfirmationService,
+    // Icônes Angular Material : police Material Symbols auto-hébergée (D20), jeu « outlined » par défaut.
+    { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
+    // Libellés du paginateur Material traduits par Transloco.
+    { provide: MatPaginatorIntl, useClass: TranslocoPaginatorIntl },
   ],
 };

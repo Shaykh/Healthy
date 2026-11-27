@@ -23,7 +23,8 @@
     "staff": "Staff",
     "accessDenied": "Access denied",
     "patientFallback": "Patient {{id}}",
-    "staffFallback": "Staff {{id}}"
+    "staffFallback": "Staff {{id}}",
+    "home": "Home"
   },
   "accessDenied": {
     "title": "Access denied",
@@ -225,6 +226,24 @@
       "li1": "Configure gatewayUrl in src/environments/",
       "li2": "Integrate Keycloak / OIDC in AuthService for protected APIs",
       "li3": "Use HttpClient with paths like /api/v1/..."
+    }
+  },
+  "ui": {
+    "confirm": {
+      "accept": "Yes",
+      "reject": "No"
+    },
+    "notifications": {
+      "close": "Close notification"
+    },
+    "paginator": {
+      "itemsPerPage": "Rows per page",
+      "nextPage": "Next page",
+      "previousPage": "Previous page",
+      "firstPage": "First page",
+      "lastPage": "Last page",
+      "range": "Showing {{start}} to {{end}} of {{length}}",
+      "rangeEmpty": "No results"
     }
   }
 }
