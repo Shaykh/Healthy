@@ -112,10 +112,8 @@ describe('AdminDashboardComponent (zoneless)', () => {
     expect(health.calls).toBe(1);
   });
 
-  // AN-07-05 (anomalie préexistante, non corrigée) : après une erreur, la souscription principale se termine (l'erreur de
-  // l'observable interne traverse `switchMap`), donc « Retry » et « Refresh health » ne relancent plus aucune requête.
-  // `it.fails` documente le défaut : ce test devient rouge dès que le composant est corrigé (retirer alors `.fails`).
-  it.fails('Given_Network_When_RequestFails_Then_RetryReloadsTheHealth', async () => {
+  // AN-07-05 (corrigée le 30/11/2026) : l'erreur est gérée dans `switchMap`, la souscription principale reste vivante.
+  it('Given_Network_When_RequestFails_Then_RetryReloadsTheHealth', async () => {
     health.result$ = throwError(() => new HttpErrorResponse({ status: 0 }));
     const el = await create();
     await fixture.whenStable();
@@ -130,6 +128,26 @@ describe('AdminDashboardComponent (zoneless)', () => {
     expect(health.calls).toBe(2);
     expect(el.querySelector('.hd-error')).toBeNull();
     expect(el.textContent).toContain('10 ms');
+  });
+
+  it('Given_RepeatedErrors_When_RefreshClicked_Then_ErrorStaysAndRetryRemainsPossible', async () => {
+    health.result$ = throwError(() => new HttpErrorResponse({ status: 0 }));
+    const el = await create();
+    await fixture.whenStable();
+
+    (el.querySelector('button.hd-retry') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(health.calls).toBe(2);
+    expect(el.querySelector('.hd-error')?.textContent).toContain('Network error');
+    expect(el.querySelector('button.hd-retry')).not.toBeNull();
+
+    health.result$ = of({ body: HEALTH, roundTripMs: 10 });
+    (el.querySelector('button.hd-retry') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(health.calls).toBe(3);
+    expect(el.querySelector('.hd-error')).toBeNull();
   });
 
   it('Given_Loaded_When_RefreshClicked_Then_RequestsAgain', async () => {

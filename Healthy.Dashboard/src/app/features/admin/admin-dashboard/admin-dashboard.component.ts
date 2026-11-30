@@ -8,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Subject, finalize, switchMap, tap } from 'rxjs';
+import { EMPTY, Subject, catchError, finalize, switchMap, tap } from 'rxjs';
 
 import {
   GatewayHealthResponse,
@@ -67,6 +67,12 @@ export class AdminDashboardComponent {
         }),
         switchMap(() =>
           this.healthApi.getHealth().pipe(
+            catchError((err: unknown) => {
+              this.health.set(null);
+              this.healthRoundTripMs.set(null);
+              this.error.set(this.formatHealthError(err));
+              return EMPTY;
+            }),
             finalize(() => this.loading.set(false)),
           ),
         ),
@@ -76,11 +82,6 @@ export class AdminDashboardComponent {
         next: ({ body, roundTripMs }) => {
           this.health.set(body);
           this.healthRoundTripMs.set(roundTripMs);
-        },
-        error: (err: unknown) => {
-          this.health.set(null);
-          this.healthRoundTripMs.set(null);
-          this.error.set(this.formatHealthError(err));
         },
       });
 
