@@ -186,7 +186,7 @@ Principe : **aucun écran ne doit rester figé ni avoir besoin d'un clic ou d'un
 - **Notifications (CT-07-003, 004, 006)** : une à la fois, puis la suivante toute seule ; chacune se ferme seule (3 s ; erreurs 8 s) ou par le bouton de fermeture.
 - **Langue (CT-07-005)** : au changement de langue, le titre, le menu, le libellé du paginateur et le fil d'Ariane changent immédiatement, sans recharger ; la langue persiste après rechargement.
 - **Fil d'Ariane (CT-07-008)** : libellés traduits dès le chargement direct d'une page profonde (pas de clé brute) ; nom du patient ou du membre affiché dès l'arrivée de la réponse.
-- **Tableau de bord (CT-07-007)** : l'état de santé s'affiche tout seul ; « Refresh health » met à jour les valeurs. **Anomalie connue AN-07-05** : après une erreur de la Gateway (arrêt de la Gateway), « Retry » et « Refresh health » **ne relancent plus** la requête (comportement préexistant, constaté et non corrigé) : ne pas le compter comme régression de la migration.
+- **Tableau de bord (CT-07-007)** : l'état de santé s'affiche tout seul ; « Refresh health » met à jour les valeurs. **AN-07-05 (corrigée le 30/11/2026)** : arrêter la Gateway, constater le message d'erreur, la redémarrer puis cliquer sur « Retry » (ou « Refresh health ») : la requête est relancée et les données s'affichent ; en cas de nouvelle erreur, le message reste affiché et un nouvel essai reste possible.
 - **Connexion (CT-07-001, 002)** : la bannière d'erreur d'authentification et le nom de l'utilisateur apparaissent sans interaction après l'initialisation Keycloak.
 - **Erreur API (CT-07-006)** : message lisible dans une notification, correlation ID présent dans la requête.
 
