@@ -1,11 +1,10 @@
-<p-toolbar styleClass="patient-toolbar">
-  <ng-template pTemplate="start">
-    <span class="patient-toolbar__title">{{ 'patients.title' | transloco }}</span>
-  </ng-template>
-  <ng-template pTemplate="end">
-    <div class="patient-toolbar__search">
+<mat-toolbar class="patient-toolbar">
+  <span class="patient-toolbar__title">{{ 'patients.title' | transloco }}</span>
+  <span class="patient-toolbar__spacer"></span>
+  <div class="patient-toolbar__search">
+    <mat-form-field class="patient-toolbar__search-field" subscriptSizing="dynamic">
       <input
-        pInputText
+        matInput
         type="search"
         [placeholder]="'patients.searchPlaceholder' | transloco"
         [value]="searchInput()"
@@ -13,86 +12,87 @@
         (keydown.enter)="onSearchSubmit()"
         [attr.aria-label]="'patients.searchAria' | transloco"
       />
-      <p-button
-        [label]="'patients.search' | transloco"
-        icon="pi pi-search"
-        (onClick)="onSearchSubmit()"
-      />
-    </div>
-    <p-button
-      [label]="'patients.newPatient' | transloco"
-      icon="pi pi-plus"
-      (onClick)="openCreate()"
-    />
-  </ng-template>
-</p-toolbar>
+    </mat-form-field>
+    <button mat-flat-button type="button" (click)="onSearchSubmit()">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      {{ 'patients.search' | transloco }}
+    </button>
+  </div>
+  <button mat-flat-button type="button" (click)="openCreate()">
+    <mat-icon aria-hidden="true">add</mat-icon>
+    {{ 'patients.newPatient' | transloco }}
+  </button>
+</mat-toolbar>
 
-<p-table
-  [value]="rows()"
-  [lazy]="true"
-  [paginator]="true"
-  [rows]="pageSize()"
-  [totalRecords]="totalCount()"
-  [first]="first()"
-  [loading]="loading()"
-  [rowsPerPageOptions]="[10, 20, 50]"
-  [showCurrentPageReport]="true"
-  [currentPageReportTemplate]="'patients.table.pageReport' | transloco"
-  dataKey="id"
-  styleClass="p-datatable-sm patient-table"
-  (onLazyLoad)="onLazyLoad($event)"
->
-  <ng-template pTemplate="header">
-    <tr>
-      <th scope="col">{{ 'patients.table.patientNumber' | transloco }}</th>
-      <th scope="col">{{ 'patients.table.name' | transloco }}</th>
-      <th scope="col">{{ 'patients.table.dateOfBirth' | transloco }}</th>
-      <th scope="col">{{ 'patients.table.email' | transloco }}</th>
-      <th scope="col">{{ 'patients.table.phone' | transloco }}</th>
-      <th scope="col">{{ 'patients.table.lastActivity' | transloco }}</th>
-      <th scope="col" class="patient-table__col-actions">{{ 'patients.table.actions' | transloco }}</th>
-    </tr>
-  </ng-template>
-  <ng-template pTemplate="body" let-row>
-    <tr>
-      <td>
+<div class="patient-table-wrap">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="patient-table-wrap__loading" aria-hidden="true" />
+  }
+  <table mat-table [dataSource]="rows()" class="patient-table" [attr.aria-busy]="loading()">
+    <ng-container matColumnDef="patientNumber">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'patients.table.patientNumber' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">
         <code>{{ row.patientNumber }}</code>
       </td>
-      <td>{{ row.fullName }}</td>
-      <td>{{ row.dateOfBirth }}</td>
-      <td>{{ row.email ?? '—' }}</td>
-      <td>{{ row.phoneNumber ?? '—' }}</td>
-      <td>{{ row.lastActivityDate | date: 'medium' }}</td>
-      <td class="patient-table__col-actions">
-        <p-button
-          icon="pi pi-eye"
-          [rounded]="true"
-          [text]="true"
-          severity="secondary"
+    </ng-container>
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'patients.table.name' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.fullName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="dateOfBirth">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'patients.table.dateOfBirth' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.dateOfBirth }}</td>
+    </ng-container>
+    <ng-container matColumnDef="email">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'patients.table.email' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.email ?? '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="phone">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'patients.table.phone' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.phoneNumber ?? '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="lastActivity">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'patients.table.lastActivity' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.lastActivityDate | date: 'medium' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef scope="col" class="patient-table__col-actions">
+        {{ 'patients.table.actions' | transloco }}
+      </th>
+      <td mat-cell *matCellDef="let row" class="patient-table__col-actions">
+        <button
+          mat-icon-button
           type="button"
           [attr.aria-label]="'patients.table.viewAria' | transloco"
-          (onClick)="viewPatient(row.id)"
-        />
+          (click)="viewPatient(row.id)"
+        >
+          <mat-icon aria-hidden="true">visibility</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell patient-table__empty" [attr.colspan]="columns.length">
+        @if (!loading()) {
+          {{ 'patients.table.empty' | transloco }}
+        }
       </td>
     </tr>
-  </ng-template>
-  <ng-template pTemplate="emptymessage">
-    <tr>
-      <td colspan="7">{{ 'patients.table.empty' | transloco }}</td>
-    </tr>
-  </ng-template>
-</p-table>
+  </table>
+  <mat-paginator
+    [length]="totalCount()"
+    [pageSize]="pageSize()"
+    [pageIndex]="first() / pageSize()"
+    [pageSizeOptions]="pageSizeOptions"
+    showFirstLastButtons
+    (page)="onPage($event)"
+  />
+</div>
 
-<p-dialog
-  [header]="'patients.dialogNew' | transloco"
-  [visible]="createDialogVisible()"
-  (visibleChange)="createDialogVisible.set($event)"
-  [modal]="true"
-  [style]="{ width: 'min(32rem, 95vw)' }"
-  [draggable]="false"
-  [resizable]="false"
->
-  @if (createDialogVisible()) {
+<ng-template #createDialog>
+  <h2 mat-dialog-title>{{ 'patients.dialogNew' | transloco }}</h2>
+  <mat-dialog-content>
     <app-patient-form
       [patient]="null"
       [saving]="createSaving()"
@@ -100,5 +100,5 @@
       (save)="onCreateSave($event)"
       (cancelled)="onCreateCancelled()"
     />
-  }
-</p-dialog>
+  </mat-dialog-content>
+</ng-template>

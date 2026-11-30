@@ -8,7 +8,9 @@
 
   @if (loading()) {
     <output class="hd-loading" aria-live="polite" aria-busy="true">
-      <p-progressSpinner
+      <mat-progress-spinner
+        mode="indeterminate"
+        diameter="48"
         strokeWidth="4"
         [attr.aria-label]="'dashboard.platform.loadingAria' | transloco"
       />
@@ -17,86 +19,96 @@
   }
 
   @if (error(); as err) {
-    <p-card styleClass="hd-error-card">
-      <p class="hd-error">{{ err }}</p>
-      <p-button
-        class="hd-retry"
-        [label]="'dashboard.platform.retry' | transloco"
-        icon="pi pi-refresh"
-        severity="secondary"
-        type="button"
-        (onClick)="refreshHealth()"
-      />
-    </p-card>
+    <mat-card appearance="outlined" class="hd-error-card">
+      <mat-card-content>
+        <p class="hd-error">{{ err }}</p>
+        <button
+          mat-stroked-button
+          class="hd-retry"
+          type="button"
+          (click)="refreshHealth()"
+        >
+          <mat-icon aria-hidden="true">refresh</mat-icon>
+          {{ 'dashboard.platform.retry' | transloco }}
+        </button>
+      </mat-card-content>
+    </mat-card>
   }
 
   @if (!loading() && !error() && health(); as h) {
     <div class="hd-kpi-row">
-      <p-card styleClass="hd-stat-card">
-        <ng-template pTemplate="header">
+      <mat-card appearance="outlined" class="hd-stat-card">
+        <mat-card-header>
           <span class="hd-stat-card__label">{{ 'dashboard.platform.overall' | transloco }}</span>
-        </ng-template>
-        <p-tag [value]="h.status" [severity]="severityForStatus(h.status)" />
-      </p-card>
-      <p-card styleClass="hd-stat-card">
-        <ng-template pTemplate="header">
+        </mat-card-header>
+        <mat-card-content>
+          <span class="hd-tag" [attr.data-severity]="severityForStatus(h.status)">{{ h.status }}</span>
+        </mat-card-content>
+      </mat-card>
+      <mat-card appearance="outlined" class="hd-stat-card">
+        <mat-card-header>
           <span class="hd-stat-card__label">{{ 'dashboard.platform.gatewayRtt' | transloco }}</span>
-        </ng-template>
-        <span class="hd-stat-card__value">{{ healthRoundTripMs() }} ms</span>
-        <span class="hd-stat-card__hint">{{ 'dashboard.platform.gatewayRttHint' | transloco }}</span>
-      </p-card>
-      <p-card styleClass="hd-stat-card">
-        <ng-template pTemplate="header">
+        </mat-card-header>
+        <mat-card-content>
+          <span class="hd-stat-card__value">{{ healthRoundTripMs() }} ms</span>
+          <span class="hd-stat-card__hint">{{ 'dashboard.platform.gatewayRttHint' | transloco }}</span>
+        </mat-card-content>
+      </mat-card>
+      <mat-card appearance="outlined" class="hd-stat-card">
+        <mat-card-header>
           <span class="hd-stat-card__label">{{ 'dashboard.platform.serverProbe' | transloco }}</span>
-        </ng-template>
-        <span class="hd-stat-card__value">{{ h.totalDuration | number: '1.0-1' }} ms</span>
-        <span class="hd-stat-card__hint">{{ 'dashboard.platform.serverProbeHint' | transloco }}</span>
-      </p-card>
+        </mat-card-header>
+        <mat-card-content>
+          <span class="hd-stat-card__value">{{ h.totalDuration | number: '1.0-1' }} ms</span>
+          <span class="hd-stat-card__hint">{{ 'dashboard.platform.serverProbeHint' | transloco }}</span>
+        </mat-card-content>
+      </mat-card>
     </div>
 
-    <p-card
-      [header]="'dashboard.platform.backendsHeader' | transloco"
-      styleClass="hd-table-card"
-    >
-      <p-table
-        [value]="backendRows()"
-        [tableStyle]="{ 'min-width': '100%' }"
-        styleClass="p-datatable-sm hd-backend-table"
-      >
-        <ng-template pTemplate="header">
-          <tr>
-            <th scope="col">{{ 'dashboard.platform.cluster' | transloco }}</th>
-            <th scope="col">{{ 'dashboard.platform.status' | transloco }}</th>
-            <th scope="col" class="hd-col-numeric">{{ 'dashboard.platform.probeDuration' | transloco }}</th>
-          </tr>
-        </ng-template>
-        <ng-template pTemplate="body" let-row>
-          <tr>
-            <td><code class="hd-code-cell">{{ row.key }}</code></td>
-            <td>
-              <p-tag [value]="row.status" [severity]="severityForStatus(row.status)" />
+    <mat-card appearance="outlined" class="hd-table-card">
+      <mat-card-header>
+        <mat-card-title class="hd-card-title">{{ 'dashboard.platform.backendsHeader' | transloco }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <table mat-table [dataSource]="backendRows()" class="hd-backend-table">
+          <ng-container matColumnDef="cluster">
+            <th mat-header-cell *matHeaderCellDef scope="col">{{ 'dashboard.platform.cluster' | transloco }}</th>
+            <td mat-cell *matCellDef="let row"><code class="hd-code-cell">{{ row.key }}</code></td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef scope="col">{{ 'dashboard.platform.status' | transloco }}</th>
+            <td mat-cell *matCellDef="let row">
+              <span class="hd-tag" [attr.data-severity]="severityForStatus(row.status)">{{ row.status }}</span>
             </td>
-            <td class="hd-col-numeric">{{ row.duration | number: '1.0-1' }} ms</td>
+          </ng-container>
+          <ng-container matColumnDef="probe">
+            <th mat-header-cell *matHeaderCellDef scope="col" class="hd-col-numeric">
+              {{ 'dashboard.platform.probeDuration' | transloco }}
+            </th>
+            <td mat-cell *matCellDef="let row" class="hd-col-numeric">{{ row.duration | number: '1.0-1' }} ms</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="backendColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: backendColumns"></tr>
+          <tr class="mat-row" *matNoDataRow>
+            <td class="mat-cell" [attr.colspan]="backendColumns.length">
+              {{ 'dashboard.platform.backendsEmpty' | transloco }}
+            </td>
           </tr>
-        </ng-template>
-        <ng-template pTemplate="emptymessage">
-          <tr>
-            <td colspan="3">{{ 'dashboard.platform.backendsEmpty' | transloco }}</td>
-          </tr>
-        </ng-template>
-      </p-table>
-    </p-card>
+        </table>
+      </mat-card-content>
+    </mat-card>
   }
 
   @if (!loading() && !error()) {
-    <p-button
-      [label]="'dashboard.platform.refreshHealth' | transloco"
-      icon="pi pi-refresh"
-      [text]="true"
+    <button
+      mat-button
       type="button"
-      (onClick)="refreshHealth()"
+      (click)="refreshHealth()"
       [disabled]="loading()"
-    />
+    >
+      <mat-icon aria-hidden="true">refresh</mat-icon>
+      {{ 'dashboard.platform.refreshHealth' | transloco }}
+    </button>
   }
 </section>
 
@@ -106,39 +118,50 @@
     {{ 'dashboard.kpi.intro' | transloco }}
   </p>
   <div class="hd-kpi-row hd-kpi-row--placeholder">
-    <p-card styleClass="hd-metric-card">
-      <ng-template pTemplate="header">
+    <mat-card appearance="outlined" class="hd-metric-card">
+      <mat-card-header>
         <span class="hd-metric-card__title">{{ 'dashboard.kpi.cardPatients' | transloco }}</span>
-      </ng-template>
-      <div class="hd-metric-placeholder" aria-hidden="true">—</div>
-      <p class="hd-metric-hint">{{ 'dashboard.kpi.cardPatientsHint' | transloco }}</p>
-    </p-card>
-    <p-card styleClass="hd-metric-card">
-      <ng-template pTemplate="header">
+      </mat-card-header>
+      <mat-card-content>
+        <div class="hd-metric-placeholder" aria-hidden="true">—</div>
+        <p class="hd-metric-hint">{{ 'dashboard.kpi.cardPatientsHint' | transloco }}</p>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined" class="hd-metric-card">
+      <mat-card-header>
         <span class="hd-metric-card__title">{{ 'dashboard.kpi.cardAppointments' | transloco }}</span>
-      </ng-template>
-      <div class="hd-metric-placeholder" aria-hidden="true">—</div>
-      <p class="hd-metric-hint">{{ 'dashboard.kpi.cardAppointmentsHint' | transloco }}</p>
-    </p-card>
-    <p-card styleClass="hd-metric-card">
-      <ng-template pTemplate="header">
+      </mat-card-header>
+      <mat-card-content>
+        <div class="hd-metric-placeholder" aria-hidden="true">—</div>
+        <p class="hd-metric-hint">{{ 'dashboard.kpi.cardAppointmentsHint' | transloco }}</p>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined" class="hd-metric-card">
+      <mat-card-header>
         <span class="hd-metric-card__title">{{ 'dashboard.kpi.cardInvoices' | transloco }}</span>
-      </ng-template>
-      <div class="hd-metric-placeholder" aria-hidden="true">—</div>
-      <p class="hd-metric-hint">{{ 'dashboard.kpi.cardInvoicesHint' | transloco }}</p>
-    </p-card>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="hd-metric-placeholder" aria-hidden="true">—</div>
+        <p class="hd-metric-hint">{{ 'dashboard.kpi.cardInvoicesHint' | transloco }}</p>
+      </mat-card-content>
+    </mat-card>
   </div>
 </section>
 
 <section class="hd-section hd-section--compact">
-  <p-card [header]="'dashboard.overview.header' | transloco" styleClass="hd-overview-card">
-    <p class="hd-lead">
-      {{ 'dashboard.overview.lead' | transloco }}
-    </p>
-    <ul class="hd-list">
-      <li>{{ 'dashboard.overview.li1' | transloco }}</li>
-      <li>{{ 'dashboard.overview.li2' | transloco }}</li>
-      <li>{{ 'dashboard.overview.li3' | transloco }}</li>
-    </ul>
-  </p-card>
+  <mat-card appearance="outlined" class="hd-overview-card">
+    <mat-card-header>
+      <mat-card-title class="hd-card-title">{{ 'dashboard.overview.header' | transloco }}</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="hd-lead">
+        {{ 'dashboard.overview.lead' | transloco }}
+      </p>
+      <ul class="hd-list">
+        <li>{{ 'dashboard.overview.li1' | transloco }}</li>
+        <li>{{ 'dashboard.overview.li2' | transloco }}</li>
+        <li>{{ 'dashboard.overview.li3' | transloco }}</li>
+      </ul>
+    </mat-card-content>
+  </mat-card>
 </section>

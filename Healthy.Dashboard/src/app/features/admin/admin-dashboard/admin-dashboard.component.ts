@@ -2,13 +2,13 @@ import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslocoPipe, TranslocoService } from '@ngneat/transloco';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { Subject, finalize, switchMap, tap } from 'rxjs';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTableModule } from '@angular/material/table';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { EMPTY, Subject, catchError, finalize, switchMap, tap } from 'rxjs';
 
 import {
   GatewayHealthResponse,
@@ -18,11 +18,11 @@ import {
 @Component({
   selector: 'app-admin-dashboard',
   imports: [
-    CardModule,
-    ButtonModule,
-    TagModule,
-    ProgressSpinnerModule,
-    TableModule,
+    MatCardModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatTableModule,
     DecimalPipe,
     TranslocoPipe,
   ],
@@ -34,6 +34,9 @@ export class AdminDashboardComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly transloco = inject(TranslocoService);
   private readonly refreshTrigger = new Subject<void>();
+
+  /** Colonnes du tableau des sondes. */
+  readonly backendColumns = ['cluster', 'status', 'probe'];
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -64,6 +67,12 @@ export class AdminDashboardComponent {
         }),
         switchMap(() =>
           this.healthApi.getHealth().pipe(
+            catchError((err: unknown) => {
+              this.health.set(null);
+              this.healthRoundTripMs.set(null);
+              this.error.set(this.formatHealthError(err));
+              return EMPTY;
+            }),
             finalize(() => this.loading.set(false)),
           ),
         ),
@@ -73,11 +82,6 @@ export class AdminDashboardComponent {
         next: ({ body, roundTripMs }) => {
           this.health.set(body);
           this.healthRoundTripMs.set(roundTripMs);
-        },
-        error: (err: unknown) => {
-          this.health.set(null);
-          this.healthRoundTripMs.set(null);
-          this.error.set(this.formatHealthError(err));
         },
       });
 

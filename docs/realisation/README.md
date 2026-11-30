@@ -95,6 +95,21 @@ Aucun comportement applicatif n'est modifié (hors la catégorie de log, écart 
 
 Note : [implementation-notes/iteration-05.md](implementation-notes/iteration-05.md).
 
+## Iteration 07 - Migration Angular 19 → 22
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [SECURITE.md](../SECURITE.md) : gardes RBAC du Dashboard alignées sur les politiques `POL-001` à `POL-006` (dont `RequireStaffMember`) ; realm de développement (`e2e-admin`, `recette-user`) ;
+- [realm Keycloak](../../docker/keycloak/realm-healthy.json) : utilisateur de recette `recette-user` (rôle `user` seul, D9) ;
+- [CHAINE_CI_CD.md](../CHAINE_CI_CD.md) et `.github/` : jobs `frontend`, `quality`, `audit`, `e2e`, Dependabot sans bloc `ignore` (retiré en Task 10), aucune exception d'audit npm ;
+- `Healthy.Dashboard/` : code de référence ; `FRONTEND_ARCHITECTURE.md` et `Healthy.Dashboard/README.md` sont mis à jour à l'itération 08 (8.3.8).
+
+Aucune fonctionnalité nouvelle ; changements de comportement décidés : D21 (notifications en file), D22 (aspect) ; anomalies AN-07-04 à AN-07-07 corrigées ; la recette de référence (`f8ec977`, Angular 21 + Material 21) puis la campagne finale (Angular 22) rejouent CT-07-001 à 008.
+
+ADR : [0002-bibliotheque-composants-dashboard.md](../adr/0002-bibliotheque-composants-dashboard.md) (remplacement de PrimeNG par Angular Material, décisions D16 à D22, statut « accepté » le 27/11/2026).
+
+Note : [implementation-notes/iteration-07.md](implementation-notes/iteration-07.md) ; cahier de recette : [recette/iteration-07.md](recette/iteration-07.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -106,4 +121,5 @@ Note : [implementation-notes/iteration-05.md](implementation-notes/iteration-05.
 | 04 | Tests d'architecture | 🟡 tâches 1 à 4 livrées (commits `62e30c8`, `68d2dd7`, `beb8d80`), tests verts en local ; revue 1 (REV-04-001 à 009) et revue 2 (REV-04-010 à 013) traitées, à relire et commiter ; CI à constater sur la PR | [iteration-04](implementation-notes/iteration-04.md) |
 | 05 | Remplacement de MediatR | ✅ close le 25/11/2026 avec réserves : tâches 1 à 15 réalisées (MediatR supprimé, règle 5.A.7 active, parcours de bout en bout joué, AN-01 corrigée) ; tests verts en local (1230 unitaires, 249 d'intégration) ; `Healthy.E2E` non verts reportés à l'itération 06 (D18) ; revue de fin d'itération faite (D16) ; CI verte ; PR #8 fusionnée dans `develop` (`c662ec9`) | [iteration-05](implementation-notes/iteration-05.md) |
 | 06 | Industrialisation | 🟡 tâches 1 à 13 réalisées ; non close : validations après fusion (D16) à faire par l'utilisateur | [iteration-06](implementation-notes/iteration-06.md) |
-| 07 à 08 | – | ⬜ | – |
+| 07 | Migration Angular 19 → 22 et remplacement de PrimeNG | ✅ close le 30/11/2026 (recette prononcée OK par l'utilisateur le 30/11/2026, CI de la PR verte) : Angular 22.3 + Angular Material 22.3, Vitest, zoneless et OnPush, audit npm à 0 vulnérabilité sans exception ; 244 tests verts ; anomalies de recette AN-07-08 à 10 corrigées | [iteration-07](implementation-notes/iteration-07.md) |
+| 08 | – | ⬜ | – |

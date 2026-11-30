@@ -23,7 +23,8 @@
     "staff": "Staff",
     "accessDenied": "Access denied",
     "patientFallback": "Patient {{id}}",
-    "staffFallback": "Staff {{id}}"
+    "staffFallback": "Staff {{id}}",
+    "home": "Home"
   },
   "accessDenied": {
     "title": "Access denied",
@@ -46,8 +47,7 @@
       "lastActivity": "Last activity",
       "actions": "Actions",
       "viewAria": "View patient",
-      "empty": "No patients found.",
-      "pageReport": "Showing {first} to {last} of {totalRecords}"
+      "empty": "No patients found."
     },
     "dialogNew": "New patient",
     "form": {
@@ -115,8 +115,7 @@
       "phone": "Phone",
       "actions": "Actions",
       "viewAria": "View staff member",
-      "empty": "No staff found.",
-      "pageReport": "Showing {first} to {last} of {totalRecords}"
+      "empty": "No staff found."
     },
     "dialogNew": "New staff member",
     "form": {
@@ -225,6 +224,24 @@
       "li1": "Configure gatewayUrl in src/environments/",
       "li2": "Integrate Keycloak / OIDC in AuthService for protected APIs",
       "li3": "Use HttpClient with paths like /api/v1/..."
+    }
+  },
+  "ui": {
+    "confirm": {
+      "accept": "Yes",
+      "reject": "No"
+    },
+    "notifications": {
+      "close": "Close notification"
+    },
+    "paginator": {
+      "itemsPerPage": "Rows per page",
+      "nextPage": "Next page",
+      "previousPage": "Previous page",
+      "firstPage": "First page",
+      "lastPage": "Last page",
+      "range": "Showing {{start}} to {{end}} of {{length}}",
+      "rangeEmpty": "No results"
     }
   }
 }

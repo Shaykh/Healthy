@@ -65,6 +65,7 @@ Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches 
 
 - Seuils dans `.github/coverage-thresholds.json` : un entier par solution, égal à la valeur mesurée arrondie à l'entier inférieur (D7, D31). Le seuil porte sur la couverture de lignes **des tests unitaires** dans le job `backend`.
 - **Cliquet** : un seuil ne baisse jamais. Une itération qui améliore la couverture relève le seuil de la solution concernée dans la même PR. Une baisse demande une justification écrite dans la note de l'itération.
+- **Dashboard (itération 07, D14)** : seuils de couverture (lignes et branches) dans `Healthy.Dashboard/angular.json` (cible `test`, `coverageThresholds`), égaux à la couverture mesurée sous Vitest (v8) arrondie à l'entier inférieur, hors `src/app/testing/**`, `src/environments/**` et `*.spec.ts` ; le job `frontend` exécute `npx ng test --watch=false --coverage`, qui échoue sous le seuil. Même règle du cliquet ; ces seuils ne sont pas dans `coverage-thresholds.json` (lu uniquement par `check-coverage.sh`, propre au backend).
 - Le script `.github/scripts/check-coverage.sh` publie le résumé dans le résumé du job. La couverture du job `integration` est publiée mais non bloquante.
 - Point de vigilance : Shared est à son seuil exact (60 %).
 
@@ -76,7 +77,7 @@ Le job `audit` échoue sur toute vulnérabilité `High` ou `Critical` (NuGet : `
 2. Ajouter une ligne au tableau : identifiant d'avis (GHSA ou CVE), package, **justification** (exploitabilité, absence de correctif, mesure compensatoire), **date de réexamen** (`AAAA-MM-JJ`).
 3. La relecture de la PR valide la justification. Passée la date de réexamen, l'exception **ne s'applique plus** : le job échoue de nouveau tant que l'avis n'est pas corrigé ou l'exception renouvelée.
 
-Les 81 exceptions npm actuelles (Angular 19.2 et outillage) sont validées jusqu'au 31/12/2026 et au 31/01/2027 ; elles disparaissent avec la montée d'Angular (itération 07).
+Aucune exception npm n'est active au 27/11/2026 : les 81 exceptions de l'itération 06 (Angular 19.2 et outillage) ont été retirées par la migration d'Angular, le retrait de Karma et une mise à jour du `package-lock.json` (itération 07) ; `npm audit` ne signale aucune vulnérabilité.
 
 ## Pull requests Dependabot
 

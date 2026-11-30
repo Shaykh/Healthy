@@ -1,8 +1,6 @@
-<nav class="app-breadcrumb" [attr.aria-label]="'breadcrumb.navAria' | transloco">
-  <p-breadcrumb
-    [model]="items()"
-    [home]="home"
-    styleClass="app-breadcrumb__p"
-    homeAriaLabel="Home"
-  />
-</nav>
+<app-ui-breadcrumb
+  class="app-breadcrumb"
+  [items]="items()"
+  [navAriaLabel]="'breadcrumb.navAria' | transloco"
+  [homeAriaLabel]="'breadcrumb.home' | transloco"
+/>

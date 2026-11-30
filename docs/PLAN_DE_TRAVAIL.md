@@ -86,7 +86,7 @@
 | 6 | Industrialisation (chaîne CI/CD, packages, conteneurs) | 🟠 Important | – | 01 (CI minimale), 06 | 🔄 (socle CI livré, itération 01) |
 | 7 | Dette technique mineure | 🟢 Faible | – | 02, 06 | ⬜ |
 | 8 | Documentation et commentaires XML en français | 🟡 Moyen | 1 à 7, 9 | 08 | ⬜ |
-| 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | 07 | ⬜ |
+| 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | 07 | ✅ réalisé (itération 07), recette prononcée OK par l'utilisateur le 30/11/2026 |
 
 **Ordre recommandé :**
 
@@ -267,7 +267,7 @@
 | --- | --- | --- |
 | 5.C.1 | Assertions E2E déterministes (un statut attendu par configuration, plus de `ShouldBeOneOf` large ni de retour anticipé) ; inclut les causes de l'anomalie AN-02 (jeton non envoyé, routes de liste inexistantes, faux vert `CrossService_…`) et le realm Keycloak de développement (AN-08 : utilisateur de test, mapper d'audience `healthy-api`) | 🟡 réalisé (itération 06) : E2E à un statut attendu par scénario, deux modes d'authentification ; exécution en CI (`e2e`) à constater sur la PR ; itération non close (validations après fusion) |
 | 5.C.2 | Activer les scénarios `Skip` (événementiels, timeout) grâce aux fixtures 5.B | 🟡 réalisé (itération 06) : scénarios `Skip` activés ; exécution en CI à constater sur la PR |
-| 5.C.3 | Tests unitaires Angular pour les services API, guards et intercepteurs | ⬜ |
+| 5.C.3 | Tests unitaires Angular pour les services API, guards et intercepteurs | ✅ réalisé (itération 07) : 244 tests Vitest verts (236 à la revue 1, 244 après les correctifs de recette), seuils bloquants 86 / 73 ; recette prononcée OK par l'utilisateur le 30/11/2026 |
 
 ---
 
@@ -378,8 +378,9 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 | --- | --- | --- | --- |
 | `@angular/*`, `@angular/cli` | 19.2 | 22.3.x | Migration **une version majeure à la fois** : 19 → 20 → 21 → 22 |
 | `@angular-devkit/build-angular` | 19.2 | `@angular/build` 22.x | Le builder `application` (esbuild) est déjà utilisé ; basculer vers le package `@angular/build` |
-| `primeng` | 19.1 | 22.x | Suivre les guides de migration PrimeNG de chaque version majeure |
-| `@primeuix/themes` | 2.0 | 3.1.x | Vérifier la compatibilité du preset Aura |
+| `primeng` | 19.1 | 21.x (MIT) puis **retiré** | PrimeNG 22 est sous licence commerciale (clé obligatoire) : remplacé par Angular Material (ADR 0002, 9.10) |
+| `@angular/material`, `@angular/cdk` | – | 21.x puis 22.x | Remplacent PrimeNG sur Angular 21 (MIT, pairs `^21 \|\| ^22`) ; icônes Material Symbols auto-hébergées |
+| `@primeuix/themes` | 2.0 | **retiré** | Version 3.x sous licence commerciale ; thème Material 3 à la place d'Aura |
 | `@ngneat/transloco` | 6.0 | `@jsverse/transloco` 8.x | **Package déprécié** : changement de scope (imports à renommer) |
 | `keycloak-js` | 26.2 | 26.2.x (à jour) | Vérifier si `keycloak-angular` est souhaité |
 | `typescript` | 5.7 | version exigée par Angular 22 | Imposée par `ng update` |
@@ -390,22 +391,23 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 
 | ID | Étape | Statut |
 | --- | --- | --- |
-| 9.1 | Filet de sécurité : tests unitaires minimum des services API, guards (`auth.guard`, `policy.guard`) et intercepteurs (lié à 5.C.3) ; recette manuelle de référence (connexion Keycloak, listes / détails / formulaires Patients et Staff, changement de langue) | ⬜ |
-| 9.2 | `ng update @angular/core@20 @angular/cli@20` + migrations automatiques ; PrimeNG 20 ; build + tests + recette | ⬜ |
-| 9.3 | `ng update @angular/core@21 @angular/cli@21` ; PrimeNG 21 ; build + tests + recette | ⬜ |
-| 9.4 | `ng update @angular/core@22 @angular/cli@22` ; PrimeNG 22 ; `@primeuix/themes` 3 ; build + tests + recette | ⬜ |
-| 9.5 | Remplacer `@ngneat/transloco` par `@jsverse/transloco` (imports, `transloco-app.config.ts`, `transloco-http.loader.ts`) | ⬜ |
-| 9.6 | Passer de `@angular-devkit/build-angular` à `@angular/build` dans `angular.json` | ⬜ |
-| 9.7 | Remplacer Karma/Jasmine par Vitest (schematic de migration Angular, `angular.json`, `package.json`) | ⬜ |
-| 9.8 | Modernisation optionnelle : application *zoneless* (suppression de `zone.js`), signaux / `input()` / `output()`, nouveau control flow (`@if`, `@for`) si pas déjà en place, schematics de migration associés | ⬜ |
-| 9.9 | `npm audit` sans vulnérabilité haute ou critique ; mise à jour de `package-lock.json` | ⬜ |
+| 9.1 | Filet de sécurité : tests unitaires minimum des services API, guards (`auth.guard`, `policy.guard`) et intercepteurs (lié à 5.C.3) ; recette manuelle de référence (connexion Keycloak, listes / détails / formulaires Patients et Staff, changement de langue) | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.2 | `ng update @angular/core@20 @angular/cli@20` + migrations automatiques ; PrimeNG 20 ; build + tests + recette | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.3 | `ng update @angular/core@21 @angular/cli@21` ; PrimeNG 21 ; build + tests + recette | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.4 | `ng update @angular/core@22 @angular/cli@22` ; Angular Material 22 (PrimeNG 22 et `@primeuix/themes` 3 abandonnés : licence commerciale, D16) ; build + tests + recette | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.5 | Remplacer `@ngneat/transloco` par `@jsverse/transloco` (imports, `transloco-app.config.ts`, `transloco-http.loader.ts`) | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.6 | Passer de `@angular-devkit/build-angular` à `@angular/build` dans `angular.json` | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.7 | Remplacer Karma/Jasmine par Vitest (schematic de migration Angular, `angular.json`, `package.json`) | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.8 | Modernisation optionnelle : application *zoneless* (suppression de `zone.js`), signaux / `input()` / `output()`, nouveau control flow (`@if`, `@for`) si pas déjà en place, schematics de migration associés | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.9 | `npm audit` sans vulnérabilité haute ou critique ; mise à jour de `package-lock.json` | ✅ réalisé (itération 07), recette OK (30/11/2026) |
+| 9.10 | Remplacer PrimeNG par Angular Material + CDK **sur Angular 21** (ADR 0002 : thème Material 3, icônes Material Symbols auto-hébergées, composants communs, notifications `MatSnackBar`) ; recette et nouvelles captures de référence | ✅ réalisé (itération 07), recette OK (30/11/2026) |
 
 **Critères d'acceptation :**
 
 - [ ] `npm run build` (production) sans erreur ni avertissement de dépréciation.
 - [ ] Tests front au vert sous Vitest.
 - [ ] Recette 9.1 rejouée à l'identique : connexion Keycloak (PKCE), garde RBAC, CRUD Patients et Staff, i18n FR/EN persistée, correlation ID transmis.
-- [ ] Plus aucune dépendance dépréciée (`@ngneat/transloco`, Karma).
+- [ ] Plus aucune dépendance dépréciée (`@ngneat/transloco`, Karma) ni dépendance PrimeNG (`primeng`, `@primeuix/themes`, `primeicons`).
 
 ---
 
@@ -431,3 +433,7 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 | 20/11/2026 | **Itération 01 close** : PR #3 fusionnée dans `develop` (commit de fusion `61bac0d`, contenu `e9df1fe`) ; CI verte sur la PR (jobs `backend`, `integration`, `frontend`, tests d'intégration exécutés) ; runbook et catalogue validés ; réserves CT-01-003, 006 et 009 acceptées (19/11/2026) ; statuts 1.1 à 1.9, 5.B.4 à 5.B.6 et 6.1 mis à jour ; checks obligatoires sur `develop` : réglage GitHub à faire par l'utilisateur | Fusion de la PR #3 et validations de l'utilisateur |
 | 25/11/2026 | Plan de l'itération 06 ajusté avant démarrage : anomalies AN-05, AN-06, AN-07 et concurrence sur la numérotation annuelle rattachées (Task 13) ; 7.1 étendu au health check RabbitMQ, 7.5 aux devises par défaut du domaine et des DTO de Billing ; AN-02 et AN-08 rattachées à 5.C.1 ; validations de publication (GHCR, attestation, pré-release) après fusion dans `develop` (D16) ; `.editorconfig` racine avant le formatage (D17) | Analyse du plan de l'itération 06, validée par l'utilisateur |
 | 26/11/2026 | Itération 06, tâches 2 à 13 réalisées (point d'arrêt 4 : images, release, documentation) ; statuts 5.C.1, 5.C.2, 6.1 à 6.11, 7.1, 7.5, 7.6, 7.7 mis à jour à « 🟡 réalisé » : l'itération n'est **pas close**, les validations après fusion (D16 : PR de test, images publiées, pré-version) restent à faire | Point d'arrêt 4 de l'itération 06 |
+| 27/11/2026 | **Chantier 9 : PrimeNG remplacé par Angular Material + CDK** (ADR 0002 acceptée, décisions D16 à D22 de l'itération 07) : PrimeNG 22 et `@primeuix/themes` 3 passent sous licence commerciale (clé obligatoire, bandeau sans clé) ; remplacement sur Angular 21 dans l'itération 07 (nouvelle étape 9.10), puis Angular 22 avec Material 22 ; icônes Material Symbols auto-hébergées, notifications `MatSnackBar`, thème Material 3 ; échéance d'audit reportée au 31/01/2027 | Constat de licence du 27/11/2026 ; décisions de l'utilisateur ; règle 8 (dépendances libres) |
+| 27/11/2026 | **Chantier 9 réalisé (itération 07)**, recette à jouer : Angular 22.3 + Angular Material 22.3 (PrimeNG remplacé, ADR 0002), `@jsverse/transloco` 8, `@angular/build`, Vitest 5 (jsdom, couverture v8, seuils lignes 75 % et branches 52 % bloquants en CI), zoneless et OnPush, Node 24 ; `npm audit` à 0 vulnérabilité, plus aucune exception d'audit npm ; statuts 9.1 à 9.10 et 5.C.3 « réalisé, recette à faire » (✅ après la recette et la CI de la PR) | Décisions D6 et D14 à D23 de l'itération 07 ; constats du point d'arrêt 8 |
+| 30/11/2026 | Chantier 9, revue de fin d'itération 07 traitée : cliquet de couverture du Dashboard relevé à lignes 86 % et branches 73 % (75 / 52, puis 81 / 57 auparavant), ESLint 10 (D24), anomalies AN-07-05 (tableau de bord), AN-07-06 (listes Patients et Staff) et AN-07-07 (traductions demandées à la Gateway) corrigées, 236 tests Vitest verts ; l'itération n'est **pas close** (recette et checks de la PR à constater) | `docs/realisation/revues/iteration-07-fin-revue-1.md` ; décisions D14 et D24 de l'itération 07 |
+| 30/11/2026 | **Chantier 9 clos (itération 07)** : recette prononcée OK par l'utilisateur le 30/11/2026 ; anomalies relevées pendant la recette AN-07-08 (origines web du client Keycloak `healthy-api`), AN-07-09 (audience JWT absente des prérequis de recette) et AN-07-10 (filtres des listes Patients et Staff appliqués à l'effacement et à la sélection) corrigées ; AN-07-01 à 03, REV-07-018 et le correctif de code d'AN-07-09 reportés à l'itération 08 ; statuts 9.1 à 9.10, 5.C.3 et chantier 9 passés à ✅ |

@@ -1,16 +1,13 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
   provideAppInitializer,
-  provideZoneChangeDetection,
+  provideZonelessChangeDetection,
 } from '@angular/core';
+import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { provideRouter } from '@angular/router';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { TranslocoService } from '@ngneat/transloco';
-import Aura from '@primeuix/themes/aura';
-import { providePrimeNG } from 'primeng/config';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { TranslocoService } from '@jsverse/transloco';
 
 import { AuthService } from './core/auth/auth.service';
 import {
@@ -37,22 +34,17 @@ export const appConfig: ApplicationConfig = {
       return Promise.resolve();
     }),
     provideAppInitializer(() => inject(AuthService).initKeycloak()),
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideAnimationsAsync(),
-    providePrimeNG({
-      theme: {
-        preset: Aura,
-      },
-    }),
+    provideZonelessChangeDetection(),
     provideRouter(routes),
     provideHttpClient(
+      withXhr(),
       withInterceptors([
         gatewayBaseUrlInterceptor,
         authBearerInterceptor,
         correlationIdInterceptor,
       ]),
     ),
-    MessageService,
-    ConfirmationService,
+    // Icônes Angular Material : police Material Symbols auto-hébergée (D20), jeu « outlined » par défaut.
+    { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
   ],
 };

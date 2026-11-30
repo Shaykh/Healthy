@@ -162,12 +162,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: Healthy.Dashboard/package-lock.json
       - run: npm ci
       - run: npx ng build
-      - run: npx ng test --watch=false --browsers=ChromeHeadless
+      # Vitest (jsdom, no browser); the coverage thresholds of angular.json (lines, branches) are blocking (D14).
+      - run: npx ng test --watch=false --coverage
 
   # Formatting (D8): `dotnet format --verify-no-changes` on every solution, and Angular lint.
   quality:
@@ -200,7 +201,7 @@ jobs:
           exit "${failed}"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: Healthy.Dashboard/package-lock.json
       - name: ng lint
@@ -231,7 +232,7 @@ jobs:
             nuget-${{ runner.os }}-
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: Healthy.Dashboard/package-lock.json
       - name: NuGet audit (every solution)

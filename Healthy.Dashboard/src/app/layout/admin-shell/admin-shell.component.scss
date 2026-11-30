@@ -45,17 +45,21 @@
   gap: 0.25rem;
 }
 
-:host ::ng-deep .shell__nav-btn.p-button {
-  color: #cbd5e1;
+.shell__nav-btn {
+  --mat-button-text-label-text-color: #cbd5e1;
+  --mat-button-text-state-layer-color: #ffffff;
+
+  width: 100%;
+  justify-content: flex-start;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.06) !important;
-    color: #f8fafc;
+    --mat-button-text-label-text-color: #f8fafc;
   }
 
   &.shell__nav-btn--active {
-    background: rgba(56, 189, 248, 0.15) !important;
-    color: #38bdf8;
+    --mat-button-text-label-text-color: #38bdf8;
+
+    background-color: rgba(56, 189, 248, 0.15);
   }
 }
 

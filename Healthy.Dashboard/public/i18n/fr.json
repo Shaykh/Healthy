@@ -23,7 +23,8 @@
     "staff": "Personnel",
     "accessDenied": "Accès refusé",
     "patientFallback": "Patient {{id}}",
-    "staffFallback": "Personnel {{id}}"
+    "staffFallback": "Personnel {{id}}",
+    "home": "Accueil"
   },
   "accessDenied": {
     "title": "Accès refusé",
@@ -46,8 +47,7 @@
       "lastActivity": "Dernière activité",
       "actions": "Actions",
       "viewAria": "Voir le patient",
-      "empty": "Aucun patient trouvé.",
-      "pageReport": "Affichage de {first} à {last} sur {totalRecords}"
+      "empty": "Aucun patient trouvé."
     },
     "dialogNew": "Nouveau patient",
     "form": {
@@ -115,8 +115,7 @@
       "phone": "Téléphone",
       "actions": "Actions",
       "viewAria": "Voir le membre du personnel",
-      "empty": "Aucun membre du personnel trouvé.",
-      "pageReport": "Affichage de {first} à {last} sur {totalRecords}"
+      "empty": "Aucun membre du personnel trouvé."
     },
     "dialogNew": "Nouveau membre du personnel",
     "form": {
@@ -225,6 +224,24 @@
       "li1": "Configurer gatewayUrl dans src/environments/",
       "li2": "Intégrer Keycloak / OIDC dans AuthService pour les API protégées",
       "li3": "Utiliser HttpClient avec des chemins du type /api/v1/..."
+    }
+  },
+  "ui": {
+    "confirm": {
+      "accept": "Oui",
+      "reject": "Non"
+    },
+    "notifications": {
+      "close": "Fermer la notification"
+    },
+    "paginator": {
+      "itemsPerPage": "Lignes par page",
+      "nextPage": "Page suivante",
+      "previousPage": "Page précédente",
+      "firstPage": "Première page",
+      "lastPage": "Dernière page",
+      "range": "Affichage de {{start}} à {{end}} sur {{length}}",
+      "rangeEmpty": "Aucun résultat"
     }
   }
 }

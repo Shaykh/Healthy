@@ -1,11 +1,10 @@
-<p-toolbar styleClass="staff-toolbar">
-  <ng-template pTemplate="start">
-    <span class="staff-toolbar__title">{{ 'staff.title' | transloco }}</span>
-  </ng-template>
-  <ng-template pTemplate="end">
-    <div class="staff-toolbar__filters">
+<mat-toolbar class="staff-toolbar">
+  <span class="staff-toolbar__title">{{ 'staff.title' | transloco }}</span>
+  <span class="staff-toolbar__spacer"></span>
+  <div class="staff-toolbar__filters">
+    <mat-form-field class="staff-toolbar__field" subscriptSizing="dynamic">
       <input
-        pInputText
+        matInput
         type="search"
         [placeholder]="'staff.searchPlaceholder' | transloco"
         [value]="searchInput()"
@@ -13,8 +12,10 @@
         (keydown.enter)="onSearchSubmit()"
         [attr.aria-label]="'staff.searchAria' | transloco"
       />
+    </mat-form-field>
+    <mat-form-field class="staff-toolbar__select" subscriptSizing="dynamic">
       <select
-        class="staff-toolbar__select"
+        matNativeControl
         [value]="staffTypeInput()"
         (change)="onStaffTypeFilterChange($event)"
         [attr.aria-label]="'staff.filterStaffTypeAria' | transloco"
@@ -23,8 +24,10 @@
         <option [value]="StaffType.Medical">{{ 'staff.table.typeMedical' | transloco }}</option>
         <option [value]="StaffType.NonMedical">{{ 'staff.table.typeNonMedical' | transloco }}</option>
       </select>
+    </mat-form-field>
+    <mat-form-field class="staff-toolbar__field" subscriptSizing="dynamic">
       <input
-        pInputText
+        matInput
         type="text"
         [placeholder]="'staff.roleFilterPlaceholder' | transloco"
         [value]="roleInput()"
@@ -32,86 +35,97 @@
         (keydown.enter)="onSearchSubmit()"
         [attr.aria-label]="'staff.roleFilterAria' | transloco"
       />
-      <p-button [label]="'staff.search' | transloco" icon="pi pi-search" (onClick)="onSearchSubmit()" />
-    </div>
-    <p-button [label]="'staff.newStaff' | transloco" icon="pi pi-plus" (onClick)="openCreate()" />
-  </ng-template>
-</p-toolbar>
+    </mat-form-field>
+    <button mat-flat-button type="button" (click)="onSearchSubmit()">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      {{ 'staff.search' | transloco }}
+    </button>
+  </div>
+  <button mat-flat-button type="button" (click)="openCreate()">
+    <mat-icon aria-hidden="true">add</mat-icon>
+    {{ 'staff.newStaff' | transloco }}
+  </button>
+</mat-toolbar>
 
-<p-table
-  [value]="rows()"
-  [lazy]="true"
-  [paginator]="true"
-  [rows]="pageSize()"
-  [totalRecords]="totalCount()"
-  [first]="first()"
-  [loading]="loading()"
-  [rowsPerPageOptions]="[10, 20, 50]"
-  [showCurrentPageReport]="true"
-  [currentPageReportTemplate]="'staff.table.pageReport' | transloco"
-  dataKey="id"
-  styleClass="p-datatable-sm staff-table"
-  (onLazyLoad)="onLazyLoad($event)"
->
-  <ng-template pTemplate="header">
-    <tr>
-      <th scope="col">{{ 'staff.table.employeeNumber' | transloco }}</th>
-      <th scope="col">{{ 'staff.table.name' | transloco }}</th>
-      <th scope="col">{{ 'staff.table.staffType' | transloco }}</th>
-      <th scope="col">{{ 'staff.table.role' | transloco }}</th>
-      <th scope="col">{{ 'staff.table.department' | transloco }}</th>
-      <th scope="col">{{ 'staff.table.email' | transloco }}</th>
-      <th scope="col">{{ 'staff.table.phone' | transloco }}</th>
-      <th scope="col" class="staff-table__col-actions">{{ 'staff.table.actions' | transloco }}</th>
-    </tr>
-  </ng-template>
-  <ng-template pTemplate="body" let-row>
-    <tr>
-      <td>
+<div class="staff-table-wrap">
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" class="staff-table-wrap__loading" aria-hidden="true" />
+  }
+  <table mat-table [dataSource]="rows()" class="staff-table" [attr.aria-busy]="loading()">
+    <ng-container matColumnDef="employeeNumber">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'staff.table.employeeNumber' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">
         <code>{{ row.employeeNumber }}</code>
       </td>
-      <td>{{ row.fullName }}</td>
-      <td>
+    </ng-container>
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'staff.table.name' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.fullName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="staffType">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'staff.table.staffType' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">
         @if (row.staffType === StaffType.Medical) {
           {{ 'staff.table.typeMedical' | transloco }}
         } @else {
           {{ 'staff.table.typeNonMedical' | transloco }}
         }
       </td>
-      <td>{{ row.role }}</td>
-      <td>{{ row.department ?? '—' }}</td>
-      <td>{{ row.email ?? '—' }}</td>
-      <td>{{ row.phoneNumber ?? '—' }}</td>
-      <td class="staff-table__col-actions">
-        <p-button
-          icon="pi pi-eye"
-          [rounded]="true"
-          [text]="true"
-          severity="secondary"
+    </ng-container>
+    <ng-container matColumnDef="role">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'staff.table.role' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.role }}</td>
+    </ng-container>
+    <ng-container matColumnDef="department">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'staff.table.department' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.department ?? '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="email">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'staff.table.email' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.email ?? '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="phone">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'staff.table.phone' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.phoneNumber ?? '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef scope="col" class="staff-table__col-actions">
+        {{ 'staff.table.actions' | transloco }}
+      </th>
+      <td mat-cell *matCellDef="let row" class="staff-table__col-actions">
+        <button
+          mat-icon-button
           type="button"
           [attr.aria-label]="'staff.table.viewAria' | transloco"
-          (onClick)="viewStaff(row.id)"
-        />
+          (click)="viewStaff(row.id)"
+        >
+          <mat-icon aria-hidden="true">visibility</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr class="mat-row" *matNoDataRow>
+      <td class="mat-cell staff-table__empty" [attr.colspan]="columns.length">
+        @if (!loading()) {
+          {{ 'staff.table.empty' | transloco }}
+        }
       </td>
     </tr>
-  </ng-template>
-  <ng-template pTemplate="emptymessage">
-    <tr>
-      <td colspan="8">{{ 'staff.table.empty' | transloco }}</td>
-    </tr>
-  </ng-template>
-</p-table>
+  </table>
+  <mat-paginator
+    [length]="totalCount()"
+    [pageSize]="pageSize()"
+    [pageIndex]="first() / pageSize()"
+    [pageSizeOptions]="pageSizeOptions"
+    showFirstLastButtons
+    (page)="onPage($event)"
+  />
+</div>
 
-<p-dialog
-  [header]="'staff.dialogNew' | transloco"
-  [visible]="createDialogVisible()"
-  (visibleChange)="createDialogVisible.set($event)"
-  [modal]="true"
-  [style]="{ width: 'min(40rem, 95vw)' }"
-  [draggable]="false"
-  [resizable]="false"
->
-  @if (createDialogVisible()) {
+<ng-template #createDialog>
+  <h2 mat-dialog-title>{{ 'staff.dialogNew' | transloco }}</h2>
+  <mat-dialog-content>
     <app-staff-form
       [staff]="null"
       [saving]="createSaving()"
@@ -119,5 +133,5 @@
       (save)="onCreateSave($event)"
       (cancelled)="onCreateCancelled()"
     />
-  }
-</p-dialog>
+  </mat-dialog-content>
+</ng-template>

@@ -1,10 +1,10 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { TranslocoService, TranslocoPipe } from '@ngneat/transloco';
-import { MenuItem } from 'primeng/api';
-import { BreadcrumbModule } from 'primeng/breadcrumb';
-import { filter, startWith } from 'rxjs';
+import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
+import { catchError, filter, map, of, switchMap } from 'rxjs';
+
+import { BreadcrumbItem, BreadcrumbComponent } from '../../shared/ui/breadcrumb.component';
 
 import { BreadcrumbService } from './breadcrumb.service';
 
@@ -20,7 +20,7 @@ function buildModel(
   path: string,
   detailLabel: string | null,
   t: (key: string, params?: Record<string, string>) => string,
-): MenuItem[] {
+): BreadcrumbItem[] {
   const u = normalizePath(path);
 
   if (u === '/' || u === '') {
@@ -56,7 +56,7 @@ function buildModel(
 
 @Component({
   selector: 'app-breadcrumb',
-  imports: [BreadcrumbModule, TranslocoPipe],
+  imports: [BreadcrumbComponent, TranslocoPipe],
   templateUrl: './app-breadcrumb.component.html',
   styleUrl: './app-breadcrumb.component.scss',
 })
@@ -68,9 +68,22 @@ export class AppBreadcrumbComponent {
 
   private readonly path = signal(normalizePath(this.router.url));
 
+  /**
+   * Langue active **une fois ses traductions chargées**. `langChanges$` n'émet qu'au changement de langue, avant l'arrivée
+   * du fichier de traduction : les libellés calculés à ce moment restaient des clés brutes (AN-07-04). On recalcule donc
+   * à la fin du chargement (immédiat si la langue est déjà en cache). Un échec de chargement est absorbé dans le
+   * `switchMap` : le fil d'Ariane retombe sur les libellés par défaut sans lever d'erreur et le flux reste vivant.
+   */
   private readonly langTick = toSignal(
-    this.transloco.langChanges$.pipe(startWith(this.transloco.getActiveLang())),
-    { initialValue: this.transloco.getActiveLang() },
+    this.transloco.langChanges$.pipe(
+      switchMap((lang) =>
+        this.transloco.load(lang).pipe(
+          map(() => lang),
+          catchError(() => of(lang)),
+        ),
+      ),
+    ),
+    { initialValue: null },
   );
 
   constructor() {
@@ -92,9 +105,4 @@ export class AppBreadcrumbComponent {
       this.transloco.translate(key, params),
     );
   });
-
-  readonly home: MenuItem = {
-    icon: 'pi pi-home',
-    routerLink: '/',
-  };
 }

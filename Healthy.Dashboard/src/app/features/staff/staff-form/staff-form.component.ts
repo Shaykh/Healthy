@@ -4,7 +4,7 @@ import {
   effect,
   inject,
   input,
-  output,
+  output
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -17,10 +17,14 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { TranslocoPipe } from '@ngneat/transloco';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TranslocoPipe } from '@jsverse/transloco';
 
+import { FORM_FIELD_DEFAULTS } from '../../../shared/ui/form-field-defaults';
 import {
   StaffType,
   type StaffResponse,
@@ -71,7 +75,16 @@ function normalizeTimeForApi(t: string): string {
 
 @Component({
   selector: 'app-staff-form',
-  imports: [ReactiveFormsModule, ButtonModule, InputTextModule, TranslocoPipe],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    TranslocoPipe,
+  ],
+  providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './staff-form.component.html',
   styleUrl: './staff-form.component.scss',
 })
