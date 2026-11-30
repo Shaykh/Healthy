@@ -2,7 +2,7 @@
 
 Périmètre : chantier 9 (9.1 à 9.9), Dashboard uniquement, sans changement fonctionnel. Plan : [planning/iteration-07-migration-angular.md](../../../planning/iteration-07-migration-angular.md). Note : [implementation-notes/iteration-07.md](../implementation-notes/iteration-07.md).
 
-Statut de la campagne : **recette de référence sur Angular 19 : à jouer** (par l'utilisateur ; aucun résultat n'est consigné ici tant qu'elle n'est pas jouée). Les campagnes suivantes (après les Tasks 3, 4, 6 puis campagne finale en Task 10) comparent chaque cas aux captures de référence.
+Statut de la campagne : **à jouer par l'utilisateur** (aucun résultat n'est consigné ici tant qu'elle n'est pas jouée). La recette de référence sur Angular 19 est abandonnée de fait (note, Task 12) : la référence devient le commit `f8ec977` (Angular 21 + Material 21, captures suffixées `-ng21mat`) et la **campagne finale** porte sur l'état de clôture (Angular 22, zoneless, OnPush), avec les correctifs de la revue 1 (REV-07-001 à 010), comparée à ces captures.
 
 ## Principe
 
@@ -33,7 +33,7 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) (étapes
    Keycloak met environ une minute à répondre sur `http://localhost:8080`. **Le realm est importé au premier démarrage seulement** : si le volume Keycloak existe déjà d'une campagne précédente, `recette-user` n'existe pas ; supprimer le volume (`docker compose down -v` : détruit aussi les données PostgreSQL locales) ou créer l'utilisateur à la main selon l'étape 3 de [CT-03-006](iteration-03.md).
 3. **Bases à jour** (PowerShell, racine du dépôt) : migrations Patient et Staff (`dotnet ef database update …`, voir l'environnement de recette locale, étape 2).
 4. **Services en mode Keycloak**, un terminal PowerShell neuf par service, avec `$env:Authentication__Authority = 'http://localhost:8080/realms/healthy'` et `$env:Authentication__RequireHttpsMetadata = 'false'`, puis `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api --launch-profile https` pour **Patient**, **Staff** et `Healthy.Gateway/src/Healthy.Gateway` (la Gateway valide aussi le jeton).
-5. **Dashboard** : `cd Healthy.Dashboard; npm ci; npm start` ; ouvrir `http://localhost:4200` (configuration `development` : Keycloak `http://localhost:8080`, realm `healthy`, client `healthy-api`, Gateway `http://localhost:5160`).
+5. **Dashboard** : `cd Healthy.Dashboard; npm ci; npm start` ; ouvrir `http://localhost:4200` (configuration `development` : Keycloak `http://localhost:8080`, realm `healthy`, client `healthy-api`, Gateway `http://localhost:5160`). Les fichiers de traduction `/i18n/*.json` sont servis par le Dashboard lui-même (`http://localhost:4200/i18n/en.json`, sans en-tête `Authorization`) et non par la Gateway (REV-07-002) ; en cas de libellés bruts (`dashboard`, `login`…), vérifier cette requête dans l'onglet Réseau.
 6. **Navigateur** : fenêtre de navigation privée ou profil vierge (pas de session Keycloak ni de langue mémorisée) ; consigner la version du navigateur.
 
 ### Comptes de recette (realm de développement `docker/keycloak/realm-healthy.json`)
@@ -108,6 +108,7 @@ Mêmes étapes que CT-07-003, menu Staff, avec en plus : filtre par type (All ty
 2. Ouvrir Patients. **Attendu** : message d'erreur lisible (toast « Patients » avec le détail renvoyé : erreur réseau ou réponse d'erreur de la Gateway), pas d'écran vide ni de blocage. Capture `CT-07-006-erreur-ng19.png`.
 3. Onglet Réseau des outils de développement (F12) : ouvrir la requête `GET /api/v1/Patients`. **Attendu** : en-tête de requête `X-Correlation-ID` présent (UUID), **identique** pour toutes les requêtes du même onglet ; en-tête `Authorization: Bearer …` présent. Noter la valeur. Capture `CT-07-006-reseau-ng19.png`.
 4. Redémarrer l'API Patient (même terminal, même mode Keycloak).
+5. Dans Patients, saisir une recherche et cliquer « Search » (ou changer de page). **Attendu** : la liste se **recharge** (nouvelle requête `GET /api/v1/Patients` dans l'onglet Réseau, lignes affichées) ; l'erreur précédente n'a pas figé la liste (REV-07-001). Même contrôle dans Staff (arrêter puis redémarrer l'API Staff).
 
 ### CT-07-007 : état de santé de la Gateway
 
@@ -210,4 +211,4 @@ Arrêter les services et fermer leurs terminaux ; `Remove-Item env:Authenticatio
 
 ## Automatisation
 
-Le filet de tests unitaires de la Task 2 (97 tests Karma / Jasmine sur Angular 19.2, 27/11/2026) couvre gardes, policies, intercepteurs, `httpErrorDetail` et services API ; il ne remplace pas ces cas manuels (connexion Keycloak réelle, rendu PrimeNG).
+Le filet de tests unitaires (236 tests Vitest / jsdom sur Angular 22, 30/11/2026, dont les 97 de la Task 2) couvre gardes, policies, intercepteurs, `httpErrorDetail`, services API, composants communs, listes et formulaires ; il ne remplace pas ces cas manuels (connexion Keycloak réelle, rendu Material).

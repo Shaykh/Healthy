@@ -48,13 +48,13 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | Task 5 : Transloco `@jsverse` (avancée avant la Task 3, validée par l'utilisateur le 27/11/2026) | Fait sur Angular 19 (97 tests verts) ; CT-07-005 à jouer par l'utilisateur |
 | Task 3 : Angular 20 et Node 24 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `e567494` |
 | Task 4 : Angular 21 | Réalisée sauf la comparaison CT-07-001 à 008 aux captures (à jouer par l'utilisateur) ; commit `275f457` |
-| Task 6 : Angular 22 (sans PrimeNG 22) | **Reprise réduite faite** au point d'arrêt 6 : Angular 22.3 + Material 22.3, migrations de `ng update` comparées au lot suspendu (`wip/07-angular-22-primeng-22`, supprimable) ; vérifications faites sauf les CT-07-001 à 008 (recette de la Task 12 non jouée, captures de référence à prendre sur `f8ec977`) ; non commitée |
-| Task 11 : étude d'une bibliothèque de composants libre (D16) | Faite : Steps 1 à 6 (ADR 0002 **accepté** le 27/11/2026, décisions D17 à D22) ; non commitée |
-| Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | **En cours** : Steps 1 à 4 faits et commités (C1 `8159d17`, C2 `48f3394`) ; Steps 5 à 9 faits au point d'arrêt 5 (correctif AN-07-04, C3, C4, C5, non commités) ; Step 10 (recette, nouvelles captures) à faire par l'utilisateur |
-| Task 7 : `@angular/build` ; Task 8 : Vitest | **Faites** au point d'arrêt 7 (un seul lot, non commité) : 182 tests verts sous Vitest/jsdom, couverture mesurée (lignes 75,85 %, branches 52,12 %) et seuils D14 appliqués, CI `frontend` en `--coverage` ; D6 (zoneless) et D14 tranchées par l'utilisateur le 27/11/2026 |
-| Tasks 9 et 10 | **Faites** au point d'arrêt 8 (lots C9 et C10, non commités) : zoneless et OnPush (D6, D23), 203 tests verts + 1 échec attendu documenté (AN-07-05, corrigée ensuite : 205 verts), couverture 81,94 % / 57,91 %, audit à 0 vulnérabilité et 0 exception, bloc `ignore` Dependabot retiré, ESLint 10 ; **recette (étape 10 de la Task 12 et CT-07-001 à 008 sur l'état final) et CI de la PR à faire par l'utilisateur** |
+| Task 6 : Angular 22 (sans PrimeNG 22) | **Reprise réduite faite** au point d'arrêt 6 : Angular 22.3 + Material 22.3, migrations de `ng update` comparées au lot suspendu (`wip/07-angular-22-primeng-22`, supprimable) ; vérifications faites sauf les CT-07-001 à 008 (recette de la Task 12 non jouée, captures de référence à prendre sur `f8ec977`) ; commits `81da42d` et `23a9b48` |
+| Task 11 : étude d'une bibliothèque de composants libre (D16) | Faite : Steps 1 à 6 (ADR 0002 **accepté** le 27/11/2026, décisions D17 à D22) ; commits `40220bd` et `8ac9bf2` |
+| Task 12 : remplacement de PrimeNG par Angular Material, sur Angular 21 (D17 à D22) | **En cours** : Steps 1 à 4 faits et commités (C1 `8159d17`, C2 `48f3394`) ; Steps 5 à 9 faits au point d'arrêt 5 (correctif AN-07-04, C3, C4, C5) ; commits `8159d17` à `0bef6a8` puis `f8ec977` ; Step 10 (recette, nouvelles captures) à faire par l'utilisateur |
+| Task 7 : `@angular/build` ; Task 8 : Vitest | **Faites** au point d'arrêt 7 (un seul lot ; commits `961e23d` et `e0b2c88`) : 182 tests verts sous Vitest/jsdom, couverture mesurée (lignes 75,85 %, branches 52,12 %) et seuils D14 appliqués, CI `frontend` en `--coverage` ; D6 (zoneless) et D14 tranchées par l'utilisateur le 27/11/2026 |
+| Tasks 9 et 10 | **Faites** au point d'arrêt 8 (lots C9 et C10 ; commits `75527d8`, `76cdd02`, `f5b81e2`, `62e5465`, `335dd07`, `d3dcd05`) : zoneless et OnPush (D6, D23), 203 tests verts + 1 échec attendu documenté (AN-07-05, corrigée ensuite : 205 verts), couverture 81,94 % / 57,91 %, audit à 0 vulnérabilité et 0 exception, bloc `ignore` Dependabot retiré, ESLint 10 ; **recette (étape 10 de la Task 12 et CT-07-001 à 008 sur l'état final) et CI de la PR à faire par l'utilisateur** |
 
-**Point d'arrêt 1 : tâches 1 et 2.** Rien n'est commité (l'utilisateur commite lui-même).
+**Point d'arrêt 1 : tâches 1 et 2.** (Historique : rien n'était commité à ce point d'arrêt ; depuis, tout est commité jusqu'à `d3dcd05`, voir le tableau ci-dessus.)
 
 ## Avancement Task 1 : trace, environnement et cahier de recette de référence
 
@@ -620,7 +620,7 @@ Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3).
 | `npm ci` | OK (454 paquets ; 1027 au début de la Task 7). Aucun avertissement de dépréciation (`glob`, `inflight`, `rimraf` et `eslint` 9 ont disparu) |
 | `npm run build -- --configuration production` | OK ; initial **567,78 ko** (136,55 ko transférés ; 606,35 ko avec `zone.js`), aucune dépréciation, aucun avertissement de budget (marge d'environ 530 ko sous 1,1 Mo) |
 | `npx ng lint` | « All files pass linting. », règle OnPush active, aucune règle désactivée |
-| `npx ng test --watch=false --coverage` | **203 tests verts + 1 échec attendu documenté (204)** (puis 205 verts, sans échec attendu, après le correctif AN-07-05), 27 fichiers ; seuils 75 / 52 respectés (mesure 81,94 % / 57,91 %) ; code 0 |
+| `npx ng test --watch=false --coverage` | **205 tests verts** (203 verts + 1 échec attendu documenté avant le correctif AN-07-05, résorbé ensuite), 27 fichiers ; seuils 81 / 57 respectés (mesure 81,96 % / 57,91 %) ; code 0. Après la revue 1 : 236 tests, voir « Traitement de la revue 1 » |
 | `npm audit` | **0 vulnérabilité** ; `npm audit --audit-level=high` : code 0 |
 | `docker build -f Healthy.Dashboard/Dockerfile .` (WSL, copie hors `/mnt/c`) | OK |
 | `git grep -i "primeng\|karma\|jasmine\|zone.js\|@ngneat\|build-angular\|primeicons\|primeuix"` (`Healthy.Dashboard`, `.github`) | Reliquats justifiés : deux commentaires de code en français citant PrimeNG comme historique (`styles.scss`, `notification.service.ts`), la phrase de `audit-exceptions.md` ; dans `package-lock.json`, uniquement des **déclarations de pairs optionnels non installés** (`karma` dans `@angular/build`, `zone.js` dans `@angular/build` et `@angular/core`) ; `Healthy.Dashboard/README.md` volontairement exclu (itération 08) |
@@ -629,7 +629,7 @@ Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3).
 
 | Check | Ce qu'il doit montrer |
 | --- | --- |
-| `frontend` (`ci.yml`) | Node 24 ; `npm ci` ; `npx ng build` sans avertissement de budget ; `npx ng test --watch=false --coverage` : 203 verts, seuils 75 / 52 respectés |
+| `frontend` (`ci.yml`) | Node 24 ; `npm ci` ; `npx ng build` sans avertissement de budget ; `npx ng test --watch=false --coverage` : 205 verts (236 après la revue 1), seuils 81 / 57 respectés |
 | `quality` | `ng lint` vert (ESLint 10, règle OnPush active) et `dotnet format` des solutions (inchangé) |
 | `audit` | `npm audit` : aucune vulnérabilité ; `check-audit.sh` : aucune exception active ; audit NuGet inchangé |
 | `e2e` | Mode Keycloak vert avec `recette-user` ajouté au realm (D9) : non-régression de `e2e-admin` |
@@ -644,7 +644,7 @@ Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3).
 | `@angular/core`, `@angular/material`, `@angular/cdk`, `angular-eslint` en 22.x, plus de `primeng` / `@primeuix/themes` / `primeicons`, build sans dépréciation, budget consigné | **Fait** |
 | Composants communs testés, polices d'icônes auto-hébergées | **Fait** |
 | Plus de `@ngneat/transloco`, `karma*`, `jasmine*`, `@angular-devkit/build-angular` | **Fait** (`@angular-devkit/architect` et `core` restent comme dépendances transitives d'`@angular/cli`) |
-| Tests verts sous Vitest, au moins autant qu'en Task 2 (97) | **Fait** : 203 verts (+ 1 échec attendu documenté, résorbé par le correctif AN-07-05 : 205 verts) |
+| Tests verts sous Vitest, au moins autant qu'en Task 2 (97) | **Fait** : 205 verts (236 après la revue 1) ; l'échec attendu documenté de l'état C10 a été résorbé par le correctif AN-07-05 |
 | `ng lint` vert sans règle désactivée ni abaissée non consignée | **Fait** (aucune règle désactivée) |
 | CT-07-001 à 008 OK sur Angular 22 + Material | **À recetter par l'utilisateur** (captures de référence à prendre sur `f8ec977`, cahier de recette prêt) |
 | `npm audit` sans vulnérabilité haute ou critique ; plus aucune exception npm sans justification | **Fait** : 0 vulnérabilité, 0 exception |
@@ -654,9 +654,9 @@ Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3).
 ### Réserves et limites à la clôture
 
 - **La recette n'est pas jouée** : les captures de référence (Angular 21 + Material 21, `f8ec977`) et CT-07-001 à 008 sur l'état final (Angular 22, zoneless, OnPush) sont à faire par l'utilisateur ; le constat de rendu automatisé ci-dessus n'en tient pas lieu (pas de Keycloak réel, API simulée).
-- Anomalies préexistantes ouvertes : AN-07-01 (`httpErrorDetail` n'affiche pas les erreurs de validation), AN-07-02 (URL relative commençant par `http`), AN-07-03 (messages d'erreur en anglais, non traduits), AN-07-05 (corrigée le 30/11/2026). AN-07-04 et AN-07-05 sont corrigées.
+- Anomalies préexistantes ouvertes : AN-07-01 (`httpErrorDetail` n'affiche pas les erreurs de validation), AN-07-02 (URL relative commençant par `http`), AN-07-03 (messages d'erreur en anglais, non traduits), AN-07-05 (corrigée le 30/11/2026). AN-07-04 et AN-07-05 sont corrigées ; AN-07-06 et AN-07-07 (revue 1) aussi, voir « Traitement de la revue 1 ».
 - Hors périmètre (itération 08, 8.3.8, écart consigné) : `Healthy.Dashboard/README.md` (PrimeNG, `@primeuix/themes`, PrimeIcons, commande de test Karma), `README.md` racine (lignes décrivant « Angular 19 », « PrimeNG 19 », `@ngneat/transloco`) et `docs/FRONTEND_ARCHITECTURE.md` (mentionne encore PrimeNG parmi des exemples) restent à mettre à jour ; l'écart des commandes de test du README (`ng test` désormais sous Vitest, sans navigateur) est donc connu.
-- Cliquet de couverture (D14) : **relevé à lignes 81, branches 57** dans `angular.json` (`coverageThresholds`), validé par l'utilisateur le 30/11/2026 ; `ng test --watch=false --coverage` : 203 tests verts + 1 échec attendu, lignes 81,94 %, branches 57,91 %, code 0.
+- Cliquet de couverture (D14) : **relevé à lignes 81, branches 57** dans `angular.json` (`coverageThresholds`), validé par l'utilisateur le 30/11/2026 ; `ng test --watch=false --coverage` : 205 tests verts, lignes 81,96 %, branches 57,91 %, code 0 (mesure après le correctif AN-07-05).
 - Branche locale `wip/07-angular-22-primeng-22` : supprimable (tout ce qui restait pertinent est repris).
 - Statuts des plans (`docs/PLAN_DE_TRAVAIL.md` 9.1 à 9.10 et 5.C.3, `planning/README.md`, `docs/realisation/README.md`) : « 🟡 réalisé, recette à faire » ; passage à ✅ à la clôture de l'itération par l'utilisateur, après la recette et la CI de la PR.
 
@@ -668,17 +668,88 @@ Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3).
 - **Vérifications** : `ng test --watch=false --coverage` : 205 tests verts, aucun échec attendu ; lignes 81,96 %, branches 57,91 % (seuils 81 / 57 inchangés) ; `ng lint` vert ; build de production OK, sans dépréciation ni avertissement de budget.
 - **D24** : décision ESLint 10 consignée au tableau des décisions.
 
+## Traitement de la revue 1 (30/11/2026)
+
+Revue : `docs/realisation/revues/iteration-07-fin-revue-1.md` (REV-07-001 à REV-07-015). Décision de l'utilisateur du 30/11/2026 : **REV-07-001 à 010 corrigés** ; **REV-07-011 à 015 écartées (facultatives)**, sans modification (CLAUDE.md pour 011, virgules finales des imports des formulaires pour 012, avertissement `npm install-scripts` pour 013, garde du libellé de plage du paginateur pour 014, plan de l'itération 08 pour 015). Aucune décision D1 à D24 remise en cause ; aucun changement fonctionnel hors les correctifs ci-dessous. Chaque correctif commence par un test rouge, sauf REV-07-010 (tests de comportements existants, avec contrôle par mutation) et les points documentaires.
+
+### REV-07-001 (majeur, AN-07-06) : listes Patients et Staff arrêtées après une première erreur
+
+- **Cause** : dans `PatientListComponent` et `StaffListComponent`, l'erreur de `api.list()` traversait le `switchMap` et terminait la souscription principale sur `loadRequest$` (même mécanisme qu'AN-07-05) ; la recherche, le changement de page et le rechargement après création n'avaient plus aucun effet. Défaut préexistant (`onLazyLoad` sur `8c8b586`).
+- **Correctif** : `catchError` placé **dans** le `switchMap`, sur l'observable interne (avec `finalize`) ; il remet `rows` et `totalCount` à vide, publie la même notification (même `summary`, même `detail`, `life: 8000`) et renvoie `EMPTY`. Le gestionnaire `error` de la souscription, devenu inatteignable, est retiré ; les seuls gestionnaires `error` restants dans les listes sont ceux de la création (`onCreateSave`).
+- **Tests rouges puis verts** (3 par liste, 6 en tout) : `Given_ListError_When_SearchSubmittedAfterRecovery_Then_ListReloads`, `Given_ListError_When_NextPageAfterRecovery_Then_PageLoads`, `Given_ListError_When_CreateSucceedsAfterRecovery_Then_TableReloads`. Échec avant correctif : `AssertionError: expected 1 to be 2 // Object.is equality` (`api.listCalls.length`), 6 échecs sur 211 tests ; verts après.
+- **Autres flux du même type, vérifiés** (`git grep` de `new Subject`, `switchMap` et `subscribe` hors specs) : tableau de bord (corrigé en AN-07-05) ; détails Patient et Staff (`catchError` déjà dans le `switchMap`, `EMPTY`) ; soumissions (création, modification, suppression) : observables à une émission, terminés par construction ; `gateway-health.service` : simple `http.get`, piloté par le tableau de bord ; fil d'Ariane et paginateur : REV-07-004. Aucun autre flux à corriger.
+- **Cahier** : CT-07-006 complété (étape 5 : après le redémarrage de l'API, « Search » ou un changement de page recharge la liste).
+
+### REV-07-002 (majeur, AN-07-07) : fichiers de traduction demandés à la Gateway
+
+- **Constat avant correctif** : test unitaire rouge (ci-dessous), puis navigateur : `ng serve --configuration development` (port 4300, le 4200 étant occupé par un autre serveur local), Chrome headless piloté par CDP (domaine Network), Keycloak absent donc simulé par une redirection `login_required`, Gateway non démarrée sur le poste. Requêtes `i18n` observées : **`http://localhost:5160/i18n/en.json`** (en-tête `X-Correlation-ID` joint, plus une pré-requête CORS), plusieurs tentatives (réessais de Transloco), toutes en `net::ERR_CONNECTION_REFUSED` (404 avec une Gateway réelle) ; page rendue avec des **clés brutes** (`dashboard`, `login`, `home`, `dashboard.errors.network`). Cas conteneur : `Healthy.Dashboard/docker/40-env.sh` écrit `gatewayUrl` depuis `DASHBOARD_GATEWAY_URL`, que `docker-compose.full.yml` (ligne 163) fixe à `http://localhost:5160` : même défaut avec la pile Docker complète, alors que nginx sert bien `/i18n/*.json` sur son propre hôte.
+- **Cause** : le loader utilisait le `HttpClient` racine, donc les trois intercepteurs ; `gatewayBaseUrlInterceptor` préfixe toute URL relative par `gatewayUrl`.
+- **Choix argumenté** : option (a) de la revue, le loader bâtit son `HttpClient` sur `HttpBackend` (`new HttpClient(inject(HttpBackend))`) et contourne les intercepteurs. Les chemins réellement appelés sont `/api/v1/Patients`, `/api/v1/Staff` (services API), `/health` (`gateway-health.service`) et `/i18n/<langue>.json` (loader) : l'option (b) (ne préfixer que `/api/` et `/health`) obligerait à lister les chemins d'API dans l'intercepteur, changerait son contrat (AN-07-02 resterait inchangée) et continuerait d'envoyer le jeton Bearer et l'en-tête de corrélation à des fichiers statiques. Un `HttpContextToken` aurait donné le même résultat, au prix d'un jeton partagé entre deux fichiers. Aucun appel d'API n'est modifié.
+- **Test rouge puis vert** : `Given_GatewayUrlAndInterceptors_When_GetTranslation_Then_FileRequestedOnAppOriginWithoutApiHeaders` (`transloco-http.loader.spec.ts` : les trois intercepteurs et un jeton Bearer actifs, `gatewayUrl` à `http://gw.test:5160`). Échec avant correctif : `Expected one matching request for criteria "Match URL: /i18n/fr.json", found none. Requests received are: GET http://gw.test:5160/i18n/fr.json.` ; vert après (`/i18n/fr.json`, sans `Authorization` ni `X-Correlation-ID`).
+- **Vérification finale en navigateur** (configuration `development`, `gatewayUrl` renseigné, même protocole) : `GET http://127.0.0.1:4300/i18n/en.json` puis `fr.json` en **200**, sans en-tête `Authorization` ni `X-Correlation-ID` ; libellés traduits au premier affichage en **anglais** (« Dashboard », « Sign-in unavailable… ») et en **français** (« Tableau de bord », « Connexion », « Santé de la plateforme et performances ») selon `healthy.lang`. Le texte « [object Object] » du bandeau de connexion est un artefact de la redirection Keycloak simulée, pas du Dashboard.
+- **Cahier** : l'étape 5 de l'environnement de recette précise que les fichiers de traduction viennent du Dashboard lui-même.
+
+### REV-07-003 : fuite de `TranslocoPaginatorIntl`
+
+- **Cause** : l'abonnement à `langChanges$` (flux racine qui ne se termine jamais) n'était pas borné ; le fournisseur étant par composant, une instance restait vivante à chaque ouverture d'une liste.
+- **Correctif** : `inject(DestroyRef)` et `takeUntilDestroyed(this.destroyRef)` dans le `pipe`.
+- **Test rouge puis vert** : `Given_DestroyedPaginatorHost_When_LanguageSwitches_Then_IntlNoLongerUpdatesNorEmits` (`zoneless-integration.spec.ts` : intl récupérée sur l'injecteur du composant hôte, `fixture.destroy()`, puis `setActiveLang('fr')`). Échec avant correctif : `expected 'Lignes par page' to be 'Rows per page'` ; vert après.
+
+### REV-07-004 : échec de chargement d'une langue
+
+- **Cause** : `transloco.load` lève `TranslationLoadError` quand la langue et le repli échouent ; le `toSignal` du fil d'Ariane mémorise l'erreur (relancée à chaque lecture du `computed`) et l'abonnement du paginateur se terminait.
+- **Correctif** : fil d'Ariane, `catchError(() => of(lang))` dans le `switchMap` (retour aux libellés par défaut, flux vivant) ; paginateur, `catchError(() => EMPTY)` dans le `switchMap` (libellés conservés dans la langue précédente, flux vivant, pas de relance de `changes`). Alternative justifiée pour le paginateur : `EMPTY` plutôt que `of(...)`, car un rafraîchissement avec une langue non chargée remplacerait les libellés par des clés brutes.
+- **Tests rouges puis verts** : `Given_FrenchLoadFails_When_LanguageSwitches_Then_RenderDoesNotThrowAndBreadcrumbSurvives` (loader dont le français échoue ; un `ErrorHandler` de test collecte les erreurs de rendu), échec avant correctif : `expected [ TranslationLoadError {…} ] to deeply equal []` ; `Given_FrenchLoadFails_When_LanguageSwitchesBackToEnglish_Then_IntlStillFollowsLanguage` (paginateur), échec avant correctif : `expected 0 to be greater than 0` (flux terminé) avec une `TranslationLoadError` non gérée. Remarque : le **pipe `transloco` de la bibliothèque**, utilisé dans le gabarit du fil d'Ariane, s'abonne lui-même à la langue sans gestionnaire d'erreur ; son erreur non gérée est interceptée dans le test du fil d'Ariane (`config.onUnhandledError` de `rxjs`, restauré en `finally`) pour que le test ne porte que sur le signal `langTick`. Ce comportement de la bibliothèque n'est pas corrigé ici (hors périmètre).
+
+### REV-07-005 : `@angular/platform-browser-dynamic`
+
+- `git grep` : seule occurrence hors lock, `package.json:21` ; aucun import dans `src/` ni dans `angular.json`. Retrait par `npm uninstall @angular/platform-browser-dynamic` (1 ligne en moins dans `package.json`, 19 dans `package-lock.json`, fins de ligne conservées). Vérifié : `git grep` vide (lock compris), `npm ci`, `npm audit` (**0 vulnérabilité**), `ng lint`, tests, build de production (initial 567,76 ko) et `docker build -f Healthy.Dashboard/Dockerfile .` sous WSL (copie hors `/mnt/c`) : OK.
+
+### REV-07-006 et REV-07-007 : documents périmés
+
+- **Note** : tableau d'avancement (commits au lieu de « non commité »), phrase du point d'arrêt 1 datée, checks attendus et clôture (205 verts, seuils 81 / 57), dernière section remplacée par « Reste à faire par l'utilisateur (clôture) ».
+- **Cahier** `recette/iteration-07.md` : statut (référence `f8ec977`, campagne finale à jouer) et section « Automatisation » (tests Vitest, rendu Material) ; ajouts liés à REV-07-001 et 002 (CT-07-006, environnement).
+- **`docs/PLAN_DE_TRAVAIL.md`** : 5.C.3 (236 tests Vitest verts, couverture 86,72 % / 73,74 %) et historique du 30/11/2026. **`docs/realisation/README.md`** : contrats (Dependabot sans bloc `ignore`, aucune exception d'audit npm), changements de comportement (D21, D22, AN-07-04 à 07 corrigées), ligne de l'itération 07 (236 tests verts). **Plan** `planning/iteration-07-migration-angular.md` : D14 (cliquet relevé à 81 / 57 le 30/11/2026), D24 ajoutée, entrée d'historique du 30/11/2026.
+
+### REV-07-008 : commit `76cdd02` sans corps
+
+Écart consigné : `76cdd02` (`chore(deps): drop the npm audit exceptions and the temporary Dependabot ignore block`) n'a pas de corps `Iteration 07 (task 10)` (son corps répète le sujet). Historique non réécrit ; impact nul sur git-cliff, qui lit le sujet. L'utilisateur peut reformuler le message avant la PR s'il le souhaite.
+
+### REV-07-009 : `aria-describedby` du dialogue de confirmation
+
+- **Correctif** : `CONFIRM_MESSAGE_ID = 'hd-confirm-message'` posé en `id` de `mat-dialog-content` (`confirm-dialog.component.ts`) et passé en `ariaDescribedBy` dans les options de `dialog.open` (`confirm.service.ts`).
+- **Test rouge puis vert** : `Given_Confirmation_When_Opened_Then_AlertDialogIsDescribedByItsMessage` (`zoneless-integration.spec.ts` : `aria-describedby` du `[role="alertdialog"]` désigne un élément dont le texte est le message). Échec avant correctif : `expected null to be truthy` ; il échoue aussi si l'option est retirée.
+
+### REV-07-010 : tests des formulaires Patient et Staff
+
+- **Livré** : `patient-form.component.spec.ts` (9 tests) et `staff-form.component.spec.ts` (11 tests), style D2 (aucun `vi.fn` ni espion, vrais composants Material, aucune détection manuelle, `whenStable`), noms `Given_When_Then`. Patient : bouton d'envoi désactivé à vide, `mat-error` « Required » après `blur`, e-mail invalide, e-mail blanc accepté, émission de `save` avec le corps nettoyé (valeurs optionnelles à `null`), état « enregistrement » (bouton désactivé, pastille), pré-remplissage, annulation. Staff : mêmes contrôles, bannière `role="alert"` pour un personnel médical sans département (visible après interaction, disparaît à la saisie du département, absente pour un non médical), ajout et retrait de créneaux (valeurs par défaut 09:00 / 17:00), corps normalisé (`HH:mm:ss`, spécialités une par ligne), pré-remplissage des créneaux.
+- **Pas de rouge préalable** : les tests décrivent des comportements existants et passent d'emblée. Contrôle par mutation : un bouton sans `[disabled]` et une bannière sans condition `touched` dans `staff-form.component.html` font échouer 3 tests (`Given_EmptyForm_…`, `Given_MedicalWithoutDepartment_…`, `Given_SavingInput_…`) ; gabarit restauré.
+- **Couverture** : `patient-form.component.ts` 92,3 % (instructions) et 81,25 % (branches), `staff-form.component.ts` 88,52 % et 67,85 % (contre 50 à 65 % de lignes et 12,5 % / 18,8 % de branches avant).
+
+### Vérifications (poste Windows, Node 24, `Healthy.Dashboard/`)
+
+| Commande | Résultat |
+| --- | --- |
+| `npm ci` | OK ; `npm audit` : **0 vulnérabilité** |
+| `npx ng lint` | « All files pass linting. » |
+| `npx ng test --watch=false --coverage` | **236 tests verts, 29 fichiers** (205 avant la revue : +31) ; lignes **86,72 %** (588/678), branches **73,74 %** (191/259), fonctions 86,15 %, instructions 87,07 % ; seuils 81 / 57 respectés, code 0 |
+| `npm run build -- --configuration production` | OK ; initial **567,76 ko** (136,63 ko transférés), aucun avertissement |
+| `docker build -f Healthy.Dashboard/Dockerfile .` (WSL, copie hors `/mnt/c`) | OK |
+
+**Cliquet de couverture (D14), relevé** : `coverageThresholds` de `angular.json` passe à **lignes 86, branches 73** (mesures arrondies à l'entier inférieur, comme en D14), validé par l'utilisateur le 30/11/2026.
+
 ## Ecarts au plan
 
 - Task 1, Step 2 : le port 8080 n'est plus occupé (le plan prévoyait un blocage) ; la pile n'a cependant pas été démarrée par l'implémenteur et l'E2E n'a pas été rejoué en local (voir ci-dessus).
 - Task 2, Step 2 : le cas « erreurs de validation » de `httpErrorDetail` n'est pas transformé par le code (AN-07-01).
 - Task 2 : `initKeycloak` Keycloak activé non couvert en test unitaire (limite de keycloak-js, voir ci-dessus).
 - `docs/SECURITE.md` modifié (une phrase) en conséquence de D9, non listé dans les fichiers de la Task 1.
+- Revue 1 : `76cdd02` sans corps `Iteration 07 (task 10)` (REV-07-008, historique non réécrit) ; retrait de `@angular/platform-browser-dynamic` (REV-07-005, non prévu au plan initial).
 - Ajout du fichier utilitaire `src/app/testing/environment-override.ts`, non listé au plan (aide commune aux specs, sans effet sur le build de l'application : `tsconfig.app.json` ne compile que `main.ts`).
 
-## Reste a faire par l'utilisateur (point d'arrêt 1)
+## Reste à faire par l'utilisateur (clôture)
 
-1. Démarrer la pile de recette et jouer **CT-07-001 à CT-07-008 sur Angular 19**, avec captures (cahier de recette).
-2. Fermer la PR Dependabot `build-angular-22.3.0` (D10).
-3. Relire et commiter les lots proposés dans le compte rendu.
-4. Task 5 avancée (D15) : prendre les captures de référence sur le commit d'avant la Task 5, ou consigner l'alternative (voir « Avancement Task 5 »).
+1. Relire et commiter les lots de correctifs de la revue 1 (commits proposés dans le compte rendu de l'implémenteur) ; cliquet de couverture relevé à 86 / 73 (utilisateur, 30/11/2026).
+2. Prendre les captures de référence sur `f8ec977` (Angular 21 + Material 21, suffixe `-ng21mat`) et jouer la **campagne finale CT-07-001 à CT-07-008** sur l'état de clôture (Angular 22, zoneless, OnPush) avec les correctifs de la revue 1, en configuration `development` (CT-07-005 : libellés traduits, FR/EN ; CT-07-006 : rechargement de la liste après le redémarrage de l'API).
+3. Constater les checks de la PR vers `develop` (`frontend`, `quality`, `audit`, `e2e`, `images.yml`) selon le tableau « Checks attendus ».
+4. Supprimer la branche locale `wip/07-angular-22-primeng-22` ; passer les statuts à ✅ à la clôture de l'itération.
