@@ -1,7 +1,8 @@
-import { Injectable, Provider, inject } from '@angular/core';
+import { DestroyRef, Injectable, Provider, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { TranslocoService } from '@jsverse/transloco';
-import { switchMap } from 'rxjs';
+import { EMPTY, catchError, switchMap } from 'rxjs';
 
 /**
  * Libellés du paginateur Angular Material traduits par Transloco (FR/EN) ; recalculés à chaque changement de langue
@@ -10,11 +11,18 @@ import { switchMap } from 'rxjs';
 @Injectable()
 export class TranslocoPaginatorIntl extends MatPaginatorIntl {
   private readonly transloco = inject(TranslocoService);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     super();
+    // Fournie au niveau du composant : l'abonnement au flux de langue (qui ne se termine jamais) est libéré avec lui.
+    // Un échec de chargement est absorbé dans le switchMap : les libellés restent ceux de la langue précédente
+    // et le flux continue de suivre les changements de langue suivants.
     this.transloco.langChanges$
-      .pipe(switchMap((lang) => this.transloco.load(lang)))
+      .pipe(
+        switchMap((lang) => this.transloco.load(lang).pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe(() => {
         this.translateLabels();
         this.changes.next();

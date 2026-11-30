@@ -1,8 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, ErrorHandler } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Translation, TranslocoLoader, TranslocoService, provideTransloco } from '@jsverse/transloco';
-import { Observable, Subject, firstValueFrom, take } from 'rxjs';
+import { Observable, Subject, config, firstValueFrom, take } from 'rxjs';
 
 import { AppBreadcrumbComponent } from './app-breadcrumb.component';
 import { BreadcrumbService } from './breadcrumb.service';
@@ -52,11 +52,16 @@ describe('AppBreadcrumbComponent', () => {
   let fixture: ComponentFixture<AppBreadcrumbComponent>;
   let router: Router;
   let transloco: TranslocoService;
+  /** Erreurs remontées à l'ErrorHandler pendant le rendu (aucune n'est attendue). */
+  let renderErrors: unknown[];
 
   const setup = (): void => {
     pending.clear();
+    renderErrors = [];
     TestBed.configureTestingModule({
+      rethrowApplicationErrors: false,
       providers: [
+        { provide: ErrorHandler, useValue: { handleError: (e: unknown) => renderErrors.push(e) } },
         provideRouter([
           { path: 'patients', component: BlankPageComponent },
           { path: 'patients/:id', component: BlankPageComponent },
@@ -155,5 +160,32 @@ describe('AppBreadcrumbComponent', () => {
     fixture.detectChanges();
 
     expect(currentLabel()).toBe('Personnel 42');
+  });
+
+  it('Given_FrenchLoadFails_When_LanguageSwitches_Then_RenderDoesNotThrowAndBreadcrumbSurvives', async () => {
+    // Le pipe `transloco` de la bibliothèque (gabarit) s'abonne lui-même à la langue sans gestionnaire d'erreur : son
+    // erreur non gérée est interceptée ici pour que le test ne porte que sur le fil d'Ariane (signal `langTick`).
+    config.onUnhandledError = () => undefined;
+    try {
+      setup();
+      await router.navigateByUrl('/patients');
+      fixture.detectChanges();
+      await deliver('en', EN);
+
+      transloco.setActiveLang('fr');
+      pending.get('fr')?.error(new Error('Failed to load fr'));
+      await settle();
+
+      fixture.detectChanges();
+      transloco.setActiveLang('en');
+      await settle();
+      fixture.detectChanges();
+      await settle();
+
+      expect(renderErrors).toEqual([]);
+      expect(currentLabel()).toBe('Patients');
+    } finally {
+      config.onUnhandledError = null;
+    }
   });
 });

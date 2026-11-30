@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatPaginatorIntl } from '@angular/material/paginator';
-import { TranslocoService } from '@jsverse/transloco';
-import { firstValueFrom } from 'rxjs';
+import { Translation, TranslocoLoader, TranslocoService, provideTransloco } from '@jsverse/transloco';
+import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 
 import { provideTestTransloco } from '../../testing/transloco-testing';
 import { TranslocoPaginatorIntl } from './transloco-paginator-intl';
@@ -87,5 +87,41 @@ describe('TranslocoPaginatorIntl', () => {
     expect(intl.getRangeLabel(0, 20, 45)).toBe('Affichage de 1 à 20 sur 45');
     expect(intl.getRangeLabel(0, 20, 0)).toBe('Aucun résultat');
     expect(changes).toBeGreaterThan(0);
+  });
+});
+
+/** Chargeur dont le français échoue (panne réseau ou fichier absent), l'anglais est servi. */
+class FailingFrenchLoader implements TranslocoLoader {
+  getTranslation(lang: string): Observable<Translation> {
+    return lang === 'fr' ? throwError(() => new Error('Failed to load fr')) : of(EN);
+  }
+}
+
+describe('TranslocoPaginatorIntl with a failing language load', () => {
+  it('Given_FrenchLoadFails_When_LanguageSwitchesBackToEnglish_Then_IntlStillFollowsLanguage', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideTransloco({
+          config: { availableLangs: ['en', 'fr'], defaultLang: 'en', reRenderOnLangChange: true },
+          loader: FailingFrenchLoader,
+        }),
+        { provide: MatPaginatorIntl, useClass: TranslocoPaginatorIntl },
+      ],
+    });
+    const transloco = TestBed.inject(TranslocoService);
+    const intl = TestBed.inject(MatPaginatorIntl);
+    await firstValueFrom(transloco.load('en'));
+    await settle();
+    let changes = 0;
+    intl.changes.subscribe(() => changes++);
+
+    transloco.setActiveLang('fr');
+    await settle();
+    const afterFailure = changes;
+    transloco.setActiveLang('en');
+    await settle();
+
+    expect(intl.itemsPerPageLabel).toBe('Rows per page');
+    expect(changes).toBeGreaterThan(afterFailure);
   });
 });

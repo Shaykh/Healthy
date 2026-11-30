@@ -6,6 +6,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import type { ConfirmDialogData } from './confirm.service';
 
+/** Identifiant du message du dialogue, référencé par `aria-describedby` (un seul dialogue de confirmation à la fois). */
+export const CONFIRM_MESSAGE_ID = 'hd-confirm-message';
+
 /**
  * Dialogue de confirmation (rôle `alertdialog`) : le focus initial est sur le premier bouton, « Non » (choix sûr) ;
  * Échap ou un clic extérieur ferme le dialogue sans accepter.
@@ -20,7 +23,7 @@ import type { ConfirmDialogData } from './confirm.service';
       }
       {{ data.header }}
     </h2>
-    <mat-dialog-content class="hd-confirm__message">{{ data.message }}</mat-dialog-content>
+    <mat-dialog-content class="hd-confirm__message" [id]="messageId">{{ data.message }}</mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" class="hd-confirm__reject" (click)="close(false)">
         {{ data.rejectLabel ?? ('ui.confirm.reject' | transloco) }}
@@ -51,6 +54,7 @@ import type { ConfirmDialogData } from './confirm.service';
 })
 export class ConfirmDialogComponent {
   readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
+  readonly messageId = CONFIRM_MESSAGE_ID;
   private readonly reference = inject<MatDialogRef<ConfirmDialogComponent, boolean>>(MatDialogRef);
 
   close(accepted: boolean): void {

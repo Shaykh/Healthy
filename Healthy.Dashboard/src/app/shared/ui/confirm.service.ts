@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 
-import { ConfirmDialogComponent } from './confirm-dialog.component';
+import { CONFIRM_MESSAGE_ID, ConfirmDialogComponent } from './confirm-dialog.component';
 
 /** Options d'une confirmation (sous-ensemble de l'ancien `ConfirmationService.confirm` réellement utilisé). */
 export interface ConfirmOptions {
@@ -32,6 +32,8 @@ export class ConfirmService {
       .open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {
         data,
         role: 'alertdialog',
+        // Un `alertdialog` référence son message : le titre est relié automatiquement par MatDialog, pas le message.
+        ariaDescribedBy: CONFIRM_MESSAGE_ID,
         width: 'min(28rem, 95vw)',
         autoFocus: 'first-tabbable',
         restoreFocus: true,

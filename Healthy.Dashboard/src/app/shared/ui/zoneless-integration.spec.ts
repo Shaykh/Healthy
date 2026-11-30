@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
@@ -92,6 +92,25 @@ describe('Shared UI with real Angular Material (zoneless)', () => {
     expect(el.querySelector('.mat-mdc-paginator-page-size-label')?.textContent).toContain('Lignes par page');
   });
 
+  it('Given_DestroyedPaginatorHost_When_LanguageSwitches_Then_IntlNoLongerUpdatesNorEmits', async () => {
+    const transloco = TestBed.inject(TranslocoService);
+    await firstValueFrom(transloco.load('en'));
+    const fixture = TestBed.createComponent(PaginatorHostComponent);
+    await fixture.whenStable();
+    const intl = fixture.debugElement.injector.get(MatPaginatorIntl);
+    let changes = 0;
+    intl.changes.subscribe(() => changes++);
+    expect(intl.itemsPerPageLabel).toBe('Rows per page');
+
+    fixture.destroy();
+    transloco.setActiveLang('fr');
+    await firstValueFrom(transloco.load('fr'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(intl.itemsPerPageLabel).toBe('Rows per page');
+    expect(changes).toBe(0);
+  });
+
   it('Given_TwoNotifications_When_FirstExpires_Then_SecondAppearsOnlyAfterwards', async () => {
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     const notifications = TestBed.inject(NotificationService);
@@ -141,6 +160,22 @@ describe('Shared UI with real Angular Material (zoneless)', () => {
     await waitFor(() => accepted === 1);
     await waitFor(() => TestBed.inject(MatDialog).openDialogs.length === 0, 5000);
     expect(rejected).toBe(0);
+  });
+
+  it('Given_Confirmation_When_Opened_Then_AlertDialogIsDescribedByItsMessage', async () => {
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+
+    TestBed.inject(ConfirmService).confirm({
+      header: 'Confirm delete',
+      message: 'Delete this patient?',
+      accept: () => undefined,
+    });
+    await waitFor(() => document.querySelector('[role="alertdialog"]') !== null);
+
+    const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement;
+    const describedBy = dialog.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy as string)?.textContent?.trim()).toBe('Delete this patient?');
   });
 
   it('Given_Confirmation_When_NoClicked_Then_RejectRunsAndAcceptDoesNot', async () => {
