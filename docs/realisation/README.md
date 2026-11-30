@@ -110,6 +110,20 @@ ADR : [0002-bibliotheque-composants-dashboard.md](../adr/0002-bibliotheque-compo
 
 Note : [implementation-notes/iteration-07.md](implementation-notes/iteration-07.md) ; cahier de recette : [recette/iteration-07.md](recette/iteration-07.md).
 
+## Iteration 08 - Documentation et commentaires XML en français
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [CLAUDE.md](../../CLAUDE.md) : langue (documentation et `///` en français, code, logs et exceptions en anglais) ;
+- [PLAN_DE_TRAVAIL.md](../PLAN_DE_TRAVAIL.md) § chantier 8 : 8.1 à 8.3 ;
+- [catalogue-evenements.md](../events/catalogue-evenements.md), [SECURITE.md](../SECURITE.md), [CHAINE_CI_CD.md](../CHAINE_CI_CD.md) : sources de vérité des documents traduits ;
+- [glossaire-traduction.md](glossaire-traduction.md) : vocabulaire et style communs (D1), à valider par l'utilisateur ;
+- [scripts/controle-anglais.ps1](scripts/controle-anglais.ps1) : contrôle local des marqueurs anglais résiduels (D10), exceptions justifiées dans [scripts/controle-anglais.exceptions.txt](scripts/controle-anglais.exceptions.txt).
+
+Un lot de correctifs précède la traduction (Task 2 : reports de l'itération 07, AN-07-09, AN-07-01 à 03, REV-07-018, et `IncludeXmlComments` pour Swagger) ; ensuite, aucune traduction ne change de comportement.
+
+Note : [implementation-notes/iteration-08.md](implementation-notes/iteration-08.md) ; cahier de recette (Task 2) : `recette/iteration-08.md`, à créer.
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -122,4 +136,4 @@ Note : [implementation-notes/iteration-07.md](implementation-notes/iteration-07.
 | 05 | Remplacement de MediatR | ✅ close le 25/11/2026 avec réserves : tâches 1 à 15 réalisées (MediatR supprimé, règle 5.A.7 active, parcours de bout en bout joué, AN-01 corrigée) ; tests verts en local (1230 unitaires, 249 d'intégration) ; `Healthy.E2E` non verts reportés à l'itération 06 (D18) ; revue de fin d'itération faite (D16) ; CI verte ; PR #8 fusionnée dans `develop` (`c662ec9`) | [iteration-05](implementation-notes/iteration-05.md) |
 | 06 | Industrialisation | 🟡 tâches 1 à 13 réalisées ; non close : validations après fusion (D16) à faire par l'utilisateur | [iteration-06](implementation-notes/iteration-06.md) |
 | 07 | Migration Angular 19 → 22 et remplacement de PrimeNG | ✅ close le 30/11/2026 (recette prononcée OK par l'utilisateur le 30/11/2026, CI de la PR verte) : Angular 22.3 + Angular Material 22.3, Vitest, zoneless et OnPush, audit npm à 0 vulnérabilité sans exception ; 244 tests verts ; anomalies de recette AN-07-08 à 10 corrigées | [iteration-07](implementation-notes/iteration-07.md) |
-| 08 | – | ⬜ | – |
+| 08 | Documentation et commentaires XML en français | 🟡 en cours : tâche 1 réalisée sauf le glossaire à valider et les constats D15 à fournir par l'utilisateur (point d'arrêt 1) | [iteration-08](implementation-notes/iteration-08.md) |

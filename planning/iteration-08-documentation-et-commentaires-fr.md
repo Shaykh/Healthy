@@ -102,9 +102,9 @@ Réaliser 8.1, 8.2 et 8.3 ; solder les reports de l'itération 07 (sauf le test 
 
 ### Task 1: Initialiser la trace, le glossaire et l'outillage
 
-- [ ] **Step 1:** Note `iteration-08.md` et section dans `docs/realisation/README.md`.
+- [x] **Step 1:** Note `iteration-08.md` et section dans `docs/realisation/README.md`.
 - [ ] **Step 2:** Glossaire (D1), validé par l'utilisateur (**point d'arrêt**).
-- [ ] **Step 3:** Mesure des `///` par solution, à consigner dans la note (référence : tableau ci-dessus) :
+- [x] **Step 3:** Mesure des `///` par solution, à consigner dans la note (référence : tableau ci-dessus) :
 
   ```powershell
   git ls-files "*.cs" | ? { $_ -notmatch "Migrations" } | % { $n = (Select-String -Path $_ -Pattern "^\s*///").Count; if ($n) { [pscustomobject]@{ S = ($_ -split '/')[0]; N = $n } } } | Group-Object S | % { "$($_.Name) : $(($_.Group | Measure-Object N -Sum).Sum)" }
@@ -116,7 +116,7 @@ Réaliser 8.1, 8.2 et 8.3 ; solder les reports de l'itération 07 (sauf le test 
   dotnet build Healthy.Shared/Healthy.Shared.slnx --no-incremental -p:NoWarn=CS1573 2>&1 | Select-String "warning CS1591" | % Line | Sort-Object -Unique | Measure-Object
   ```
 
-- [ ] **Step 3 bis:** Script de contrôle : paramètre de chemin (solution ou fichier) ; marqueurs anglais fréquents (`the`, `and`, `should`, `which`, `Gets`, `Returns`, `Represents`, `Adds`, `Creates`, `when`, `of`) ; hors blocs de code et extraits `` `…` `` en Markdown, hors attributs `cref` / `name` en XML ; exceptions lues dans `controle-anglais.exceptions.txt` (D10) ; sortie `fichier:ligne`, code de sortie non nul s'il reste une occurrence. Essai sur un fichier déjà en français (attendu : vide) et sur un fichier en anglais (attendu : non vide).
+- [x] **Step 3 bis:** Script de contrôle : paramètre de chemin (solution ou fichier) ; marqueurs anglais fréquents (`the`, `and`, `should`, `which`, `Gets`, `Returns`, `Represents`, `Adds`, `Creates`, `when`, `of`) ; hors blocs de code et extraits `` `…` `` en Markdown, hors attributs `cref` / `name` en XML ; exceptions lues dans `controle-anglais.exceptions.txt` (D10) ; sortie `fichier:ligne`, code de sortie non nul s'il reste une occurrence. Essai sur un fichier déjà en français (attendu : vide) et sur un fichier en anglais (attendu : non vide).
 - [ ] **Step 4:** Constats demandés à l'utilisateur (D15) : validations D16 de l'itération 06 (images GHCR, attestation, pré-version), CT-03-006, CI de l'itération 04 ; réponses consignées dans la note.
 
 ### Task 2: Correctifs reportés de l'itération 07 et Swagger (D11, D12)
