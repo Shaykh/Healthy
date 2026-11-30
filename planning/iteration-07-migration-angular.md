@@ -256,8 +256,8 @@ Découpage en commits **verts** (PrimeNG et Material coexistent jusqu'au dernier
 
 - [x] **Step 1:** `npm audit --audit-level=high` sans vulnérabilité haute ou critique ; sinon, mettre à jour ou consigner une réserve motivée. Retirer de `.github/audit-exceptions.md` toutes les exceptions npm restantes (D12) ; toute exception maintenue reçoit une justification nouvelle et une date de réexamen.
 - [x] **Step 2:** Retirer le bloc `ignore` temporaire de `.github/dependabot.yml` (D10).
-- [ ] **Step 3:** (liste des checks attendus préparée dans la note ; **à constater sur la PR par l'utilisateur**) Contrôler la CI de bout en bout sur la PR : `frontend`, `quality`, `audit`, `e2e` et la construction de l'image Dashboard (`images.yml`) verts.
-- [ ] **Step 4:** Campagne finale CT-07-001 à 008 (**à jouer par l'utilisateur**), note (état constaté, limites, décision : faits), statuts 9.1 à 9.10 et 5.C.3 (« réalisé, recette à faire » : faits).
+- [x] **Step 3:** (checks constatés verts sur la PR par l'utilisateur le 30/11/2026) Contrôler la CI de bout en bout sur la PR : `frontend`, `quality`, `audit`, `e2e` et la construction de l'image Dashboard (`images.yml`) verts.
+- [x] **Step 4:** Campagne finale CT-07-001 à 008 (recette prononcée OK par l'utilisateur le 30/11/2026 ; anomalies AN-07-08 à 10 corrigées pendant la campagne), note (état constaté, limites, décision : faits), statuts 9.1 à 9.10 et 5.C.3 (« réalisé, recette à faire » : faits).
 
 ## Dépendances
 
@@ -345,3 +345,4 @@ Clôture quand Angular 22 est recetté avec Angular Material (sans PrimeNG, `@pr
 | 27/11/2026 | Décision de l'utilisateur sur l'ADR 0002 : Angular Material + CDK (D17), scénario (a) dans l'itération 07 sur Angular 21 (D18), exceptions `brace-expansion` corrigées et réexamen au 31/01/2027 (D19), icônes Material Symbols auto-hébergées (D20), `MatSnackBar` (D21), thème Material 3 et nouvelles captures de référence (D22) ; Task 11 terminée ; nouvelle Task 12 (remplacement de PrimeNG) ; Task 6 reformulée (Angular 22 sans PrimeNG 22, réutilisation du lot `wip`) ; but, architecture, périmètre, livrables, critères, risques, dépendances et points d'arrêt renumérotés (4 à 8) ; échéance d'audit reportée au 31/01/2027 | Décisions de l'utilisateur du 27/11/2026 |
 | 27/11/2026 | Point d'arrêt 8 : Task 9 (zoneless D6, OnPush D23) et Task 10 (audit à 0 vulnérabilité sans exception, bloc `ignore` Dependabot retiré, ESLint 10) réalisées ; critères d'acceptation mis à jour (restent : CT-07-001 à 008 à recetter, checks de la PR à constater) ; anomalie AN-07-05 consignée | Décisions de l'utilisateur du 27/11/2026 ; constats de l'implémenteur |
 | 30/11/2026 | Fin d'itération : D24 (ESLint 10 conservé) ajoutée ; D14 complétée (cliquet relevé à 81 / 57, puis à 86 / 73 après la revue 1) ; revue 1 traitée (REV-07-001 à 010 corrigés, 011 à 015 écartées) | `docs/realisation/revues/iteration-07-fin-revue-1.md` |
+| 30/11/2026 | **Clôture** : recette prononcée OK par l'utilisateur le 30/11/2026 ; AN-07-08 à 10 corrigées pendant la campagne (voir la note) ; captures de référence non prises ; statuts passés à ✅ |

@@ -658,7 +658,7 @@ Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3).
 - Hors périmètre (itération 08, 8.3.8, écart consigné) : `Healthy.Dashboard/README.md` (PrimeNG, `@primeuix/themes`, PrimeIcons, commande de test Karma), `README.md` racine (lignes décrivant « Angular 19 », « PrimeNG 19 », `@ngneat/transloco`) et `docs/FRONTEND_ARCHITECTURE.md` (mentionne encore PrimeNG parmi des exemples) restent à mettre à jour ; l'écart des commandes de test du README (`ng test` désormais sous Vitest, sans navigateur) est donc connu.
 - Cliquet de couverture (D14) : **relevé à lignes 86, branches 73** dans `angular.json` (`coverageThresholds`), validé par l'utilisateur le 30/11/2026 (étape intermédiaire 81 / 57 après le correctif AN-07-05) ; `ng test --watch=false --coverage` : 236 tests verts, lignes 86,72 %, branches 73,74 %, code 0 (mesure après le traitement de la revue 1).
 - Branche locale `wip/07-angular-22-primeng-22` : supprimable (tout ce qui restait pertinent est repris).
-- Statuts des plans (`docs/PLAN_DE_TRAVAIL.md` 9.1 à 9.10 et 5.C.3, `planning/README.md`, `docs/realisation/README.md`) : « 🟡 réalisé, recette à faire » ; passage à ✅ à la clôture de l'itération par l'utilisateur, après la recette et la CI de la PR.
+- Statuts des plans (`docs/PLAN_DE_TRAVAIL.md` 9.1 à 9.10 et 5.C.3, `planning/README.md`, `docs/realisation/README.md`) : « 🟡 réalisé, recette à faire », puis ✅ le 30/11/2026 à la clôture (voir « Recette et clôture »).
 
 ## Correctif AN-07-05 (30/11/2026)
 
@@ -771,12 +771,21 @@ Revue : `docs/realisation/revues/iteration-07-fin-revue-1.md` (REV-07-001 à REV
 ## Reste à faire par l'utilisateur (clôture)
 
 1. ~~Relire et commiter les lots de correctifs de la revue 1~~ : fait (`5de41d0` à `bee3c13`, revue 2 `b82b834`) ; cliquet de couverture relevé à 86 / 73 (utilisateur, 30/11/2026).
-2. Prendre les captures de référence sur `f8ec977` (Angular 21 + Material 21, suffixe `-ng21mat`) et jouer la **campagne finale CT-07-001 à CT-07-008** sur l'état de clôture (Angular 22, zoneless, OnPush) avec les correctifs de la revue 1, en configuration `development` (CT-07-005 : libellés traduits, FR/EN ; CT-07-006 : rechargement de la liste après le redémarrage de l'API).
+2. ~~Prendre les captures de référence sur `f8ec977` (Angular 21 + Material 21, suffixe `-ng21mat`) et jouer la **campagne finale CT-07-001 à CT-07-008** sur l'état de clôture (Angular 22, zoneless, OnPush) avec les correctifs de la revue 1, en configuration `development` (CT-07-005 : libellés traduits, FR/EN ; CT-07-006 : rechargement de la liste après le redémarrage de l'API).~~ : campagne finale jouée, recette prononcée OK le 30/11/2026 ; captures non prises.
 3. ~~Constater les checks de la PR vers `develop`~~ : fait, verts (voir « Validations sur GitHub »).
-4. Supprimer la branche locale `wip/07-angular-22-primeng-22` ; passer les statuts à ✅ à la clôture de l'itération.
+4. Supprimer la branche locale `wip/07-angular-22-primeng-22` (reste à faire) ; ~~passer les statuts à ✅~~ : fait le 30/11/2026.
+5. Constater la CI verte sur le dernier commit de la PR (correctifs de recette AN-07-08 à 10 ajoutés après `b82b834`), puis fusionner la PR.
 
 ## Validations sur GitHub
 
 | Date | Vérification | Résultat |
 | --- | --- | --- |
 | 30/11/2026 | PR de l'itération vers `develop` (HEAD `b82b834`) : checks `backend`, `integration`, `frontend` (Vitest, seuils de couverture 86 / 73), `quality` (`dotnet format`, `ng lint`), `audit` (0 vulnérabilité, aucune exception), `e2e` (mode Keycloak), `semgrep`, `gitleaks` | **Verts** (constat de l'utilisateur) |
+
+## Recette et clôture (30/11/2026)
+
+- **Campagne finale** CT-07-001 à 008 jouée par l'utilisateur sur l'état de clôture (Angular 22, zoneless, OnPush), configuration `development`, mode Keycloak : **recette prononcée OK par l'utilisateur**.
+- **Captures de référence** (`-ng21mat` sur `f8ec977`) : non prises ; la campagne finale tient lieu de recette (écart au plan, accepté par l'utilisateur en prononçant la recette).
+- **Anomalies relevées pendant la campagne** : AN-07-08 (origines web du client Keycloak), AN-07-09 (audience JWT absente des prérequis de recette), AN-07-10 (filtres des listes Patients et Staff appliqués à l'effacement et à la sélection) : corrigées. AN-07-03 constatée (message d'erreur de l'API en anglais quand un membre du personnel est introuvable) : reportée à l'itération 08 comme prévu.
+- **Reporté à l'itération 08** : AN-07-01 à 03, REV-07-018, correctif de code d'AN-07-09 (audience déclarée par chaque API ou démarrage en échec), test de connexion PKCE en navigateur (AN-07-08), documentation 8.3.8 (`Healthy.Dashboard/README.md`, `README.md`, `docs/FRONTEND_ARCHITECTURE.md`).
+- **Statuts** passés à ✅ : `docs/PLAN_DE_TRAVAIL.md` (chantier 9, 9.1 à 9.10, 5.C.3, historique), `planning/README.md`, `planning/iteration-07-migration-angular.md` (Task 10, Steps 3 et 4, historique), `docs/realisation/README.md`, `docs/realisation/recette/iteration-07.md` (synthèse de campagne).

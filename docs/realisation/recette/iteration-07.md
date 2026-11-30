@@ -166,7 +166,7 @@ Ceux de ce cahier (pile Keycloak, Patient, Staff, Gateway, Dashboard `npm start`
 
 | CT | Résultat | Écarts constatés |
 | --- | --- | --- |
-| CT-07-001 à CT-07-008 | À jouer | – |
+| CT-07-001 à CT-07-008 | Non jouée : captures de référence `-ng21mat` non prises ; la campagne finale tient lieu de recette | – |
 
 ## Campagne finale (état de clôture : Angular 22, zoneless, OnPush)
 
@@ -203,11 +203,11 @@ Arrêter les services et fermer leurs terminaux ; `Remove-Item env:Authenticatio
 
 | Campagne | Date | Angular | Résultat | Écarts |
 | --- | --- | --- | --- | --- |
-| Référence | – | 19.2 | À jouer | – |
+| Référence | – | 19.2 | Non jouée (référence remplacée, voir « Mise à jour du point d'arrêt 5 ») | – |
 | Après Task 3 | – | 20 | Non jouée | – |
 | Après Task 4 | – | 21 | Non jouée | – |
 | Après Task 6 | – | 22 | Non jouée | – |
-| Finale (état de clôture, C10) | – | 22 (zoneless, OnPush) | À jouer | – |
+| Finale (état de clôture, C10) | 30/11/2026 | 22 (zoneless, OnPush) | **OK** (prononcée par l'utilisateur) | AN-07-08 (origines web Keycloak), AN-07-09 (audience JWT des prérequis), AN-07-10 (filtres des listes) corrigées pendant la campagne ; AN-07-03 (message d'erreur de l'API en anglais, par exemple membre du personnel introuvable) constatée, reportée à l'itération 08 |
 
 ## Automatisation
 
