@@ -749,7 +749,13 @@ Revue : `docs/realisation/revues/iteration-07-fin-revue-1.md` (REV-07-001 à REV
 
 ## Reste à faire par l'utilisateur (clôture)
 
-1. Relire et commiter les lots de correctifs de la revue 1 (commits proposés dans le compte rendu de l'implémenteur) ; cliquet de couverture relevé à 86 / 73 (utilisateur, 30/11/2026).
+1. ~~Relire et commiter les lots de correctifs de la revue 1~~ : fait (`5de41d0` à `bee3c13`, revue 2 `b82b834`) ; cliquet de couverture relevé à 86 / 73 (utilisateur, 30/11/2026).
 2. Prendre les captures de référence sur `f8ec977` (Angular 21 + Material 21, suffixe `-ng21mat`) et jouer la **campagne finale CT-07-001 à CT-07-008** sur l'état de clôture (Angular 22, zoneless, OnPush) avec les correctifs de la revue 1, en configuration `development` (CT-07-005 : libellés traduits, FR/EN ; CT-07-006 : rechargement de la liste après le redémarrage de l'API).
-3. Constater les checks de la PR vers `develop` (`frontend`, `quality`, `audit`, `e2e`, `images.yml`) selon le tableau « Checks attendus ».
+3. ~~Constater les checks de la PR vers `develop`~~ : fait, verts (voir « Validations sur GitHub »).
 4. Supprimer la branche locale `wip/07-angular-22-primeng-22` ; passer les statuts à ✅ à la clôture de l'itération.
+
+## Validations sur GitHub
+
+| Date | Vérification | Résultat |
+| --- | --- | --- |
+| 30/11/2026 | PR de l'itération vers `develop` (HEAD `b82b834`) : checks `backend`, `integration`, `frontend` (Vitest, seuils de couverture 86 / 73), `quality` (`dotnet format`, `ng lint`), `audit` (0 vulnérabilité, aucune exception), `e2e` (mode Keycloak), `semgrep`, `gitleaks` | **Verts** (constat de l'utilisateur) |
