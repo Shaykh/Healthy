@@ -103,8 +103,8 @@
               "text-summary"
             ],
             "coverageThresholds": {
-              "lines": 75,
-              "branches": 52
+              "lines": 81,
+              "branches": 57
             }
           }
         },
