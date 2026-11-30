@@ -140,7 +140,14 @@ export class StaffListComponent {
   }
 
   onRoleInput(event: Event): void {
-    this.roleInput.set((event.target as HTMLInputElement).value);
+    const v = (event.target as HTMLInputElement).value;
+    this.roleInput.set(v);
+    // Même règle que la recherche : champ vidé alors qu'un filtre de rôle est appliqué, seul ce filtre est retiré.
+    if (v.trim() === '' && this.roleQuery() !== '') {
+      this.roleQuery.set('');
+      this.first.set(0);
+      this.loadPage(1, this.pageSize());
+    }
   }
 
   onStaffTypeFilterChange(event: Event): void {

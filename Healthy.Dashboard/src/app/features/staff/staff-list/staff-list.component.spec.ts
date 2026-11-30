@@ -267,6 +267,39 @@ describe('StaffListComponent', () => {
     expect(api.listCalls.length).toBe(callsBefore);
   });
 
+  it('Given_ActiveRoleAndFilters_When_RoleFieldCleared_Then_ReloadsFirstPageKeepingAppliedFilters', async () => {
+    await create();
+    component.onSearchInput(typed('smith'));
+    component.onStaffTypeFilterChange(typed(String(StaffType.NonMedical)));
+    component.onRoleInput(typed('nurse'));
+    component.onSearchSubmit();
+    component.onPage(pageEvent(1, 10));
+    component.onSearchInput(typed('jones'));
+    const callsBefore = api.listCalls.length;
+
+    component.onRoleInput(typed(''));
+
+    expect(api.listCalls.length).toBe(callsBefore + 1);
+    expect(api.listCalls[api.listCalls.length - 1]).toEqual({
+      search: 'smith',
+      staffType: StaffType.NonMedical,
+      role: undefined,
+      page: 1,
+      pageSize: 10,
+    });
+    expect(component.first()).toBe(0);
+  });
+
+  it('Given_NoActiveRole_When_RoleFieldCleared_Then_NoReload', async () => {
+    await create();
+    component.onRoleInput(typed('nu'));
+    const callsBefore = api.listCalls.length;
+
+    component.onRoleInput(typed(''));
+
+    expect(api.listCalls.length).toBe(callsBefore);
+  });
+
   it('Given_MedicalTypeZero_When_SearchSubmitted_Then_TypeZeroIsKept', async () => {
     await create();
 
