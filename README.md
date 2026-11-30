@@ -215,7 +215,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Rôle** : planification, disponibilité et réservation des rendez-vous.
 - **Ports** : 5164 (HTTP), 7006 (HTTPS)
 - **Base de données** : PostgreSQL (HealthyAppointment)
-- **API** : CRUD REST des rendez-vous (voir le README du service)
+- **API** : sous `/api/appointments` (et `/api/v1/appointments`) : lecture par identifiant, par patient, par membre du personnel et par période (`date-range`), création, puis les actions d'état `confirm`, `cancel`, `reschedule`, `complete`, `no-show` et la mise à jour des notes ; pas de route de suppression (voir le [README du service](Healthy.Appointment/README.md))
 
 ### Healthy.MedicalRecords
 
@@ -236,7 +236,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Rôle** : gère le personnel de l'hôpital, les médecins, les infirmiers et les informations des employés.
 - **Ports** : 5168 (HTTP), 7010 (HTTPS)
 - **Base de données** : PostgreSQL (HealthyStaff)
-- **API** : CRUD REST sur `/api/staff` (lecture par identifiant, liste avec recherche, rôle et pagination, création, mise à jour, suppression)
+- **API** : CRUD REST sur `/api/staff` (lecture par identifiant, liste avec recherche, type, rôle et pagination, création, mise à jour, suppression)
 
 ### Healthy.Inventory
 

@@ -172,15 +172,15 @@ Chaque correctif commence par un test rouge (règle 5 de `CLAUDE.md`).
 
 **Files:** Modify `Healthy.{Appointment,Billing,Inventory,MedicalRecords,Patient,Staff}/README.md`, `Healthy.Gateway/README.md`, `Healthy.E2E/README.md`, `Healthy.Dashboard/README.md`, `Healthy.Tools/Anomysation/README.md` ; Create `Healthy.Notification/README.md`
 
-- [ ] **Step 1:** Pour chaque service, vérifier contre le code :
+- [x] **Step 1:** Pour chaque service, vérifier contre le code :
   - routes ;
   - événements publiés et consommés (catalogue) ;
   - policy (`docs/SECURITE.md`) ;
   - ports (`launchSettings.json`, `docker-compose.full.yml`).
   Puis traduire.
-- [ ] **Step 2:** `Healthy.Dashboard/README.md` (8.3.8, REV-07-015) : retirer PrimeNG, `@primeuix/themes`, PrimeIcons, `@ngneat/transloco` et Karma ; décrire Angular Material, Material Symbols auto-hébergées, `MatSnackBar`, `@jsverse/transloco`, `ng test` sous Vitest (sans navigateur), seuils de couverture dans `angular.json`, renvoi vers l'ADR 0002 et vers `FRONTEND_ARCHITECTURE.md`.
-- [ ] **Step 3:** Créer le README de Notification sur le modèle des autres.
-- [ ] **Step 4:** Liens internes de chaque README : chaque cible relative existe.
+- [x] **Step 2:** `Healthy.Dashboard/README.md` (8.3.8, REV-07-015) : retirer PrimeNG, `@primeuix/themes`, PrimeIcons, `@ngneat/transloco` et Karma ; décrire Angular Material, Material Symbols auto-hébergées, `MatSnackBar`, `@jsverse/transloco`, `ng test` sous Vitest (sans navigateur), seuils de couverture dans `angular.json`, renvoi vers l'ADR 0002 et vers `FRONTEND_ARCHITECTURE.md`.
+- [x] **Step 3:** Créer le README de Notification sur le modèle des autres.
+- [x] **Step 4:** Liens internes de chaque README : chaque cible relative existe.
 
 ### Task 6: Commentaires XML de `Healthy.Shared` (8.2, D7)
 

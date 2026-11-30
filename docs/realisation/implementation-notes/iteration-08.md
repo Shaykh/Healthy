@@ -55,7 +55,8 @@ Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et
 | Task 2 : correctifs reportés de l'itération 07 et Swagger (D11, D12) | Steps 1 à 9 faits (voir « Avancement Task 2 ») ; tests d'intégration verts sous WSL (30/11/2026) ; point d'arrêt 2 soumis à l'utilisateur |
 | Task 3 : README racine | Steps 1 et 2 faits (voir « Avancement Task 3 ») ; point d'arrêt 3 soumis à l'utilisateur |
 | Task 4 : documents `docs/` | Steps 1 à 3 faits, rejeu DLQ réussi sous WSL (voir « Avancement Task 4 ») ; point d'arrêt 3 soumis à l'utilisateur |
-| Tasks 5 à 15 | À faire |
+| Task 5 : README des composants | Steps 1 à 4 faits (voir « Avancement Task 5 ») ; point d'arrêt 4 soumis à l'utilisateur |
+| Tasks 6 à 15 | À faire |
 
 **Point d'arrêt 1 : tâche 1** (glossaire, outillage, mesures, constats D15).
 
@@ -415,3 +416,85 @@ wsl bash -lc 'cd ~/hs-it && docker compose -p hsreplay -f docker-compose.yml -f 
 - **Rejeu sous WSL** : projet Compose isolé et surcharge hors dépôt (ports et image PostgreSQL), parce que les conteneurs `healthy-*` du poste occupaient les ports et que `postgres:19-alpine` ne démarre pas sur volume neuf ; la console est atteinte sur `56672` au lieu de `15672` ; la console web n'a pas été manipulée, ses appels HTTP équivalents l'ont été.
 - **Liens du runbook vers `Healthy.Gateway/README.md`** : ancres `#timeouts-gateway--backends` et `#configuration` vérifiées sur le README actuel de la Gateway ; **la Task 5 devra les conserver ou mettre à jour le runbook** si les intitulés changent.
 - **Défaut du compose non corrigé** (constat 1) : décision à prendre hors itération 08 (aucune ligne de code ne change ici).
+
+## Avancement Task 5 : README des composants (8.1, 8.3)
+
+Méthode : chaque affirmation technique a été revérifiée contre le code (contrôleurs, `launchSettings.json`, `appsettings.json`, `docker-compose.full.yml`, `Program.cs`, domaine, `package.json`, `angular.json`, `src/`, tests E2E, `ci.yml`). Les README de services suivent un plan commun (rôle, structure, exécution, configuration, base de données et migrations, API avec politique, événements, tests) et renvoient aux documents de référence (catalogue des événements, `docs/SECURITE.md`, `docs/RUNBOOKS.md`) au lieu de les dupliquer. Aucun fichier de code n'est modifié.
+
+### Livré par fichier (lignes avant, après)
+
+| Fichier | Lignes | Contenu |
+| --- | ---: | --- |
+| `Healthy.Appointment/README.md` | 210, 107 | Modèle générique (« Planned Endpoints », « TBD ») remplacé par la description réelle : routes, statuts et transitions, événements publiés, ports |
+| `Healthy.Billing/README.md` | 63, 104 | Traduit et complété : politique, `Billing:DraftInvoice:*`, événements publiés et consommés, tests |
+| `Healthy.Inventory/README.md` | 66, 91 | Idem (`PATCH …/quantity`, `IsLowStock`) |
+| `Healthy.MedicalRecords/README.md` | 63, 100 | Idem (consommation de `patient.created`, index unique `Registration`) |
+| `Healthy.Patient/README.md` | 59, 91 | Idem (`PATCH …/last-activity`) |
+| `Healthy.Staff/README.md` | 63, 94 | Idem (planning, `staffType`) |
+| `Healthy.Notification/README.md` | 0 (créé), 100 | Nouveau : rôle, structure, routes, huit événements consommés, idempotence, politique `RequireStaffMember`, ports, tests, migrations |
+| `Healthy.Gateway/README.md` | 48, 98 | Traduit et complété (septième route, santé, authentification, Swagger, configuration) ; `## Configuration` et `### Timeouts (Gateway → backends)` conservés |
+| `Healthy.E2E/README.md` | 102, 79 | Traduit ; mode « processus hôte » retiré ; job `e2e` décrit |
+| `Healthy.Dashboard/README.md` | 102, 106 | Réécrit (8.3.8, REV-07-015) |
+| `Healthy.Tools/Anomysation/README.md` | 94, 127 | Traduit ; `--encoding` et validation de la configuration documentés ; reproductibilité marquée « à confirmer » |
+| `README.md` (racine) | 493, 493 | Deux lignes : API d'Appointment (levée du renvoi vague) et filtre `staffType` de Staff |
+
+### Affirmations corrigées (ancien, nouveau, preuve)
+
+| Fichier | Ancien | Nouveau | Preuve |
+| --- | --- | --- | --- |
+| Appointment | « API endpoints will be documented here », huit routes « planned » (`PUT /{id}`, `DELETE /{id}` « Cancel », `GET /availability`) | Onze routes réelles : `GET {id}`, `patient/{id}`, `staff/{id}`, `date-range` (`startDate` et `endDate` obligatoires, `patientId` et `staffId` facultatifs), `POST`, `POST {id}/confirm`, `POST {id}/cancel`, `PUT {id}/reschedule`, `PUT {id}/notes`, `POST {id}/complete`, `POST {id}/no-show` ; ni `DELETE` ni `availability` | `AppointmentsController` (attributs `[Http*]`, `[Route]`, `[FromQuery]`) |
+| Appointment | « Database (TBD - PostgreSQL/SQL Server) » | PostgreSQL, base `HealthyAppointment` | `appsettings.json` ; `Infrastructure/Migrations` |
+| Appointment | « Ce service peut communiquer avec Patient, Staff, MedicalRecords » | Aucun appel sortant ; `PatientId` et `StaffId` ne sont pas validés auprès des autres services | Aucun `HttpClient` ni `AddHttpClient` dans `Healthy.Appointment/src` |
+| Appointment | Ni événements ni politique | Six événements publiés par l'outbox, aucun consommé ; politique `RequireReceptionistOrAbove` | `Application/DomainEvents/Handlers/*` (`IOutboxWriter`) ; catalogue § 2.1 ; `[Authorize(Policy = …)]` |
+| Appointment | Statuts non décrits | `Scheduled`, `Confirmed`, `Completed`, `Cancelled`, `NoShow` et transitions ; report refusé si annulé ou terminé ; 409 sur chevauchement | `AppointmentStatus.CanTransitionTo`, `Appointment.Reschedule`, handlers de création et de report (`Error.Conflict`), `ErrorResultExtensions` (Conflict vers 409) |
+| Tous les services | Couches « Presentation » ; tests « Domain, Application, Api » | Couches `Api`, `Application`, `Domain`, `Infrastructure` ; six projets de tests (ajout de `Infrastructure.Tests`, `ArchitectureTests`, `IntegrationTests`) | Contenu de `Healthy.<Service>/src` et `tests` |
+| Billing, Inventory, MedicalRecords, Patient, Staff | `dotnet test` nu | Commandes par solution avec les filtres `Category!=Integration`, `FullyQualifiedName~ArchitectureTests`, `Category=Integration` ; WSL renvoyé au README racine | `CLAUDE.md`, README racine (Tests) |
+| Billing, Inventory, MedicalRecords, Patient, Staff | Aucune politique d'autorisation | Une politique par contrôleur : `RequireBillingStaff` (Billing), `RequireReceptionistOrAbove` (Patient, Staff, Inventory), `RequireMedicalRecords` (MedicalRecords) | `[Authorize(Policy = …)]` des contrôleurs ; `docs/SECURITE.md` § 2 (POL-003 à POL-005) |
+| Billing, MedicalRecords | Événements consommés absents | Billing consomme `appointment.completed` et `appointment.cancelled`, MedicalRecords `patient.created` (files, effets, DLQ, idempotence) | `AddSubscription<…>` des `DependencyInjection.cs` ; catalogue § 2.2 et § 2.3 |
+| Billing | Section `Billing:DraftInvoice` absente | `Billing:DraftInvoice:Currency` (`XOF`) et `DefaultAmount` (0) | `appsettings.json`, `DraftInvoiceOptions` |
+| Billing | « `status` 0–3 » | Statuts nommés `Draft` (0), `Issued` (1), `Paid` (2), `Cancelled` (3) ; `page` et `pageSize` par défaut (1 et 20) | `InvoiceStatus`, `InvoicesController.GetList` |
+| Billing, MedicalRecords | Contraintes d'unicité absentes | Une facture par rendez-vous ; un dossier `Registration` par patient (409 à la création) | Catalogue § 2.3 (index `IX_Invoices_AppointmentId_Unique`, `IX_MedicalRecords_PatientId_Registration_Unique`) |
+| Patient | « `PAT-{Year}-{Sequence}` » | `PAT-{année}-{numéro sur 5 chiffres}` ; route `PATCH …/last-activity` | `CreatePatientCommandHandler` (`:D5`) ; `PatientsController` |
+| Patient | Chaîne de connexion sans RabbitMQ ; Swagger « when running with https profile » | `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName` présents ; Swagger servi en `Development` en HTTP comme en HTTPS (le profil de lancement n'ouvre Swagger que pour Inventory et MedicalRecords) | `Healthy.Patient.Api/appsettings.json` ; `launchSettings.json` (`launchUrl`) |
+| Staff | Filtres peu détaillés | `search`, `staffType`, `role`, `page`, `pageSize` ; planning (`DayOfWeek` de 0 à 6, fin après début) ; `Department` obligatoire pour le personnel médical | `StaffController.GetList`, `StaffScheduleEntry.Create`, `Staff.Create` |
+| Notification | README absent | Créé : liste avec `targetId` obligatoire (rejeté s'il est vide), politique `RequireStaffMember` (rôle `user` refusé), huit files, aucune publication (pas d'outbox) | `NotificationsController`, `GetNotificationsQueryValidator`, `AddSubscription<…>` (huit), aucun `IOutboxWriter` dans `Healthy.Notification/src` |
+| Gateway | Six routes (Notification absente) | Sept routes, versionnées et non versionnées, dont `/api/notifications` vers `localhost:7013` | `appsettings.json` (`ReverseProxy`) |
+| Gateway | Authentification, Swagger et circuit breaker non décrits | `/health` anonyme (503 si une sonde n'est pas saine), routes relayées soumises à la politique de repli (401 si anonyme), pas de RBAC à la Gateway, Swagger agrégé par `/swagger/docs/<cluster>.json`, valeurs par défaut du circuit breaker | `HealthCheckExtensions.WriteAggregatedResponseAsync`, `docs/SECURITE.md` § 4, `SwaggerExtensions`, `CircuitBreakerOptions` |
+| Gateway | Délais d'attente | Inchangés (30 s, 10 s), plus la réponse 504 au délai d'activité | `appsettings.json` ; test E2E `Gateway_Timeout_WhenBackendSlow_Returns504` |
+| E2E | Prérequis « Gateway et au moins l'API Billing » et mode « processus hôte » | Pile complète obligatoire : `/health` exige les sept backends `Healthy` et les tests de résilience exécutent `docker compose` sur `billing-api` | `GatewayE2ETests.Gateway_Health_Returns200_WithAllBackendsHealthy`, `GatewayResilienceE2ETests`, `ComposeRunner` |
+| E2E | Jeton non situé | Jeton obtenu par le processus de test (fixture, *password grant* sur `e2e-admin`) ; ordre de lecture des réglages : variable `E2E__<nom>`, `appsettings.E2E.json`, défaut | `GatewayE2EFixture.Setting` et `RequestTokenAsync` |
+| E2E | Idées de tests mêlées à la description ; `/swagger/docs/billing.json` | Section séparée « Pistes de tests supplémentaires » ; cluster `billing-api` | `appsettings.json` (identifiant de cluster) ; aucune de ces pistes dans `GatewayE2ETests` |
+| E2E | Job CI non décrit | Job `e2e` : démarrage de la pile, attente de `/health` (450 s), tests en mode Keycloak, artefacts `trx-e2e` et `e2e-compose-logs` | `.github/workflows/ci.yml`, job `e2e` |
+| Dashboard | PrimeNG (thème Aura), `@primeuix/themes`, PrimeIcons, `@ngneat/transloco` | Angular Material 22 et CDK, Material Symbols auto-hébergées, `@jsverse/transloco` 8 | `package.json` ; `angular.json` (styles) ; `app.config.ts` (`MAT_ICON_DEFAULT_OPTIONS`) |
+| Dashboard | Tests et couverture non décrits | `ng test` sous Vitest sans navigateur, `--coverage`, `coverageThresholds` (lignes et branches) dans `angular.json`, jobs `frontend` et `quality` | `angular.json` (`@angular/build:unit-test`, `runner: vitest`) ; `ci.yml` |
+| Dashboard | Notifications et paginateur PrimeNG ; « translate or map API error messages » en suite | `MatSnackBar` (`NotificationService`) ; messages principaux traduits (`httpError.*`, Task 2, AN-07-03), messages de l'API laissés en anglais (D8) | `notification.service.ts`, `http-error.util.ts`, `public/i18n/en.json` |
+| Dashboard | Accueil « décrivant comment étendre l'application » | Accueil : santé de la Gateway, cartes d'indicateurs métier **espaces réservés**, texte de présentation ; routes `/patients`, `/patients/:id`, `/staff`, `/staff/:id`, `/access-denied` | `app.routes.ts`, `admin-dashboard.component.html`, `en.json` (`dashboard.kpi`) |
+| Dashboard | Budgets, image et configuration d'exécution non décrits | Budgets du bundle initial (1,1 Mo et 1,5 Mo), `env.js` régénéré par `docker/40-env.sh` depuis `DASHBOARD_*` ; `env.example` précisé comme simple aide-mémoire | `angular.json`, `docker/40-env.sh`, `public/env.js`, `environment.ts` |
+| Anomysation | `--encoding` absente ; `--output` non précisé pour `--dry-run` ; règles sans valeurs par défaut | `--encoding` documentée ; `--output` obligatoire même avec `--dry-run` ; validation de la configuration décrite ; `value` de `constant` (chaîne vide) et `scope` de `pseudonymise` (`<table>.<colonne>`) par défaut | `cli.py` (`required=True`), `config/loader.py` (`VALID_RULES`), `engine/rules/constant.py` et `pseudonymise.py` |
+| Racine | Appointment : « CRUD REST des rendez-vous (voir le README du service) » ; Staff : « recherche, rôle et pagination » | Routes réelles d'Appointment avec lien ; « recherche, type, rôle et pagination » | `AppointmentsController` ; `StaffController.GetList` (`staffType`) |
+
+### Retiré ou marqué « à confirmer »
+
+- **Anomysation, reproductibilité de `fake_email` et `fake_name`** (marqué « à confirmer » dans le README) : le README annonçait « même graine, même sortie » pour toutes les règles. À la lecture, `faker_rules.py` initialise Faker avec `hash(...)` de Python sur une chaîne, salé par processus (`PYTHONHASHSEED`) : la reproductibilité de ces deux règles n'est pas garantie. **Non exécuté** : Python n'est pas installé sur ce poste (alias du Microsoft Store) ; l'affirmation vient de la lecture du code. À vérifier par l'utilisateur ou à corriger hors itération 08 (aucun code Python n'est modifié ici).
+- **Retraits** : Appointment : sections génériques sans contrepartie (« Planned Endpoints », dépendances supposées, « Database Schema », « Deployment », « Troubleshooting », « Contributing », « License », « Contact », conseils de style de code) ; E2E : mode « processus hôte » (faux, voir ci-dessus) ; Dashboard : feuille de route par domaine, remplacée par le tableau des domaines sans écran.
+- Aucune autre affirmation marquée « à confirmer ».
+
+### Contrôle de langue et liens (Task 5)
+
+- `controle-anglais.ps1` sur chacun des 11 fichiers (dix README modifiés plus Notification) : **sortie vide, code 0**. Avant : Appointment 48, E2E 37, Dashboard 34, Anomysation 11, Gateway 9, Inventory 7, Patient 7, MedicalRecords 5, Staff 5, Billing 4 lignes signalées. **Aucune exception ajoutée** à `controle-anglais.exceptions.txt`.
+- **Notification** : le script ne lit que les fichiers suivis par git ; le fichier étant neuf, il a été contrôlé après `git add -N`, puis l'index a été rétabli par `git reset -q -- Healthy.Notification/README.md` (le fichier reste non suivi).
+- **Liens (Step 4)** : script jetable hors dépôt (cibles `](…)` hors blocs de code et extraits en code ; existence du fichier ; ancre calculée selon les règles de GitHub : minuscules, ponctuation retirée, espaces en tirets) sur les 11 README, le README racine, `docs/RUNBOOKS.md` et `docs/FRONTEND_ARCHITECTURE.md` : **129 liens, 0 cassé**. L'ancre du runbook vers la Gateway (`#timeouts-gateway--backends`) et celle du README racine (`#configuration`) existent toujours.
+- Fins de ligne : les onze README, le README racine, la note et le plan sont en CRLF dans l'arbre de travail (`w/crlf`).
+
+### Écarts au plan (Task 5)
+
+- **Intitulé de la Gateway** : l'intitulé conservé est `### Timeouts (Gateway → backends)`, sous `## Configuration`, comme avant (et non `##`) : l'ancre GitHub est identique ; le runbook n'est pas modifié.
+- **README racine modifié** (deux lignes) : levée du renvoi vague d'Appointment (demandée), et filtre `staffType` de Staff constaté à la vérification.
+- **Réduction de volume** : Appointment passe de 210 à 107 lignes et E2E de 102 à 79 : contenu générique ou obsolète retiré (D4), sans perte d'information vérifiable.
+- **Constat hors périmètre** : `docs/events/catalogue-evenements.md` (§ 2.3, contrainte MedicalRecords) cite la route `POST /api/v1/medical-records` ; la route réelle est `/api/v1/medicalrecords` (`MedicalRecordsController`, Gateway). Non corrigé ici (le catalogue n'est pas dans la liste de la Task 5) : à corriger dans un lot sur `docs/`.
+- `docs/PLAN_DE_TRAVAIL.md` (tableau d'avancement des README) non modifié : consolidation prévue à la Task 15.
+
+### Correction du catalogue (orchestrateur)
+
+Constat de l'implémenteur : `docs/events/catalogue-evenements.md` (§ 2.3, contrainte MedicalRecords) citait `POST /api/v1/medical-records` ; la route réelle est `/api/v1/medicalrecords` (`MedicalRecordsController`, `[Route("api/v{version:apiVersion}/[controller]")]`). Corrigé par l'orchestrateur au point d'arrêt 4 (un mot, sans effet sur le contrat des événements).
+

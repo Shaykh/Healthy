@@ -1,63 +1,94 @@
 # Healthy.Staff
 
-Staff management microservice for the Healthy hospital management system. Staff are composed of **medical members** (doctors, nurses, technicians, etc.) and **non-medical members** (receptionists, administrators, maintenance, etc.). Each staff member has a `StaffType` (Medical or NonMedical), a role, and contact info. **Department** represents the service the staff is assigned to (e.g. Emergency, Surgery) and is required for medical staff. Medical staff can have multiple **specialties** (e.g. Cardiology, Pediatrics). **Staff services are managed according to a schedule**: each staff member can have recurring weekly **schedule** slots (e.g. Monday 09:00–17:00, Wednesday 14:00–22:00). Schedule entries use `DayOfWeek` (0=Sunday … 6=Saturday), `StartTime`, and `EndTime`.
+Microservice de gestion du personnel du système de gestion hospitalière Healthy. Le personnel comprend les **membres médicaux** (médecins, infirmiers, techniciens…) et les **membres non médicaux** (réception, administration, maintenance…). Chaque membre a un type (`StaffType` : `Medical` ou `NonMedical`), un rôle, un numéro d'employé généré (`EMP-{année}-{numéro sur 5 chiffres}`, par exemple `EMP-2026-00001`), des coordonnées, un **service** d'affectation (`Department`, par exemple Urgences ou Chirurgie, obligatoire pour le personnel médical), des **spécialités** (personnel médical) et un **planning** hebdomadaire récurrent. Il publie un événement à la création et à la mise à jour d'un membre.
+
+Une entrée de planning (`StaffScheduleEntry`) porte `DayOfWeek` (0 pour dimanche à 6 pour samedi), `StartTime` et `EndTime` ; l'heure de fin doit suivre l'heure de début.
 
 ## Structure
 
-- **Healthy.Staff.Api** – Web API (controllers, health checks)
-- **Healthy.Staff.Application** – CQRS à décorateurs (journalisation, validation, nouvelle tentative), commands, queries, DTOs, validators, domain event handlers
-- **Healthy.Staff.Domain** – Staff aggregate, domain events, repository interface
-- **Healthy.Staff.Infrastructure** – EF Core, PostgreSQL, repository implementation, RabbitMQ publisher
-
-## Running the service
-
-```bash
-cd Healthy.Staff
-dotnet restore
-cd src/Healthy.Staff.Api
-dotnet run
+```text
+Healthy.Staff/
+├── Healthy.Staff.slnx
+├── src/
+│   ├── Healthy.Staff.Api/             # Contrôleur, configuration, health checks
+│   ├── Healthy.Staff.Application/     # CQRS à décorateurs : commandes, requêtes, DTO, validateurs, handlers d'événements de domaine
+│   ├── Healthy.Staff.Domain/          # Agrégat Staff, StaffType, StaffScheduleEntry, événements de domaine
+│   └── Healthy.Staff.Infrastructure/  # EF Core, PostgreSQL, repository, outbox
+└── tests/
+    ├── Healthy.Staff.Domain.Tests/
+    ├── Healthy.Staff.Application.Tests/
+    ├── Healthy.Staff.Infrastructure.Tests/
+    ├── Healthy.Staff.Api.Tests/
+    ├── Healthy.Staff.ArchitectureTests/
+    └── Healthy.Staff.IntegrationTests/   # Docker requis (Testcontainers)
 ```
 
-- **HTTP**: <http://localhost:5168>
-- **HTTPS**: <https://localhost:7010>
-- **Swagger**: <http://localhost:5168/swagger>
+Les conventions communes (pipeline CQRS à décorateurs, outbox, `Result` / `Error`) sont décrites dans le [README racine](../README.md) et dans `CLAUDE.md`.
 
-## Database
-
-Uses PostgreSQL. Configure the connection in `src/Healthy.Staff.Api/appsettings.json`:
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=HealthyStaff;Username=postgres;Password=postgres",
-    "RabbitMQ": "amqp://guest:guest@localhost:5672/"
-  },
-  "RabbitMQ": { "ExchangeName": "healthy.exchange" }
-}
-```
-
-Apply migrations:
+## Exécution
 
 ```bash
-cd Healthy.Staff/src/Healthy.Staff.Api
+dotnet run --project Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj
+```
+
+| Accès | Adresse |
+| --- | --- |
+| HTTP | <http://localhost:5168> |
+| HTTPS | <https://localhost:7010> |
+| Swagger (environnement `Development` uniquement) | <http://localhost:5168/swagger> |
+| Pile complète en conteneurs (`docker-compose.full.yml`) | port hôte 5168 (le conteneur écoute sur 8080) |
+
+L'infrastructure (PostgreSQL, RabbitMQ) doit tourner : `docker compose up -d` à la racine du dépôt.
+
+## Configuration
+
+Fichier `src/Healthy.Staff.Api/appsettings.json` :
+
+- `ConnectionStrings:DefaultConnection` : base PostgreSQL `HealthyStaff` (`localhost:5432` par défaut) ;
+- `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName` (`healthy.exchange`) : publication des événements ;
+- `Authentication:Authority` (vide par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5.
+
+Les autres sections (CORS, limitation de débit, OpenTelemetry, nouvelles tentatives applicatives, outbox) sont communes à toutes les API et décrites dans le [README racine](../README.md#configuration).
+
+## Base de données et migrations
+
+PostgreSQL, base `HealthyStaff`. Appliquer les migrations depuis `Healthy.Staff/src/Healthy.Staff.Api` :
+
+```bash
 dotnet ef database update --project ../Healthy.Staff.Infrastructure/Healthy.Staff.Infrastructure.csproj
 ```
 
+La procédure pour tous les services (et le service `migrations` de la pile complète) est dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md#migrations-de-bases-de-données).
+
 ## API
 
-| Method | Endpoint | Description |
-| -------- | ---------- | ------------- |
-| GET | `/api/staff/{id}` | Get staff member by ID |
-| GET | `/api/staff` | List staff (optional `search`, `staffType` 0=Medical/1=NonMedical, `role`, `page`, `pageSize`) |
-| POST | `/api/staff` | Create staff member |
-| PUT | `/api/staff/{id}` | Update staff member |
-| DELETE | `/api/staff/{id}` | Soft delete staff member |
+Routes de `StaffController`, disponibles sous `/api/staff` et `/api/v1/staff`. Toutes exigent la politique `RequireReceptionistOrAbove` (rôles `admin`, `doctor`, `nurse`, `receptionist`) ; le catalogue des politiques est dans [docs/SECURITE.md](../docs/SECURITE.md), § 2.
 
-Each staff member has: **EmployeeNumber** (auto-generated, e.g. EMP-2025-00001), **StaffType** (Medical or NonMedical), **FirstName**, **LastName**, **Role** (e.g. Doctor, Nurse, Receptionist), **Department** (the service, e.g. Emergency, Surgery; required for medical staff), **Specialties** (array of strings for medical; e.g. Cardiology, Pediatrics), **Schedule** (array of recurring weekly slots: `dayOfWeek` 0–6, `startTime`, `endTime`; e.g. Monday 09:00–17:00), **Email**, **PhoneNumber**.
+| Méthode | Route | Description |
+| --- | --- | --- |
+| GET | `/api/staff/{id}` | Obtient un membre du personnel par identifiant |
+| GET | `/api/staff` | Liste paginée (paramètres de requête facultatifs : `search`, `staffType` (0 pour `Medical`, 1 pour `NonMedical`), `role`, `page` à 1 par défaut, `pageSize` à 20 par défaut) |
+| POST | `/api/staff` | Crée un membre du personnel |
+| PUT | `/api/staff/{id}` | Met à jour un membre du personnel |
+| DELETE | `/api/staff/{id}` | Suppression logique |
+
+Champs d'un membre : `EmployeeNumber` (généré), `StaffType`, `FirstName`, `LastName`, `Role`, `Department`, `Specialties` (liste de chaînes), `Schedule` (liste d'entrées `dayOfWeek`, `startTime`, `endTime`), `Email`, `PhoneNumber`.
+
+## Événements d'intégration
+
+Le service publie deux événements, écrits dans l'outbox par les handlers d'événements de domaine (`IOutboxWriter`) ; il n'en consomme aucun. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
+
+| Clé de routage | Déclencheur | Consommateurs |
+| --- | --- | --- |
+| `staff.staff.created` | Création d'un membre | aucun |
+| `staff.staff.updated` | Mise à jour d'un membre | aucun |
 
 ## Tests
 
 ```bash
-cd Healthy.Staff
-dotnet test
+dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "Category!=Integration"            # unitaires et architecture, sans Docker
+dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "FullyQualifiedName~ArchitectureTests"   # architecture seule
+dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "Category=Integration"             # Docker requis
 ```
+
+Sur un poste Windows où Docker n'est disponible que sous WSL, voir la section « Tests » du [README racine](../README.md#tests).
