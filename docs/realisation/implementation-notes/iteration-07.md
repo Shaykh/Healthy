@@ -746,6 +746,13 @@ Revue : `docs/realisation/revues/iteration-07-fin-revue-1.md` (REV-07-001 à REV
 - **Correctif** : `"webOrigins": ["+", "http://localhost:4200", "http://localhost:4300"]` (Dashboard `ng serve` et Dashboard de la pile Docker complète). Le realm n'étant importé qu'au premier démarrage, la même valeur a été appliquée au Keycloak local en cours par l'API d'administration (`PUT /admin/realms/healthy/clients/{id}`) ; sur un autre poste, recréer le volume (`docker compose down -v`) ou ajouter les origines dans la console d'administration (client `healthy-api`, « Web origins »).
 - **Suivi** : un test de non-régression en navigateur (connexion PKCE de bout en bout) relève de l'itération 08.
 
+## Anomalie AN-07-09 (recette, 30/11/2026) : API Patient et Staff en 401 avec un jeton valide
+
+- **Symptôme** : connecté en `e2e-admin`, les pages Patients et Personnel affichent « Unauthorized — sign in or check your token ». Réponse de l'API : 401, `WWW-Authenticate: Bearer error="invalid_token", error_description="The audience 'healthy-api' is invalid"`, via la Gateway comme en appel direct à Patient (`https://localhost:7007`).
+- **Cause** : le jeton porte `aud: healthy-api`, mais les `appsettings.json` de Patient et Staff ne déclarent pas `Authentication:Audience` (seule la Gateway le fait). `AddKeycloakJwtAuthentication` laisse alors la validation d'audience active sans audience attendue : tout jeton est rejeté. La pile Docker complète n'est pas touchée (`Authentication__Audience: healthy-api` dans `docker-compose.full.yml`), d'où des checks `e2e` verts. Les prérequis de recette (`environnement-recette-locale.md`, `recette/iteration-07.md`) ne définissaient que `Authority` et `RequireHttpsMetadata`. Défaut **préexistant**, sans lien avec Angular 22.
+- **Correctif retenu pour la recette** (documentation seule, aucun code modifié) : ajout de `$env:Authentication__Audience = 'healthy-api'` aux prérequis des deux cahiers.
+- **Suivi (itération 08)** : rendre le comportement sûr par défaut, par exemple déclarer `Authentication:Audience` dans l'`appsettings.json` de chaque API ou faire échouer le démarrage quand `Authority` est défini sans `Audience`, avec un test rouge au préalable.
+
 ## Ecarts au plan
 
 - Task 1, Step 2 : le port 8080 n'est plus occupé (le plan prévoyait un blocage) ; la pile n'a cependant pas été démarrée par l'implémenteur et l'E2E n'a pas été rejoué en local (voir ci-dessus).

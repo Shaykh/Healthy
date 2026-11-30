@@ -32,7 +32,7 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) (étapes
 
    Keycloak met environ une minute à répondre sur `http://localhost:8080`. **Le realm est importé au premier démarrage seulement** : si le volume Keycloak existe déjà d'une campagne précédente, `recette-user` n'existe pas ; supprimer le volume (`docker compose down -v` : détruit aussi les données PostgreSQL locales) ou créer l'utilisateur à la main selon l'étape 3 de [CT-03-006](iteration-03.md).
 3. **Bases à jour** (PowerShell, racine du dépôt) : migrations Patient et Staff (`dotnet ef database update …`, voir l'environnement de recette locale, étape 2).
-4. **Services en mode Keycloak**, un terminal PowerShell neuf par service, avec `$env:Authentication__Authority = 'http://localhost:8080/realms/healthy'` et `$env:Authentication__RequireHttpsMetadata = 'false'`, puis `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api --launch-profile https` pour **Patient**, **Staff** et `Healthy.Gateway/src/Healthy.Gateway` (la Gateway valide aussi le jeton).
+4. **Services en mode Keycloak**, un terminal PowerShell neuf par service, avec `$env:Authentication__Authority = 'http://localhost:8080/realms/healthy'` , `$env:Authentication__RequireHttpsMetadata = 'false'` et `$env:Authentication__Audience = 'healthy-api'` (sans cette dernière, Patient et Staff répondent 401 « The audience 'healthy-api' is invalid », AN-07-09), puis `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api --launch-profile https` pour **Patient**, **Staff** et `Healthy.Gateway/src/Healthy.Gateway` (la Gateway valide aussi le jeton).
 5. **Dashboard** : `cd Healthy.Dashboard; npm ci; npm start` ; ouvrir `http://localhost:4200` (configuration `development` : Keycloak `http://localhost:8080`, realm `healthy`, client `healthy-api`, Gateway `http://localhost:5160`). Les fichiers de traduction `/i18n/*.json` sont servis par le Dashboard lui-même (`http://localhost:4200/i18n/en.json`, sans en-tête `Authorization`) et non par la Gateway (REV-07-002) ; en cas de libellés bruts (`dashboard`, `login`…), vérifier cette requête dans l'onglet Réseau.
 6. **Navigateur** : fenêtre de navigation privée ou profil vierge (pas de session Keycloak ni de langue mémorisée) ; consigner la version du navigateur.
 
@@ -197,7 +197,7 @@ Notifications en file d'attente (D21), icônes Material Symbols auto-hébergées
 
 ## Remise en état
 
-Arrêter les services et fermer leurs terminaux ; `Remove-Item env:Authentication__* -ErrorAction SilentlyContinue` si un terminal est réutilisé ; relancer le conteneur arrêté pour le 5432 si besoin (`docker start docker-my-rock-db-1`).
+Arrêter les services et fermer leurs terminaux ; `Remove-Item env:Authentication__* -ErrorAction SilentlyContinue` (retire aussi `Authentication__Audience`) si un terminal est réutilisé ; relancer le conteneur arrêté pour le 5432 si besoin (`docker start docker-my-rock-db-1`).
 
 ## Synthèse de campagne
 

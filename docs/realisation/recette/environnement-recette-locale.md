@@ -99,7 +99,10 @@ Si le terminal affiche `address already in use`, une instance précédente tourn
    ```powershell
    $env:Authentication__Authority = 'http://localhost:8080/realms/healthy'
    $env:Authentication__RequireHttpsMetadata = 'false'
+   $env:Authentication__Audience = 'healthy-api'
    ```
+
+   Sans `Authentication__Audience`, les services Patient et Staff, qui ne la déclarent pas dans leur `appsettings.json`, rejettent le jeton : 401, `WWW-Authenticate: Bearer error="invalid_token", error_description="The audience 'healthy-api' is invalid"` (AN-07-09).
 
 6. Pour obtenir un jeton et appeler une API :
 
