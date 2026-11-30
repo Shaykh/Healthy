@@ -309,6 +309,39 @@ describe('StaffListComponent', () => {
     expect(api.listCalls[api.listCalls.length - 1].staffType).toBe(0);
   });
 
+  it('Given_AppliedFilters_When_StaffTypeSelected_Then_ReloadsFirstPageWithTypeKeepingAppliedFilters', async () => {
+    await create();
+    component.onSearchInput(typed('smith'));
+    component.onRoleInput(typed('nurse'));
+    component.onSearchSubmit();
+    component.onPage(pageEvent(1, 10));
+    component.onSearchInput(typed('jones'));
+    const callsBefore = api.listCalls.length;
+
+    component.onStaffTypeFilterChange(typed(String(StaffType.NonMedical)));
+
+    expect(api.listCalls.length).toBe(callsBefore + 1);
+    expect(api.listCalls[api.listCalls.length - 1]).toEqual({
+      search: 'smith',
+      staffType: StaffType.NonMedical,
+      role: 'nurse',
+      page: 1,
+      pageSize: 10,
+    });
+    expect(component.first()).toBe(0);
+  });
+
+  it('Given_TypeFilterApplied_When_AllTypesSelected_Then_ReloadsWithoutTypeFilter', async () => {
+    await create();
+    component.onStaffTypeFilterChange(typed(String(StaffType.Medical)));
+    const callsBefore = api.listCalls.length;
+
+    component.onStaffTypeFilterChange(typed(''));
+
+    expect(api.listCalls.length).toBe(callsBefore + 1);
+    expect(api.listCalls[api.listCalls.length - 1].staffType).toBeUndefined();
+  });
+
   it('Given_AllTypesSelected_When_SearchSubmitted_Then_NoTypeFilter', async () => {
     await create();
 

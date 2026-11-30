@@ -151,7 +151,13 @@ export class StaffListComponent {
   }
 
   onStaffTypeFilterChange(event: Event): void {
-    this.staffTypeInput.set((event.target as HTMLSelectElement).value);
+    const st = (event.target as HTMLSelectElement).value;
+    this.staffTypeInput.set(st);
+    // Une liste déroulante s'applique dès la sélection : seul le filtre de type change, la recherche et
+    // le rôle déjà appliqués sont conservés (les saisies non validées ne sont pas appliquées).
+    this.staffTypeQuery.set(st === '' ? undefined : Number(st));
+    this.first.set(0);
+    this.loadPage(1, this.pageSize());
   }
 
   onSearchSubmit(): void {
