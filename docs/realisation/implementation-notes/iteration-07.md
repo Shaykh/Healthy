@@ -27,7 +27,7 @@ Décisions du plan (voir « Choix de cadrage » du plan), reprises telles quelle
 | D11 | La CI est mise à jour dans le lot qui la casse, jamais reportée à la clôture | Utilisateur, 27/11/2026 (confirmation explicite) |
 | D12 | Exceptions d'audit npm retirées dès que l'avis disparaît ; plus aucune exception npm sans justification nouvelle et datée à la clôture | Utilisateur, 27/11/2026 (confirmation explicite) |
 | D13 | « Build sans avertissement » vise les dépréciations ; l'avertissement de budget est consigné à chaque étape, seuil relevé seulement par décision consignée | Utilisateur, 27/11/2026 (confirmation explicite) |
-| D14 | Seuil de couverture du Dashboard décidé au point d'arrêt 4, sur la couverture mesurée sous Vitest | Utilisateur, 27/11/2026 (confirmation explicite) ; **tranchée le 27/11/2026 au point d'arrêt 7 : option 1, figer l'existant** (seuil lignes 75 %, plancher branches 52 %, `angular.json`) ; **cliquet relevé à 81 / 57 le 30/11/2026** (utilisateur), après les tests ajoutés au point d'arrêt 8 |
+| D14 | Seuil de couverture du Dashboard décidé au point d'arrêt 4, sur la couverture mesurée sous Vitest | Utilisateur, 27/11/2026 (confirmation explicite) ; **tranchée le 27/11/2026 au point d'arrêt 7 : option 1, figer l'existant** (seuil lignes 75 %, plancher branches 52 %, `angular.json`) ; **cliquet relevé à 81 / 57 le 30/11/2026** (utilisateur), après les tests ajoutés au point d'arrêt 8, **puis à 86 / 73 le 30/11/2026** (utilisateur), après les tests ajoutés par le traitement de la revue 1 |
 | D15 | **Task 5 (Transloco) avancée avant la Task 3**, sur Angular 19 : les `peerDependencies` de `@jsverse/transloco@8` acceptent Angular `>=16` (Task 1, Step 4) ; sépare le changement de bibliothèque des montées Angular | Utilisateur, 27/11/2026 |
 | D16 | PrimeNG 22 passe sous licence commerciale (PrimeUI License, clé obligatoire) : **Task 6 suspendue** ; **Task 11** d'étude d'une bibliothèque de composants libre et open source pour remplacer PrimeNG, conclue par un ADR et une décision de l'utilisateur ; le lot de la Task 6 est conservé sur la branche locale `wip/07-angular-22-primeng-22` (commit `6006df2`) | Utilisateur, 27/11/2026 |
 | D17 | Bibliothèque de composants : **Angular Material + CDK** (MIT ; `@angular/material@21.2.14` : pairs `^21 \|\| ^22`), conformément à l'ADR 0002 | Utilisateur, 27/11/2026 |
@@ -629,7 +629,7 @@ Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3).
 
 | Check | Ce qu'il doit montrer |
 | --- | --- |
-| `frontend` (`ci.yml`) | Node 24 ; `npm ci` ; `npx ng build` sans avertissement de budget ; `npx ng test --watch=false --coverage` : 205 verts (236 après la revue 1), seuils 81 / 57 respectés |
+| `frontend` (`ci.yml`) | Node 24 ; `npm ci` ; `npx ng build` sans avertissement de budget ; `npx ng test --watch=false --coverage` : 236 verts, seuils 86 / 73 respectés (lignes 86,72 %, branches 73,74 %) |
 | `quality` | `ng lint` vert (ESLint 10, règle OnPush active) et `dotnet format` des solutions (inchangé) |
 | `audit` | `npm audit` : aucune vulnérabilité ; `check-audit.sh` : aucune exception active ; audit NuGet inchangé |
 | `e2e` | Mode Keycloak vert avec `recette-user` ajouté au realm (D9) : non-régression de `e2e-admin` |
@@ -654,9 +654,9 @@ Réalisées sur `iteration/07_migration_angular` (base `e0b2c88`, Angular 22.3).
 ### Réserves et limites à la clôture
 
 - **La recette n'est pas jouée** : les captures de référence (Angular 21 + Material 21, `f8ec977`) et CT-07-001 à 008 sur l'état final (Angular 22, zoneless, OnPush) sont à faire par l'utilisateur ; le constat de rendu automatisé ci-dessus n'en tient pas lieu (pas de Keycloak réel, API simulée).
-- Anomalies préexistantes ouvertes : AN-07-01 (`httpErrorDetail` n'affiche pas les erreurs de validation), AN-07-02 (URL relative commençant par `http`), AN-07-03 (messages d'erreur en anglais, non traduits), AN-07-05 (corrigée le 30/11/2026). AN-07-04 et AN-07-05 sont corrigées ; AN-07-06 et AN-07-07 (revue 1) aussi, voir « Traitement de la revue 1 ».
+- Anomalies préexistantes ouvertes : AN-07-01 (`httpErrorDetail` n'affiche pas les erreurs de validation), AN-07-02 (URL relative commençant par `http`), AN-07-03 (messages d'erreur en anglais, non traduits). AN-07-04 et AN-07-05 sont corrigées ; AN-07-06 et AN-07-07 (revue 1) aussi, voir « Traitement de la revue 1 ».
 - Hors périmètre (itération 08, 8.3.8, écart consigné) : `Healthy.Dashboard/README.md` (PrimeNG, `@primeuix/themes`, PrimeIcons, commande de test Karma), `README.md` racine (lignes décrivant « Angular 19 », « PrimeNG 19 », `@ngneat/transloco`) et `docs/FRONTEND_ARCHITECTURE.md` (mentionne encore PrimeNG parmi des exemples) restent à mettre à jour ; l'écart des commandes de test du README (`ng test` désormais sous Vitest, sans navigateur) est donc connu.
-- Cliquet de couverture (D14) : **relevé à lignes 81, branches 57** dans `angular.json` (`coverageThresholds`), validé par l'utilisateur le 30/11/2026 ; `ng test --watch=false --coverage` : 205 tests verts, lignes 81,96 %, branches 57,91 %, code 0 (mesure après le correctif AN-07-05).
+- Cliquet de couverture (D14) : **relevé à lignes 86, branches 73** dans `angular.json` (`coverageThresholds`), validé par l'utilisateur le 30/11/2026 (étape intermédiaire 81 / 57 après le correctif AN-07-05) ; `ng test --watch=false --coverage` : 236 tests verts, lignes 86,72 %, branches 73,74 %, code 0 (mesure après le traitement de la revue 1).
 - Branche locale `wip/07-angular-22-primeng-22` : supprimable (tout ce qui restait pertinent est repris).
 - Statuts des plans (`docs/PLAN_DE_TRAVAIL.md` 9.1 à 9.10 et 5.C.3, `planning/README.md`, `docs/realisation/README.md`) : « 🟡 réalisé, recette à faire » ; passage à ✅ à la clôture de l'itération par l'utilisateur, après la recette et la CI de la PR.
 
