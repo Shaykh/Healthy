@@ -738,6 +738,14 @@ Revue : `docs/realisation/revues/iteration-07-fin-revue-1.md` (REV-07-001 à REV
 
 **Cliquet de couverture (D14), relevé** : `coverageThresholds` de `angular.json` passe à **lignes 86, branches 73** (mesures arrondies à l'entier inférieur, comme en D14), validé par l'utilisateur le 30/11/2026.
 
+## Anomalie AN-07-08 (recette, 30/11/2026) : connexion Keycloak impossible depuis le Dashboard
+
+- **Symptôme** : au retour de la page de connexion Keycloak, le bandeau « Sign-in unavailable. Failed to fetch » s'affiche ; l'utilisateur reste non connecté.
+- **Cause** : le client `healthy-api` de `docker/keycloak/realm-healthy.json` déclarait `"webOrigins": ["+"]` (origines déduites des URI de redirection). Les URI de redirection étant à port joker (`http://localhost:*`), Keycloak 25 n'en déduit aucune origine : la réponse du point de jeton (`POST /realms/healthy/protocol/openid-connect/token`, 200) ne porte pas `Access-Control-Allow-Origin` et le navigateur la bloque. La requête préalable `OPTIONS` et la découverte OIDC portent l'en-tête, ce qui masquait le défaut. Défaut **préexistant**, sans lien avec Angular 22 ; non détecté par la CI, car le job `e2e` (`Healthy.E2E`) obtient ses jetons côté serveur, sans navigateur ni CORS.
+- **Preuve (rouge puis vert)** : `curl -X POST -H "Origin: http://localhost:4200" -d "grant_type=password&client_id=healthy-api&username=e2e-admin&password=e2e-dev-password" http://localhost:8080/realms/healthy/protocol/openid-connect/token -D -` : avant, 200 sans `Access-Control-Allow-Origin` ; après, `Access-Control-Allow-Origin: http://localhost:4200`.
+- **Correctif** : `"webOrigins": ["+", "http://localhost:4200", "http://localhost:4300"]` (Dashboard `ng serve` et Dashboard de la pile Docker complète). Le realm n'étant importé qu'au premier démarrage, la même valeur a été appliquée au Keycloak local en cours par l'API d'administration (`PUT /admin/realms/healthy/clients/{id}`) ; sur un autre poste, recréer le volume (`docker compose down -v`) ou ajouter les origines dans la console d'administration (client `healthy-api`, « Web origins »).
+- **Suivi** : un test de non-régression en navigateur (connexion PKCE de bout en bout) relève de l'itération 08.
+
 ## Ecarts au plan
 
 - Task 1, Step 2 : le port 8080 n'est plus occupé (le plan prévoyait un blocage) ; la pile n'a cependant pas été démarrée par l'implémenteur et l'E2E n'a pas été rejoué en local (voir ci-dessus).

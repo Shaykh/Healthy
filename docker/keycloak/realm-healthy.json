@@ -14,7 +14,7 @@
       "implicitFlowEnabled": false,
       "protocol": "openid-connect",
       "redirectUris": ["http://localhost:*", "https://localhost:*"],
-      "webOrigins": ["+"],
+      "webOrigins": ["+", "http://localhost:4200", "http://localhost:4300"],
       "attributes": {
         "post.logout.redirect.uris": "http://localhost:*##https://localhost:*"
       },
