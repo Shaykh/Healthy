@@ -336,7 +336,7 @@ Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `gl
 
 ### 8.2 – Commentaires XML (`///`)
 
-Environ **1 930 lignes** réparties dans **361 fichiers `.cs`**. Traitement par solution, en même temps que la relecture du code :
+Environ **1 930 lignes** réparties dans **361 fichiers `.cs`** (mesure du 30/11/2026 : 3 803 lignes dans 486 fichiers, dont 1 538 dans les tests). Traitement par solution, en même temps que la relecture du code :
 
 | Solution | Statut |
 | --- | --- |
