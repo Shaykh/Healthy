@@ -201,6 +201,31 @@ describe('PatientListComponent', () => {
     expect(component.first()).toBe(0);
   });
 
+  it('Given_ActiveSearch_When_FieldCleared_Then_ReloadsFirstPageWithoutSearch', async () => {
+    await create();
+    component.onSearchInput({ target: { value: 'doe' } } as unknown as Event);
+    component.onSearchSubmit();
+    component.onPage(pageEvent(1, 10));
+    const callsBefore = api.listCalls.length;
+
+    component.onSearchInput({ target: { value: '' } } as unknown as Event);
+
+    expect(api.listCalls.length).toBe(callsBefore + 1);
+    expect(api.listCalls[api.listCalls.length - 1]).toEqual({ search: undefined, page: 1, pageSize: 10 });
+    expect(component.searchQuery()).toBe('');
+    expect(component.first()).toBe(0);
+  });
+
+  it('Given_NoActiveSearch_When_FieldCleared_Then_NoReload', async () => {
+    await create();
+    component.onSearchInput({ target: { value: 'do' } } as unknown as Event);
+    const callsBefore = api.listCalls.length;
+
+    component.onSearchInput({ target: { value: '' } } as unknown as Event);
+
+    expect(api.listCalls.length).toBe(callsBefore);
+  });
+
   it('Given_BlankSearch_When_Submitted_Then_NoSearchParameter', async () => {
     await create();
 

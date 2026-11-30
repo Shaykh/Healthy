@@ -123,6 +123,10 @@ export class PatientListComponent {
   onSearchInput(event: Event): void {
     const v = (event.target as HTMLInputElement).value;
     this.searchInput.set(v);
+    // Champ vidé (saisie effacée ou croix du champ) alors qu'une recherche est appliquée : retour à la liste d'origine.
+    if (v.trim() === '' && this.searchQuery() !== '') {
+      this.onSearchSubmit();
+    }
   }
 
   onSearchSubmit(): void {

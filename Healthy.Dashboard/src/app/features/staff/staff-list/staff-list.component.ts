@@ -128,7 +128,15 @@ export class StaffListComponent {
   }
 
   onSearchInput(event: Event): void {
-    this.searchInput.set((event.target as HTMLInputElement).value);
+    const v = (event.target as HTMLInputElement).value;
+    this.searchInput.set(v);
+    // Champ vidé alors qu'une recherche est appliquée : seule la recherche est retirée, les filtres
+    // de type et de rôle déjà appliqués sont conservés (les saisies non validées ne sont pas appliquées).
+    if (v.trim() === '' && this.searchQuery() !== '') {
+      this.searchQuery.set('');
+      this.first.set(0);
+      this.loadPage(1, this.pageSize());
+    }
   }
 
   onRoleInput(event: Event): void {

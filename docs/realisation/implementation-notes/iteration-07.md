@@ -753,6 +753,12 @@ Revue : `docs/realisation/revues/iteration-07-fin-revue-1.md` (REV-07-001 à REV
 - **Correctif retenu pour la recette** (documentation seule, aucun code modifié) : ajout de `$env:Authentication__Audience = 'healthy-api'` aux prérequis des deux cahiers.
 - **Suivi (itération 08)** : rendre le comportement sûr par défaut, par exemple déclarer `Authentication:Audience` dans l'`appsettings.json` de chaque API ou faire échouer le démarrage quand `Authority` est défini sans `Audience`, avec un test rouge au préalable.
 
+## Anomalie AN-07-10 (recette, 30/11/2026) : vider la recherche ne ramène pas la liste d'origine
+
+- **Constat (utilisateur)** : après une recherche, effacer le texte du champ (ou cliquer sur sa croix) laisse la liste filtrée ; il fallait encore valider (Entrée ou « Rechercher »). Comportement **identique sous Angular 19** (`a9f0e8c`, même `onSearchInput`), donc pas une régression de la migration ; traité dans l'itération 07 sur décision de l'utilisateur (écart au périmètre « comportement identique » de l'itération).
+- **Correctif** : `onSearchInput` de `PatientListComponent` et `StaffListComponent` relance le chargement de la première page sans recherche quand le champ devient vide alors qu'une recherche est appliquée (aucun rechargement sinon). Côté Staff, seule la recherche est retirée : les filtres de type et de rôle déjà appliqués sont conservés, les saisies non validées ne sont pas appliquées. Le filtre texte « rôle » de Staff garde la validation explicite (non demandé).
+- **Tests (rouges puis verts)** : `Given_ActiveSearch_When_FieldCleared_Then_ReloadsFirstPageWithoutSearch`, `Given_NoActiveSearch_When_FieldCleared_Then_NoReload` (Patients) ; `Given_ActiveSearchAndFilters_When_SearchFieldCleared_Then_ReloadsFirstPageKeepingAppliedFilters`, `Given_NoActiveSearch_When_SearchFieldCleared_Then_NoReload` (Staff). `ng test --watch=false --coverage` : **240 tests verts**, 29 fichiers, seuils 86 / 73 respectés ; `ng lint` : aucun problème.
+
 ## Ecarts au plan
 
 - Task 1, Step 2 : le port 8080 n'est plus occupé (le plan prévoyait un blocage) ; la pile n'a cependant pas été démarrée par l'implémenteur et l'E2E n'a pas été rejoué en local (voir ci-dessus).
