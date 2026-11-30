@@ -12,7 +12,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Subject, finalize, switchMap, tap } from 'rxjs';
+import { EMPTY, Subject, catchError, finalize, switchMap, tap } from 'rxjs';
 
 import { httpErrorDetail } from '../../../core/http/http-error.util';
 import { FORM_FIELD_DEFAULTS } from '../../../shared/ui/form-field-defaults';
@@ -92,25 +92,28 @@ export class PatientListComponent {
               page,
               pageSize,
             })
-            .pipe(finalize(() => this.loading.set(false))),
+            .pipe(
+              // L'erreur est traitée ici, sur l'observable interne : le flux principal reste vivant
+              // et les recherches, changements de page et rechargements suivants restent possibles.
+              catchError((err: unknown) => {
+                this.rows.set([]);
+                this.totalCount.set(0);
+                this.messages.add({
+                  severity: 'error',
+                  summary: this.transloco.translate('patients.toast.listErrorTitle'),
+                  detail: httpErrorDetail(err),
+                  life: 8000,
+                });
+                return EMPTY;
+              }),
+              finalize(() => this.loading.set(false)),
+            ),
         ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({
-        next: (res) => {
-          this.rows.set(res.items);
-          this.totalCount.set(res.totalCount);
-        },
-        error: (err: unknown) => {
-          this.rows.set([]);
-          this.totalCount.set(0);
-          this.messages.add({
-            severity: 'error',
-            summary: this.transloco.translate('patients.toast.listErrorTitle'),
-            detail: httpErrorDetail(err),
-            life: 8000,
-          });
-        },
+      .subscribe((res) => {
+        this.rows.set(res.items);
+        this.totalCount.set(res.totalCount);
       });
 
     // Le paginateur Material n'émet pas d'événement à l'initialisation : la première page est demandée ici.

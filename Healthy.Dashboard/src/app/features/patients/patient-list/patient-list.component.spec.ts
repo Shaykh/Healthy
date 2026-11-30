@@ -224,6 +224,44 @@ describe('PatientListComponent', () => {
     ]);
   });
 
+  const failThenRecover = async (): Promise<void> => {
+    api.listResult = throwError(
+      () => new HttpErrorResponse({ status: 503, error: { title: 'Service Unavailable', detail: 'Backend down.' } }),
+    );
+    await create();
+    api.listResult = of(paged([patient('7')], 1));
+  };
+
+  it('Given_ListError_When_SearchSubmittedAfterRecovery_Then_ListReloads', async () => {
+    await failThenRecover();
+
+    component.onSearchInput({ target: { value: 'doe' } } as unknown as Event);
+    component.onSearchSubmit();
+
+    expect(api.listCalls.length).toBe(2);
+    expect(component.rows().length).toBe(1);
+    expect(component.totalCount()).toBe(1);
+  });
+
+  it('Given_ListError_When_NextPageAfterRecovery_Then_PageLoads', async () => {
+    await failThenRecover();
+
+    component.onPage(pageEvent(1, 20));
+
+    expect(api.listCalls.length).toBe(2);
+    expect(api.listCalls[1].page).toBe(2);
+    expect(component.rows().length).toBe(1);
+  });
+
+  it('Given_ListError_When_CreateSucceedsAfterRecovery_Then_TableReloads', async () => {
+    await failThenRecover();
+
+    component.onCreateSave({ firstName: 'J', lastName: 'D', dateOfBirth: '1990-04-12' });
+
+    expect(api.listCalls.length).toBe(2);
+    expect(component.rows().length).toBe(1);
+  });
+
   it('Given_NoRows_When_NotLoading_Then_ShowsTranslatedEmptyMessage', async () => {
     api.listResult = of(paged([], 0));
 
