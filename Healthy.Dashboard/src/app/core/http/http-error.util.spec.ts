@@ -1,63 +1,127 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
 
+import { provideTestTransloco } from '../../testing/transloco-testing';
 import { httpErrorDetail } from './http-error.util';
+
+const EN = {
+  httpError: {
+    network: 'Network error: check the Gateway URL and CORS.',
+    unauthorized: 'Unauthorized: sign in or check your token.',
+    forbidden: 'Forbidden: your account lacks the required role.',
+    notFound: 'Not found.',
+    conflict: 'Conflict with the current state of the data.',
+    validation: 'The submitted data is invalid.',
+    tooManyRequests: 'Too many requests: try again shortly.',
+    server: 'Server error: try again later.',
+    generic: 'HTTP error {{status}}.',
+    unexpected: 'An unexpected error occurred.',
+  },
+};
+
+const FR = {
+  httpError: {
+    network: 'Erreur réseau : vérifiez l’URL de la passerelle et CORS.',
+    unauthorized: 'Non autorisé : connectez-vous ou vérifiez votre jeton.',
+    forbidden: 'Accès refusé : votre compte n’a pas le rôle requis.',
+    notFound: 'Introuvable.',
+    conflict: 'Conflit avec l’état actuel des données.',
+    validation: 'Les données envoyées sont invalides.',
+    tooManyRequests: 'Trop de requêtes : réessayez dans un instant.',
+    server: 'Erreur du serveur : réessayez plus tard.',
+    generic: 'Erreur HTTP {{status}}.',
+    unexpected: 'Une erreur inattendue est survenue.',
+  },
+};
 
 const httpError = (init: { status: number; error?: unknown; statusText?: string }): HttpErrorResponse =>
   new HttpErrorResponse({ url: '/api/v1/Patients', ...init });
 
 describe('httpErrorDetail', () => {
-  it('Given_ProblemJsonWithDetail_When_Formatted_Then_ReturnsDetail', () => {
+  let transloco: TranslocoService;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideTestTransloco({ en: EN, fr: FR })] });
+    transloco = TestBed.inject(TranslocoService);
+    await Promise.all([firstValueFrom(transloco.load('en')), firstValueFrom(transloco.load('fr'))]);
+  });
+
+  it('Given_ProblemJsonWithDetail_When_Formatted_Then_ReturnsStatusMessageThenApiDetail', () => {
     const err = httpError({ status: 400, error: { title: 'Bad Request', detail: 'Email is invalid.' } });
 
-    expect(httpErrorDetail(err)).toBe('Email is invalid.');
+    expect(httpErrorDetail(err, transloco)).toBe('The submitted data is invalid. Email is invalid.');
   });
 
-  it('Given_ProblemJsonWithTitleOnly_When_Formatted_Then_ReturnsTitle', () => {
+  it('Given_ProblemJsonWithTitleOnly_When_Formatted_Then_ReturnsStatusMessageWithoutTitle', () => {
     const err = httpError({ status: 404, error: { title: 'Not Found' } });
 
-    expect(httpErrorDetail(err)).toBe('Not Found');
+    expect(httpErrorDetail(err, transloco)).toBe('Not found.');
   });
 
-  it('Given_ProblemJsonWithValidationErrors_When_Formatted_Then_ReturnsTitleNotFieldMessages', () => {
-    // Comportement actuel : le dictionnaire `errors` (validation) n'est pas détaillé, seul le titre est repris.
+  it('Given_ProblemJsonWithValidationErrors_When_Formatted_Then_ReturnsFieldMessages', () => {
+    // AN-07-01 : les messages de champ du dictionnaire `errors` sont restitués (le test précédent figeait le retour du seul titre).
     const err = httpError({
       status: 400,
       error: {
         title: 'One or more validation errors occurred.',
-        errors: { FirstName: ['First name is required.'] },
+        errors: { FirstName: ['First name is required.'], Email: ['Email is invalid.', 'Email is too long.'] },
       },
     });
 
-    expect(httpErrorDetail(err)).toBe('One or more validation errors occurred.');
+    const message = httpErrorDetail(err, transloco);
+
+    expect(message).toBe('The submitted data is invalid. First name is required. Email is invalid. Email is too long.');
   });
 
   it('Given_NetworkError_When_Formatted_Then_ReturnsNetworkMessage', () => {
     const err = httpError({ status: 0, error: new ProgressEvent('error') });
 
-    expect(httpErrorDetail(err)).toBe('Network error — check Gateway URL and CORS.');
+    expect(httpErrorDetail(err, transloco)).toBe('Network error: check the Gateway URL and CORS.');
   });
 
   it('Given_Unauthorized_When_Formatted_Then_ReturnsSignInMessage', () => {
     const err = httpError({ status: 401, error: null });
 
-    expect(httpErrorDetail(err)).toContain('Unauthorized');
+    expect(httpErrorDetail(err, transloco)).toBe('Unauthorized: sign in or check your token.');
   });
 
-  it('Given_ServerErrorWithoutBody_When_Formatted_Then_ReturnsHttpErrorMessage', () => {
-    const err = httpError({ status: 500, error: null, statusText: 'Internal Server Error' });
+  it.each([
+    [403, 'Forbidden: your account lacks the required role.'],
+    [404, 'Not found.'],
+    [409, 'Conflict with the current state of the data.'],
+    [422, 'The submitted data is invalid.'],
+    [429, 'Too many requests: try again shortly.'],
+    [500, 'Server error: try again later.'],
+    [503, 'Server error: try again later.'],
+  ])('Given_Status%i_When_Formatted_Then_ReturnsMatchingMessage', (status, expected) => {
+    const err = httpError({ status, error: null });
 
-    expect(httpErrorDetail(err)).toBe(err.message);
-    expect(httpErrorDetail(err)).toContain('500');
+    expect(httpErrorDetail(err, transloco)).toBe(expected);
   });
 
-  it('Given_PlainTextBody_When_Formatted_Then_FallsBackToHttpErrorMessage', () => {
+  it('Given_UnmappedStatus_When_Formatted_Then_ReturnsGenericMessageWithStatusAndTitle', () => {
+    const err = httpError({ status: 418, error: { title: 'I am a teapot' } });
+
+    expect(httpErrorDetail(err, transloco)).toBe('HTTP error 418. I am a teapot');
+  });
+
+  it('Given_PlainTextBody_When_Formatted_Then_ReturnsStatusMessage', () => {
     const err = httpError({ status: 502, error: 'upstream down' });
 
-    expect(httpErrorDetail(err)).toBe(err.message);
+    expect(httpErrorDetail(err, transloco)).toBe('Server error: try again later.');
+  });
+
+  it('Given_FrenchActiveLang_When_Formatted_Then_ReturnsFrenchStatusMessageAndApiDetailUnchanged', () => {
+    transloco.setActiveLang('fr');
+    const err = httpError({ status: 404, error: { title: 'Not Found', detail: 'Staff member 42 was not found.' } });
+
+    expect(httpErrorDetail(err, transloco)).toBe('Introuvable. Staff member 42 was not found.');
   });
 
   it('Given_NonHttpError_When_Formatted_Then_ReturnsGenericMessage', () => {
-    expect(httpErrorDetail(new Error('boom'))).toBe('An unexpected error occurred.');
-    expect(httpErrorDetail(undefined)).toBe('An unexpected error occurred.');
+    expect(httpErrorDetail(new Error('boom'), transloco)).toBe('An unexpected error occurred.');
+    expect(httpErrorDetail(undefined, transloco)).toBe('An unexpected error occurred.');
   });
 });

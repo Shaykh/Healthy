@@ -1,6 +1,6 @@
 # Glossaire de traduction (itération 08, D1)
 
-> **Statut : à valider par l'utilisateur.** Ce glossaire est le point d'arrêt 1 de l'itération 08 : aucune traduction (Markdown ou `///`) ne commence avant sa validation. Les points sur lesquels une décision est attendue sont regroupés au § 6 ; ils sont aussi signalés « à trancher » dans les tableaux.
+> **Statut : validé par l'utilisateur le 30/11/2026**, propositions du § 6 retenues telles quelles. Ce glossaire fait foi pour toute traduction de l'itération 08 (Markdown et `///`).
 
 Il fixe le vocabulaire et le style communs aux documents Markdown et aux commentaires de documentation XML (`///`). Il est établi à partir du vocabulaire réel du dépôt (commentaires `///`, README) et des documents déjà en français (`docs/SECURITE.md`, `docs/CHAINE_CI_CD.md`, `docs/events/catalogue-evenements.md`, `docs/RUNBOOKS.md`, ADR, notes de réalisation). Plan : [iteration-08-documentation-et-commentaires-fr.md](../../planning/iteration-08-documentation-et-commentaires-fr.md).
 
@@ -26,7 +26,7 @@ Ils sont employés tels quels dans l'équipe, dans les noms de types du code ou 
 | DLQ, dead-letter | Sigle et notion RabbitMQ ; première occurrence d'un document : « file de messages en échec (dead-letter queue, DLQ) » |
 | exchange (m.) | Objet RabbitMQ (« échange » prête à confusion) |
 | routing key (f.) | Notion RabbitMQ, apparaît dans le catalogue des événements |
-| binding | Objet RabbitMQ, lorsqu'il désigne la liaison exchange-file (**à trancher**, § 6) |
+| binding | Objet RabbitMQ, lorsqu'il désigne la liaison exchange-file (tranché, § 6) |
 | handler (m.) | Nom des types (`ICommandHandler`, `*Handler`) ; voir aussi § 6 pour « gestionnaire » |
 | pipeline (m.) | Pipeline à décorateurs (Logging → Validation → Retry) |
 | payload (m.) | Contenu d'un message ; les mots « corps » ou « contenu » restent possibles hors contexte messagerie |
@@ -50,7 +50,7 @@ Ils sont employés tels quels dans l'équipe, dans les noms de types du code ou 
 | Anglais | Français retenu | Remarque |
 | --- | --- | --- |
 | queue | file (d'attente) | « file de retry », « file DLQ » ; ne pas confondre avec « file » (fichier, au sens ancien) |
-| broker | courtier de messages | à trancher (§ 6) : on peut écrire « RabbitMQ » quand il n'y a pas d'ambiguïté |
+| broker | courtier de messages | tranché (§ 6) : on peut écrire « RabbitMQ » quand il n'y a pas d'ambiguïté |
 | publish / publisher | publier / producteur | côté consommation : « consommateur » ; `IMessagePublisher` reste en code (§ 6) |
 | consumer | consommateur | |
 | message | message | |
@@ -58,7 +58,7 @@ Ils sont employés tels quels dans l'équipe, dans les noms de types du code ou 
 | backoff | temporisation croissante | première occurrence : « temporisation croissante (backoff) » |
 | lease | bail | « bail de l'outbox » (déjà employé dans `docs/RUNBOOKS.md`) |
 | idempotent / idempotency | idempotent / idempotence | |
-| processed message store | magasin des messages traités | à trancher (§ 6) |
+| processed message store | magasin des messages traités | tranché (§ 6) |
 | token (JWT) | jeton | « jeton d'accès » |
 | authentication / authorization | authentification / autorisation | |
 | policy (autorisation) | politique d'autorisation (`POL-00x`) | on garde `policy` dans « `Authorize(Policy = …)` » |
@@ -70,7 +70,7 @@ Ils sont employés tels quels dans l'équipe, dans les noms de types du code ou 
 | value object | objet-valeur | |
 | aggregate (root) | agrégat (racine d'agrégat) | |
 | entity | entité | |
-| repository | repository | **à trancher** (§ 6) : « dépôt » est réservé à Git |
+| repository | repository | tranché (§ 6) : « dépôt » est réservé à Git |
 | unit of work | unité de travail | |
 | command / query | commande / requête | |
 | decorator | décorateur | |
@@ -143,7 +143,7 @@ Règles complémentaires :
 
 `pwsh docs/realisation/scripts/controle-anglais.ps1 <dossier ou fichier>` liste les marqueurs anglais résiduels (D10). Les occurrences légitimes (termes du § 2, citations) sont justifiées dans `docs/realisation/scripts/controle-anglais.exceptions.txt`, avec une raison.
 
-## 6. Points à trancher par l'utilisateur
+## 6. Points tranchés par l'utilisateur (30/11/2026)
 
 | # | Question | Constat dans le dépôt | Proposition |
 | --- | --- | --- | --- |

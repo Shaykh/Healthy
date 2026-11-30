@@ -268,6 +268,7 @@
 | 5.C.1 | Assertions E2E déterministes (un statut attendu par configuration, plus de `ShouldBeOneOf` large ni de retour anticipé) ; inclut les causes de l'anomalie AN-02 (jeton non envoyé, routes de liste inexistantes, faux vert `CrossService_…`) et le realm Keycloak de développement (AN-08 : utilisateur de test, mapper d'audience `healthy-api`) | 🟡 réalisé (itération 06) : E2E à un statut attendu par scénario, deux modes d'authentification ; exécution en CI (`e2e`) à constater sur la PR ; itération non close (validations après fusion) |
 | 5.C.2 | Activer les scénarios `Skip` (événementiels, timeout) grâce aux fixtures 5.B | 🟡 réalisé (itération 06) : scénarios `Skip` activés ; exécution en CI à constater sur la PR |
 | 5.C.3 | Tests unitaires Angular pour les services API, guards et intercepteurs | ✅ réalisé (itération 07) : 244 tests Vitest verts (236 à la revue 1, 244 après les correctifs de recette), seuils bloquants 86 / 73 ; recette prononcée OK par l'utilisateur le 30/11/2026 |
+| 5.C.4 | Test de connexion PKCE en navigateur (AN-07-08 : origines web du client Keycloak `healthy-api`), par un outil de test navigateur du type Playwright, à introduire dans un chantier dédié | ⬜ backlog |
 
 ---
 

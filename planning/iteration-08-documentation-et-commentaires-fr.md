@@ -103,7 +103,7 @@ Réaliser 8.1, 8.2 et 8.3 ; solder les reports de l'itération 07 (sauf le test 
 ### Task 1: Initialiser la trace, le glossaire et l'outillage
 
 - [x] **Step 1:** Note `iteration-08.md` et section dans `docs/realisation/README.md`.
-- [ ] **Step 2:** Glossaire (D1), validé par l'utilisateur (**point d'arrêt**).
+- [x] **Step 2:** Glossaire (D1), validé par l'utilisateur (**point d'arrêt**).
 - [x] **Step 3:** Mesure des `///` par solution, à consigner dans la note (référence : tableau ci-dessus) :
 
   ```powershell
@@ -125,15 +125,15 @@ Réaliser 8.1, 8.2 et 8.3 ; solder les reports de l'itération 07 (sauf le test 
 
 Chaque correctif commence par un test rouge (règle 5 de `CLAUDE.md`).
 
-- [ ] **Step 1: AN-07-09.** `AddKeycloakJwtAuthentication` fait échouer le démarrage quand `Authority` est renseigné sans `Audience` (message d'exception en anglais) ; chaque API déclare `Authentication:Audience` = `healthy-api` dans son `appsettings.json`, comme la Gateway. Retirer `$env:Authentication__Audience` des prérequis de recette devenus inutiles ; mettre à jour `docs/SECURITE.md` si la règle y figure.
-- [ ] **Step 2: D12.** `IncludeXmlComments` dans `AddSharedApiDefaults` ; test : le document `/swagger/v1/swagger.json` d'une API (environnement Development) contient le `summary` d'une action.
-- [ ] **Step 3: AN-07-01.** `httpErrorDetail` restitue les messages des champs d'un ProblemDetails de validation (`errors`) ; le test qui fige le comportement actuel (`Given_ProblemJsonWithValidationErrors_…_ReturnsTitleNotFieldMessages`) est remplacé par le comportement attendu, avec justification dans la note.
-- [ ] **Step 4: AN-07-02.** `gatewayBaseUrlInterceptor` ne considère comme absolue qu'une URL `http://` ou `https://` (test rouge avec `httpfoo/bar`).
-- [ ] **Step 5: AN-07-03.** Les messages produits par `http-error.util.ts` passent par Transloco (clés FR et EN), choisis selon le statut HTTP ; le `detail` et les messages de champ renvoyés par l'API restent dans leur langue (D8) et sont affichés en complément.
-- [ ] **Step 6: REV-07-018.** Vérifier si `@jsverse/transloco` 8 gère l'erreur dans son pipe ; sinon, `missingHandler` ou stratégie de repli, avec un test au niveau de l'application quand toutes les langues échouent ; la neutralisation de `config.onUnhandledError` dans `app-breadcrumb.component.spec.ts` est retirée si elle devient inutile.
-- [ ] **Step 7:** Backlog : ligne « test de connexion PKCE en navigateur (AN-07-08) » ajoutée au chantier 5.C de `docs/PLAN_DE_TRAVAIL.md`.
-- [ ] **Step 8:** Cahier de recette `iteration-08.md` : CT-08-001 (connexion au Dashboard et liste des patients sans variable d'audience), CT-08-002 (démarrage refusé avec `Authority` sans `Audience`), CT-08-003 (erreur de validation lisible), CT-08-004 (message d'erreur traduit en français et en anglais, par exemple membre du personnel introuvable), CT-08-005 (descriptions Swagger en français, joué à la Task 15).
-- [ ] **Step 9: Vérifier** :
+- [x] **Step 1: AN-07-09.** `AddKeycloakJwtAuthentication` fait échouer le démarrage quand `Authority` est renseigné sans `Audience` (message d'exception en anglais) ; chaque API déclare `Authentication:Audience` = `healthy-api` dans son `appsettings.json`, comme la Gateway. Retirer `$env:Authentication__Audience` des prérequis de recette devenus inutiles ; mettre à jour `docs/SECURITE.md` si la règle y figure.
+- [x] **Step 2: D12.** `IncludeXmlComments` dans `AddSharedApiDefaults` ; test : le document `/swagger/v1/swagger.json` d'une API (environnement Development) contient le `summary` d'une action.
+- [x] **Step 3: AN-07-01.** `httpErrorDetail` restitue les messages des champs d'un ProblemDetails de validation (`errors`) ; le test qui fige le comportement actuel (`Given_ProblemJsonWithValidationErrors_…_ReturnsTitleNotFieldMessages`) est remplacé par le comportement attendu, avec justification dans la note.
+- [x] **Step 4: AN-07-02.** `gatewayBaseUrlInterceptor` ne considère comme absolue qu'une URL `http://` ou `https://` (test rouge avec `httpfoo/bar`).
+- [x] **Step 5: AN-07-03.** Les messages produits par `http-error.util.ts` passent par Transloco (clés FR et EN), choisis selon le statut HTTP ; le `detail` et les messages de champ renvoyés par l'API restent dans leur langue (D8) et sont affichés en complément.
+- [x] **Step 6: REV-07-018.** Vérifier si `@jsverse/transloco` 8 gère l'erreur dans son pipe ; sinon, `missingHandler` ou stratégie de repli, avec un test au niveau de l'application quand toutes les langues échouent ; la neutralisation de `config.onUnhandledError` dans `app-breadcrumb.component.spec.ts` est retirée si elle devient inutile.
+- [x] **Step 7:** Backlog : ligne « test de connexion PKCE en navigateur (AN-07-08) » ajoutée au chantier 5.C de `docs/PLAN_DE_TRAVAIL.md`.
+- [x] **Step 8:** Cahier de recette `iteration-08.md` : CT-08-001 (connexion au Dashboard et liste des patients sans variable d'audience), CT-08-002 (démarrage refusé avec `Authority` sans `Audience`), CT-08-003 (erreur de validation lisible), CT-08-004 (message d'erreur traduit en français et en anglais, par exemple membre du personnel introuvable), CT-08-005 (descriptions Swagger en français, joué à la Task 15).
+- [x] **Step 9: Vérifier** :
 
   ```powershell
   dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"

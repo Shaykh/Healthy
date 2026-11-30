@@ -65,7 +65,7 @@ export class PatientDetailComponent {
           return this.api.getById(id).pipe(
             catchError((err: unknown) => {
               this.patient.set(null);
-              this.error.set(httpErrorDetail(err));
+              this.error.set(httpErrorDetail(err, this.transloco));
               return EMPTY;
             }),
             finalize(() => this.loading.set(false)),
@@ -106,7 +106,7 @@ export class PatientDetailComponent {
           this.messages.add({
             severity: 'error',
             summary: this.transloco.translate('patientDetail.toast.refreshFailed'),
-            detail: httpErrorDetail(err),
+            detail: httpErrorDetail(err, this.transloco),
             life: 8000,
           });
         },
@@ -139,7 +139,7 @@ export class PatientDetailComponent {
           this.messages.add({
             severity: 'error',
             summary: this.transloco.translate('patientDetail.toast.updateFailed'),
-            detail: httpErrorDetail(err),
+            detail: httpErrorDetail(err, this.transloco),
             life: 8000,
           });
         },
@@ -173,7 +173,7 @@ export class PatientDetailComponent {
               this.messages.add({
                 severity: 'error',
                 summary: this.transloco.translate('patientDetail.toast.deleteFailed'),
-                detail: httpErrorDetail(err),
+                detail: httpErrorDetail(err, this.transloco),
                 life: 8000,
               });
             },

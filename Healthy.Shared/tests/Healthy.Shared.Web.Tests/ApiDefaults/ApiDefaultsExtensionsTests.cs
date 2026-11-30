@@ -38,7 +38,8 @@ public sealed class ApiDefaultsExtensionsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Cors:AllowAnyOrigin"] = "true",
-            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy"
+            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy",
+            ["Authentication:Audience"] = "healthy-api"
         });
 
         var result = builder.AddSharedApiDefaults("Test API");
@@ -53,7 +54,8 @@ public sealed class ApiDefaultsExtensionsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Cors:AllowAnyOrigin"] = "true",
-            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy"
+            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy",
+            ["Authentication:Audience"] = "healthy-api"
         });
         builder.AddSharedApiDefaults("Test API");
         builder.Services.AddHealthChecks();
@@ -70,7 +72,8 @@ public sealed class ApiDefaultsExtensionsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Cors:AllowAnyOrigin"] = "true",
-            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy"
+            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy",
+            ["Authentication:Audience"] = "healthy-api"
         });
         builder.AddSharedApiDefaults("Test API");
         builder.Services.AddHealthChecks();

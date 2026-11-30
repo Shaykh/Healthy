@@ -165,6 +165,8 @@ describe('AppBreadcrumbComponent', () => {
   it('Given_FrenchLoadFails_When_LanguageSwitches_Then_RenderDoesNotThrowAndBreadcrumbSurvives', async () => {
     // Le pipe `transloco` de la bibliothèque (gabarit) s'abonne lui-même à la langue sans gestionnaire d'erreur : son
     // erreur non gérée est interceptée ici pour que le test ne porte que sur le fil d'Ariane (signal `langTick`).
+    // Le chargeur factice de ce spec échoue volontairement ; le chargeur de l'application, lui, absorbe l'échec
+    // (REV-07-018, voir `transloco-app.config.spec.ts`) : la neutralisation reste donc nécessaire ici.
     config.onUnhandledError = () => undefined;
     try {
       setup();

@@ -72,6 +72,23 @@ describe('http interceptors', () => {
       req.flush({});
     });
 
+    it('Given_RelativePathStartingWithHttp_When_Request_Then_PrefixedByGatewayUrl', () => {
+      // AN-07-02 : `httpfoo/bar` est un chemin relatif, pas une URL absolue.
+      http.get('httpfoo/bar').subscribe();
+
+      const req = controller.expectOne('http://gateway.test:5160/httpfoo/bar');
+      expect(req.request.url).toBe('http://gateway.test:5160/httpfoo/bar');
+      req.flush({});
+    });
+
+    it('Given_AbsoluteUrlInUpperCase_When_Request_Then_Unchanged', () => {
+      http.get('HTTPS://other.test/resource').subscribe();
+
+      const req = controller.expectOne('HTTPS://other.test/resource');
+      expect(req.request.url).toBe('HTTPS://other.test/resource');
+      req.flush({});
+    });
+
     it('Given_EmptyGatewayUrl_When_Request_Then_RelativeUrlUnchanged', () => {
       restoreEnvironment?.();
       restoreEnvironment = overrideEnvironment({ gatewayUrl: '' });

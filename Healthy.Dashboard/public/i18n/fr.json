@@ -226,6 +226,18 @@
       "li3": "Utiliser HttpClient avec des chemins du type /api/v1/..."
     }
   },
+  "httpError": {
+    "network": "Erreur réseau : la passerelle est-elle démarrée et l’URL gatewayUrl correcte (CORS compris) ?",
+    "validation": "Les données envoyées sont invalides.",
+    "unauthorized": "Non autorisé : connectez-vous ou vérifiez votre jeton.",
+    "forbidden": "Accès refusé : votre compte n’a pas le rôle requis pour cette action.",
+    "notFound": "Élément introuvable.",
+    "conflict": "Conflit avec l’état actuel des données.",
+    "tooManyRequests": "Trop de requêtes : réessayez dans un instant.",
+    "server": "Erreur du serveur : réessayez plus tard.",
+    "generic": "Erreur HTTP {{status}}.",
+    "unexpected": "Une erreur inattendue est survenue."
+  },
   "ui": {
     "confirm": {
       "accept": "Oui",

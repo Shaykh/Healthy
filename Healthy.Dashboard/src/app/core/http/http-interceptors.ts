@@ -4,10 +4,13 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { CorrelationIdService } from './correlation-id.service';
 
+/** URL absolue : schéma `http://` ou `https://` (insensible à la casse) ; `httpfoo/bar` reste un chemin relatif (AN-07-02). */
+const ABSOLUTE_HTTP_URL = /^https?:\/\//i;
+
 /** Prepends Gateway base URL for relative paths (e.g. `/api/v1/...`). */
 export const gatewayBaseUrlInterceptor: HttpInterceptorFn = (req, next) => {
   const base = environment.gatewayUrl?.replace(/\/$/, '') ?? '';
-  if (base && !req.url.startsWith('http')) {
+  if (base && !ABSOLUTE_HTTP_URL.test(req.url)) {
     const path = req.url.startsWith('/') ? req.url : `/${req.url}`;
     return next(req.clone({ url: `${base}${path}` }));
   }

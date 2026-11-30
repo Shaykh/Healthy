@@ -8,13 +8,14 @@ import { TranslocoService } from '@jsverse/transloco';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 
 import { NotificationMessage, NotificationService } from '../../../shared/ui/notification.service';
-import { provideTestTransloco } from '../../../testing/transloco-testing';
+import { HTTP_ERROR_EN, provideTestTransloco } from '../../../testing/transloco-testing';
 import { StaffType } from '../models/staff.models';
 import type { PagedResult, StaffResponse, StaffWriteRequest } from '../models/staff.models';
 import { StaffApiService } from '../staff-api.service';
 import { StaffListComponent } from './staff-list.component';
 
 const EN = {
+  ...HTTP_ERROR_EN,
   staff: {
     title: 'Staff',
     searchPlaceholder: 'Search…',
@@ -360,7 +361,7 @@ describe('StaffListComponent', () => {
 
     expect(component.rows()).toEqual([]);
     expect(notifications.added).toEqual([
-      { severity: 'error', summary: 'Staff', detail: 'Backend down.', life: 8000 },
+      { severity: 'error', summary: 'Staff', detail: 'Server error. Backend down.', life: 8000 },
     ]);
   });
 
@@ -451,7 +452,7 @@ describe('StaffListComponent', () => {
     component.onCreateSave({ firstName: 'J' } as StaffWriteRequest);
 
     expect(notifications.added).toEqual([
-      { severity: 'error', summary: 'Create failed', detail: 'Role is invalid.', life: 8000 },
+      { severity: 'error', summary: 'Create failed', detail: 'The submitted data is invalid. Role is invalid.', life: 8000 },
     ]);
     expect(api.listCalls.length).toBe(callsBefore);
   });

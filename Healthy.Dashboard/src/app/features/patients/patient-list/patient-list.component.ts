@@ -101,7 +101,7 @@ export class PatientListComponent {
                 this.messages.add({
                   severity: 'error',
                   summary: this.transloco.translate('patients.toast.listErrorTitle'),
-                  detail: httpErrorDetail(err),
+                  detail: httpErrorDetail(err, this.transloco),
                   life: 8000,
                 });
                 return EMPTY;
@@ -176,7 +176,7 @@ export class PatientListComponent {
           this.messages.add({
             severity: 'error',
             summary: this.transloco.translate('patients.toast.createErrorTitle'),
-            detail: httpErrorDetail(err),
+            detail: httpErrorDetail(err, this.transloco),
             life: 8000,
           });
         },

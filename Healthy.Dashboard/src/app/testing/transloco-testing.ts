@@ -23,3 +23,22 @@ export function provideTestTransloco(
     loader: InMemoryLoader,
   });
 }
+
+/**
+ * Traductions anglaises du groupe `httpError` (messages de `httpErrorDetail`), à intégrer au dictionnaire d'un test de composant
+ * qui affiche une erreur HTTP : `{ ...HTTP_ERROR_EN, patients: { ... } }`.
+ */
+export const HTTP_ERROR_EN = {
+  httpError: {
+    network: 'Network error.',
+    validation: 'The submitted data is invalid.',
+    unauthorized: 'Unauthorized.',
+    forbidden: 'Forbidden.',
+    notFound: 'Not found.',
+    conflict: 'Conflict with the current state of the data.',
+    tooManyRequests: 'Too many requests.',
+    server: 'Server error.',
+    generic: 'HTTP error {{status}}.',
+    unexpected: 'An unexpected error occurred.',
+  },
+};

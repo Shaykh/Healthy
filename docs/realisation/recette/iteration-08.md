@@ -1,0 +1,96 @@
+# Cahier de recette - Iteration 08 : Documentation et commentaires en français
+
+Périmètre : correctifs reportés de l'itération 07 et Swagger (Task 2 : AN-07-09, AN-07-01, AN-07-02, AN-07-03, REV-07-018, D12). La documentation Markdown et les commentaires XML en français (Tasks 3 à 15) relèvent de la relecture et des contrôles de l'itération, pas de ce cahier. Plan : [planning/iteration-08-documentation-et-commentaires-fr.md](../../../planning/iteration-08-documentation-et-commentaires-fr.md). Note : [implementation-notes/iteration-08.md](../implementation-notes/iteration-08.md).
+
+Statut de la campagne : **à jouer** (aucun résultat n'est consigné ici tant qu'elle n'est pas jouée). CT-08-005 ne peut être joué qu'**à la Task 15** : les descriptions Swagger en français n'existent qu'après la traduction des commentaires XML des contrôleurs.
+
+## Principe
+
+- CT-08-001, 003, 004 et 005 sont **manuels** (navigateur, Keycloak, Swagger) ; CT-08-002 est **automatisé** (son pas-à-pas manuel est facultatif).
+- Les mécanismes de CT-08-003 et CT-08-004 (restitution des messages de champ, messages traduits par statut HTTP) et de CT-08-005 (`IncludeXmlComments`) sont aussi prouvés par des tests automatisés, cités dans chaque cas ; le cas manuel contrôle le rendu réel.
+- Un cas est « OK » si les résultats attendus sont obtenus.
+
+## Prérequis de l'environnement de recette
+
+Voir [environnement-recette-locale.md](environnement-recette-locale.md) (étapes 1 à 5, puis la section Keycloak pour l'utilisateur de recette) ; ci-dessous les points propres à cette recette.
+
+1. **Infrastructure** (terminal WSL) : `docker compose up -d postgres rabbitmq keycloak` ; Keycloak répond sur `http://localhost:8080` après environ une minute. Bases Patient et Staff migrées (étape 2 de l'environnement de recette locale).
+2. **Services en mode Keycloak**, un terminal PowerShell neuf par service, avec **uniquement** :
+
+   ```powershell
+   $env:Authentication__Authority = 'http://localhost:8080/realms/healthy'
+   $env:Authentication__RequireHttpsMetadata = 'false'
+   ```
+
+   **Aucune variable `Authentication__Audience`** : l'audience `healthy-api` vient de l'`appsettings.json` de chaque API et de la Gateway (AN-07-09). Puis `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api --launch-profile https` pour **Patient** et **Staff**, et `dotnet run --project Healthy.Gateway/src/Healthy.Gateway` pour la Gateway.
+3. **Dashboard** : `cd Healthy.Dashboard; npm ci; npm start` ; ouvrir `http://localhost:4200` dans une fenêtre de navigation privée.
+4. **Compte** : `e2e-admin` / `e2e-dev-password` (rôle `admin`, realm de développement `docker/keycloak/realm-healthy.json`). Comptes de développement uniquement.
+
+## Cas de test
+
+| CT | Cas | Corrige | Type | Test automatisé ou compte | Statut |
+| --- | --- | --- | --- | --- | --- |
+| CT-08-001 | Connexion au Dashboard et liste des patients **sans** variable d'audience | AN-07-09 | Manuel | `e2e-admin` | À jouer |
+| CT-08-002 | Démarrage refusé quand `Authority` est renseignée sans `Audience` | AN-07-09 | Auto | `AuthenticationServiceExtensionsTests.Given_AuthorityWithoutAudience_When_Registering_Then_Throws` (Healthy.Shared.Infrastructure.Tests) | À jouer |
+| CT-08-003 | Erreur de validation lisible (messages de l'API restitués) | AN-07-01 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_ProblemJsonWithValidationErrors_When_Formatted_Then_ReturnsFieldMessages` | À jouer |
+| CT-08-004 | Message d'erreur traduit en français et en anglais (membre du personnel introuvable) | AN-07-03 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_FrenchActiveLang_When_Formatted_Then_ReturnsFrenchStatusMessageAndApiDetailUnchanged` | À jouer |
+| CT-08-005 | Descriptions Swagger en français (joué à la Task 15) | D12 | Manuel | Aucun compte (mode développement) ; mécanisme : `ApiSwaggerDocumentationTests.Given_DevelopmentApi_When_GetSwaggerDocument_Then_ContainsControllerActionSummary` (Healthy.Shared.Web.Tests) | À jouer (Task 15) |
+
+## Détail
+
+### CT-08-001 : connexion et liste des patients sans variable d'audience
+
+Prérequis : services Patient, Staff et Gateway démarrés comme ci-dessus, **sans** `Authentication__Audience`.
+
+1. Dans chacun des trois terminaux de service, vérifier l'absence de la variable : `Get-ChildItem Env:Authentication__*`. **Attendu** : seules `Authentication__Authority` et `Authentication__RequireHttpsMetadata` sont listées.
+2. Ouvrir `http://localhost:4200`. **Attendu** : redirection vers la page de connexion Keycloak du realm `healthy`.
+3. Se connecter avec `e2e-admin` / `e2e-dev-password`. **Attendu** : retour sur le tableau de bord, nom `e2e-admin` visible dans l'en-tête, aucune bannière d'erreur de connexion.
+4. Menu **Patients**. **Attendu** : la liste s'affiche (au moins une ligne si des patients existent, sinon le message « Aucun patient » / « No patients found. »), **sans** erreur 401. Dans l'onglet Réseau (F12), la requête `GET /api/v1/Patients` répond 200.
+5. Menu **Personnel** (Staff). **Attendu** : même résultat, requête `GET /api/v1/Staff` en 200 (c'est le cas qui échouait avant la correction : Staff ne déclarait pas l'audience dans son `appsettings.json`, AN-07-09).
+6. Se déconnecter.
+
+### CT-08-002 : démarrage refusé avec `Authority` sans `Audience`
+
+**Automatisé.** Depuis la racine du dépôt (PowerShell), sans Docker :
+
+```powershell
+dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "FullyQualifiedName~Given_AuthorityWithoutAudience_When_Registering_Then_Throws"
+```
+
+**Attendu** : 4 cas verts (`Development` avec audience absente ou vide, `Production` avec audience blanche, `Staging` avec audience absente) ; le message d'exception contient `Authentication:Audience is required when Authentication:Authority is set`.
+
+**Contrôle manuel facultatif** (terminal PowerShell neuf) :
+
+```powershell
+$env:Authentication__Authority = 'http://localhost:8080/realms/healthy'
+$env:Authentication__Audience = ' '
+dotnet run --project Healthy.Staff/src/Healthy.Staff.Api --launch-profile https
+```
+
+**Attendu** : le service ne démarre pas ; l'erreur affichée est `System.InvalidOperationException: Authentication:Audience is required when Authentication:Authority is set. Set it to the expected token audience (e.g. healthy-api).` Fermer ensuite le terminal (la variable y reste active).
+
+### CT-08-003 : erreur de validation lisible
+
+Prérequis : CT-08-001 joué (session `e2e-admin`), langue française choisie dans le sélecteur « Langue ».
+
+1. Menu **Patients**, « Nouveau patient ». Renseigner un prénom, un nom, une **date de naissance dans le futur** (par exemple l'an prochain) ; valider.
+2. **Attendu** : le formulaire accepte la saisie (la date n'est contrôlée que par l'API) ; une notification d'erreur « Échec de la création » affiche « Les données envoyées sont invalides. » **suivie du message de l'API** (en anglais : `Date of birth cannot be in the future.`). Le message n'est plus le seul titre générique `Bad Request`.
+3. Recommencer avec un **prénom de 101 caractères** (le formulaire accepte 200, l'API 100). **Attendu** : « Les données envoyées sont invalides. » suivi de `First name cannot exceed 100 characters.`.
+4. Annuler le formulaire : aucun patient n'est créé.
+
+### CT-08-004 : message traduit en français et en anglais
+
+Prérequis : session `e2e-admin`.
+
+1. Langue **Français**. Saisir dans la barre d'adresse `http://localhost:4200/staff/00000000-0000-0000-0000-000000000000` (identifiant inexistant). **Attendu** : message d'erreur de la page ou notification « Élément introuvable. » suivi du `detail` de l'API, **en anglais** (par exemple `Staff member … not found`), car il est restitué tel que reçu (D8). Capture facultative.
+2. Passer en **English** (sélecteur « Language »), recharger l'adresse précédente. **Attendu** : « Item not found. » suivi du même `detail` anglais.
+3. Arrêter le service Staff (`Ctrl+C`), ouvrir **Personnel** en français. **Attendu** : message d'erreur du statut (réponse d'erreur de la Gateway : « Erreur du serveur : réessayez plus tard. » ou « Erreur réseau : … » selon le cas), en français, jamais le texte anglais en dur d'avant la correction. Redémarrer le service Staff.
+
+### CT-08-005 : descriptions Swagger en français (à jouer à la Task 15)
+
+Prérequis : API Patient démarrée en mode développement (sans variable d'authentification), après la Task 15.
+
+1. Ouvrir `https://localhost:7007/swagger`. **Attendu** : la page Swagger UI du document `v1`.
+2. Déplier une action du contrôleur Patients (par exemple `GET /api/v1/Patients`). **Attendu** : le résumé (`summary`) et la description affichés sont **en français**, repris des commentaires XML `///` du contrôleur.
+3. Ouvrir `https://localhost:7007/swagger/v1/swagger.json` et rechercher `summary`. **Attendu** : les textes sont ceux des commentaires XML, en français ; aucune action sans résumé pour les contrôleurs documentés.
+4. Répéter sur une seconde API (par exemple Staff, `https://localhost:7010/swagger`).

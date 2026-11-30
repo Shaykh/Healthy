@@ -44,6 +44,10 @@ public static class ApiDefaultsExtensions
         services.AddSwaggerGen(options =>
         {
             options.SwaggerDoc("v1", new OpenApiInfo { Title = apiName, Version = "v1" });
+
+            // D12 : reprend les commentaires XML (///) des assemblies Healthy.* présents à côté de l'exécutable ; un fichier absent n'est pas une erreur.
+            foreach (var xmlFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "Healthy.*.xml"))
+                options.IncludeXmlComments(xmlFile, includeControllerXmlComments: true);
         });
 
         services.AddKeycloakJwtAuthentication(configuration, builder.Environment);

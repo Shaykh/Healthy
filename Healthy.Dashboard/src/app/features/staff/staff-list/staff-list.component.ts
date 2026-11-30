@@ -108,7 +108,7 @@ export class StaffListComponent {
                 this.messages.add({
                   severity: 'error',
                   summary: this.transloco.translate('staff.toast.listErrorTitle'),
-                  detail: httpErrorDetail(err),
+                  detail: httpErrorDetail(err, this.transloco),
                   life: 8000,
                 });
                 return EMPTY;
@@ -210,7 +210,7 @@ export class StaffListComponent {
           this.messages.add({
             severity: 'error',
             summary: this.transloco.translate('staff.toast.createErrorTitle'),
-            detail: httpErrorDetail(err),
+            detail: httpErrorDetail(err, this.transloco),
             life: 8000,
           });
         },

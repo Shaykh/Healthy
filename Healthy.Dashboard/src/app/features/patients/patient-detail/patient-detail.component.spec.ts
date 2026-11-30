@@ -7,12 +7,13 @@ import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { BreadcrumbService } from '../../../core/navigation/breadcrumb.service';
 import { ConfirmOptions, ConfirmService } from '../../../shared/ui/confirm.service';
 import { NotificationMessage, NotificationService } from '../../../shared/ui/notification.service';
-import { provideTestTransloco } from '../../../testing/transloco-testing';
+import { HTTP_ERROR_EN, provideTestTransloco } from '../../../testing/transloco-testing';
 import type { PatientResponse, PatientWriteRequest } from '../models/patient.models';
 import { PatientApiService } from '../patient-api.service';
 import { PatientDetailComponent } from './patient-detail.component';
 
 const EN = {
+  ...HTTP_ERROR_EN,
   patientDetail: {
     backToList: 'Back to list',
     loading: 'Loading patient…',
@@ -199,7 +200,7 @@ describe('PatientDetailComponent', () => {
     confirm.requests[0].accept();
 
     expect(notifications.added).toEqual([
-      { severity: 'error', summary: 'Delete failed', detail: 'Patient has appointments.', life: 8000 },
+      { severity: 'error', summary: 'Delete failed', detail: 'Conflict with the current state of the data. Patient has appointments.', life: 8000 },
     ]);
     expect(router.navigated).toEqual([]);
   });
@@ -230,7 +231,7 @@ describe('PatientDetailComponent', () => {
 
     expect(component.editMode()).toBe(true);
     expect(notifications.added).toEqual([
-      { severity: 'error', summary: 'Update failed', detail: 'Email is invalid.', life: 8000 },
+      { severity: 'error', summary: 'Update failed', detail: 'The submitted data is invalid. Email is invalid.', life: 8000 },
     ]);
   });
 });

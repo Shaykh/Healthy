@@ -8,12 +8,13 @@ import { TranslocoService } from '@jsverse/transloco';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 
 import { NotificationMessage, NotificationService } from '../../../shared/ui/notification.service';
-import { provideTestTransloco } from '../../../testing/transloco-testing';
+import { HTTP_ERROR_EN, provideTestTransloco } from '../../../testing/transloco-testing';
 import type { PagedResult, PatientResponse, PatientWriteRequest } from '../models/patient.models';
 import { PatientApiService } from '../patient-api.service';
 import { PatientListComponent } from './patient-list.component';
 
 const EN = {
+  ...HTTP_ERROR_EN,
   patients: {
     title: 'Patients',
     searchPlaceholder: 'Search…',
@@ -245,7 +246,7 @@ describe('PatientListComponent', () => {
     expect(component.rows()).toEqual([]);
     expect(component.totalCount()).toBe(0);
     expect(notifications.added).toEqual([
-      { severity: 'error', summary: 'Patients', detail: 'Backend down.', life: 8000 },
+      { severity: 'error', summary: 'Patients', detail: 'Server error. Backend down.', life: 8000 },
     ]);
   });
 
@@ -336,7 +337,7 @@ describe('PatientListComponent', () => {
     component.onCreateSave({ firstName: 'J', lastName: 'D', dateOfBirth: '1990-04-12' });
 
     expect(notifications.added).toEqual([
-      { severity: 'error', summary: 'Create failed', detail: 'Email is invalid.', life: 8000 },
+      { severity: 'error', summary: 'Create failed', detail: 'The submitted data is invalid. Email is invalid.', life: 8000 },
     ]);
     expect(api.listCalls.length).toBe(callsBefore);
     expect(component.createSaving()).toBe(false);

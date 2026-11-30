@@ -14,7 +14,7 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 
 | ID | Décision (résumé) | Statut |
 | --- | --- | --- |
-| D1 | Glossaire de traduction fixé avant tout : `docs/realisation/glossaire-traduction.md` | Plan ; **glossaire à valider par l'utilisateur** (point d'arrêt 1) |
+| D1 | Glossaire de traduction fixé avant tout : `docs/realisation/glossaire-traduction.md` | Plan ; **glossaire validé par l'utilisateur le 30/11/2026** (propositions du § 6 retenues) |
 | D2 | Noms de fichiers inchangés | Plan |
 | D3 | Code, clés de configuration, routes, commandes, noms de files et d'événements jamais traduits ; balises et références XML conservées | Plan |
 | D4 | Markdown : chaque affirmation technique revérifiée contre le code | Plan |
@@ -50,8 +50,9 @@ Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et
 
 | Tâche | Statut |
 | --- | --- |
-| Task 1 : trace, glossaire et outillage | Steps 1, 3 et 3 bis faits ; **Step 2 (glossaire) livré, à valider par l'utilisateur** ; **Step 4 : constats à fournir par l'utilisateur** (voir ci-dessous) |
-| Tasks 2 à 15 | À faire |
+| Task 1 : trace, glossaire et outillage | Steps 1, 3 et 3 bis faits ; **Step 2 (glossaire) validé par l'utilisateur le 30/11/2026** ; **Step 4 : constats à fournir par l'utilisateur** (voir ci-dessous) |
+| Task 2 : correctifs reportés de l'itération 07 et Swagger (D11, D12) | Steps 1 à 9 faits (voir « Avancement Task 2 ») ; tests d'intégration verts sous WSL (30/11/2026) ; point d'arrêt 2 soumis à l'utilisateur |
+| Tasks 3 à 15 | À faire |
 
 **Point d'arrêt 1 : tâche 1** (glossaire, outillage, mesures, constats D15).
 
@@ -63,7 +64,7 @@ Cette note et la section « Iteration 08 » de `docs/realisation/README.md` sont
 
 ### Step 2 : glossaire (D1)
 
-[glossaire-traduction.md](../glossaire-traduction.md) rédigé à partir du vocabulaire réel du dépôt (`git grep` des `///` et des README) et des documents déjà en français (`docs/SECURITE.md`, `docs/CHAINE_CI_CD.md`, `docs/events/catalogue-evenements.md`, `docs/RUNBOOKS.md`). Contenu : éléments jamais traduits (D3, D8), termes conservés en anglais avec justification, termes traduits, règles de style (registre, ponctuation, majuscules, formes types de `<summary>`, `<param>`, `<returns>`, `<exception>`), et § 6 : dix points à trancher avec une proposition. **Statut : à valider par l'utilisateur** ; le step n'est pas coché (point d'arrêt).
+[glossaire-traduction.md](../glossaire-traduction.md) rédigé à partir du vocabulaire réel du dépôt (`git grep` des `///` et des README) et des documents déjà en français (`docs/SECURITE.md`, `docs/CHAINE_CI_CD.md`, `docs/events/catalogue-evenements.md`, `docs/RUNBOOKS.md`). Contenu : éléments jamais traduits (D3, D8), termes conservés en anglais avec justification, termes traduits, règles de style (registre, ponctuation, majuscules, formes types de `<summary>`, `<param>`, `<returns>`, `<exception>`), et § 6 : dix points à trancher avec une proposition. **Statut : validé par l'utilisateur le 30/11/2026**, les dix propositions du § 6 sont retenues telles quelles.
 
 Constat qui a orienté une règle : aucun document ni fichier source du dépôt n'emploie d'espace insécable ; le glossaire prescrit l'espace simple.
 
@@ -171,3 +172,97 @@ Prévu au découpage : 6 j/h. Volume constaté : 3 803 lignes `///` (dont enviro
 - **Marqueurs du script** : liste du plan complétée (voir ci-dessus), `checks` retiré après essai ; ajustement justifié par les essais, sans effet sur les critères d'acceptation.
 - **Script, extension** : l'extraction de code entre accents graves est aussi retirée dans les `///` (le plan ne la prévoit que pour le Markdown) ; sans conséquence sur les `///` actuels.
 - Aucun autre écart ; aucun fichier `.cs`, README ou document hors ceux de la Task 1 n'a été modifié.
+
+## Avancement Task 2 : correctifs reportés de l'itération 07 et Swagger (D11, D12)
+
+Méthode : chaque correctif commence par un test rouge constaté, puis le correctif, puis le vert. Fins de ligne de chaque fichier conservées ; nouveaux fichiers en CRLF.
+
+### Step 1 : AN-07-09 (audience obligatoire avec une Authority)
+
+- **Rouge** : `AuthenticationServiceExtensionsTests.Given_AuthorityWithoutAudience_When_Registering_Then_Throws` (Theory, 4 cas : Development et audience absente ou vide, Production et audience blanche, Staging et audience absente) : 4 échecs (« Should.Throw ... but did not »), `AddKeycloakJwtAuthentication` ne levait rien.
+- **Correctif** : `AuthenticationServiceExtensions.AddKeycloakJwtAuthentication` lève `InvalidOperationException` (« Authentication:Audience is required when Authentication:Authority is set. Set it to the expected token audience (e.g. healthy-api). ») quand `Authority` est renseignée et `Audience` absente ou blanche, quel que soit l'environnement ; la validation d'audience devient inconditionnelle (le bloc `if` et le `??=` devenus inutiles sont supprimés). Commentaires XML mis à jour en français.
+- **Vert** : 40 tests de `AuthenticationServiceExtensionsTests` verts (les 4 nouveaux cas compris).
+- **`appsettings.json`** : section `"Authentication": { "Authority": "", "Audience": "healthy-api" }` ajoutée aux 7 API (Appointment, Billing, Inventory, MedicalRecords, Notification, Patient, Staff), comme la Gateway ; `Authority` vide laisse le schéma de développement inchangé. `docker-compose.full.yml` fixe déjà `Authentication__Audience: healthy-api`, sans changement.
+- **Tests adaptés (pas un affaiblissement)** : `AuthenticationServiceExtensionsTests.BuildProvider` fournit désormais `Authentication:Audience = healthy-api` par défaut (paramètre optionnel, mis à `null` par les nouveaux cas) ; `ApiDefaultsExtensionsTests` (3 tests qui fixent une `Authority`) ajoute la même audience. Les tests de la Gateway (`GatewayAuthenticationTests`, `GatewayHealthEndpointsTests`) et `TestAuthenticationKitTests` (Billing, intégration) renseignent `Authority` sans `Audience` mais héritent de `appsettings.json` (la Gateway déclarait déjà l'audience ; Billing la déclare désormais) : aucune modification nécessaire ; le second est un test d'intégration, à rejouer sous WSL.
+- **Documentation** : `docs/realisation/recette/environnement-recette-locale.md` (variable `Authentication__Audience` retirée, remplacée par une phrase indiquant que l'audience vient de `appsettings.json`) ; `docs/SECURITE.md` (ligne du mode Keycloak : audience obligatoire avec l'`Authority`). `docs/realisation/recette/iteration-07.md` non modifié (trace historique).
+
+### Step 2 : D12 (`IncludeXmlComments`)
+
+- **Choix du projet de test** : `Healthy.Shared.Web.Tests` héberge déjà des tests qui démarrent une `WebApplication` Kestrel sur `127.0.0.1:0` sans Docker (`ApiHealthEndpointsTests`) ; aucun nouveau package. Aucun projet d'API n'a de test de ce type sans Docker. Test : `ApiSwaggerDocumentationTests.Given_DevelopmentApi_When_GetSwaggerDocument_Then_ContainsControllerActionSummary` (contrôleur de test public de premier niveau, ajouté comme partie d'application ; une classe imbriquée n'est pas découverte par MVC).
+- **Rouge** : un premier essai était invalide (le document ne listait aucun chemin : contrôleur imbriqué non découvert) et a été corrigé ; rouge valide constaté ensuite **sans** le correctif : `Shouldly.ShouldAssertException : document should contain "Renvoie la sonde de documentation Swagger."` alors que le document contenait le chemin.
+- **Correctif** : `AddSharedApiDefaults` (`ApiDefaultsExtensions`, `AddSwaggerGen`) inclut chaque fichier `Healthy.*.xml` trouvé dans `AppContext.BaseDirectory` (`IncludeXmlComments(..., includeControllerXmlComments: true)`) ; un fichier absent n'est pas une erreur (énumération). Le XML des assemblies de production est copié à côté de l'exécutable par la génération existante (`GenerateDocumentationFile`, props racine). La Gateway ne change pas.
+- **Écart de configuration (test)** : le props racine désactive `GenerateDocumentationFile` pour les projets `*Tests` ; `Healthy.Shared.Web.Tests.csproj` la réactive (commentaire dans le csproj) pour que le XML du contrôleur de test existe. Sans effet sur les autres projets.
+- **Vert** : `Healthy.Shared.Web.Tests` 27 tests verts.
+
+### Step 3 : AN-07-01 (messages de champ d'un ProblemDetails de validation)
+
+- **Rouge** : `http-error.util.spec.ts`, `Given_ProblemJsonWithValidationErrors_When_Formatted_Then_ReturnsFieldMessages` : `AssertionError: expected 'One or more validation errors occurre…' to contain 'First name is required.'`.
+- **Remplacement justifié** : `Given_ProblemJsonWithValidationErrors_…_ReturnsTitleNotFieldMessages` figeait explicitement le comportement à corriger (AN-07-01) ; il est remplacé par le comportement attendu, comme le demande le plan (D11). Aucun autre test n'est affaibli.
+- **Correctif** : `httpErrorDetail` aplatit le dictionnaire `errors` (`fieldErrorMessages`) et le restitue à la suite du `detail`. Vert : 8 tests du spec (avant le Step 5).
+
+### Step 4 : AN-07-02 (URL absolue)
+
+- **Rouge** : `http-interceptors.spec.ts`, `Given_RelativePathStartingWithHttp_When_Request_Then_PrefixedByGatewayUrl` (`httpfoo/bar` n'était pas préfixé : « Expected one matching request ... found none. Requests received are: GET httpfoo/bar ») et `Given_AbsoluteUrlInUpperCase_When_Request_Then_Unchanged` (`HTTPS://...` était préfixé à tort). Les échecs des autres tests du spec dans la même exécution viennent de `controller.verify()` en `afterEach` (requête restée en attente), pas d'un défaut propre.
+- **Correctif** : `gatewayBaseUrlInterceptor` teste l'expression `/^https?:\/\//i`. Vert : 10 tests du spec.
+
+### Step 5 : AN-07-03 (messages traduits selon le statut HTTP)
+
+- **Choix** (validé, voir « Decisions initiales ») : le message principal est traduit selon le statut ; le `detail` et les messages de champ de l'API suivent tels quels (D8). Format : `<message traduit> <detail> <messages de champ>`, séparés par une espace. Le `title` n'est ajouté que pour un statut sans message dédié (clé `generic`).
+- **Clés** (groupe `httpError`, `fr.json` et `en.json`) : `network` (0), `validation` (400, 422), `unauthorized` (401), `forbidden` (403), `notFound` (404), `conflict` (409), `tooManyRequests` (429), `server` (5xx), `generic` (autres, `{{status}}`), `unexpected` (erreur non HTTP).
+- **Rouge** : `http-error.util.spec.ts` réécrit (16 tests, Transloco en mémoire `fr` et `en`) ; rouge par échec de compilation (la signature à deux paramètres n'existait pas). Tests : `Given_ProblemJsonWithDetail_When_Formatted_Then_ReturnsStatusMessageThenApiDetail`, `Given_ProblemJsonWithTitleOnly_…_ReturnsStatusMessageWithoutTitle`, `Given_Status%i_When_Formatted_Then_ReturnsMatchingMessage` (7 statuts), `Given_UnmappedStatus_…`, `Given_PlainTextBody_…`, `Given_FrenchActiveLang_When_Formatted_Then_ReturnsFrenchStatusMessageAndApiDetailUnchanged`, etc. Les anciens tests qui figeaient les messages anglais en dur (`Network error — check Gateway URL and CORS.`, `Unauthorized — …`, retour du seul `title`, `err.message`) sont remplacés par leurs équivalents traduits : le comportement attendu change par décision (D11), ce n'est pas un affaiblissement.
+- **Correctif** : `httpErrorDetail(err, transloco)` : nouvelle signature (le service Transloco est passé en paramètre, car les appelants l'utilisent dans des `catchError`, hors contexte d'injection). Les 4 composants appelants (`patient-list`, `patient-detail`, `staff-list`, `staff-detail`, 12 appels) passent `this.transloco`, déjà injecté. Leurs 4 specs (8 tests, attentes `detail` de notification) sont adaptées : dictionnaire `HTTP_ERROR_EN` (nouvel export de `src/app/testing/transloco-testing.ts`) et attente `<message traduit> <detail>` (par exemple `Conflict with the current state of the data. Patient has appointments.`). Avant adaptation : 8 échecs attendus ; après : 254 tests verts.
+- **Vert** : 16 tests du spec.
+
+### Step 6 : REV-07-018 (échec total du chargement des langues)
+
+- **Constat dans la bibliothèque** : `@jsverse/transloco` 8.4.0, `TranslocoPipe.transform` (`fesm2022/jsverse-transloco.mjs`) s'abonne à `langChanges$` par `.subscribe(() => this.updateValue(...))` sans gestionnaire d'erreur : une `TranslationLoadError` (langue et repli en échec) reste donc une erreur RxJS non gérée. Le service retente (`failedRetries`) puis lève après le repli ; aucune option de configuration n'absorbe l'erreur dans le pipe.
+- **Rouge** : `transloco-app.config.spec.ts`, `Given_AllLanguagesFailToLoad_When_RenderingTranslatedLabel_Then_NoUnhandledErrorAndApplicationSurvives` (configuration réelle `provideAppTransloco`, `HttpTestingController` renvoyant 500 à toutes les tentatives, `config.onUnhandledError` capturé) : `expected [ …(1) ] to deeply equal []` (une `TranslationLoadError`). Un premier essai n'échouait pas pour la bonne raison (les tentatives de rechargement n'étaient pas toutes refusées) ; corrigé avant de constater le rouge.
+- **Correctif retenu (le plus simple, sans modifier la bibliothèque)** : `TranslocoHttpLoader.getTranslation` absorbe l'échec (`catchError(() => of({}))`). Les clés s'affichent alors à la place des libellés. Test unitaire ajouté : `transloco-http.loader.spec.ts`, `Given_FileRequestFails_When_GetTranslation_Then_EmitsEmptyTranslationWithoutError`. **Limite consignée** : la langue en échec n'est pas rechargée avant un rechargement de la page (la traduction vide est mise en cache) ; l'application reste utilisable. Un `missingHandler` ou une stratégie de repli ne couvre pas ce cas (l'erreur naît du chargement, pas d'une clé manquante).
+- **Neutralisation de `config.onUnhandledError` dans `app-breadcrumb.component.spec.ts`** : **conservée**. Essai : retirée, le spec produit deux `TranslationLoadError` non gérées, car ce spec utilise son propre chargeur factice qui échoue volontairement et non le chargeur de l'application. Le commentaire du spec le précise désormais ; la neutralisation reste limitée à ce seul test (`finally`).
+- **Vert** : 256 tests Dashboard.
+
+### Step 7 : backlog PKCE
+
+Ligne `5.C.4` « Test de connexion PKCE en navigateur (AN-07-08) » ajoutée au chantier 5.C de `docs/PLAN_DE_TRAVAIL.md` (statut ⬜ backlog), format des lignes voisines.
+
+### Step 8 : cahier de recette
+
+`docs/realisation/recette/iteration-08.md` créé (CT-08-001 à 005, pas-à-pas, types Auto ou Manuel, statut « À jouer ») ; `docs/realisation/recette/matrice-tracabilite.md` : section « Iteration 08 » ajoutée (AN-07-09, AN-07-01, AN-07-02, AN-07-03, REV-07-018, D12 avec leurs tests).
+
+### Step 9 : validations (Windows, sans Docker)
+
+Poste Windows, sans Docker, filtre `Category!=Integration`. Les services Appointment, Billing, Gateway, Inventory, MedicalRecords, Notification, Patient et Staff tournaient sur le poste (processus `Healthy.*.Api.exe` de l'utilisateur, non arrêtés) et verrouillaient leurs binaires (erreurs de copie MSB3027 dans l'arbre de travail) : les solutions des API et de la Gateway ont donc été testées sur une **copie du dépôt hors de l'arbre** (`%TEMP%\hs-copy`, sans `bin`, `obj`, `node_modules`), à contenu identique.
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet build Healthy.Shared/Healthy.Shared.slnx` (via les tests) | Vert |
+| `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` | Vert : Domain 51, Application 53, Architecture 45, Web 27 (dont `ApiSwaggerDocumentationTests`), Infrastructure 145 |
+| Appointment | Vert : Domain 68, Application 114, Infrastructure 33, Architecture 7, Api 25 |
+| Billing | Vert : 19, 94, 20, 7, 18 |
+| Inventory | Vert : 7, 46, 25, 7, 22 |
+| MedicalRecords | Vert : 4, 57, 21, 7, 18 |
+| Notification | Vert : 4, 44, 7, 7, 3 |
+| Patient | Vert : 8, 64, 39, 7, 23 |
+| Staff | Vert : 17, 47, 27, 7, 30 |
+| Gateway | 18 verts, **1 échec d'environnement** : `GatewayHealthEndpointsTests.Given_BackendsDown_When_GetHealthReady_Then_SameAnswerAsAggregatedHealth` attend 503 (« backends arrêtés ») et reçoit 200 parce que les services de l'utilisateur répondent sur le poste. Sans rapport avec la Task 2 ; à rejouer services arrêtés (ou sous WSL) |
+| `dotnet format <solution> --verify-no-changes` (Shared, Billing, Gateway, Appointment, Inventory, MedicalRecords, Notification, Patient, Staff) | Aucune modification demandée |
+| `npx ng test --watch=false --coverage` (Dashboard) | 30 fichiers, **256 tests verts** ; couverture lignes 87,28 %, branches 76,55 % (seuils `angular.json` 86 / 73 respectés, non modifiés) |
+| `npx ng lint` | « All files pass linting. » |
+| `npx ng build` | Vert |
+
+Couverture des solutions .NET (`.github/coverage-thresholds.json`) : non mesurée en local ; le code ajouté (garde d'audience, `IncludeXmlComments`) est couvert par les nouveaux tests, aucun test n'est supprimé.
+
+### Projets d'intégration à rejouer sous WSL (point d'arrêt 2)
+
+- `Healthy.Billing.IntegrationTests` (`TestAuthenticationKitTests.Given_AuthorityConfigured_When_UsingTestScheme_Then_RolesHeaderDrivesAuthorization`, `AuthorizationModeTests` : authentification, `appsettings.json` modifié) ;
+- les 6 autres projets `Healthy.<S>.IntegrationTests` des API (Appointment, Inventory, MedicalRecords, Notification, Patient, Staff : `appsettings.json` modifié, `AddSharedApiDefaults` modifié) ;
+- `Healthy.Shared.Infrastructure.IntegrationTests` (Shared modifié ; aucun lien direct avec l'authentification).
+
+**Résultat (orchestrateur, 30/11/2026, copie du dépôt sous WSL `~/hs-it`, Docker)** : `--filter "Category=Integration"` : Shared.Infrastructure 40/40, Billing 50/50, Patient 26/26, Staff 30/30, Inventory 24/24, Appointment 34/34, MedicalRecords 27/27, Notification 33/33 ; `Healthy.Gateway.slnx` (tous les tests) 19/19, y compris `Given_BackendsDown_When_GetHealthReady_Then_SameAnswerAsAggregatedHealth`, en échec sur le poste Windows uniquement parce que les services de l'utilisateur y répondaient. Fins de ligne CRLF rétablies par l'orchestrateur sur 5 fichiers réécrits en LF (`AuthenticationServiceExtensions.cs` et les 4 composants patients/staff).
+
+### Écarts au plan (Task 2)
+
+- **Step 2** : `GenerateDocumentationFile` réactivée dans `Healthy.Shared.Web.Tests.csproj` (voir ci-dessus) ; le test s'exécute sans Docker dans un projet de tests unitaires, non dans un projet d'intégration d'API.
+- **Step 5** : signature de `httpErrorDetail` modifiée (service Transloco en second paramètre) ; `title` non affiché pour les statuts mappés ; export `HTTP_ERROR_EN` ajouté aux utilitaires de test.
+- **Step 6** : correction dans le chargeur HTTP de l'application (limite consignée) ; neutralisation du spec du fil d'Ariane conservée (le chargeur factice du spec échoue volontairement).
+- Aucun autre écart ; aucune route, aucun événement ni dépendance ajoutés.
