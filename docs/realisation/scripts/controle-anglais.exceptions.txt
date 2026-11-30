@@ -20,3 +20,4 @@
 # Exceptions.
 
 PrimeUI license is not configured => docs/adr/0002-* => citation littérale du message console de PrimeNG 22 (bibliothèque tierce), reproduite telle quelle dans l'ADR
+Failed to create draft invoice for appointment => docs/RUNBOOKS.md => citation littérale d'un message d'exception de l'API (D8 : messages non traduits), reproduite telle quelle dans le runbook

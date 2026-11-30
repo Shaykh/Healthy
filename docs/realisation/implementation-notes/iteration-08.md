@@ -29,6 +29,7 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | D13 | CS1573 : les 25 paramètres manquants sont documentés (Tasks 10 et 13) et `CS1573` retiré du `NoWarn` du props racine à la clôture (Task 15) | **Utilisateur, 30/11/2026 : choix par défaut validé** |
 | D14 | `docs/FRONTEND_ARCHITECTURE.md` réécrit pour décrire l'architecture réelle du Dashboard | Utilisateur, 30/11/2026 (O4) |
 | D15 | Bilan final : l'utilisateur fournit les constats manquants au point d'arrêt 1 ; statuts des chantiers 1 à 9 consolidés avant le bilan | Utilisateur, 30/11/2026 (O5) |
+| D16 | Montage du volume PostgreSQL corrigé pour les images 18+ (`docker-compose.yml`), vérifié sous WSL ; procédure de recréation du volume local dans le runbook | Utilisateur, 30/11/2026 (constat du rejeu DLQ, Task 4) |
 
 Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et appliqués par la Task 2 et la Task 15 :
 
@@ -52,7 +53,9 @@ Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et
 | --- | --- |
 | Task 1 : trace, glossaire et outillage | Steps 1, 3 et 3 bis faits ; **Step 2 (glossaire) validé par l'utilisateur le 30/11/2026** ; **Step 4 : constats à fournir par l'utilisateur** (voir ci-dessous) |
 | Task 2 : correctifs reportés de l'itération 07 et Swagger (D11, D12) | Steps 1 à 9 faits (voir « Avancement Task 2 ») ; tests d'intégration verts sous WSL (30/11/2026) ; point d'arrêt 2 soumis à l'utilisateur |
-| Tasks 3 à 15 | À faire |
+| Task 3 : README racine | Steps 1 et 2 faits (voir « Avancement Task 3 ») ; point d'arrêt 3 soumis à l'utilisateur |
+| Task 4 : documents `docs/` | Steps 1 à 3 faits, rejeu DLQ réussi sous WSL (voir « Avancement Task 4 ») ; point d'arrêt 3 soumis à l'utilisateur |
+| Tasks 5 à 15 | À faire |
 
 **Point d'arrêt 1 : tâche 1** (glossaire, outillage, mesures, constats D15).
 
@@ -266,3 +269,149 @@ Couverture des solutions .NET (`.github/coverage-thresholds.json`) : non mesuré
 - **Step 5** : signature de `httpErrorDetail` modifiée (service Transloco en second paramètre) ; `title` non affiché pour les statuts mappés ; export `HTTP_ERROR_EN` ajouté aux utilitaires de test.
 - **Step 6** : correction dans le chargeur HTTP de l'application (limite consignée) ; neutralisation du spec du fil d'Ariane conservée (le chargeur factice du spec échoue volontairement).
 - Aucun autre écart ; aucune route, aucun événement ni dépendance ajoutés.
+
+## Avancement Task 3 : README racine (8.1, 8.3)
+
+`README.md` entièrement en français (532 lignes avant, 493 après : les tableaux d'événements dupliqués sont remplacés par un renvoi vers le catalogue ; le reste est traduit et vérifié). Méthode : D4, chaque affirmation technique relue contre le code ou la configuration ; aucune ligne de code modifiée. Ancres internes créées pour les renvois des autres documents : `#démarrage-rapide-première-installation`, `#résilience-de-la-messagerie-nouvelles-tentatives-et-idempotence`, `#découverte-de-services-et-topologie`, `#liste-de-contrôle-production-et-déploiement`.
+
+### Affirmations corrigées (ancien, nouveau, preuve)
+
+| Point | Ancien | Nouveau | Preuve |
+| --- | --- | --- | --- |
+| 8.3.8 (lignes 35, 178, 185) | « Angular 19, **PrimeNG** 19, **PrimeIcons**, **@primeuix/themes** (Aura), **@ngneat/transloco** » | Angular 22 (standalone, sans Zone, `OnPush`), Angular Material et CDK, Material Symbols auto-hébergées, `keycloak-js`, `@jsverse/transloco` 8, Vitest ; renvoi vers l'ADR 0002 et `docs/FRONTEND_ARCHITECTURE.md` | `Healthy.Dashboard/package.json` ; `app.config.ts` (`provideZonelessChangeDetection`, `MAT_ICON_DEFAULT_OPTIONS`) ; `angular.json` (`outlined.css`, `runner: vitest`) ; aucun `changeDetection` explicite dans `src/app` (OnPush par défaut d'Angular 22, note de l'itération 07, D23) |
+| Prérequis Node | « Node.js LTS » | Node.js 24 | `.github/workflows/ci.yml` (`node-version: 24`, jobs `frontend`, `quality`, `audit`) ; `Healthy.Dashboard/Dockerfile` (`node:24-alpine`) ; aucun `.nvmrc` suivi par git |
+| Prérequis SDK | « .NET 10 SDK or later » | SDK .NET 10 fixé par `global.json` (10.0.403, `rollForward: latestFeature`) | `global.json` |
+| 8.3.1 | Notification consomme « e.g. PatientCreated, InvoiceCreated, AppointmentCancelled, AppointmentCompleted » ; trois tableaux dupliquant le catalogue (publiés, consommés ou non, consommateurs) | Notification consomme **huit** événements ; renvoi vers le catalogue (§ 2.1, 2.2, 3, 4, 5) ; un seul tableau de synthèse des effets chez les consommateurs | Catalogue § 2.2 (abonnements 4 à 11 : Notification) |
+| 8.3.2 | Garanties décrites sans publisher confirms, sans claim « en cours », sans copie `mandatory` ; tableau « Retries + DLQ » | Section « Résilience de la messagerie » complète : connexion paresseuse, outbox, confirmations, bail, files `.retry` par palier, `x-retry-count`, DLQ, claim en cours, magasin durable, défauts de `OutboxProcessor` (`BatchSize` 50, `IntervalSeconds` 5, `LeaseSeconds` 60, `MaxPublishAttempts` 0) ; renvoi vers catalogue § 5 et runbook | `RabbitMQMessagePublisher.cs` (`CreateChannelOptions(publisherConfirmationsEnabled: true…)`, `mandatory: false`) ; `RabbitMQIntegrationEventConsumerHost.cs` (`mandatory: true`, `x-retry-count`, `x-last-error`, empreinte SHA-256 du corps, `healthy.dlx`) ; `IntegrationEventConsumerOptions.cs` ; `OutboxProcessorOptions.cs` ; `ProcessedMessageOptions.cs` |
+| 8.3.3 | « Command and query handlers are wrapped by a decorator pipeline (Logging, Validation, Retry) » | Commandes : Logging, Validation, Retry, handler ; requêtes : Logging, Validation, handler (pas de Retry) ; arité 2 des handlers ; `FromServicesResolutionTests` ; nouvelle section « Pipeline CQRS à décorateurs » | `CqrsServiceCollectionExtensions.cs` (liste des `TryDecorate`, commentaire XML) ; `CLAUDE.md` |
+| 8.3.4 | « Unit Tests : `dotnet test` » (à la racine ; `healthy.slnx` ne contient aucun projet de tests) ; « Integration Tests : `cd Healthy.Patient; dotnet test` » (lance aussi les tests unitaires, sans le filtre `Category=Integration`) | Section Tests à quatre familles (unitaires, architecture, intégration, E2E) plus Dashboard, avec les commandes de `CLAUDE.md`, Docker sous WSL, seuils de couverture | `healthy.slnx` (projets d'API et `Healthy.Shared.Web` seulement) ; arborescence `Healthy.*/tests/` ; `.github/workflows/ci.yml` (jobs `backend`, `integration`, `frontend`, `e2e`) ; `Healthy.E2E/README.md` |
+| 8.3.7 | Authentification sans mention de l'audience ; « `[Authorize(Roles = "...")]` » | `Authentication:Audience` obligatoire dès que `Authority` est renseignée (échec au démarrage sinon), déjà déclarée à `healthy-api` dans les `appsettings.json` ; mode Development inchangé ; renvoi vers `docs/SECURITE.md` § 5 ; liste des politiques et matrice **retirées** du README (renvoi) | `AuthenticationServiceExtensions.cs` (Task 2) ; `Healthy.*/src/*.Api/appsettings.json` (`"Audience": "healthy-api"`) ; `docs/SECURITE.md` § 5 |
+| Swagger (D12) | « use the backend's Swagger for full docs » | Descriptions issues des commentaires XML (`IncludeXmlComments` des fichiers `Healthy.*.xml`), relayées par la Gateway sans modification | `ApiDefaultsExtensions.cs` ; `SwaggerExtensions.cs` de la Gateway (relais de `/swagger/v1/swagger.json`) |
+| Compose « full » et CI | Section « full » déjà française, sans lien vers la CI | Puce ajoutée sur la CI et renvoi vers `docs/CHAINE_CI_CD.md` | `docs/CHAINE_CI_CD.md`, `ci.yml` |
+| Production, variable d'environnement de cluster | `GATEWAY__REVERSEPROXY__CLUSTERS__PATIENT-API__DESTINATIONS__DEFAULT__ADDRESS` | `ReverseProxy__Clusters__patient-api__Destinations__default__Address` | `docker-compose.full.yml` (lignes 128 à 130) ; aucun préfixe d'environnement dans `Healthy.Gateway/src/Healthy.Gateway/Program.cs` |
+| Migrations (démarrage détaillé) | « Repeat for Staff, Billing, Inventory, MedicalRecords, Appointment » (Notification omise) | Notification ajoutée | Bloc du démarrage rapide (7 services) ; `docker/migrations/run-migrations.sh` |
+| Structure | Dossiers `docker/` et `Healthy.Tools/` absents ; sous-projets de Shared incomplets | Ajoutés | Arborescence du dépôt ; `Healthy.Shared/src` (Domain, Application, Infrastructure, IntegrationEvents, Web, HealthChecks) |
+| Production, migrations | « do not rely on auto-migrate at startup unless… » | Les API n'appliquent pas les migrations au démarrage ; le job `migrations` du compose « full » en est un exemple | `git grep "Migrate()\|MigrateAsync"` : aucun résultat dans `Healthy.*/src` |
+
+Conservé tel quel après vérification : ports et URL des services (`launchSettings.json`), routes de la Gateway et valeurs par défaut (`appsettings.json`, `CircuitBreakerOptions.cs`), santé et sondes (`HealthCheckExtensions.cs`, `ApiDefaultsExtensions.cs`), limitation de débit (`RateLimitingServiceCollectionExtensions.cs`), `ApplicationRetry` (`ApplicationRetryOptions.cs`, 3 et 500), noms des méthodes du builder de consommateur (`IntegrationEventConsumerBuilder.cs`), sept bases (`docker/postgres/init.sql`).
+
+### Retiré ou marqué
+
+- **Retiré** : tableau des 16 événements publiés, tableau « consommés ou non » et « Résumé » (dupliquaient le catalogue, 8.3.1) ; liste des politiques par API et matrice (dupliquaient `docs/SECURITE.md`).
+- **À confirmer (non revérifié, conservé comme indication)** : « attendre environ 30 secondes » après `docker compose up -d` (durée non mesurée ; les health checks du compose font référence) ; « API : CRUD REST des rendez-vous (voir le README du service) » (contenu du README d'Appointment vérifié à la Task 5) ; descriptions Swagger « rédigées en français » (vrai pour les commentaires déjà traduits ; l'ensemble le sera à la fin des Tasks 6 à 14).
+- **Constat hors périmètre** : `docker compose up -d` échoue sur un **volume neuf** (voir « Step 2 : rejeu » ci-dessous et `docs/RISKS_AND_IMPROVEMENTS.md`) ; le démarrage rapide du README suppose un compose fonctionnel. Aucune modification de `docker-compose.yml` (aucune ligne de code ne change dans ces tâches) : décision à prendre par l'orchestrateur.
+
+### Liens (Step 2)
+
+71 liens relatifs et ancres des quatre fichiers (README et les trois documents de `docs/`) vérifiés par un script local jetable (cibles et ancres Markdown calculées comme GitHub, hors blocs de code, sauf les liens placés dans l'arborescence du README) : **0 lien cassé**.
+
+### Contrôle de langue
+
+`pwsh docs/realisation/scripts/controle-anglais.ps1 README.md` : **sortie vide, code 0** (147 lignes signalées avant). Aucune exception ajoutée pour le README.
+
+## Avancement Task 4 : documents `docs/`
+
+Volumes (lignes avant, après) : `docs/RUNBOOKS.md` 224, 246 ; `docs/RISKS_AND_IMPROVEMENTS.md` 100, 56 ; `docs/FRONTEND_ARCHITECTURE.md` 201, 139.
+
+### `docs/RUNBOOKS.md` (8.3.6)
+
+Sections anglaises traduites (RabbitMQ : console, ligne de commande ; processeur de l'outbox ; migrations ; Gateway), sections françaises vérifiées. Corrections :
+
+| Ancien | Nouveau | Preuve |
+| --- | --- | --- |
+| `x-last-error` d'un échec définitif « commence par le code d'erreur (`[Validation] …`) » | Contient le code entre crochets (`… : [Validation] …`) | **Rejeu du 30/11/2026** : `x-last-error` = « Failed to create draft invoice for appointment 3333…: [Validation] Patient ID is required. » |
+| `Timestamp` toujours présent | Posé par le producteur, absent d'un message publié à la main | `RabbitMQMessagePublisher.cs:217` ; rejeu |
+| `traceparent` toujours présent | Présent si le message d'origine le portait | Rejeu (message publié sans `traceparent`) |
+| « Quatre migrations de l'itération 02 » | « Cinq migrations » (`InvoiceAppointmentIdUnique`, `RegistrationRecordUnique`, `AddProcessedIntegrationMessages` MedicalRecords et Notification, `AddNotificationSourceEventId`) | Dossiers `Migrations/` de Billing, MedicalRecords, Notification |
+| Options de l'outbox sans défauts | `BatchSize` 50, `IntervalSeconds` 5, `MaxPublishAttempts` 0 ; aucune clé dans les `appsettings.json` | `OutboxProcessorOptions.cs` ; `git grep OutboxProcessor -- "*appsettings*.json"` : aucun résultat |
+| Identifiants RabbitMQ : `RABBITMQ_DEFAULT_USER` / `RABBITMQ_DEFAULT_PASS` | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` (`.env`, compose) | `docker-compose.yml`, `.env.example` |
+| Liens vers des ancres anglaises du README | Ancres françaises du nouveau README | Vérification de liens |
+
+Vérifié et conservé : noms des files `.retry` par palier (`.retry.5000ms`, `.30000ms`, `.120000ms`, observés sur RabbitMQ lors du rejeu), `x-message-ttl`, DLX `healthy.dlx`, `MaxRetryCount` 3, `x-dotnet-pub-seq-no` (en-tête ajouté par le client RabbitMQ aux copies confirmées, observé), troncature de `x-last-error` à 1 000 (`MaxLastErrorLength`), bail de l'outbox (`LockedUntilUtc`, `LockedBy`, `FOR UPDATE SKIP LOCKED`, `MarkFailedAsync` conditionné à `LockedBy`, messages « Lease guard »), options `ProcessedMessages:*` et leurs défauts, ports hôte du compose « full », variables `DASHBOARD_*`, utilisateur `e2e-admin`, variables de `run-migrations.sh`.
+
+**Ajout** : sous-section « Équivalent par l'API HTTP de la console » (trois appels `curl`, ceux effectivement rejoués) ; exemple Docker `docker exec healthy-rabbitmq rabbitmqctl …` (conteneur nommé par `docker-compose.yml`).
+
+### `docs/RISKS_AND_IMPROVEMENTS.md` (8.3.5, D5)
+
+Réécrit en registre des risques **restants** au 30/11/2026, avec renvoi vers `docs/PLAN_DE_TRAVAIL.md` (backlog dont 5.C.4). **Retirés** (traités) : lignes « Addressed » (ProblemDetails, `ToObjectResult`, délais de la Gateway, lot de l'outbox, déploiement OpenTelemetry, métriques, intégration, runbooks) ; sensibilité de la sonde de santé (sonde `/health/live`, `MapGatewayHealthEndpoints`) ; validateurs (règle d'architecture 5.A.5, `ConventionRules.EveryCommandAndQueryHasValidator`) ; migrations `AddOutboxTraceContext` (présentes pour les 6 producteurs) ; dépendances (job `audit`, Dependabot) ; `Nullable` (`Directory.Build.props`). **Conservés, chacun vérifié** :
+
+| Risque | Preuve |
+| --- | --- |
+| Valeurs par défaut de développement versionnées | `Healthy.*/src/*.Api/appsettings.json` (`Password=postgres`), `.env.example`, `docker-compose.yml` (`admin`, `start-dev`) |
+| Realm de développement | `docker/keycloak/realm-healthy.json` (`e2e-admin`) |
+| CORS permissif par défaut | `CorsServiceCollectionExtensions.cs` ; `appsettings.json` de la Gateway (`AllowAnyOrigin: true`) ; aucune section `Cors` dans Billing |
+| Limitation de débit locale à l'instance, sans en-têtes transférés | `RateLimitingServiceCollectionExtensions.cs` ; `git grep ForwardedHeaders` : aucun résultat |
+| Données personnelles, ordre, DLX partagé, absence de version | Catalogue § 5 (« Limites complémentaires ») |
+| Pas de supervision de la DLQ ni de l'outbox | `git grep "new Meter\|AddMeter" -- Healthy.Shared/src` : aucun résultat |
+| `MaxPublishAttempts` à 0 | `OutboxProcessorOptions.cs` |
+| Une facture par rendez-vous | Catalogue § 2.3 (D6) |
+| Événements sans consommateur | Catalogue § 2.1 (huit) |
+| Disjoncteur par cluster sans état exposé | `Healthy.Gateway/src/Healthy.Gateway/Resilience/` ; aucun endpoint |
+| Readiness agrégée de la Gateway | `HealthCheckExtensions.cs` (503 si non `Healthy`) |
+| Image PostgreSQL du compose | **Constaté le 30/11/2026** (rejeu DLQ) : voir ci-dessous |
+| Aucune cible de déploiement, migrations non appliquées au démarrage | `docs/PLAN_DE_TRAVAIL.md` (chantier 6) ; `git grep "Migrate()"` : aucun résultat |
+| Validations D16 de l'itération 06 | `docs/PLAN_DE_TRAVAIL.md` 6.9 et 6.10 |
+| SQL brut limité à Shared (risque d'injection **écarté**, vigilance conservée) | `git grep "ExecuteSqlRaw\|SqlQueryRaw\|FromSqlRaw"` : uniquement `Healthy.Shared.Infrastructure` (outbox, magasin d'idempotence, purge), noms de tables issus des métadonnées EF, valeurs paramétrées |
+| Couverture de Shared à son seuil | `docs/CHAINE_CI_CD.md` (« Point de vigilance », 60 %) ; `.github/coverage-thresholds.json` |
+| Test PKCE en navigateur, Dashboard partiel, `ProjectReference` | `docs/PLAN_DE_TRAVAIL.md` 5.C.4 ; `src/app/features/` (patients et staff) ; ADR 0001 |
+
+### `docs/FRONTEND_ARCHITECTURE.md` (D14, REV-07-015)
+
+**Réécrit** : le document de proposition générique (React, Vue, TanStack Query, Tailwind, PrimeNG, micro-frontends…) est remplacé par la description du Dashboard réel : principes, pile et versions, structure `core/` `layout/` `features/` `shared/ui/` `testing/`, intercepteurs (`gatewayBaseUrlInterceptor`, jeton, corrélation) et ordre d'application, configuration d'exécution (`environment*.ts`, `env.js`, variables `DASHBOARD_*`, `40-env.sh`), authentification `keycloak-js` (PKCE `S256`, `check-sso`), rôles et gardes (`authGuard`, `policyGuard`, `Policies`, `Roles`), Transloco (chargeur HTTP, échec absorbé, `httpErrorDetail`), interface (Material, `NotificationService`, `ConfirmService`, `TranslocoPaginatorIntl`), build, tests Vitest et seuils de couverture (`angular.json`), image Docker nginx, procédure d'ajout d'un écran, limites connues. Renvois vers l'ADR 0002, `docs/SECURITE.md`, `docs/CHAINE_CI_CD.md` et `Healthy.Dashboard/README.md` (dont le contenu sera mis à jour à la Task 5). Toutes les affirmations ont été vérifiées dans `Healthy.Dashboard/` (fichiers cités dans le document). Mentions de PrimeNG conservées : deux, uniquement pour renvoyer à l'ADR 0002 (historique).
+
+### Step 2 : rejeu de la procédure « Rejouer un message de la DLQ »
+
+**Environnement.** Docker n'est disponible que sous WSL. Des conteneurs `healthy-postgres`, `healthy-rabbitmq` et `healthy-keycloak` tournaient déjà sous WSL (ports 5432, 5672, 15672, 8080 occupés, probablement utilisés par les services du poste) : **ils n'ont pas été touchés** et aucun message n'y a été publié. Le rejeu a utilisé un projet Compose isolé (`-p hsreplay`), un fichier de surcharge **hors dépôt** (`~/hs-it-replay.yml` : ports hôte `55432`, `55672`, `56672`, sans `container_name`) et la copie `~/hs-it` du dépôt.
+
+```powershell
+wsl bash -lc 'rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude .angular /mnt/c/Cheick/healthy/ ~/hs-it/'
+wsl bash -lc 'cd ~/hs-it && docker compose -p hsreplay -f docker-compose.yml -f ~/hs-it-replay.yml up -d postgres rabbitmq'
+```
+
+**Constat 1 (défaut du compose, hors périmètre)** : `postgres` (image `postgres:19-alpine`, volume sur `/var/lib/postgresql/data`) s'arrête sur volume neuf avec « Error: in 18+, these Docker images are configured to store database data in a format which is compatible with "pg_ctlcluster" … there appears to be PostgreSQL data in: /var/lib/postgresql/data (unused mount/volume) ». Montée de 16 à 19 par Dependabot le 26/11/2026 (`f39ba91`). Contournement du rejeu (surcharge hors dépôt) : `image: postgres:16-alpine` (déjà présente localement). Corrigé ensuite par D16 (voir plus bas).
+
+**Production d'un message en DLQ.** Migration de Billing (`dotnet ef database update` sur `HealthyBilling`, port 55432, dernière migration `AddAnnualNumberCounter`), puis API Billing lancée dans WSL (`dotnet run --no-launch-profile`, `ASPNETCORE_ENVIRONMENT=Development`, `ASPNETCORE_URLS=http://localhost:55170`, `ConnectionStrings__RabbitMQ=amqp://guest:guest@localhost:55672/`). Le consommateur déclare `billing.appointment.completed`, ses trois files `.retry.5000ms`, `.30000ms`, `.120000ms` et `.dlq`. Publication d'un message `appointment.completed` au `patientId` vide (échec définitif, `Validation`) par l'API HTTP de la console (`POST /api/exchanges/%2F/healthy.exchange/publish`, `message_id=1111…`) : `{"routed":true}`. Journal Billing : « Permanent failure processing integration event AppointmentCompletedIntegrationEvent (MessageId=1111…); moving it straight to the dead-letter queue without retry. … [Validation] Patient ID is required. » ; `billing.appointment.completed.dlq` = 1 message.
+
+**Procédure suivie à la lettre** (console remplacée par les appels HTTP équivalents, voir l'ajout du runbook) :
+
+| Étape du texte | Action | Résultat |
+| --- | --- | --- |
+| Inspecter (étapes 1 à 4) | `POST /api/queues/%2F/billing.appointment.completed.dlq/get` avec `ackmode: reject_requeue_true` | Corps lu ; en-têtes : `x-retry-count: 0`, `x-last-error: Failed to create draft invoice for appointment 3333…: [Validation] Patient ID is required.`, `x-dotnet-pub-seq-no: 1` ; `exchange: ""` et `routing_key: billing.appointment.completed.dlq` (copie publiée par l'exchange par défaut) ; `message_id: 1111…` ; **pas de `Timestamp` ni de `traceparent`** (message publié à la main). Liaison de la file principale : `healthy.exchange -> appointment.completed` (routing key d'origine retrouvée comme le texte l'indique). |
+| Corriger la cause (étape 5, rejeu 2) | Corps corrigé : `patientId` non vide | — |
+| Publier (rejeu 3) | `POST /api/exchanges/%2F/healthy.exchange/publish`, routing key `appointment.completed`, `message_id=1111…` (**d'origine**), `content_type=application/json`, aucun en-tête `x-retry-count` | `{"routed":true}` |
+| Vérifier (rejeu 4) | Journal Billing ; base `HealthyBilling` | « Draft invoice created for completed appointment: InvoiceId=c9cd1905-… » ; table `Invoices` : 1 ligne (`PatientId` 4444…, `AppointmentId` 3333…, `Status` 0) ; `ProcessedIntegrationMessages` : `MessageId` 1111…, traité (`ProcessedAtUtc` renseigné) : **le `MessageId` d'origine a pu être republié**, le claim ayant été libéré par l'échec définitif, comme l'annonce le texte |
+| Retirer la copie (rejeu 5) | `get` avec `ackmode: ack_requeue_false`, `count: 1` | `billing.appointment.completed.dlq` = 0 |
+| Paragraphe d'idempotence | Republication du même corps et du même `MessageId` | Message acquitté sans second effet : toujours **1** facture (le journal montre l'`INSERT … ON CONFLICT` du magasin, pas de nouvelle création) |
+
+**Résultat : succès, une correction apportée au texte** (`x-last-error` ne « commence » pas par le code d'erreur : le code figure entre crochets après le message ; voir le tableau du runbook), plus deux précisions (`Timestamp`, `traceparent` selon l'origine du message). Aucun autre écart entre le texte et le comportement.
+
+**Nettoyage.** API Billing arrêtée ; `docker compose -p hsreplay down -v` (le volume `hsreplay_healthy_postgres_data` appartenait au seul projet `hsreplay`, créé pour le rejeu ; le volume `healthy_healthy_postgres_data` préexistant n'a pas été touché) ; 0 conteneur et 0 volume `hsreplay` restants ; `healthy-postgres`, `healthy-rabbitmq` et `healthy-keycloak` toujours en service ; `~/hs-it-replay.yml` et `~/billing-replay.log` conservés dans le répertoire personnel WSL. La copie `~/hs-it` reste en place (rsync à chaque point d'arrêt).
+
+### D16 : correction du montage du volume PostgreSQL (complément du point d'arrêt 3)
+
+- **Constat** : voir « Constat 1 » du rejeu DLQ ci-dessus : `docker compose up -d` échouait sur volume neuf (`postgres:19-alpine`, montage sur `/var/lib/postgresql/data`). L'utilisateur a choisi le 30/11/2026 de corriger le montage (D16).
+- **Correctif** : `docker-compose.yml`, service `postgres` : `healthy_postgres_data:/var/lib/postgresql` (avec commentaire en français renvoyant à D16 et au runbook). Preuve du chemin : le message d'erreur de l'image recommande « a single mount at /var/lib/postgresql » ; aucune variable `PGDATA` n'a été nécessaire (vérification ci-dessous). `git grep -n "postgresql/data"` : seule occurrence de configuration, `docker-compose.yml` ; ni `docker-compose.full.yml` ni `.github/workflows/*.yml` (le job `e2e` utilise le compose) ne montent ce chemin ; les occurrences restantes sont des notes historiques.
+- **Vérification sous WSL** (copie `~/hs-it` rsync à jour, projet isolé `hsverif`, surcharge hors dépôt `~/hs-it-verif.yml` qui ne décale que les ports ; conteneurs `healthy-*` intacts) :
+  - `docker compose -p hsverif -f docker-compose.yml -f ~/hs-it-verif.yml up -d postgres` sur volume neuf : conteneur **healthy** ;
+  - `pg_isready` : « accepting connections » ; `select version()` : **PostgreSQL 19.0** ; les sept bases `Healthy*` créées par `init.sql` ;
+  - table `verif` créée dans `HealthyBilling`, `docker restart`, conteneur de nouveau healthy, `select x from verif` : **42** (données conservées) ;
+  - `docker compose -f docker-compose.yml -f docker-compose.full.yml config` : sans erreur ;
+  - nettoyage : `down -v` du seul projet `hsverif` ; 0 volume `hsverif` restant.
+- **Non vérifié** : le démarrage de la pile « full » complète jusqu'au `/health` de la Gateway (construction de neuf images, durée disproportionnée pour un changement limité au volume de `postgres`) ; la CI (`e2e`) le fera sur la PR.
+- **Documentation** : `docs/RUNBOOKS.md`, procédure « Montée de PostgreSQL 16 vers 18 ou plus : recréer le volume local » ; risque retiré de `docs/RISKS_AND_IMPROVEMENTS.md` ; le démarrage rapide du README n'y faisait pas allusion (inchangé).
+- **Écart** : un fichier de configuration (`docker-compose.yml`) est modifié, hors des seuls `.md` ; décision D16 de l'utilisateur. Exception retirée du fichier d'exceptions : `in 18\+, these Docker images` n'est plus utilisée.
+
+### Contrôle de langue et liens (Task 4)
+
+- `controle-anglais.ps1` sur chacun des trois fichiers de `docs/` : **sortie vide, code 0**. Avant : RUNBOOKS 14, RISKS 33, FRONTEND_ARCHITECTURE 54 lignes signalées.
+- Exceptions ajoutées à `controle-anglais.exceptions.txt` (2, avec chemin pour ne pas élargir) : `Failed to create draft invoice for appointment` pour `docs/RUNBOOKS.md` (message d'exception de l'API cité tel quel, D8) ; `in 18\+, these Docker images` pour `docs/RISKS_AND_IMPROVEMENTS.md` (message d'erreur de l'image PostgreSQL cité tel quel).
+- Step 3 : liens relatifs et ancres des trois fichiers : voir « Liens (Step 2) » de la Task 3 ; **0 lien cassé**.
+- Fins de ligne : CRLF conservées sur les fichiers modifiés (0 ligne LF seule), vérifié.
+
+### Écarts au plan (Tasks 3 et 4)
+
+- **README raccourci** (D4, plan : « peut être raccourci là où il duplique ») : tableaux d'événements remplacés par un renvoi au catalogue ; liste des politiques remplacée par un renvoi à `docs/SECURITE.md`.
+- **Ajouts non listés au Step 1** : section « Pipeline CQRS à décorateurs » (8.3.3 demande de décrire le pipeline), sous-section « Équivalent par l'API HTTP de la console » du runbook (commandes réellement rejouées), mention de `Healthy.Tools` et `docker/` dans la structure.
+- **Rejeu sous WSL** : projet Compose isolé et surcharge hors dépôt (ports et image PostgreSQL), parce que les conteneurs `healthy-*` du poste occupaient les ports et que `postgres:19-alpine` ne démarre pas sur volume neuf ; la console est atteinte sur `56672` au lieu de `15672` ; la console web n'a pas été manipulée, ses appels HTTP équivalents l'ont été.
+- **Liens du runbook vers `Healthy.Gateway/README.md`** : ancres `#timeouts-gateway--backends` et `#configuration` vérifiées sur le README actuel de la Gateway ; **la Task 5 devra les conserver ou mettre à jour le runbook** si les intitulés changent.
+- **Défaut du compose non corrigé** (constat 1) : décision à prendre hors itération 08 (aucune ligne de code ne change ici).

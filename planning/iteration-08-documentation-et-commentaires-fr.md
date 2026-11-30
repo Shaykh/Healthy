@@ -85,6 +85,7 @@ Réaliser 8.1, 8.2 et 8.3 ; solder les reports de l'itération 07 (sauf le test 
 | D13 | CS1573 : les 25 paramètres manquants sont documentés (Tasks 10 et 13) et `CS1573` est retiré du `NoWarn` du props racine à la clôture (Task 15) | Engagement de l'itération 06 (note, commentaire du props racine) |
 | D14 | `docs/FRONTEND_ARCHITECTURE.md` est **réécrit** pour décrire l'architecture réelle du Dashboard (Angular 22, Angular Material + CDK, `@jsverse/transloco`, Vitest, zoneless, OnPush, `keycloak-js` PKCE, intercepteurs, structure `core/` et `features/`), avec renvoi vers l'ADR 0002 ; les pistes génériques (React, Vue) sont retirées | Décision de l'utilisateur (30/11/2026, O4) ; REV-07-015 |
 | D15 | Bilan final : l'utilisateur fournit les constats manquants (validations D16 de l'itération 06 sur GitHub, CT-03-006, CI de l'itération 04) au point d'arrêt 1 ; l'itération 08 consolide les statuts des chantiers 1 à 9 avant le bilan | Décision de l'utilisateur (30/11/2026, O5) |
+| D16 | Montage du volume PostgreSQL corrigé pour les images 18+ (bump Dependabot `f39ba91`), vérifié sous WSL ; procédure de recréation du volume local dans le runbook | Décision de l'utilisateur (30/11/2026) : `docker compose up -d` échouait sur un volume neuf |
 
 ## Livrables
 
@@ -148,7 +149,7 @@ Chaque correctif commence par un test rouge (règle 5 de `CLAUDE.md`).
 
 **Files:** Modify `README.md`
 
-- [ ] **Step 1:** Traduire en corrigeant :
+- [x] **Step 1:** Traduire en corrigeant :
   - **8.3.1** : événements consommés ; renvoyer au catalogue au lieu de dupliquer ;
   - **8.3.2** : garanties de livraison et d'idempotence (itérations 01-02) ;
   - **8.3.3** : pipeline à décorateurs (itération 05 ; texte anglais déjà corrigé, à traduire et vérifier) ;
@@ -157,15 +158,15 @@ Chaque correctif commence par un test rouge (règle 5 de `CLAUDE.md`).
   - **8.3.8** : lignes 35, 178 et 185 : Angular 22, Angular Material + CDK, Material Symbols, `@jsverse/transloco`, Vitest, Node 24, renvoi vers l'ADR 0002 ;
   - Swagger : descriptions issues des commentaires XML (D12) ;
   - démarrage avec le compose « full » et la CI (itération 06), renvoi vers `docs/CHAINE_CI_CD.md`.
-- [ ] **Step 2:** Liens internes (`git grep -n "](" -- README.md`) : chaque cible relative existe.
+- [x] **Step 2:** Liens internes (`git grep -n "](" -- README.md`) : chaque cible relative existe.
 
 ### Task 4: Documents `docs/`
 
 **Files:** Modify `docs/RUNBOOKS.md` (8.3.6 : files `.retry`, rejeu DLQ, bail de l'outbox ; traduire les sections anglaises, vérifier les sections françaises), `docs/RISKS_AND_IMPROVEMENTS.md` (8.3.5, D5), `docs/FRONTEND_ARCHITECTURE.md` (D14)
 
-- [ ] **Step 1:** Traduire et mettre à jour ; réécrire `FRONTEND_ARCHITECTURE.md` (D14).
-- [ ] **Step 2:** Rejouer la procédure de rejeu DLQ en suivant le texte français à la lettre (pile Docker sous WSL), résultat consigné dans la note.
-- [ ] **Step 3:** Liens internes des trois fichiers : chaque cible relative existe.
+- [x] **Step 1:** Traduire et mettre à jour ; réécrire `FRONTEND_ARCHITECTURE.md` (D14).
+- [x] **Step 2:** Rejouer la procédure de rejeu DLQ en suivant le texte français à la lettre (pile Docker sous WSL), résultat consigné dans la note.
+- [x] **Step 3:** Liens internes des trois fichiers : chaque cible relative existe.
 
 ### Task 5: README des composants
 
@@ -271,3 +272,4 @@ Clôture du chantier 8 et du plan de travail : bilan final dans `docs/PLAN_DE_TR
 | 19/11/2026 | Rédaction initiale | Découpage du plan de travail |
 | 30/11/2026 | Relecture avant réalisation, confrontée au dépôt : mesures refaites (3 803 lignes `///`, 172 CS1591 dans Shared, 25 CS1573) ; analyse des itérations précédentes complétée (props racine, CS1573, Swagger sans `IncludeXmlComments`, README mixtes, reports de l'itération 07, statuts non clos) ; D7 précisé (props racine) ; D8 étendu aux messages des API ; D10 (exceptions du script) ; exclusions précisées (`CHANGELOG.md`, code Python et TypeScript) ; 8.3.8 étendu (REV-07-015) ; vérification des lots complétée (`dotnet format`, tests unitaires) ; liens vérifiés pour tous les fichiers ; point d'arrêt dédié à Shared | Analyse du plan demandée par l'utilisateur |
 | 30/11/2026 | Décisions de l'utilisateur : D11 (reports de l'itération 07 en lot dédié en tête, test PKCE au backlog), D12 (`IncludeXmlComments`), D14 (`FRONTEND_ARCHITECTURE.md` réécrit), D15 (constats fournis par l'utilisateur pour le bilan) ; D13 (CS1573) retenue par défaut, conformément à l'engagement de l'itération 06 ; nouvelle Task 2 et cahier de recette CT-08-001 à 005 ; tâches renumérotées (3 à 15) ; sept points d'arrêt | Arbitrage O1 à O5 du 30/11/2026 |
+| 30/11/2026 | D16 : montage du volume PostgreSQL de `docker-compose.yml` corrigé (`/var/lib/postgresql`, images 18+) ; procédure de recréation du volume dans `docs/RUNBOOKS.md` | Constat du rejeu DLQ (Task 4), décision de l'utilisateur |
