@@ -5,14 +5,17 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Shared.Infrastructure.CorrelationId;
 
 /// <summary>
-/// Middleware that ensures every request has a correlation ID: reads from X-Correlation-ID header
-/// or generates one, stores it in HttpContext.Items, adds it to the response, and adds it to the log scope.
+/// Middleware qui garantit que chaque requête porte un identifiant de corrélation : il le lit dans l'en-tête <c>X-Correlation-ID</c>
+/// ou en génère un, le stocke dans <c>HttpContext.Items</c>, l'ajoute à la réponse et à la portée de log.
 /// </summary>
 public sealed class CorrelationIdMiddleware(RequestDelegate next, ILogger<CorrelationIdMiddleware> logger)
 {
     private readonly RequestDelegate _next = next;
     private readonly ILogger<CorrelationIdMiddleware> _logger = logger;
 
+    /// <summary>
+    /// Lit ou génère l'identifiant de corrélation, le place dans <c>HttpContext.Items</c> et dans la réponse, ouvre une portée de log, puis appelle le middleware suivant.
+    /// </summary>
     public async Task InvokeAsync(HttpContext context)
     {
         var correlationId = context.Request.Headers[CorrelationIdConstants.HeaderName].FirstOrDefault()

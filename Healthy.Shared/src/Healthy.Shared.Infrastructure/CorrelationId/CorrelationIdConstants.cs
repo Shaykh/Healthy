@@ -1,17 +1,17 @@
 namespace Healthy.Shared.Infrastructure.CorrelationId;
 
 /// <summary>
-/// Constants for request/correlation ID propagation across gateway and services.
+/// Constantes de propagation de l'identifiant de requête (de corrélation) entre la gateway et les services.
 /// </summary>
 public static class CorrelationIdConstants
 {
     /// <summary>
-    /// HTTP header name for the correlation ID (incoming and outgoing).
+    /// Nom de l'en-tête HTTP de l'identifiant de corrélation (entrant et sortant).
     /// </summary>
     public const string HeaderName = "X-Correlation-ID";
 
     /// <summary>
-    /// Key used to store the correlation ID in <see cref="Microsoft.AspNetCore.Http.HttpContext.Items"/>.
+    /// Clé sous laquelle l'identifiant de corrélation est stocké dans <see cref="Microsoft.AspNetCore.Http.HttpContext.Items"/>.
     /// </summary>
     public const string ItemsKey = "CorrelationId";
 }

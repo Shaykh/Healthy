@@ -21,13 +21,19 @@
 
   <!--
     D4 : documentation XML générée pour le code de production. NoWarn :
-    - CS1591 (membre public sans commentaire) : traité à l'itération 08, qui le retirera pour Shared ;
+    - CS1591 (membre public sans commentaire) : ignoré pour les services (documenter chaque membre public y serait du bruit),
+      mais réactivé pour les projets Healthy.Shared.* de production (D7, itération 08), qui forment l'API publique partagée ;
     - CS1573 (commentaire XML ne documentant qu'une partie des paramètres) : 25 occurrences dans le code de production
       (contrôleur et agrégat Appointment, agrégat Invoice), corrigées avec la documentation XML à l'itération 08.
   -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <!-- D7 : CS1591 n'est ignoré que hors des projets de production Healthy.Shared.* (les projets de tests ne sont pas concernés). -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Healthy.Shared')) And !$(MSBuildProjectName.EndsWith('Tests')) And !$(MSBuildProjectName.EndsWith('.Testing'))">
+    <NoWarn>$(NoWarn.Replace('CS1591', ''))</NoWarn>
   </PropertyGroup>
 
   <!-- Les projets de tests (xxxTests, Healthy.Shared.Testing) ne publient pas de documentation XML. -->

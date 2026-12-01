@@ -4,19 +4,19 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Shared.Infrastructure.Caching;
 
 /// <summary>
-/// Extensions for configuring Redis as the distributed cache backend.
+/// Extensions pour configurer Redis comme cache distribué.
 /// </summary>
 public static class RedisCacheExtensions
 {
     /// <summary>
-    /// Configuration section key for Redis (ConnectionString, optional InstanceName).
+    /// Clé de la section de configuration de Redis (<c>ConnectionString</c>, <c>InstanceName</c> facultatif).
     /// </summary>
     public const string ConfigurationSectionName = "Redis";
 
     /// <summary>
-    /// Adds Redis distributed cache. Reads from configuration section "Redis".
-    /// Expects: ConnectionString. Optional: InstanceName (key prefix).
-    /// When ConnectionString is missing or empty, no cache is registered (e.g. for local dev without Redis).
+    /// Ajoute le cache distribué Redis, configuré par la section de configuration <c>Redis</c>.
+    /// Attend <c>ConnectionString</c> ; <c>InstanceName</c> (préfixe des clés) est facultatif.
+    /// Si <c>ConnectionString</c> est absente ou vide, aucun cache n'est enregistré (par exemple en développement local sans Redis).
     /// </summary>
     public static IServiceCollection AddRedisDistributedCache(
         this IServiceCollection services,

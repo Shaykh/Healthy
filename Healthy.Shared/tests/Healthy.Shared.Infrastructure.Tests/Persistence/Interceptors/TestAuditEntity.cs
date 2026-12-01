@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Healthy.Shared.Infrastructure.Tests.Persistence.Interceptors;
 
 /// <summary>
-/// Minimal entity for testing AuditableEntityInterceptor without Appointment dependency.
+/// Entité minimale pour tester <c>AuditableEntityInterceptor</c> sans dépendance à Appointment.
 /// </summary>
 internal class TestAuditEntity : Entity
 {

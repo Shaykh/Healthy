@@ -5,16 +5,18 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace Healthy.Shared.Infrastructure.Persistence.Interceptors;
 
 /// <summary>
-/// EF Core interceptor that automatically sets audit properties on entities.
+/// Intercepteur EF Core qui renseigne automatiquement les propriétés d'audit des entités.
 /// </summary>
 public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
 {
+    /// <summary>Renseigne les propriétés d'audit des entités ajoutées ou modifiées (hors entités supprimées logiquement) avant l'enregistrement.</summary>
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
         UpdateAuditProperties(eventData.Context);
         return base.SavingChanges(eventData, result);
     }
 
+    /// <summary>Renseigne les propriétés d'audit des entités ajoutées ou modifiées (hors entités supprimées logiquement) avant l'enregistrement.</summary>
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
         DbContextEventData eventData,
         InterceptionResult<int> result,

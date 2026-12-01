@@ -4,16 +4,16 @@ using Microsoft.AspNetCore.Mvc;
 namespace Healthy.Shared.Web;
 
 /// <summary>
-/// Maps domain <see cref="Error"/> to HTTP status codes and RFC 7807 ProblemDetails for consistent API error responses.
-/// Use in API controllers: <c>return result.Error.ToObjectResult();</c>
-/// Same shape as global exception middleware so clients always receive application/problem+json.
+/// Convertit une <see cref="Error"/> de domaine en code de statut HTTP et en <see cref="ProblemDetails"/> RFC 7807, pour des réponses d'erreur cohérentes des API.
+/// À utiliser dans les contrôleurs : <c>return result.Error.ToObjectResult();</c>
+/// Même forme que le middleware global d'exceptions : les clients reçoivent toujours <c>application/problem+json</c>.
 /// </summary>
 public static class ErrorResultExtensions
 {
     /// <summary>
-    /// Returns an <see cref="ObjectResult"/> with status code and RFC 7807 <see cref="ProblemDetails"/> body.
-    /// NotFound → 404, Conflict/Duplicate → 409, Validation/InvalidOperation → 400, Internal/other → 500.
-    /// Domain <c>code</c> is in <see cref="ProblemDetails.Extensions"/>["code"]; <see cref="ProblemDetails.Detail"/> is the error message.
+    /// Renvoie un <see cref="ObjectResult"/> avec le code de statut et un corps <see cref="ProblemDetails"/> RFC 7807.
+    /// <c>NotFound</c> → 404, <c>Conflict</c> et <c>Duplicate</c> → 409, <c>Validation</c> et <c>InvalidOperation</c> → 400, <c>Internal</c> et autres codes → 500.
+    /// Le code de domaine est dans <c>Extensions["code"]</c> ; <see cref="ProblemDetails.Detail"/> contient le message de l'erreur.
     /// </summary>
     public static ObjectResult ToObjectResult(this Error error)
     {

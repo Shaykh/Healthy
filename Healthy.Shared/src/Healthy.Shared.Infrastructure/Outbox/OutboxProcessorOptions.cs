@@ -1,29 +1,29 @@
 namespace Healthy.Shared.Infrastructure.Outbox;
 
 /// <summary>
-/// Configuration for the outbox processor (publish failure policy and polling).
-/// Bind from "OutboxProcessor" configuration section.
+/// Configuration du processeur d'outbox (politique d'échec de publication et interrogation périodique).
+/// Liée à la section de configuration <c>OutboxProcessor</c>.
 /// </summary>
 public sealed class OutboxProcessorOptions
 {
     /// <summary>
-    /// Maximum allowed batch size. Config values for <see cref="BatchSize"/> above this are capped to avoid memory and lock pressure.
+    /// Taille de lot maximale autorisée. Les valeurs de <see cref="BatchSize"/> supérieures sont plafonnées pour éviter une pression sur la mémoire et sur les verrous.
     /// </summary>
     public const int MaxBatchSize = 100;
 
     /// <summary>
-    /// Maximum number of publish attempts per message. After this many failures the message is no longer retried (remains in outbox with Error set for ops).
-    /// Default 0 = unlimited retries.
+    /// Nombre maximal de tentatives de publication par message. Au-delà de ces échecs, le message n'est plus retenté (il reste dans l'outbox avec <c>Error</c> renseignée, pour l'exploitation).
+    /// Défaut 0 = nombre de tentatives illimité.
     /// </summary>
     public int MaxPublishAttempts { get; set; }
 
     /// <summary>
-    /// Batch size when reading pending messages (capped at <see cref="MaxBatchSize"/>). Default 50.
+    /// Taille de lot à la lecture des messages en attente (plafonnée à <see cref="MaxBatchSize"/>). Défaut 50.
     /// </summary>
     public int BatchSize { get; set; } = 50;
 
     /// <summary>
-    /// Seconds between poll iterations. Default 5.
+    /// Secondes entre deux itérations d'interrogation. Défaut 5.
     /// </summary>
     public int IntervalSeconds { get; set; } = 5;
 

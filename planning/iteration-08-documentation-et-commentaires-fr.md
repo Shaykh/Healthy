@@ -184,9 +184,9 @@ Chaque correctif commence par un test rouge (règle 5 de `CLAUDE.md`).
 
 ### Task 6: Commentaires XML de `Healthy.Shared` (8.2, D7)
 
-- [ ] **Step 1:** Traduire les `///` (D3, D6, glossaire).
-- [ ] **Step 2:** Réactiver CS1591 pour `Healthy.Shared.*` (D7) et documenter les 172 membres publics manquants.
-- [ ] **Step 3: Vérifier** : bloc « Vérification d'un lot XML » ci-dessous, plus 0 avertissement CS1591 dans `Healthy.Shared`.
+- [x] **Step 1:** Traduire les `///` (D3, D6, glossaire).
+- [x] **Step 2:** Réactiver CS1591 pour `Healthy.Shared.*` (D7) et documenter les 172 membres publics manquants.
+- [x] **Step 3: Vérifier** : bloc « Vérification d'un lot XML » ci-dessous, plus 0 avertissement CS1591 dans `Healthy.Shared`.
 
 ### Tasks 7 à 14: Commentaires XML des autres solutions
 

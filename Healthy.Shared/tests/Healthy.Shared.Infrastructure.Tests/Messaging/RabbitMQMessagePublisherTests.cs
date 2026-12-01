@@ -9,8 +9,8 @@ using Shouldly;
 namespace Healthy.Shared.Infrastructure.Tests.Messaging;
 
 /// <summary>
-/// Unit tests for RabbitMQMessagePublisher.
-/// Note: These tests mock RabbitMQ components to avoid requiring a real RabbitMQ instance.
+/// Tests unitaires de <c>RabbitMQMessagePublisher</c>.
+/// Remarque : ces tests simulent les composants RabbitMQ pour ne pas dépendre d'une instance RabbitMQ réelle.
 /// </summary>
 public class RabbitMQMessagePublisherTests
 {

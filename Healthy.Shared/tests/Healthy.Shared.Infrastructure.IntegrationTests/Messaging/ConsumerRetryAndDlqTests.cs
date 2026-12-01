@@ -13,7 +13,7 @@ using Shouldly;
 namespace Healthy.Shared.Infrastructure.IntegrationTests.Messaging;
 
 /// <summary>
-/// Tests du retry différé et de la DLQ rejouable (itération 01, défauts 1.3 à 1.5). Le gestionnaire est scripté : il échoue pour
+/// Tests du retry différé et de la DLQ rejouable (itération 01, défauts 1.3 à 1.5). Le handler est scripté : il échoue pour
 /// un nombre d'appels donné, puis réussit. Les délais de retry sont courts pour ne pas dépendre des délais par défaut
 /// (5 s, 30 s, 2 min) ; la file d'un palier est nommée d'après son délai en millisecondes (D4).
 /// </summary>
@@ -59,7 +59,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
     }
 
     /// <summary>
-    /// Défauts 1.4 et 1.5 : une défaillance passagère du gestionnaire (3 échecs puis un succès au 4<sup>e</sup> appel, D10) doit être
+    /// Défauts 1.4 et 1.5 : une défaillance passagère du handler (3 échecs puis un succès au 4<sup>e</sup> appel, D10) doit être
     /// absorbée par le budget de retry, avec un délai réel entre les tentatives, sans passer par la DLQ.
     /// Aujourd'hui : 3 échecs immédiats (requeue sans délai) puis DLQ.
     /// </summary>
@@ -95,7 +95,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
     }
 
     /// <summary>
-    /// D10 (REV-01-010) : un échec permanent appelle le gestionnaire au plus <c>MaxRetryCount + 1</c> fois (4 avec la valeur par défaut),
+    /// D10 (REV-01-010) : un échec permanent appelle le handler au plus <c>MaxRetryCount + 1</c> fois (4 avec la valeur par défaut),
     /// puis le message arrive en DLQ avec <c>x-retry-count</c> égal à 3.
     /// </summary>
     [Fact]
@@ -125,7 +125,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
     }
 
     /// <summary>
-    /// D11 (REV-01-010) : un message illisible part directement en DLQ, sans appel du gestionnaire ni passage par une file de retry,
+    /// D11 (REV-01-010) : un message illisible part directement en DLQ, sans appel du handler ni passage par une file de retry,
     /// avec <c>x-retry-count</c> égal à 0 et <c>x-last-error</c> renseigné.
     /// </summary>
     [Fact]
@@ -199,7 +199,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
     /// <summary>
     /// REV-01-002 puis REV-01-015 : si la file de retry cible n'existe pas (supprimée à la main, ancienne configuration), la copie
     /// publiée avec <c>mandatory: true</c> est renvoyée par le courtier ; l'hôte redéclare la file et retente la copie une fois.
-    /// Le message n'est pas perdu et le gestionnaire est appelé exactement <c>MaxRetryCount + 1</c> fois (D10), au lieu de boucler.
+    /// Le message n'est pas perdu et le handler est appelé exactement <c>MaxRetryCount + 1</c> fois (D10), au lieu de boucler.
     /// </summary>
     [Fact]
     public async Task Given_MissingRetryQueue_When_HandlerFails_Then_QueueIsRecreatedAndHandlerCalledMaxRetryPlusOneTimes()
@@ -231,7 +231,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
 
     /// <summary>
     /// REV-01-015 : même garantie quand c'est la DLQ qui est absente à l'épuisement des retries : l'hôte redéclare la DLQ (et sa liaison),
-    /// la copie y arrive, et le gestionnaire n'a été appelé que <c>MaxRetryCount + 1</c> fois.
+    /// la copie y arrive, et le handler n'a été appelé que <c>MaxRetryCount + 1</c> fois.
     /// </summary>
     [Fact]
     public async Task Given_MissingDeadLetterQueue_When_RetriesExhausted_Then_DlqIsRecreatedAndHandlerCalledMaxRetryPlusOneTimes()
@@ -266,7 +266,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
     }
 
     /// <summary>
-    /// REV-01-009 : si <c>MarkProcessed</c> échoue après un gestionnaire réussi, le gestionnaire ne doit pas être rappelé
+    /// REV-01-009 : si <c>MarkProcessed</c> échoue après un handler réussi, le handler ne doit pas être rappelé
     /// (ni claim supprimé, ni retry) : l'effet métier ne doit pas être dupliqué.
     /// </summary>
     [Fact]
@@ -299,7 +299,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
     }
 
     /// <summary>
-    /// D5 (tâche 6) : un <see cref="PermanentIntegrationEventException"/> envoie le message directement en DLQ, sans retry (gestionnaire appelé
+    /// D5 (tâche 6) : un <see cref="PermanentIntegrationEventException"/> envoie le message directement en DLQ, sans retry (handler appelé
     /// une seule fois, <c>x-retry-count</c> égal à 0, <c>x-last-error</c> renseigné), et libère le claim : un rejeu du même <c>MessageId</c> est retraité.
     /// </summary>
     [Fact]
@@ -338,7 +338,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
 
     /// <summary>
     /// REV-02-001 : un claim « en cours » non expiré (instance tuée avant la fin du traitement) ne doit pas faire acquitter la redélivrance
-    /// sans traitement. Le message est rendu par la file de retry (sans consommer le budget de tentatives) et le gestionnaire est appelé
+    /// sans traitement. Le message est rendu par la file de retry (sans consommer le budget de tentatives) et le handler est appelé
     /// une seule fois, après l'expiration du claim.
     /// </summary>
     [Fact]
@@ -414,7 +414,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
             ? value is byte[] bytes ? System.Text.Encoding.UTF8.GetString(bytes) : value?.ToString()
             : null;
 
-    /// <summary>Magasin d'idempotence décoré : le premier <c>MarkProcessed</c> échoue (base indisponible juste après le gestionnaire).</summary>
+    /// <summary>Magasin d'idempotence décoré : le premier <c>MarkProcessed</c> échoue (base indisponible juste après le handler).</summary>
     private sealed class FailingMarkProcessedStore(IProcessedMessageStore inner) : IProcessedMessageStore
     {
         private int _markProcessedCalls;
@@ -436,7 +436,7 @@ public sealed class ConsumerRetryAndDlqTests(PostgreSqlFixture postgres, RabbitM
         }
     }
 
-    /// <summary>Gestionnaire scripté : échoue tant que le nombre d'appels est inférieur ou égal à <see cref="FailuresBeforeSuccess"/>.</summary>
+    /// <summary>Handler scripté : échoue tant que le nombre d'appels est inférieur ou égal à <see cref="FailuresBeforeSuccess"/>.</summary>
     private sealed class ScriptedProbe(int failuresBeforeSuccess)
     {
         private int _calls;

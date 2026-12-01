@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Shared.Infrastructure.Tests.DomainEvents;
 
 /// <summary>
-/// Simple domain event for testing DomainEventDispatcher without Appointment dependency.
+/// Événement de domaine simple, pour tester <c>DomainEventDispatcher</c> sans dépendance à Appointment.
 /// </summary>
 internal record TestDomainEvent(Guid AggregateId) : IDomainEvent
 {

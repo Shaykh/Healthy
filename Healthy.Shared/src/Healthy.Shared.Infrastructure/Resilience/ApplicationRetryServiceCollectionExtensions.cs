@@ -12,8 +12,8 @@ namespace Healthy.Shared.Infrastructure.Resilience;
 public static class ApplicationRetryServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the application retry pipeline (Polly) for critical operations.
-    /// Binds options from configuration section "ApplicationRetry" if present.
+    /// Ajoute le pipeline de nouvelle tentative applicative (Polly) pour les opérations critiques.
+    /// Lie les options à la section de configuration <c>ApplicationRetry</c> si elle est présente.
     /// </summary>
     public static IServiceCollection AddApplicationRetryPipeline(this IServiceCollection services, IConfiguration configuration)
     {

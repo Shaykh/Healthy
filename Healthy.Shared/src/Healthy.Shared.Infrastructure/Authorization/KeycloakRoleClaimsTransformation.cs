@@ -8,8 +8,8 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Shared.Infrastructure.Authorization;
 
 /// <summary>
-/// Maps Keycloak role claims (realm_access.roles, resource_access.&lt;audience&gt;.roles) into
-/// ASP.NET Core's ClaimTypes.Role so [Authorize(Roles = "...")] works.
+/// Convertit les claims de rôle Keycloak (<c>realm_access.roles</c>, <c>resource_access.&lt;audience&gt;.roles</c>) en
+/// <c>ClaimTypes.Role</c> d'ASP.NET Core, afin que <c>[Authorize(Roles = "...")]</c> fonctionne.
 /// </summary>
 public sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
 {
@@ -19,6 +19,7 @@ public sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
     private readonly IConfiguration _configuration;
     private readonly ILogger<KeycloakRoleClaimsTransformation> _logger;
 
+    /// <summary>Initialise la transformation ; la configuration fournit l'audience (<c>Authentication:Audience</c>) des rôles de ressource.</summary>
     public KeycloakRoleClaimsTransformation(
         IConfiguration configuration,
         ILogger<KeycloakRoleClaimsTransformation> logger)
@@ -27,6 +28,10 @@ public sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
         _logger = logger;
     }
 
+    /// <summary>
+    /// Ajoute les claims <c>ClaimTypes.Role</c> déduits des claims Keycloak <c>realm_access</c> et <c>resource_access</c>.
+    /// Ne fait rien si l'utilisateur n'est pas authentifié ou porte déjà un claim de rôle.
+    /// </summary>
     public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
         if (principal.Identity is not { IsAuthenticated: true })

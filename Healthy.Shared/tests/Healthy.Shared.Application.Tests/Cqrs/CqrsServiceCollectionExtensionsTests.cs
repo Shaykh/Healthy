@@ -36,8 +36,8 @@ public sealed class CqrsServiceCollectionExtensionsTests
     }
 
     /// <summary>
-    /// Parcourt la chaîne en suivant, à chaque niveau, le champ d'instance qui référence le gestionnaire décoré
-    /// (paramètre <c>inner</c> capturé par le constructeur principal). Renvoie les types de la chaîne, du plus externe au gestionnaire.
+    /// Parcourt la chaîne en suivant, à chaque niveau, le champ d'instance qui référence le handler décoré
+    /// (paramètre <c>inner</c> capturé par le constructeur principal). Renvoie les types de la chaîne, du plus externe au handler.
     /// </summary>
     private static List<Type> Chain(object handler)
     {
@@ -222,7 +222,7 @@ public sealed class CqrsServiceCollectionExtensionsTests
         provider.GetRequiredService<HandlerProbe>().Calls.ShouldBe(0);
     }
 
-    /// <summary>Assembly dynamique qui contient une commande et son gestionnaire, sans aucune requête.</summary>
+    /// <summary>Assembly dynamique qui contient une commande et son handler, sans aucune requête.</summary>
     private static Assembly BuildCommandOnlyAssembly()
     {
         var module = System.Reflection.Emit.AssemblyBuilder
@@ -265,7 +265,7 @@ public sealed class CqrsServiceCollectionExtensionsTests
 /// <summary>Événement de domaine de test.</summary>
 public sealed record CqrsTestDomainEvent(DateTime OccurredOn) : IDomainEvent;
 
-/// <summary>Gestionnaire de test de <see cref="CqrsTestDomainEvent"/>.</summary>
+/// <summary>Handler de test de <see cref="CqrsTestDomainEvent"/>.</summary>
 public sealed class CqrsTestDomainEventHandler : IDomainEventHandler<CqrsTestDomainEvent>
 {
     public Task HandleAsync(CqrsTestDomainEvent domainEvent, CancellationToken cancellationToken) => Task.CompletedTask;

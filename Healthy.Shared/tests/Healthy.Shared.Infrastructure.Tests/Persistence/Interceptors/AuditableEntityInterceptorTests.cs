@@ -6,7 +6,7 @@ using Shouldly;
 namespace Healthy.Shared.Infrastructure.Tests.Persistence.Interceptors;
 
 /// <summary>
-/// Unit tests for AuditableEntityInterceptor.
+/// Tests unitaires de <c>AuditableEntityInterceptor</c>.
 /// </summary>
 public class AuditableEntityInterceptorTests : IDisposable
 {

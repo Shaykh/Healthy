@@ -2,7 +2,7 @@ namespace Healthy.Shared.Infrastructure.Outbox;
 
 /// <summary>
 /// Lit et met à jour l'outbox (utilisé par le processeur d'outbox).
-/// Implémenté par contexte borné à partir du DbContext du contexte.
+/// Implémenté pour chaque service à partir de son DbContext.
 /// </summary>
 public interface IOutboxStore
 {

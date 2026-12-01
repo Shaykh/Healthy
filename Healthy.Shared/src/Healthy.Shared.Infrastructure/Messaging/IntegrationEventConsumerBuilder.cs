@@ -3,7 +3,7 @@ using Healthy.Shared.IntegrationEvents;
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// Fluent builder to register integration event subscriptions and consumer options.
+/// Builder fluide pour enregistrer les abonnements aux événements d'intégration et les options du consommateur.
 /// </summary>
 public sealed class IntegrationEventConsumerBuilder
 {
@@ -16,10 +16,10 @@ public sealed class IntegrationEventConsumerBuilder
     private Type? _processedMessageStoreType;
 
     /// <summary>
-    /// Adds a subscription: messages with the given routing key will be consumed from the queue and dispatched to IIntegrationEventHandler{TEvent}.
+    /// Ajoute un abonnement : les messages portant la routing key donnée sont consommés depuis la file et répartis vers <c>IIntegrationEventHandler&lt;TEvent&gt;</c>.
     /// </summary>
-    /// <param name="queueName">Unique queue name for this consumer (e.g. "billing.appointment.completed").</param>
-    /// <param name="routingKey">Routing key to bind (e.g. "appointment.completed"). Must match the key used by publishers.</param>
+    /// <param name="queueName">Nom de file unique pour ce consommateur (par exemple <c>billing.appointment.completed</c>).</param>
+    /// <param name="routingKey">Routing key à lier (par exemple <c>appointment.completed</c>) ; doit correspondre à celle utilisée par les producteurs.</param>
     public IntegrationEventConsumerBuilder AddSubscription<TEvent>(string queueName, string routingKey)
         where TEvent : IntegrationEvent
     {
@@ -28,7 +28,7 @@ public sealed class IntegrationEventConsumerBuilder
     }
 
     /// <summary>
-    /// Définit le nombre maximal de retries après la première tentative avant l'envoi en DLQ (le gestionnaire est appelé au plus <c>count + 1</c> fois). Défaut 3.
+    /// Définit le nombre maximal de retries après la première tentative avant l'envoi en DLQ (le handler est appelé au plus <c>count + 1</c> fois). Défaut 3.
     /// </summary>
     public IntegrationEventConsumerBuilder WithMaxRetryCount(int count)
     {
@@ -50,7 +50,7 @@ public sealed class IntegrationEventConsumerBuilder
     }
 
     /// <summary>
-    /// Enables or disables dead-letter queue for failed messages. Default true.
+    /// Active ou désactive la file de messages en échec (dead-letter queue, DLQ). Défaut : activée.
     /// </summary>
     public IntegrationEventConsumerBuilder WithDeadLetterQueue(bool use = true)
     {
@@ -59,7 +59,7 @@ public sealed class IntegrationEventConsumerBuilder
     }
 
     /// <summary>
-    /// Sets the suffix for DLQ names (main queue name + suffix). Default ".dlq".
+    /// Définit le suffixe du nom des files DLQ (nom de la file principale + suffixe). Défaut : <c>.dlq</c>.
     /// </summary>
     public IntegrationEventConsumerBuilder WithDeadLetterQueueSuffix(string suffix)
     {
@@ -68,7 +68,7 @@ public sealed class IntegrationEventConsumerBuilder
     }
 
     /// <summary>
-    /// Enables or disables idempotency by MessageId. Default true.
+    /// Active ou désactive l'idempotence par <c>MessageId</c>. Défaut : activée.
     /// </summary>
     public IntegrationEventConsumerBuilder WithIdempotency(bool use = true)
     {
@@ -88,7 +88,7 @@ public sealed class IntegrationEventConsumerBuilder
     }
 
     /// <summary>
-    /// Builds the options. Used by <see cref="IntegrationEventConsumerServiceCollectionExtensions.AddIntegrationEventConsumer"/> and tests.
+    /// Construit les options. Utilisé par <see cref="IntegrationEventConsumerServiceCollectionExtensions.AddIntegrationEventConsumer"/> et par les tests.
     /// </summary>
     public IntegrationEventConsumerOptions Build() =>
         new()

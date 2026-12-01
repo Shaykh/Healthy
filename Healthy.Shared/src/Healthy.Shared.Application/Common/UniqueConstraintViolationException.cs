@@ -2,8 +2,8 @@ namespace Healthy.Shared.Application.Common;
 
 /// <summary>
 /// Violation d'une contrainte d'unicité (PostgreSQL <c>23505</c>) levée par <see cref="IUnitOfWork.SaveChangesAsync"/>.
-/// La couche Application ne référence pas Npgsql : l'implémentation du unit of work traduit l'exception d'infrastructure
-/// et porte le nom de la contrainte, que le gestionnaire de commande utilise pour distinguer un index d'idempotence d'une autre contrainte.
+/// La couche Application ne référence pas Npgsql : l'implémentation de l'unité de travail traduit l'exception d'infrastructure
+/// et porte le nom de la contrainte, que le handler de commande utilise pour distinguer un index d'idempotence d'une autre contrainte.
 /// </summary>
 public sealed class UniqueConstraintViolationException : Exception
 {

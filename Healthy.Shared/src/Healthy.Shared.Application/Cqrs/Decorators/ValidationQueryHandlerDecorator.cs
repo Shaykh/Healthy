@@ -4,7 +4,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Shared.Application.Cqrs.Decorators;
 
 /// <summary>
-/// Décorateur de validation des requêtes par FluentValidation. En cas d'échec, le gestionnaire interne n'est pas
+/// Décorateur de validation des requêtes par FluentValidation. En cas d'échec, le handler interne n'est pas
 /// appelé et un <see cref="Result"/> (ou <see cref="Result{T}"/>) d'échec de type <c>Validation</c> est renvoyé ;
 /// les messages sont joints par « ; ». Sans validateur enregistré, la requête est transmise telle quelle.
 /// </summary>

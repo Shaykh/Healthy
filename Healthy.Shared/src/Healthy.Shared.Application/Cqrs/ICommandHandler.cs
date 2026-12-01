@@ -1,7 +1,7 @@
 namespace Healthy.Shared.Application.Cqrs;
 
 /// <summary>
-/// Gestionnaire d'une commande (opération d'écriture). Il est résolu sous cette forme à deux paramètres de type,
+/// Handler d'une commande (opération d'écriture). Il est résolu sous cette forme à deux paramètres de type,
 /// décorée par le pipeline (journalisation, validation, nouvelle tentative).
 /// </summary>
 /// <typeparam name="TCommand">Type de la commande.</typeparam>
@@ -17,7 +17,7 @@ public interface ICommandHandler<in TCommand, TResult>
 }
 
 /// <summary>
-/// Gestionnaire d'une commande sans valeur de retour. Il dérive de <see cref="ICommandHandler{TCommand, TResult}"/>
+/// Handler d'une commande sans valeur de retour. Il dérive de <see cref="ICommandHandler{TCommand, TResult}"/>
 /// avec <see cref="Healthy.Shared.Domain.Common.Result"/> : seule cette forme à deux paramètres est enregistrée et
 /// décorée ; la forme à un paramètre n'est pas résolvable.
 /// </summary>

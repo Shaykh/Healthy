@@ -1,8 +1,8 @@
 namespace Healthy.Shared.Application.Common;
 
 /// <summary>
-/// Writes integration events to the transactional outbox (same DB transaction as business data).
-/// A background processor later publishes them to the message broker.
+/// Écrit les événements d'intégration dans l'outbox transactionnelle, dans la même transaction de base de données que les données métier.
+/// Un processeur en arrière-plan les publie ensuite vers le courtier de messages.
 /// </summary>
 public interface IOutboxWriter
 {
@@ -13,7 +13,7 @@ public interface IOutboxWriter
     /// </summary>
     /// <param name="routingKey">Clé de routage (par exemple <c>patient.created</c>).</param>
     /// <param name="eventTypeName">Nom du type de l'événement, qualifié par l'assembly ou simple (pour la désérialisation).</param>
-    /// <param name="payloadJson">Charge utile de l'événement sérialisée (JSON).</param>
+    /// <param name="payloadJson">Payload de l'événement, sérialisé en JSON.</param>
     /// <param name="cancellationToken">Jeton d'annulation.</param>
     Task EnqueueAsync(string routingKey, string eventTypeName, string payloadJson, CancellationToken cancellationToken = default);
 }

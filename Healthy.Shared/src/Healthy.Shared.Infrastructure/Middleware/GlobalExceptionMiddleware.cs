@@ -12,12 +12,12 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Shared.Infrastructure.Middleware;
 
 /// <summary>
-/// Global exception handling middleware. Catches unhandled exceptions, logs them
-/// with CorrelationId and returns a consistent RFC 7807 ProblemDetails response.
+/// Middleware global de gestion des exceptions. Intercepte les exceptions non gérées, les consigne
+/// avec le <c>CorrelationId</c> et renvoie une réponse HTTP 500 <c>ProblemDetails</c> (RFC 7807) cohérente ; en Development, le message et la pile de l'exception y sont ajoutés.
 /// </summary>
 /// <remarks>
-/// Implements <see cref="IMiddleware"/> so scoped dependencies (e.g. <see cref="ICorrelationIdAccessor"/>)
-/// are resolved per request; conventional middleware would activate at pipeline build from the root provider.
+/// Implémente <see cref="IMiddleware"/> pour que les dépendances à portée limitée (par exemple <see cref="ICorrelationIdAccessor"/>)
+/// soient résolues par requête ; un middleware conventionnel serait activé à la construction du pipeline depuis le fournisseur racine.
 /// </remarks>
 public sealed class GlobalExceptionMiddleware(
     ILogger<GlobalExceptionMiddleware> logger,
@@ -33,6 +33,7 @@ public sealed class GlobalExceptionMiddleware(
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
+    /// <summary>Appelle le middleware suivant ; toute exception non gérée est journalisée puis convertie en réponse <c>ProblemDetails</c> HTTP 500.</summary>
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
         try
@@ -81,13 +82,13 @@ public sealed class GlobalExceptionMiddleware(
 }
 
 /// <summary>
-/// Extension methods for registering the global exception middleware.
+/// Méthodes d'extension pour enregistrer le middleware global de gestion des exceptions.
 /// </summary>
 public static class GlobalExceptionMiddlewareExtensions
 {
     /// <summary>
-    /// Registers <see cref="GlobalExceptionMiddleware"/> for activation per request (required for scoped dependencies).
-    /// Call from service configuration alongside shared API startup.
+    /// Enregistre <see cref="GlobalExceptionMiddleware"/> pour une activation par requête (nécessaire pour les dépendances à portée limitée).
+    /// À appeler dans la configuration du service, avec le démarrage partagé des API.
     /// </summary>
     public static IServiceCollection AddGlobalExceptionHandler(this IServiceCollection services)
     {
@@ -96,8 +97,8 @@ public static class GlobalExceptionMiddlewareExtensions
     }
 
     /// <summary>
-    /// Adds the global exception handling middleware to the pipeline.
-    /// Should be registered early so it wraps all subsequent middleware and endpoints.
+    /// Ajoute le middleware global de gestion des exceptions au pipeline.
+    /// À enregistrer tôt pour envelopper tous les middlewares et endpoints suivants.
     /// </summary>
     public static IApplicationBuilder UseGlobalExceptionHandler(this IApplicationBuilder app)
     {

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace Healthy.Shared.HealthChecks;
 
 /// <summary>
-/// Shared extension methods for configuring API health checks (PostgreSQL and optional RabbitMQ).
+/// Méthodes d'extension partagées pour configurer les health checks des API (PostgreSQL et, facultativement, RabbitMQ).
 /// </summary>
 public static class HealthCheckExtensions
 {
@@ -14,7 +14,7 @@ public static class HealthCheckExtensions
     internal static readonly TimeSpan RabbitMqProbeTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// Adds health check services: PostgreSQL (required) and RabbitMQ when ConnectionStrings:RabbitMQ is set.
+    /// Ajoute les health checks : PostgreSQL (obligatoire) et RabbitMQ lorsque <c>ConnectionStrings:RabbitMQ</c> est renseignée.
     /// </summary>
     /// <remarks>
     /// La connexion RabbitMQ de la sonde n'est plus créée de façon synchrone au démarrage : elle est ouverte paresseusement et

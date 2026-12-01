@@ -5,18 +5,18 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// Typed invoker for integration event handlers. Built once per event type at startup; avoids reflection on the message hot path.
+/// Invoker typé des handlers d'événements d'intégration. Construit une fois par type d'événement au démarrage ; évite la réflexion sur le chemin chaud des messages.
 /// </summary>
 public interface IIntegrationEventInvoker
 {
     /// <summary>
-    /// Resolves the handler from the scope and invokes HandleAsync with the deserialized event.
+    /// Résout le handler dans la portée et appelle <c>HandleAsync</c> avec l'événement désérialisé.
     /// </summary>
     Task InvokeAsync(IServiceProvider scope, object integrationEvent, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
-/// Invoker for a specific event type. Resolves <see cref="IIntegrationEventHandler{TEvent}"/> from scope and calls HandleAsync.
+/// Invoker d'un type d'événement précis. Résout <see cref="IIntegrationEventHandler{TEvent}"/> dans la portée et appelle <c>HandleAsync</c>.
 /// </summary>
 internal sealed class IntegrationEventInvoker<TEvent> : IIntegrationEventInvoker
     where TEvent : IntegrationEvent

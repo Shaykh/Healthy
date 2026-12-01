@@ -56,7 +56,8 @@ Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et
 | Task 3 : README racine | Steps 1 et 2 faits (voir « Avancement Task 3 ») ; point d'arrêt 3 soumis à l'utilisateur |
 | Task 4 : documents `docs/` | Steps 1 à 3 faits, rejeu DLQ réussi sous WSL (voir « Avancement Task 4 ») ; point d'arrêt 3 soumis à l'utilisateur |
 | Task 5 : README des composants | Steps 1 à 4 faits (voir « Avancement Task 5 ») ; point d'arrêt 4 soumis à l'utilisateur |
-| Tasks 6 à 15 | À faire |
+| Task 6 : commentaires XML de `Healthy.Shared` (D7) | Steps 1 à 3 faits (voir « Avancement Task 6 ») ; CS1591 : 172 avant, 0 après ; point d'arrêt 5 soumis à l'utilisateur |
+| Tasks 7 à 15 | À faire |
 
 **Point d'arrêt 1 : tâche 1** (glossaire, outillage, mesures, constats D15).
 
@@ -498,3 +499,58 @@ Méthode : chaque affirmation technique a été revérifiée contre le code (con
 
 Constat de l'implémenteur : `docs/events/catalogue-evenements.md` (§ 2.3, contrainte MedicalRecords) citait `POST /api/v1/medical-records` ; la route réelle est `/api/v1/medicalrecords` (`MedicalRecordsController`, `[Route("api/v{version:apiVersion}/[controller]")]`). Corrigé par l'orchestrateur au point d'arrêt 4 (un mot, sans effet sur le contrat des événements).
 
+## Avancement Task 6 : commentaires XML de `Healthy.Shared` (8.2, D7)
+
+### Livré
+
+- **Traduction (Step 1)** : 153 fichiers `.cs` suivis de `Healthy.Shared` portent des `///` (1 833 lignes mesurées avant intervention, `src/` et `tests/`, hors migrations). **103 fichiers modifiés** (50 étaient déjà conformes au glossaire) ; le diff compte **325 lignes `///` supprimées ou remplacées et 520 ajoutées** (soit 195 lignes de plus, dont la documentation des 172 membres du Step 2). Aucune ligne hors `///` n'a changé dans les `.cs` (contrôle ci-dessous : vide).
+- **Méthode** : correspondances ligne à ligne (fichier, numéro de ligne, nouveau texte) appliquées par un script jetable hors dépôt qui ne remplace que des lignes `///` entières et conserve BOM et fins de ligne ; les 172 insertions du Step 2 utilisent les numéros de ligne relevés dans la sortie du compilateur. Une passe de normalisation lexicale, limitée au texte hors balises et hors `<c>`, harmonise 55 lignes déjà françaises avec le glossaire : « gestionnaire » en « handler » (hors « gestionnaire d'exceptions », § 6 point 1), « publisher » en « producteur », « store » en « magasin », « consumer host » en « hôte consommateur », « dispatcher » en « répartiteur », « unit of work » en « unité de travail ».
+- **Termes conservés** (glossaire § 2) : outbox, DLQ, exchange, routing key, handler, pipeline, payload, claim, middleware, health check, retry, gateway ; balises et références (`<see cref>`, `<paramref>`, `<typeparamref>`, `<inheritdoc/>`, `<c>`) inchangées.
+- **CS1591 (Step 2), mécanisme retenu dans le `Directory.Build.props` racine** : `CS1591` reste dans le `NoWarn` commun ; un `PropertyGroup` conditionnel le retire pour les seuls projets de production `Healthy.Shared.*` :
+
+  ```xml
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Healthy.Shared')) And !$(MSBuildProjectName.EndsWith('Tests')) And !$(MSBuildProjectName.EndsWith('.Testing'))">
+    <NoWarn>$(NoWarn.Replace('CS1591', ''))</NoWarn>
+  </PropertyGroup>
+  ```
+
+  Le commentaire D4 du props est mis à jour (en français) ; `CS1573` reste dans le `NoWarn` (retrait à la Task 15, D13). Il n'y a pas de props dans `Healthy.Shared/`.
+- **Membres publics documentés (172)** : propriétés et constantes de `Result`, `Error`, `Entity`, `PagedResult<T>`, `Policies`, `Roles`, `OutboxMessage`, des événements d'intégration (dont `MedicalRecordCreated/UpdatedIntegrationEvent`, sans résumé de type auparavant), constructeurs, `Equals`/`GetHashCode`/opérateurs, `IUnitOfWork.SaveChangesAsync`, `StopAsync`/`Dispose` de l'hôte consommateur, intercepteur d'audit, etc. Deux implémentations d'interface (`EfCoreOutboxStore.ClaimPendingAsync`, `ApplicationRetryPipeline.ExecuteAsync`) utilisent `<inheritdoc />` ; les autres ont un texte propre (rôle, valeur par défaut, invariant, exception levée).
+
+### Mesures
+
+| Mesure | Avant | Après |
+| --- | --- | --- |
+| `dotnet build Healthy.Shared/Healthy.Shared.slnx --no-incremental`, avertissements `CS1591` (dédupliqués par membre) | 172 | **0** |
+| Autres avertissements de la solution Shared | 0 | 0 |
+| Marqueurs anglais signalés par `controle-anglais.ps1 Healthy.Shared` | 201 lignes (69 fichiers) | **0** |
+
+### Reformulations notables (anglais imprécis ou inexact corrigé)
+
+- `Healthy.Shared.Domain/Common/Entity.cs` : « Gets or sets » sur des propriétés à setter `protected` devenu « Obtient » ; ajout de « (UTC) » (les dates sont posées avec `DateTime.UtcNow`) ; `Delete` et `Restore` précisent qu'ils renseignent `DeletedAt` et mettent à jour `UpdatedAt`.
+- `Healthy.Shared.Application/Pagination/PagedResult.cs` : « 0 when TotalCount is 0 » incomplet ; `TotalPages` vaut aussi 0 quand `PageSize` n'est pas strictement positif (le code le teste).
+- `Healthy.Shared.Application/Common/IMessagePublisher.cs` : « message queue » remplacé par la réalité (publication sur un exchange avec une routing key).
+- `Healthy.Shared.Infrastructure/Middleware/GlobalExceptionMiddleware.cs` : le résumé ne disait pas que la réponse est toujours HTTP 500 et que le message et la pile de l'exception ne sont ajoutés qu'en Development ; précisé d'après le code.
+- `Healthy.Shared.Infrastructure/RateLimiting/RateLimitingServiceCollectionExtensions.cs` : « PermitLimit is 0 » corrigé en « inférieur ou égal à 0 » (le code teste `<= 0`) ; valeurs par défaut (100 requêtes, 60 s) ajoutées.
+- `Healthy.Shared.Domain/Common/Result{T}.cs` : `Then(Func)` et `Then(Action)` étaient décrits comme des opérations distinctes ; ce sont des alias de `Bind` et de `OnSuccess`, précisé avec `<see cref>`.
+- `Healthy.Shared.Infrastructure/DomainEvents/DomainEventDispatcher.cs` (membre documenté) : la répartition par lot ignore les événements `null` avec un avertissement, d'après le code.
+- `Healthy.Shared.Infrastructure/Messaging/RabbitMQMessagePublisher.cs` : « Uses Polly retry » précisé en stratégie de nouvelle tentative Polly ; `OutboxMessage.cs` : « Null = ligne libre » exprimé avec `<see langword="null"/>`.
+
+### Vérification du lot
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet build Healthy.Shared/Healthy.Shared.slnx --no-incremental` | 0 avertissement, 0 erreur (aucun `CS1591`, aucun nouvel avertissement par rapport à `d409f0d`) |
+| `dotnet format Healthy.Shared/Healthy.Shared.slnx --verify-no-changes` | code 0, aucune sortie |
+| `pwsh docs/realisation/scripts/controle-anglais.ps1 Healthy.Shared` | sortie vide, code 0 |
+| `git diff -U0 -- "Healthy.Shared/*.cs"` filtré sur les lignes hors `///` | vide (0 ligne) |
+| `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` | Domain.Tests 51, Application.Tests 53, ArchitectureTests 45, Web.Tests 27, Infrastructure.Tests 145 : tous verts (321 tests) |
+| `dotnet build Healthy.Billing/Healthy.Billing.slnx --no-incremental` | sur une copie temporaire hors arbre (les services de l'utilisateur verrouillent les binaires, MSB3027 dans l'arbre) : 0 avertissement, 0 erreur ; aucun `CS1591` hors Shared. Copie supprimée. |
+
+Le script de contrôle n'a **pas** reçu de nouvelle exception (aucune occurrence légitime n'a été signalée dans Shared) ; `controle-anglais.exceptions.txt` est inchangé. Le mot « Task » dans « Itération 06, Task 3 » (identifiant de section du plan, non listé comme marqueur) est conservé.
+
+### Écarts au plan (Task 6)
+
+- Le texte de tâche annonce « 1 824 lignes » ; la mesure au 01/12/2026 avec `git grep` donne 1 833 lignes dans 153 fichiers (écart de quelques lignes selon le traitement des lignes `///` vides) : sans incidence.
+- La première version du `PropertyGroup` conditionnel (`StartsWith('Healthy.Shared')` seul) retirait aussi `CS1591` pour les projets de tests (344 avertissements bruts au lieu de 172) ; la condition exclut désormais les projets dont le nom finit par `Tests` ou `.Testing`, conformément au plan (« les projets de tests ne sont pas concernés »).
+- Les tests d'intégration ne sont pas relancés : seuls des commentaires ont changé, et le build, le format et les tests unitaires le confirment.

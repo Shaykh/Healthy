@@ -8,17 +8,18 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Shared.Infrastructure.RateLimiting;
 
 /// <summary>
-/// Shared rate limiting for gateway and backend APIs. Use so that direct calls to backends are also limited.
-/// Reads from configuration section "RateLimiting". Same policy (fixed window, partition by user or IP) can be used everywhere.
+/// Limitation de débit partagée par la gateway et les API de backend, pour que les appels directs aux backends soient eux aussi limités.
+/// Lit la section de configuration <c>RateLimiting</c>. La même politique (fenêtre fixe, partition par utilisateur ou par IP) peut être utilisée partout.
 /// </summary>
 public static class RateLimitingServiceCollectionExtensions
 {
+    /// <summary>Nom de la politique de limitation de débit par défaut.</summary>
     public const string DefaultPolicyName = "default";
 
     /// <summary>
-    /// Adds rate limiting with the default policy (fixed window per client: authenticated user id or IP).
-    /// Config: RateLimiting:Disabled (bool), RateLimiting:Default:PermitLimit (int), RateLimiting:Default:WindowSeconds (int).
-    /// When Disabled is true or PermitLimit is 0, uses a high limit so rate limiting is effectively off.
+    /// Ajoute la limitation de débit avec la politique par défaut (fenêtre fixe par client : identifiant de l'utilisateur authentifié, sinon IP).
+    /// Configuration : <c>RateLimiting:Disabled</c> (booléen), <c>RateLimiting:Default:PermitLimit</c> (entier, 100 par défaut), <c>RateLimiting:Default:WindowSeconds</c> (entier, 60 par défaut).
+    /// Quand <c>Disabled</c> vaut <see langword="true"/> ou que <c>PermitLimit</c> est inférieur ou égal à 0, une limite très élevée est appliquée : la limitation est alors sans effet.
     /// </summary>
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {

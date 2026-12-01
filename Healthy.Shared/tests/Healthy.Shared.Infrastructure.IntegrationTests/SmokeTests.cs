@@ -18,7 +18,7 @@ namespace Healthy.Shared.Infrastructure.IntegrationTests;
 
 /// <summary>
 /// Tests de fumée du harnais : prouvent que les conteneurs démarrent et que le code de production
-/// (publisher, outbox, consumer host) peut être piloté contre un vrai PostgreSQL et un vrai RabbitMQ.
+/// (producteur, outbox, hôte consommateur) peut être piloté contre un vrai PostgreSQL et un vrai RabbitMQ.
 /// Chaque test utilise des noms RabbitMQ uniques (décision D7), ne touche jamais <c>healthy.exchange</c>
 /// et supprime en fin de scénario les files et exchanges qu'il a créés.
 /// </summary>
@@ -59,7 +59,7 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
     }
 
     /// <summary>
-    /// Le payload est ici publié en PascalCase (options par défaut), <b>volontairement</b> : c'est le seul format que le consumer host
+    /// Le payload est ici publié en PascalCase (options par défaut), <b>volontairement</b> : c'est le seul format que l'hôte consommateur
     /// sait lire tant que le défaut 1.8 (REV-00-001) n'est pas corrigé. Voir le test
     /// <see cref="Given_ProducerFormatPayload_When_ConsumerHostReceivesIt_Then_HandlerGetsPopulatedEvent"/> pour le format de production (test rouge du défaut 1.8).
     /// </summary>
@@ -84,8 +84,8 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
 
     /// <summary>
     /// Consommation d'un payload au <b>format producteur</b> (camelCase, comme l'écrit l'outbox en production).
-    /// Test **rouge** du défaut 1.8 (REV-00-001), activé au démarrage de l'itération 01 : le consumer host désérialise avec les options
-    /// par défaut, sensibles à la casse, et le gestionnaire reçoit donc un <c>PatientId</c> vide. Il passe au vert avec
+    /// Test **rouge** du défaut 1.8 (REV-00-001), activé au démarrage de l'itération 01 : l'hôte consommateur désérialise avec les options
+    /// par défaut, sensibles à la casse, et le handler reçoit donc un <c>PatientId</c> vide. Il passe au vert avec
     /// <c>IntegrationEventJson.Options</c> (Task 6, décision D9).
     /// </summary>
     [Fact]
@@ -125,7 +125,7 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
         }
     }
 
-    /// <summary>Sérialisation avec les options par défaut (PascalCase) : seul format que le consumer host sait lire aujourd'hui.</summary>
+    /// <summary>Sérialisation avec les options par défaut (PascalCase) : seul format que l'hôte consommateur sait lire aujourd'hui.</summary>
     private static string PascalCasePayload(PatientCreatedIntegrationEvent integrationEvent) => JsonSerializer.Serialize(integrationEvent);
 
     /// <summary>
@@ -199,7 +199,7 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
         }
     }
 
-    /// <summary>Signale au test que le gestionnaire a reçu l'événement.</summary>
+    /// <summary>Signale au test que le handler a reçu l'événement.</summary>
     private sealed class HandlerProbe
     {
         public TaskCompletionSource<PatientCreatedIntegrationEvent> Received { get; } =

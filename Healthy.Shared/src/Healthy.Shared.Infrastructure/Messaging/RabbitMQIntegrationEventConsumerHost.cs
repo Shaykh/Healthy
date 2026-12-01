@@ -17,7 +17,7 @@ using RabbitMQ.Client.Exceptions;
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// Service hébergé qui consomme les événements d'intégration RabbitMQ et les distribue aux gestionnaires enregistrés.
+/// Service hébergé qui consomme les événements d'intégration RabbitMQ et les distribue aux handlers enregistrés.
 /// Gère les files mortes (DLQ), les retries différés (une file à TTL par palier de délai, compteur porté par l'en-tête <c>x-retry-count</c>)
 /// et l'idempotence par <c>MessageId</c>.
 /// </summary>
@@ -62,6 +62,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     /// <summary>Canaux actuellement associés aux abonnements (un par abonnement) ; interne pour les tests de reprise.</summary>
     internal IReadOnlyCollection<IChannel> ConsumerChannels => _channels.Values.ToArray();
 
+    /// <summary>Initialise l'hôte de consommation ; la connexion au courtier n'est établie qu'au démarrage (<see cref="StartAsync"/>).</summary>
+    /// <exception cref="InvalidOperationException">Levée lorsque <c>ConnectionStrings:RabbitMQ</c> n'est pas configurée ou que les options sont invalides.</exception>
     public RabbitMQIntegrationEventConsumerHost(
         IConfiguration configuration,
         IServiceProvider serviceProvider,
@@ -382,9 +384,9 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
             cancellationToken: cancellationToken);
 
     /// <summary>
-    /// Traite une livraison : claim d'idempotence, gestionnaire, puis acquittement, retry différé ou DLQ. Interne pour être testable.
+    /// Traite une livraison : claim d'idempotence, handler, puis acquittement, retry différé ou DLQ. Interne pour être testable.
     /// Seul un message « déjà traité » est acquitté sans traitement (REV-02-001) ; un message « en cours » est rendu au courtier
-    /// (<see cref="DeferInProgressAsync"/>) et une indisponibilité du store entraîne un rejet avec requeue après un délai borné.
+    /// (<see cref="DeferInProgressAsync"/>) et une indisponibilité du magasin d'idempotence entraîne un rejet avec requeue après un délai borné.
     /// </summary>
     internal async Task OnMessageReceivedAsync(SubscriptionRegistration sub, BasicDeliverEventArgs ea, IChannel channel)
     {
@@ -515,8 +517,8 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     }
 
     /// <summary>
-    /// Étapes qui suivent un gestionnaire réussi : marquage « traité » puis acquittement. Un échec de l'une ou l'autre est journalisé
-    /// mais ne supprime <b>pas</b> le claim et ne déclenche aucun retry : le gestionnaire a réussi et ne doit pas être rappelé.
+    /// Étapes qui suivent un handler réussi : marquage « traité » puis acquittement. Un échec de l'une ou l'autre est journalisé
+    /// mais ne supprime <b>pas</b> le claim et ne déclenche aucun retry : le handler a réussi et ne doit pas être rappelé.
     /// Si l'acquittement échoue, la redélivrance éventuelle est dédupliquée par le claim, toujours présent.
     /// </summary>
     private async Task CompleteAfterSuccessAsync(BasicDeliverEventArgs ea, IChannel channel, string messageId)
@@ -541,7 +543,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     }
 
     /// <summary>
-    /// Libère le claim du message. Une exception du store (base indisponible) est journalisée et <b>n'est pas propagée</b> (REV-02-001) :
+    /// Libère le claim du message. Une exception du magasin d'idempotence (base indisponible) est journalisée et <b>n'est pas propagée</b> (REV-02-001) :
     /// le retry ou la DLQ doit quand même avoir lieu, sinon le message resterait non acquitté sur le canal. Le claim non libéré expire
     /// seul (D4) et le message est alors repris : il n'est jamais acquitté sans traitement tant qu'il n'est pas « traité ».
     /// </summary>
@@ -603,7 +605,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     }
 
     /// <summary>
-    /// Publie une copie du message (mêmes corps et propriétés, donc mêmes MessageId et en-têtes de trace) vers <paramref name="targetQueue"/>
+    /// Publie une copie du message (même corps et mêmes propriétés, donc mêmes MessageId et en-têtes de trace) vers <paramref name="targetQueue"/>
     /// par l'exchange par défaut, attend la confirmation du courtier, puis acquitte l'original. La copie est publiée avec <c>mandatory: true</c> :
     /// si la file cible n'existe pas, le courtier renvoie le message (basic.return) et une <see cref="PublishReturnException"/> est levée.
     /// L'hôte redéclare alors la file cible (<paramref name="redeclareTarget"/>, idempotent) et retente la copie <b>une seule fois</b>
@@ -734,6 +736,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         return $"body-{queueName}-{hex}";
     }
 
+    /// <summary>Arrête l'hôte : signale l'arrêt, attend les reprises et la connexion en cours (dans la limite de <paramref name="cancellationToken"/>), puis ferme les canaux.</summary>
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await _stopping.CancelAsync();
@@ -757,6 +760,7 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
         }
     }
 
+    /// <summary>Libère les canaux, la connexion et le jeton d'arrêt.</summary>
     public void Dispose()
     {
         foreach (var ch in _channels.Values)

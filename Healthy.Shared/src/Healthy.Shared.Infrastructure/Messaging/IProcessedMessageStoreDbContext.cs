@@ -3,11 +3,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// Marks a DbContext as having the processed-message idempotency table.
-/// Implement this on your bounded-context DbContext and add <see cref="ProcessedIntegrationMessage"/> to enable
-/// durable, shared idempotency across consumer restarts and multiple instances.
+/// Indique qu'un DbContext porte la table d'idempotence des messages traités.
+/// À implémenter sur le DbContext du service, avec <see cref="ProcessedIntegrationMessage"/> ajouté au modèle, pour obtenir
+/// une idempotence durable, partagée entre les redémarrages du consommateur et entre les instances.
 /// </summary>
 public interface IProcessedMessageStoreDbContext
 {
+    /// <summary>Messages d'intégration en cours de traitement ou traités (idempotence durable).</summary>
     DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; }
 }

@@ -4,8 +4,8 @@ using Shouldly;
 namespace Healthy.Shared.Application.Tests.Logging;
 
 /// <summary>
-/// Ensures standard log property names stay stable so log scope (e.g. CorrelationIdMiddleware)
-/// and message templates stay in sync with sinks (Elasticsearch, Seq).
+/// Garantit la stabilité des noms standard de propriétés de log, pour que la portée de log (par exemple <c>CorrelationIdMiddleware</c>)
+/// et les gabarits de message restent synchronisés avec les destinations de logs (Elasticsearch, Seq).
 /// </summary>
 public sealed class LogPropertyNamesTests
 {

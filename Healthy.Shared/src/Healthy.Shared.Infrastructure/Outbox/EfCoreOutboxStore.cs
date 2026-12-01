@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Healthy.Shared.Infrastructure.Outbox;
 
 /// <summary>
-/// Store d'outbox s'appuyant sur un DbContext qui implémente <c>IHasOutbox</c>.
+/// Magasin d'outbox s'appuyant sur un DbContext qui implémente <c>IHasOutbox</c>.
 /// Les lignes sont réservées par un bail (<c>LockedUntilUtc</c>/<c>LockedBy</c>) au moyen d'un
 /// <c>UPDATE ... FOR UPDATE SKIP LOCKED ... RETURNING</c> PostgreSQL atomique : plusieurs instances ne publient donc jamais la même ligne.
 /// Les écritures de fin de traitement sont conditionnées à la propriété du bail (<c>LockedBy</c>).
 /// </summary>
 public sealed class EfCoreOutboxStore(IHasOutbox context) : IOutboxStore
 {
+    /// <inheritdoc />
     public async Task<IReadOnlyList<OutboxMessageRecord>> ClaimPendingAsync(
         int batchSize, int? maxAttempts, string instanceId, TimeSpan leaseDuration, CancellationToken cancellationToken = default)
     {
