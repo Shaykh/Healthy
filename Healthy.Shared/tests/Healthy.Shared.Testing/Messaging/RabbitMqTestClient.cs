@@ -29,11 +29,11 @@ public sealed class RabbitMqTestClient : IAsyncDisposable
     }
 
     /// <summary>
-    /// Déclare l'exchange topic (durable, mêmes paramètres que le code de production) et une file liée par la clé de routage.
+    /// Déclare l'exchange topic (durable, mêmes paramètres que le code de production) et une file liée par la routing key.
     /// </summary>
     /// <param name="exchange">Exchange topic à déclarer.</param>
     /// <param name="queue">File à déclarer et à lier.</param>
-    /// <param name="routingKey">Clé de routage de la liaison.</param>
+    /// <param name="routingKey">Routing key de la liaison.</param>
     /// <param name="queueArguments">Arguments optionnels de la file (par exemple <c>x-max-length</c> et <c>x-overflow</c> pour provoquer un nack).</param>
     public async Task DeclareBoundQueueAsync(string exchange, string queue, string routingKey,
         IDictionary<string, object?>? queueArguments = null)
@@ -135,5 +135,5 @@ public sealed class RabbitMqTestClient : IAsyncDisposable
 /// <summary>Message lu par <see cref="RabbitMqTestClient.GetMessageAsync"/>.</summary>
 /// <param name="Body">Corps décodé en UTF-8.</param>
 /// <param name="Properties">Propriétés AMQP (<c>MessageId</c>, en-têtes, etc.).</param>
-/// <param name="RoutingKey">Clé de routage de livraison.</param>
+/// <param name="RoutingKey">Routing key de livraison.</param>
 public sealed record ReceivedMessage(string Body, IReadOnlyBasicProperties Properties, string RoutingKey);

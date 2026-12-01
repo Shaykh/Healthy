@@ -20,7 +20,7 @@ public static class OutboxTestData
     }
 
     /// <summary>
-    /// Insère <paramref name="count"/> lignes d'outbox en attente, vers l'exchange et la clé de routage de <paramref name="names"/>.
+    /// Insère <paramref name="count"/> lignes d'outbox en attente, vers l'exchange et la routing key de <paramref name="names"/>.
     /// Les dates de création sont strictement croissantes (ordre de lecture déterministe). Renvoie les identifiants des lignes.
     /// </summary>
     /// <param name="connectionString">Base PostgreSQL contenant l'outbox.</param>

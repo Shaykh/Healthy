@@ -31,7 +31,7 @@ docker exec healthy-rabbitmq rabbitmqctl list_queues name messages consumers
 
 ### Inspecter la file de messages en échec (dead-letter queue, DLQ)
 
-Un message dont le traitement échoue est réessayé avec délai, puis copié dans une **file morte** (DLQ) propre à chaque file de consommation. Contrat : [catalogue des événements](events/catalogue-evenements.md).
+Un message dont le traitement échoue est réessayé avec délai, puis copié dans la **DLQ** propre à chaque file de consommation. Contrat : [catalogue des événements](events/catalogue-evenements.md).
 
 - **Dead-letter exchange :** `healthy.dlx` (la file `<file>.dlq` y reste liée).
 - **Nommage de la DLQ :** nom de la file principale + `.dlq` (ex. `billing.appointment.completed.dlq`).
@@ -171,7 +171,7 @@ L'outil EF Core est nécessaire : `dotnet tool install --global dotnet-ef`. Vér
 
 ### Montée de PostgreSQL 16 vers 18 ou plus : recréer le volume local
 
-Depuis la décision D16 de l'itération 08, `docker-compose.yml` monte le volume sur `/var/lib/postgresql` (convention des images PostgreSQL 18 et plus ; l'image `postgres:19-alpine` refuse un montage sur `/var/lib/postgresql/data`). Un volume créé par une image 16 n'est **pas lisible** par PostgreSQL 19 sans migration (`pg_upgrade`) : en **développement**, le plus simple est de le recréer, ce qui **supprime les données locales**.
+Depuis la décision D16 de l'itération 08, `docker-compose.yml` monte le volume sur `/var/lib/postgresql` (convention des images PostgreSQL 18 et plus ; l'image `postgres:19-alpine` refuse un montage sur `/var/lib/postgresql/data`). Avec un volume créé par une image 16, le conteneur `healthy-postgres` ne démarre pas : il s'arrête avec le code 1 et le journal (`docker logs healthy-postgres`) affiche `Error: in 18+, these Docker images are configured to store database data in a format which is compatible with "pg_ctlcluster"…` suivi de `there appears to be PostgreSQL data in: /var/lib/postgresql` (comportement observé sous WSL, voir la note de l'itération 08). Les anciennes données restent intactes dans le volume, mais ne sont pas lisibles par PostgreSQL 19 sans migration (`pg_upgrade`) : en **développement**, le plus simple est de recréer le volume, ce qui **supprime les données locales**.
 
 1. Arrêter la pile : `docker compose down` (ajouter `-f docker-compose.full.yml` si la pile complète tourne).
 2. Repérer le volume : `docker volume ls | grep healthy_postgres_data`. Son nom est `<projet>_healthy_postgres_data`, le projet étant par défaut le nom du dossier du dépôt en minuscules (par exemple `healthy_healthy_postgres_data`).

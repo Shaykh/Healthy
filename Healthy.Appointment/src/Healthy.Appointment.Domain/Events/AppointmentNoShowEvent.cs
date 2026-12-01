@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Appointment.Domain.Events;
 
 /// <summary>
-/// Domain event raised when an appointment is marked as no-show.
+/// Événement de domaine levé lorsqu'un rendez-vous est marqué comme absence du patient (no-show).
 /// </summary>
 public sealed record AppointmentNoShowEvent(
     Guid AppointmentId,

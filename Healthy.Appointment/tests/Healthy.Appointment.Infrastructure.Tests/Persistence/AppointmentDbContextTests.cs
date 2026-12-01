@@ -8,7 +8,7 @@ using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 namespace Healthy.Appointment.Infrastructure.Tests.Persistence;
 
 /// <summary>
-/// Unit tests for AppointmentDbContext.
+/// Tests unitaires de <c>AppointmentDbContext</c>.
 /// </summary>
 public class AppointmentDbContextTests : IDisposable
 {

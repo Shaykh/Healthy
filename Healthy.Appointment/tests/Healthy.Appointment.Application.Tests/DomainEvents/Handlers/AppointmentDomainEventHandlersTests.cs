@@ -13,8 +13,8 @@ using Xunit;
 namespace Healthy.Appointment.Application.Tests.DomainEvents.Handlers;
 
 /// <summary>
-/// Les gestionnaires d'événements de domaine écrivent dans l'outbox (jamais directement sur le bus) et sont appelés par <c>HandleAsync</c>.
-/// Les tests figent, pour chacun des 6 événements, la clé de routage, le nom du type d'événement et la charge utile complète
+/// Les handlers d'événements de domaine écrivent dans l'outbox (jamais directement sur le bus) et sont appelés par <c>HandleAsync</c>.
+/// Les tests figent, pour chacun des 6 événements, la routing key, le nom du type d'événement et le payload complet
 /// (champs de <c>docs/events/catalogue-evenements.md</c>, § Appointment, plus <c>OccurredOn</c>).
 /// Aucun de ces événements n'a de champ facultatif : le cas des valeurs nulles ne s'applique pas
 /// (le motif d'annulation <c>Reason</c> est une chaîne obligatoire, vérifiée avec une valeur vide).

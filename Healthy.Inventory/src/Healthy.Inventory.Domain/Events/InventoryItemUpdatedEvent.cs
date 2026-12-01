@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Inventory.Domain.Events;
 
 /// <summary>
-/// Domain event raised when an inventory item is updated.
+/// Événement de domaine levé à la mise à jour d'un article de stock.
 /// </summary>
 public sealed record InventoryItemUpdatedEvent(
     Guid ItemId,

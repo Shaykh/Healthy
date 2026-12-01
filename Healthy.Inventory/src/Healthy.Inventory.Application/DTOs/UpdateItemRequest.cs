@@ -1,7 +1,7 @@
 namespace Healthy.Inventory.Application.DTOs;
 
 /// <summary>
-/// Request for updating an inventory item.
+/// Requête de mise à jour d'un article de stock.
 /// </summary>
 public sealed record UpdateItemRequest
 {

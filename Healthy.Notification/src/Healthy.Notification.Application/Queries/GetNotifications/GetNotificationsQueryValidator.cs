@@ -4,7 +4,7 @@ using Healthy.Shared.Application.Pagination;
 namespace Healthy.Notification.Application.Queries.GetNotifications;
 
 /// <summary>
-/// Validator for GetNotificationsQuery.
+/// Validateur de <c>GetNotificationsQuery</c>.
 /// </summary>
 public sealed class GetNotificationsQueryValidator : AbstractValidator<GetNotificationsQuery>
 {

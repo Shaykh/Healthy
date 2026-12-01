@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 
 /// <summary>
-/// Handler for updating appointment notes.
+/// Handler de la commande de mise à jour des notes d'un rendez-vous.
 /// </summary>
 public sealed class UpdateAppointmentNotesCommandHandler(IAppointmentRepository repository, IUnitOfWork unitOfWork) : ICommandHandler<UpdateAppointmentNotesCommand>
 {

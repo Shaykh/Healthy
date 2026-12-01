@@ -87,7 +87,7 @@ Règles de domaine :
 
 Le service publie six événements, écrits dans l'outbox par les handlers d'événements de domaine (`IOutboxWriter`) ; il n'en consomme aucun. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
 
-| Clé de routage | Déclencheur | Consommateurs |
+| Routing key | Déclencheur | Consommateurs |
 | --- | --- | --- |
 | `appointment.created` | Création | Notification |
 | `appointment.confirmed` | Confirmation | Notification |

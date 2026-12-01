@@ -75,7 +75,7 @@ Routes de `PatientsController`, disponibles sous `/api/patients` et `/api/v1/pat
 
 Le service publie deux événements, écrits dans l'outbox par les handlers d'événements de domaine (`IOutboxWriter`) ; il n'en consomme aucun. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
 
-| Clé de routage | Déclencheur | Consommateurs |
+| Routing key | Déclencheur | Consommateurs |
 | --- | --- | --- |
 | `patient.created` | Création d'un patient | Notification, MedicalRecords |
 | `patient.updated` | Mise à jour d'un patient | aucun |

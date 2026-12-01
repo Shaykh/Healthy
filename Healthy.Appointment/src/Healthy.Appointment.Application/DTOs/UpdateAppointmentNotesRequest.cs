@@ -1,7 +1,7 @@
 namespace Healthy.Appointment.Application.DTOs;
 
 /// <summary>
-/// Request for updating appointment notes.
+/// Requête de mise à jour des notes d'un rendez-vous.
 /// </summary>
 public sealed record UpdateAppointmentNotesRequest
 {

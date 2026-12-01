@@ -2,12 +2,14 @@ using System.Security.Claims;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Moq;
 using Shouldly;
 
@@ -106,6 +108,24 @@ public class AuthenticationServiceExtensionsTests
             () => BuildProvider("https://keycloak.test/realms/healthy", environmentName, audience));
 
         exception.Message.ShouldContain("Authentication:Audience is required when Authentication:Authority is set");
+    }
+
+    /// <summary>
+    /// Fige la validation du jeton (REV-08-001) : sans elle, une régression désactivant la validation de l'audience (AN-07-09),
+    /// de l'émetteur ou de la durée de vie resterait verte.
+    /// </summary>
+    [Fact]
+    public void Given_AuthorityAndAudience_When_Registering_Then_JwtBearerValidatesAudienceIssuerAndLifetime()
+    {
+        using var provider = BuildProvider("https://keycloak.test/realms/healthy", Environments.Production, " healthy-api ");
+
+        var options = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+
+        options.Audience.ShouldBe("healthy-api");
+        options.TokenValidationParameters.ValidateAudience.ShouldBeTrue();
+        options.TokenValidationParameters.ValidAudience.ShouldBe("healthy-api");
+        options.TokenValidationParameters.ValidateIssuer.ShouldBeTrue();
+        options.TokenValidationParameters.ValidateLifetime.ShouldBeTrue();
     }
 
     /// <summary>

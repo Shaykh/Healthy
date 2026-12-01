@@ -23,12 +23,12 @@
     D4 : documentation XML générée pour le code de production. NoWarn :
     - CS1591 (membre public sans commentaire) : ignoré pour les services (documenter chaque membre public y serait du bruit),
       mais réactivé pour les projets Healthy.Shared.* de production (D7, itération 08), qui forment l'API publique partagée ;
-    - CS1573 (commentaire XML ne documentant qu'une partie des paramètres) : 25 occurrences dans le code de production
-      (contrôleur et agrégat Appointment, agrégat Invoice), corrigées avec la documentation XML à l'itération 08.
+    - CS1573 n'est plus ignoré (D13, itération 08) : les paramètres manquants des commentaires XML ont été documentés
+      (contrôleur et agrégat Appointment, agrégat Invoice), et tout nouvel oubli est signalé à la compilation.
   -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <!-- D7 : CS1591 n'est ignoré que hors des projets de production Healthy.Shared.* (les projets de tests ne sont pas concernés). -->

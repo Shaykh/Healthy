@@ -6,7 +6,7 @@ using InventoryItemAggregate = Healthy.Inventory.Domain.Aggregates.InventoryItem
 namespace Healthy.Inventory.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core database context for inventory. Implements IHasOutbox for transactional outbox.
+/// Contexte EF Core de la base du stock. Implémente <c>IHasOutbox</c> pour l'outbox transactionnelle.
 /// </summary>
 public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> options) : DbContext(options), IHasOutbox
 {

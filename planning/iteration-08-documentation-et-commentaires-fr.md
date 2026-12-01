@@ -192,8 +192,8 @@ Chaque correctif commence par un test rouge (règle 5 de `CLAUDE.md`).
 
 Une tâche par solution, dans l'ordre : Gateway (7), Patient (8), Staff (9), Billing (10), Inventory (11), MedicalRecords (12), Appointment (13), Notification avec E2E (14). Billing (`Invoice.Create`, 8 paramètres) et Appointment (contrôleur, 12 ; `Appointment.CreateAsync`, 5) complètent les `<param>` manquants (D13).
 
-- [ ] **Step 1:** Traduire les `///`.
-- [ ] **Step 2:** Vérification d'un lot XML :
+- [x] **Step 1:** Traduire les `///`.
+- [x] **Step 2:** Vérification d'un lot XML :
 
   ```powershell
   dotnet build Healthy.<S>/Healthy.<S>.slnx
@@ -212,7 +212,7 @@ Une tâche par solution, dans l'ordre : Gateway (7), Patient (8), Staff (9), Bil
 
 ### Task 15: Contrôle global, relecture et clôture
 
-- [ ] **Step 1:** Retirer `CS1573` du `NoWarn` du props racine (D13) et mettre à jour son commentaire ; script de contrôle sur tout le dépôt ; toutes les solutions vertes, 0 avertissement CS1591 (Shared) et CS1573.
+- [x] **Step 1:** Retirer `CS1573` du `NoWarn` du props racine (D13) et mettre à jour son commentaire ; script de contrôle sur tout le dépôt ; toutes les solutions vertes, 0 avertissement CS1591 (Shared) et CS1573.
 - [ ] **Step 2:** Recette CT-08-001 à 005 (Swagger d'une API et de la Gateway : descriptions affichées en français).
 - [ ] **Step 3:** Relecture par le sous-agent relecteur : correctifs de la Task 2 ; cohérence de la doc avec le code et le glossaire ; échantillon de commentaires XML par solution.
 - [ ] **Step 4:** Note, statuts 8.1 à 8.3 ; statuts des chantiers 1 à 9 consolidés avec les constats de l'utilisateur (D15) ; tableau de bord de `docs/PLAN_DE_TRAVAIL.md` entièrement à jour ; bilan final des 9 chantiers.

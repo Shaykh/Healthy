@@ -61,7 +61,11 @@ Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et
 | Task 8 : commentaires XML de `Healthy.Patient` | Fait (voir « Avancement Tasks 7 à 10 ») ; point d'arrêt 6 |
 | Task 9 : commentaires XML de `Healthy.Staff` | Fait (voir « Avancement Tasks 7 à 10 ») ; point d'arrêt 6 |
 | Task 10 : commentaires XML de `Healthy.Billing` (D13) | Fait (voir « Avancement Tasks 7 à 10 ») ; CS1573 Billing : 8 avant, 0 après ; point d'arrêt 6 |
-| Tasks 11 à 15 | À faire |
+| Task 11 : commentaires XML d'`Healthy.Inventory` | Fait (voir « Avancement Tasks 11 à 14 ») ; point d'arrêt 7 |
+| Task 12 : commentaires XML de `Healthy.MedicalRecords` | Fait (voir « Avancement Tasks 11 à 14 ») ; point d'arrêt 7 |
+| Task 13 : commentaires XML d'`Healthy.Appointment` (D13) | Fait ; CS1573 Appointment : 17 avant, 0 après ; point d'arrêt 7 |
+| Task 14 : commentaires XML de `Healthy.Notification` et `Healthy.E2E` | Fait ; point d'arrêt 7 |
+| Task 15 : contrôle global, relecture et clôture | **Step 1 fait** (voir « Avancement Task 15 ») ; Steps 2 à 4 (recette, relecture, bilan) à faire |
 
 **Point d'arrêt 1 : tâche 1** (glossaire, outillage, mesures, constats D15).
 
@@ -627,3 +631,127 @@ Aucune exception ajoutée : `controle-anglais.exceptions.txt` est inchangé.
 - Les cases à cocher des Tasks 7 à 14 ne sont pas cochées (liste de steps commune aux huit solutions).
 - Le test `GatewayHealthEndpointsTests` cité ci-dessus échoue de manière préexistante dans l'environnement du poste.
 - Les volumes annoncés (88, 294, 261, 357 lignes) ne sont pas recomptés à l'identique : les chiffres ci-dessus portent sur les lignes `///` effectivement modifiées.
+
+## Avancement Tasks 11 à 14 : commentaires XML d'Inventory, MedicalRecords, Appointment et Notification (8.2)
+
+**Méthode** : identique aux Tasks 7 à 10 (extraction des blocs `///` de chaque `.cs` suivi hors migrations, réécriture bloc par bloc, application par un script jetable hors dépôt qui ne remplace que des lignes `///` entières et conserve BOM et fins de ligne). Normalisation lexicale des blocs déjà français selon le glossaire : « gestionnaire » en « handler », « dépôt » (repository) en « repository », « dispatcher » en « répartiteur », « clé de routage » en « routing key », « charge utile » en « payload », « store en mémoire » en « magasin des messages traités en mémoire », « writer » en `<c>EfCoreOutboxWriter</c>`. Aucun fichier créé ; aucune ligne hors `///` modifiée ; BOM inchangés ; fins de ligne : tous les fichiers modifiés restent `w/crlf` (aucune remise en CRLF nécessaire).
+
+**Environnement** : comme au lot précédent, les services de l'utilisateur verrouillent les binaires ; build, format et tests sont exécutés sur une copie temporaire hors arbre (`robocopy` sans `bin`, `obj`, `.git`, `node_modules`, `Healthy.Dashboard`) et, pour les mesures « avant », sur une extraction de `HEAD` (`git archive`). Les deux copies sont supprimées à la fin. Le script de contrôle et le contrôle du diff tournent dans l'arbre.
+
+### Avancement Task 11 : Inventory
+
+- **Livré** : 12 fichiers modifiés (sur 19 portant des `///`), 26 lignes `///` supprimées ou remplacées, 26 ajoutées.
+- **Reformulations notables** : `InventoryItem.IsLowStock` : le résumé anglais disait « sous la quantité minimale » alors que le code teste `Quantity <= MinimumQuantity` ; devenu « inférieure ou égale à la quantité minimale (seuil de réapprovisionnement) ». `InventoryDbContext` : « base du stock », `IHasOutbox` en `<c>`. Handlers d'événements de domaine de test : routing key et payload (glossaire).
+- **Vérification** : build 0 avertissement ; format code 0 ; contrôle anglais code 0 ; diff hors `///` vide ; tests : Domain 7, Application 46, Infrastructure 25, Architecture 7, Api 22, tous verts (107).
+
+### Avancement Task 12 : MedicalRecords
+
+- **Livré** : 7 fichiers modifiés (sur 20), 20 lignes `///` supprimées ou remplacées, 20 ajoutées.
+- **Reformulations notables** : `PatientCreatedIntegrationEventHandler` : le résumé mêlait anglais et français (la phrase d'idempotence était déjà en français) ; fusionné en un résumé homogène. `PatientCreatedIdempotencyTests` : « store en mémoire » en « magasin des messages traités en mémoire ».
+- **Vérification** : build 0 avertissement ; format code 0 ; contrôle anglais code 0 ; diff hors `///` vide ; tests : Domain 4, Application 57, Infrastructure 21, Architecture 7, Api 18, tous verts (107).
+
+### Avancement Task 13 : Appointment (D13)
+
+- **Livré** : 68 fichiers modifiés (sur 75), 162 lignes `///` supprimées ou remplacées, 180 ajoutées (soit +18 : les 17 `<param>` manquants du contrôleur (12) et de `Appointment.CreateAsync` (5), plus un résumé passé sur deux lignes).
+- **CS1573 (D13)** :
+  - contrôleur : `<param name="handler">` ajouté aux 11 actions (injecté par `[FromServices]`) et `<param name="request">` à `Cancel` (12) ;
+  - `Appointment.CreateAsync` : `<param>` ajoutés pour `patientId`, `staffId`, `appointmentTime`, `conflictChecker` et `notes` (5) ; `code` conservé et traduit.
+
+  | Mesure | Avant (extraction de `HEAD`) | Après |
+  | --- | --- | --- |
+  | `dotnet build Healthy.Appointment/Healthy.Appointment.slnx --no-incremental -p:NoWarn=CS1591`, avertissements `CS1573` (lignes uniques) | 17 (12 projet Api, 5 projet Domain) | **0** |
+
+- **Reformulations notables** :
+  - `IAppointmentRepository.AddWithCodeGenerationAsync` : le résumé anglais affirmait que le code est généré « de façon atomique dans une transaction pour éviter les conditions de concurrence » ; le code (`AppointmentRepository`) compte les rendez-vous du membre du personnel dans l'année, ajoute un, puis ajoute l'entité au contexte, sans transaction propre : l'enregistrement relève de l'unité de travail. Reformulé d'après le code.
+  - `IAppointmentRepository.HasOverlappingAppointmentAsync` : précisé que les rendez-vous annulés ou en absence et le rendez-vous exclu ne comptent pas (le code les filtre).
+  - `Appointment.GenerateCode` : motif `{YY}{StaffCode}{NumberInYear}` détaillé (année sur deux chiffres, numéro sur quatre chiffres complété par des zéros).
+  - `AppointmentTime.CreateWithoutPastValidation` : « pour un report ou un enregistrement historique ».
+  - Résumés de test : « Unit tests for … » en « Tests unitaires de … » ; `AppointmentsControllerTests` précise que les handlers sont simulés (Moq).
+- **Vérification** : build 0 avertissement ; format code 0 ; contrôle anglais code 0 (après exception, voir plus bas) ; diff hors `///` vide ; tests : Domain 68, Application 114, Infrastructure 33, Architecture 7, Api 25, tous verts (247).
+
+### Avancement Task 14 : Notification et E2E
+
+- **Notification** : 32 fichiers modifiés (sur 41), 42 lignes `///` supprimées ou remplacées, 48 ajoutées (+6 : blocs mixtes fusionnés et résumés complétés).
+  - **Reformulations notables** : `Application/DependencyInjection.AddApplicationServices` mentionne aussi les handlers d'événements d'intégration enregistrés ; `Infrastructure/DependencyInjection.AddInfrastructureServices` détaille ce qu'il enregistre (base de données, repository, idempotence des messages, abonnements aux événements d'intégration, d'après le code) ; handlers d'événements d'intégration : `<c>…IntegrationEvent</c>` en code, « crée une notification pour le patient » ; `NotificationDbContext` : bloc mixte anglais et français homogénéisé.
+  - **Vérification** : build 0 avertissement ; format code 0 ; contrôle anglais code 0 ; diff hors `///` vide ; tests : Domain 4, Application 44, Infrastructure 7, Architecture 7, Api 3, tous verts (65).
+- **E2E** : 0 fichier modifié (les 45 lignes `///` des 5 fichiers étaient déjà en français et conformes au glossaire). Build 0 avertissement ; format code 0 ; contrôle anglais code 0 ; diff vide. Les tests E2E exigent la pile complète : non lancés.
+
+### Exceptions du script de contrôle (Tasks 11 à 14)
+
+Une exception ajoutée dans `controle-anglais.exceptions.txt` : `Cannot write DateTime with Kind=Unspecified`, limitée à `Healthy.Appointment/tests/*` (citation littérale d'un message d'exception de Npgsql, bibliothèque tierce, dans le commentaire de `AppointmentRepositoryPostgreSqlTests`).
+
+### Écarts (Tasks 11 à 14)
+
+- Un premier filtre de sélection des blocs à traduire (mots anglais) a masqué des blocs ; les blocs restants ont été contrôlés par recherche des termes du glossaire à normaliser. Un seul cas résiduel a ainsi été corrigé (« store en mémoire », MedicalRecords).
+- Le test `GatewayHealthEndpointsTests.Given_BackendsDown_When_GetHealthReady_Then_SameAnswerAsAggregatedHealth` échoue toujours sur ce poste (services de l'utilisateur actifs ; vert sous WSL) : voir Task 15.
+
+## Avancement Task 15 : contrôle global (Step 1 uniquement)
+
+Les Steps 2 à 4 (recette CT-08-001 à 005, relecture, bilan et statuts) ne sont pas faits ici.
+
+- **`Directory.Build.props` (D13)** : `CS1573` retiré du `NoWarn` (`<NoWarn>$(NoWarn);CS1591</NoWarn>`) ; commentaire D4 mis à jour en français (CS1573 n'est plus ignoré ; CS1591 reste ignoré hors `Healthy.Shared.*` de production, D7).
+- **Script de contrôle sur tout le dépôt** : `pwsh docs/realisation/scripts/controle-anglais.ps1` sans argument : sortie vide, **code 0**. Une seule exception ajoutée sur l'ensemble des Tasks 11 à 15 (voir ci-dessus) ; aucune occurrence nouvelle à traduire.
+- **Toutes les solutions** (copie temporaire hors arbre, `dotnet build --no-incremental`, `dotnet format --verify-no-changes`, `dotnet test --filter "Category!=Integration"`) :
+
+  | Solution | Avertissements (CS1591, CS1573, autres) | `dotnet format` | Tests unitaires et d'architecture |
+  | --- | --- | --- | --- |
+  | Shared | 0, 0, 0 | code 0 | Domain 51, Application 53, Architecture 45, Web 27, Infrastructure 145 : 321 verts |
+  | Gateway | 0, 0, 0 | code 0 | 18 verts sur 19 (échec préexistant lié au poste, voir ci-dessous) |
+  | Patient | 0, 0, 0 | code 0 | Domain 8, Application 64, Infrastructure 39, Architecture 7, Api 23 : 141 verts |
+  | Staff | 0, 0, 0 | code 0 | Domain 17, Application 47, Infrastructure 27, Architecture 7, Api 30 : 128 verts |
+  | Billing | 0, 0, 0 | code 0 | Domain 19, Application 94, Infrastructure 20, Architecture 7, Api 18 : 158 verts |
+  | Inventory | 0, 0, 0 | code 0 | Domain 7, Application 46, Infrastructure 25, Architecture 7, Api 22 : 107 verts |
+  | MedicalRecords | 0, 0, 0 | code 0 | Domain 4, Application 57, Infrastructure 21, Architecture 7, Api 18 : 107 verts |
+  | Appointment | 0, 0, 0 | code 0 | Domain 68, Application 114, Infrastructure 33, Architecture 7, Api 25 : 247 verts |
+  | Notification | 0, 0, 0 | code 0 | Domain 4, Application 44, Infrastructure 7, Architecture 7, Api 3 : 65 verts |
+  | E2E | 0, 0, 0 | code 0 | non lancés (pile complète requise) |
+
+  Aucun avertissement de compilation, toutes solutions confondues (donc aucun nouveau par rapport à `7222036`).
+- **Échec connu** : `GatewayHealthEndpointsTests.Given_BackendsDown_When_GetHealthReady_Then_SameAnswerAsAggregatedHealth` (attend 503, reçoit 200) échoue sur ce poste tant que les services de l'utilisateur répondent (constat des points d'arrêt 2 et 6, vert sous WSL) ; non corrigé, hors périmètre.
+- Les tests d'intégration ne sont pas relancés : seuls des commentaires et la propriété MSBuild `NoWarn` changent.
+
+### Avis GHSA-ghv9-86vm-4v8m sur `cross-spawn` (orchestrateur, 01/12/2026)
+
+- **Constat** : le job `audit` de la CI échoue sur un avis **critique** publié vers le 29/11/2026 (`cross-spawn` `>=7.0.0 <7.1.0`, injection de commande sous Windows lors du lancement de fichiers batch). `cross-spawn@7.0.6` est une dépendance transitive de développement d'`eslint@10.15.0` (`^7.0.6`) ; il n'est pas embarqué dans l'application. Avis extérieur à l'itération (il touche aussi `develop`).
+- **Correctif** : `npm update cross-spawn` dans `Healthy.Dashboard` : 7.0.6 → 7.1.2, seul `package-lock.json` change (version, URL, intégrité) ; aucune exception d'audit ajoutée (la règle impose de corriger quand un correctif existe).
+- **Vérifications** : `npm audit` : 0 vulnérabilité ; `ng test --watch=false --coverage` : 257 tests verts (30 fichiers) ; `ng lint` : propre ; `ng build` : réussi.
+- **Commit séparé** proposé (`fix(deps)`), réutilisable dans une PR vers `develop` si l'utilisateur veut remettre `develop` au vert avant la fusion de l'itération.
+
+### Passe d'intégration de clôture (orchestrateur, 01/12/2026)
+
+Copie du dépôt sous WSL (`~/hs-it`, arbre de travail du point d'arrêt 7, Docker) : `--filter "Category=Integration"` : Shared.Infrastructure 40/40, Billing 50/50, Patient 26/26, Staff 30/30, Inventory 24/24, Appointment 34/34, MedicalRecords 27/27, Notification 33/33 ; `Healthy.Gateway.slnx` (tous les tests) 19/19, y compris le test de santé en échec sur le poste Windows. Aucun échec.
+
+## Traitement de la revue 1 (fin d'itération)
+
+Revue : [iteration-08-fin-revue-1.md](../revues/iteration-08-fin-revue-1.md). Arbitrage de l'orchestrateur (01/12/2026) : REV-08-001 à 008 corrigés, REV-08-009 et 011 consignés, REV-08-010 écarté.
+
+**REV-08-001 : validation de l'audience figée.** Test ajouté dans `AuthenticationServiceExtensionsTests` : `Given_AuthorityAndAudience_When_Registering_Then_JwtBearerValidatesAudienceIssuerAndLifetime` (audience configurée avec des espaces, rognée ; vérifie `Audience`, `ValidateAudience`, `ValidAudience`, `ValidateIssuer`, `ValidateLifetime`). Le code étant déjà correct, pas de rouge initial ; contrôle par mutation, comme à l'itération 07 : avec `ValidateAudience = false` dans `AuthenticationServiceExtensions.cs`, la classe de tests passe à 1 échec sur 41 (`options.TokenValidationParameters.ValidateAudience`) ; fichier rétabli ensuite, 41 verts.
+
+**REV-08-002 : repli de Transloco et nouvelles tentatives.** Comportement établi par des tests Vitest dans `transloco-app.config.spec.ts` avant toute correction de texte : quand seul le français échoue (500) et que l'anglais est servi, le libellé anglais s'affiche (`Given_OnlyFrenchFailsToLoad_When_RenderingTranslatedLabel_Then_EnglishFallbackLabelShown`, vert) ; quand toutes les langues échouent, la clé (`shell.signIn`) s'affiche (assertion ajoutée au test existant). La revue avait donc raison : `docs/FRONTEND_ARCHITECTURE.md` (§ 7) est corrigé en conséquence, ainsi que le commentaire de `transloco-http.loader.ts` ; la phrase de la Step 6 ci-dessus (« Les clés s'affichent alors à la place des libellés ») ne vaut que lorsque toutes les langues échouent. **Limite assumée** (suite de REV-07-018) : `catchError(() => of({}))` transforme l'échec en succès avant que Transloco ne le voie, donc ses nouvelles tentatives intégrées (`failedRetries`) ne se déclenchent plus, et la langue en échec n'est pas rechargée avant un rechargement de la page. Le correctif de REV-07-018 est inchangé (pas de `retry` ajouté).
+
+**REV-08-003.** JSDoc de `gatewayBaseUrlInterceptor` traduit en français (`http-interceptors.ts`) ; seul ce commentaire est touché dans ce fichier.
+
+**REV-08-004.** `<see cref="ProblemDetails.Extensions"/>` rétabli dans `ErrorResultExtensions.cs`, avec le texte français (« Le code de domaine est dans … (clé `"code"`) »).
+
+**REV-08-005.** « Clé de routage » remplacé par « Routing key » (et « clé de routage » par « routing key ») dans les sept README de services. Glossaire, § 2 : phrase ajoutée, le catalogue des événements (document de référence antérieur) conserve « clé de routage », synonyme toléré ; catalogue non modifié.
+
+**REV-08-006.** `README.md` : « file de messages en échec (dead-letter queue, DLQ) » à la première mention, puis « DLQ » ; « le producteur RabbitMQ (`RabbitMQMessagePublisher`) » ; `docs/RUNBOOKS.md:34` : « copié dans la DLQ ».
+
+**REV-08-007 : volume PostgreSQL 16 réutilisé par PostgreSQL 19 (rejeu sous WSL).** Copie du dépôt dans `~/hs-it` (rsync), projet Compose isolé `hs-d16` : conteneur `hs-d16-postgres` (surcharge de `container_name`, port 55432), volume `hs-d16_healthy_postgres_data`, sans toucher aux conteneurs `healthy-*`. Étapes : (1) `docker run postgres:16-alpine` avec le volume sur `/var/lib/postgresql/data` et `docker/postgres/init.sql` ; création de la table `d16_proof` (une ligne) ; les 7 bases `Healthy*` sont créées ; arrêt et suppression du conteneur ; (2) `docker compose -p hs-d16 -f docker-compose.yml -f <surcharge> up -d postgres` avec le `docker-compose.yml` actuel (`postgres:19-alpine`, montage `/var/lib/postgresql`). **Constat** : le conteneur s'arrête aussitôt avec le code 1 (jamais `healthy`) ; journal : `Error: in 18+, these Docker images are configured to store database data in a format which is compatible with "pg_ctlcluster" (specifically, using major-version-specific directory names)…` puis `Counter to that, there appears to be PostgreSQL data in: /var/lib/postgresql`, avec renvoi à `pg_upgrade`. Il n'y a donc ni initialisation silencieuse d'un cluster neuf ni base vide : le refus est explicite et les anciennes données restent dans le volume. `docs/RUNBOOKS.md` (section « Montée de PostgreSQL 16 vers 18 ou plus ») reformulé d'après ce message. Nettoyage : `docker compose -p hs-d16 down -v` (le volume est supprimé avec le projet), fichiers temporaires retirés ; `healthy-postgres`, `healthy-rabbitmq`, `healthy-keycloak` et le volume `healthy_healthy_postgres_data` n'ont pas été touchés.
+
+**REV-08-008.** `docs/realisation/README.md`, section « Iteration 08 » : glossaire validé le 30/11/2026, liens vers le cahier de recette et la revue, statut « Tasks 1 à 14 et Task 15 Step 1 réalisées… recette, constats D15 et bilan à faire » ; à mettre à jour de nouveau à la clôture (Task 15 Step 4).
+
+**Revue 2 (contre-revue, corrections décidées par l'utilisateur le 01/12/2026).** REV-08-012 : « clé de routage » remplacé par « routing key » dans six `///` de Shared (`IOutboxWriter`, `MessagingTestNames`, `RabbitMqTestClient` x3, `OutboxTestData`) ; le commentaire `//` de `ConsumerRetryAndDlqTests.cs:172` n'est pas touché ; `git grep -n -i "clé de routage" -- "*.cs"` ne renvoie que lui. REV-08-013 : assertion de comptage ajoutée au test « seul le français échoue » (une seule requête `/i18n/fr.json`), verte : la phrase de `FRONTEND_ARCHITECTURE.md:103` sur l'absence de nouvelles tentatives est donc bien figée par le spec ; commentaire du spec reformulé. Revue : [iteration-08-fin-revue-2.md](../revues/iteration-08-fin-revue-2.md).
+
+### Limites restantes
+
+- **REV-08-009 : parité des images PostgreSQL rompue** (préexistant, montée Dependabot `f39ba91`). Le compose (développement local, pile « full », job `e2e`) utilise `postgres:19-alpine`, alors que `PostgreSqlFixture.Image` (tests d'intégration, job `integration`) reste sur `postgres:16-alpine` : la décision D4 de l'itération 00 (parité dev et test) n'est plus tenue. Aucun code modifié dans cette itération. À reprendre au backlog : aligner `PostgreSqlFixture.Image` sur la version du compose, ou épingler le compose.
+- **REV-08-011 : message d'erreur HTTP non traduit sur le tableau de bord d'accueil** (préexistant). `formatHealthError` (`admin-dashboard.component.ts:96`) renvoie `HttpErrorResponse.message`, en anglais, pour tout statut autre que 0 (par exemple le 503 de `/health`), sans passer par `httpErrorDetail`. Hors du périmètre d'AN-07-03. À reprendre au backlog 5.C : utiliser `httpErrorDetail(err, this.transloco)`. À savoir pour CT-08-004 étape 3.
+- **REV-08-010 : écart écarté.** Échec isolé de `Healthy.Shared.Infrastructure.Tests` à une exécution de la revue, non reproduit (8 exécutions vertes) ; test probablement dépendant du temps, préexistant. À surveiller ; si l'échec réapparaît, relancer avec `--logger "trx"`, identifier le test et l'inscrire ici. Pendant ce traitement : 146 tests verts.
+
+### Validations du traitement de la revue 1
+
+- `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` : Domain 51, Application 53, Infrastructure 146, Architecture 45, Web 27, tous verts ; `dotnet format Healthy.Shared/Healthy.Shared.slnx --verify-no-changes` : code 0.
+- Dashboard : `npx ng test --watch=false --coverage` : 257 verts, couverture 87,61 % (statements), 76,55 % (branches), 87,28 % (lignes), seuils 86 / 73 tenus ; `npx ng lint` : propre.
+- `pwsh docs/realisation/scripts/controle-anglais.ps1` sur tout le dépôt : code 0.
+- Diff des `.cs` depuis `503b189` : hors fichiers de la Task 2 (`AuthenticationServiceExtensions`, `ApiDefaultsExtensions` et leurs tests), uniquement des lignes `///`.

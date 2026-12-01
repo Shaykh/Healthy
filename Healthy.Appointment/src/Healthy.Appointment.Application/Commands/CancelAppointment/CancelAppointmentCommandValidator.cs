@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Appointment.Application.Commands.CancelAppointment;
 
 /// <summary>
-/// Validator for CancelAppointmentCommand.
+/// Validateur de <c>CancelAppointmentCommand</c>.
 /// </summary>
 public sealed class CancelAppointmentCommandValidator : AbstractValidator<CancelAppointmentCommand>
 {

@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Appointment.Application.Commands.RescheduleAppointment;
 
 /// <summary>
-/// Validator for RescheduleAppointmentCommand.
+/// Validateur de <c>RescheduleAppointmentCommand</c>.
 /// </summary>
 public sealed class RescheduleAppointmentCommandValidator : AbstractValidator<RescheduleAppointmentCommand>
 {

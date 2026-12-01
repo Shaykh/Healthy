@@ -79,14 +79,14 @@ Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue
 
 **Publiés** (écrits dans l'outbox par les handlers d'événements de domaine, `IOutboxWriter`) :
 
-| Clé de routage | Déclencheur | Consommateurs |
+| Routing key | Déclencheur | Consommateurs |
 | --- | --- | --- |
 | `billing.invoice.created` | Création d'une facture | Notification |
 | `billing.invoice.updated` | Mise à jour d'une facture | aucun |
 
 **Consommés** (catalogue, § 2.2) :
 
-| File | Clé de routage | Effet |
+| File | Routing key | Effet |
 | --- | --- | --- |
 | `billing.appointment.completed` | `appointment.completed` | Crée une facture brouillon pour le patient, si le rendez-vous n'en a pas déjà une |
 | `billing.appointment.cancelled` | `appointment.cancelled` | Annule la facture brouillon liée au rendez-vous, s'il y en a une |

@@ -5,7 +5,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.RescheduleAppointment;
 
 /// <summary>
-/// Command to reschedule an appointment.
+/// Commande de report d'un rendez-vous.
 /// </summary>
 public sealed record RescheduleAppointmentCommand(
     Guid AppointmentId,

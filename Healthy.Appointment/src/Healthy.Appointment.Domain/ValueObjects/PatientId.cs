@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Domain.ValueObjects;
 
 /// <summary>
-/// Value object representing a patient identifier.
+/// Objet-valeur représentant l'identifiant d'un patient.
 /// </summary>
 public sealed record PatientId
 {

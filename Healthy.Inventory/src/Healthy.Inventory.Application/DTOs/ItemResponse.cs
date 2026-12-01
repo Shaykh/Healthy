@@ -1,7 +1,7 @@
 namespace Healthy.Inventory.Application.DTOs;
 
 /// <summary>
-/// Response for inventory item information.
+/// Réponse décrivant un article de stock.
 /// </summary>
 public sealed record ItemResponse
 {

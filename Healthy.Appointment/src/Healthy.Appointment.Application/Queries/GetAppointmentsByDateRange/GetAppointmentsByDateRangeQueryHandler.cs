@@ -7,7 +7,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 
 /// <summary>
-/// Handler for getting appointments by date range with optional filters.
+/// Handler de la requête d'obtention des rendez-vous d'une plage de dates, avec des filtres facultatifs.
 /// </summary>
 public sealed class GetAppointmentsByDateRangeQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentsByDateRangeQuery, Result<IEnumerable<AppointmentResponse>>>
 {

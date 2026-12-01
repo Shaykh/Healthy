@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Notification.Application.Queries.GetNotificationById;
 
 /// <summary>
-/// Validator for GetNotificationByIdQuery.
+/// Validateur de <c>GetNotificationByIdQuery</c>.
 /// </summary>
 public sealed class GetNotificationByIdQueryValidator : AbstractValidator<GetNotificationByIdQuery>
 {

@@ -100,7 +100,7 @@ Les gardes ne remplacent pas le contrôle du backend : un appel direct à la Gat
 - Langues `en` (par défaut et repli) et `fr` ; les clés sont dans `public/i18n/en.json` et `fr.json`, regroupées par zone (`shell`, `ui`, `httpError`…). Toute nouvelle chaîne s'ajoute dans les deux fichiers.
 - La langue choisie est conservée dans `localStorage` (clé `healthy.lang`) et reportée sur l'attribut `lang` du document au démarrage.
 - Les libellés du paginateur Material sont traduits par `TranslocoPaginatorIntl`.
-- **Échec de chargement** : le chargeur absorbe l'erreur et renvoie une traduction vide ; l'application reste utilisable, les clés s'affichent à la place des libellés, et la langue en échec n'est rechargée qu'au rechargement de la page.
+- **Échec de chargement** : le chargeur absorbe l'erreur et renvoie une traduction vide ; l'application reste utilisable. Si seule la langue choisie échoue, les libellés de la langue de repli (anglais) s'affichent ; si toutes les langues échouent, les clés s'affichent à la place des libellés. Comme l'échec est absorbé avant Transloco, ni les nouvelles tentatives de chargement de Transloco ni un rechargement de la langue en échec n'ont lieu avant un rechargement de la page (comportement figé par `transloco-app.config.spec.ts`).
 - **Messages d'erreur** (`httpErrorDetail`) : le message principal est traduit (clés `httpError.*`) selon le statut HTTP ; le `detail` et les messages de champ d'un ProblemDetails de validation sont affichés à la suite, dans la langue renvoyée par l'API (qui reste en anglais).
 
 ## 8. Interface

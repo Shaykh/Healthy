@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.CancelAppointment;
 
 /// <summary>
-/// Handler for cancelling an appointment.
+/// Handler de la commande d'annulation d'un rendez-vous.
 /// </summary>
 public sealed class CancelAppointmentCommandHandler(
     IAppointmentRepository repository,

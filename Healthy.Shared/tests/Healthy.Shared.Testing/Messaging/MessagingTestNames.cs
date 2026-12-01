@@ -8,7 +8,7 @@ namespace Healthy.Shared.Testing.Messaging;
 /// </summary>
 /// <param name="Exchange">Exchange topic unique (<c>test.exchange.&lt;suffixe&gt;</c>).</param>
 /// <param name="Queue">File unique (<c>test.queue.&lt;suffixe&gt;</c>) ; sa DLQ dérivée est donc isolée aussi.</param>
-/// <param name="RoutingKey">Clé de routage unique (<c>test.&lt;suffixe&gt;</c>).</param>
+/// <param name="RoutingKey">Routing key unique (<c>test.&lt;suffixe&gt;</c>).</param>
 public sealed record MessagingTestNames(string Exchange, string Queue, string RoutingKey)
 {
     /// <summary>Nom de la file de rebut dérivée (<c>&lt;file&gt;.dlq</c>), créée par l'hôte consommateur.</summary>

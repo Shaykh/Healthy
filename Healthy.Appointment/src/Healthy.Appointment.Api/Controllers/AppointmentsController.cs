@@ -21,7 +21,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Healthy.Appointment.Api.Controllers;
 
 /// <summary>
-/// Controller for managing appointments.
+/// Contrôleur de gestion des rendez-vous.
 /// </summary>
 [ApiController]
 [ApiVersion("1.0")]
@@ -31,11 +31,12 @@ namespace Healthy.Appointment.Api.Controllers;
 public sealed class AppointmentsController : ControllerBase
 {
     /// <summary>
-    /// Gets an appointment by ID.
+    /// Obtient un rendez-vous par son identifiant.
     /// </summary>
-    /// <param name="id">The appointment ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The appointment if found.</returns>
+    /// <param name="handler">Handler de la requête d'obtention d'un rendez-vous par son identifiant, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="id">Identifiant du rendez-vous.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Le rendez-vous, s'il existe.</returns>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -56,11 +57,12 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets all appointments for a specific patient.
+    /// Obtient tous les rendez-vous d'un patient.
     /// </summary>
-    /// <param name="patientId">The patient ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>List of appointments for the patient.</returns>
+    /// <param name="handler">Handler de la requête d'obtention des rendez-vous d'un patient, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="patientId">Identifiant du patient.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>La liste des rendez-vous du patient.</returns>
     [HttpGet("patient/{patientId}")]
     [ProducesResponseType(typeof(IEnumerable<AppointmentResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByPatientId(
@@ -80,11 +82,12 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets all appointments for a specific staff member.
+    /// Obtient tous les rendez-vous d'un membre du personnel.
     /// </summary>
-    /// <param name="staffId">The staff ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>List of appointments for the staff member.</returns>
+    /// <param name="handler">Handler de la requête d'obtention des rendez-vous d'un membre du personnel, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="staffId">Identifiant du membre du personnel.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>La liste des rendez-vous du membre du personnel.</returns>
     [HttpGet("staff/{staffId}")]
     [ProducesResponseType(typeof(IEnumerable<AppointmentResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetByStaffId(
@@ -104,14 +107,15 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets appointments within a date range with optional filters.
+    /// Obtient les rendez-vous d'une plage de dates, avec des filtres facultatifs.
     /// </summary>
-    /// <param name="startDate">Start date of the range.</param>
-    /// <param name="endDate">End date of the range.</param>
-    /// <param name="patientId">Optional patient ID filter.</param>
-    /// <param name="staffId">Optional staff ID filter.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>List of appointments in the date range.</returns>
+    /// <param name="handler">Handler de la requête d'obtention des rendez-vous d'une plage de dates, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="startDate">Début de la plage de dates.</param>
+    /// <param name="endDate">Fin de la plage de dates.</param>
+    /// <param name="patientId">Filtre facultatif sur l'identifiant du patient.</param>
+    /// <param name="staffId">Filtre facultatif sur l'identifiant du membre du personnel.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>La liste des rendez-vous de la plage de dates.</returns>
     [HttpGet("date-range")]
     [ProducesResponseType(typeof(IEnumerable<AppointmentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -135,11 +139,12 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Creates a new appointment.
+    /// Crée un rendez-vous.
     /// </summary>
-    /// <param name="request">The appointment creation request.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The created appointment.</returns>
+    /// <param name="handler">Handler de la commande de création d'un rendez-vous, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="request">Requête de création du rendez-vous.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Le rendez-vous créé.</returns>
     [HttpPost]
     [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -171,11 +176,12 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Confirms an appointment.
+    /// Confirme un rendez-vous.
     /// </summary>
-    /// <param name="id">The appointment ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>No content on success.</returns>
+    /// <param name="handler">Handler de la commande de confirmation d'un rendez-vous, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="id">Identifiant du rendez-vous.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Aucun contenu en cas de succès.</returns>
     [HttpPost("{id}/confirm")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -197,11 +203,13 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Cancels an appointment.
+    /// Annule un rendez-vous.
     /// </summary>
-    /// <param name="id">The appointment ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>No content on success.</returns>
+    /// <param name="handler">Handler de la commande d'annulation d'un rendez-vous, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="id">Identifiant du rendez-vous.</param>
+    /// <param name="request">Requête d'annulation, portant le motif.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Aucun contenu en cas de succès.</returns>
     [HttpPost("{id}/cancel")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -224,12 +232,13 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Reschedules an appointment.
+    /// Reporte un rendez-vous.
     /// </summary>
-    /// <param name="id">The appointment ID.</param>
-    /// <param name="request">The reschedule request.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The updated appointment.</returns>
+    /// <param name="handler">Handler de la commande de report d'un rendez-vous, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="id">Identifiant du rendez-vous.</param>
+    /// <param name="request">Requête de report, portant le nouveau créneau.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Le rendez-vous mis à jour.</returns>
     [HttpPut("{id}/reschedule")]
     [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -253,12 +262,13 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Updates appointment notes.
+    /// Met à jour les notes d'un rendez-vous.
     /// </summary>
-    /// <param name="id">The appointment ID.</param>
-    /// <param name="request">The update notes request.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>No content on success.</returns>
+    /// <param name="handler">Handler de la commande de mise à jour des notes d'un rendez-vous, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="id">Identifiant du rendez-vous.</param>
+    /// <param name="request">Requête de mise à jour des notes.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Aucun contenu en cas de succès.</returns>
     [HttpPut("{id}/notes")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -281,11 +291,12 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Marks an appointment as completed.
+    /// Marque un rendez-vous comme terminé.
     /// </summary>
-    /// <param name="id">The appointment ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>No content on success.</returns>
+    /// <param name="handler">Handler de la commande de clôture d'un rendez-vous, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="id">Identifiant du rendez-vous.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Aucun contenu en cas de succès.</returns>
     [HttpPost("{id}/complete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -307,11 +318,12 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     /// <summary>
-    /// Marks an appointment as no-show.
+    /// Marque un rendez-vous comme absence du patient (no-show).
     /// </summary>
-    /// <param name="id">The appointment ID.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>No content on success.</returns>
+    /// <param name="handler">Handler de la commande de déclaration d'absence, injecté par <c>[FromServices]</c>.</param>
+    /// <param name="id">Identifiant du rendez-vous.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Aucun contenu en cas de succès.</returns>
     [HttpPost("{id}/no-show")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

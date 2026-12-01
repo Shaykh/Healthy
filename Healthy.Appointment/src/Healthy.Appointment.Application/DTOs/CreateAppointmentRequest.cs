@@ -1,7 +1,7 @@
 namespace Healthy.Appointment.Application.DTOs;
 
 /// <summary>
-/// Request for creating a new appointment.
+/// Requête de création d'un rendez-vous.
 /// </summary>
 public sealed record CreateAppointmentRequest
 {

@@ -5,6 +5,6 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 
 /// <summary>
-/// Query to get all appointments for a specific patient.
+/// Requête d'obtention de tous les rendez-vous d'un patient.
 /// </summary>
 public sealed record GetAppointmentsByPatientIdQuery(Guid PatientId) : IQuery<Result<IEnumerable<AppointmentResponse>>>;

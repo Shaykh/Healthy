@@ -33,7 +33,7 @@ describe('provideAppTransloco', () => {
     const fixture = TestBed.createComponent(LabelComponent);
     fixture.detectChanges();
 
-    // Transloco charge la langue et son repli, avec des tentatives successives : toute requête en attente échoue (500).
+    // Transloco charge la langue et son repli ; le chargeur absorbant l'échec, aucune nouvelle tentative n'a lieu : la boucle sert à vider les requêtes en attente (toutes échouent, 500).
     for (let round = 0; round < 10; round++) {
       await settle();
       for (const req of controller.match(() => true)) {
@@ -47,5 +47,40 @@ describe('provideAppTransloco', () => {
 
     expect(unhandled).toEqual([]);
     expect(fixture.nativeElement.querySelector('.label')).not.toBeNull();
+    // Toutes les langues échouent : la clé s'affiche à la place du libellé (REV-08-002).
+    expect(fixture.nativeElement.querySelector('.label').textContent).toBe('shell.signIn');
+  });
+
+  it('Given_OnlyFrenchFailsToLoad_When_RenderingTranslatedLabel_Then_EnglishFallbackLabelShown', async () => {
+    // REV-08-002 : le comportement réel du repli. Le français échoue (500), l'anglais est servi.
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting(), provideAppTransloco()],
+    });
+    const controller = TestBed.inject(HttpTestingController);
+    TestBed.inject(TranslocoService).setActiveLang('fr');
+    const fixture = TestBed.createComponent(LabelComponent);
+    fixture.detectChanges();
+
+    let frenchRequests = 0;
+    for (let round = 0; round < 10; round++) {
+      await settle();
+      for (const req of controller.match(() => true)) {
+        if (req.cancelled) {
+          continue;
+        }
+        if (req.request.url.endsWith('/i18n/fr.json')) {
+          frenchRequests++;
+          req.flush('boom', { status: 500, statusText: 'Server Error' });
+        } else {
+          req.flush({ shell: { signIn: 'Sign in (en)' } });
+        }
+      }
+    }
+    await settle();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.label').textContent).toBe('Sign in (en)');
+    // REV-08-013 : une seule requête pour la langue en échec, donc aucune nouvelle tentative de Transloco.
+    expect(frenchRequests).toBe(1);
   });
 });

@@ -74,9 +74,9 @@ Un `targetId` absent ou vide est rejeté par la validation de la requête (`Targ
 
 ## Événements d'intégration
 
-Le service ne publie rien. Il consomme **huit** événements, une file par clé de routage, tous traités par un handler d'intégration de la couche Application qui crée une notification (catalogue des événements, [§ 2.2](../docs/events/catalogue-evenements.md), lignes 4 à 11). Le contrat (enveloppe, fiche de chaque événement, garanties de livraison) est le [catalogue des événements](../docs/events/catalogue-evenements.md).
+Le service ne publie rien. Il consomme **huit** événements, une file par routing key, tous traités par un handler d'intégration de la couche Application qui crée une notification (catalogue des événements, [§ 2.2](../docs/events/catalogue-evenements.md), lignes 4 à 11). Le contrat (enveloppe, fiche de chaque événement, garanties de livraison) est le [catalogue des événements](../docs/events/catalogue-evenements.md).
 
-| File | Clé de routage | Type de notification (`Type`) |
+| File | Routing key | Type de notification (`Type`) |
 | --- | --- | --- |
 | `notification.patient.created` | `patient.created` | `PatientCreated` |
 | `notification.billing.invoice.created` | `billing.invoice.created` | `InvoiceCreated` |

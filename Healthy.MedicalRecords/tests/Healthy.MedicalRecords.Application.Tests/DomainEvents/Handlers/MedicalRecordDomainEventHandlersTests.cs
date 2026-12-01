@@ -12,8 +12,8 @@ using Xunit;
 namespace Healthy.MedicalRecords.Application.Tests.DomainEvents.Handlers;
 
 /// <summary>
-/// Les gestionnaires d'événements de domaine écrivent dans l'outbox (jamais directement sur le bus) et sont appelés par <c>HandleAsync</c>.
-/// Les tests figent la clé de routage, le nom du type d'événement et la charge utile complète
+/// Les handlers d'événements de domaine écrivent dans l'outbox (jamais directement sur le bus) et sont appelés par <c>HandleAsync</c>.
+/// Les tests figent la routing key, le nom du type d'événement et le payload complet
 /// (champs de <c>docs/events/catalogue-evenements.md</c>, § MedicalRecords ; le contenu du dossier n'y figure pas).
 /// Ces deux événements n'ont aucun champ facultatif : le cas des valeurs nulles ne s'applique pas.
 /// </summary>

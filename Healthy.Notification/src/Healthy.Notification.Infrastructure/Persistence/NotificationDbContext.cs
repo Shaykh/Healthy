@@ -6,7 +6,7 @@ using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 namespace Healthy.Notification.Infrastructure.Persistence;
 
 /// <summary>
-/// Entity Framework Core database context for notifications.
+/// Contexte EF Core de la base des notifications.
 /// Implémente <see cref="IProcessedMessageStoreDbContext"/> pour l'idempotence durable du consommateur.
 /// </summary>
 public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext> options) : DbContext(options), IProcessedMessageStoreDbContext

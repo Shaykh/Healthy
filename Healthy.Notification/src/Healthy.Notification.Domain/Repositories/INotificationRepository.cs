@@ -4,7 +4,7 @@ using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 namespace Healthy.Notification.Domain.Repositories;
 
 /// <summary>
-/// Repository interface for notifications.
+/// Repository des notifications.
 /// </summary>
 public interface INotificationRepository
 {

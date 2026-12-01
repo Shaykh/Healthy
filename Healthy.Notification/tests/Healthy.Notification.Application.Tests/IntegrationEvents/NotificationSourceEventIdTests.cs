@@ -13,7 +13,7 @@ using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 namespace Healthy.Notification.Application.Tests.IntegrationEvents;
 
 /// <summary>
-/// Idempotence métier (D1, 2.5) : chacun des huit gestionnaires reporte l'<c>EventId</c> de l'événement dans
+/// Idempotence métier (D1, 2.5) : chacun des huit handlers reporte l'<c>EventId</c> de l'événement dans
 /// <c>SourceEventId</c>, clé de l'index unique d'idempotence.
 /// </summary>
 public sealed class NotificationSourceEventIdTests

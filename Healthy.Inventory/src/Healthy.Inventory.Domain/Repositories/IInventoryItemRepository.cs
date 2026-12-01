@@ -4,7 +4,7 @@ using InventoryItemAggregate = Healthy.Inventory.Domain.Aggregates.InventoryItem
 namespace Healthy.Inventory.Domain.Repositories;
 
 /// <summary>
-/// Repository interface for inventory item aggregate.
+/// Repository de l'agrégat article de stock.
 /// </summary>
 public interface IInventoryItemRepository
 {

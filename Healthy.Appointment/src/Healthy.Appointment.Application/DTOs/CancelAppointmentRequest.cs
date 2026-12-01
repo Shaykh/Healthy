@@ -1,7 +1,7 @@
 namespace Healthy.Appointment.Application.DTOs;
 
 /// <summary>
-/// Request for canceling an appointment.
+/// Requête d'annulation d'un rendez-vous.
 /// </summary>
 public sealed record CancelAppointmentRequest
 {

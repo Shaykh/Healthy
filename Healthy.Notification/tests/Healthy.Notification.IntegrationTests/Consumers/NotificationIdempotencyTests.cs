@@ -14,7 +14,7 @@ namespace Healthy.Notification.IntegrationTests.Consumers;
 /// attend l'acquittement par le consommateur (délai de 15 s), puis vérifie la base du service.
 /// </summary>
 /// <remarks>
-/// CT-02-005 (échec de validation vers la DLQ) n'a pas de cas côté Notification : aucun gestionnaire n'y renvoie d'erreur de validation
+/// CT-02-005 (échec de validation vers la DLQ) n'a pas de cas côté Notification : aucun handler n'y renvoie d'erreur de validation
 /// (la création d'une notification ne valide rien) ; le cas est couvert pour Billing et MedicalRecords.
 /// </remarks>
 [Trait("Category", "Integration")]
@@ -23,7 +23,9 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
-    /// <summary>Un cas par abonnement : clé de routage, file de consommation.</summary>
+    /// <summary>
+    /// Un cas par abonnement : routing key, file de consommation.
+    /// </summary>
     public static TheoryData<string, string> Subscriptions => new()
     {
         { "patient.created", "notification.patient.created" },
@@ -60,7 +62,7 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
     /// CT-02-006 : le même message (même <c>MessageId</c>) livré avant puis après un redémarrage du service n'est pas retraité.
     /// Le test est discriminant (REV-02-002) : après la première livraison, la notification est supprimée à la main, de sorte que la clé
     /// métier (D1) ne peut plus dédupliquer. Si le claim durable survit au redémarrage, la seconde livraison est acquittée sans traitement et
-    /// il reste 0 notification ; avec un store en mémoire, le message serait retraité et la notification recréée. Le test vérifie aussi que la
+    /// il reste 0 notification ; avec un magasin des messages traités en mémoire, le message serait retraité et la notification recréée. Le test vérifie aussi que la
     /// ligne <c>ProcessedIntegrationMessages</c> est « traitée » et conservée environ 7 jours.
     /// </summary>
     [Fact]
@@ -97,7 +99,9 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
             $"SELECT count(*)::int AS \"Value\" FROM \"ProcessedIntegrationMessages\" WHERE \"MessageId\" = {messageId} AND \"ProcessedAtUtc\" IS NOT NULL AND \"ExpiresAtUtc\" > now() + interval '6 days'")
             .SingleAsync());
 
-    /// <summary>Construit l'événement de la clé de routage donnée, ciblant <paramref name="patientId"/> (toutes les notifications ciblent le patient).</summary>
+    /// <summary>
+    /// Construit l'événement de la routing key donnée, ciblant <paramref name="patientId"/> (toutes les notifications ciblent le patient).
+    /// </summary>
     private static object NewEvent(string routingKey, Guid patientId)
     {
         var entityId = Guid.NewGuid();

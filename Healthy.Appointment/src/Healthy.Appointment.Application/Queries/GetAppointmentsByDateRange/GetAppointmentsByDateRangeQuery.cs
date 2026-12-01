@@ -5,7 +5,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 
 /// <summary>
-/// Query to get appointments within a date range with optional filters.
+/// Requête d'obtention des rendez-vous d'une plage de dates, avec des filtres facultatifs.
 /// </summary>
 public sealed record GetAppointmentsByDateRangeQuery(
     DateTime StartDate,

@@ -13,7 +13,7 @@ public static class ErrorResultExtensions
     /// <summary>
     /// Renvoie un <see cref="ObjectResult"/> avec le code de statut et un corps <see cref="ProblemDetails"/> RFC 7807.
     /// <c>NotFound</c> → 404, <c>Conflict</c> et <c>Duplicate</c> → 409, <c>Validation</c> et <c>InvalidOperation</c> → 400, <c>Internal</c> et autres codes → 500.
-    /// Le code de domaine est dans <c>Extensions["code"]</c> ; <see cref="ProblemDetails.Detail"/> contient le message de l'erreur.
+    /// Le code de domaine est dans <see cref="ProblemDetails.Extensions"/> (clé <c>"code"</c>) ; <see cref="ProblemDetails.Detail"/> contient le message de l'erreur.
     /// </summary>
     public static ObjectResult ToObjectResult(this Error error)
     {

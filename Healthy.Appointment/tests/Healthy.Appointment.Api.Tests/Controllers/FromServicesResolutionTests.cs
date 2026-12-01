@@ -17,7 +17,7 @@ namespace Healthy.Appointment.Api.Tests.Controllers;
 /// Le conteneur est construit comme dans <c>Program</c> (mêmes méthodes d'extension) mais l'hôte n'est jamais démarré : aucun Docker, aucune connexion
 /// à PostgreSQL ni à RabbitMQ. Les contrôleurs, actions et paramètres sont énumérés par réflexion.
 /// Construit en environnement Development, le conteneur active <c>ValidateOnBuild</c> : <c>builder.Build()</c> échoue aussi si une
-/// injection par constructeur n'est pas résolvable (handlers CQRS et leurs décorateurs, gestionnaires d'événements de domaine).
+/// injection par constructeur n'est pas résolvable (handlers CQRS et leurs décorateurs, handlers d'événements de domaine).
 /// <c>Program</c> n'est pas utilisé directement parce que la fabrique des tests d'API (<c>ApiFactoryBase</c>) exige Docker
 /// (Testcontainers) : ce test doit donc rester aligné sur les appels de <c>Program.cs</c> (à mettre à jour en même temps).
 /// </summary>

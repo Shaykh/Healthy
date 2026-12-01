@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Appointment.Application.Queries.GetAppointmentsByPatientId;
 
 /// <summary>
-/// Validator for GetAppointmentsByPatientIdQuery.
+/// Validateur de <c>GetAppointmentsByPatientIdQuery</c>.
 /// </summary>
 public sealed class GetAppointmentsByPatientIdQueryValidator : AbstractValidator<GetAppointmentsByPatientIdQuery>
 {

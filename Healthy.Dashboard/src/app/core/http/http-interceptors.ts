@@ -7,7 +7,7 @@ import { CorrelationIdService } from './correlation-id.service';
 /** URL absolue : schéma `http://` ou `https://` (insensible à la casse) ; `httpfoo/bar` reste un chemin relatif (AN-07-02). */
 const ABSOLUTE_HTTP_URL = /^https?:\/\//i;
 
-/** Prepends Gateway base URL for relative paths (e.g. `/api/v1/...`). */
+/** Préfixe par l'URL de la Gateway les chemins relatifs (par exemple `/api/v1/...`) ; une URL absolue (`http://` ou `https://`) est laissée telle quelle. */
 export const gatewayBaseUrlInterceptor: HttpInterceptorFn = (req, next) => {
   const base = environment.gatewayUrl?.replace(/\/$/, '') ?? '';
   if (base && !ABSOLUTE_HTTP_URL.test(req.url)) {

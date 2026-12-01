@@ -1,7 +1,7 @@
 namespace Healthy.Appointment.Application.DTOs;
 
 /// <summary>
-/// Response for appointment information.
+/// Réponse décrivant un rendez-vous.
 /// </summary>
 public sealed record AppointmentResponse
 {

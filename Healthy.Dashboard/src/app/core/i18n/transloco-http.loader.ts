@@ -10,9 +10,11 @@ import { Observable, catchError, of } from 'rxjs';
  * être ni préfixés par l'URL de la Gateway (`gatewayBaseUrlInterceptor`, REV-07-002) ni accompagnés du jeton Bearer et de
  * l'en-tête de corrélation réservés aux appels d'API.
  *
- * Un échec de chargement est absorbé (traductions vides, les clés s'affichent) : le pipe `transloco` de la bibliothèque s'abonne sans
+ * Un échec de chargement est absorbé (traductions vides : les libellés de la langue de repli `en` s'affichent si seule la langue choisie échoue,
+ * les clés si toutes échouent) : le pipe `transloco` de la bibliothèque s'abonne sans
  * gestionnaire d'erreur et laissait sinon remonter une erreur RxJS non gérée quand la langue et son repli échouent (REV-07-018).
- * Conséquence : la langue en échec n'est pas rechargée avant un rechargement de la page.
+ * Conséquences : la langue en échec n'est pas rechargée avant un rechargement de la page, et les nouvelles tentatives intégrées de Transloco
+ * (`failedRetries`) ne se déclenchent plus, l'échec étant transformé en succès avant qu'elles ne le voient (limite assumée, REV-08-002).
  */
 @Injectable({ providedIn: 'root' })
 export class TranslocoHttpLoader implements TranslocoLoader {

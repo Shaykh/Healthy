@@ -16,7 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Healthy.MedicalRecords.Api.Controllers;
 
 /// <summary>
-/// Controller for managing medical records (diagnoses, treatments, notes) for patients.
+/// Contrôleur de gestion des dossiers médicaux des patients (diagnostics, traitements, notes).
 /// </summary>
 [ApiController]
 [ApiVersion("1.0")]
@@ -26,7 +26,7 @@ namespace Healthy.MedicalRecords.Api.Controllers;
 public sealed class MedicalRecordsController : ControllerBase
 {
     /// <summary>
-    /// Gets a medical record by ID.
+    /// Obtient un dossier médical par son identifiant.
     /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(MedicalRecordResponse), StatusCodes.Status200OK)]
@@ -46,7 +46,7 @@ public sealed class MedicalRecordsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a paginated list of medical records for a patient, with optional record type filter.
+    /// Obtient la liste paginée des dossiers médicaux d'un patient, avec un filtre facultatif sur le type de dossier.
     /// </summary>
     [HttpGet("patient/{patientId}")]
     [ProducesResponseType(typeof(PagedResult<MedicalRecordResponse>), StatusCodes.Status200OK)]
@@ -68,7 +68,7 @@ public sealed class MedicalRecordsController : ControllerBase
     }
 
     /// <summary>
-    /// Creates a new medical record.
+    /// Crée un dossier médical.
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(MedicalRecordResponse), StatusCodes.Status201Created)]
@@ -97,7 +97,7 @@ public sealed class MedicalRecordsController : ControllerBase
     }
 
     /// <summary>
-    /// Updates an existing medical record.
+    /// Met à jour un dossier médical existant.
     /// </summary>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(MedicalRecordResponse), StatusCodes.Status200OK)]
@@ -120,7 +120,7 @@ public sealed class MedicalRecordsController : ControllerBase
     }
 
     /// <summary>
-    /// Deletes a medical record (soft delete).
+    /// Supprime un dossier médical (suppression logique).
     /// </summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

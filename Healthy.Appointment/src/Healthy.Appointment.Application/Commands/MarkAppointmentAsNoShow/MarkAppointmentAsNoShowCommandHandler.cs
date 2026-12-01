@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.MarkAppointmentAsNoShow;
 
 /// <summary>
-/// Handler for marking an appointment as no-show.
+/// Handler de la commande de déclaration d'absence (no-show) d'un rendez-vous.
 /// </summary>
 public sealed class MarkAppointmentAsNoShowCommandHandler(
     IAppointmentRepository repository,

@@ -76,14 +76,14 @@ Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue
 
 **Publiés** (écrits dans l'outbox par les handlers d'événements de domaine, `IOutboxWriter`) :
 
-| Clé de routage | Déclencheur | Consommateurs |
+| Routing key | Déclencheur | Consommateurs |
 | --- | --- | --- |
 | `medicalrecords.record.created` | Création d'une entrée | aucun |
 | `medicalrecords.record.updated` | Mise à jour d'une entrée | aucun |
 
 **Consommé** (catalogue, § 2.2) :
 
-| File | Clé de routage | Effet |
+| File | Routing key | Effet |
 | --- | --- | --- |
 | `medicalrecords.patient.created` | `patient.created` | Crée le dossier initial de type `Registration`, s'il n'existe pas déjà pour le patient |
 

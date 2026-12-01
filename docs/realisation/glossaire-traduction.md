@@ -45,6 +45,8 @@ Ils sont employés tels quels dans l'équipe, dans les noms de types du code ou 
 | DTO, API, JWT, CQRS, CRUD, SLA, TTL, HTTP, JSON, SQL, CI/CD, SBOM, SLSA | Sigles usuels, non développés sauf à la première occurrence d'un document |
 | Domain Events, Value Object, Aggregate Root | Noms de patrons DDD **uniquement** comme intitulés de types ; en prose : « événement de domaine », « objet-valeur », « racine d'agrégat » (§ 3) |
 
+Le catalogue des événements (`docs/events/catalogue-evenements.md`), document de référence antérieur à l'itération 08, conserve « clé de routage » : ce synonyme est toléré dans le catalogue, qui n'est pas modifié ; partout ailleurs (README, runbooks, `///`), on écrit « routing key ».
+
 ## 3. Termes traduits
 
 | Anglais | Français retenu | Remarque |
