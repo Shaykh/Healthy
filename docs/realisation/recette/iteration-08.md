@@ -34,10 +34,10 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) (étapes
 | CT-08-001 | Connexion au Dashboard et liste des patients **sans** variable d'audience | AN-07-09 | Manuel | `e2e-admin` | OK (01/12/2026) |
 | CT-08-002 | Démarrage refusé quand `Authority` est renseignée sans `Audience` | AN-07-09 | Auto | `AuthenticationServiceExtensionsTests.Given_AuthorityWithoutAudience_When_Registering_Then_Throws` (Healthy.Shared.Infrastructure.Tests) | OK (01/12/2026) |
 | CT-08-003 | Erreur de validation lisible (messages de l'API restitués) | AN-07-01 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_ProblemJsonWithValidationErrors_When_Formatted_Then_ReturnsFieldMessages` | OK (01/12/2026, joué avant AN-08-01) |
-| CT-08-004 | Message d'erreur traduit en français et en anglais (membre du personnel introuvable) | AN-07-03 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_FrenchActiveLang_When_Formatted_Then_ReturnsFrenchStatusMessageAndApiDetailUnchanged` | À jouer |
-| CT-08-006 | Santé de la plateforme affichée quand la Gateway est dégradée (503) | REV-08-011 | Manuel | `e2e-admin` ; mécanisme : `gateway-health.service.spec.ts`, `Given_DegradedBackends_When_GetHealthReturns503WithHealthBody_Then_ReturnsBodyWithLatency` ; `admin-dashboard.component.spec.ts`, `Given_HttpError_When_RequestFails_Then_TranslatedStatusMessageIsShown` | À jouer |
-| CT-08-007 | Formulaires Patient et Personnel : longueurs maximales de l'API, message de longueur traduit | AN-08-01 | Manuel | `e2e-admin` ; mécanisme : `patient-form.component.spec.ts` et `staff-form.component.spec.ts`, `Given_<champ>_AboveApiLimit_When_Blurred_Then_MaxLengthMessageShownAndSubmitDisabled` | À jouer |
-| CT-08-005 | Descriptions Swagger en français (joué à la Task 15) | D12 | Manuel | Aucun compte (mode développement) ; mécanisme : `ApiSwaggerDocumentationTests.Given_DevelopmentApi_When_GetSwaggerDocument_Then_ContainsControllerActionSummary` (Healthy.Shared.Web.Tests) | À jouer (Task 15) |
+| CT-08-004 | Message d'erreur traduit en français et en anglais (membre du personnel introuvable) | AN-07-03 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_FrenchActiveLang_When_Formatted_Then_ReturnsFrenchStatusMessageAndApiDetailUnchanged` | OK (01/12/2026) |
+| CT-08-006 | Santé de la plateforme affichée quand la Gateway est dégradée (503) | REV-08-011 | Manuel | `e2e-admin` ; mécanisme : `gateway-health.service.spec.ts`, `Given_DegradedBackends_When_GetHealthReturns503WithHealthBody_Then_ReturnsBodyWithLatency` ; `admin-dashboard.component.spec.ts`, `Given_HttpError_When_RequestFails_Then_TranslatedStatusMessageIsShown` | OK (01/12/2026) |
+| CT-08-007 | Formulaires Patient et Personnel : longueurs maximales de l'API, message de longueur traduit | AN-08-01 | Manuel | `e2e-admin` ; mécanisme : `patient-form.component.spec.ts` et `staff-form.component.spec.ts`, `Given_<champ>_AboveApiLimit_When_Blurred_Then_MaxLengthMessageShownAndSubmitDisabled` | OK (01/12/2026) |
+| CT-08-005 | Descriptions Swagger en français (joué à la Task 15) | D12 | Manuel | Aucun compte (mode développement) ; mécanisme : `ApiSwaggerDocumentationTests.Given_DevelopmentApi_When_GetSwaggerDocument_Then_ContainsControllerActionSummary` (Healthy.Shared.Web.Tests) | OK (01/12/2026) |
 
 ## Détail
 
@@ -97,6 +97,8 @@ Prérequis : session `e2e-admin`.
 2. Passer en **English** (sélecteur « Language »), recharger l'adresse précédente. **Attendu** : « Item not found. » suivi du même `detail` anglais.
 3. Arrêter le service Staff (`Ctrl+C`), ouvrir **Personnel** en français. **Attendu** : message d'erreur du statut (réponse d'erreur de la Gateway : « Erreur du serveur : réessayez plus tard. » ou « Erreur réseau : … » selon le cas), en français, jamais le texte anglais en dur d'avant la correction. Redémarrer le service Staff.
 
+**Résultat (01/12/2026) : OK.**
+
 ### CT-08-005 : descriptions Swagger en français (à jouer à la Task 15)
 
 Prérequis : API Patient démarrée en mode développement (sans variable d'authentification), après la Task 15.
@@ -106,6 +108,8 @@ Prérequis : API Patient démarrée en mode développement (sans variable d'auth
 3. Ouvrir `https://localhost:7007/swagger/v1/swagger.json` et rechercher `summary`. **Attendu** : les textes sont ceux des commentaires XML, en français ; aucune action sans résumé pour les contrôleurs documentés.
 4. Répéter sur une seconde API (par exemple Staff, `https://localhost:7010/swagger`).
 
+**Résultat (01/12/2026) : OK.**
+
 ### CT-08-006 : santé de la plateforme avec une Gateway dégradée
 
 Ajouté le 01/12/2026 pendant la recette (REV-08-011, constat de l'utilisateur). Prérequis : services Patient, Staff et Gateway démarrés comme pour CT-08-001, **les cinq autres services arrêtés** ; Dashboard reconstruit avec le correctif (`npm start` relancé).
@@ -113,6 +117,8 @@ Ajouté le 01/12/2026 pendant la recette (REV-08-011, constat de l'utilisateur).
 1. Ouvrir `http://localhost:4200` et se connecter avec `e2e-admin`. **Attendu** : la page d'accueil, section « Santé de la plateforme et performances », affiche le statut global **Degraded** (pastille orange) et le tableau des services : `patient-api` et `staff-api` en Healthy, `appointment-api`, `billing-api`, `inventory-api`, `medicalrecords-api` et `notification-api` en Degraded. Aucun message `Http failure response…`.
 2. Onglet Réseau (F12) : la requête `GET /health` répond **503**. C'est attendu : la Gateway ne répond 200 que si toutes les sondes sont saines.
 3. Arrêter la Gateway (`Ctrl+C`), cliquer sur « Rafraîchir l’état ». **Attendu** : message d'erreur réseau **en français**, avec un bouton « Réessayer ». Redémarrer la Gateway, cliquer sur « Réessayer » : le tableau revient.
+
+**Résultat (01/12/2026) : OK.**
 
 ### CT-08-007 : longueurs maximales dans les formulaires Patient et Personnel
 
@@ -126,6 +132,8 @@ Ajouté le 01/12/2026 pendant la recette (AN-08-01, constat de l'utilisateur à 
 6. Annuler les deux formulaires : aucun enregistrement n'est créé.
 
 Limites appliquées (celles des validateurs de l'API) : prénom, nom, rôle et service 100 ; e-mail 255 ; téléphone 50.
+
+**Résultat (01/12/2026) : OK.**
 
 ## Rattrapage : CT-03-006 (itération 03)
 
