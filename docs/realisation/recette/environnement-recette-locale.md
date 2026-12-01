@@ -44,6 +44,7 @@ Résultat attendu : `healthy-postgres` et `healthy-rabbitmq` en état `healthy`,
 | --- | --- | --- |
 | `The container name "/healthy-…" is already in use` | Les conteneurs ont été créés depuis un autre dossier (par exemple `~/hs-it`), donc par un autre projet Compose | `docker compose -p hs-it down`, puis relancer |
 | `Bind for 0.0.0.0:<port> failed: port is already allocated` | Un conteneur d'un autre projet utilise ce port | `docker ps` pour le repérer, puis `docker stop <nom>` le temps de la recette (pour Redis, voir aussi `REDIS_PORT` dans `.env.example`) |
+| `healthy-postgres` absent de `docker ps`, en état `Exited (1)` dans `docker ps -a`, et `docker logs healthy-postgres` affiche `in 18+, these Docker images are configured to store database data in a format which is compatible with "pg_ctlcluster"` | Le volume `healthy_healthy_postgres_data` a été créé avant le passage à PostgreSQL 19 et au montage sur `/var/lib/postgresql` (itération 08, décision D16). Son ancien format est refusé | Recréer le volume, ce qui **efface les données locales** : `docker compose rm -sf postgres`, `docker volume rm healthy_healthy_postgres_data`, puis relancer la commande ci-dessus. Refaire ensuite l'étape 2, car les bases repartent vides |
 
 ## Étape 2 : mettre les bases à jour
 

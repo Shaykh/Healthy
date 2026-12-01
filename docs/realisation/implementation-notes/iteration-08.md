@@ -178,7 +178,8 @@ Non demandés par l'implémenteur : à fournir par l'utilisateur avant le bilan 
 
 - **01/12/2026, constats 1 à 3 bis (itération 06)** : l'itération 06 **n'est pas publiée** : ni images GHCR, ni attestation/SBOM vérifiés, ni pré-version `v0.1.0-rc.1`. Conséquence pour le bilan : chantier 6 et itération 06 restent **non clos** (validations D16 à faire), à reporter comme tels.
 - **01/12/2026, constat 4 (CT-03-006)** : jamais joué ; l'utilisateur le joue pendant la séance de recette de l'itération 08 (section « Rattrapage : CT-03-006 » du cahier `recette/iteration-08.md`, avec les adaptations dues aux itérations 07 et 08).
-- Constat 5 (CI de l'itération 04) : en attente.
+- **01/12/2026, constat 5 (CI de l'itération 04)** : CI de la PR #7 **verte** (constat de l'utilisateur) ; 5.A.1 à 5.A.6 peuvent passer à ✅ au bilan.
+- **01/12/2026, CI de la PR de l'itération 08** : **verte** (constat de l'utilisateur), après les correctifs `cross-spawn` (audit), montage PostgreSQL (D16) et autorisations gitleaks. Le job `e2e` vert vaut vérification de la pile complète avec PostgreSQL 19 jusqu'au `/health` de la Gateway (point laissé à la CI au point d'arrêt 3).
 
 Les numéros de ligne sont ceux de la branche `iteration/08_documentation_fr` à la base `503b189` ; ils peuvent glisser si ces fichiers sont modifiés avant la consolidation.
 
