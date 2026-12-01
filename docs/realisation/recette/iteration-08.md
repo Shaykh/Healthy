@@ -14,6 +14,7 @@ Statut de la campagne : **à jouer** (aucun résultat n'est consigné ici tant q
 
 Voir [environnement-recette-locale.md](environnement-recette-locale.md) (étapes 1 à 5, puis la section Keycloak pour l'utilisateur de recette) ; ci-dessous les points propres à cette recette.
 
+0. **Volume PostgreSQL** : depuis le passage à `postgres:19-alpine` et le nouveau montage (D16), un volume créé en PostgreSQL 16 n'est plus lisible (le conteneur s'arrête avant d'être sain). Recréer le volume local selon `docs/RUNBOOKS.md` (« Montée de PostgreSQL 16 vers 18 ou plus : recréer le volume local »), puis migrer les bases.
 1. **Infrastructure** (terminal WSL) : `docker compose up -d postgres rabbitmq keycloak` ; Keycloak répond sur `http://localhost:8080` après environ une minute. Bases Patient et Staff migrées (étape 2 de l'environnement de recette locale).
 2. **Services en mode Keycloak**, un terminal PowerShell neuf par service, avec **uniquement** :
 
@@ -94,3 +95,13 @@ Prérequis : API Patient démarrée en mode développement (sans variable d'auth
 2. Déplier une action du contrôleur Patients (par exemple `GET /api/v1/Patients`). **Attendu** : le résumé (`summary`) et la description affichés sont **en français**, repris des commentaires XML `///` du contrôleur.
 3. Ouvrir `https://localhost:7007/swagger/v1/swagger.json` et rechercher `summary`. **Attendu** : les textes sont ceux des commentaires XML, en français ; aucune action sans résumé pour les contrôleurs documentés.
 4. Répéter sur une seconde API (par exemple Staff, `https://localhost:7010/swagger`).
+
+## Rattrapage : CT-03-006 (itération 03)
+
+Décision de l'utilisateur du 01/12/2026 : CT-03-006, jamais joué, est joué pendant la séance de recette de l'itération 08. Son pas-à-pas fait foi : [recette/iteration-03.md, CT-03-006](iteration-03.md#ct-03-006-manuel--receptionist-via-keycloak). Adaptations dues aux itérations suivantes :
+
+- **Audience** : ne pas définir `Authentication__Audience` ; elle vient de l'`appsettings.json` de chaque API et de la Gateway (AN-07-09, itération 08).
+- **Origines web Keycloak** : le realm déclare `http://localhost:4200` (AN-07-08) ; si le Keycloak local a été importé avant le 30/11/2026, recréer son volume ou ajouter l'origine dans la console (client `healthy-api`, « Web origins »).
+- **Volume PostgreSQL** : voir le prérequis 0 ci-dessus.
+
+Résultat à reporter dans la colonne **État** de CT-03-006 du cahier de l'itération 03, dans sa note ([iteration-03.md](../implementation-notes/iteration-03.md)) et dans le bilan final de l'itération 08 (D15).

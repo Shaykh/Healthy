@@ -174,6 +174,12 @@ Non demandés par l'implémenteur : à fournir par l'utilisateur avant le bilan 
 | 4 | **CT-03-006** : recette manuelle avec Keycloak réel (`receptionist` : Patients accepté, MedicalRecords refusé) | « 🟡 tests verts ; recette manuelle CT-03-006 à jouer » ; case non cochée dans le plan de travail | `docs/PLAN_DE_TRAVAIL.md:83` (chantier 3, tableau de bord) et `:163` (case « Recette manuelle avec Keycloak réel », non cochée) ; `planning/README.md:55` ; `docs/realisation/README.md:120` (ligne 03 du tableau de statut ; ligne 62 : titre de la section de l'itération) ; `iteration-03.md:430` (« À jouer »), `:436`, `:505` (« À jouer par l'utilisateur »), `:508` (décision : clôture après CT-03-006 joué et CI verte) |
 | 5 | **CI de l'itération 04** : exécution CI des projets de tests d'architecture (les `Healthy.<Service>.ArchitectureTests`) constatée verte (la CI des PR des itérations 05, 06 et 07 les exécute dans le job `backend` : à confirmer par l'utilisateur) | « 🟡 tâches 1 à 4 livrées, tests verts en local ; … CI à constater sur la PR » ; 5.A.1 à 5.A.6 « verts en local, CI à constater » ; chantier 5 « ⬜ » dans le tableau de bord | `planning/README.md:56` ; `docs/realisation/README.md:121` (ligne 04) ; `iteration-04.md:85` (Step 4, job `backend`) et `:119` (« L'exécution CI des nouveaux projets reste à constater après la PR ») ; `docs/PLAN_DE_TRAVAIL.md:239-244` (5.A.1 à 5.A.6) et `:85` (chantier 5, tableau de bord) |
 
+**Réponses de l'utilisateur** :
+
+- **01/12/2026, constats 1 à 3 bis (itération 06)** : l'itération 06 **n'est pas publiée** : ni images GHCR, ni attestation/SBOM vérifiés, ni pré-version `v0.1.0-rc.1`. Conséquence pour le bilan : chantier 6 et itération 06 restent **non clos** (validations D16 à faire), à reporter comme tels.
+- **01/12/2026, constat 4 (CT-03-006)** : jamais joué ; l'utilisateur le joue pendant la séance de recette de l'itération 08 (section « Rattrapage : CT-03-006 » du cahier `recette/iteration-08.md`, avec les adaptations dues aux itérations 07 et 08).
+- Constat 5 (CI de l'itération 04) : en attente.
+
 Les numéros de ligne sont ceux de la branche `iteration/08_documentation_fr` à la base `503b189` ; ils peuvent glisser si ces fichiers sont modifiés avant la consolidation.
 
 ### Réestimation de la charge (plan : « à consigner au point d'arrêt 1 »)
@@ -716,6 +722,12 @@ Les Steps 2 à 4 (recette CT-08-001 à 005, relecture, bilan et statuts) ne sont
 - **Correctif** : `npm update cross-spawn` dans `Healthy.Dashboard` : 7.0.6 → 7.1.2, seul `package-lock.json` change (version, URL, intégrité) ; aucune exception d'audit ajoutée (la règle impose de corriger quand un correctif existe).
 - **Vérifications** : `npm audit` : 0 vulnérabilité ; `ng test --watch=false --coverage` : 257 tests verts (30 fichiers) ; `ng lint` : propre ; `ng build` : réussi.
 - **Commit séparé** proposé (`fix(deps)`), réutilisable dans une PR vers `develop` si l'utilisateur veut remettre `develop` au vert avant la fusion de l'itération.
+
+### Job `gitleaks` en échec (orchestrateur, 01/12/2026)
+
+- **Constats** (scan de tout l'historique, gitleaks 8.30.1) : (1) règle `curl-auth-user`, `docs/RUNBOOKS.md` lignes 72, 77 et 82, commit `d3e56ca` (point d'arrêt 3) : exemples `curl -u guest:guest`, identifiants RabbitMQ de développement par défaut ; (2) règle `generic-api-key`, `docs/realisation/implementation-notes/iteration-06.md` ligne 585, commit `1108b02` (itération 06, **antérieur** à l'itération 08) : nom de clé `Authentication:Disabled=true`, non couvert par l'autorisation existante (limitée à la revue de l'itération 02). Aucun vrai secret.
+- **Correctifs** : runbook : `-u "${RABBITMQ_USER}:${RABBITMQ_PASSWORD}"` (variables du `.env` de la pile Docker) ; `.gitleaks.toml` : autorisation existante étendue à la note de l'itération 06 (même texte, condition AND chemin et texte) ; nouvelle autorisation limitée au commit `d3e56ca` ET au fichier `docs/RUNBOOKS.md` (l'historique publié n'est pas réécrit).
+- **Vérification** : gitleaks 8.30.1 (archive à somme SHA-256 vérifiée, celle de `code-security.yml`) sous WSL, `gitleaks git --config .gitleaks.toml --redact --exit-code 1` sur une copie du dépôt avec l'arbre de travail commité localement : 231 commits, **aucune fuite**, code 0.
 
 ### Passe d'intégration de clôture (orchestrateur, 01/12/2026)
 
