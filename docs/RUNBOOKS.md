@@ -68,18 +68,19 @@ Dans la console de management :
 **Équivalent par l'API HTTP de la console** (mêmes appels que ceux de l'interface ; `<file>` et `<routing key>` sont à remplacer, `<hôte>:<port>` est celui de la console, `localhost:15672` par défaut). Procédure rejouée le 30/11/2026 sur un message en échec définitif de `billing.appointment.completed` (identifiant de patient vide), puis republié corrigé avec son `MessageId` d'origine : la facture brouillon a été créée et la DLQ est revenue à zéro.
 
 ```bash
+# Identifiants de la console : variables RABBITMQ_USER et RABBITMQ_PASSWORD (celles du fichier .env de la pile Docker)
 # 1. Lire le message sans le retirer (équivalent de « Nack message requeue true »)
-curl -s -u guest:guest -H "content-type: application/json" -X POST \
+curl -s -u "${RABBITMQ_USER}:${RABBITMQ_PASSWORD}" -H "content-type: application/json" -X POST \
   "http://<hôte>:<port>/api/queues/%2F/<file>.dlq/get" \
   -d '{"count":1,"ackmode":"reject_requeue_true","encoding":"auto"}'
 
 # 2. Republier le corps corrigé sur l'exchange principal, avec la routing key et le MessageId d'origine
-curl -s -u guest:guest -H "content-type: application/json" -X POST \
+curl -s -u "${RABBITMQ_USER}:${RABBITMQ_PASSWORD}" -H "content-type: application/json" -X POST \
   "http://<hôte>:<port>/api/exchanges/%2F/healthy.exchange/publish" \
   -d '{"routing_key":"<routing key>","properties":{"message_id":"<MessageId>","content_type":"application/json"},"payload":"<corps JSON échappé>","payload_encoding":"string"}'
 
 # 3. Après vérification de l'effet, retirer la copie de la DLQ (équivalent de « Ack message requeue false »)
-curl -s -u guest:guest -H "content-type: application/json" -X POST \
+curl -s -u "${RABBITMQ_USER}:${RABBITMQ_PASSWORD}" -H "content-type: application/json" -X POST \
   "http://<hôte>:<port>/api/queues/%2F/<file>.dlq/get" \
   -d '{"count":1,"ackmode":"ack_requeue_false","encoding":"auto"}'
 ```
