@@ -5,7 +5,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Commands.UpdatePatient;
 
 /// <summary>
-/// Command to update an existing patient.
+/// Commande de mise à jour d'un patient existant.
 /// </summary>
 public sealed record UpdatePatientCommand(
     Guid PatientId,

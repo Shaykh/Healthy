@@ -3,18 +3,18 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Staff.Domain;
 
 /// <summary>
-/// Represents a recurring weekly slot in a staff member's schedule (e.g. Monday 09:00–17:00).
-/// DayOfWeek: 0 = Sunday, 1 = Monday, ... 6 = Saturday.
+/// Créneau hebdomadaire récurrent du planning d'un membre du personnel (par exemple lundi de 09:00 à 17:00).
+/// DayOfWeek : 0 = dimanche, 1 = lundi, ... 6 = samedi.
 /// </summary>
 public sealed record StaffScheduleEntry
 {
-    /// <summary>Day of week (0 = Sunday, 1 = Monday, ... 6 = Saturday).</summary>
+    /// <summary>Jour de la semaine (0 = dimanche, 1 = lundi, ... 6 = samedi).</summary>
     public int DayOfWeek { get; init; }
 
-    /// <summary>Start time of the slot (e.g. 09:00).</summary>
+    /// <summary>Heure de début du créneau (par exemple 09:00).</summary>
     public TimeOnly StartTime { get; init; }
 
-    /// <summary>End time of the slot (e.g. 17:00). Must be after StartTime.</summary>
+    /// <summary>Heure de fin du créneau (par exemple 17:00). Doit être postérieure à <c>StartTime</c>.</summary>
     public TimeOnly EndTime { get; init; }
 
     public static Result<StaffScheduleEntry> Create(int dayOfWeek, TimeOnly startTime, TimeOnly endTime)

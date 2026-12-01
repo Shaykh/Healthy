@@ -1,35 +1,35 @@
 namespace Healthy.Gateway.Resilience;
 
 /// <summary>
-/// Configuration for the circuit breaker applied to Gateway→backend requests.
-/// Binds from configuration section "CircuitBreaker" (optional).
+/// Configuration du circuit breaker appliqué aux requêtes de la Gateway vers les services en aval.
+/// Liée à la section de configuration « CircuitBreaker » (facultative).
 /// </summary>
 public sealed class CircuitBreakerOptions
 {
     public const string SectionName = "CircuitBreaker";
 
     /// <summary>
-    /// Failure ratio (0.0–1.0) that opens the circuit. Default 0.5 (50%).
+    /// Ratio d'échecs (0,0 à 1,0) qui ouvre le circuit. Valeur par défaut : 0,5 (50 %).
     /// </summary>
     public double FailureRatio { get; set; } = 0.5;
 
     /// <summary>
-    /// Minimum number of requests in the sampling window before the circuit can open (must be at least 2). Default 5.
+    /// Nombre minimal de requêtes dans la fenêtre d'échantillonnage avant que le circuit puisse s'ouvrir (au moins 2). Valeur par défaut : 5.
     /// </summary>
     public int MinimumThroughput { get; set; } = 5;
 
     /// <summary>
-    /// Sampling window duration in seconds. Default 30.
+    /// Durée de la fenêtre d'échantillonnage, en secondes. Valeur par défaut : 30.
     /// </summary>
     public int SamplingDurationSeconds { get; set; } = 30;
 
     /// <summary>
-    /// Duration in seconds the circuit stays open before attempting half-open. Default 30.
+    /// Durée, en secondes, pendant laquelle le circuit reste ouvert avant de passer à l'état semi-ouvert. Valeur par défaut : 30.
     /// </summary>
     public int BreakDurationSeconds { get; set; } = 30;
 
     /// <summary>
-    /// TCP connect timeout in seconds when opening connections to backends. Default 10.
+    /// Délai d'attente de connexion TCP, en secondes, à l'ouverture des connexions vers les services en aval. Valeur par défaut : 10.
     /// </summary>
     public int ConnectTimeoutSeconds { get; set; } = 10;
 }

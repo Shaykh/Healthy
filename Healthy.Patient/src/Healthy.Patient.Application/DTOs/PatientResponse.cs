@@ -1,7 +1,7 @@
 namespace Healthy.Patient.Application.DTOs;
 
 /// <summary>
-/// Response for patient information.
+/// Réponse décrivant un patient.
 /// </summary>
 public sealed record PatientResponse
 {

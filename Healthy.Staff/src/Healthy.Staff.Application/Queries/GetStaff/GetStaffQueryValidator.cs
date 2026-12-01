@@ -4,7 +4,7 @@ using Healthy.Shared.Application.Pagination;
 namespace Healthy.Staff.Application.Queries.GetStaff;
 
 /// <summary>
-/// Validator for GetStaffQuery.
+/// Validateur de <c>GetStaffQuery</c>.
 /// </summary>
 public sealed class GetStaffQueryValidator : AbstractValidator<GetStaffQuery>
 {

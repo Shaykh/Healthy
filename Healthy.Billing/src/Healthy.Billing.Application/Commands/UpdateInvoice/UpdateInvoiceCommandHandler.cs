@@ -8,7 +8,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Application.Commands.UpdateInvoice;
 
 /// <summary>
-/// Handler for updating an invoice.
+/// Handler de la commande de mise à jour d'une facture.
 /// </summary>
 public sealed class UpdateInvoiceCommandHandler(
     IInvoiceRepository repository,

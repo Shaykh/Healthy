@@ -4,7 +4,7 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Domain.Tests;
 
 /// <summary>
-/// Tests for the Patient aggregate.
+/// Tests de l'agrégat patient.
 /// </summary>
 public class PatientTests
 {

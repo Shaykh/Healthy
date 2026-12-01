@@ -9,7 +9,7 @@ using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
 namespace Healthy.Staff.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Entity Framework Core implementation of the staff repository.
+/// Implémentation Entity Framework Core du repository du personnel.
 /// </summary>
 public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
 {

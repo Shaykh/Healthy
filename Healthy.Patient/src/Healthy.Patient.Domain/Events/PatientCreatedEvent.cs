@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Patient.Domain.Events;
 
 /// <summary>
-/// Domain event raised when a patient is created.
+/// Événement de domaine levé à la création d'un patient.
 /// </summary>
 public sealed record PatientCreatedEvent(
     Guid PatientId,

@@ -7,7 +7,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Queries.GetPatientById;
 
 /// <summary>
-/// Handler for getting a patient by ID.
+/// Handler de la requête d'obtention d'un patient par son identifiant.
 /// </summary>
 public sealed class GetPatientByIdQueryHandler(IPatientRepository repository) : IQueryHandler<GetPatientByIdQuery, Result<PatientResponse>>
 {

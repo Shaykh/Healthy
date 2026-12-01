@@ -1,7 +1,7 @@
 namespace Healthy.Patient.Application.DTOs;
 
 /// <summary>
-/// Request for creating a new patient.
+/// Requête de création d'un patient.
 /// </summary>
 public sealed record CreatePatientRequest
 {

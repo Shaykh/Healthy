@@ -10,7 +10,7 @@ using StaffScheduleEntry = Healthy.Staff.Domain.StaffScheduleEntry;
 namespace Healthy.Staff.Application.Commands.CreateStaff;
 
 /// <summary>
-/// Handler for creating a new staff member.
+/// Handler de la commande de création d'un membre du personnel.
 /// </summary>
 public sealed class CreateStaffCommandHandler(
     IStaffRepository repository,

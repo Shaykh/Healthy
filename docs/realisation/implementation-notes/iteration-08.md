@@ -57,7 +57,11 @@ Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et
 | Task 4 : documents `docs/` | Steps 1 à 3 faits, rejeu DLQ réussi sous WSL (voir « Avancement Task 4 ») ; point d'arrêt 3 soumis à l'utilisateur |
 | Task 5 : README des composants | Steps 1 à 4 faits (voir « Avancement Task 5 ») ; point d'arrêt 4 soumis à l'utilisateur |
 | Task 6 : commentaires XML de `Healthy.Shared` (D7) | Steps 1 à 3 faits (voir « Avancement Task 6 ») ; CS1591 : 172 avant, 0 après ; point d'arrêt 5 soumis à l'utilisateur |
-| Tasks 7 à 15 | À faire |
+| Task 7 : commentaires XML de `Healthy.Gateway` | Fait (voir « Avancement Tasks 7 à 10 ») ; point d'arrêt 6 |
+| Task 8 : commentaires XML de `Healthy.Patient` | Fait (voir « Avancement Tasks 7 à 10 ») ; point d'arrêt 6 |
+| Task 9 : commentaires XML de `Healthy.Staff` | Fait (voir « Avancement Tasks 7 à 10 ») ; point d'arrêt 6 |
+| Task 10 : commentaires XML de `Healthy.Billing` (D13) | Fait (voir « Avancement Tasks 7 à 10 ») ; CS1573 Billing : 8 avant, 0 après ; point d'arrêt 6 |
+| Tasks 11 à 15 | À faire |
 
 **Point d'arrêt 1 : tâche 1** (glossaire, outillage, mesures, constats D15).
 
@@ -554,3 +558,72 @@ Le script de contrôle n'a **pas** reçu de nouvelle exception (aucune occurrenc
 - Le texte de tâche annonce « 1 824 lignes » ; la mesure au 01/12/2026 avec `git grep` donne 1 833 lignes dans 153 fichiers (écart de quelques lignes selon le traitement des lignes `///` vides) : sans incidence.
 - La première version du `PropertyGroup` conditionnel (`StartsWith('Healthy.Shared')` seul) retirait aussi `CS1591` pour les projets de tests (344 avertissements bruts au lieu de 172) ; la condition exclut désormais les projets dont le nom finit par `Tests` ou `.Testing`, conformément au plan (« les projets de tests ne sont pas concernés »).
 - Les tests d'intégration ne sont pas relancés : seuls des commentaires ont changé, et le build, le format et les tests unitaires le confirment.
+
+## Avancement Tasks 7 à 10 : commentaires XML de Gateway, Patient, Staff et Billing (8.2)
+
+Les Tasks 7 à 14 partagent une seule liste de steps dans le plan (Step 1 : traduire ; Step 2 : vérification d'un lot XML). Elle couvre aussi Inventory, MedicalRecords, Appointment et Notification : **les cases du plan ne sont donc pas cochées** (solutions faites : Gateway, Patient, Staff, Billing ; restent Inventory, MedicalRecords, Appointment, Notification).
+
+**Méthode** (identique à la Task 6) : extraction des blocs `///` de chaque fichier `.cs` suivi (`src/` et `tests/`, hors migrations), réécriture bloc par bloc, application par un script jetable hors dépôt qui ne remplace que des lignes `///` entières et conserve BOM et fins de ligne ; normalisation lexicale des blocs déjà français selon le glossaire (« gestionnaire » en « handler », « dépôt » en « repository », « dispatcher » en « répartiteur », « clé de routage » en « routing key », « charge utile » en « payload », « policy » en « politique d'autorisation », « store » en « magasin des messages traités »). Aucun fichier créé ; aucune ligne hors `///` modifiée ; BOM inchangés ; fins de ligne : après intervention, `git ls-files --eol` donnait `w/crlf` pour tous les fichiers modifiés sauf un `w/lf` (`ProducerExchangeConfigurationTests.cs`), remis en CRLF.
+
+**Environnement** : les services de l'utilisateur tournent sur le poste et verrouillent les binaires (MSB3027 dans l'arbre) ; build, format et tests ont donc été exécutés sur une copie temporaire hors arbre (`robocopy` sans `bin`, `obj`, `.git`, `node_modules`, `Healthy.Dashboard`), supprimée à la fin. Le script de contrôle et le contrôle du diff sont exécutés dans l'arbre.
+
+### Avancement Task 7 : Gateway
+
+- **Livré** : 8 fichiers modifiés (sur 11 portant des `///`), 29 lignes `///` supprimées ou remplacées, 29 ajoutées. Les 3 autres (`Program.cs`, `GatewayAuthenticationTests.cs`, `GatewayHealthEndpointsTests.cs`) étaient déjà conformes.
+- **Reformulations notables** :
+  - `Extensions/SwaggerExtensions.cs`, `AddGatewaySwagger` : le résumé disait que la méthode « enregistre un endpoint qui relaie la spécification de chaque service » ; elle enregistre en réalité le client HTTP `SwaggerProxy` et le document `gateway` (l'endpoint est mappé par `MapGatewaySwaggerEndpoints`). Corrigé.
+  - `MapGatewaySwaggerEndpoints` : précisé qu'il répond 404 pour un cluster inconnu et 503 si le service est injoignable (d'après le code).
+  - `HealthCheckExtensions.AddBackendHealthChecks` : précisé qu'un cluster sans adresse ou dont l'URL est invalide est ignoré.
+  - `CircuitBreakerOptions` : « half-open » rendu par « semi-ouvert », « connect timeout » par « délai d'attente de connexion ».
+- **Vérification** : `dotnet build` 0 avertissement, 0 erreur ; `dotnet format --verify-no-changes` code 0 ; `controle-anglais.ps1 Healthy.Gateway` code 0, sortie vide ; diff hors `///` vide ; tests : `Healthy.Gateway.Tests` 18 verts sur 19.
+- **Échec préexistant, sans lien avec le lot** : `GatewayHealthEndpointsTests.Given_BackendsDown_When_GetHealthReady_Then_SameAnswerAsAggregatedHealth` (attend 503, reçoit 200). Il échoue à l'identique sur une extraction de `HEAD` (`git archive`, sans modification) : il dépend de l'environnement du poste, pas des commentaires.
+
+### Avancement Task 8 : Patient
+
+- **Livré** : 47 fichiers modifiés (sur 55), 84 lignes `///` supprimées ou remplacées, 84 ajoutées.
+- **Reformulations notables** :
+  - `IPatientRepository.GetByIdAsync` : erreur `NotFound` précisée ; `GetByPatientNumberAsync` : résultat `null` (et non erreur) quand le numéro est inconnu (d'après `PatientRepository`).
+  - `Infrastructure/DependencyInjection.cs` et `Application/DependencyInjection.cs` : le résumé générique « services » détaille ce qui est enregistré (base de données, unité de travail, outbox, repository, messagerie ; validateurs FluentValidation et handlers CQRS).
+  - `PatientUnitOfWork` : formulation précisée (valider après avoir réparti les événements de domaine, en une seule transaction).
+  - `Patient.Create` : `<param>` traduits ; le format `PAT-YYYY-NNNNN` devient `PAT-AAAA-NNNNN` dans la prose.
+  - `PatientsControllerTests` : « Unit tests » précisé (handlers simulés avec Moq).
+  - Blocs français harmonisés : « dépôt » en « repository » (`AnnualNumberCounter`), « gestionnaire » en « handler », « dispatcher » en « répartiteur », « clé de routage » en « routing key », « charge utile » en « payload », « writer » en `<c>EfCoreOutboxWriter</c>`.
+- **Vérification** : build 0 avertissement ; format code 0 ; contrôle anglais code 0 ; diff hors `///` vide ; tests : Domain 8, Architecture 7, Application 64, Infrastructure 39, Api 23, tous verts (141).
+
+### Avancement Task 9 : Staff
+
+- **Livré** : 37 fichiers modifiés (sur 49), 77 lignes `///` supprimées ou remplacées, 77 ajoutées.
+- **Reformulations notables** :
+  - `StaffController` (liste) : « staff type (0=Medical, 1=NonMedical) » conservé en valeurs de code, filtres décrits (type de personnel, rôle).
+  - `StaffScheduleEntry` : « Must be after StartTime » rendu avec `<c>StartTime</c>` ; `DayOfWeek` : 0 = dimanche à 6 = samedi (d'après `StaffScheduleEntry.Create`).
+  - `Staff.Specialties` et `Schedule` (listes de support) : consigne d'accès en lecture seule rendue avec `<c>` ; « service staffing » en « effectifs des services ».
+  - « staff member » rendu uniformément par « membre du personnel ».
+  - Blocs français harmonisés comme pour Patient.
+- **Vérification** : build 0 avertissement ; format code 0 ; contrôle anglais code 0 ; diff hors `///` vide ; tests : Domain 17, Application 47, Architecture 7, Api 30, Infrastructure 27, tous verts (128).
+
+### Avancement Task 10 : Billing (D13)
+
+- **Livré** : 39 fichiers modifiés (sur 58), 73 lignes `///` ajoutées pour 65 supprimées ou remplacées (soit +8 : les `<param>` de `Invoice.Create`).
+- **CS1573 (D13)** : `Invoice.Create` ne documentait que `appointmentId` ; ajout de `<param>` pour `patientId`, `invoiceNumber`, `status`, `amount`, `currency`, `issueDate`, `dueDate` et `description` (contraintes et valeurs par défaut relevées dans le code : identifiant non vide, numéro obligatoire, montant non négatif et précision XOF, devise `XOF`, date du jour UTC).
+
+  | Mesure | Avant | Après |
+  | --- | --- | --- |
+  | `dotnet build Healthy.Billing/Healthy.Billing.slnx --no-incremental -p:NoWarn=CS1591`, avertissements `CS1573` dans `Healthy.Billing` (dédupliqués) | 8 | **0** |
+
+  La mesure « avant » est faite sur une extraction de `HEAD` (`git archive`). `CS1573` reste dans le `NoWarn` du props racine (retrait à la Task 15).
+- **Reformulations notables** :
+  - `CreateInvoiceCommandHandler` : « vrai si » rendu par `<see langword="true"/>`.
+  - `AppointmentCancelledIntegrationEventHandler` : le brouillon annulé est celui lié à `AppointmentId` ; `AppointmentCompletedIntegrationEventHandler` : ligne anglaise et lignes françaises fusionnées en un résumé homogène.
+  - `Application/DependencyInjection.cs` : mentionne aussi les options `DraftInvoiceOptions` (validées au démarrage), absentes du résumé anglais.
+  - `AuthorizationModeTests` : « policies » en « politiques d'autorisation » ; `AppointmentCompletedIdempotencyTests` : « store en mémoire » en « magasin des messages traités en mémoire ».
+- **Vérification** : build 0 avertissement ; format code 0 ; contrôle anglais code 0 ; diff hors `///` vide ; tests : Domain 19, Application 94, Infrastructure 20, Architecture 7, Api 18, tous verts (158). Les tests d'intégration ne sont pas relancés (seuls des commentaires changent).
+
+### Exceptions du script de contrôle (Tasks 7 à 10)
+
+Aucune exception ajoutée : `controle-anglais.exceptions.txt` est inchangé.
+
+### Écarts (Tasks 7 à 10)
+
+- Les cases à cocher des Tasks 7 à 14 ne sont pas cochées (liste de steps commune aux huit solutions).
+- Le test `GatewayHealthEndpointsTests` cité ci-dessus échoue de manière préexistante dans l'environnement du poste.
+- Les volumes annoncés (88, 294, 261, 357 lignes) ne sont pas recomptés à l'identique : les chiffres ci-dessus portent sur les lignes `///` effectivement modifiées.

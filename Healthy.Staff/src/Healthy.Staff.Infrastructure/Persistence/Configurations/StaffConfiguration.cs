@@ -8,7 +8,7 @@ using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
 namespace Healthy.Staff.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// EF Core configuration for the Staff aggregate.
+/// Configuration EF Core de l'agrégat du personnel.
 /// </summary>
 internal sealed class StaffConfiguration : IEntityTypeConfiguration<StaffAggregate>
 {

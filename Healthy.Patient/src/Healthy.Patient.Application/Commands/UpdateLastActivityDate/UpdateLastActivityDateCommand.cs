@@ -5,6 +5,6 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Commands.UpdateLastActivityDate;
 
 /// <summary>
-/// Command to update a patient's last activity date.
+/// Commande de mise à jour de la date de dernière activité d'un patient.
 /// </summary>
 public sealed record UpdateLastActivityDateCommand(Guid PatientId) : ICommand<Result<PatientResponse>>;

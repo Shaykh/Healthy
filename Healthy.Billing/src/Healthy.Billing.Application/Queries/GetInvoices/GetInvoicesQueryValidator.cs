@@ -4,7 +4,7 @@ using Healthy.Shared.Application.Pagination;
 namespace Healthy.Billing.Application.Queries.GetInvoices;
 
 /// <summary>
-/// Validator for GetInvoicesQuery.
+/// Validateur de <c>GetInvoicesQuery</c>.
 /// </summary>
 public sealed class GetInvoicesQueryValidator : AbstractValidator<GetInvoicesQuery>
 {

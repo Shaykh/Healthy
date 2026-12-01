@@ -8,8 +8,8 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Infrastructure.Tests.Persistence.Repositories;
 
 /// <summary>
-/// Unit tests for PatientRepository.
-/// Uses InMemory database for testing.
+/// Tests unitaires de <c>PatientRepository</c>.
+/// Ils utilisent une base InMemory.
 /// </summary>
 public class PatientRepositoryTests : IDisposable
 {

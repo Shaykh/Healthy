@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Staff.Application.Queries.GetStaffById;
 
 /// <summary>
-/// Validator for GetStaffByIdQuery.
+/// Validateur de <c>GetStaffByIdQuery</c>.
 /// </summary>
 public sealed class GetStaffByIdQueryValidator : AbstractValidator<GetStaffByIdQuery>
 {

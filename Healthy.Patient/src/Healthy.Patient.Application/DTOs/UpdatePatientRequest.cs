@@ -1,7 +1,7 @@
 namespace Healthy.Patient.Application.DTOs;
 
 /// <summary>
-/// Request for updating a patient.
+/// Requête de mise à jour d'un patient.
 /// </summary>
 public sealed record UpdatePatientRequest
 {

@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Healthy.Staff.Api.Controllers;
 
 /// <summary>
-/// Controller for managing staff members.
+/// Contrôleur de gestion des membres du personnel.
 /// </summary>
 [ApiController]
 [ApiVersion("1.0")]
@@ -27,7 +27,7 @@ namespace Healthy.Staff.Api.Controllers;
 public sealed class StaffController : ControllerBase
 {
     /// <summary>
-    /// Gets a staff member by ID.
+    /// Obtient un membre du personnel par son identifiant.
     /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(StaffResponse), StatusCodes.Status200OK)]
@@ -47,7 +47,7 @@ public sealed class StaffController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a paginated list of staff with optional search, staff type (0=Medical, 1=NonMedical) and role filter.
+    /// Obtient une liste paginée de membres du personnel, avec une recherche facultative et des filtres sur le type de personnel (0 = Medical, 1 = NonMedical) et sur le rôle.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<StaffResponse>), StatusCodes.Status200OK)]
@@ -70,7 +70,7 @@ public sealed class StaffController : ControllerBase
     }
 
     /// <summary>
-    /// Creates a new staff member.
+    /// Crée un membre du personnel.
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(StaffResponse), StatusCodes.Status201Created)]
@@ -104,7 +104,7 @@ public sealed class StaffController : ControllerBase
     }
 
     /// <summary>
-    /// Updates an existing staff member.
+    /// Met à jour un membre du personnel existant.
     /// </summary>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(StaffResponse), StatusCodes.Status200OK)]
@@ -137,7 +137,7 @@ public sealed class StaffController : ControllerBase
     }
 
     /// <summary>
-    /// Deletes a staff member (soft delete).
+    /// Supprime un membre du personnel (suppression logique).
     /// </summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

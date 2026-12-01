@@ -4,12 +4,12 @@ using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 namespace Healthy.Billing.Application.Mappings;
 
 /// <summary>
-/// Extension methods for mapping Invoice aggregates to DTOs.
+/// Méthodes d'extension de conversion des agrégats <c>Invoice</c> en DTO.
 /// </summary>
 public static class InvoiceMappingExtensions
 {
     /// <summary>
-    /// Maps an Invoice aggregate to an InvoiceResponse.
+    /// Convertit un agrégat <c>Invoice</c> en <c>InvoiceResponse</c>.
     /// </summary>
     public static InvoiceResponse ToResponse(this InvoiceAggregate invoice)
     {
@@ -29,7 +29,7 @@ public static class InvoiceMappingExtensions
     }
 
     /// <summary>
-    /// Maps a collection of Invoice aggregates to InvoiceResponse collection.
+    /// Convertit une collection d'agrégats <c>Invoice</c> en collection de <c>InvoiceResponse</c>.
     /// </summary>
     public static IEnumerable<InvoiceResponse> ToResponse(this IEnumerable<InvoiceAggregate> invoiceList)
     {

@@ -1,8 +1,8 @@
 namespace Healthy.Staff.Application.DTOs;
 
 /// <summary>
-/// A recurring weekly slot in a staff member's schedule (e.g. Monday 09:00–17:00).
-/// DayOfWeek: 0 = Sunday, 1 = Monday, ... 6 = Saturday.
+/// Créneau hebdomadaire récurrent du planning d'un membre du personnel (par exemple lundi de 09:00 à 17:00).
+/// DayOfWeek : 0 = dimanche, 1 = lundi, ... 6 = samedi.
 /// </summary>
 public sealed record StaffScheduleEntryDto
 {

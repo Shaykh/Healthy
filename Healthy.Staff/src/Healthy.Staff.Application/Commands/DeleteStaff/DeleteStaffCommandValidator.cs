@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Staff.Application.Commands.DeleteStaff;
 
 /// <summary>
-/// Validator for DeleteStaffCommand.
+/// Validateur de <c>DeleteStaffCommand</c>.
 /// </summary>
 public sealed class DeleteStaffCommandValidator : AbstractValidator<DeleteStaffCommand>
 {

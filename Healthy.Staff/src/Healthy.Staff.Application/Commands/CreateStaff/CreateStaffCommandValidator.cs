@@ -4,7 +4,7 @@ using Healthy.Staff.Domain;
 namespace Healthy.Staff.Application.Commands.CreateStaff;
 
 /// <summary>
-/// Validator for CreateStaffCommand.
+/// Validateur de <c>CreateStaffCommand</c>.
 /// </summary>
 public sealed class CreateStaffCommandValidator : AbstractValidator<CreateStaffCommand>
 {

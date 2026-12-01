@@ -5,8 +5,8 @@ using Yarp.ReverseProxy.Forwarder;
 namespace Healthy.Gateway.Resilience;
 
 /// <summary>
-/// YARP forwarder HTTP client factory that wraps the default handler pipeline with a circuit breaker.
-/// One circuit breaker (and HttpMessageInvoker) per cluster; reused for the lifetime of the factory.
+/// Fabrique de clients HTTP du forwarder YARP qui enveloppe la chaîne de handlers par défaut avec un circuit breaker.
+/// Un circuit breaker (et un <c>HttpMessageInvoker</c>) par cluster, réutilisé pendant toute la durée de vie de la fabrique.
 /// </summary>
 public sealed class CircuitBreakerForwarderHttpClientFactory(
     IOptions<CircuitBreakerOptions> options,

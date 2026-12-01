@@ -1,7 +1,7 @@
 namespace Healthy.Billing.Domain;
 
 /// <summary>
-/// Status of an invoice in the billing lifecycle.
+/// Statut d'une facture dans le cycle de vie de la facturation.
 /// </summary>
 public enum InvoiceStatus
 {

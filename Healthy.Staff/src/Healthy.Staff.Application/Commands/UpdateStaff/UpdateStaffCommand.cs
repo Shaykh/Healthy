@@ -6,7 +6,7 @@ using Healthy.Staff.Domain;
 namespace Healthy.Staff.Application.Commands.UpdateStaff;
 
 /// <summary>
-/// Command to update an existing staff member.
+/// Commande de mise à jour d'un membre du personnel existant.
 /// </summary>
 public sealed record UpdateStaffCommand(
     Guid StaffId,

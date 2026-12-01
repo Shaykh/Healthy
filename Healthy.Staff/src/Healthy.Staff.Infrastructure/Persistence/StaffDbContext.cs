@@ -7,8 +7,8 @@ using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
 namespace Healthy.Staff.Infrastructure.Persistence;
 
 /// <summary>
-/// Entity Framework Core database context for staff.
-/// Implements IHasOutbox for transactional outbox (same DB transaction as business data).
+/// Contexte de base de données Entity Framework Core du personnel.
+/// Implémente <c>IHasOutbox</c> pour l'outbox transactionnelle (même transaction de base de données que les données métier).
 /// </summary>
 public sealed class StaffDbContext(DbContextOptions<StaffDbContext> options) : DbContext(options), IHasOutbox
 {

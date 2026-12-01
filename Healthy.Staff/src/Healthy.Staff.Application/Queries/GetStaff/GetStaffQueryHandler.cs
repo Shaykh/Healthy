@@ -8,7 +8,7 @@ using Healthy.Staff.Domain.Repositories;
 namespace Healthy.Staff.Application.Queries.GetStaff;
 
 /// <summary>
-/// Handler for getting a list of staff members.
+/// Handler de la requête d'obtention d'une liste de membres du personnel.
 /// </summary>
 public sealed class GetStaffQueryHandler(IStaffRepository repository) : IQueryHandler<GetStaffQuery, Result<PagedResult<StaffResponse>>>
 {

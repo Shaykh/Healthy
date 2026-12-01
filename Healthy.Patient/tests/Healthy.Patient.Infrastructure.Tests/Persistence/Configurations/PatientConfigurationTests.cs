@@ -7,7 +7,7 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Infrastructure.Tests.Persistence.Configurations;
 
 /// <summary>
-/// Unit tests for PatientConfiguration.
+/// Tests unitaires de <c>PatientConfiguration</c>.
 /// </summary>
 public class PatientConfigurationTests
 {

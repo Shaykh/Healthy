@@ -86,7 +86,7 @@ public sealed class BillingScenario : IAsyncDisposable
         return await work(scope.ServiceProvider.GetRequiredService<BillingDbContext>());
     }
 
-    /// <summary>Exécute <paramref name="work"/> avec les services d'une portée dédiée du service en cours (par exemple pour exécuter un gestionnaire de commande CQRS).</summary>
+    /// <summary>Exécute <paramref name="work"/> avec les services d'une portée dédiée du service en cours (par exemple pour exécuter un handler de commande CQRS).</summary>
     public async Task<T> WithScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
     {
         using var scope = _factory!.Services.CreateScope();

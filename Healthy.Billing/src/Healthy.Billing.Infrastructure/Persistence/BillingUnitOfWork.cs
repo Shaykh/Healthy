@@ -4,8 +4,8 @@ using Healthy.Shared.Infrastructure.Persistence;
 namespace Healthy.Billing.Infrastructure.Persistence;
 
 /// <summary>
-/// Unit of work that commits the BillingDbContext. Used so command handlers commit
-/// after dispatching domain events (and outbox writes) in a single transaction.
+/// Unité de travail qui valide le <c>BillingDbContext</c>. Elle permet aux handlers de commande de valider
+/// après avoir réparti les événements de domaine (et les écritures dans l'outbox) en une seule transaction.
 /// </summary>
 public sealed class BillingUnitOfWork(BillingDbContext context) : IUnitOfWork
 {

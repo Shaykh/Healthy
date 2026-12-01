@@ -5,6 +5,6 @@ using Healthy.Staff.Application.DTOs;
 namespace Healthy.Staff.Application.Queries.GetStaffById;
 
 /// <summary>
-/// Query to get a staff member by ID.
+/// Requête d'obtention d'un membre du personnel par son identifiant.
 /// </summary>
 public sealed record GetStaffByIdQuery(Guid StaffId) : IQuery<Result<StaffResponse>>;

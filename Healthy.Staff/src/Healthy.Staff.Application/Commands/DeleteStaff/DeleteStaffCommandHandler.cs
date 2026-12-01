@@ -6,7 +6,7 @@ using Healthy.Staff.Domain.Repositories;
 namespace Healthy.Staff.Application.Commands.DeleteStaff;
 
 /// <summary>
-/// Handler for deleting a staff member.
+/// Handler de la commande de suppression d'un membre du personnel.
 /// </summary>
 public sealed class DeleteStaffCommandHandler(
     IStaffRepository repository,

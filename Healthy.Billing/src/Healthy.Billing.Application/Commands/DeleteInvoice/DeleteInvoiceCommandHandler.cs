@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Application.Commands.DeleteInvoice;
 
 /// <summary>
-/// Handler for deleting an invoice.
+/// Handler de la commande de suppression d'une facture.
 /// </summary>
 public sealed class DeleteInvoiceCommandHandler(IInvoiceRepository repository, IUnitOfWork unitOfWork) : ICommandHandler<DeleteInvoiceCommand, Result>
 {

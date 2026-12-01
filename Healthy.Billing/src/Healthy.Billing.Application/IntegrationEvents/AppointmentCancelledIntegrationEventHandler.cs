@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Billing.Application.IntegrationEvents;
 
 /// <summary>
-/// Handles AppointmentCancelledIntegrationEvent from the Appointment service.
-/// Cancels the draft invoice linked to this appointment (by AppointmentId), if any.
+/// Handler de <c>AppointmentCancelledIntegrationEvent</c>, émis par le service Appointment.
+/// Annule la facture brouillon liée à ce rendez-vous (par <c>AppointmentId</c>), s'il y en a une.
 /// </summary>
 public sealed class AppointmentCancelledIntegrationEventHandler(
     IInvoiceRepository repository,

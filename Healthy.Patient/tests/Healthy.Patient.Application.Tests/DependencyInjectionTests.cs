@@ -194,8 +194,8 @@ public class DependencyInjectionTests
         ApplicationAssembly.GetTypes().Single(t => t is { IsClass: true, IsAbstract: false } && handlerInterface.IsAssignableFrom(t));
 
     /// <summary>
-    /// Conteneur de l'Application Patient : les dépendances des gestionnaires et des décorateurs (dépôt, unité de travail,
-    /// dispatcher, outbox, corrélation, pipeline de retry) sont simulées, le reste est enregistré par AddApplicationServices.
+    /// Conteneur de l'Application Patient : les dépendances des handlers et des décorateurs (repository, unité de travail,
+    /// répartiteur, outbox, corrélation, pipeline de retry) sont simulées, le reste est enregistré par <c>AddApplicationServices</c>.
     /// </summary>
     private static ServiceProvider BuildProvider()
     {
@@ -212,8 +212,8 @@ public class DependencyInjectionTests
     }
 
     /// <summary>
-    /// Parcourt la chaîne en suivant, à chaque niveau, le champ d'instance qui référence le gestionnaire décoré
-    /// (paramètre <c>inner</c> capturé par le constructeur principal), du plus externe au gestionnaire.
+    /// Parcourt la chaîne en suivant, à chaque niveau, le champ d'instance qui référence le handler décoré
+    /// (paramètre <c>inner</c> capturé par le constructeur principal), du plus externe au handler.
     /// </summary>
     private static List<Type> Chain(object handler)
     {

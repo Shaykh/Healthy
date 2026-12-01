@@ -62,7 +62,7 @@ public sealed class AppointmentCompletedIdempotencyTests(PostgreSqlFixture postg
     }
 
     /// <summary>
-    /// CT-02-005 : un échec de validation du gestionnaire (identifiant patient vide) part directement en DLQ, sans retry (D5).
+    /// CT-02-005 : un échec de validation du handler (identifiant patient vide) part directement en DLQ, sans retry (D5).
     /// Vérifie que l'échec n'est plus journalisé puis acquitté silencieusement : il est définitif et part en DLQ (défaut 2.4).
     /// </summary>
     [Fact]
@@ -85,7 +85,7 @@ public sealed class AppointmentCompletedIdempotencyTests(PostgreSqlFixture postg
     /// CT-02-006 : le même message (même <c>MessageId</c>) livré avant puis après un redémarrage du service n'est pas retraité.
     /// Le test est discriminant (REV-02-002) : après la première livraison, la facture est supprimée à la main, de sorte que la clé métier
     /// (D1, D6) ne peut plus dédupliquer. Si le claim durable survit au redémarrage, la seconde livraison est acquittée sans traitement et
-    /// il reste 0 facture ; avec un store en mémoire, le message serait retraité et la facture recréée. Le test vérifie aussi que la ligne
+    /// il reste 0 facture ; avec un magasin des messages traités en mémoire, le message serait retraité et la facture recréée. Le test vérifie aussi que la ligne
     /// <c>ProcessedIntegrationMessages</c> est « traitée » et conservée environ 7 jours.
     /// </summary>
     [Fact]

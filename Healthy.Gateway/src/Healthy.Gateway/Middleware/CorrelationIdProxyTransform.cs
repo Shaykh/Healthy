@@ -5,12 +5,12 @@ using Yarp.ReverseProxy.Transforms.Builder;
 namespace Healthy.Gateway.Middleware;
 
 /// <summary>
-/// YARP request transform that forwards the correlation ID from the current request to the proxied backend request.
+/// Transformation YARP des requêtes qui transmet l'identifiant de corrélation de la requête courante à la requête envoyée au service en aval.
 /// </summary>
 public static class CorrelationIdProxyTransform
 {
     /// <summary>
-    /// Ajoute une transformation de requête qui positionne X-Correlation-ID sur la requête proxifiée à partir de HttpContext.Items (elle remplace la valeur copiée par YARP, sans jamais en ajouter une seconde).
+    /// Ajoute une transformation de requête qui positionne X-Correlation-ID sur la requête proxifiée à partir de <c>HttpContext.Items</c> (elle remplace la valeur copiée par YARP, sans jamais en ajouter une seconde).
     /// </summary>
     public static void AddCorrelationIdForwarding(this TransformBuilderContext builderContext)
     {

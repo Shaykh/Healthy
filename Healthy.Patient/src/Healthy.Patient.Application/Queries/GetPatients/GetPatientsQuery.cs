@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Queries.GetPatients;
 
 /// <summary>
-/// Query to get a paginated list of patients with optional search.
+/// Requête d'obtention d'une liste paginée de patients, avec une recherche facultative.
 /// </summary>
 public sealed record GetPatientsQuery(
     string? Search = null,

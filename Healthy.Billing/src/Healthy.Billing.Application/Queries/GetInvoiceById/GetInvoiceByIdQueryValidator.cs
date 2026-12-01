@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Billing.Application.Queries.GetInvoiceById;
 
 /// <summary>
-/// Validator for GetInvoiceByIdQuery.
+/// Validateur de <c>GetInvoiceByIdQuery</c>.
 /// </summary>
 public sealed class GetInvoiceByIdQueryValidator : AbstractValidator<GetInvoiceByIdQuery>
 {
