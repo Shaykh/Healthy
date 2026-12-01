@@ -118,7 +118,7 @@ Réaliser 8.1, 8.2 et 8.3 ; solder les reports de l'itération 07 (sauf le test 
   ```
 
 - [x] **Step 3 bis:** Script de contrôle : paramètre de chemin (solution ou fichier) ; marqueurs anglais fréquents (`the`, `and`, `should`, `which`, `Gets`, `Returns`, `Represents`, `Adds`, `Creates`, `when`, `of`) ; hors blocs de code et extraits `` `…` `` en Markdown, hors attributs `cref` / `name` en XML ; exceptions lues dans `controle-anglais.exceptions.txt` (D10) ; sortie `fichier:ligne`, code de sortie non nul s'il reste une occurrence. Essai sur un fichier déjà en français (attendu : vide) et sur un fichier en anglais (attendu : non vide).
-- [ ] **Step 4:** Constats demandés à l'utilisateur (D15) : validations D16 de l'itération 06 (images GHCR, attestation, pré-version), CT-03-006, CI de l'itération 04 ; réponses consignées dans la note.
+- [x] **Step 4:** Constats demandés à l'utilisateur (D15) : validations D16 de l'itération 06 (images GHCR, attestation, pré-version), CT-03-006, CI de l'itération 04 ; réponses consignées dans la note.
 
 ### Task 2: Correctifs reportés de l'itération 07 et Swagger (D11, D12)
 
@@ -213,9 +213,9 @@ Une tâche par solution, dans l'ordre : Gateway (7), Patient (8), Staff (9), Bil
 ### Task 15: Contrôle global, relecture et clôture
 
 - [x] **Step 1:** Retirer `CS1573` du `NoWarn` du props racine (D13) et mettre à jour son commentaire ; script de contrôle sur tout le dépôt ; toutes les solutions vertes, 0 avertissement CS1591 (Shared) et CS1573.
-- [ ] **Step 2:** Recette CT-08-001 à 005 (Swagger d'une API et de la Gateway : descriptions affichées en français).
-- [ ] **Step 3:** Relecture par le sous-agent relecteur : correctifs de la Task 2 ; cohérence de la doc avec le code et le glossaire ; échantillon de commentaires XML par solution.
-- [ ] **Step 4:** Note, statuts 8.1 à 8.3 ; statuts des chantiers 1 à 9 consolidés avec les constats de l'utilisateur (D15) ; tableau de bord de `docs/PLAN_DE_TRAVAIL.md` entièrement à jour ; bilan final des 9 chantiers.
+- [x] **Step 2:** Recette CT-08-001 à 005 (Swagger d'une API et de la Gateway : descriptions affichées en français).
+- [x] **Step 3:** Relecture par le sous-agent relecteur : correctifs de la Task 2 ; cohérence de la doc avec le code et le glossaire ; échantillon de commentaires XML par solution.
+- [x] **Step 4:** Note, statuts 8.1 à 8.3 ; statuts des chantiers 1 à 9 consolidés avec les constats de l'utilisateur (D15) ; tableau de bord de `docs/PLAN_DE_TRAVAIL.md` entièrement à jour ; bilan final des 9 chantiers.
 
 ## Dépendances
 
@@ -224,14 +224,14 @@ Une tâche par solution, dans l'ordre : Gateway (7), Patient (8), Staff (9), Bil
 
 ## Critères d'acceptation
 
-- [ ] AN-07-01, AN-07-02, AN-07-03, REV-07-018 et AN-07-09 corrigés, chacun prouvé par un test rouge puis vert ; une API démarre sans variable d'environnement d'audience et refuse de démarrer avec `Authority` sans `Audience` ; test PKCE en navigateur inscrit au backlog.
-- [ ] Les descriptions `///` d'une API apparaissent dans Swagger, en français.
-- [ ] 14 fichiers Markdown en français, plus le README de Notification ; 8.3.1 à 8.3.8 corrigés ; plus aucune mention de PrimeNG, Karma ou `@ngneat/transloco` hors historique ; aucun lien interne cassé.
-- [ ] Une procédure du runbook (rejeu DLQ) rejouée avec succès à partir du texte français.
-- [ ] Script de contrôle sans occurrence non justifiée sur tout le dépôt.
-- [ ] Diff C# des lots de traduction (Tasks 6 à 14) limité aux `///` ; plus la configuration de `Directory.Build.props` ; 0 avertissement CS1591 dans `Healthy.Shared`, 0 CS1573 partout.
-- [ ] Recette CT-08-001 à 005 jouée.
-- [ ] Toutes les solutions vertes, formatage conforme ; seuils de couverture tenus (cliquet).
+- [x] AN-07-01, AN-07-02, AN-07-03, REV-07-018 et AN-07-09 corrigés, chacun prouvé par un test rouge puis vert ; une API démarre sans variable d'environnement d'audience et refuse de démarrer avec `Authority` sans `Audience` ; test PKCE en navigateur inscrit au backlog.
+- [x] Les descriptions `///` d'une API apparaissent dans Swagger, en français.
+- [x] 14 fichiers Markdown en français, plus le README de Notification ; 8.3.1 à 8.3.8 corrigés ; plus aucune mention de PrimeNG, Karma ou `@ngneat/transloco` hors historique ; aucun lien interne cassé.
+- [x] Une procédure du runbook (rejeu DLQ) rejouée avec succès à partir du texte français.
+- [x] Script de contrôle sans occurrence non justifiée sur tout le dépôt.
+- [x] Diff C# des lots de traduction (Tasks 6 à 14) limité aux `///` ; plus la configuration de `Directory.Build.props` ; 0 avertissement CS1591 dans `Healthy.Shared`, 0 CS1573 partout.
+- [x] Recette CT-08-001 à 005 jouée.
+- [x] Toutes les solutions vertes, formatage conforme ; seuils de couverture tenus (cliquet).
 
 ## Tests et validations
 
@@ -275,3 +275,4 @@ Clôture du chantier 8 et du plan de travail : bilan final dans `docs/PLAN_DE_TR
 | 30/11/2026 | D16 : montage du volume PostgreSQL de `docker-compose.yml` corrigé (`/var/lib/postgresql`, images 18+) ; procédure de recréation du volume dans `docs/RUNBOOKS.md` | Constat du rejeu DLQ (Task 4), décision de l'utilisateur |
 | 01/12/2026 | REV-08-011 corrigé pendant la recette au lieu du backlog 5.C : santé dégradée (503) affichée avec le détail par service, erreurs HTTP traduites sur la page d'accueil ; cas de recette CT-08-006 ajouté | Constat de recette et décision de l'utilisateur |
 | 01/12/2026 | AN-08-01 corrigé pendant la recette : longueurs maximales des formulaires Patient et Personnel alignées sur l'API, message de longueur traduit au lieu de « Obligatoire » ; cas de recette CT-08-007 ajouté | Constat de recette (CT-08-003) et décision de l'utilisateur (option B) |
+| 01/12/2026 | **Itération close** : recette jouée OK (CT-08-001 à 007, rattrapage CT-03-006), Task 15 terminée, critères d'acceptation remplis ; bilan final des 9 chantiers dans `docs/PLAN_DE_TRAVAIL.md` | Clôture |

@@ -51,7 +51,7 @@ Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et
 
 | Tâche | Statut |
 | --- | --- |
-| Task 1 : trace, glossaire et outillage | Steps 1, 3 et 3 bis faits ; **Step 2 (glossaire) validé par l'utilisateur le 30/11/2026** ; **Step 4 : constats à fournir par l'utilisateur** (voir ci-dessous) |
+| Task 1 : trace, glossaire et outillage | Steps 1, 3 et 3 bis faits ; **Step 2 (glossaire) validé par l'utilisateur le 30/11/2026** ; Step 4 : constats fournis par l'utilisateur le 01/12/2026 (voir ci-dessous) |
 | Task 2 : correctifs reportés de l'itération 07 et Swagger (D11, D12) | Steps 1 à 9 faits (voir « Avancement Task 2 ») ; tests d'intégration verts sous WSL (30/11/2026) ; point d'arrêt 2 soumis à l'utilisateur |
 | Task 3 : README racine | Steps 1 et 2 faits (voir « Avancement Task 3 ») ; point d'arrêt 3 soumis à l'utilisateur |
 | Task 4 : documents `docs/` | Steps 1 à 3 faits, rejeu DLQ réussi sous WSL (voir « Avancement Task 4 ») ; point d'arrêt 3 soumis à l'utilisateur |
@@ -65,7 +65,7 @@ Trois choix par défaut du plan, **validés par l'utilisateur le 30/11/2026** et
 | Task 12 : commentaires XML de `Healthy.MedicalRecords` | Fait (voir « Avancement Tasks 11 à 14 ») ; point d'arrêt 7 |
 | Task 13 : commentaires XML d'`Healthy.Appointment` (D13) | Fait ; CS1573 Appointment : 17 avant, 0 après ; point d'arrêt 7 |
 | Task 14 : commentaires XML de `Healthy.Notification` et `Healthy.E2E` | Fait ; point d'arrêt 7 |
-| Task 15 : contrôle global, relecture et clôture | **Step 1 fait** (voir « Avancement Task 15 ») ; Steps 2 à 4 (recette, relecture, bilan) à faire |
+| Task 15 : contrôle global, relecture et clôture | Fait : Step 1 (voir « Avancement Task 15 ») ; Step 2, recette jouée OK le 01/12/2026 ; Step 3, revues 1 et 2 de fin d'itération traitées ; Step 4, bilan (voir « Bilan final et clôture ») |
 
 **Point d'arrêt 1 : tâche 1** (glossaire, outillage, mesures, constats D15).
 
@@ -177,7 +177,7 @@ Non demandés par l'implémenteur : à fournir par l'utilisateur avant le bilan 
 **Réponses de l'utilisateur** :
 
 - **01/12/2026, constats 1 à 3 bis (itération 06)** : l'itération 06 **n'est pas publiée** : ni images GHCR, ni attestation/SBOM vérifiés, ni pré-version `v0.1.0-rc.1`. Conséquence pour le bilan : chantier 6 et itération 06 restent **non clos** (validations D16 à faire), à reporter comme tels.
-- **01/12/2026, constat 4 (CT-03-006)** : jamais joué ; l'utilisateur le joue pendant la séance de recette de l'itération 08 (section « Rattrapage : CT-03-006 » du cahier `recette/iteration-08.md`, avec les adaptations dues aux itérations 07 et 08).
+- **01/12/2026, constat 4 (CT-03-006)** : jamais joué ; l'utilisateur le joue pendant la séance de recette de l'itération 08 (section « Rattrapage : CT-03-006 » du cahier `recette/iteration-08.md`, avec les adaptations dues aux itérations 07 et 08). **Joué OK le 01/12/2026** : itération 03 et chantier 3 clos.
 - **01/12/2026, constat 5 (CI de l'itération 04)** : CI de la PR #7 **verte** (constat de l'utilisateur) ; 5.A.1 à 5.A.6 peuvent passer à ✅ au bilan.
 - **01/12/2026, CI de la PR de l'itération 08** : **verte** (constat de l'utilisateur), après les correctifs `cross-spawn` (audit), montage PostgreSQL (D16) et autorisations gitleaks. Le job `e2e` vert vaut vérification de la pile complète avec PostgreSQL 19 jusqu'au `/health` de la Gateway (point laissé à la CI au point d'arrêt 3).
 
@@ -799,3 +799,71 @@ Revue : [iteration-08-fin-revue-1.md](../revues/iteration-08-fin-revue-1.md). Ar
 **Effet sur la recette.** L'étape 3 de CT-08-003 ne peut plus atteindre l'API (le formulaire arrête 101 caractères) ; elle a été jouée et validée avant le correctif. Le refus dans le formulaire est vérifié par le nouveau cas CT-08-007 ; la restitution des messages de l'API (AN-07-01) reste vérifiée par l'étape 2 de CT-08-003 et par les tests de `http-error.util.spec.ts`.
 
 **Validations.** `npx ng test --watch=false --coverage` : 271 tests verts (30 fichiers), couverture 87,93 % (statements), 78,33 % (branches), 87,6 % (lignes), seuils tenus ; `npx ng lint` : propre ; `npx ng build` : réussi.
+
+## Bilan final et clôture (orchestrateur, 01/12/2026)
+
+### Recette (Task 15, Step 2)
+
+Séance de l'utilisateur du 01/12/2026, cahier [recette/iteration-08.md](../recette/iteration-08.md) :
+
+| Cas | Résultat |
+| --- | --- |
+| CT-08-001 : connexion et listes sans variable d'audience (AN-07-09) | OK |
+| CT-08-002 : démarrage refusé avec `Authority` sans `Audience` (AN-07-09) | OK |
+| CT-08-003 : erreur de validation lisible (AN-07-01) | OK (message bilingue conforme à D8 ; étape 3 jouée avant AN-08-01) |
+| CT-08-004 : messages traduits selon le statut (AN-07-03) | OK |
+| CT-08-005 : descriptions Swagger en français (D12) | OK |
+| CT-08-006 : santé dégradée affichée (REV-08-011, ajouté pendant la séance) | OK après correctif |
+| CT-08-007 : longueurs maximales des formulaires (AN-08-01, ajouté pendant la séance) | OK après correctif |
+| CT-03-006 : rattrapage de l'itération 03 (Keycloak réel) | OK |
+
+Constats de la séance hors anomalie : le volume PostgreSQL local, créé avant D16, empêchait `healthy-postgres` de démarrer (procédure ajoutée à `environnement-recette-locale.md`) ; le 503 de `/health` de la Gateway est normal quand des services sont arrêtés.
+
+### État constaté
+
+| Point | État |
+| --- | --- |
+| Correctifs reportés de l'itération 07 (AN-07-01, 02, 03, 09, REV-07-018) et D12 | Livrés, test rouge puis vert ; recette OK |
+| 8.1 : 14 fichiers Markdown, plus le README de Notification | Traduits et mis à jour (Tasks 3 à 5) |
+| 8.2 : commentaires XML des 10 solutions | Traduits (Tasks 6 à 14) ; 0 CS1591 dans `Healthy.Shared`, 0 CS1573 partout |
+| 8.3.1 à 8.3.8 | Corrigés (Tasks 3 à 5) ; rejeu DLQ réussi à partir du texte français |
+| Script de contrôle `controle-anglais.ps1` sur tout le dépôt | Code 0 |
+| Revue de fin d'itération | Revues 1 et 2 traitées (REV-08-001 à 013) |
+| Anomalies de recette | REV-08-011 et AN-08-01 corrigées le 01/12/2026 |
+| Tests | Unitaires verts sur toutes les solutions ; intégration verte sous WSL (passe de clôture) ; Dashboard 271 tests Vitest verts, seuils de couverture tenus |
+| CI de la PR | Verte (constat de l'utilisateur, 01/12/2026), après les correctifs `cross-spawn`, D16 et gitleaks ; les commits de recette du 01/12/2026 restent à faire passer en CI |
+
+### Constats D15 consolidés
+
+| Constat | Effet sur le bilan |
+| --- | --- |
+| Itération 06 non publiée (images GHCR, attestation et SBOM, pré-version `v0.1.0-rc.1`, autres validations D16) | Itération 06 et chantier 6 **non clos** |
+| CT-03-006 joué OK | Itération 03 et chantier 3 **clos** |
+| CI de la PR #7 (itération 04) verte | 5.A.1 à 5.A.6 ✅ ; itération 04 **close** |
+| CI de la PR de l'itération 08 verte, job `e2e` compris | 5.C.1 et 5.C.2 exécutés en CI ; pile complète vérifiée avec PostgreSQL 19 |
+
+Statuts reportés dans `docs/PLAN_DE_TRAVAIL.md` (tableau de bord, chantiers 1 à 9, bilan final), `planning/README.md` et `docs/realisation/README.md`.
+
+### Limites restantes à la clôture
+
+- **Chantier 6 non clos** : les validations D16 de l'itération 06 sont à faire par l'utilisateur sur GitHub (liste dans la note de l'itération 06, « Décision de sortie »).
+- **REV-08-009** : parité des images PostgreSQL rompue entre le compose (`postgres:19-alpine`) et `PostgreSqlFixture.Image` (`postgres:16-alpine`) ; au backlog.
+- **REV-08-010** : échec isolé non reproduit de `Healthy.Shared.Infrastructure.Tests` ; à surveiller.
+- **5.C.4** : test de connexion PKCE en navigateur, au backlog.
+- **Messages de l'API en anglais** dans le Dashboard (D8) : leur traduction serait une évolution (messages localisés côté API ou traduction par code d'erreur), non demandée.
+- **Prettier** signale les fichiers du Dashboard à fins de ligne CRLF ; il n'est pas un contrôle de la CI.
+
+### Décision de sortie
+
+| # | Condition (plan, « Critères d'acceptation ») | État |
+| --- | --- | --- |
+| 1 | Correctifs reportés prouvés par un test rouge puis vert ; démarrage sans variable d'audience, refus sans `Audience` ; PKCE au backlog | Fait |
+| 2 | Descriptions `///` en français dans Swagger | Fait (CT-08-005) |
+| 3 | 14 fichiers Markdown et README de Notification ; 8.3.1 à 8.3.8 ; plus de PrimeNG, Karma ni `@ngneat/transloco` hors historique ; liens internes valides | Fait |
+| 4 | Rejeu DLQ à partir du texte français | Fait (Task 4) |
+| 5 | Script de contrôle sans occurrence non justifiée | Fait |
+| 6 | Diff C# des lots de traduction limité aux `///` et à `Directory.Build.props` ; 0 CS1591 (Shared), 0 CS1573 | Fait |
+| 7 | Recette CT-08-001 à 005 jouée | Fait (et CT-08-006, 007) |
+| 8 | Solutions vertes, formatage conforme, seuils de couverture tenus | Fait |
+
+**Décision : itération 08 close le 01/12/2026.** Chantier 8 clos. Le bilan final des 9 chantiers est dans `docs/PLAN_DE_TRAVAIL.md`, section « Bilan final ».

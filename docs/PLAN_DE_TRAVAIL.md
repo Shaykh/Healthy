@@ -21,7 +21,8 @@
 9. [Chantier 7 – Dette technique mineure](#chantier-7--dette-technique-mineure)
 10. [Chantier 8 – Documentation et commentaires XML en français](#chantier-8--documentation-et-commentaires-xml-en-français)
 11. [Chantier 9 – Migration Angular 19 → 22](#chantier-9--migration-angular-19--22)
-12. [Journal des décisions](#journal-des-décisions)
+12. [Bilan final (01/12/2026)](#bilan-final-01122026)
+13. [Journal des décisions](#journal-des-décisions)
 
 ---
 
@@ -79,14 +80,16 @@
 | # | Chantier | Gravité | Dépend de | Itérations | Statut |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Fiabilisation de la messagerie | 🔴 Critique | – | 01 | ✅ (itération 01 close) |
-| 2 | Idempotence des handlers d'intégration | 🔴 Critique | 1 | 02 | ✅ (itération 02 close ; PR et CI à faire) |
-| 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | 🟡 (itération 03 : tests verts ; recette CT-03-006 à jouer) |
+| 2 | Idempotence des handlers d'intégration | 🔴 Critique | 1 | 02 | ✅ (itération 02 close ; PR #5 fusionnée, tests exécutés en CI sur les PR suivantes) |
+| 3 | Autorisation quand l'auth est désactivée | 🟠 Important | – | 03 | ✅ (itération 03 close le 01/12/2026 : CT-03-006 joué OK) |
 | 4 | Remplacement de MediatR (Decorator) | 🟠 Important | 1, 2, 3 | 05 | ✅ (itération 05, close le 25/11/2026) |
-| 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | 00, 01, 02, 03, 04, 06, 07 | ⬜ |
-| 6 | Industrialisation (chaîne CI/CD, packages, conteneurs) | 🟠 Important | – | 01 (CI minimale), 06 | 🔄 (socle CI livré, itération 01) |
-| 7 | Dette technique mineure | 🟢 Faible | – | 02, 06 | ⬜ |
-| 8 | Documentation et commentaires XML en français | 🟡 Moyen | 1 à 7, 9 | 08 | ⬜ |
-| 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | 07 | ✅ réalisé (itération 07), recette prononcée OK par l'utilisateur le 30/11/2026 |
+| 5 | Tests d'intégration et d'architecture | 🟠 Important | (5.A avant 4 recommandé) | 00, 01, 02, 03, 04, 06, 07 | ✅ (5.A, 5.B, 5.C.1 à 5.C.3 exécutés en CI ; 5.C.4 au backlog) |
+| 6 | Industrialisation (chaîne CI/CD, packages, conteneurs) | 🟠 Important | – | 01 (CI minimale), 06 | 🟡 réalisé (itération 06) ; **non clos** : validations de publication D16 (images GHCR, attestation, pré-version) à faire |
+| 7 | Dette technique mineure | 🟢 Faible | – | 02, 06 | ✅ (7.1 à 7.7 corrigés, tests verts en CI) |
+| 8 | Documentation et commentaires XML en français | 🟡 Moyen | 1 à 7, 9 | 08 | ✅ (itération 08, close le 01/12/2026) |
+| 9 | Migration Angular 19 → 22 | 🟡 Moyen | – (indépendant du backend) | 07 | ✅ (itération 07, close le 30/11/2026, recette OK) |
+
+**Bilan au 01/12/2026** : 8 chantiers sur 9 clos ; le chantier 6 attend les validations de publication sur GitHub (voir [Bilan final](#bilan-final-01122026)).
 
 **Ordre recommandé :**
 
@@ -119,14 +122,16 @@
 
 **Critères d'acceptation :**
 
-- [ ] Un même événement republié par l'outbox porte le même `MessageId`.
-- [ ] Un broker arrêté pendant la publication laisse la ligne d'outbox non traitée.
-- [ ] Un message rejoué depuis la DLQ est bien retraité.
-- [ ] Une indisponibilité transitoire de la BDD du consommateur (< 30 s) n'envoie aucun message en DLQ.
-- [ ] Deux instances d'un même service ne publient pas deux fois une ligne d'outbox.
-- [ ] Un événement publié au format producteur (camelCase) est consommé avec tous ses champs renseignés (défaut 1.8).
-- [ ] Le nom d'exchange écrit par les producteurs est celui qui est configuré (défaut 1.9, itération 01).
-- [ ] Tests d'intégration Testcontainers couvrant chaque point (voir chantier 5.B).
+Critères vérifiés par les tests d'intégration Testcontainers de l'itération 01 (CI verte sur la PR #3) ; le rejeu DLQ a de nouveau été joué à partir du runbook traduit (itération 08, Task 4).
+
+- [x] Un même événement republié par l'outbox porte le même `MessageId`.
+- [x] Un broker arrêté pendant la publication laisse la ligne d'outbox non traitée.
+- [x] Un message rejoué depuis la DLQ est bien retraité.
+- [x] Une indisponibilité transitoire de la BDD du consommateur (< 30 s) n'envoie aucun message en DLQ.
+- [x] Deux instances d'un même service ne publient pas deux fois une ligne d'outbox.
+- [x] Un événement publié au format producteur (camelCase) est consommé avec tous ses champs renseignés (défaut 1.8).
+- [x] Le nom d'exchange écrit par les producteurs est celui qui est configuré (défaut 1.9, itération 01).
+- [x] Tests d'intégration Testcontainers couvrant chaque point (voir chantier 5.B).
 
 ---
 
@@ -134,16 +139,16 @@
 
 | ID | Problème | Fichier | Correctif | Statut |
 | --- | --- | --- | --- | --- |
-| 2.1 | `PatientCreated` → MedicalRecords crée un dossier « Registration » à chaque réception, sans vérifier l'existant | `Healthy.MedicalRecords/src/Healthy.MedicalRecords.Application/IntegrationEvents/PatientCreatedIntegrationEventHandler.cs` | Vérifier l'existence d'un dossier « Registration » pour le patient ; index unique `(PatientId, RecordType)` filtré | ✅ corrigé (index unique + pré-contrôle) ; CT-02-003 vert en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 2.2 | MedicalRecords et Notification utilisent le store d'idempotence **en mémoire** | `DependencyInjection.cs` (Infrastructure) des deux services | Ajouter la table `ProcessedIntegrationMessages` + migration et `.WithProcessedMessageStore<ProcessedMessageStoreEfCore>()` | ✅ corrigé (store durable partout) ; CT-02-006 vert en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 2.3 | `AppointmentCompleted` → Billing ne cherche qu'une facture **en brouillon** : si elle a déjà été émise, un événement rejoué crée un second brouillon | `Healthy.Billing/src/Healthy.Billing.Application/IntegrationEvents/AppointmentCompletedIntegrationEventHandler.cs` | Rechercher toute facture liée à l'`AppointmentId`, quel que soit son statut ; index unique sur `AppointmentId` | ✅ corrigé (index tous statuts, D6) ; CT-02-001 et 002 verts en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 2.4 | En cas d'échec métier (`result.IsFailure`), le handler se contente de logguer : le message est acquitté, l'effet est perdu | Handlers Billing et MedicalRecords | Distinguer échec définitif (log + DLQ explicite) et échec transitoire (exception → retry) | ✅ corrigé (DLQ directe, D5) ; CT-02-005 vert en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 2.5 | Vérifier l'idempotence des 8 handlers de Notification | `Healthy.Notification/src/Healthy.Notification.Application/` | Clé d'unicité `(SourceEventId, TargetId, Type)` | ✅ corrigé (`SourceEventId` + index unique) ; CT-02-004 vert en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
+| 2.1 | `PatientCreated` → MedicalRecords crée un dossier « Registration » à chaque réception, sans vérifier l'existant | `Healthy.MedicalRecords/src/Healthy.MedicalRecords.Application/IntegrationEvents/PatientCreatedIntegrationEventHandler.cs` | Vérifier l'existence d'un dossier « Registration » pour le patient ; index unique `(PatientId, RecordType)` filtré | ✅ corrigé (index unique + pré-contrôle) ; CT-02-003 vert en local (20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
+| 2.2 | MedicalRecords et Notification utilisent le store d'idempotence **en mémoire** | `DependencyInjection.cs` (Infrastructure) des deux services | Ajouter la table `ProcessedIntegrationMessages` + migration et `.WithProcessedMessageStore<ProcessedMessageStoreEfCore>()` | ✅ corrigé (store durable partout) ; CT-02-006 vert en local (20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
+| 2.3 | `AppointmentCompleted` → Billing ne cherche qu'une facture **en brouillon** : si elle a déjà été émise, un événement rejoué crée un second brouillon | `Healthy.Billing/src/Healthy.Billing.Application/IntegrationEvents/AppointmentCompletedIntegrationEventHandler.cs` | Rechercher toute facture liée à l'`AppointmentId`, quel que soit son statut ; index unique sur `AppointmentId` | ✅ corrigé (index tous statuts, D6) ; CT-02-001 et 002 verts en local (20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
+| 2.4 | En cas d'échec métier (`result.IsFailure`), le handler se contente de logguer : le message est acquitté, l'effet est perdu | Handlers Billing et MedicalRecords | Distinguer échec définitif (log + DLQ explicite) et échec transitoire (exception → retry) | ✅ corrigé (DLQ directe, D5) ; CT-02-005 vert en local (20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
+| 2.5 | Vérifier l'idempotence des 8 handlers de Notification | `Healthy.Notification/src/Healthy.Notification.Application/` | Clé d'unicité `(SourceEventId, TargetId, Type)` | ✅ corrigé (`SourceEventId` + index unique) ; CT-02-004 vert en local (20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
 
 **Critères d'acceptation :**
 
-- [ ] Livrer deux fois le même événement (même `MessageId` ou non) ne produit qu'un seul effet métier.
-- [ ] Un échec métier n'est jamais acquitté silencieusement.
+- [x] Livrer deux fois le même événement (même `MessageId` ou non) ne produit qu'un seul effet métier (CT-02-001 à 004).
+- [x] Un échec métier n'est jamais acquitté silencieusement (CT-02-005).
 
 ---
 
@@ -151,16 +156,16 @@
 
 | ID | Problème | Fichier | Correctif | Statut |
 | --- | --- | --- | --- | --- |
-| 3.1 | Quand `Authentication:Authority` est vide (valeur par défaut), aucune policy n'est enregistrée alors que les contrôleurs portent `[Authorize(Policy = …)]`. ASP.NET Core lève `InvalidOperationException` (« policy not found ») → **500 probable sur tous les endpoints métier**. *À confirmer par un test.* | `Healthy.Shared/src/Healthy.Shared.Infrastructure/Authentication/AuthenticationServiceExtensions.cs` | Toujours enregistrer les policies ; en mode « auth désactivée », utiliser un schéma de développement qui authentifie avec tous les rôles, **uniquement si `IsDevelopment()`** | ✅ itération 03 (D1, D2 : policies réelles dans tous les modes, identité de développement à rôles configurables) ; CT-03-001 et CT-03-007 verts, recette CT-03-006 à jouer |
+| 3.1 | Quand `Authentication:Authority` est vide (valeur par défaut), aucune policy n'est enregistrée alors que les contrôleurs portent `[Authorize(Policy = …)]`. ASP.NET Core lève `InvalidOperationException` (« policy not found ») → **500 probable sur tous les endpoints métier**. *À confirmer par un test.* | `Healthy.Shared/src/Healthy.Shared.Infrastructure/Authentication/AuthenticationServiceExtensions.cs` | Toujours enregistrer les policies ; en mode « auth désactivée », utiliser un schéma de développement qui authentifie avec tous les rôles, **uniquement si `IsDevelopment()`** | ✅ itération 03 (D1, D2 : policies réelles dans tous les modes, identité de développement à rôles configurables) ; CT-03-001 et CT-03-007 verts, recette CT-03-006 OK (01/12/2026) |
 | 3.2 | `[Authorize]` sans schéma par défaut sur `NotificationsController` | `Healthy.Notification/src/Healthy.Notification.Api/Controllers/NotificationsController.cs` | Couvert par 3.1 ; ajouter une policy dédiée cohérente avec les autres services | ✅ itération 03 (D6 : `RequireStaffMember`, matrice couverte par `NotificationsAuthorizationTests`) |
 | 3.3 | Garde-fou production | `AuthenticationServiceExtensions.cs` | Refuser le démarrage hors `Development` si `Authority` est vide | ✅ itération 03 (garde de REV-02-003 ; CT-03-005 vert via la fabrique d'API) |
 
 **Critères d'acceptation :**
 
 - [x] Test d'intégration (`WebApplicationFactory`) : GET `/api/invoices` sans auth en Development → 200 (CT-03-001, `AuthorizationModeTests`).
-- [x] Test d'intégration avec auth : sans jeton → 401 ; jeton sans rôle adéquat → 403 (CT-03-002 à 004 et CT-03-007, `*AuthorizationTests` des 7 services). **Non prouvé** : la validation d'un jeton Keycloak réel (CT-03-006, à jouer), les tests d'API injectant une identité de test.
+- [x] Test d'intégration avec auth : sans jeton → 401 ; jeton sans rôle adéquat → 403 (CT-03-002 à 004 et CT-03-007, `*AuthorizationTests` des 7 services). La validation d'un jeton Keycloak réel, que ces tests ne prouvent pas (ils injectent une identité de test), est prouvée par CT-03-006.
 - [x] Démarrage en `Production` sans `Authority` → échec explicite (CT-03-005, `Given_ProductionWithoutAuthority_When_Starting_Then_Throws`).
-- [ ] Recette manuelle avec Keycloak réel (CT-03-006 : `receptionist` → Patients accepté, MedicalRecords refusé) : **à jouer**, non coché tant qu'elle ne l'est pas.
+- [x] Recette manuelle avec Keycloak réel (CT-03-006 : `receptionist` → Patients accepté, MedicalRecords refusé) : **OK le 01/12/2026**, joué pendant la recette de l'itération 08.
 
 ---
 
@@ -236,12 +241,12 @@
 
 | ID | Règle | Statut |
 | --- | --- | --- |
-| 5.A.1 | `Domain` ne dépend ni d'`Application`, ni d'`Infrastructure`, ni d'`Api`, ni d'EF Core | ✅ tests verts en local (itération 04), CI à constater |
-| 5.A.2 | `Application` ne dépend ni d'`Infrastructure` ni d'`Api` | ✅ tests verts en local (itération 04), CI à constater |
-| 5.A.3 | Aucun service ne référence le code d'un autre service (seulement `Healthy.Shared.*`) | ✅ tests verts en local (itération 04), CI à constater |
-| 5.A.4 | Les handlers d'événements de domaine n'injectent pas `IMessagePublisher` (outbox obligatoire) | ✅ tests verts en local (itération 04), CI à constater |
-| 5.A.5 | Chaque commande / requête a un validateur | ✅ tests verts en local (itération 04), CI à constater |
-| 5.A.6 | Conventions de nommage (`*CommandHandler`, `*QueryHandler`, `*Validator`) ; handlers `sealed` | ✅ tests verts en local (itération 04), CI à constater |
+| 5.A.1 | `Domain` ne dépend ni d'`Application`, ni d'`Infrastructure`, ni d'`Api`, ni d'EF Core | ✅ tests verts (itération 04), CI verte sur la PR #7 |
+| 5.A.2 | `Application` ne dépend ni d'`Infrastructure` ni d'`Api` | ✅ tests verts (itération 04), CI verte sur la PR #7 |
+| 5.A.3 | Aucun service ne référence le code d'un autre service (seulement `Healthy.Shared.*`) | ✅ tests verts (itération 04), CI verte sur la PR #7 |
+| 5.A.4 | Les handlers d'événements de domaine n'injectent pas `IMessagePublisher` (outbox obligatoire) | ✅ tests verts (itération 04), CI verte sur la PR #7 |
+| 5.A.5 | Chaque commande / requête a un validateur | ✅ tests verts (itération 04), CI verte sur la PR #7 |
+| 5.A.6 | Conventions de nommage (`*CommandHandler`, `*QueryHandler`, `*Validator`) ; handlers `sealed` | ✅ tests verts (itération 04), CI verte sur la PR #7 |
 | 5.A.7 | Après le chantier 4 : aucune référence à `MediatR` | ✅ règle active dans Shared et les 7 services (itération 05) |
 
 ### 5.B – Tests d'intégration
@@ -250,14 +255,14 @@
 
 | ID | Test | Statut |
 | --- | --- | --- |
-| 5.B.1 | Fixture partagée : conteneurs PostgreSQL + RabbitMQ, application des migrations EF | ✅ tests verts en local (fixtures et helper `MigrateAsync<TContext>()` ; itération 03 : migrations EF des 7 services appliquées par `ApiFactoryBase`), CI à constater |
-| 5.B.2 | API par service : CRUD bout en bout via `WebApplicationFactory` sur vrai PostgreSQL (remplace l'usage d'EF InMemory pour les repositories) | ✅ tests verts en local (itération 03), CI à constater |
-| 5.B.3 | Autorisation : 200 / 401 / 403 selon configuration (chantier 3) | ✅ tests verts en local (itération 03), CI à constater |
+| 5.B.1 | Fixture partagée : conteneurs PostgreSQL + RabbitMQ, application des migrations EF | ✅ tests verts en local (fixtures et helper `MigrateAsync<TContext>()` ; itération 03 : migrations EF des 7 services appliquées par `ApiFactoryBase`) ; CI verte (job `integration`, PR #6 et suivantes) |
+| 5.B.2 | API par service : CRUD bout en bout via `WebApplicationFactory` sur vrai PostgreSQL (remplace l'usage d'EF InMemory pour les repositories) | ✅ tests verts (itération 03) ; CI verte (job `integration`, PR #6 et suivantes) |
+| 5.B.3 | Autorisation : 200 / 401 / 403 selon configuration (chantier 3) | ✅ tests verts (itération 03) ; CI verte (job `integration`) ; jeton Keycloak réel validé par CT-03-006 (01/12/2026) |
 | 5.B.4 | Outbox : écriture dans la même transaction que les données ; rollback → pas de ligne d'outbox | ✅ caractérisation verte ; CI verte sur la PR #3, fusionné (`61bac0d`) |
 | 5.B.5 | Publication : `MessageId` stable, confirmation broker, verrouillage multi-instance (chantier 1) | ✅ tests verts ; CI verte sur la PR #3, fusionné (`61bac0d`) |
-| 5.B.6 | Consommation : idempotence (double livraison), DLQ après N échecs, rejeu depuis DLQ (chantiers 1 et 2) | 🟡 retry différé et DLQ rejouable : tests verts, CI verte, fusionné (`61bac0d`) ; idempotence hors itération 01 (itération 02) |
-| 5.B.7 | `ProcessedMessageStoreEfCore` : détection réelle de la clé dupliquée PostgreSQL (23505) | ✅ tests verts en local (Shared, 20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 5.B.8 | Flux inter-services : `appointment.completed` → facture brouillon Billing ; `patient.created` → dossier MedicalRecords | ✅ tests verts en local (CT-02-001 et 003, 20/11/2026) ; itération 02 close, CI à constater sur la PR |
+| 5.B.6 | Consommation : idempotence (double livraison), DLQ après N échecs, rejeu depuis DLQ (chantiers 1 et 2) | ✅ retry différé et DLQ rejouable (itération 01, CI verte, `61bac0d`) ; idempotence (itération 02, CT-02-001 à 006, CI verte) |
+| 5.B.7 | `ProcessedMessageStoreEfCore` : détection réelle de la clé dupliquée PostgreSQL (23505) | ✅ tests verts en local (Shared, 20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
+| 5.B.8 | Flux inter-services : `appointment.completed` → facture brouillon Billing ; `patient.created` → dossier MedicalRecords | ✅ tests verts en local (CT-02-001 et 003, 20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
 
 **Défauts de production révélés et corrigés par les tests d'API de l'itération 03 (5.B.2, décisions D9 et D9 étendue ; détail dans la note de l'itération)** : `SaveChangesAsync` manquant dans 5 gestionnaires de commande (`DeleteInvoice`, `AdjustItemQuantity`, `UpdateLastActivityDate`, `UpdateAppointmentNotes`, `DeleteMedicalRecord`) ; 3 migrations Staff sans attributs `[DbContext]` et `[Migration]` (non découvertes par `Migrate()`) ; filtre `a.Status.Value` non traduisible dans `AppointmentRepository.HasOverlappingAppointmentAsync` (création et report de rendez-vous en erreur) ; bornes d'année du même dépôt en `DateTimeKind.Unspecified`, désormais en UTC (défaut hors liste, signalé comme écart). Ces corrections ne créent aucun nouveau chantier.
 
@@ -265,9 +270,9 @@
 
 | ID | Action | Statut |
 | --- | --- | --- |
-| 5.C.1 | Assertions E2E déterministes (un statut attendu par configuration, plus de `ShouldBeOneOf` large ni de retour anticipé) ; inclut les causes de l'anomalie AN-02 (jeton non envoyé, routes de liste inexistantes, faux vert `CrossService_…`) et le realm Keycloak de développement (AN-08 : utilisateur de test, mapper d'audience `healthy-api`) | 🟡 réalisé (itération 06) : E2E à un statut attendu par scénario, deux modes d'authentification ; exécution en CI (`e2e`) à constater sur la PR ; itération non close (validations après fusion) |
-| 5.C.2 | Activer les scénarios `Skip` (événementiels, timeout) grâce aux fixtures 5.B | 🟡 réalisé (itération 06) : scénarios `Skip` activés ; exécution en CI à constater sur la PR |
-| 5.C.3 | Tests unitaires Angular pour les services API, guards et intercepteurs | ✅ réalisé (itération 07) : 244 tests Vitest verts (236 à la revue 1, 244 après les correctifs de recette), seuils bloquants 86 / 73 ; recette prononcée OK par l'utilisateur le 30/11/2026 |
+| 5.C.1 | Assertions E2E déterministes (un statut attendu par configuration, plus de `ShouldBeOneOf` large ni de retour anticipé) ; inclut les causes de l'anomalie AN-02 (jeton non envoyé, routes de liste inexistantes, faux vert `CrossService_…`) et le realm Keycloak de développement (AN-08 : utilisateur de test, mapper d'audience `healthy-api`) | ✅ réalisé (itération 06) : E2E à un statut attendu par scénario, deux modes d'authentification ; job `e2e` vert en CI (PR de l'itération 08, 01/12/2026, pile complète avec PostgreSQL 19) |
+| 5.C.2 | Activer les scénarios `Skip` (événementiels, timeout) grâce aux fixtures 5.B | ✅ réalisé (itération 06) : scénarios `Skip` activés ; job `e2e` vert en CI (01/12/2026) |
+| 5.C.3 | Tests unitaires Angular pour les services API, guards et intercepteurs | ✅ réalisé (itération 07) : 244 tests Vitest verts (236 à la revue 1, 244 après les correctifs de recette), seuils bloquants 86 / 73 ; recette prononcée OK par l'utilisateur le 30/11/2026 ; 271 tests à la clôture de l'itération 08 |
 | 5.C.4 | Test de connexion PKCE en navigateur (AN-07-08 : origines web du client Keycloak `healthy-api`), par un outil de test navigateur du type Playwright, à introduire dans un chantier dédié | ⬜ backlog |
 
 ---
@@ -278,14 +283,14 @@ Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `gl
 
 | ID | Action | Statut |
 | --- | --- | --- |
-| 6.1 | Pipeline CI GitHub Actions : **socle (itération 01)** = build et tests unitaires des 9 solutions, tests d'intégration Testcontainers, build et tests Angular, `global.json`, permissions minimales, actions épinglées par SHA ; **complément (itération 06)** = E2E, couverture | 🟡 socle livré et exécuté (`global.json`, `ci.yml` : `backend`, `integration`, `frontend` verts sur la PR #3, `61bac0d`) ; checks obligatoires sur `develop` à régler par l'utilisateur ; complément réalisé en itération 06 (jobs `quality`, `audit`, `e2e`, couverture par solution) ; checks obligatoires à rendre tels par l'utilisateur (voir [CHAINE_CI_CD.md](CHAINE_CI_CD.md)) |
+| 6.1 | Pipeline CI GitHub Actions : **socle (itération 01)** = build et tests unitaires des 9 solutions, tests d'intégration Testcontainers, build et tests Angular, `global.json`, permissions minimales, actions épinglées par SHA ; **complément (itération 06)** = E2E, couverture | 🟡 socle livré et exécuté (`global.json`, `ci.yml` : `backend`, `integration`, `frontend` verts sur la PR #3, `61bac0d`) ; checks obligatoires sur `develop` à régler par l'utilisateur ; complément réalisé en itération 06 (jobs `quality`, `audit`, `e2e`, couverture par solution), tous exécutés et verts sur la PR de l'itération 08 (01/12/2026) ; checks obligatoires à rendre tels par l'utilisateur (voir [CHAINE_CI_CD.md](CHAINE_CI_CD.md)) |
 | 6.2 | `Directory.Packages.props` (Central Package Management) : versions aujourd'hui répétées dans les `.csproj` (86 projets, 44 packages, aucune version divergente au 25/11/2026) | 🟡 réalisé (itération 06) : `Directory.Packages.props`, aucune version dans les `.csproj` hors exceptions motivées |
 | 6.3 | `Directory.Build.props` : `Nullable`, `TreatWarningsAsErrors`, `GenerateDocumentationFile`, analyseurs | 🟡 réalisé (itération 06) : `Directory.Build.props`, `.editorconfig`, `WarningsAsErrors` limité à la nullabilité (D3, D4) |
 | 6.4 | Dockerfile par API + Gateway + Dashboard ; profil `docker compose` « full stack » | 🟡 réalisé (itération 06) : 10 Dockerfiles (dont `docker/migrations`), `docker-compose.full.yml`, `.dockerignore` ; Gateway `/health` à 200 vérifié sous WSL |
 | 6.5 | Évaluer la publication de `Healthy.Shared` en packages NuGet versionnés (aujourd'hui `ProjectReference` : une modification de Shared impacte les 7 services, ce qui contredit l'indépendance de déploiement annoncée) | ✅ évalué (itération 06) : décision conservée, Shared reste en `ProjectReference` ([ADR 0001](adr/0001-shared-en-project-reference.md)) |
-| 6.6 | Audit de vulnérabilités des packages (`dotnet list package --vulnerable`, `npm audit`) dans la CI, **bloquant** au niveau élevé ou critique, exceptions datées et justifiées | 🟡 réalisé (itération 06) : job `audit`, exceptions datées ; PR de test à faire par l'utilisateur (Task 8, Step 5) |
+| 6.6 | Audit de vulnérabilités des packages (`dotnet list package --vulnerable`, `npm audit`) dans la CI, **bloquant** au niveau élevé ou critique, exceptions datées et justifiées | 🟡 réalisé (itération 06) : job `audit`, exceptions datées ; caractère bloquant constaté le 01/12/2026 (avis critique GHSA-ghv9-86vm-4v8m sur `cross-spawn`, corrigé dans l'itération 08) ; PR de test formelle à faire par l'utilisateur (Task 8, Step 5) |
 | 6.7 | Seuils de qualité bloquants : couverture par solution (valeur mesurée, règle du cliquet), `dotnet format --verify-no-changes`, `ng lint` | 🟡 réalisé (itération 06) : seuils de couverture par solution (cliquet), `dotnet format`, `ng lint` ; PR de test à faire par l'utilisateur (Task 8, Step 5) |
-| 6.8 | Sécurité du code : CodeQL (C#, TypeScript), Dependabot (NuGet, npm, Actions, Docker), secret scanning et push protection | 🟡 réalisé avec variante (itération 06) : dépôt privé sans GitHub Advanced Security, CodeQL et secret scanning indisponibles, remplacés par Semgrep CE et gitleaks (D10, D33) ; Dependabot configuré ; alertes Dependabot à activer par l'utilisateur (Task 9, Steps 4 et 5) |
+| 6.8 | Sécurité du code : CodeQL (C#, TypeScript), Dependabot (NuGet, npm, Actions, Docker), secret scanning et push protection | 🟡 réalisé avec variante (itération 06) : dépôt privé sans GitHub Advanced Security, CodeQL et secret scanning indisponibles, remplacés par Semgrep CE et gitleaks (D10, D33) ; Dependabot configuré (PR #47 fusionnée) ; `semgrep` et `gitleaks` exécutés, `gitleaks` bloquant constaté le 01/12/2026 (faux positifs traités par `.gitleaks.toml`) ; alertes Dependabot à activer par l'utilisateur (Task 9, Steps 4 et 5) |
 | 6.9 | Images publiées sur GHCR depuis `develop`, scannées par Trivy (bloquant sur `CRITICAL` / `HIGH` corrigeables), avec SBOM et attestation de provenance | 🟡 workflow livré (itération 06) : `images.yml`, scan Trivy avant publication, provenance SLSA et SBOM par Buildx (D35, pas d'attestation GitHub sur dépôt privé) ; publication et vérification après fusion dans `develop` (D16) |
 | 6.10 | Release par tag SemVer : GitHub Release, changelog généré (git-cliff, Conventional Commits), images versionnées | 🟡 workflow livré (itération 06) : `release.yml`, `cliff.toml`, `CHANGELOG.md` généré avant le tag (D36) ; pré-version `v0.1.0-rc.1` à produire après fusion (D16) |
 | 6.11 | Durcissement des workflows : permissions minimales par job, actions épinglées par SHA, pas de `pull_request_target`, aucun secret longue durée | 🟡 réalisé (itération 06) : permissions minimales par job, actions épinglées par SHA, outils tiers sans action tierce (D33, D37) ; description dans [CHAINE_CI_CD.md](CHAINE_CI_CD.md) |
@@ -296,13 +301,13 @@ Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `gl
 
 | ID | Problème | Fichier | Statut |
 | --- | --- | --- | --- |
-| 7.1 | Connexion RabbitMQ synchrone dans le constructeur du publisher (`GetAwaiter().GetResult()`) : démarrage bloquant / en échec si le broker est indisponible ; même défaut dans le singleton `IConnection` du health check RabbitMQ (constat du 25/11/2026) | `RabbitMQMessagePublisher.cs`, `Healthy.Shared.HealthChecks/HealthCheckExtensions.cs` | 🟡 corrigé (itération 06) : démarrage sans courtier (D23), health check non bloquant ; tests unitaires et d'intégration verts ; itération non close |
-| 7.2 | `ProcessedMessageStoreEfCore` : appels BDD synchrones dans un consommateur asynchrone | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (store asynchrone) ; tests verts en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 7.3 | Détection de clé dupliquée par recherche de texte (`"unique"`, `"Duplicate"`) au lieu de `PostgresException.SqlState == "23505"` | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (`SqlState` 23505) ; tests verts en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 7.4 | Lignes expirées de `ProcessedIntegrationMessages` jamais purgées ; un `TryClaim` sur une ligne expirée échoue quand même (clé primaire) | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (purge, deux durées) ; tests verts en local (20/11/2026) ; itération 02 close, CI à constater sur la PR |
-| 7.5 | Devise `"USD"` et montant `0` codés en dur à la création du brouillon de facture (anomalie AN-03 de l'itération 05) ; `"USD"` est aussi la devise par défaut de l'agrégat `Invoice` et des commandes et DTO de création et de modification (constat du 25/11/2026) | `AppointmentCompletedIntegrationEventHandler.cs`, `Invoice.cs`, `CreateInvoiceCommand.cs`, `UpdateInvoiceCommand.cs`, `CreateInvoiceRequest.cs`, `UpdateInvoiceRequest.cs` (Billing) | 🟡 corrigé (itération 06) : devise XOF (D19, D20), montants validés ; tests verts ; itération non close |
-| 7.6 | Health check de la Gateway : ajouter une sonde de *liveness* sans appel aux backends | `Healthy.Gateway/src/Healthy.Gateway/Extensions/HealthCheckExtensions.cs` | 🟡 corrigé (itération 06) : sonde de liveness de la Gateway ; tests verts ; itération non close |
-| 7.7 | Le consommateur d'une file ne reprend pas seul après la fermeture de son canal (limite acceptée par l'utilisateur le 19/11/2026, itération 01, REV-01-019) : recréer le canal et le consommateur, ou arrêter l'application, au lieu d'exiger un redémarrage de l'instance | `RabbitMQIntegrationEventConsumerHost.cs` | 🟡 corrigé (itération 06) : reprise du consommateur (D18, D23) ; tests verts ; itération non close |
+| 7.1 | Connexion RabbitMQ synchrone dans le constructeur du publisher (`GetAwaiter().GetResult()`) : démarrage bloquant / en échec si le broker est indisponible ; même défaut dans le singleton `IConnection` du health check RabbitMQ (constat du 25/11/2026) | `RabbitMQMessagePublisher.cs`, `Healthy.Shared.HealthChecks/HealthCheckExtensions.cs` | ✅ corrigé (itération 06) : démarrage sans courtier (D23), health check non bloquant ; tests unitaires et d'intégration verts, CI verte ; itération 06 non close pour ses seules validations de publication (chantier 6) |
+| 7.2 | `ProcessedMessageStoreEfCore` : appels BDD synchrones dans un consommateur asynchrone | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (store asynchrone) ; tests verts en local (20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
+| 7.3 | Détection de clé dupliquée par recherche de texte (`"unique"`, `"Duplicate"`) au lieu de `PostgresException.SqlState == "23505"` | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (`SqlState` 23505) ; tests verts en local (20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
+| 7.4 | Lignes expirées de `ProcessedIntegrationMessages` jamais purgées ; un `TryClaim` sur une ligne expirée échoue quand même (clé primaire) | `ProcessedMessageStoreEfCore.cs` | ✅ corrigé (purge, deux durées) ; tests verts en local (20/11/2026) ; itération 02 close, CI verte (PR #5 et suivantes) |
+| 7.5 | Devise `"USD"` et montant `0` codés en dur à la création du brouillon de facture (anomalie AN-03 de l'itération 05) ; `"USD"` est aussi la devise par défaut de l'agrégat `Invoice` et des commandes et DTO de création et de modification (constat du 25/11/2026) | `AppointmentCompletedIntegrationEventHandler.cs`, `Invoice.cs`, `CreateInvoiceCommand.cs`, `UpdateInvoiceCommand.cs`, `CreateInvoiceRequest.cs`, `UpdateInvoiceRequest.cs` (Billing) | ✅ corrigé (itération 06) : devise XOF (D19, D20), montants validés ; tests verts, CI verte ; itération 06 non close pour ses seules validations de publication (chantier 6) |
+| 7.6 | Health check de la Gateway : ajouter une sonde de *liveness* sans appel aux backends | `Healthy.Gateway/src/Healthy.Gateway/Extensions/HealthCheckExtensions.cs` | ✅ corrigé (itération 06) : sonde de liveness de la Gateway ; tests verts, CI verte ; itération 06 non close pour ses seules validations de publication (chantier 6) |
+| 7.7 | Le consommateur d'une file ne reprend pas seul après la fermeture de son canal (limite acceptée par l'utilisateur le 19/11/2026, itération 01, REV-01-019) : recréer le canal et le consommateur, ou arrêter l'application, au lieu d'exiger un redémarrage de l'instance | `RabbitMQIntegrationEventConsumerHost.cs` | ✅ corrigé (itération 06) : reprise du consommateur (D18, D23) ; tests verts, CI verte ; itération 06 non close pour ses seules validations de publication (chantier 6) |
 
 **Anomalies de la recette de l'itération 05 rattachées à l'itération 06 (Task 13 ; détail dans la note de l'itération 05)** : AN-05, `X-Correlation-ID` dupliqué par la Gateway ; AN-06, notification `PatientCreated` avec `source` « MedicalRecords » ; AN-07, `staffType` refusé en chaîne par l'API Staff ; concurrence sur la numérotation annuelle (Patient, Staff, Billing : deux créations simultanées peuvent obtenir le même numéro, l'une est rejetée). AN-02 et AN-08 relèvent de 5.C.1, AN-03 de 7.5. Ces anomalies ne créent aucun nouveau chantier.
 
@@ -320,20 +325,21 @@ Constat du 19/11/2026 : **aucune CI** dans le dépôt (pas de `.github/`, de `gl
 
 | Fichier | Lignes | Statut |
 | --- | ---: | --- |
-| `README.md` | 506 | ⬜ |
-| `Healthy.Appointment/README.md` | 210 | ⬜ |
-| `docs/FRONTEND_ARCHITECTURE.md` | 201 | ⬜ |
-| `Healthy.Dashboard/README.md` | 102 | ⬜ |
-| `docs/RISKS_AND_IMPROVEMENTS.md` | 100 | ⬜ |
-| `Healthy.Tools/Anomysation/README.md` | 94 | ⬜ |
-| `docs/RUNBOOKS.md` | 89 | ⬜ |
-| `Healthy.E2E/README.md` | 84 | ⬜ |
-| `Healthy.Inventory/README.md` | 66 | ⬜ |
-| `Healthy.Billing/README.md` | 63 | ⬜ |
-| `Healthy.MedicalRecords/README.md` | 63 | ⬜ |
-| `Healthy.Staff/README.md` | 63 | ⬜ |
-| `Healthy.Patient/README.md` | 59 | ⬜ |
-| `Healthy.Gateway/README.md` | 48 | ⬜ |
+| `README.md` | 506 | ✅ (itération 08) |
+| `Healthy.Appointment/README.md` | 210 | ✅ (itération 08) |
+| `docs/FRONTEND_ARCHITECTURE.md` | 201 | ✅ (itération 08) |
+| `Healthy.Dashboard/README.md` | 102 | ✅ (itération 08) |
+| `docs/RISKS_AND_IMPROVEMENTS.md` | 100 | ✅ (itération 08) |
+| `Healthy.Tools/Anomysation/README.md` | 94 | ✅ (itération 08) |
+| `docs/RUNBOOKS.md` | 89 | ✅ (itération 08) |
+| `Healthy.E2E/README.md` | 84 | ✅ (itération 08) |
+| `Healthy.Inventory/README.md` | 66 | ✅ (itération 08) |
+| `Healthy.Billing/README.md` | 63 | ✅ (itération 08) |
+| `Healthy.MedicalRecords/README.md` | 63 | ✅ (itération 08) |
+| `Healthy.Staff/README.md` | 63 | ✅ (itération 08) |
+| `Healthy.Patient/README.md` | 59 | ✅ (itération 08) |
+| `Healthy.Gateway/README.md` | 48 | ✅ (itération 08) |
+| `Healthy.Notification/README.md` | – (créé) | ✅ (itération 08, nouveau) |
 
 ### 8.2 – Commentaires XML (`///`)
 
@@ -341,16 +347,16 @@ Environ **1 930 lignes** réparties dans **361 fichiers `.cs`** (mesure du 30/11
 
 | Solution | Statut |
 | --- | --- |
-| Healthy.Shared | ⬜ |
-| Healthy.Gateway | ⬜ |
-| Healthy.Patient | ⬜ |
-| Healthy.Staff | ⬜ |
-| Healthy.Billing | ⬜ |
-| Healthy.Inventory | ⬜ |
-| Healthy.MedicalRecords | ⬜ |
-| Healthy.Appointment | ⬜ |
-| Healthy.Notification | ⬜ |
-| Healthy.E2E | ⬜ |
+| Healthy.Shared | ✅ (itération 08) |
+| Healthy.Gateway | ✅ (itération 08) |
+| Healthy.Patient | ✅ (itération 08) |
+| Healthy.Staff | ✅ (itération 08) |
+| Healthy.Billing | ✅ (itération 08) |
+| Healthy.Inventory | ✅ (itération 08) |
+| Healthy.MedicalRecords | ✅ (itération 08) |
+| Healthy.Appointment | ✅ (itération 08) |
+| Healthy.Notification | ✅ (itération 08) |
+| Healthy.E2E | ✅ (itération 08) |
 
 Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent dans Swagger et que les commentaires manquants remontent en avertissement.
 
@@ -358,14 +364,14 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 
 | ID | Contenu erroné / obsolète | Statut |
 | --- | --- | --- |
-| 8.3.1 | README : « trois événements consommés ». Notification en consomme 8 (`patient.created`, `billing.invoice.created`, `appointment.*`) | ⬜ |
-| 8.3.2 | README : garanties d'idempotence et de non-perte, à réécrire selon l'état réel après les chantiers 1 et 2 | ⬜ |
-| 8.3.3 | README : pipeline MediatR, à remplacer par la description du pipeline à décorateurs (chantier 4) | ⬜ |
-| 8.3.4 | README : section Tests, à décrire (unitaires, architecture, intégration, E2E) et compléter avec les commandes | ⬜ |
-| 8.3.5 | `RISKS_AND_IMPROVEMENTS.md` : « aucun risque restant » est inexact ; renvoyer vers le présent plan | ⬜ |
-| 8.3.6 | `RUNBOOKS.md` : procédure de rejeu DLQ, à revalider après 1.3 | ⬜ |
-| 8.3.7 | README : mode « auth désactivée », à revalider après le chantier 3 | ⬜ |
-| 8.3.8 | README racine, `Healthy.Dashboard/README.md` et `FRONTEND_ARCHITECTURE.md` : versions Angular / PrimeNG / Transloco et outil de test après le chantier 9 | ⬜ |
+| 8.3.1 | README : « trois événements consommés ». Notification en consomme 8 (`patient.created`, `billing.invoice.created`, `appointment.*`) | ✅ (itération 08) |
+| 8.3.2 | README : garanties d'idempotence et de non-perte, à réécrire selon l'état réel après les chantiers 1 et 2 | ✅ (itération 08) |
+| 8.3.3 | README : pipeline MediatR, à remplacer par la description du pipeline à décorateurs (chantier 4) | ✅ (itération 08) |
+| 8.3.4 | README : section Tests, à décrire (unitaires, architecture, intégration, E2E) et compléter avec les commandes | ✅ (itération 08) |
+| 8.3.5 | `RISKS_AND_IMPROVEMENTS.md` : « aucun risque restant » est inexact ; renvoyer vers le présent plan | ✅ (itération 08) |
+| 8.3.6 | `RUNBOOKS.md` : procédure de rejeu DLQ, à revalider après 1.3 | ✅ (itération 08) |
+| 8.3.7 | README : mode « auth désactivée », à revalider après le chantier 3 | ✅ (itération 08) |
+| 8.3.8 | README racine, `Healthy.Dashboard/README.md` et `FRONTEND_ARCHITECTURE.md` : versions Angular / PrimeNG / Transloco et outil de test après le chantier 9 | ✅ (itération 08) |
 
 ---
 
@@ -405,10 +411,42 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 
 **Critères d'acceptation :**
 
-- [ ] `npm run build` (production) sans erreur ni avertissement de dépréciation.
-- [ ] Tests front au vert sous Vitest.
-- [ ] Recette 9.1 rejouée à l'identique : connexion Keycloak (PKCE), garde RBAC, CRUD Patients et Staff, i18n FR/EN persistée, correlation ID transmis.
-- [ ] Plus aucune dépendance dépréciée (`@ngneat/transloco`, Karma) ni dépendance PrimeNG (`primeng`, `@primeuix/themes`, `primeicons`).
+Critères vérifiés à la clôture de l'itération 07 (recette OK du 30/11/2026, CI de la PR verte) et de nouveau à l'itération 08.
+
+- [x] `npm run build` (production) sans erreur ni avertissement de dépréciation.
+- [x] Tests front au vert sous Vitest.
+- [x] Recette 9.1 rejouée à l'identique : connexion Keycloak (PKCE), garde RBAC, CRUD Patients et Staff, i18n FR/EN persistée, correlation ID transmis.
+- [x] Plus aucune dépendance dépréciée (`@ngneat/transloco`, Karma) ni dépendance PrimeNG (`primeng`, `@primeuix/themes`, `primeicons`).
+
+---
+
+## Bilan final (01/12/2026)
+
+Bilan établi à la clôture de l'itération 08, avec les constats fournis par l'utilisateur (décision D15 de l'itération 08). Détail dans la [note de l'itération 08](realisation/implementation-notes/iteration-08.md), section « Bilan final et clôture ».
+
+| # | Chantier | Itérations | Résultat | Statut |
+| --- | --- | --- | --- | --- |
+| 1 | Fiabilisation de la messagerie | 01 | `MessageId` stable, publisher confirms, DLQ rejouable, retry différé par paliers, outbox sûre en multi-instance, format JSON commun, exchange configurable | ✅ |
+| 2 | Idempotence des handlers d'intégration | 02 | Effet métier unique par événement (index uniques, store durable partout), échecs métier envoyés en DLQ | ✅ |
+| 3 | Autorisation quand l'auth est désactivée | 03 | Policies dans tous les modes, identité de développement, garde-fou hors Development, matrice 200 / 401 / 403 testée ; jeton Keycloak réel validé (CT-03-006) | ✅ |
+| 4 | Remplacement de MediatR | 05 | Pipeline CQRS à décorateurs, MediatR supprimé et interdit par une règle d'architecture | ✅ |
+| 5 | Tests d'intégration et d'architecture | 00 à 07 | Testcontainers (PostgreSQL, RabbitMQ), tests d'API sur vraie base, règles d'architecture par service, E2E déterministes en CI, tests Vitest du Dashboard | ✅ (5.C.4 au backlog) |
+| 6 | Industrialisation | 01, 06 | CI complète (backend, intégration, front, qualité, audit, E2E, sécurité du code), CPM, `Directory.Build.props`, Dockerfiles, workflows d'images et de release | 🟡 **non clos** |
+| 7 | Dette technique mineure | 02, 06 | 7.1 à 7.7 corrigés | ✅ |
+| 8 | Documentation et commentaires XML en français | 08 | Documentation et `///` en français, contenus erronés corrigés, Swagger documenté | ✅ |
+| 9 | Migration Angular 19 → 22 | 07 | Angular 22.3, Angular Material (PrimeNG retiré), `@jsverse/transloco`, Vitest, zoneless | ✅ |
+
+**État des tests à la clôture** : tests unitaires verts sur les 9 solutions .NET (dont Shared 321, Appointment 247, Billing 158, Patient 141, Staff 128, Inventory 107, MedicalRecords 107, Notification 65) ; tests d'intégration verts sous WSL (Shared.Infrastructure 40, Billing 50, Appointment 34, Notification 33, Staff 30, MedicalRecords 27, Patient 26, Inventory 24 ; Gateway 19) ; Dashboard 271 tests Vitest ; CI de la PR de l'itération 08 verte, job `e2e` compris. Au départ (19/11/2026) : 812 tests unitaires, aucun test d'intégration ni d'architecture.
+
+**Reste à faire pour clore le chantier 6** (itération 06, D16 ; toutes les actions se font sur GitHub, par l'utilisateur) :
+
+1. PR de test (et PR fautive) de la chaîne qualité ; durée et minutes de CI relevées.
+2. Alertes Dependabot activées ; une PR Dependabot verte.
+3. Images `develop` publiées sur GHCR, provenance et SBOM visibles, visibilité des paquets décidée.
+4. Pré-version `v0.1.0-rc.1` de bout en bout (branche `main`, GitHub Release, images versionnées).
+5. Protection des branches et checks obligatoires décidés.
+
+**Backlog et points à surveiller** : 5.C.4 (test PKCE en navigateur) ; parité des images PostgreSQL entre le compose (19) et les tests d'intégration (16) (REV-08-009) ; échec isolé non reproduit de `Healthy.Shared.Infrastructure.Tests` (REV-08-010) ; messages de validation de l'API affichés en anglais dans le Dashboard (choix D8 de l'itération 08 ; leur traduction serait une évolution).
 
 ---
 
@@ -438,3 +476,4 @@ Activer `GenerateDocumentationFile` (6.3) pour que les commentaires apparaissent
 | 27/11/2026 | **Chantier 9 réalisé (itération 07)**, recette à jouer : Angular 22.3 + Angular Material 22.3 (PrimeNG remplacé, ADR 0002), `@jsverse/transloco` 8, `@angular/build`, Vitest 5 (jsdom, couverture v8, seuils lignes 75 % et branches 52 % bloquants en CI), zoneless et OnPush, Node 24 ; `npm audit` à 0 vulnérabilité, plus aucune exception d'audit npm ; statuts 9.1 à 9.10 et 5.C.3 « réalisé, recette à faire » (✅ après la recette et la CI de la PR) | Décisions D6 et D14 à D23 de l'itération 07 ; constats du point d'arrêt 8 |
 | 30/11/2026 | Chantier 9, revue de fin d'itération 07 traitée : cliquet de couverture du Dashboard relevé à lignes 86 % et branches 73 % (75 / 52, puis 81 / 57 auparavant), ESLint 10 (D24), anomalies AN-07-05 (tableau de bord), AN-07-06 (listes Patients et Staff) et AN-07-07 (traductions demandées à la Gateway) corrigées, 236 tests Vitest verts ; l'itération n'est **pas close** (recette et checks de la PR à constater) | `docs/realisation/revues/iteration-07-fin-revue-1.md` ; décisions D14 et D24 de l'itération 07 |
 | 30/11/2026 | **Chantier 9 clos (itération 07)** : recette prononcée OK par l'utilisateur le 30/11/2026 ; anomalies relevées pendant la recette AN-07-08 (origines web du client Keycloak `healthy-api`), AN-07-09 (audience JWT absente des prérequis de recette) et AN-07-10 (filtres des listes Patients et Staff appliqués à l'effacement et à la sélection) corrigées ; AN-07-01 à 03, REV-07-018 et le correctif de code d'AN-07-09 reportés à l'itération 08 ; statuts 9.1 à 9.10, 5.C.3 et chantier 9 passés à ✅ |
+| 01/12/2026 | **Chantier 8 clos (itération 08)** et **bilan final des 9 chantiers** : recette de l'itération 08 jouée OK (CT-08-001 à 007 ; anomalies REV-08-011 et AN-08-01 corrigées pendant la séance) ; CT-03-006 joué OK, itération 03 et chantier 3 clos ; CI de la PR #7 verte, itération 04 close et 5.A.1 à 5.A.6 ✅ ; job `e2e` vert, 5.C.1 et 5.C.2 ✅ ; chantiers 1, 2, 5, 7 et 9 consolidés à ✅ ; chantier 6 et itération 06 **non clos** (validations de publication D16 à faire) | Constats de l'utilisateur (D15 de l'itération 08) ; clôture de l'itération 08 |

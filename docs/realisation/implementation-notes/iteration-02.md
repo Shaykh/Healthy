@@ -467,3 +467,5 @@ Les trois lignes sont traduites (`IInvoiceRepository`, `AppointmentCompletedInte
 | 6 | PR vers `develop` et CI verte | **Non fait** : à ouvrir par l'utilisateur |
 
 **L'itération 02 est close** sur décision de l'utilisateur (20/11/2026), avec réserves : CT-02-007 non joué, CI non exécutée, branche non fusionnée dans `develop`.
+
+**Mise à jour du 01/12/2026 (bilan final, itération 08)** : conditions 3 et 6 levées. La branche a été fusionnée dans `develop` par la PR #5 (`302d7b1`, 20/11/2026) ; les tests de l'itération sont exécutés par les jobs `backend` et `integration` de chaque PR suivante, dont les CI sont vertes (PR #7 et PR de l'itération 08, constats de l'utilisateur du 01/12/2026). Seule la réserve CT-02-007 (non joué) demeure.

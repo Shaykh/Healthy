@@ -166,7 +166,7 @@ Corriger 3.1 à 3.3, poser la matrice des droits comme contrat, et livrer 5.B.2 
 ### Task 7: Jouer la recette et clôturer
 
 - [x] **Step 1:** Toutes les solutions au vert (unitaires et intégration).
-- [ ] **Step 2:** CT-03-006 avec Keycloak (`docker compose up -d`, `Authentication:Authority=http://localhost:8080/realms/healthy`, `RequireHttpsMetadata=false`).
+- [x] **Step 2:** CT-03-006 avec Keycloak (`docker compose up -d`, `Authentication:Authority=http://localhost:8080/realms/healthy`, `RequireHttpsMetadata=false`). Joué OK le 01/12/2026, pendant la recette de l'itération 08.
 - [x] **Step 3:** Mettre à jour le README : section RBAC (ligne Notifications / `RequireStaffMember`, renvoi vers `docs/SECURITE.md`) et description du mode Development, qui n'est plus « auth off » mais une identité configurable (D2) ; § « Enable auth in production » à relire. La traduction complète vient à l'itération 08.
 - [x] **Step 4:** Note, matrice de traçabilité, statuts (3.x, 5.B.2, 5.B.3).
 
@@ -181,7 +181,7 @@ Corriger 3.1 à 3.3, poser la matrice des droits comme contrat, et livrer 5.B.2 
 - [x] Chaque cellule de la matrice de `docs/SECURITE.md` est couverte par au moins un test.
 - [x] Chaque API a au moins un test de cycle de vie complet de ses endpoints sur PostgreSQL (D8).
 - [x] Les 7 projets `IntegrationTests` sont exécutés par le job `integration` de la CI.
-- [ ] CT-03-006 joué.
+- [x] CT-03-006 joué (OK, 01/12/2026).
 
 ## Tests et validations
 

@@ -2,7 +2,7 @@
 
 Périmètre : correctifs reportés de l'itération 07 et Swagger (Task 2 : AN-07-09, AN-07-01, AN-07-02, AN-07-03, REV-07-018, D12). La documentation Markdown et les commentaires XML en français (Tasks 3 à 15) relèvent de la relecture et des contrôles de l'itération, pas de ce cahier. Plan : [planning/iteration-08-documentation-et-commentaires-fr.md](../../../planning/iteration-08-documentation-et-commentaires-fr.md). Note : [implementation-notes/iteration-08.md](../implementation-notes/iteration-08.md).
 
-Statut de la campagne : **en cours** (séance du 01/12/2026 ; les résultats sont reportés dans la colonne « Statut » au fil des cas joués). CT-08-005 ne peut être joué qu'**à la Task 15** : les descriptions Swagger en français n'existent qu'après la traduction des commentaires XML des contrôleurs.
+Statut de la campagne : **jouée, OK** (séance du 01/12/2026). CT-08-001 à 007 OK, dont CT-08-006 et 007 ajoutés pendant la séance pour les anomalies REV-08-011 et AN-08-01, corrigées le jour même ; rattrapage CT-03-006 OK. CT-08-005 ne peut être joué qu'**à la Task 15** : les descriptions Swagger en français n'existent qu'après la traduction des commentaires XML des contrôleurs.
 
 ## Principe
 
@@ -144,3 +144,5 @@ Décision de l'utilisateur du 01/12/2026 : CT-03-006, jamais joué, est joué pe
 - **Volume PostgreSQL** : voir le prérequis 0 ci-dessus.
 
 Résultat à reporter dans la colonne **État** de CT-03-006 du cahier de l'itération 03, dans sa note ([iteration-03.md](../implementation-notes/iteration-03.md)) et dans le bilan final de l'itération 08 (D15).
+
+**Résultat (01/12/2026) : OK.** Reporté dans le cahier et la note de l'itération 03, qui est close.
