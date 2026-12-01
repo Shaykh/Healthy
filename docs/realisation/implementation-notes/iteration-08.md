@@ -760,7 +760,7 @@ Revue : [iteration-08-fin-revue-1.md](../revues/iteration-08-fin-revue-1.md). Ar
 ### Limites restantes
 
 - **REV-08-009 : parité des images PostgreSQL rompue** (préexistant, montée Dependabot `f39ba91`). Le compose (développement local, pile « full », job `e2e`) utilise `postgres:19-alpine`, alors que `PostgreSqlFixture.Image` (tests d'intégration, job `integration`) reste sur `postgres:16-alpine` : la décision D4 de l'itération 00 (parité dev et test) n'est plus tenue. Aucun code modifié dans cette itération. À reprendre au backlog : aligner `PostgreSqlFixture.Image` sur la version du compose, ou épingler le compose.
-- **REV-08-011 : message d'erreur HTTP non traduit sur le tableau de bord d'accueil** (préexistant). `formatHealthError` (`admin-dashboard.component.ts:96`) renvoie `HttpErrorResponse.message`, en anglais, pour tout statut autre que 0 (par exemple le 503 de `/health`), sans passer par `httpErrorDetail`. Hors du périmètre d'AN-07-03. À reprendre au backlog 5.C : utiliser `httpErrorDetail(err, this.transloco)`. À savoir pour CT-08-004 étape 3.
+- **REV-08-011 : message d'erreur HTTP non traduit sur le tableau de bord d'accueil** (préexistant). `formatHealthError` (`admin-dashboard.component.ts:96`) renvoie `HttpErrorResponse.message`, en anglais, pour tout statut autre que 0 (par exemple le 503 de `/health`), sans passer par `httpErrorDetail`. Hors du périmètre d'AN-07-03. À reprendre au backlog 5.C : utiliser `httpErrorDetail(err, this.transloco)`. À savoir pour CT-08-004 étape 3. **Corrigé le 01/12/2026 pendant la recette**, voir « Correctif REV-08-011 » ci-dessous.
 - **REV-08-010 : écart écarté.** Échec isolé de `Healthy.Shared.Infrastructure.Tests` à une exécution de la revue, non reproduit (8 exécutions vertes) ; test probablement dépendant du temps, préexistant. À surveiller ; si l'échec réapparaît, relancer avec `--logger "trx"`, identifier le test et l'inscrire ici. Pendant ce traitement : 146 tests verts.
 
 ### Validations du traitement de la revue 1
@@ -769,3 +769,17 @@ Revue : [iteration-08-fin-revue-1.md](../revues/iteration-08-fin-revue-1.md). Ar
 - Dashboard : `npx ng test --watch=false --coverage` : 257 verts, couverture 87,61 % (statements), 76,55 % (branches), 87,28 % (lignes), seuils 86 / 73 tenus ; `npx ng lint` : propre.
 - `pwsh docs/realisation/scripts/controle-anglais.ps1` sur tout le dépôt : code 0.
 - Diff des `.cs` depuis `503b189` : hors fichiers de la Task 2 (`AuthenticationServiceExtensions`, `ApiDefaultsExtensions` et leurs tests), uniquement des lignes `///`.
+
+## Correctif REV-08-011 pendant la recette (orchestrateur, 01/12/2026)
+
+**Constat de l'utilisateur.** Pendant la recette, avec seuls Patient et Staff démarrés (prérequis de CT-08), la page d'accueil du Dashboard affiche `Http failure response for http://localhost:5160/health: 503 Service Unavailable`. Le 503 lui-même est attendu : la Gateway ne répond 200 sur `/health` que si toutes les sondes sont saines, et le corps de la réponse contient le détail par service (vérifié : `patient-api` et `staff-api` Healthy, les cinq autres Degraded). Deux défauts du Dashboard s'ajoutent : le message technique anglais d'Angular (REV-08-011, consigné plus haut en limite) et, non relevé par la revue, le **tableau des services masqué** alors que la réponse 503 le contient.
+
+**Décision de l'utilisateur.** Corriger dans l'itération 08 plutôt que reporter au backlog 5.C.
+
+**Correctif** (test rouge d'abord) :
+
+- `gateway-health.service.ts` : un 503 dont le corps a la forme du `/health` agrégé (`status` texte, `entries` objet) est renvoyé comme un résultat, avec la latence ; toute autre erreur, ou un 503 sans ce corps, est propagée. Test `Given_DegradedBackends_When_GetHealthReturns503WithHealthBody_Then_ReturnsBodyWithLatency` (rouge : l'erreur était propagée) ; le test existant `Given_GatewayDown_When_GetHealth_Then_PropagatesError` (503 au corps texte) reste vert.
+- `admin-dashboard.component.ts` : pour un statut autre que 0, `formatHealthError` passe par `httpErrorDetail(err, this.transloco)`. Test `Given_HttpError_When_RequestFails_Then_TranslatedStatusMessageIsShown` (rouge : `Http failure response for … 502 Bad Gateway`).
+- La page affiche donc, Gateway dégradée, le statut global « Degraded » (pastille orange) et le tableau des sept services.
+
+**Validations.** `npx ng test --watch=false --coverage` : 259 tests verts (30 fichiers), couverture 87,86 % (statements), 78,33 % (branches), 87,53 % (lignes), seuils tenus ; `npx ng lint` : propre. `npx prettier --check` signale ces fichiers, comme avant la modification (fins de ligne CRLF de l'arbre de travail) ; Prettier n'est pas un contrôle de la CI. Recette : CT-08-006 ajouté au cahier.

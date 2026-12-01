@@ -10,6 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { EMPTY, Subject, catchError, finalize, switchMap, tap } from 'rxjs';
 
+import { httpErrorDetail } from '../../../core/http/http-error.util';
 import {
   GatewayHealthResponse,
   GatewayHealthService,
@@ -93,7 +94,8 @@ export class AdminDashboardComponent {
       if (err.status === 0) {
         return this.transloco.translate('dashboard.errors.network');
       }
-      return err.message || `HTTP ${err.status}`;
+      // REV-08-011 : message traduit selon le statut, jamais le message technique d'Angular (« Http failure response… »).
+      return httpErrorDetail(err, this.transloco);
     }
     if (err && typeof err === 'object' && 'message' in err) {
       return String((err as { message?: string }).message);

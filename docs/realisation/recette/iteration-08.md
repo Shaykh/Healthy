@@ -2,7 +2,7 @@
 
 Périmètre : correctifs reportés de l'itération 07 et Swagger (Task 2 : AN-07-09, AN-07-01, AN-07-02, AN-07-03, REV-07-018, D12). La documentation Markdown et les commentaires XML en français (Tasks 3 à 15) relèvent de la relecture et des contrôles de l'itération, pas de ce cahier. Plan : [planning/iteration-08-documentation-et-commentaires-fr.md](../../../planning/iteration-08-documentation-et-commentaires-fr.md). Note : [implementation-notes/iteration-08.md](../implementation-notes/iteration-08.md).
 
-Statut de la campagne : **à jouer** (aucun résultat n'est consigné ici tant qu'elle n'est pas jouée). CT-08-005 ne peut être joué qu'**à la Task 15** : les descriptions Swagger en français n'existent qu'après la traduction des commentaires XML des contrôleurs.
+Statut de la campagne : **en cours** (séance du 01/12/2026 ; les résultats sont reportés dans la colonne « Statut » au fil des cas joués). CT-08-005 ne peut être joué qu'**à la Task 15** : les descriptions Swagger en français n'existent qu'après la traduction des commentaires XML des contrôleurs.
 
 ## Principe
 
@@ -31,10 +31,11 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) (étapes
 
 | CT | Cas | Corrige | Type | Test automatisé ou compte | Statut |
 | --- | --- | --- | --- | --- | --- |
-| CT-08-001 | Connexion au Dashboard et liste des patients **sans** variable d'audience | AN-07-09 | Manuel | `e2e-admin` | À jouer |
+| CT-08-001 | Connexion au Dashboard et liste des patients **sans** variable d'audience | AN-07-09 | Manuel | `e2e-admin` | OK (01/12/2026) |
 | CT-08-002 | Démarrage refusé quand `Authority` est renseignée sans `Audience` | AN-07-09 | Auto | `AuthenticationServiceExtensionsTests.Given_AuthorityWithoutAudience_When_Registering_Then_Throws` (Healthy.Shared.Infrastructure.Tests) | À jouer |
 | CT-08-003 | Erreur de validation lisible (messages de l'API restitués) | AN-07-01 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_ProblemJsonWithValidationErrors_When_Formatted_Then_ReturnsFieldMessages` | À jouer |
 | CT-08-004 | Message d'erreur traduit en français et en anglais (membre du personnel introuvable) | AN-07-03 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_FrenchActiveLang_When_Formatted_Then_ReturnsFrenchStatusMessageAndApiDetailUnchanged` | À jouer |
+| CT-08-006 | Santé de la plateforme affichée quand la Gateway est dégradée (503) | REV-08-011 | Manuel | `e2e-admin` ; mécanisme : `gateway-health.service.spec.ts`, `Given_DegradedBackends_When_GetHealthReturns503WithHealthBody_Then_ReturnsBodyWithLatency` ; `admin-dashboard.component.spec.ts`, `Given_HttpError_When_RequestFails_Then_TranslatedStatusMessageIsShown` | À jouer |
 | CT-08-005 | Descriptions Swagger en français (joué à la Task 15) | D12 | Manuel | Aucun compte (mode développement) ; mécanisme : `ApiSwaggerDocumentationTests.Given_DevelopmentApi_When_GetSwaggerDocument_Then_ContainsControllerActionSummary` (Healthy.Shared.Web.Tests) | À jouer (Task 15) |
 
 ## Détail
@@ -49,6 +50,8 @@ Prérequis : services Patient, Staff et Gateway démarrés comme ci-dessus, **sa
 4. Menu **Patients**. **Attendu** : la liste s'affiche (au moins une ligne si des patients existent, sinon le message « Aucun patient » / « No patients found. »), **sans** erreur 401. Dans l'onglet Réseau (F12), la requête `GET /api/v1/Patients` répond 200.
 5. Menu **Personnel** (Staff). **Attendu** : même résultat, requête `GET /api/v1/Staff` en 200 (c'est le cas qui échouait avant la correction : Staff ne déclarait pas l'audience dans son `appsettings.json`, AN-07-09).
 6. Se déconnecter.
+
+**Résultat (01/12/2026) : OK.** `GET /api/v1/Patients` répond 200, sans aucun 401, avec les services démarrés sans `Authentication__Audience`. Le message de liste vide anglais « No patients found. » est conforme : en anglais, « No » suivi d'un nom dénombrable prend le pluriel.
 
 ### CT-08-002 : démarrage refusé avec `Authority` sans `Audience`
 
@@ -95,6 +98,14 @@ Prérequis : API Patient démarrée en mode développement (sans variable d'auth
 2. Déplier une action du contrôleur Patients (par exemple `GET /api/v1/Patients`). **Attendu** : le résumé (`summary`) et la description affichés sont **en français**, repris des commentaires XML `///` du contrôleur.
 3. Ouvrir `https://localhost:7007/swagger/v1/swagger.json` et rechercher `summary`. **Attendu** : les textes sont ceux des commentaires XML, en français ; aucune action sans résumé pour les contrôleurs documentés.
 4. Répéter sur une seconde API (par exemple Staff, `https://localhost:7010/swagger`).
+
+### CT-08-006 : santé de la plateforme avec une Gateway dégradée
+
+Ajouté le 01/12/2026 pendant la recette (REV-08-011, constat de l'utilisateur). Prérequis : services Patient, Staff et Gateway démarrés comme pour CT-08-001, **les cinq autres services arrêtés** ; Dashboard reconstruit avec le correctif (`npm start` relancé).
+
+1. Ouvrir `http://localhost:4200` et se connecter avec `e2e-admin`. **Attendu** : la page d'accueil, section « Santé de la plateforme et performances », affiche le statut global **Degraded** (pastille orange) et le tableau des services : `patient-api` et `staff-api` en Healthy, `appointment-api`, `billing-api`, `inventory-api`, `medicalrecords-api` et `notification-api` en Degraded. Aucun message `Http failure response…`.
+2. Onglet Réseau (F12) : la requête `GET /health` répond **503**. C'est attendu : la Gateway ne répond 200 que si toutes les sondes sont saines.
+3. Arrêter la Gateway (`Ctrl+C`), cliquer sur « Rafraîchir l’état ». **Attendu** : message d'erreur réseau **en français**, avec un bouton « Réessayer ». Redémarrer la Gateway, cliquer sur « Réessayer » : le tableau revient.
 
 ## Rattrapage : CT-03-006 (itération 03)
 

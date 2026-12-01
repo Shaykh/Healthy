@@ -36,6 +36,27 @@ describe('GatewayHealthService', () => {
     expect(result!.roundTripMs).toBeGreaterThanOrEqual(0);
   });
 
+  // REV-08-011 : la Gateway répond 503 dès qu'une sonde n'est pas saine, avec le détail par service dans le corps.
+  it('Given_DegradedBackends_When_GetHealthReturns503WithHealthBody_Then_ReturnsBodyWithLatency', () => {
+    const body: GatewayHealthResponse = {
+      status: 'Degraded',
+      totalDuration: 4100,
+      entries: {
+        'billing-api': { status: 'Degraded', description: '', duration: 4098 },
+        'patient-api': { status: 'Healthy', description: '', duration: 6 },
+      },
+    };
+    let result: { body: GatewayHealthResponse; roundTripMs: number } | undefined;
+    let failed = false;
+
+    service.getHealth().subscribe({ next: (r) => (result = r), error: () => (failed = true) });
+
+    controller.expectOne('/health').flush(body, { status: 503, statusText: 'Service Unavailable' });
+    expect(failed).toBe(false);
+    expect(result!.body).toEqual(body);
+    expect(result!.roundTripMs).toBeGreaterThanOrEqual(0);
+  });
+
   it('Given_GatewayDown_When_GetHealth_Then_PropagatesError', () => {
     let status: number | undefined;
 
