@@ -91,6 +91,7 @@
     "phone": "Phone",
     "required": "Required",
     "invalidEmail": "Invalid email",
+    "maxLength": "At most {{max}} characters",
     "cancel": "Cancel"
   },
   "staff": {
@@ -141,6 +142,7 @@
     "phone": "Phone",
     "required": "Required",
     "invalidEmail": "Invalid email",
+    "maxLength": "At most {{max}} characters",
     "cancel": "Cancel",
     "departmentRequiredMedical": "Department is required for medical staff.",
     "scheduleLegend": "Weekly schedule",

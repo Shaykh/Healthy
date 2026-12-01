@@ -3,12 +3,24 @@
     <mat-form-field class="patient-form__field">
       <mat-label>{{ 'patientForm.firstName' | transloco }}</mat-label>
       <input matInput type="text" formControlName="firstName" autocomplete="given-name" />
-      <mat-error>{{ 'patientForm.required' | transloco }}</mat-error>
+      <mat-error>
+        @if (form.controls.firstName.hasError('maxlength')) {
+          {{ 'patientForm.maxLength' | transloco: { max: maxLengths.firstName } }}
+        } @else {
+          {{ 'patientForm.required' | transloco }}
+        }
+      </mat-error>
     </mat-form-field>
     <mat-form-field class="patient-form__field">
       <mat-label>{{ 'patientForm.lastName' | transloco }}</mat-label>
       <input matInput type="text" formControlName="lastName" autocomplete="family-name" />
-      <mat-error>{{ 'patientForm.required' | transloco }}</mat-error>
+      <mat-error>
+        @if (form.controls.lastName.hasError('maxlength')) {
+          {{ 'patientForm.maxLength' | transloco: { max: maxLengths.lastName } }}
+        } @else {
+          {{ 'patientForm.required' | transloco }}
+        }
+      </mat-error>
     </mat-form-field>
     <mat-form-field class="patient-form__field" floatLabel="always">
       <mat-label>{{ 'patientForm.dateOfBirth' | transloco }}</mat-label>
@@ -18,11 +30,18 @@
     <mat-form-field class="patient-form__field">
       <mat-label>{{ 'patientForm.email' | transloco }}</mat-label>
       <input matInput type="email" formControlName="email" autocomplete="email" />
-      <mat-error>{{ 'patientForm.invalidEmail' | transloco }}</mat-error>
+      <mat-error>
+        @if (form.controls.email.hasError('maxlength')) {
+          {{ 'patientForm.maxLength' | transloco: { max: maxLengths.email } }}
+        } @else {
+          {{ 'patientForm.invalidEmail' | transloco }}
+        }
+      </mat-error>
     </mat-form-field>
     <mat-form-field class="patient-form__field patient-form__field--wide">
       <mat-label>{{ 'patientForm.phone' | transloco }}</mat-label>
       <input matInput type="tel" formControlName="phoneNumber" autocomplete="tel" />
+      <mat-error>{{ 'patientForm.maxLength' | transloco: { max: maxLengths.phoneNumber } }}</mat-error>
     </mat-form-field>
   </div>
   <div class="patient-form__actions">

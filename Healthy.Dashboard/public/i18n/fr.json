@@ -91,6 +91,7 @@
     "phone": "Téléphone",
     "required": "Obligatoire",
     "invalidEmail": "E-mail invalide",
+    "maxLength": "{{max}} caractères maximum",
     "cancel": "Annuler"
   },
   "staff": {
@@ -141,6 +142,7 @@
     "phone": "Téléphone",
     "required": "Obligatoire",
     "invalidEmail": "E-mail invalide",
+    "maxLength": "{{max}} caractères maximum",
     "cancel": "Annuler",
     "departmentRequiredMedical": "Le service est obligatoire pour le personnel médical.",
     "scheduleLegend": "Horaire hebdomadaire",

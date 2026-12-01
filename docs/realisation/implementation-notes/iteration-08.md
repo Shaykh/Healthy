@@ -783,3 +783,19 @@ Revue : [iteration-08-fin-revue-1.md](../revues/iteration-08-fin-revue-1.md). Ar
 - La page affiche donc, Gateway dégradée, le statut global « Degraded » (pastille orange) et le tableau des sept services.
 
 **Validations.** `npx ng test --watch=false --coverage` : 259 tests verts (30 fichiers), couverture 87,86 % (statements), 78,33 % (branches), 87,53 % (lignes), seuils tenus ; `npx ng lint` : propre. `npx prettier --check` signale ces fichiers, comme avant la modification (fins de ligne CRLF de l'arbre de travail) ; Prettier n'est pas un contrôle de la CI. Recette : CT-08-006 ajouté au cahier.
+
+## AN-08-01 : longueurs maximales des formulaires Patient et Personnel (orchestrateur, 01/12/2026)
+
+**Constat de l'utilisateur** (CT-08-003, étape 3). Avec un prénom très long, le formulaire Patient affiche la bordure rouge et le message « Obligatoire », et le bouton « Créer » reste grisé. Deux défauts préexistants : (1) chaque `mat-error` affiche toujours le même message, quelle que soit l'erreur, donc un dépassement de longueur est signalé comme un champ obligatoire ; (2) les limites du Dashboard (200 caractères) ne sont pas celles de l'API (100), si bien qu'un texte de 101 à 200 caractères n'est refusé que par l'API, avec un message en anglais. Le formulaire Personnel a les deux mêmes défauts.
+
+**Décision de l'utilisateur** (option B) : corriger dans l'itération 08 en affichant un message de longueur traduit et en alignant les limites du Dashboard sur celles de l'API. Le formulaire Personnel est corrigé dans le même lot, pour le même défaut.
+
+**Correctif** (tests rouges d'abord : 4 dans `patient-form.component.spec.ts`, 6 dans `staff-form.component.spec.ts`) :
+
+- `PATIENT_FIELD_MAX_LENGTHS` et `STAFF_FIELD_MAX_LENGTHS` reprennent les limites de `CreatePatientCommandValidator`, `CreateStaffCommandValidator` et des validateurs de mise à jour : prénom, nom, rôle et service 100 ; e-mail 255 (contrôle ajouté, absent jusque-là) ; téléphone 50.
+- Gabarits : message `patientForm.maxLength` ou `staffForm.maxLength` (« {{max}} caractères maximum » / « At most {{max}} characters ») quand l'erreur est `maxlength`, sinon le message existant (« Obligatoire » ou « E-mail invalide ») ; message de longueur ajouté sous le téléphone et le service, qui n'en avaient pas.
+- Tests de limite : 100 caractères acceptés, 101 refusés.
+
+**Effet sur la recette.** L'étape 3 de CT-08-003 ne peut plus atteindre l'API (le formulaire arrête 101 caractères) ; elle a été jouée et validée avant le correctif. Le refus dans le formulaire est vérifié par le nouveau cas CT-08-007 ; la restitution des messages de l'API (AN-07-01) reste vérifiée par l'étape 2 de CT-08-003 et par les tests de `http-error.util.spec.ts`.
+
+**Validations.** `npx ng test --watch=false --coverage` : 271 tests verts (30 fichiers), couverture 87,93 % (statements), 78,33 % (branches), 87,6 % (lignes), seuils tenus ; `npx ng lint` : propre ; `npx ng build` : réussi.

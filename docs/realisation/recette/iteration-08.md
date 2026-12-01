@@ -32,10 +32,11 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) (étapes
 | CT | Cas | Corrige | Type | Test automatisé ou compte | Statut |
 | --- | --- | --- | --- | --- | --- |
 | CT-08-001 | Connexion au Dashboard et liste des patients **sans** variable d'audience | AN-07-09 | Manuel | `e2e-admin` | OK (01/12/2026) |
-| CT-08-002 | Démarrage refusé quand `Authority` est renseignée sans `Audience` | AN-07-09 | Auto | `AuthenticationServiceExtensionsTests.Given_AuthorityWithoutAudience_When_Registering_Then_Throws` (Healthy.Shared.Infrastructure.Tests) | À jouer |
-| CT-08-003 | Erreur de validation lisible (messages de l'API restitués) | AN-07-01 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_ProblemJsonWithValidationErrors_When_Formatted_Then_ReturnsFieldMessages` | À jouer |
+| CT-08-002 | Démarrage refusé quand `Authority` est renseignée sans `Audience` | AN-07-09 | Auto | `AuthenticationServiceExtensionsTests.Given_AuthorityWithoutAudience_When_Registering_Then_Throws` (Healthy.Shared.Infrastructure.Tests) | OK (01/12/2026) |
+| CT-08-003 | Erreur de validation lisible (messages de l'API restitués) | AN-07-01 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_ProblemJsonWithValidationErrors_When_Formatted_Then_ReturnsFieldMessages` | OK (01/12/2026, joué avant AN-08-01) |
 | CT-08-004 | Message d'erreur traduit en français et en anglais (membre du personnel introuvable) | AN-07-03 | Manuel | `e2e-admin` ; mécanisme : `http-error.util.spec.ts`, `Given_FrenchActiveLang_When_Formatted_Then_ReturnsFrenchStatusMessageAndApiDetailUnchanged` | À jouer |
 | CT-08-006 | Santé de la plateforme affichée quand la Gateway est dégradée (503) | REV-08-011 | Manuel | `e2e-admin` ; mécanisme : `gateway-health.service.spec.ts`, `Given_DegradedBackends_When_GetHealthReturns503WithHealthBody_Then_ReturnsBodyWithLatency` ; `admin-dashboard.component.spec.ts`, `Given_HttpError_When_RequestFails_Then_TranslatedStatusMessageIsShown` | À jouer |
+| CT-08-007 | Formulaires Patient et Personnel : longueurs maximales de l'API, message de longueur traduit | AN-08-01 | Manuel | `e2e-admin` ; mécanisme : `patient-form.component.spec.ts` et `staff-form.component.spec.ts`, `Given_<champ>_AboveApiLimit_When_Blurred_Then_MaxLengthMessageShownAndSubmitDisabled` | À jouer |
 | CT-08-005 | Descriptions Swagger en français (joué à la Task 15) | D12 | Manuel | Aucun compte (mode développement) ; mécanisme : `ApiSwaggerDocumentationTests.Given_DevelopmentApi_When_GetSwaggerDocument_Then_ContainsControllerActionSummary` (Healthy.Shared.Web.Tests) | À jouer (Task 15) |
 
 ## Détail
@@ -73,6 +74,8 @@ dotnet run --project Healthy.Staff/src/Healthy.Staff.Api --launch-profile https
 
 **Attendu** : le service ne démarre pas ; l'erreur affichée est `System.InvalidOperationException: Authentication:Audience is required when Authentication:Authority is set. Set it to the expected token audience (e.g. healthy-api).` Fermer ensuite le terminal (la variable y reste active).
 
+**Résultat (01/12/2026) : OK.**
+
 ### CT-08-003 : erreur de validation lisible
 
 Prérequis : CT-08-001 joué (session `e2e-admin`), langue française choisie dans le sélecteur « Langue ».
@@ -81,6 +84,10 @@ Prérequis : CT-08-001 joué (session `e2e-admin`), langue française choisie da
 2. **Attendu** : le formulaire accepte la saisie (la date n'est contrôlée que par l'API) ; une notification d'erreur « Échec de la création » affiche « Les données envoyées sont invalides. » **suivie du message de l'API** (en anglais : `Date of birth cannot be in the future.`). Le message n'est plus le seul titre générique `Bad Request`.
 3. Recommencer avec un **prénom de 101 caractères** (le formulaire accepte 200, l'API 100). **Attendu** : « Les données envoyées sont invalides. » suivi de `First name cannot exceed 100 characters.`.
 4. Annuler le formulaire : aucun patient n'est créé.
+
+**Résultat (01/12/2026) : OK.** Étape 2 : « Les données envoyées sont invalides. Date of birth cannot be in the future. ». Le message bilingue est conforme à D8 : le message principal est traduit par le Dashboard, le message de l'API est restitué tel quel, en anglais. Étape 3 : avec un prénom de plus de 200 caractères, le formulaire bloquait la saisie en affichant à tort « Obligatoire » (anomalie AN-08-01) ; avec exactement 101 caractères, le résultat attendu est obtenu.
+
+**Depuis la correction d'AN-08-01** (même jour), le formulaire limite le prénom à 100 caractères, comme l'API : l'étape 3 ne peut plus atteindre l'API. Le refus d'une saisie trop longue est désormais vérifié par CT-08-007 ; la restitution des messages de l'API reste vérifiée par l'étape 2.
 
 ### CT-08-004 : message traduit en français et en anglais
 
@@ -106,6 +113,19 @@ Ajouté le 01/12/2026 pendant la recette (REV-08-011, constat de l'utilisateur).
 1. Ouvrir `http://localhost:4200` et se connecter avec `e2e-admin`. **Attendu** : la page d'accueil, section « Santé de la plateforme et performances », affiche le statut global **Degraded** (pastille orange) et le tableau des services : `patient-api` et `staff-api` en Healthy, `appointment-api`, `billing-api`, `inventory-api`, `medicalrecords-api` et `notification-api` en Degraded. Aucun message `Http failure response…`.
 2. Onglet Réseau (F12) : la requête `GET /health` répond **503**. C'est attendu : la Gateway ne répond 200 que si toutes les sondes sont saines.
 3. Arrêter la Gateway (`Ctrl+C`), cliquer sur « Rafraîchir l’état ». **Attendu** : message d'erreur réseau **en français**, avec un bouton « Réessayer ». Redémarrer la Gateway, cliquer sur « Réessayer » : le tableau revient.
+
+### CT-08-007 : longueurs maximales dans les formulaires Patient et Personnel
+
+Ajouté le 01/12/2026 pendant la recette (AN-08-01, constat de l'utilisateur à l'étape 3 de CT-08-003). Prérequis : session `e2e-admin`, langue française, Dashboard relancé avec le correctif (`npm start`).
+
+1. Menu **Patients**, « Nouveau patient ». Saisir un prénom de **101 caractères** (par exemple 101 fois `A`), puis quitter le champ. **Attendu** : bordure rouge et message « 100 caractères maximum » (et non « Obligatoire ») ; bouton « Créer » grisé.
+2. Ramener le prénom à **100 caractères**. **Attendu** : plus de message sur le champ ; avec un nom et une date de naissance passée, le bouton « Créer » est actif.
+3. Vider le prénom. **Attendu** : message « Obligatoire ».
+4. Passer en **English**, saisir de nouveau 101 caractères. **Attendu** : « At most 100 characters ».
+5. Revenir en français. Menu **Personnel**, « Nouveau membre du personnel » : saisir 101 caractères dans **Rôle**, puis dans **Service**. **Attendu** : « 100 caractères maximum » sous chaque champ, bouton grisé.
+6. Annuler les deux formulaires : aucun enregistrement n'est créé.
+
+Limites appliquées (celles des validateurs de l'API) : prénom, nom, rôle et service 100 ; e-mail 255 ; téléphone 50.
 
 ## Rattrapage : CT-03-006 (itération 03)
 

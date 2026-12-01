@@ -73,6 +73,19 @@ function normalizeTimeForApi(t: string): string {
   return v;
 }
 
+/**
+ * Longueurs maximales des champs, alignées sur `CreateStaffCommandValidator` et `UpdateStaffCommandValidator`
+ * de l'API Staff (AN-08-01) : une saisie trop longue est arrêtée dans le formulaire, avec un message traduit.
+ */
+export const STAFF_FIELD_MAX_LENGTHS = {
+  firstName: 100,
+  lastName: 100,
+  role: 100,
+  department: 100,
+  email: 255,
+  phoneNumber: 50,
+} as const;
+
 @Component({
   selector: 'app-staff-form',
   imports: [
@@ -101,16 +114,19 @@ export class StaffFormComponent {
 
   readonly StaffType = StaffType;
 
+  /** Longueurs maximales, exposées au gabarit pour le message d'erreur. */
+  readonly maxLengths = STAFF_FIELD_MAX_LENGTHS;
+
   readonly form = this.fb.group(
     {
-      firstName: ['', [Validators.required, Validators.maxLength(200)]],
-      lastName: ['', [Validators.required, Validators.maxLength(200)]],
+      firstName: ['', [Validators.required, Validators.maxLength(STAFF_FIELD_MAX_LENGTHS.firstName)]],
+      lastName: ['', [Validators.required, Validators.maxLength(STAFF_FIELD_MAX_LENGTHS.lastName)]],
       staffType: [StaffType.NonMedical, Validators.required],
-      role: ['', [Validators.required, Validators.maxLength(200)]],
-      department: ['', Validators.maxLength(200)],
+      role: ['', [Validators.required, Validators.maxLength(STAFF_FIELD_MAX_LENGTHS.role)]],
+      department: ['', Validators.maxLength(STAFF_FIELD_MAX_LENGTHS.department)],
       specialtiesText: [''],
-      email: ['', optionalEmail()],
-      phoneNumber: ['', Validators.maxLength(50)],
+      email: ['', [optionalEmail(), Validators.maxLength(STAFF_FIELD_MAX_LENGTHS.email)]],
+      phoneNumber: ['', Validators.maxLength(STAFF_FIELD_MAX_LENGTHS.phoneNumber)],
       scheduleRows: this.fb.array<FormGroup>([]),
     },
     { validators: departmentRequiredForMedical() },
