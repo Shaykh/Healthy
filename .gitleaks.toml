@@ -3,12 +3,12 @@
 useDefault = true
 
 # Faux positif (règle generic-api-key) : le nom de clé de configuration `Authentication:Disabled=true`, cité en
-# documentation dans la revue de l'itération 02 puis dans la note de l'itération 06 (commit 1108b02), n'est pas un secret.
-# Autorisation restreinte à ces fichiers ET à ce texte.
+# documentation dans les revues et notes de réalisation (itération 02, puis notes des itérations 06 et 08), n'est pas un secret.
+# Autorisation restreinte à la documentation de réalisation (docs/realisation/**/*.md) ET à ce texte exact.
 [[allowlists]]
-description = "Configuration key name cited in the iteration 02 review and the iteration 06 note (not a secret)"
+description = "Configuration key name cited in the realisation notes and reviews (not a secret)"
 condition = "AND"
-paths = ['''docs/realisation/revues/iteration-02-revue-1\.md''', '''docs/realisation/implementation-notes/iteration-06\.md''']
+paths = ['''^docs/realisation/.+\.md$''']
 regexTarget = "match"
 regexes = ['''Authentication:Disabled=true''']
 
