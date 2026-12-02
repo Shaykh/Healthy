@@ -1,6 +1,6 @@
-# CLAUDE.md – Healthy
+# CLAUDE.md – Seneya
 
-Plateforme de santé en microservices .NET 10 (Patient, Staff, Appointment, Billing, Inventory, MedicalRecords, Notification), Gateway YARP, Dashboard Angular, messagerie RabbitMQ, PostgreSQL.
+Seneya (nom de code technique `Healthy`) : plateforme de santé en microservices .NET 10 (Patient, Staff, Appointment, Billing, Inventory, MedicalRecords, Notification), Gateway YARP, Dashboard Angular, messagerie RabbitMQ, PostgreSQL.
 
 ## Organisation
 

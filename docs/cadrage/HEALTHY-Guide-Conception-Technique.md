@@ -1,4 +1,4 @@
-# HEALTHY – Guide de conception technique
+# SENEYA – Guide de conception technique
 
 - **Statut** : phase 2 du cadrage, validé le 02/12/2026.
 - **Portée** : conventions de code de la plateforme, par couche. Elles **prolongent** celles des itérations 00 à 08 (résumées dans [`CLAUDE.md`](../../CLAUDE.md) et le [README](../../README.md)) ; en cas de conflit, ce guide prime pour le code nouveau, et l'écart est consigné dans la note de réalisation.

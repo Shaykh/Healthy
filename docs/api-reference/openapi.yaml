@@ -1,9 +1,9 @@
-# Contrat de référence REST de la plateforme Healthy (MVP). Fait foi : le code s'y conforme.
+# Contrat de référence REST de la plateforme Seneya (MVP). Fait foi : le code s'y conforme.
 openapi: 3.1.0
 info:
-  title: Healthy – API de la plateforme (MVP)
+  title: Seneya – API de la plateforme (MVP)
   version: 0.3.0-cadrage
-  description: 'Contrat de référence des API de la plateforme Healthy (MVP du cahier des besoins v1.1). Rédigé au cadrage (phase 2) : complété en phase 3 pour couvrir les user stories du MVP (docs/cadrage/HEALTHY-Specifications-Fonctionnelles*.md)
+  description: 'Contrat de référence des API de la plateforme Seneya (MVP du cahier des besoins v1.1). Rédigé au cadrage (phase 2) : complété en phase 3 pour couvrir les user stories du MVP (docs/cadrage/HEALTHY-Specifications-Fonctionnelles*.md)
     ; `x-phase: 2` signale une opération hors MVP.
 
 

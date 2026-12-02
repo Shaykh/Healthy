@@ -1,6 +1,6 @@
 # Healthy.Appointment
 
-Microservice de planification des rendez-vous du système de gestion hospitalière Healthy. Il gère le cycle de vie d'un rendez-vous (création, confirmation, report, annulation, réalisation, absence du patient), refuse (409) le chevauchement de deux rendez-vous d'un même membre du personnel et publie un événement d'intégration à chaque changement d'état. Il n'appelle aucun autre service : `PatientId` et `StaffId` sont des identifiants que l'appelant fournit et que le service ne valide pas auprès de Patient ou de Staff.
+Microservice de planification des rendez-vous du système de gestion hospitalière Seneya (nom de code `Healthy`). Il gère le cycle de vie d'un rendez-vous (création, confirmation, report, annulation, réalisation, absence du patient), refuse (409) le chevauchement de deux rendez-vous d'un même membre du personnel et publie un événement d'intégration à chaque changement d'état. Il n'appelle aucun autre service : `PatientId` et `StaffId` sont des identifiants que l'appelant fournit et que le service ne valide pas auprès de Patient ou de Staff.
 
 ## Structure
 

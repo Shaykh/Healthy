@@ -1,4 +1,4 @@
-# HEALTHY – Spécifications fonctionnelles : paiement et facturation
+# SENEYA – Spécifications fonctionnelles : paiement et facturation
 
 - **Statut** : validées le 02/12/2026. Chapeau : [HEALTHY-Specifications-Fonctionnelles.md](HEALTHY-Specifications-Fonctionnelles.md).
 - **Services** : Payment (paiement en ligne via l'agrégateur), Billing (factures, encaissements sur place, clôture), Appointment, Notification.

@@ -1,7 +1,7 @@
 {
   "realm": "healthy",
   "enabled": true,
-  "displayName": "Healthy",
+  "displayName": "Seneya",
   "sslRequired": "none",
   "clients": [
     {

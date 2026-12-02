@@ -1,6 +1,6 @@
 # Sécurité : rôles, matrice des droits et politiques d'autorisation
 
-Contrat de sécurité de la plateforme Healthy. Il décrit les politiques du code, dont `RequireStaffMember` (`POL-006`), **introduite par l'itération 03** (décision D6, validée le 19/11/2026) pour `NotificationsController`. Plan : [planning/iteration-03-autorisation-et-tests-api.md](../planning/iteration-03-autorisation-et-tests-api.md).
+Contrat de sécurité de la plateforme Seneya (nom de code `Healthy`). Il décrit les politiques du code, dont `RequireStaffMember` (`POL-006`), **introduite par l'itération 03** (décision D6, validée le 19/11/2026) pour `NotificationsController`. Plan : [planning/iteration-03-autorisation-et-tests-api.md](../planning/iteration-03-autorisation-et-tests-api.md).
 
 > **Plateforme multi-établissements** : les rôles, politiques (POL-100 et suivantes) et règles ABAC cibles sont dans [`docs/cadrage/HEALTHY-Securite.md`](cadrage/HEALTHY-Securite.md). Ce document reste valable pour les endpoints actuels (POL-001 à POL-006) jusqu'à leur migration.
 

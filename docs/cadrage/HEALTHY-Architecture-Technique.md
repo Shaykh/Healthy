@@ -1,4 +1,4 @@
-# HEALTHY – Dossier d'architecture technique (DAT)
+# SENEYA – Dossier d'architecture technique (DAT)
 
 - **Statut** : phase 2 du cadrage, validé le 02/12/2026.
 - **Entrées** : [architecture générale](HEALTHY-Architecture.md) (validée), [cadrage](README.md) (C1 à C10), [analyse d'écarts](../besoins/analyse-ecarts-et-hypotheses.md) (H1 à H8), code des itérations 00 à 08.

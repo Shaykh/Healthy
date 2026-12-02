@@ -1,6 +1,6 @@
 # Healthy.MedicalRecords
 
-Microservice des dossiers médicaux du système de gestion hospitalière Healthy. Il gère les entrées du dossier d'un patient (diagnostics, traitements, notes…) : chaque entrée a un `PatientId`, un type (`RecordType`, texte libre de 50 caractères au plus), un titre, un contenu et une date. Il consomme l'événement de création d'un patient pour ouvrir le dossier initial de type `Registration`, et publie un événement à la création et à la mise à jour d'une entrée.
+Microservice des dossiers médicaux du système de gestion hospitalière Seneya (nom de code `Healthy`). Il gère les entrées du dossier d'un patient (diagnostics, traitements, notes…) : chaque entrée a un `PatientId`, un type (`RecordType`, texte libre de 50 caractères au plus), un titre, un contenu et une date. Il consomme l'événement de création d'un patient pour ouvrir le dossier initial de type `Registration`, et publie un événement à la création et à la mise à jour d'une entrée.
 
 ## Structure
 

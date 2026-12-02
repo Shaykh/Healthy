@@ -1,6 +1,6 @@
-# Cadrage de la plateforme Healthy
+# Cadrage de la plateforme Seneya
 
-Ce dossier contient les documents de cadrage de l'évolution de Healthy vers une **plateforme de santé numérique ouverte aux patients et à plusieurs établissements**, pour la Côte d'Ivoire. Ils font foi pour cette évolution ; le code et les contrats (`docs/api-reference/`, `docs/events/`) s'y conforment.
+Ce dossier contient les documents de cadrage de l'évolution de Seneya (nom de code `Healthy`) vers une **plateforme de santé numérique ouverte aux patients et à plusieurs établissements**, pour la Côte d'Ivoire. Ils font foi pour cette évolution ; le code et les contrats (`docs/api-reference/`, `docs/events/`) s'y conforment.
 
 - **Besoin** : [cahier des besoins v1.1](../besoins/cahier-besoins-plateforme-sante-ci.md) (434 exigences, méthode MoSCoW).
 - **Point de départ** : [analyse d'écarts et hypothèses H1 à H8](../besoins/analyse-ecarts-et-hypotheses.md) ; solution issue des itérations 00 à 08 (microservices .NET 10, Gateway YARP, Keycloak, RabbitMQ et outbox, PostgreSQL, Dashboard Angular 22, CI complète).
@@ -54,6 +54,7 @@ Les hypothèses H1 à H8 de l'analyse d'écarts s'appliquent. Décisions complé
 | C10 | Licences AGPL-3.0 (MinIO, Grafana, Loki, Tempo) | **Acceptées** en usage interne, non modifié et non redistribué (exception documentée à la règle 8) | Services gérés de l'hébergeur ; exclusion de l'AGPL |
 | C11 | Format des erreurs API | **Migration en une fois** dans l'itération du socle : extension `code` = code stable `<domaine>.<raison>`, extension `category` = catégorie actuelle ; Dashboard adapté dans le même lot | Ajout d'un champ `errorCode` sans rupture |
 | C12 | Workspace web | **Dès l'itération 09** : le Dashboard devient `projects/backoffice` du workspace `Healthy.Web`, avant l'ajout du web patient et du portail pro | Workspace créé à part, fusion ultérieure |
+| C13 | Marque et nom de code | **La marque devient Seneya (« pureté »)** le 02/12/2026, avec le logo « Rosée » (feuille et goutte de rosée, [ADR 0003](../adr/0003-charte-graphique-et-jetons-de-design.md) § 6) ; **le nom de code technique `Healthy` reste inchangé** (dépôt, solutions, namespaces, bases, files RabbitMQ, realms) pour éviter un renommage coûteux sans bénéfice pour l'utilisateur ; les noms des documents `HEALTHY-*.md` sont conservés pour ne casser aucun lien | Renommage complet du dépôt, des solutions et des identifiants techniques ; double marque Healthy et Seneya |
 
 ## Documents à produire
 

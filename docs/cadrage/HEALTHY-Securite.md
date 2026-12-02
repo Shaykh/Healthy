@@ -1,4 +1,4 @@
-# HEALTHY – Sécurité : rôles, matrice des droits et politiques
+# SENEYA – Sécurité : rôles, matrice des droits et politiques
 
 - **Statut** : phase 2 du cadrage, validé le 02/12/2026.
 - **Portée** : la plateforme multi-établissements. Il **étend** [`docs/SECURITE.md`](../SECURITE.md), qui reste valable pour les endpoints actuels (POL-001 à POL-006) jusqu'à leur migration ; les nouvelles politiques sont numérotées à partir de **POL-100**.
