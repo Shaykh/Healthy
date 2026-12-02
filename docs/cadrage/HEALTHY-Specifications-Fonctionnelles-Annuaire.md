@@ -1,4 +1,4 @@
-# HEALTHY – Spécifications fonctionnelles : annuaire
+# SENEYA – Spécifications fonctionnelles : annuaire
 
 - **Statut** : validées le 02/12/2026. Chapeau : [HEALTHY-Specifications-Fonctionnelles.md](HEALTHY-Specifications-Fonctionnelles.md).
 - **Services** : Directory (recherche, fiches, référentiels), Patient (favoris), Compliance (catalogue de couverture), Appointment (prochaine disponibilité).

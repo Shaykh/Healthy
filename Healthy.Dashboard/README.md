@@ -1,6 +1,6 @@
 # Healthy.Dashboard
 
-Application web (SPA Angular) d'**administration du système** Healthy. Elle n'appelle que la **Gateway** (aucune URL de service directe), avec des jetons Keycloak facultatifs dont les droits reprennent le contrôle d'accès par rôles du backend (voir le [README racine](../README.md#autorisation-rbac) et [docs/SECURITE.md](../docs/SECURITE.md)). L'architecture est décrite dans [docs/FRONTEND_ARCHITECTURE.md](../docs/FRONTEND_ARCHITECTURE.md) ; le choix de la bibliothèque de composants est justifié dans l'[ADR 0002](../docs/adr/0002-bibliotheque-composants-dashboard.md).
+Application web (SPA Angular) d'**administration du système** Seneya (nom de code `Healthy`). Elle n'appelle que la **Gateway** (aucune URL de service directe), avec des jetons Keycloak facultatifs dont les droits reprennent le contrôle d'accès par rôles du backend (voir le [README racine](../README.md#autorisation-rbac) et [docs/SECURITE.md](../docs/SECURITE.md)). L'architecture est décrite dans [docs/FRONTEND_ARCHITECTURE.md](../docs/FRONTEND_ARCHITECTURE.md) ; le choix de la bibliothèque de composants est justifié dans l'[ADR 0002](../docs/adr/0002-bibliotheque-composants-dashboard.md).
 
 ## Fonctionnalités
 

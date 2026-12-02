@@ -1,12 +1,12 @@
 {
   "realm": "healthy",
   "enabled": true,
-  "displayName": "Healthy",
+  "displayName": "Seneya",
   "sslRequired": "none",
   "clients": [
     {
       "clientId": "healthy-api",
-      "name": "Healthy API",
+      "name": "Seneya API",
       "enabled": true,
       "publicClient": true,
       "directAccessGrantsEnabled": true,

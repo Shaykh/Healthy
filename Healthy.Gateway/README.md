@@ -1,6 +1,6 @@
 # Healthy.Gateway
 
-Gateway d'API YARP (Yet Another Reverse Proxy) du système de gestion hospitalière Healthy : point d'entrée unique vers les sept API de services. Elle relaie les requêtes selon le préfixe du chemin, authentifie les appelants, limite le débit, protège chaque backend par un circuit breaker, agrège leur santé et regroupe leurs documents Swagger. Le rôle de la Gateway dans l'architecture est décrit dans le [README racine](../README.md#healthygateway-yarp).
+Gateway d'API YARP (Yet Another Reverse Proxy) du système de gestion hospitalière Seneya (nom de code `Healthy`) : point d'entrée unique vers les sept API de services. Elle relaie les requêtes selon le préfixe du chemin, authentifie les appelants, limite le débit, protège chaque backend par un circuit breaker, agrège leur santé et regroupe leurs documents Swagger. Le rôle de la Gateway dans l'architecture est décrit dans le [README racine](../README.md#healthygateway-yarp).
 
 ## Structure
 

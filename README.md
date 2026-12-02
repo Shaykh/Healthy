@@ -1,4 +1,4 @@
-# Healthy - Système de gestion hospitalière
+# Seneya - Système de gestion hospitalière
 
 [![ci](https://github.com/Shaykh/Healthy/actions/workflows/ci.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/ci.yml) [![code-security](https://github.com/Shaykh/Healthy/actions/workflows/code-security.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/code-security.yml) [![images](https://github.com/Shaykh/Healthy/actions/workflows/images.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/images.yml) [![release](https://github.com/Shaykh/Healthy/actions/workflows/release.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/release.yml)
 
@@ -6,7 +6,7 @@
 
 Système de gestion hospitalière en microservices, construit avec .NET 10, une Gateway YARP, un Dashboard Angular, RabbitMQ pour la messagerie et PostgreSQL pour la persistance.
 
-> **Évolution en cours** : Healthy évolue vers une plateforme de santé numérique ouverte aux patients et à plusieurs établissements, pour la Côte d'Ivoire. La cible est décrite par le [cahier des besoins](docs/besoins/cahier-besoins-plateforme-sante-ci.md) ; l'[analyse d'écarts et les hypothèses de cadrage](docs/besoins/analyse-ecarts-et-hypotheses.md) (H1 à H8) préparent le cadrage, prochaine étape. La charte graphique commune à toutes les interfaces est dans [Healthy.DesignSystem](Healthy.DesignSystem/README.md) ([ADR 0003](docs/adr/0003-charte-graphique-et-jetons-de-design.md)).
+> **Évolution en cours** : Seneya (nom de code `Healthy`) évolue vers une plateforme de santé numérique ouverte aux patients et à plusieurs établissements, pour la Côte d'Ivoire. La cible est décrite par le [cahier des besoins](docs/besoins/cahier-besoins-plateforme-sante-ci.md) ; l'[analyse d'écarts et les hypothèses de cadrage](docs/besoins/analyse-ecarts-et-hypotheses.md) (H1 à H8) préparent le cadrage, prochaine étape. La charte graphique commune à toutes les interfaces est dans [Healthy.DesignSystem](Healthy.DesignSystem/README.md) ([ADR 0003](docs/adr/0003-charte-graphique-et-jetons-de-design.md)).
 
 ## Vue d'ensemble de l'architecture
 

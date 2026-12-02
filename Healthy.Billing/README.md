@@ -1,6 +1,6 @@
 # Healthy.Billing
 
-Microservice de facturation du système de gestion hospitalière Healthy. Il gère les **factures** des patients : identifiant du patient, numéro généré (`INV-{année}-{numéro sur 5 chiffres}`, par exemple `INV-2026-00001`), statut, montant, devise, dates d'émission et d'échéance, description et, le cas échéant, rendez-vous d'origine (`AppointmentId`). Il consomme les événements de rendez-vous terminé et annulé pour créer ou annuler la facture brouillon correspondante, et publie des événements à la création et à la mise à jour d'une facture.
+Microservice de facturation du système de gestion hospitalière Seneya (nom de code `Healthy`). Il gère les **factures** des patients : identifiant du patient, numéro généré (`INV-{année}-{numéro sur 5 chiffres}`, par exemple `INV-2026-00001`), statut, montant, devise, dates d'émission et d'échéance, description et, le cas échéant, rendez-vous d'origine (`AppointmentId`). Il consomme les événements de rendez-vous terminé et annulé pour créer ou annuler la facture brouillon correspondante, et publie des événements à la création et à la mise à jour d'une facture.
 
 ## Structure
 

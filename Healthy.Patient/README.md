@@ -1,6 +1,6 @@
 # Healthy.Patient
 
-Microservice de gestion des patients du système de gestion hospitalière Healthy. Il gère l'enregistrement, le profil et les coordonnées des patients : prénom, nom, date de naissance, e-mail, téléphone, numéro de patient généré (`PAT-{année}-{numéro sur 5 chiffres}`, par exemple `PAT-2026-00001`) et date de dernière activité. Il publie un événement à la création et à la mise à jour d'un patient.
+Microservice de gestion des patients du système de gestion hospitalière Seneya (nom de code `Healthy`). Il gère l'enregistrement, le profil et les coordonnées des patients : prénom, nom, date de naissance, e-mail, téléphone, numéro de patient généré (`PAT-{année}-{numéro sur 5 chiffres}`, par exemple `PAT-2026-00001`) et date de dernière activité. Il publie un événement à la création et à la mise à jour d'un patient.
 
 ## Structure
 

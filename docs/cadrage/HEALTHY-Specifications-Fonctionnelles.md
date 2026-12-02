@@ -1,4 +1,4 @@
-# HEALTHY – Spécifications fonctionnelles du MVP
+# SENEYA – Spécifications fonctionnelles du MVP
 
 - **Statut** : phase 3 du cadrage, validées le 02/12/2026.
 - **Périmètre** : MVP (hypothèse H5, [cadrage](README.md)) ; les phases suivantes du cahier auront leurs propres spécifications.

@@ -1,4 +1,4 @@
-# HEALTHY – Architecture générale de la plateforme
+# SENEYA – Architecture générale de la plateforme
 
 - **Statut** : phase 1 du cadrage, validée le 02/12/2026 (décisions C9 et C10 ajoutées au gate).
 - **Entrées** : [cadrage](README.md) (décisions C1 à C8), [analyse d'écarts](../besoins/analyse-ecarts-et-hypotheses.md) (hypothèses H1 à H8), [cahier des besoins v1.1](../besoins/cahier-besoins-plateforme-sante-ci.md), solution existante (itérations 00 à 08).
@@ -25,7 +25,7 @@
 
 ## 1. Contexte et objectifs
 
-Healthy devient une **plateforme de santé numérique** pour la Côte d'Ivoire. Les patients y cherchent un professionnel vérifié, prennent rendez-vous et paient ; les professionnels et les établissements y gèrent leur agenda, leur accueil et leur facturation ; l'exploitant valide, supervise et audite. Le dossier médical, la téléconsultation, les ordonnances et les partenaires (laboratoires, pharmacies, assureurs) suivent, sans refonte du socle.
+Seneya devient une **plateforme de santé numérique** pour la Côte d'Ivoire. Les patients y cherchent un professionnel vérifié, prennent rendez-vous et paient ; les professionnels et les établissements y gèrent leur agenda, leur accueil et leur facturation ; l'exploitant valide, supervise et audite. Le dossier médical, la téléconsultation, les ordonnances et les partenaires (laboratoires, pharmacies, assureurs) suivent, sans refonte du socle.
 
 | Paramètre (pilote, C4) | Valeur retenue pour le dimensionnement |
 | --- | --- |

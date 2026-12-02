@@ -1,4 +1,4 @@
-# HEALTHY – Spécifications fonctionnelles : rendez-vous, agenda, accueil, notifications
+# SENEYA – Spécifications fonctionnelles : rendez-vous, agenda, accueil, notifications
 
 - **Statut** : validées le 02/12/2026. Chapeau : [HEALTHY-Specifications-Fonctionnelles.md](HEALTHY-Specifications-Fonctionnelles.md).
 - **Services** : Appointment, Notification ; Patient (patients d'établissement), Staff (actes), Payment (paiement en ligne).

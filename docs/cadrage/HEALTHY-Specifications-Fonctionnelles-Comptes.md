@@ -1,4 +1,4 @@
-# HEALTHY – Spécifications fonctionnelles : comptes, établissements, vérification, back-office
+# SENEYA – Spécifications fonctionnelles : comptes, établissements, vérification, back-office
 
 - **Statut** : validées le 02/12/2026. Chapeau : [HEALTHY-Specifications-Fonctionnelles.md](HEALTHY-Specifications-Fonctionnelles.md).
 - **Services** : Patient, Staff, Directory, Compliance ; Keycloak (realms patients et professionnels).
@@ -32,7 +32,7 @@
 | RG-017 | Une invitation à rejoindre un établissement est envoyée par e-mail, expire au bout de 7 jours et prend effet à l'acceptation ; un établissement garde au moins un `establishment_admin`. |
 | RG-018 | Tarifs en XOF entiers ; un acte a une durée de 5 à 240 minutes, multiple de 5. |
 | RG-080 | Récupération d'accès : un patient qui a gardé son numéro se reconnecte par OTP (aucun mot de passe à récupérer). S'il a perdu son numéro, le support change le numéro après vérification d'identité (nom, date de naissance, un rendez-vous ou une facture récents) ; un SMS est envoyé à l'ancien et au nouveau numéro, toutes les sessions sont révoquées, l'opération est journalisée. |
-| RG-081 | Les rôles de l'exploitant (`platform_admin`, `verifier`, `support`, `moderator`) sont attribués dans la console Keycloak du realm professionnels par un `platform_admin`, avec MFA obligatoire, et revus chaque trimestre ; il n'existe pas d'écran Healthy pour les attribuer au MVP. |
+| RG-081 | Les rôles de l'exploitant (`platform_admin`, `verifier`, `support`, `moderator`) sont attribués dans la console Keycloak du realm professionnels par un `platform_admin`, avec MFA obligatoire, et revus chaque trimestre ; il n'existe pas d'écran Seneya pour les attribuer au MVP. |
 | RG-082 | Paramètres de la plateforme modifiables par `platform_admin` : bornes des paramètres d'établissement (chapeau § 5), durée de rétention du créneau pendant un paiement, délais de la liste d'attente, textes légaux en vigueur (versions des consentements). Toute modification est historisée. |
 | RG-083 | Paramètres d'un établissement (chapeau § 5) : modifiables par `establishment_admin` dans les bornes de RG-082 ; une modification s'applique aux réservations futures, jamais aux rendez-vous déjà pris. |
 | RG-084 | Indicateurs d'activité (ADM-001, ADM-019) : établissements et professionnels publiés, comptes patients, rendez-vous pris, honorés, annulés et manqués, paiements réussis et échoués, SMS envoyés ; présentés par jour et par commune dans un tableau de bord de supervision accessible aux `platform_admin`, sans donnée nominative. |

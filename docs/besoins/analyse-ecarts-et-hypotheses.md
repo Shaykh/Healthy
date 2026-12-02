@@ -1,12 +1,12 @@
 # Analyse d'écarts et hypothèses de cadrage
 
-- **Objet** : comparer le [cahier des besoins](cahier-besoins-plateforme-sante-ci.md) (v1.1, 434 exigences dont environ 280 MUST) à la solution Healthy telle qu'elle est au 02/12/2026 (fin de l'itération 08), et consigner les hypothèses retenues pour le cadrage.
+- **Objet** : comparer le [cahier des besoins](cahier-besoins-plateforme-sante-ci.md) (v1.1, 434 exigences dont environ 280 MUST) à la solution Seneya (nom de code `Healthy`) telle qu'elle est au 02/12/2026 (fin de l'itération 08), et consigner les hypothèses retenues pour le cadrage.
 - **Statut** : hypothèses de travail validées par l'utilisateur le 02/12/2026. Elles seront confirmées ou révisées pendant le cadrage, chacune par une ADR.
 - **Suite** : cadrage (architecture cible, modèle de données, matrice des rôles, périmètre MVP chiffré, découpage en itérations à partir de l'itération 09).
 
 ## 1. Constat
 
-Le cahier change la nature du produit. Healthy est aujourd'hui un **système de gestion pour un seul établissement**, utilisé par son personnel (6 rôles Keycloak, aucun compte patient). Le cahier décrit une **plateforme de santé ouverte au public**, avec plusieurs établissements et des partenaires : patients, professionnels, établissements, laboratoires, pharmacies, assureurs et administration de la plateforme.
+Le cahier change la nature du produit. Seneya est aujourd'hui un **système de gestion pour un seul établissement**, utilisé par son personnel (6 rôles Keycloak, aucun compte patient). Le cahier décrit une **plateforme de santé ouverte au public**, avec plusieurs établissements et des partenaires : patients, professionnels, établissements, laboratoires, pharmacies, assureurs et administration de la plateforme.
 
 Le **socle technique** reste valable et couvre déjà une bonne partie des exigences non fonctionnelles :
 - microservices .NET 10, Gateway YARP, outbox et consommateurs idempotents ;

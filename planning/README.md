@@ -1,4 +1,4 @@
-# Planning – Healthy
+# Planning – Seneya
 
 Ce dossier **pilote** le travail : il découpe en itérations les 9 chantiers issus de l'analyse du 19/11/2026 ([docs/PLAN_DE_TRAVAIL.md](../docs/PLAN_DE_TRAVAIL.md)). Le code reste à sa place (`Healthy.*/`). La trace de réalisation (notes, revues, recette) est rangée dans [docs/realisation/](../docs/realisation/).
 

@@ -33,9 +33,9 @@ public static class SwaggerExtensions
         {
             options.SwaggerDoc("gateway", new OpenApiInfo
             {
-                Title = "Healthy API Gateway",
+                Title = "Seneya API Gateway",
                 Version = "1.0",
-                Description = "Single entry point to all Healthy microservices. Select a service from the dropdown to view its API."
+                Description = "Single entry point to all Seneya microservices. Select a service from the dropdown to view its API."
             });
         });
 

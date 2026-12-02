@@ -1,6 +1,6 @@
 # Healthy.Notification
 
-Microservice de notifications du système de gestion hospitalière Healthy. Il consomme huit événements d'intégration (patient créé, facture créée et six événements de rendez-vous), crée une notification par événement pour le patient concerné, puis stocke et sert ces notifications par API. Il ne publie aucun événement : il n'utilise pas l'outbox.
+Microservice de notifications du système de gestion hospitalière Seneya (nom de code `Healthy`). Il consomme huit événements d'intégration (patient créé, facture créée et six événements de rendez-vous), crée une notification par événement pour le patient concerné, puis stocke et sert ces notifications par API. Il ne publie aucun événement : il n'utilise pas l'outbox.
 
 Une notification porte : une cible (`TargetId`, `TargetType`, toujours `Patient` aujourd'hui), un titre, un corps, un type (`Type`, par exemple `PatientCreated`), une source (`Source` : `Patient`, `Appointment` ou `Billing`), l'identifiant de l'entité liée (`RelatedEntityId`), la date de l'événement (`OccurredAt`), la date de lecture (`ReadAt`) et l'identifiant de l'événement d'origine (`SourceEventId`). Les titres et les corps générés sont en anglais (le texte des notifications n'est pas traduit).
 

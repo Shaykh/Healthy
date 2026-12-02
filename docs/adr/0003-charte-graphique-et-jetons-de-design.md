@@ -73,10 +73,13 @@ Le mixin `theme()` de `dist/scss/_material.scss` appelle `mat.theme` (typographi
 - **Pour** : les couleurs exactes de la charte (pas de palette recalculée par Material) ; le thème sombre et la densité changent par un attribut HTML, sans recompiler ; conserve le choix d'Angular Material (ADR 0002).
 - **Contre** : dépend des noms de variables système de Material 3, à revérifier à chaque version majeure d'Angular Material.
 
-### 6. Icônes Material Symbols **Rounded** et logotype provisoire
+### 6. Icônes Material Symbols **Rounded** et logo Seneya
 
 - Jeu `rounded` à la place d'`outlined` (même paquet `@material-symbols/font-400`, Apache-2.0, vérifié : `rounded.css` présent) : ses formes répondent à celles de Lexend. Le changement dans le Dashboard est minime.
-- Logotype « healthy. » composé en Lexend SemiBold vectorisé, suivi d'un point terre cuite, et monogramme « h. » pour l'icône d'application : **proposition provisoire**, à faire valider ou remplacer par un graphiste avant toute communication externe.
+- *Mise à jour du 02/12/2026* : l'application est renommée **Seneya** (« pureté »). Le logotype provisoire « healthy. » est remplacé par la piste **« Rosée »** : une feuille forêt à nervure blanche et une goutte de rosée terre cuite, avec le mot « seneya » en Lexend SemiBold vectorisé. Huit pistes ont été comparées sur une planche de design (Point de vie, Ruban, Pousse, Fleur de soin, Soleil levant, puis Source, Rosée et Goutte, dessinées à partir du sens du nom).
+  - **Pour** : associe la vitalité de la charte (la feuille) et le sens du nom (la goutte) ; compris sans savoir lire ; les deux couleurs de marque y figurent ; la silhouette reste lisible en icône à 16 px.
+  - **Contre** : deux formes séparées, donc un signe moins compact qu'un monogramme ; la feuille est un motif fréquent (bio, agriculture), ce qui rend la recherche d'antériorité d'autant plus nécessaire.
+  - Reste à faire : affinage par un graphiste et vérification du nom et du logo auprès de l'OAPI avant toute communication externe. Seule la marque change : les noms de code `Healthy.*` restent en place.
 
 ## Conséquences
 
@@ -87,7 +90,7 @@ Le mixin `theme()` de `dist/scss/_material.scss` appelle `mat.theme` (typographi
 
 ## Suite proposée
 
-1. Relecture et acceptation de cette ADR, de la charte et du logotype.
+1. Relecture et acceptation de cette ADR, de la charte et du logo Seneya.
 2. Ajout d'une étape à la CI (`.github/workflows/ci.yml`) : `npm ci && npm run check` dans `Healthy.DesignSystem`, puis `git diff --exit-code Healthy.DesignSystem/dist` (sorties à jour, contrastes conformes).
 3. Itération de migration du Dashboard : thème, variables, icônes `rounded`, mode sombre, nouvelles captures de recette.
 4. Création des projets MAUI à partir des dictionnaires générés.
