@@ -1,0 +1,3649 @@
+# Contrat de référence REST de la plateforme Healthy (MVP). Fait foi : le code s'y conforme.
+openapi: 3.1.0
+info:
+  title: Healthy – API de la plateforme (MVP)
+  version: 0.2.0-cadrage
+  description: 'Contrat de référence des API de la plateforme Healthy (MVP du cahier des besoins v1.1). Rédigé au cadrage (phase 2) : complété en phase 3 pour couvrir les user stories du MVP (docs/cadrage/HEALTHY-Specifications-Fonctionnelles*.md)
+    ; `x-phase: 2` signale une opération hors MVP.
+
+
+    Extensions : `x-service` (service propriétaire), `x-policy` (politique POL-1xx de docs/cadrage/HEALTHY-Securite.md), `x-abac` (condition de ressource vérifiée dans le handler).
+
+
+    Les endpoints actuels (itérations 00 à 08, politiques POL-001 à POL-006) ne figurent pas ici : ils sont remplacés au fil des itérations de la plateforme.'
+servers:
+- url: https://api.healthy.ci
+  description: Production (Gateway)
+- url: http://localhost:5160
+  description: Développement local (Gateway)
+tags:
+- name: Annuaire
+- name: Établissements
+- name: Vérification
+- name: Administration
+- name: Patients
+- name: Facturation
+- name: Professionnels
+- name: Rendez-vous
+- name: Agenda
+- name: Accueil
+- name: Paiements
+- name: Notifications
+- name: Conformité
+security:
+- patients: []
+- professionals: []
+paths:
+  /api/v1/directory/search:
+    get:
+      operationId: searchDirectory
+      summary: Rechercher des professionnels et des établissements (spécialité, commune, proximité, disponibilité, tarif, CMU, mode, sexe)
+      tags:
+      - Annuaire
+      x-service: Directory
+      x-policy: POL-100
+      x-abac: none
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: specialty
+        in: query
+        schema:
+          type: string
+      - name: commune
+        in: query
+        schema:
+          type: string
+      - name: neighbourhood
+        in: query
+        schema:
+          type: string
+      - name: lat
+        in: query
+        schema:
+          type: number
+      - name: lon
+        in: query
+        schema:
+          type: number
+      - name: radiusKm
+        in: query
+        schema:
+          type: number
+      - name: availableBefore
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: maxFeeXof
+        in: query
+        schema:
+          type: integer
+      - name: acceptsCmu
+        in: query
+        schema:
+          type: boolean
+      - name: mode
+        in: query
+        schema:
+          type: string
+      - name: gender
+        in: query
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedDirectoryEntries'
+  /api/v1/directory/professionals/{professionalId}:
+    get:
+      operationId: getProfessionalPublicProfile
+      summary: Fiche publique d'un professionnel
+      tags:
+      - Annuaire
+      x-service: Directory
+      x-policy: POL-100
+      x-abac: none
+      parameters:
+      - name: professionalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalPublicProfile'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/directory/establishments/{establishmentId}:
+    get:
+      operationId: getEstablishmentPublicProfile
+      summary: Fiche publique d'un établissement
+      tags:
+      - Annuaire
+      x-service: Directory
+      x-policy: POL-100
+      x-abac: none
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentPublicProfile'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/directory/referentials/{kind}:
+    get:
+      operationId: listReferentials
+      summary: Lister un référentiel (spécialités, communes, quartiers)
+      tags:
+      - Annuaire
+      x-service: Directory
+      x-policy: POL-100
+      x-abac: none
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      security: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferentialItems'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/establishments:
+    post:
+      operationId: createEstablishment
+      summary: Créer un établissement (brouillon)
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-110
+      x-abac: none
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstablishmentInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/establishments/{establishmentId}:
+    put:
+      operationId: updateEstablishment
+      summary: Modifier un établissement
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstablishmentInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/establishments/{establishmentId}/submit:
+    post:
+      operationId: submitEstablishmentForVerification
+      summary: Soumettre l'établissement à la vérification
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/establishments/{establishmentId}/sites:
+    post:
+      operationId: addSite
+      summary: Ajouter un site (adresse, point de repère, position, horaires)
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Site'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/establishments/{establishmentId}/verify:
+    post:
+      operationId: verifyEstablishment
+      summary: Valider un établissement (back-office)
+      tags:
+      - Vérification
+      x-service: Directory
+      x-policy: POL-190
+      x-abac: none
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/establishments/{establishmentId}/reject:
+    post:
+      operationId: rejectEstablishment
+      summary: Refuser un établissement avec motif (back-office)
+      tags:
+      - Vérification
+      x-service: Directory
+      x-policy: POL-190
+      x-abac: none
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectionInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/establishments/{establishmentId}/suspend:
+    post:
+      operationId: suspendEstablishment
+      summary: Suspendre un établissement (back-office)
+      tags:
+      - Administration
+      x-service: Directory
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspensionInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/directory/referentials/{kind}/{code}:
+    put:
+      operationId: upsertReferential
+      summary: Créer ou modifier une entrée de référentiel
+      tags:
+      - Administration
+      x-service: Directory
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferentialItem'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferentialItem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/deletion-request:
+    post:
+      operationId: requestAccountDeletion
+      summary: Demander la suppression de mon compte (effective après 30 jours)
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      responses:
+        '202':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionRequest'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/favorites:
+    get:
+      operationId: listMyFavorites
+      summary: Lister mes favoris
+      tags:
+      - Annuaire
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Favorites'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: addFavorite
+      summary: Ajouter un professionnel ou un établissement à mes favoris
+      tags:
+      - Annuaire
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FavoriteInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Favorite'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/favorites/{favoriteId}:
+    delete:
+      operationId: removeFavorite
+      summary: Retirer un favori
+      tags:
+      - Annuaire
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      parameters:
+      - name: favoriteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Succès
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/invoices/{invoiceId}/receipt:
+    get:
+      operationId: getInvoiceReceipt
+      summary: Télécharger le reçu (PDF) d'une facture soldée
+      tags:
+      - Facturation
+      x-service: Billing
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - name: invoiceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/ReceiptPdf'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/admin/payments:
+    get:
+      operationId: listPlatformPayments
+      summary: Superviser les paiements de la plateforme (statuts, alertes, transitions)
+      tags:
+      - Administration
+      x-service: Payment
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      - name: status
+        in: query
+        schema:
+          type: string
+      - name: olderThanMinutes
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedPayments'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/professionals/me:
+    get:
+      operationId: getMyProfessionalProfile
+      summary: Mon profil professionnel
+      tags:
+      - Professionnels
+      x-service: Staff
+      x-policy: POL-140
+      x-abac: self
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateMyProfessionalProfile
+      summary: Créer ou modifier mon profil professionnel
+      tags:
+      - Professionnels
+      x-service: Staff
+      x-policy: POL-140
+      x-abac: self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfessionalProfileInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/professionals/me/submit:
+    post:
+      operationId: submitProfessionalForVerification
+      summary: Soumettre mon profil à la vérification
+      tags:
+      - Professionnels
+      x-service: Staff
+      x-policy: POL-140
+      x-abac: self
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/professionals/{professionalId}/verify:
+    post:
+      operationId: verifyProfessional
+      summary: Valider un professionnel (back-office)
+      tags:
+      - Vérification
+      x-service: Staff
+      x-policy: POL-190
+      x-abac: none
+      parameters:
+      - name: professionalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/professionals/{professionalId}/reject:
+    post:
+      operationId: rejectProfessional
+      summary: Refuser un professionnel avec motif (back-office)
+      tags:
+      - Vérification
+      x-service: Staff
+      x-policy: POL-190
+      x-abac: none
+      parameters:
+      - name: professionalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectionInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/professionals/{professionalId}/suspend:
+    post:
+      operationId: suspendProfessional
+      summary: Suspendre un professionnel (back-office)
+      tags:
+      - Administration
+      x-service: Staff
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - name: professionalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuspensionInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/verifications:
+    get:
+      operationId: listPendingVerifications
+      summary: Lister les vérifications en attente (professionnels et établissements)
+      tags:
+      - Vérification
+      x-service: Staff
+      x-policy: POL-190
+      x-abac: none
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedVerifications'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/memberships:
+    post:
+      operationId: inviteMember
+      summary: Inviter un professionnel dans l'établissement actif
+      tags:
+      - Établissements
+      x-service: Staff
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/memberships/{membershipId}:
+    put:
+      operationId: updateMemberRoles
+      summary: Modifier les rôles d'un membre
+      tags:
+      - Établissements
+      x-service: Staff
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: membershipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipRolesInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/acts:
+    get:
+      operationId: listActs
+      summary: Lister les actes (motifs, durées, tarifs) de l'établissement actif
+      tags:
+      - Professionnels
+      x-service: Staff
+      x-policy: POL-141
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acts'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createAct
+      summary: Créer un acte
+      tags:
+      - Professionnels
+      x-service: Staff
+      x-policy: POL-141
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Act'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/acts/{actId}:
+    put:
+      operationId: updateAct
+      summary: Modifier un acte
+      tags:
+      - Professionnels
+      x-service: Staff
+      x-policy: POL-141
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - name: actId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Act'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me:
+    get:
+      operationId: getMyPatientProfile
+      summary: Mon profil patient
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateMyPatientProfile
+      summary: Compléter ou modifier mon profil patient (y compris CMU et assurance déclaratives)
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientProfileInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/dependents:
+    get:
+      operationId: listMyDependents
+      summary: Lister les personnes à ma charge
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfiles'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: addDependent
+      summary: Ajouter une personne à charge
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DependentInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients:
+    get:
+      operationId: searchEstablishmentPatients
+      summary: Rechercher les patients de l'établissement actif (nom, téléphone, identifiant)
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-130
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedPatientSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: registerPatientForEstablishment
+      summary: Créer un patient depuis le secrétariat (rendez-vous pris par téléphone ou sur place)
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-131
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientProfileInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/{patientId}:
+    get:
+      operationId: getEstablishmentPatient
+      summary: Consulter un patient de l'établissement actif
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-130
+      x-abac: active-establishment
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/support/accounts:
+    get:
+      operationId: supportSearchAccounts
+      summary: Rechercher un compte pour l'assistance (données administratives)
+      tags:
+      - Administration
+      x-service: Patient
+      x-policy: POL-193
+      x-abac: none
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      - name: phone
+        in: query
+        schema:
+          type: string
+      - name: email
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedPatientSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/slots:
+    get:
+      operationId: listAvailableSlots
+      summary: Lister les créneaux libres d'un professionnel ou d'un site
+      tags:
+      - Rendez-vous
+      x-service: Appointment
+      x-policy: POL-100
+      x-abac: none
+      parameters:
+      - name: professionalId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: siteId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: actId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
+      security: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Slots'
+  /api/v1/appointments:
+    post:
+      operationId: bookAppointment
+      summary: Réserver un créneau (pour soi, un proche, ou par le secrétariat)
+      tags:
+      - Rendez-vous
+      x-service: Appointment
+      x-policy: POL-150
+      x-abac: self-or-guardian | active-establishment
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/mine:
+    get:
+      operationId: listMyAppointments
+      summary: Lister mes rendez-vous et ceux de mes proches
+      tags:
+      - Rendez-vous
+      x-service: Appointment
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedAppointments'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}:
+    get:
+      operationId: getAppointment
+      summary: Consulter un rendez-vous
+      tags:
+      - Rendez-vous
+      x-service: Appointment
+      x-policy: POL-151
+      x-abac: self-or-guardian | active-establishment
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}/cancel:
+    post:
+      operationId: cancelAppointment
+      summary: Annuler un rendez-vous
+      tags:
+      - Rendez-vous
+      x-service: Appointment
+      x-policy: POL-152
+      x-abac: self-or-guardian | active-establishment
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancellationInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}/reschedule:
+    post:
+      operationId: rescheduleAppointment
+      summary: Déplacer un rendez-vous vers un autre créneau
+      tags:
+      - Rendez-vous
+      x-service: Appointment
+      x-policy: POL-152
+      x-abac: self-or-guardian | active-establishment
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/waitlist:
+    post:
+      operationId: joinWaitlist
+      summary: S'inscrire sur la liste d'attente d'un professionnel
+      tags:
+      - Rendez-vous
+      x-service: Appointment
+      x-policy: POL-150
+      x-abac: self-or-guardian
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitlistInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitlistEntry'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/agenda:
+    get:
+      operationId: getAgenda
+      summary: Agenda d'un ou plusieurs praticiens (jour, semaine, mois)
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-153
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - name: professionalIds
+        in: query
+        schema:
+          type: string
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: view
+        in: query
+        schema:
+          type: string
+          enum:
+          - day
+          - week
+          - month
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agenda'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/availability-rules:
+    get:
+      operationId: listAvailabilityRules
+      summary: Lister les règles de disponibilité
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-154
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityRules'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createAvailabilityRule
+      summary: Créer une règle de disponibilité (plages récurrentes)
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-154
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvailabilityRuleInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityRule'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/availability-rules/{ruleId}:
+    put:
+      operationId: updateAvailabilityRule
+      summary: Modifier une règle de disponibilité
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-154
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvailabilityRuleInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityRule'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/slots/block:
+    post:
+      operationId: blockSlots
+      summary: Bloquer des créneaux (absence, urgences)
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-154
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Slots'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}/arrive:
+    post:
+      operationId: markPatientArrived
+      summary: Enregistrer l'arrivée du patient
+      tags:
+      - Accueil
+      x-service: Appointment
+      x-policy: POL-155
+      x-abac: active-establishment
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/queue:
+    get:
+      operationId: getQueue
+      summary: File d'attente d'un site
+      tags:
+      - Accueil
+      x-service: Appointment
+      x-policy: POL-155
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - name: siteId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueEntries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}/start:
+    post:
+      operationId: startConsultation
+      summary: Démarrer la consultation
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-156
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}/complete:
+    post:
+      operationId: completeAppointment
+      summary: Terminer le rendez-vous
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-156
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}/no-show:
+    post:
+      operationId: markNoShow
+      summary: Déclarer le patient absent
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-156
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/payments:
+    post:
+      operationId: initiatePayment
+      summary: Initier le paiement en ligne d'un rendez-vous (Mobile Money, carte)
+      tags:
+      - Paiements
+      x-service: Payment
+      x-policy: POL-160
+      x-abac: self-or-guardian
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: listEstablishmentPayments
+      summary: Lister les paiements de l'établissement actif
+      tags:
+      - Paiements
+      x-service: Payment
+      x-policy: POL-162
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedPayments'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/payments/{paymentId}:
+    get:
+      operationId: getPayment
+      summary: Consulter l'état d'un paiement
+      tags:
+      - Paiements
+      x-service: Payment
+      x-policy: POL-161
+      x-abac: self-or-guardian | active-establishment
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/payments/webhooks/{provider}:
+    post:
+      operationId: receivePaymentWebhook
+      summary: Recevoir la notification signée de l'agrégateur
+      tags:
+      - Paiements
+      x-service: Payment
+      x-policy: POL-101
+      x-abac: verified-signature
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderWebhook'
+      security: []
+      responses:
+        '204':
+          description: Succès
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/payments/{paymentId}/refunds:
+    post:
+      operationId: refundPayment
+      summary: Rembourser tout ou partie d'un paiement
+      tags:
+      - Paiements
+      x-service: Payment
+      x-policy: POL-162
+      x-abac: active-establishment
+      parameters:
+      - name: paymentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/invoices:
+    get:
+      operationId: listInvoices
+      summary: Lister les factures de l'établissement actif
+      tags:
+      - Facturation
+      x-service: Billing
+      x-policy: POL-170
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - draft
+          - issued
+          - partially_paid
+          - paid
+          - cancelled
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedInvoices'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/invoices/mine:
+    get:
+      operationId: listMyInvoices
+      summary: Lister mes factures et reçus
+      tags:
+      - Facturation
+      x-service: Billing
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedInvoices'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/invoices/{invoiceId}/settlements:
+    post:
+      operationId: recordOnSiteSettlement
+      summary: Enregistrer un encaissement sur place (espèces, Mobile Money au guichet)
+      tags:
+      - Facturation
+      x-service: Billing
+      x-policy: POL-170
+      x-abac: active-establishment
+      parameters:
+      - name: invoiceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettlementInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/billing/daily-closing:
+    get:
+      operationId: getDailyClosing
+      summary: Synthèse des recettes de la journée
+      tags:
+      - Facturation
+      x-service: Billing
+      x-policy: POL-170
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - name: date
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: siteId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyClosing'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/notifications:
+    get:
+      operationId: listMyNotifications
+      summary: Lister mes notifications
+      tags:
+      - Notifications
+      x-service: Notification
+      x-policy: POL-102
+      x-abac: self
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedNotifications'
+        '401':
+          $ref: '#/components/responses/Problem'
+  /api/v1/notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      summary: Marquer une notification comme lue
+      tags:
+      - Notifications
+      x-service: Notification
+      x-policy: POL-102
+      x-abac: self
+      parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Succès
+        '401':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/notification-preferences/me:
+    put:
+      operationId: updateMyNotificationPreferences
+      summary: Choisir mes canaux de notification non obligatoires
+      tags:
+      - Notifications
+      x-service: Notification
+      x-policy: POL-120
+      x-abac: self
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferences'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/consents/me:
+    get:
+      operationId: listMyConsents
+      summary: Lister mes consentements
+      tags:
+      - Conformité
+      x-service: Compliance
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consents'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/consents:
+    post:
+      operationId: grantConsent
+      summary: Accorder un consentement
+      tags:
+      - Conformité
+      x-service: Compliance
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/consents/{consentId}/revoke:
+    post:
+      operationId: revokeConsent
+      summary: Retirer un consentement
+      tags:
+      - Conformité
+      x-service: Compliance
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - name: consentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/access-log/me:
+    get:
+      operationId: getMyAccessLog
+      summary: Consulter l'historique des accès à mes données de santé
+      tags:
+      - Conformité
+      x-service: Compliance
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      x-phase: 2
+      description: 'Phase 2 : le MVP ne stocke pas de donnée de santé, le journal est vide.'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedAccessLog'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/coverage/catalog:
+    get:
+      operationId: getCoverageCatalog
+      summary: Prestations couvertes par la CMU et établissements conventionnés
+      tags:
+      - Conformité
+      x-service: Compliance
+      x-policy: POL-100
+      x-abac: none
+      security: []
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverageCatalog'
+  /api/v1/documents:
+    post:
+      operationId: uploadVerificationDocument
+      summary: Déposer un justificatif (professionnel ou établissement)
+      tags:
+      - Vérification
+      x-service: Compliance
+      x-policy: POL-140
+      x-abac: self
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentUpload'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/documents/{documentId}:
+    get:
+      operationId: getVerificationDocument
+      summary: Obtenir un lien de lecture temporaire vers un justificatif
+      tags:
+      - Vérification
+      x-service: Compliance
+      x-policy: POL-191
+      x-abac: self | none
+      parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentLink'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+components:
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          description: Code stable <domaine>.<raison>
+          example: appointment.slot_unavailable
+        category:
+          type: string
+        correlationId:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+      - title
+      - status
+      - code
+    GeoPoint:
+      type: object
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+      required:
+      - latitude
+      - longitude
+    DirectoryEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - professional
+          - establishment
+        displayName:
+          type: string
+        specialties:
+          type: array
+          items:
+            type: string
+        commune:
+          type: string
+        neighbourhood:
+          type: string
+        distanceMeters:
+          type: integer
+        feeMinXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        acceptsCmu:
+          type: boolean
+        modes:
+          type: array
+          items:
+            type: string
+            enum:
+            - in_person
+            - teleconsultation
+            - home_visit
+        verified:
+          type: boolean
+        sponsored:
+          type: boolean
+          description: Mention « Sponsorisé » obligatoire si vrai (H4)
+        nextAvailableAt:
+          type: string
+          format: date-time
+    PagedDirectoryEntries:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DirectoryEntry'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+    ProfessionalPublicProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        profession:
+          type: string
+        specialties:
+          type: array
+          items:
+            type: string
+        gender:
+          type: string
+        bio:
+          type: string
+        verified:
+          type: boolean
+        practiceSites:
+          type: array
+          items:
+            $ref: '#/components/schemas/Site'
+        acts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Act'
+        acceptedPaymentMeans:
+          type: array
+          items:
+            type: string
+    EstablishmentPublicProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+        verified:
+          type: boolean
+        sites:
+          type: array
+          items:
+            $ref: '#/components/schemas/Site'
+        services:
+          type: array
+          items:
+            type: string
+        acceptsCmu:
+          type: boolean
+    ReferentialItem:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        parentCode:
+          type: string
+      required:
+      - code
+      - label
+    ReferentialItems:
+      type: array
+      items:
+        $ref: '#/components/schemas/ReferentialItem'
+    EstablishmentInput:
+      type: object
+      properties:
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - practice
+          - clinic
+          - medical_centre
+          - hospital
+          - maternity
+        legalId:
+          type: string
+        phone:
+          type: string
+      required:
+      - name
+      - kind
+    Establishment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+        status:
+          type: string
+          enum:
+          - draft
+          - pending_verification
+          - published
+          - rejected
+          - suspended
+        legalId:
+          type: string
+        phone:
+          type: string
+    SiteInput:
+      type: object
+      properties:
+        name:
+          type: string
+        communeCode:
+          type: string
+        neighbourhoodCode:
+          type: string
+        addressLine:
+          type: string
+        landmark:
+          type: string
+          description: Point de repère (GEO-002)
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+        openingHours:
+          type: object
+      required:
+      - name
+      - communeCode
+    Site:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        commune:
+          type: string
+        neighbourhood:
+          type: string
+        addressLine:
+          type: string
+        landmark:
+          type: string
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+    RejectionInput:
+      type: object
+      properties:
+        reason:
+          type: string
+      required:
+      - reason
+    SuspensionInput:
+      type: object
+      properties:
+        reason:
+          type: string
+        until:
+          type: string
+          format: date-time
+      required:
+      - reason
+    ProfessionalProfileInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        gender:
+          type: string
+        profession:
+          type: string
+        specialtyCodes:
+          type: array
+          items:
+            type: string
+        orderNumber:
+          type: string
+        bio:
+          type: string
+      required:
+      - firstName
+      - lastName
+      - profession
+    ProfessionalProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        profession:
+          type: string
+        specialtyCodes:
+          type: array
+          items:
+            type: string
+        verificationStatus:
+          type: string
+          enum:
+          - draft
+          - pending
+          - verified
+          - rejected
+          - suspended
+    Verification:
+      type: object
+      properties:
+        subjectId:
+          type: string
+          format: uuid
+        subjectKind:
+          type: string
+          enum:
+          - professional
+          - establishment
+        displayName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        documentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    PagedVerifications:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Verification'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+    MembershipInput:
+      type: object
+      properties:
+        professionalEmail:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - practitioner
+            - replacement
+            - secretary
+            - reception
+            - establishment_billing
+            - establishment_admin
+      required:
+      - professionalEmail
+      - roles
+    MembershipRolesInput:
+      type: object
+      properties:
+        roles:
+          type: array
+          items:
+            type: string
+      required:
+      - roles
+    Membership:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        establishmentId:
+          type: string
+          format: uuid
+        roles:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+          - invited
+          - active
+          - revoked
+    ActInput:
+      type: object
+      properties:
+        professionalId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        durationMinutes:
+          type: integer
+        feeXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        depositXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        cmuCovered:
+          type: boolean
+        onlineBooking:
+          type: boolean
+      required:
+      - professionalId
+      - label
+      - durationMinutes
+      - feeXof
+    Act:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        durationMinutes:
+          type: integer
+        feeXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        depositXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        cmuCovered:
+          type: boolean
+    Acts:
+      type: array
+      items:
+        $ref: '#/components/schemas/Act'
+    Coverage:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - cmu
+          - insurance
+        number:
+          type: string
+        insurerCode:
+          type: string
+        validTo:
+          type: string
+          format: date
+    PatientProfileInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+        phone:
+          type: string
+          description: E.164, ex. +2250700000001
+        email:
+          type: string
+        communeCode:
+          type: string
+        address:
+          type: string
+        emergencyContact:
+          type: object
+          properties:
+            name:
+              type: string
+            phone:
+              type: string
+        coverages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coverage'
+      required:
+      - firstName
+      - lastName
+      - dateOfBirth
+    PatientProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+        phone:
+          type: string
+        coverages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Coverage'
+    PatientProfiles:
+      type: array
+      items:
+        $ref: '#/components/schemas/PatientProfile'
+    DependentInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+        relationship:
+          type: string
+        legalRepresentative:
+          type: boolean
+      required:
+      - firstName
+      - lastName
+      - dateOfBirth
+      - relationship
+    PatientSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        phoneMasked:
+          type: string
+    PagedPatientSummaries:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientSummary'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+    Slot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum:
+          - free
+          - held
+          - booked
+          - blocked
+    Slots:
+      type: array
+      items:
+        $ref: '#/components/schemas/Slot'
+    BookingInput:
+      type: object
+      properties:
+        slotId:
+          type: string
+          format: uuid
+        patientId:
+          type: string
+          format: uuid
+          description: 'Absent : le patient connecté'
+        actId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - first
+          - follow_up
+          - check
+          - non_vital_emergency
+        paymentMode:
+          type: string
+          enum:
+          - online
+          - on_site
+        questionnaire:
+          type: object
+      required:
+      - slotId
+      - actId
+      - paymentMode
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        establishmentId:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        patientId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        actId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - pending_payment
+          - pending
+          - confirmed
+          - arrived
+          - in_consultation
+          - completed
+          - cancelled
+          - no_show
+          - expired
+        paymentMode:
+          type: string
+        amountXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        holdExpiresAt:
+          type: string
+          format: date-time
+    PagedAppointments:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Appointment'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+    CancellationInput:
+      type: object
+      properties:
+        reason:
+          type: string
+    RescheduleInput:
+      type: object
+      properties:
+        newSlotId:
+          type: string
+          format: uuid
+      required:
+      - newSlotId
+    WaitlistInput:
+      type: object
+      properties:
+        professionalId:
+          type: string
+          format: uuid
+        patientId:
+          type: string
+          format: uuid
+        wantedFrom:
+          type: string
+          format: date-time
+        wantedTo:
+          type: string
+          format: date-time
+      required:
+      - professionalId
+    WaitlistEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        patientId:
+          type: string
+          format: uuid
+        wantedFrom:
+          type: string
+          format: date-time
+        wantedTo:
+          type: string
+          format: date-time
+    Agenda:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Appointment'
+        blockedSlots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+    AvailabilityRuleInput:
+      type: object
+      properties:
+        professionalId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+        startTime:
+          type: string
+          example: 08:00
+        endTime:
+          type: string
+          example: '12:00'
+        actIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        onlineBooking:
+          type: boolean
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+      required:
+      - professionalId
+      - siteId
+      - weekday
+      - startTime
+      - endTime
+    AvailabilityRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekday:
+          type: integer
+        startTime:
+          type: string
+        endTime:
+          type: string
+    AvailabilityRules:
+      type: array
+      items:
+        $ref: '#/components/schemas/AvailabilityRule'
+    BlockInput:
+      type: object
+      properties:
+        professionalId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        reason:
+          type: string
+      required:
+      - professionalId
+      - from
+      - to
+    QueueEntry:
+      type: object
+      properties:
+        appointmentId:
+          type: string
+          format: uuid
+        patientDisplayName:
+          type: string
+        arrivedAt:
+          type: string
+          format: date-time
+        professionalId:
+          type: string
+          format: uuid
+    QueueEntries:
+      type: array
+      items:
+        $ref: '#/components/schemas/QueueEntry'
+    PaymentInput:
+      type: object
+      properties:
+        appointmentId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+          enum:
+          - orange
+          - mtn
+          - moov
+          - wave
+          - card
+        payerPhone:
+          type: string
+      required:
+      - appointmentId
+      - channel
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        appointmentId:
+          type: string
+          format: uuid
+        amountXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        channel:
+          type: string
+        status:
+          type: string
+          enum:
+          - initiated
+          - pending
+          - succeeded
+          - failed
+          - refunded
+        providerReference:
+          type: string
+        redirectUrl:
+          type: string
+          description: Pour les canaux qui exigent une page de paiement
+    PagedPayments:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+    ProviderWebhook:
+      type: object
+      description: Corps propre à l'agrégateur, vérifié par signature puis par un appel de statut
+    RefundInput:
+      type: object
+      properties:
+        amountXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        reason:
+          type: string
+      required:
+      - amountXof
+      - reason
+    Refund:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        paymentId:
+          type: string
+          format: uuid
+        amountXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        status:
+          type: string
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        invoiceNumber:
+          type: string
+        patientId:
+          type: string
+          format: uuid
+        appointmentId:
+          type: string
+          format: uuid
+        amountXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        paidXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        status:
+          type: string
+        issueDate:
+          type: string
+          format: date
+    PagedInvoices:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+    SettlementInput:
+      type: object
+      properties:
+        amountXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        means:
+          type: string
+          enum:
+          - cash
+          - mobile_money_counter
+          - card_counter
+      required:
+      - amountXof
+      - means
+    DailyClosing:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        totalXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        byMeans:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+            description: Montant en francs CFA (XOF), entier
+        invoiceCount:
+          type: integer
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+    PagedNotifications:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+    NotificationPreferences:
+      type: object
+      properties:
+        sms:
+          type: boolean
+        email:
+          type: boolean
+        push:
+          type: boolean
+        reminders:
+          type: boolean
+    ConsentInput:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - health_data_processing
+          - teleconsultation
+          - record_sharing
+          - marketing
+        version:
+          type: string
+        patientId:
+          type: string
+          format: uuid
+      required:
+      - kind
+      - version
+    Consent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        version:
+          type: string
+        grantedAt:
+          type: string
+          format: date-time
+        revokedAt:
+          type: string
+          format: date-time
+    Consents:
+      type: array
+      items:
+        $ref: '#/components/schemas/Consent'
+    AccessLogEntry:
+      type: object
+      properties:
+        occurredAt:
+          type: string
+          format: date-time
+        actorDisplayName:
+          type: string
+        establishmentName:
+          type: string
+        resource:
+          type: string
+        action:
+          type: string
+        reason:
+          type: string
+    PagedAccessLog:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessLogEntry'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        totalCount:
+          type: integer
+      required:
+      - items
+      - page
+      - pageSize
+      - totalCount
+    CoverageCatalog:
+      type: object
+      properties:
+        coveredServices:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              label:
+                type: string
+              patientShareRate:
+                type: number
+        conventionedEstablishmentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        source:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+    DocumentUpload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        kind:
+          type: string
+          enum:
+          - diploma
+          - order_registration
+          - practice_authorisation
+          - establishment_authorisation
+          - identity
+        subjectId:
+          type: string
+          format: uuid
+      required:
+      - file
+      - kind
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        fileName:
+          type: string
+        sizeBytes:
+          type: integer
+        uploadedAt:
+          type: string
+          format: date-time
+    DocumentLink:
+      type: object
+      properties:
+        url:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+    DeletionRequest:
+      type: object
+      properties:
+        requestedAt:
+          type: string
+          format: date-time
+        effectiveAt:
+          type: string
+          format: date-time
+    FavoriteInput:
+      type: object
+      properties:
+        targetId:
+          type: string
+          format: uuid
+        targetKind:
+          type: string
+          enum:
+          - professional
+          - establishment
+      required:
+      - targetId
+      - targetKind
+    Favorite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          format: uuid
+        targetKind:
+          type: string
+        displayName:
+          type: string
+        available:
+          type: boolean
+    Favorites:
+      type: array
+      items:
+        $ref: '#/components/schemas/Favorite'
+    ReceiptPdf:
+      type: string
+      format: binary
+  parameters:
+    EstablishmentHeader:
+      name: X-Establishment-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Établissement actif ; doit figurer dans le claim establishments
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Clé d'idempotence générée par le client, conservée 24 h
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Fields:
+      name: fields
+      in: query
+      schema:
+        type: string
+      description: Champs à renvoyer, séparés par des virgules (sobriété réseau)
+  responses:
+    Problem:
+      description: Erreur (problem+json)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  securitySchemes:
+    patients:
+      type: oauth2
+      description: Realm Keycloak « patients » (téléphone + OTP SMS)
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.healthy.ci/realms/patients/protocol/openid-connect/auth
+          tokenUrl: https://auth.healthy.ci/realms/patients/protocol/openid-connect/token
+          scopes: {}
+    professionals:
+      type: oauth2
+      description: Realm Keycloak « professionnels » (MFA pour les rôles à privilèges)
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.healthy.ci/realms/professionals/protocol/openid-connect/auth
+          tokenUrl: https://auth.healthy.ci/realms/professionals/protocol/openid-connect/token
+          scopes: {}

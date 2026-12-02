@@ -7,8 +7,18 @@ Plateforme de santé en microservices .NET 10 (Patient, Staff, Appointment, Bill
 - **Fait foi** : [README.md](README.md) et [docs/events/catalogue-evenements.md](docs/events/catalogue-evenements.md) (contrat des événements). Si le code diverge, corriger d'abord le contrat.
 - **Pilotage** : [docs/PLAN_DE_TRAVAIL.md](docs/PLAN_DE_TRAVAIL.md) (9 chantiers) et [planning/](planning/README.md) (itérations 00 à 08).
 - **Trace** : [docs/realisation/](docs/realisation/README.md) (notes, revues, recette).
+- **Plateforme (cadrage)** : [docs/cadrage/](docs/cadrage/README.md) fait foi pour l'évolution multi-établissements (architecture, [DAT](docs/cadrage/HEALTHY-Architecture-Technique.md), [guide de conception](docs/cadrage/HEALTHY-Guide-Conception-Technique.md), [sécurité](docs/cadrage/HEALTHY-Securite.md)) ; contrat REST : [docs/api-reference/openapi.yaml](docs/api-reference/openapi.yaml) ; événements cibles : § 6 du [catalogue](docs/events/catalogue-evenements.md).
 - **Cible produit** : [docs/besoins/](docs/besoins/analyse-ecarts-et-hypotheses.md) (cahier des besoins v1.1, analyse d'écarts, hypothèses de cadrage H1 à H8). `Healthy.Inventory` est **gelé** (H3) : aucune évolution fonctionnelle.
 - **Charte graphique** : [Healthy.DesignSystem/](Healthy.DesignSystem/README.md) ([ADR 0003](docs/adr/0003-charte-graphique-et-jetons-de-design.md)). Les interfaces n'utilisent que les rôles (`--hy-color-*`, `Hy…` en XAML), jamais une couleur en dur ; toute modification de `tokens/` est suivie de `npm run check` et du commit de `dist/`.
+
+## Conventions de la plateforme (itérations 09 et suivantes)
+
+- **Contrat d'abord** : route dans `openapi.yaml` (`operationId`, `x-policy` POL-1xx, `x-abac`) et événement au catalogue **avant** le code ; un test vérifie la couverture.
+- **Établissement actif** : en-tête `X-Establishment-Id` validé par la Gateway ; entités `IEstablishmentScoped` ; politique RLS créée dans la migration ; **test croisé entre deux établissements** pour chaque table multi-établissements.
+- **Données de santé** : uniquement dans MedicalRecords et Telehealth, chiffrées ; tout accès journalisé vers Compliance ; jamais dans un événement (identifiants seulement), un journal ou un SMS.
+- **Erreurs** : problem+json avec un code stable `<domaine>.<raison>` ; ABAC dans le handler (`IAccessGuard`), `404` pour une ressource hors portée.
+- **Intégrations externes** (agrégateurs de paiement et SMS, stockage objet) : derrière un port, avec un simulateur activable par configuration.
+- **Écritures** : `Idempotency-Key` sur les créations et paiements ; réservation et paiement jamais confirmés sans le serveur.
 
 ## Structure d'un service
 

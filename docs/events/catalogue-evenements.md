@@ -9,6 +9,7 @@ Contrat asynchrone de référence de la solution Healthy. Il a décrit l'**exist
 3. [Enveloppe](#3-enveloppe)
 4. [Fiches des événements](#4-fiches-des-événements)
 5. [Garanties de livraison](#5-garanties-de-livraison)
+6. [Événements cibles de la plateforme (MVP)](#6-événements-cibles-de-la-plateforme-mvp)
 
 ---
 
@@ -291,3 +292,56 @@ Limites complémentaires constatées pour le catalogue (hors défauts 1.x) :
 - Plusieurs événements contiennent des données personnelles ou de santé en clair, sans marquage de classification dans l'enveloppe.
 
 Les évolutions ultérieures sont ajoutées à ce document par l'itération qui les réalise (décision D5 de l'itération 00) ; l'itération 01 y a consigné la messagerie fiable.
+
+---
+
+## 6. Événements cibles de la plateforme (MVP)
+
+> Section ajoutée au cadrage de la plateforme (02/12/2026, phase 2). Elle fait foi pour les itérations à partir de 09 : aucun de ces événements n'est publié aujourd'hui. Statuts mis à jour après les spécifications fonctionnelles (phase 3) ; les payloads sont figés par l'itération qui publie chaque événement. Références : [DAT § 9](../cadrage/HEALTHY-Architecture-Technique.md#9-messagerie-et-outbox), [sécurité](../cadrage/HEALTHY-Securite.md).
+
+### 6.1 Enveloppe cible (évolution compatible)
+
+Les champs existants (`EventId`, `OccurredOn`) sont conservés ; la classe de base `IntegrationEvent` reçoit :
+
+| Champ | Type | Règle |
+| --- | --- | --- |
+| `EventVersion` | `int` | Version du schéma de l'événement (défaut 1) ; une rupture crée une nouvelle routing key suffixée `.v2` |
+| `Producer` | `string` | Nom du service producteur (`Appointment`, `Payment`…) |
+| `CorrelationId` | `string?` | `X-Correlation-ID` de la requête d'origine |
+| `EstablishmentId` | `Guid?` | Établissement concerné ; absent pour un événement transverse au patient. Le consommateur positionne ce contexte (RLS) avant d'écrire |
+| `DataClassification` | `string` | `public`, `internal`, `personal` ou `health`. Un événement `health` ne contient que des identifiants |
+
+Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de routing key ; leurs payloads qui portent des données personnelles en clair (`patient.created`…) sont revus dans l'itération qui les migre.
+
+### 6.2 Table de routage cible
+
+| Routing key | Producteur | Consommateurs | Classification | Payload (champs principaux) | Statut |
+| --- | --- | --- | --- | --- | --- |
+| `patient.registered` | Patient | Notification (message de bienvenue), Compliance (consentements initiaux) | personal | `PatientId`, `KeycloakUserId`, `RegisteredAt`, `Channel` (app, web, secrétariat) | Spécifié (phase 3) |
+| `patient.dependent-added` | Patient | aucun au MVP | personal | `GuardianPatientId`, `DependentPatientId`, `Relationship`, `LegalRepresentative` | Spécifié (phase 3) |
+| `staff.professional-submitted` | Staff | Notification (alerte back-office) | internal | `ProfessionalId`, `SubmittedAt` | Spécifié (phase 3) |
+| `staff.professional-verified` | Staff | Directory (publication), Notification | internal | `ProfessionalId`, `Profession`, `SpecialtyCodes`, `VerifiedAt`, `VerifiedBy` | Spécifié (phase 3) |
+| `staff.professional-suspended` | Staff | Directory (retrait), Appointment (blocage des nouvelles réservations), Notification | internal | `ProfessionalId`, `Reason`, `Until` | Spécifié (phase 3) |
+| `staff.membership-changed` | Staff | Directory (index), synchronisation Keycloak (claim `establishments`) | internal | `MembershipId`, `ProfessionalId`, `EstablishmentId`, `Roles`, `Status` | Spécifié (phase 3) |
+| `staff.act-changed` | Staff | Directory (tarifs, CMU), Appointment (durées) | internal | `ActId`, `ProfessionalId`, `EstablishmentId`, `DurationMinutes`, `FeeXof`, `CmuCovered`, `Deleted` | Spécifié (phase 3) |
+| `directory.establishment-verified` | Directory | Notification, Staff (activation des appartenances) | internal | `EstablishmentId`, `VerifiedAt` | Spécifié (phase 3) |
+| `directory.establishment-suspended` | Directory | Appointment, Notification | internal | `EstablishmentId`, `Reason` | Spécifié (phase 3) |
+| `appointment.slots-changed` | Appointment | Directory (`next_available_at`) | public | `ProfessionalId`, `SiteId`, `NextAvailableAt` | Spécifié (phase 3) |
+| `appointment.booked` | Appointment | Notification (SMS de confirmation, rappel planifié), Billing | personal | `AppointmentId`, `Code`, `PatientId`, `ProfessionalId`, `SiteId`, `Start`, `ActId`, `PaymentMode`, `AmountXof` | Spécifié (phase 3) |
+| `appointment.expired` | Appointment | Notification | personal | `AppointmentId`, `PatientId` | Spécifié (phase 3) |
+| `appointment.slot-released` | Appointment | Notification (offre aux inscrits de la liste d'attente) | personal | `SlotId`, `ProfessionalId`, `Start`, `WaitlistPatientIds` | Spécifié (phase 3) |
+| `appointment.patient-arrived` | Appointment | Billing (facture sur place) | personal | `AppointmentId`, `PatientId`, `ArrivedAt` | Spécifié (phase 3) |
+| `appointment.cancelled` (existant, enrichi) | Appointment | Notification, Billing, Payment (remboursement selon les conditions) | personal | + `CancelledBy` (patient, établissement), `RefundEligible` | Spécifié (phase 3) |
+| `payment.succeeded` | Payment | Appointment (confirmation), Billing (règlement), Notification (reçu) | personal | `PaymentId`, `AppointmentId`, `AmountXof`, `Channel`, `ProviderReference`, `SucceededAt` | Spécifié (phase 3) |
+| `payment.failed` | Payment | Appointment, Notification | personal | `PaymentId`, `AppointmentId`, `ReasonCode` | Spécifié (phase 3) |
+| `payment.refunded` | Payment | Billing, Notification | personal | `PaymentId`, `RefundId`, `AmountXof` | Spécifié (phase 3) |
+| `billing.invoice.settled` | Billing | Notification (reçu) | personal | `InvoiceId`, `PatientId`, `AmountXof`, `Means` | Spécifié (phase 3) |
+| `compliance.consent-granted`, `compliance.consent-revoked` | Compliance | aucun au MVP (MedicalRecords et Telehealth en phase 2) | personal | `ConsentId`, `PatientId`, `Kind`, `Version` | Spécifié (phase 3) |
+| `compliance.health-data-accessed` | MedicalRecords, Telehealth (phase 2) | Compliance (journal d'accès) | health | `PatientId`, `ActorId`, `EstablishmentId`, `Resource`, `Action`, `Reason` | Phase 2 |
+| `notification.delivery-failed` | Notification | aucun (supervision) | internal | `NotificationId`, `Channel`, `ReasonCode` | Spécifié (phase 3) |
+
+### 6.3 Règles
+
+- Aucun numéro de téléphone, adresse ni contenu médical dans un payload : le consommateur qui en a besoin (Notification) les obtient par sa propre projection ou par un appel de lecture.
+- Les rappels de rendez-vous sont planifiés par Notification à la réception de `appointment.booked` et annulés à la réception de `appointment.cancelled` ou `appointment.rescheduled`.
+- Chaque événement de cette table obtient une fiche (§ 4) et un test de contrat dans l'itération qui le publie.

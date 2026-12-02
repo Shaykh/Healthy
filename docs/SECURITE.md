@@ -2,6 +2,8 @@
 
 Contrat de sécurité de la plateforme Healthy. Il décrit les politiques du code, dont `RequireStaffMember` (`POL-006`), **introduite par l'itération 03** (décision D6, validée le 19/11/2026) pour `NotificationsController`. Plan : [planning/iteration-03-autorisation-et-tests-api.md](../planning/iteration-03-autorisation-et-tests-api.md).
 
+> **Plateforme multi-établissements** : les rôles, politiques (POL-100 et suivantes) et règles ABAC cibles sont dans [`docs/cadrage/HEALTHY-Securite.md`](cadrage/HEALTHY-Securite.md). Ce document reste valable pour les endpoints actuels (POL-001 à POL-006) jusqu'à leur migration.
+
 Sources de vérité : [README.md](../README.md) (§ Authorization), [realm Keycloak](../docker/keycloak/realm-healthy.json), `Healthy.Shared.Infrastructure.Authorization` (`Roles`, `Policies`) et `Healthy.Shared.Infrastructure.Authentication.AuthenticationServiceExtensions`. Si le code diverge de ce document, corriger d'abord le contrat.
 
 > **Statut : matrice validée le 20/11/2026** par l'utilisateur, telle quelle (point d'arrêt 1 de l'itération 03).
