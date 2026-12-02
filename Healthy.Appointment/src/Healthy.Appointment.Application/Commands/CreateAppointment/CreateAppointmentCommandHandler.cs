@@ -10,7 +10,7 @@ using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 namespace Healthy.Appointment.Application.Commands.CreateAppointment;
 
 /// <summary>
-/// Handler for creating a new appointment.
+/// Handler de la commande de création d'un rendez-vous.
 /// </summary>
 public sealed class CreateAppointmentCommandHandler(
     IAppointmentRepository repository,

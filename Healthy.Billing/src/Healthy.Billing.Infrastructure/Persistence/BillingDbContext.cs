@@ -7,8 +7,8 @@ using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 namespace Healthy.Billing.Infrastructure.Persistence;
 
 /// <summary>
-/// Entity Framework Core database context for billing (invoices).
-/// Implements IHasOutbox for transactional outbox and IProcessedMessageStoreDbContext for consumer idempotency.
+/// Contexte de base de données Entity Framework Core de la facturation (factures).
+/// Implémente <c>IHasOutbox</c> pour l'outbox transactionnelle et <c>IProcessedMessageStoreDbContext</c> pour l'idempotence du consommateur.
 /// </summary>
 public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options) : DbContext(options), IHasOutbox, IProcessedMessageStoreDbContext
 {

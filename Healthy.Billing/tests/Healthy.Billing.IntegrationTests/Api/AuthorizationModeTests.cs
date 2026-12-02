@@ -18,7 +18,7 @@ namespace Healthy.Billing.IntegrationTests.Api;
 [Collection(IntegrationCollection.Name)]
 public sealed class AuthorizationModeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbit)
 {
-    /// <summary>CT-03-001 : test de non-régression (le défaut 3.1, policies introuvables, est corrigé par REV-02-003).</summary>
+    /// <summary>CT-03-001 : test de non-régression (le défaut 3.1, politiques d'autorisation introuvables, est corrigé par REV-02-003).</summary>
     [Fact]
     public async Task Given_DevelopmentWithoutAuthority_When_GetInvoices_Then_200()
     {
@@ -29,7 +29,7 @@ public sealed class AuthorizationModeTests(PostgreSqlFixture postgres, RabbitMqF
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
     }
 
-    /// <summary>CT-03-007 : avec le rôle <c>receptionist</c>, la policy <c>RequireBillingStaff</c> doit refuser l'accès.</summary>
+    /// <summary>CT-03-007 : avec le rôle <c>receptionist</c>, la politique d'autorisation <c>RequireBillingStaff</c> doit refuser l'accès.</summary>
     [Fact]
     public async Task Given_DevelopmentWithReceptionistRole_When_GetInvoices_Then_403()
     {

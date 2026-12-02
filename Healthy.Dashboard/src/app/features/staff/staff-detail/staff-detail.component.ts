@@ -74,7 +74,7 @@ export class StaffDetailComponent {
             catchError((err: unknown) => {
               this.staff.set(null);
               this.scheduleRows.set([]);
-              this.error.set(httpErrorDetail(err));
+              this.error.set(httpErrorDetail(err, this.transloco));
               return EMPTY;
             }),
             finalize(() => this.loading.set(false)),
@@ -128,7 +128,7 @@ export class StaffDetailComponent {
           this.messages.add({
             severity: 'error',
             summary: this.transloco.translate('staffDetail.toast.refreshFailed'),
-            detail: httpErrorDetail(err),
+            detail: httpErrorDetail(err, this.transloco),
             life: 8000,
           });
         },
@@ -169,7 +169,7 @@ export class StaffDetailComponent {
           this.messages.add({
             severity: 'error',
             summary: this.transloco.translate('staffDetail.toast.updateFailed'),
-            detail: httpErrorDetail(err),
+            detail: httpErrorDetail(err, this.transloco),
             life: 8000,
           });
         },
@@ -203,7 +203,7 @@ export class StaffDetailComponent {
               this.messages.add({
                 severity: 'error',
                 summary: this.transloco.translate('staffDetail.toast.deleteFailed'),
-                detail: httpErrorDetail(err),
+                detail: httpErrorDetail(err, this.transloco),
                 life: 8000,
               });
             },

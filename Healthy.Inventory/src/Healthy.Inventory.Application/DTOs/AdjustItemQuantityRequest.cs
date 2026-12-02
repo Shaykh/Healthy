@@ -1,7 +1,7 @@
 namespace Healthy.Inventory.Application.DTOs;
 
 /// <summary>
-/// Request for adjusting an inventory item's quantity (restock or consumption).
+/// Requête d'ajustement de la quantité d'un article de stock (réapprovisionnement ou consommation).
 /// </summary>
 public sealed record AdjustItemQuantityRequest
 {

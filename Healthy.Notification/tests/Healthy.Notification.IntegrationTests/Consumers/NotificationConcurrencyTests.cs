@@ -11,7 +11,7 @@ namespace Healthy.Notification.IntegrationTests.Consumers;
 /// <summary>
 /// Course concurrente sur l'enregistrement d'une notification (itération 02, D8 et D9) : plusieurs insertions simultanées pour le même
 /// événement source (même <c>SourceEventId</c>, même cible, même type), chacune dans sa propre portée (son propre DbContext), contre un
-/// vrai PostgreSQL. Une seule ligne doit exister, aucune exception ne doit sortir du dépôt, et chaque perdant reçoit <c>Duplicate</c>.
+/// vrai PostgreSQL. Une seule ligne doit exister, aucune exception ne doit sortir du repository, et chaque perdant reçoit <c>Duplicate</c>.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(IntegrationCollection.Name)]

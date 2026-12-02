@@ -4,7 +4,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Domain.Aggregates;
 
 /// <summary>
-/// Aggregate root representing an invoice for a patient.
+/// Racine d'agrégat représentant la facture d'un patient.
 /// </summary>
 public sealed class Invoice : AggregateRoot
 {
@@ -17,7 +17,7 @@ public sealed class Invoice : AggregateRoot
     public DateOnly? DueDate { get; private set; }
     public string? Description { get; private set; }
     /// <summary>
-    /// When set, this invoice was created for a completed appointment; used to cancel the draft when the appointment is cancelled.
+    /// Si elle est renseignée, la facture a été créée pour un rendez-vous terminé ; sert à annuler le brouillon lorsque le rendez-vous est annulé.
     /// </summary>
     public Guid? AppointmentId { get; private set; }
 
@@ -50,9 +50,17 @@ public sealed class Invoice : AggregateRoot
     }
 
     /// <summary>
-    /// Creates a new invoice.
+    /// Crée une facture.
     /// </summary>
-    /// <param name="appointmentId">Optional. When set, links this invoice to an appointment (e.g. for cancelling the draft when the appointment is cancelled).</param>
+    /// <param name="patientId">Identifiant du patient facturé ; ne doit pas être vide.</param>
+    /// <param name="invoiceNumber">Numéro de la facture ; obligatoire.</param>
+    /// <param name="status">Statut initial de la facture.</param>
+    /// <param name="amount">Montant de la facture ; ne peut pas être négatif et doit respecter la précision de la devise (XOF sans décimale).</param>
+    /// <param name="currency">Code de la devise ; XOF par défaut.</param>
+    /// <param name="issueDate">Date d'émission ; la date du jour (UTC) par défaut.</param>
+    /// <param name="dueDate">Date d'échéance (facultative).</param>
+    /// <param name="description">Description de la facture (facultative).</param>
+    /// <param name="appointmentId">Facultatif. S'il est renseigné, lie la facture à un rendez-vous (par exemple pour annuler le brouillon lorsque le rendez-vous est annulé).</param>
     public static Result<Invoice> Create(
         Guid patientId,
         string invoiceNumber,
@@ -109,7 +117,7 @@ public sealed class Invoice : AggregateRoot
     }
 
     /// <summary>
-    /// Updates the invoice.
+    /// Met à jour la facture.
     /// </summary>
     public Result Update(
         InvoiceStatus status,

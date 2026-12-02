@@ -9,7 +9,7 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Application.Commands.CreatePatient;
 
 /// <summary>
-/// Handler for creating a new patient.
+/// Handler de la commande de création d'un patient.
 /// </summary>
 public sealed class CreatePatientCommandHandler(
     IPatientRepository repository,

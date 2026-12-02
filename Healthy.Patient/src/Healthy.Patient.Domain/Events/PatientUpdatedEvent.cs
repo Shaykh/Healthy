@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Patient.Domain.Events;
 
 /// <summary>
-/// Domain event raised when a patient is updated.
+/// Événement de domaine levé à la mise à jour d'un patient.
 /// </summary>
 public sealed record PatientUpdatedEvent(
     Guid PatientId,

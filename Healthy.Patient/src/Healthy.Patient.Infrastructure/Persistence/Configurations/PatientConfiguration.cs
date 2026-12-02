@@ -5,7 +5,7 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// EF Core configuration for the Patient aggregate.
+/// Configuration EF Core de l'agrégat patient.
 /// </summary>
 internal sealed class PatientConfiguration : IEntityTypeConfiguration<PatientAggregate>
 {

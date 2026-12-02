@@ -110,16 +110,30 @@ ADR : [0002-bibliotheque-composants-dashboard.md](../adr/0002-bibliotheque-compo
 
 Note : [implementation-notes/iteration-07.md](implementation-notes/iteration-07.md) ; cahier de recette : [recette/iteration-07.md](recette/iteration-07.md).
 
+## Iteration 08 - Documentation et commentaires XML en français
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [CLAUDE.md](../../CLAUDE.md) : langue (documentation et `///` en français, code, logs et exceptions en anglais) ;
+- [PLAN_DE_TRAVAIL.md](../PLAN_DE_TRAVAIL.md) § chantier 8 : 8.1 à 8.3 ;
+- [catalogue-evenements.md](../events/catalogue-evenements.md), [SECURITE.md](../SECURITE.md), [CHAINE_CI_CD.md](../CHAINE_CI_CD.md) : sources de vérité des documents traduits ;
+- [glossaire-traduction.md](glossaire-traduction.md) : vocabulaire et style communs (D1), validé par l'utilisateur le 30/11/2026 ;
+- [scripts/controle-anglais.ps1](scripts/controle-anglais.ps1) : contrôle local des marqueurs anglais résiduels (D10), exceptions justifiées dans [scripts/controle-anglais.exceptions.txt](scripts/controle-anglais.exceptions.txt).
+
+Un lot de correctifs précède la traduction (Task 2 : reports de l'itération 07, AN-07-09, AN-07-01 à 03, REV-07-018, et `IncludeXmlComments` pour Swagger) ; ensuite, aucune traduction ne change de comportement. Pendant la recette, deux anomalies du Dashboard ont été corrigées sur décision de l'utilisateur : REV-08-011 (santé dégradée de la Gateway affichée avec le détail par service) et AN-08-01 (longueurs maximales des formulaires Patient et Personnel alignées sur l'API).
+
+Note : [implementation-notes/iteration-08.md](implementation-notes/iteration-08.md) ; cahier de recette : [recette/iteration-08.md](recette/iteration-08.md) ; revues de fin d'itération : [revues/iteration-08-fin-revue-1.md](revues/iteration-08-fin-revue-1.md), [revues/iteration-08-fin-revue-2.md](revues/iteration-08-fin-revue-2.md). Bilan final des 9 chantiers : [PLAN_DE_TRAVAIL.md](../PLAN_DE_TRAVAIL.md#bilan-final-01122026).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
 | --- | --- | --- | --- |
 | 00 | Socle de pilotage et harnais de tests | ✅ Close le 19/11/2026 (revues 1 et 2, catalogue validé ; commits `7751928`, `a30780f`) | [iteration-00](implementation-notes/iteration-00.md) |
 | 01 | Messagerie fiable | ✅ Close le 20/11/2026 : PR #3 fusionnée dans `develop` (`61bac0d`), CI verte ; revues 1 à 4 soldées ; réserves CT-01-003, 006 et 009 acceptées le 19/11/2026 ; checks obligatoires sur `develop` à régler par l'utilisateur | [iteration-01](implementation-notes/iteration-01.md) |
-| 02 | Idempotence des consommateurs | ✅ Close le 20/11/2026 avec réserves : revue 1 soldée (`9617d20`) ; CT-02-007 non joué (réserve acceptée) ; PR vers `develop` et CI à faire | [iteration-02](implementation-notes/iteration-02.md) |
-| 03 | Autorisation et tests d'API | 🟡 tests verts ; recette manuelle CT-03-006 à jouer (tâches 1 à 7 réalisées hors Step 2 de la Task 7 ; matrice de `docs/SECURITE.md` validée le 20/11/2026 ; CI à constater sur la PR) | [iteration-03](implementation-notes/iteration-03.md) |
-| 04 | Tests d'architecture | 🟡 tâches 1 à 4 livrées (commits `62e30c8`, `68d2dd7`, `beb8d80`), tests verts en local ; revue 1 (REV-04-001 à 009) et revue 2 (REV-04-010 à 013) traitées, à relire et commiter ; CI à constater sur la PR | [iteration-04](implementation-notes/iteration-04.md) |
+| 02 | Idempotence des consommateurs | ✅ Close le 20/11/2026 avec réserves : revue 1 soldée (`9617d20`) ; CT-02-007 non joué (réserve acceptée) ; PR #5 fusionnée, CI verte sur les PR suivantes (constat du 01/12/2026) | [iteration-02](implementation-notes/iteration-02.md) |
+| 03 | Autorisation et tests d'API | ✅ Close le 01/12/2026 : tâches 1 à 7 réalisées ; matrice de `docs/SECURITE.md` validée le 20/11/2026 ; PR #6 fusionnée, CI verte ; CT-03-006 joué OK le 01/12/2026 (rattrapage pendant la recette de l'itération 08) | [iteration-03](implementation-notes/iteration-03.md) |
+| 04 | Tests d'architecture | ✅ Close le 01/12/2026 : tâches 1 à 4 livrées (commits `62e30c8`, `68d2dd7`, `beb8d80`), tests verts en local ; revue 1 (REV-04-001 à 009) et revue 2 (REV-04-010 à 013) traitées ; PR #7 fusionnée, CI verte | [iteration-04](implementation-notes/iteration-04.md) |
 | 05 | Remplacement de MediatR | ✅ close le 25/11/2026 avec réserves : tâches 1 à 15 réalisées (MediatR supprimé, règle 5.A.7 active, parcours de bout en bout joué, AN-01 corrigée) ; tests verts en local (1230 unitaires, 249 d'intégration) ; `Healthy.E2E` non verts reportés à l'itération 06 (D18) ; revue de fin d'itération faite (D16) ; CI verte ; PR #8 fusionnée dans `develop` (`c662ec9`) | [iteration-05](implementation-notes/iteration-05.md) |
 | 06 | Industrialisation | 🟡 tâches 1 à 13 réalisées ; non close : validations après fusion (D16) à faire par l'utilisateur | [iteration-06](implementation-notes/iteration-06.md) |
 | 07 | Migration Angular 19 → 22 et remplacement de PrimeNG | ✅ close le 30/11/2026 (recette prononcée OK par l'utilisateur le 30/11/2026, CI de la PR verte) : Angular 22.3 + Angular Material 22.3, Vitest, zoneless et OnPush, audit npm à 0 vulnérabilité sans exception ; 244 tests verts ; anomalies de recette AN-07-08 à 10 corrigées | [iteration-07](implementation-notes/iteration-07.md) |
-| 08 | – | ⬜ | – |
+| 08 | Documentation et commentaires XML en français | ✅ Close le 01/12/2026 : Tasks 1 à 15 réalisées (glossaire validé le 30/11/2026, revues de fin d'itération traitées, CI de la PR verte) ; recette jouée OK (CT-08-001 à 007, anomalies REV-08-011 et AN-08-01 corrigées pendant la séance ; rattrapage CT-03-006 OK) ; constats D15 consolidés, bilan final des 9 chantiers dans `docs/PLAN_DE_TRAVAIL.md` | [iteration-08](implementation-notes/iteration-08.md) |

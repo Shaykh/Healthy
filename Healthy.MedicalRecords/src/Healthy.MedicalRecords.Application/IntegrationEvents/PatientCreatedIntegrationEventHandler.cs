@@ -10,8 +10,8 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.MedicalRecords.Application.IntegrationEvents;
 
 /// <summary>
-/// Handles PatientCreatedIntegrationEvent from the Patient service.
-/// Creates an initial "Registration" medical record so the patient has a chart.
+/// Handler de <c>PatientCreatedIntegrationEvent</c>, publié par le service Patient.
+/// Crée un dossier médical initial de type « Registration » pour que le patient dispose d'un dossier.
 /// Idempotent (clé métier : <c>PatientId</c> + type <c>Registration</c>) : si le dossier existe, le message est acquitté sans effet.
 /// </summary>
 public sealed class PatientCreatedIntegrationEventHandler(

@@ -3,7 +3,7 @@ using Healthy.Billing.Domain;
 namespace Healthy.Billing.Application.DTOs;
 
 /// <summary>
-/// Request for updating an invoice.
+/// Requête de mise à jour d'une facture.
 /// </summary>
 public sealed record UpdateInvoiceRequest
 {

@@ -12,7 +12,7 @@ namespace Healthy.Shared.Testing.Architecture;
 /// <param name="Api">Assembly de la couche Api.</param>
 /// <param name="HasDomainEvents">
 /// Indique que le service publie des événements de domaine (tous sauf Notification) : la règle 5.A.4 exige alors
-/// au moins un gestionnaire dans <c>DomainEvents.Handlers</c> (non-vacuité).
+/// au moins un handler dans <c>DomainEvents.Handlers</c> (non-vacuité).
 /// </param>
 public sealed record ServiceAssemblies(
     string NamespacePrefix,
@@ -46,7 +46,7 @@ public sealed record ServiceAssemblies(
     /// <summary>Espace de noms de la couche Api du service.</summary>
     public string ApiNamespace => $"{NamespacePrefix}.Api";
 
-    /// <summary>Espace de noms des gestionnaires d'événements de domaine (règle 5.A.4, décision D6).</summary>
+    /// <summary>Espace de noms des handlers d'événements de domaine (règle 5.A.4, décision D6).</summary>
     public string DomainEventHandlersNamespace => $"{ApplicationNamespace}.DomainEvents.Handlers";
 
     /// <summary>Préfixes des 6 autres services (règle 5.A.3).</summary>

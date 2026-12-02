@@ -5,7 +5,7 @@ using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
 namespace Healthy.Staff.Domain.Tests;
 
 /// <summary>
-/// Tests for the Staff aggregate.
+/// Tests de l'agrégat du personnel.
 /// </summary>
 public class StaffTests
 {

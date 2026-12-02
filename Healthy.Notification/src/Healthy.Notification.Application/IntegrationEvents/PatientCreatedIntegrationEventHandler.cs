@@ -7,7 +7,7 @@ using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 namespace Healthy.Notification.Application.IntegrationEvents;
 
 /// <summary>
-/// Handles PatientCreatedIntegrationEvent: creates a notification for the patient (target).
+/// Handler de <c>PatientCreatedIntegrationEvent</c> : crée une notification pour le patient (la cible).
 /// </summary>
 public sealed class PatientCreatedIntegrationEventHandler(
     INotificationRepository repository,

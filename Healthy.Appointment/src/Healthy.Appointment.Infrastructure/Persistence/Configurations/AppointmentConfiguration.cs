@@ -6,7 +6,7 @@ using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 namespace Healthy.Appointment.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Entity Framework Core configuration for the Appointment aggregate.
+/// Configuration EF Core de l'agrégat rendez-vous.
 /// </summary>
 internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<AppointmentAggregate>
 {

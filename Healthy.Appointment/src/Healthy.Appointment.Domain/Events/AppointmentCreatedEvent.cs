@@ -4,7 +4,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Appointment.Domain.Events;
 
 /// <summary>
-/// Domain event raised when an appointment is created.
+/// Événement de domaine levé lorsqu'un rendez-vous est créé.
 /// </summary>
 public sealed record AppointmentCreatedEvent(
     Guid AppointmentId,

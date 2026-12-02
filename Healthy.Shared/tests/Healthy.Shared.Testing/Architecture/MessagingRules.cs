@@ -12,10 +12,10 @@ public static class MessagingRules
     private static readonly string MessagePublisher = typeof(IMessagePublisher).FullName!;
 
     /// <summary>
-    /// 5.A.4 : les gestionnaires d'événements de domaine (espace de noms <c>DomainEvents.Handlers</c>, décision D6)
+    /// 5.A.4 : les handlers d'événements de domaine (espace de noms <c>DomainEvents.Handlers</c>, décision D6)
     /// n'utilisent pas <c>IMessagePublisher</c> mais l'outbox. Échoue si le service a des événements de domaine
     /// (<see cref="ServiceAssemblies.HasDomainEvents"/>) et qu'aucun type n'est trouvé dans l'espace de noms.
-    /// Contrôle de placement : un type de l'assembly Application qui implémente une interface de gestionnaire
+    /// Contrôle de placement : un type de l'assembly Application qui implémente une interface de handler
     /// d'événement de domaine (<see cref="CqrsConventions.DomainEventHandlerInterfaces"/>) hors de cet espace de noms
     /// échapperait à la règle, il est donc signalé.
     /// </summary>

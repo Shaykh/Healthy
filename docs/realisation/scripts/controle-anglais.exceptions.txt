@@ -1,0 +1,24 @@
+# Exceptions du script controle-anglais.ps1 (décision D10 de l'itération 08).
+#
+# Une exception justifie qu'une ligne signalée est légitime (terme du glossaire, citation de code ou de message,
+# nom propre). Elle ne sert jamais à masquer du texte à traduire.
+#
+# Format, une exception par ligne :
+#
+#     motif => raison
+#     motif => chemin => raison
+#
+#   - motif  : expression régulière .NET (sans tenir compte de la casse), appliquée à la ligne signalée
+#              telle qu'elle figure dans le fichier ;
+#   - chemin : optionnel, joker de type -like sur le chemin relatif à la racine du dépôt, avec « / »
+#              (par exemple « Healthy.Shared/* ») ; absent, l'exception vaut pour tout le dépôt ;
+#   - raison : obligatoire, en français.
+#
+# Les lignes vides et celles qui commencent par « # » sont ignorées. Le séparateur est exactement « espace,
+# signe égal, signe supérieur, espace ».
+#
+# Exceptions.
+
+PrimeUI license is not configured => docs/adr/0002-* => citation littérale du message console de PrimeNG 22 (bibliothèque tierce), reproduite telle quelle dans l'ADR
+Failed to create draft invoice for appointment => docs/RUNBOOKS.md => citation littérale d'un message d'exception de l'API (D8 : messages non traduits), reproduite telle quelle dans le runbook
+Cannot write DateTime with Kind=Unspecified => Healthy.Appointment/tests/* => citation littérale d'un message d'exception de Npgsql (bibliothèque tierce), reproduite telle quelle dans le commentaire du test

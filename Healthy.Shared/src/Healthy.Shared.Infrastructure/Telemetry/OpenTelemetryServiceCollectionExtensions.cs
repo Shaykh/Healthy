@@ -9,9 +9,9 @@ using OpenTelemetry.Trace;
 namespace Healthy.Shared.Infrastructure.Telemetry;
 
 /// <summary>
-/// Configures distributed tracing and metrics with OpenTelemetry for HTTP (ASP.NET Core and HttpClient) and optional OTLP/Console export.
-/// Call from API or Gateway startup. For RabbitMQ trace propagation, use the messaging types in Healthy.Shared.Infrastructure.Messaging
-/// (publisher and consumer inject/extract W3C trace context via message headers).
+/// Configure le traçage distribué et les métriques avec OpenTelemetry pour HTTP (ASP.NET Core et HttpClient), avec un export OTLP ou console facultatif.
+/// À appeler au démarrage d'une API ou de la Gateway. Pour la propagation des traces RabbitMQ, utiliser les types de messagerie de <c>Healthy.Shared.Infrastructure.Messaging</c>
+/// (le producteur et le consommateur injectent et extraient le contexte de trace W3C dans les en-têtes des messages).
 /// </summary>
 public static class OpenTelemetryServiceCollectionExtensions
 {
@@ -19,15 +19,15 @@ public static class OpenTelemetryServiceCollectionExtensions
     private const string DefaultServiceName = "Healthy.Service";
 
     /// <summary>
-    /// Adds OpenTelemetry tracing and metrics with ASP.NET Core and HttpClient instrumentation.
-    /// Service name is read from configuration "OpenTelemetry:ServiceName" or uses the provided <paramref name="serviceName"/>.
-    /// Resource attribute "deployment.environment" is set from "OpenTelemetry:DeploymentEnvironment", or from ASPNETCORE_ENVIRONMENT / DOTNET_ENVIRONMENT when not specified, for filtering in the observability backend.
-    /// When "OpenTelemetry:OtlpEndpoint" is set, exports to OTLP; otherwise (or in addition when "OpenTelemetry:EnableConsoleExporter" is true) exports to console.
-    /// Metrics: HTTP server request duration and count (and HttpClient when applicable); export same as traces (OTLP and/or console).
+    /// Ajoute le traçage et les métriques OpenTelemetry avec l'instrumentation d'ASP.NET Core et de HttpClient.
+    /// Le nom du service est lu dans <c>OpenTelemetry:ServiceName</c>, sinon c'est <paramref name="serviceName"/> qui est utilisé.
+    /// L'attribut de ressource <c>deployment.environment</c> vient de <c>OpenTelemetry:DeploymentEnvironment</c>, ou à défaut de <c>ASPNETCORE_ENVIRONMENT</c> / <c>DOTNET_ENVIRONMENT</c>, pour filtrer dans l'outil d'observabilité.
+    /// Quand <c>OpenTelemetry:OtlpEndpoint</c> est renseignée, l'export se fait en OTLP ; sinon (ou en plus quand <c>OpenTelemetry:EnableConsoleExporter</c> vaut <see langword="true"/>), il se fait dans la console.
+    /// Métriques : durée et nombre des requêtes HTTP serveur (et HttpClient le cas échéant) ; même export que les traces (OTLP et/ou console).
     /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <param name="configuration">Application configuration.</param>
-    /// <param name="serviceName">Default service name when not specified in configuration.</param>
+    /// <param name="services">Collection de services.</param>
+    /// <param name="configuration">Configuration de l'application.</param>
+    /// <param name="serviceName">Nom de service par défaut, utilisé quand la configuration n'en fournit pas.</param>
     public static IServiceCollection AddHealthyOpenTelemetry(
         this IServiceCollection services,
         IConfiguration configuration,

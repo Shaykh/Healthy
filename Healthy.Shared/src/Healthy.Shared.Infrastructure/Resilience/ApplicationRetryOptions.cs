@@ -1,19 +1,20 @@
 namespace Healthy.Shared.Infrastructure.Resilience;
 
 /// <summary>
-/// Configuration for application-level retry (critical commands).
+/// Configuration de la nouvelle tentative applicative (commandes critiques).
 /// </summary>
 public sealed class ApplicationRetryOptions
 {
+    /// <summary>Nom de la section de configuration (<c>ApplicationRetry</c>).</summary>
     public const string SectionName = "ApplicationRetry";
 
     /// <summary>
-    /// Maximum number of retry attempts (excluding the first try). Default: 3.
+    /// Nombre maximal de nouvelles tentatives, hors première tentative. Défaut : 3.
     /// </summary>
     public int MaxRetryAttempts { get; set; } = 3;
 
     /// <summary>
-    /// Initial delay in milliseconds before the first retry. Exponential backoff with jitter is applied. Default: 500.
+    /// Délai initial en millisecondes avant la première nouvelle tentative ; une temporisation croissante (backoff) exponentielle avec gigue est appliquée. Défaut : 500.
     /// </summary>
     public int InitialDelayMs { get; set; } = 500;
 }

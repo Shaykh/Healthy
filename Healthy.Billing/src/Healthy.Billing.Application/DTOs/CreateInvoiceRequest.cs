@@ -3,7 +3,7 @@ using Healthy.Billing.Domain;
 namespace Healthy.Billing.Application.DTOs;
 
 /// <summary>
-/// Request for creating a new invoice.
+/// Requête de création d'une facture.
 /// </summary>
 public sealed record CreateInvoiceRequest
 {

@@ -5,7 +5,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Notification.Application.Commands.MarkNotificationAsRead;
 
 /// <summary>
-/// Handler for marking a notification as read.
+/// Handler de la commande de marquage d'une notification comme lue.
 /// </summary>
 public sealed class MarkNotificationAsReadCommandHandler(INotificationRepository repository)
     : ICommandHandler<MarkNotificationAsReadCommand>

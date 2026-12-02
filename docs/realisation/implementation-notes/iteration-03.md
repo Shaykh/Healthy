@@ -427,13 +427,13 @@ Réalisé le 20/11/2026 sur la base du groupe 3 (`d74be17`, rien de commité). L
 | 5.B.3 (matrice 200 / 401 / 403) | Livré pour les 7 services ; tests verts en local, CI à constater |
 | Gateway | `/health` anonyme (Task 4, Step 5, écart au périmètre consigné) |
 | CI | Les 4 nouveaux projets d'intégration sont dans le job `integration` de `ci.yml` ; **résultat non constaté** (aucune PR ouverte) |
-| CT-03-006 | **À jouer** (Keycloak réel) |
+| CT-03-006 | **À jouer** (Keycloak réel) ; joué OK le 01/12/2026 (voir « Rattrapage de CT-03-006 » ci-dessous) |
 
 Défauts de production corrigés par cette itération (D9, D9 étendue) : `SaveChangesAsync` manquant dans 5 gestionnaires (Billing, Patient, Inventory, Appointment, MedicalRecords), 3 migrations Staff sans attributs, filtre `Status.Value` non traduisible et bornes d'année `Unspecified` dans `AppointmentRepository`.
 
 ## Limites restantes
 
-- **CT-03-006 à jouer** : seul cas manuel ; la validation d'un jeton Keycloak réel et le parcours Dashboard ne sont prouvés par aucun test automatisé (les tests d'API injectent une identité de test, D4).
+- **CT-03-006 à jouer** (levée le 01/12/2026 : joué OK) : seul cas manuel ; la validation d'un jeton Keycloak réel et le parcours Dashboard ne sont prouvés par aucun test automatisé (les tests d'API injectent une identité de test, D4).
 - **`CreateInvoiceConcurrencyTests`** (itération 02) : échecs ponctuels à froid, constatés 3 fois au cours de l'itération ; à surveiller en CI. Il n'a pas échoué lors de la validation finale.
 - **Bornes UTC d'Appointment** : défaut hors liste corrigé au Step 7 de la Task 6, présenté comme écart à la décision D9 étendue (voir ci-dessus).
 - **Swagger des API anonyme en Development** : `UseSwagger` et `UseSwaggerUI` sont placés avant l'authentification (`docs/SECURITE.md` § 4) ; sans conséquence tant qu'il est limité à Development, à revoir si ce n'est plus le cas.
@@ -502,7 +502,13 @@ Décision : le port publié par Redis devient configurable dans `docker-compose.
 | 2 | Matrice de `docs/SECURITE.md` validée | Fait (20/11/2026) |
 | 3 | Tests unitaires et d'intégration verts | Fait en local (979 unitaires, 208 + 38 intégration, 0 échec) ; CI non constatée |
 | 4 | Statuts, README, matrice et cahier de recette à jour | Fait (Task 7, Steps 3 et 4) |
-| 5 | CT-03-006 joué (Keycloak réel) | **À jouer** par l'utilisateur |
-| 6 | PR vers `develop` et CI verte | **À faire** par l'utilisateur |
+| 5 | CT-03-006 joué (Keycloak réel) | Fait : OK le 01/12/2026 |
+| 6 | PR vers `develop` et CI verte | Fait : PR #6 fusionnée dans `develop` ; CI verte sur les PR suivantes, qui exécutent les 7 projets d'intégration de l'itération (PR #7 de l'itération 04 ; PR de l'itération 08, constat de l'utilisateur du 01/12/2026) |
 
-**Décision : clôture après CT-03-006 joué et CI verte sur la PR.** L'itération 03 reste « 🟡 tests verts ; recette manuelle CT-03-006 à jouer » d'ici là.
+**Décision : clôture après CT-03-006 joué et CI verte sur la PR.** Conditions remplies : **itération 03 close le 01/12/2026**.
+
+## Rattrapage de CT-03-006 (01/12/2026)
+
+CT-03-006 n'avait jamais été joué (constat 4 de la décision D15 de l'itération 08). L'utilisateur l'a joué le 01/12/2026, pendant la séance de recette de l'itération 08, avec les adaptations dues aux itérations suivantes (section « Rattrapage : CT-03-006 » de `recette/iteration-08.md`) : pas de variable `Authentication__Audience` (audience `healthy-api` lue dans l'`appsettings.json` des API et de la Gateway depuis AN-07-09), origines web du client Keycloak `healthy-api` corrigées (AN-07-08), volume PostgreSQL recréé (D16 de l'itération 08).
+
+**Résultat : OK.** Les quatre statuts attendus sont obtenus : 401 sans jeton, 200 sur Patients dans le Dashboard, 200 sur Patients avec le jeton, 403 sur les dossiers médicaux. Le « risque ouvert, non vérifié » de la section « Cahier de recette : pas-à-pas de CT-03-006 réécrit » (401 avec un jeton valide, faute d'audience `healthy-api`) ne s'est pas produit : le jeton du realm porte l'audience attendue depuis les correctifs de l'itération 06 (realm de développement, AN-08 de l'itération 05).

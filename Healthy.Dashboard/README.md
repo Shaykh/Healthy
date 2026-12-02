@@ -1,68 +1,64 @@
 # Healthy.Dashboard
 
-Angular SPA for **system administration** of the Healthy hospital platform. It is intended to call the **API Gateway** only (see repository root `README.md`), with optional Keycloak JWTs aligned with backend RBAC.
+Application web (SPA Angular) d'**administration du système** Healthy. Elle n'appelle que la **Gateway** (aucune URL de service directe), avec des jetons Keycloak facultatifs dont les droits reprennent le contrôle d'accès par rôles du backend (voir le [README racine](../README.md#autorisation-rbac) et [docs/SECURITE.md](../docs/SECURITE.md)). L'architecture est décrite dans [docs/FRONTEND_ARCHITECTURE.md](../docs/FRONTEND_ARCHITECTURE.md) ; le choix de la bibliothèque de composants est justifié dans l'[ADR 0002](../docs/adr/0002-bibliotheque-composants-dashboard.md).
 
-## Dashboard features
+## Fonctionnalités
 
-The app is the **single browser entry point** for operators and administrators: all data flows through the Gateway (`/api/...` / `/api/v1/...`), with role-based access mirroring the backend (see root `README.md` — Authorization (RBAC)).
+### Disponibles aujourd'hui
 
-### Implemented today
-
-| Area | What you get |
+| Domaine | Contenu |
 | --- | --- |
-| **Shell** | Admin layout with sidebar navigation and main content area (`AdminShellComponent`). |
-| **Overview** | Landing page describing how to extend the app (`AdminDashboardComponent`). |
-| **API access** | `HttpClient` with interceptors: Gateway base URL from `environment`, optional `Authorization: Bearer`, `X-Correlation-ID` per session. |
-| **Configuration** | Per-environment `gatewayUrl` and `keycloak` in `src/environments/` (dev: Gateway on port 5160, Keycloak on 8080). |
-| **Sign-in (Keycloak)** | `keycloak-js` with Authorization Code + PKCE (`check-sso`). `AuthService` runs at app init; shell shows Sign in / Sign out and username when `keycloak.enabled` is true. |
-| **RBAC (UI)** | `authGuard` on the shell; `policyGuard(Policies.…)` on routes (aligned with `Healthy.Shared` policies). `AccessDeniedComponent` at `/access-denied`. Effective JWT roles merge realm + client scopes like the Gateway. |
-| **Navigation** | Breadcrumb bar under the header (`AppBreadcrumbComponent`): home link, contextual trail (e.g. Patients → patient name on detail). Optional last-segment label via `BreadcrumbService`. |
-| **Internationalisation** | **Transloco** (`@ngneat/transloco`): `public/i18n/en.json` and `fr.json`, HTTP loader, language selector in the shell header. Choice persisted under `localStorage` key `healthy.lang`; `document.documentElement.lang` is updated. |
-| **UI** | PrimeNG (Aura theme), PrimeIcons — ready for lists, forms, and dialogs as features are added. |
-| **Stats & performance** | **Platform:** Gateway `GET /health` — overall status, **server-side** total probe duration, **per-backend** probe times (ms). **Client:** **round-trip latency** (ms) for the same request. **Business KPIs:** placeholder cards (appointments, invoices) until more list/report APIs are wired. |
-| **Patients** | Lazy routes `/patients` and `/patients/:id` — **list** (search, server-side pagination), **create** (dialog), **detail** (view / edit / delete with confirm). Uses `GET/POST/PUT/DELETE /api/v1/Patients` via Gateway. Enforced with **`policyGuard(Policies.RequireReceptionistOrAbove)`** (same roles as backend **RequireReceptionistOrAbove**). |
-| **Staff** | Lazy routes `/staff` and `/staff/:id` — **list** (search, type/role filters, pagination), **create** (dialog), **detail** (view / edit / delete, schedule table). Uses `GET/POST/PUT/DELETE /api/v1/Staff` via Gateway. Same **`RequireReceptionistOrAbove`** policy as patients. |
+| **Coque** | Mise en page d'administration : menu latéral (entrées filtrées selon la politique de l'utilisateur), barre supérieure avec sélecteur de langue et état de session, contenu (`AdminShellComponent`) |
+| **Accueil** | Santé de la plateforme (voir ci-dessous), cartes d'indicateurs métier (espaces réservés, sans donnée) et texte de présentation (`AdminDashboardComponent`) |
+| **Accès à l'API** | `HttpClient` avec trois intercepteurs : préfixe de l'URL de la Gateway (`gatewayUrl`), `Authorization: Bearer` quand une session existe, `X-Correlation-ID` fixe pour la durée de l'onglet |
+| **Connexion (Keycloak)** | `keycloak-js` : Authorization Code avec PKCE (`S256`), mode `check-sso`, initialisation au démarrage de l'application (`AuthService`) ; la coque affiche Se connecter ou Se déconnecter et le nom d'utilisateur quand `keycloak.enabled` est vrai |
+| **Droits dans l'interface** | `authGuard` sur la coque et `policyGuard(Policies.…)` sur chaque route de domaine, avec les mêmes noms de politiques que le backend ; page `AccessDeniedComponent` sur `/access-denied`. Les rôles effectifs réunissent les rôles du realm et ceux du client, comme la Gateway |
+| **Navigation** | Fil d'Ariane sous l'en-tête (`AppBreadcrumbComponent`, `BreadcrumbService` pour le libellé du dernier segment) |
+| **Internationalisation** | `@jsverse/transloco` : `public/i18n/en.json` et `fr.json` chargés par HTTP, langue choisie dans la coque et conservée dans `localStorage` (clé `healthy.lang`), attribut `lang` du document mis à jour |
+| **Messages d'erreur** | Le message principal d'une erreur HTTP est traduit selon le statut (clés `httpError.*` : réseau, validation, 401, 403, 404, 409, 429, serveur…) ; le `detail` et les messages de champ renvoyés par l'API sont affichés à la suite, en anglais |
+| **Interface** | Angular Material (`mat-table`, `mat-paginator`, `MatDialog`…), icônes Material Symbols auto-hébergées, notifications par `MatSnackBar` (`NotificationService`), confirmations par boîte de dialogue (`ConfirmService`) |
+| **Patients** | Routes `/patients` et `/patients/:id` : liste (recherche, pagination côté serveur), création (boîte de dialogue), détail (consultation, modification, suppression avec confirmation). Appels `/api/v1/Patients` par la Gateway ; politique `RequireReceptionistOrAbove` |
+| **Personnel** | Routes `/staff` et `/staff/:id` : liste (recherche, filtres par type et par rôle, pagination), création (boîte de dialogue), détail (consultation, modification, suppression avec confirmation, tableau du planning). Appels `/api/v1/Staff` ; même politique `RequireReceptionistOrAbove` |
 
-### Stats & performance indicators
+### Indicateurs de santé de l'accueil
 
-| Indicator | Source | Notes |
+| Indicateur | Source | Remarque |
 | --- | --- | --- |
-| **Overall status** | Gateway `/health` | `Healthy` / `Degraded` / `Unhealthy` (aggregated from backends). |
-| **Server probe total** | Gateway `/health` | `totalDuration` — time spent probing all backends (ms). |
-| **Per-cluster probe** | Gateway `/health` | `entries.<clusterId>.duration` — latency to each API’s `/health` (ms). |
-| **Gateway health RTT** | Dashboard (browser) | Time from issuing `GET /health` until the response is received — useful for **perceived** Gateway responsiveness. |
-| **Business metrics** | Roadmap | Counts, trends, SLAs — wire to Patient, Appointment, Billing list or reporting endpoints when available. OpenTelemetry metrics in backends can feed a future ops dashboard or external tools (Grafana, etc.). |
+| **État global** | `/health` de la Gateway | `Healthy`, `Degraded` ou `Unhealthy` (agrégé à partir des backends) |
+| **Durée de sonde côté serveur** | `/health` de la Gateway | `totalDuration` : temps passé à sonder les backends, en ms |
+| **Sonde par cluster** | `/health` de la Gateway | `entries.<cluster>.duration` : latence du `/health` de chaque API, en ms |
+| **Aller-retour de `/health`** | Navigateur | Temps entre l'envoi de `GET /health` et la réponse : réactivité perçue de la Gateway |
+| **Indicateurs métier** | Espaces réservés | Cartes Patients, Rendez-vous et Factures sans donnée, en attendant des API de liste ou de reporting adaptées |
 
-### Roadmap (by domain)
+### Domaines sans écran
 
-These map to Healthy microservices behind the Gateway; each will become a **lazy-loaded feature module** under `src/app/features/` with routes in the admin shell.
+Appointment, MedicalRecords, Billing, Inventory et Notification n'ont pas d'écran. Chaque domaine à venir suit le modèle de `src/app/features/patients/` (voir [Ajouter un écran](../docs/FRONTEND_ARCHITECTURE.md#10-ajouter-un-écran)).
 
-| Feature area | Backend (via Gateway) | Intended dashboard capabilities |
+| Domaine | Routes de la Gateway | Politique du backend à reprendre |
 | --- | --- | --- |
-| **Patients** | `/api/v1/Patients` | **Implemented** in dashboard — list, create, view, edit, delete (see [Implemented today](#implemented-today)). |
-| **Staff** | `/api/v1/Staff` | **Implemented** — list, create, view, edit, delete; weekly schedule and specialties on forms (see [Implemented today](#implemented-today)). |
-| **Appointments** | `/api/v1/appointments` | Schedule, list, and manage appointments. |
-| **Medical records** | `/api/v1/medicalrecords` | Patient charts, visits, CRUD; align with `RequireMedicalRecords`. |
-| **Billing** | `/api/v1/invoices` | Invoices, statuses (Draft / Issued / Paid / Cancelled); align with `RequireBillingStaff`. |
-| **Inventory** | `/api/v1/items` | Items, categories, stock-oriented screens. |
-| **Notifications** | `/api/v1/notifications` | In-app notification lists and read/unread for configured targets. |
-| **Sign-in & RBAC** | Keycloak (OIDC) | **Implemented** — see [Implemented today](#implemented-today) (guards, policies, access denied). |
-| **Platform health** | Gateway `/health` | **Implemented** on the home dashboard (see [Stats & performance indicators](#stats--performance-indicators)). |
+| Rendez-vous | `/api/v1/appointments` | `RequireReceptionistOrAbove` |
+| Dossiers médicaux | `/api/v1/medicalrecords` | `RequireMedicalRecords` |
+| Facturation | `/api/v1/invoices` | `RequireBillingStaff` |
+| Inventaire | `/api/v1/items` | `RequireReceptionistOrAbove` |
+| Notifications | `/api/v1/notifications` | `RequireStaffMember` |
 
-## UI stack
+## Pile technique
 
-- **[PrimeNG](https://primeng.org/)** — component library (import per component, e.g. `primeng/button`, `primeng/card`).
-- **[@primeuix/themes](https://www.npmjs.com/package/@primeuix/themes)** — Aura theme preset via `providePrimeNG()` in `src/app/app.config.ts`.
-- **[PrimeIcons](https://primeng.org/icons)** — icon font (`pi pi-*`), included in `angular.json` styles.
-- **[keycloak-js](https://www.keycloak.org/docs/latest/securing_apps/#_javascript_adapter)** — browser OIDC client (PKCE).
-- **[@ngneat/transloco](https://ngneat.github.io/transloco/)** — runtime i18n (`transloco` pipe, `TranslocoService.translate()`).
+Versions déclarées dans `package.json` (fourchettes semver).
 
-## Prerequisites
+- **Angular 22** : composants standalone, sans Zone (`provideZonelessChangeDetection`) ;
+- **[Angular Material](https://material.angular.dev/) et CDK** : composants et thème Material 3 clair (`src/styles.scss`) ;
+- **Material Symbols** : police d'icônes auto-hébergée (`@material-symbols/font-400`, jeu `outlined`), déclarée dans `angular.json` ;
+- **[keycloak-js](https://www.keycloak.org/docs/latest/securing_apps/#_javascript_adapter)** : client OIDC du navigateur (PKCE) ;
+- **[@jsverse/transloco](https://jsverse.gitbook.io/transloco)** : internationalisation à l'exécution (pipe `transloco`, `TranslocoService.translate()`) ;
+- **Vitest** sous jsdom (sans navigateur), lancé par `ng test`, avec `@vitest/coverage-v8` ; **ESLint** avec `angular-eslint` (`ng lint`).
 
-- [Node.js](https://nodejs.org/) LTS (includes npm)
-- Running **Healthy.Gateway** (and backing APIs) when exercising API calls
+## Prérequis
 
-## Quick start
+- [Node.js](https://nodejs.org/) 24 (version utilisée par la CI et par l'image Docker) et npm ;
+- Gateway **Healthy.Gateway** et API en marche pour exercer les appels (voir le [README racine](../README.md#démarrage-rapide-avec-la-pile-complète-compose--full-)) ; Keycloak si `keycloak.enabled` est vrai.
+
+## Démarrage rapide
 
 ```bash
 cd Healthy.Dashboard
@@ -70,33 +66,41 @@ npm install
 npm start
 ```
 
-Open `http://localhost:4200/`. Development builds use `src/environments/environment.development.ts`: `gatewayUrl` defaults to `http://localhost:5160`; `keycloak` points at `http://localhost:8080` (realm `healthy`, client `healthy-api` — see `docker/keycloak/realm-healthy.json`). Set `keycloak.enabled: false` there to run without an IdP. UI language: **English** / **Français** (translations in `public/i18n/`).
+Ouvrir `http://localhost:4200/`. La configuration de développement (`src/environments/environment.development.ts`) vise la Gateway sur `http://localhost:5160` et Keycloak sur `http://localhost:8080` (realm `healthy`, client public `healthy-api`, voir `docker/keycloak/realm-healthy.json`). Mettre `keycloak.enabled` à `false` pour travailler sans fournisseur d'identité (les API doivent alors tourner en mode Development, voir [docs/SECURITE.md](../docs/SECURITE.md), § 5). Langues de l'interface : anglais et français (traductions dans `public/i18n/`).
 
-## Build
+## Build, tests et analyse
 
 ```bash
-npm run build
+npm run build                                   # build de production (ng build)
+npm test                                        # tests Vitest sous jsdom, sans navigateur (ng test)
+npx ng test --watch=false --coverage            # une exécution avec couverture, comme la CI
+npm run lint                                    # ESLint (ng lint)
 ```
 
-Production configuration uses `src/environments/environment.ts` (`gatewayUrl` empty so APIs can be same-origin when the app is hosted behind the Gateway).
+- **Build de production** : la configuration utilise `src/environments/environment.ts` : `gatewayUrl` vide (appels vers la même origine) et Keycloak désactivé tant que `env.js` ne fournit pas de valeurs. Budgets du bundle initial : avertissement à 1,1 Mo, erreur à 1,5 Mo (`angular.json`).
+- **Configuration d'exécution (image Docker)** : `public/env.js` est vide par défaut ; dans l'image, il est régénéré au démarrage du conteneur depuis les variables `DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `DASHBOARD_KEYCLOAK_URL`, `DASHBOARD_KEYCLOAK_REALM` et `DASHBOARD_KEYCLOAK_CLIENT_ID` (`docker/40-env.sh`). Le fichier `env.example` n'est qu'un aide-mémoire : Angular ne lit pas de fichier `.env`. Détails : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md) et [docs/FRONTEND_ARCHITECTURE.md](../docs/FRONTEND_ARCHITECTURE.md#5-appels-dapi).
+- **Couverture** : exclut `src/app/testing/**`, `src/environments/**` et `*.spec.ts`. Les **seuils** (lignes et branches) sont dans `angular.json`, cible `test`, `coverageThresholds` ; ils suivent la règle du cliquet (jamais à la baisse), voir [docs/CHAINE_CI_CD.md](../docs/CHAINE_CI_CD.md).
+- **CI** : le job `frontend` exécute `npm ci`, `npx ng build` et `npx ng test --watch=false --coverage` ; le job `quality` exécute `ng lint`.
 
-## Layout
+## Organisation du code
 
-| Path | Purpose |
+| Chemin | Rôle |
 | --- | --- |
-| `src/app/core/auth/` | `AuthService` (Keycloak, `effectiveRoles`, `satisfiesPolicy()`), `authGuard`, `policyGuard`, `Policies` / `Roles` (mirror backend), `AccessDeniedComponent` |
-| `src/app/core/http/` | Interceptors: Gateway base URL, Bearer token, correlation ID |
+| `src/app/core/auth/` | `AuthService` (Keycloak, `effectiveRoles`, `satisfiesPolicy()`), `authGuard`, `policyGuard`, `Policies` et `Roles` (miroirs du backend), `AccessDeniedComponent` |
+| `src/app/core/http/` | Intercepteurs, `CorrelationIdService`, `httpErrorDetail` (messages d'erreur traduits) |
 | `src/app/core/i18n/` | `provideAppTransloco()`, `TranslocoHttpLoader`, `TRANSLATION_STORAGE_LANG_KEY` |
 | `src/app/core/navigation/` | `AppBreadcrumbComponent`, `BreadcrumbService` |
-| `src/app/core/platform/` | Gateway health client (`GatewayHealthService` → `GET /health`) |
-| `public/i18n/` | Translation JSON (`en.json`, `fr.json`) — add keys here when adding UI copy |
-| `src/app/layout/` | Admin shell (nav, language selector, breadcrumbs, content area) |
-| `src/app/features/` | Domain features — **`patients/`** (list, detail, form, API service, models); add other domains alongside. |
+| `src/app/core/platform/` | `GatewayHealthService` (`GET /health` de la Gateway) |
+| `src/app/layout/` | Coque d'administration (menu, sélecteur de langue, fil d'Ariane, contenu) |
+| `src/app/features/` | Domaines : `admin/` (accueil), `patients/`, `staff/` (composants, modèles, service d'API) ; les autres domaines s'ajoutent à côté |
+| `src/app/shared/ui/` | `NotificationService` (`MatSnackBar`), `ConfirmService` (`MatDialog`), `TranslocoPaginatorIntl`, options par défaut des champs |
+| `src/app/testing/` | Aides de test (Transloco en mémoire, surcharge de l'environnement) |
+| `public/i18n/` | Fichiers de traduction `en.json` et `fr.json` : toute nouvelle chaîne s'ajoute dans les deux |
 
-See `docs/FRONTEND_ARCHITECTURE.md` at the repo root for API, OIDC, and RBAC alignment.
+## Suites possibles
 
-## Next steps
-
-1. Add more feature routes and **`policyGuard(Policies.…)`** entries matching each API (e.g. **RequireBillingStaff** for billing, **RequireMedicalRecords** for medical records).
-2. Add more domains (Staff, Billing, …) using the same pattern as `features/patients/`.
-3. Optional hardening: align **`LOCALE_ID`** / `DatePipe` with the active Transloco language; configure **PrimeNG** locale for built-in strings (paginator, etc.); translate or map **API error** messages for toasts.
+1. Ajouter les écrans des domaines restants, avec `policyGuard(Policies.…)` aligné sur la politique de chaque API (voir le tableau ci-dessus).
+2. Aligner `LOCALE_ID` et `DatePipe` sur la langue Transloco active.
+3. Raccorder les indicateurs métier à des API de liste ou de reporting.
+4. Traduire ou faire correspondre les messages renvoyés par les API (aujourd'hui en anglais, D8 de l'itération 08).
+5. Ajouter un test de connexion PKCE en navigateur (inscrit au backlog, 5.C.4 de [docs/PLAN_DE_TRAVAIL.md](../docs/PLAN_DE_TRAVAIL.md)).

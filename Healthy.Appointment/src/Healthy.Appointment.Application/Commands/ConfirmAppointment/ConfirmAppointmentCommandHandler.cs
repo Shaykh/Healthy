@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.ConfirmAppointment;
 
 /// <summary>
-/// Handler for confirming an appointment.
+/// Handler de la commande de confirmation d'un rendez-vous.
 /// </summary>
 public sealed class ConfirmAppointmentCommandHandler(
     IAppointmentRepository repository,

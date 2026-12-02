@@ -14,9 +14,9 @@ using RabbitMQ.Client.Exceptions;
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// RabbitMQ implementation of the message publisher.
-/// Keeps a connection factory and recreates the connection when it drops (e.g. broker restart, network partition).
-/// Also recreates the channel when closed (e.g. after client-side automatic recovery). Uses Polly retry for publish.
+/// Implémentation RabbitMQ du producteur de messages.
+/// Conserve une fabrique de connexions et recrée la connexion lorsqu'elle tombe (par exemple redémarrage du courtier, partition réseau).
+/// Recrée aussi le canal lorsqu'il est fermé (par exemple après la récupération automatique côté client). Utilise une stratégie de nouvelle tentative Polly pour la publication.
 /// </summary>
 /// <remarks>
 /// Itération 06 (7.1) : le constructeur ne se connecte plus au courtier. La connexion, le canal et la déclaration de l'exchange
@@ -36,6 +36,8 @@ public sealed class RabbitMQMessagePublisher : IMessagePublisher, IAsyncDisposab
     private readonly SemaphoreSlim _connectionSemaphore = new(1, 1);
     private readonly SemaphoreSlim _channelSemaphore = new(1, 1);
 
+    /// <summary>Initialise le producteur ; aucune connexion n'est ouverte ici, elle l'est à la première publication.</summary>
+    /// <exception cref="InvalidOperationException">Levée lorsque <c>ConnectionStrings:RabbitMQ</c> n'est pas configurée.</exception>
     public RabbitMQMessagePublisher(IConfiguration configuration, ILogger<RabbitMQMessagePublisher> logger)
     {
         _logger = logger;

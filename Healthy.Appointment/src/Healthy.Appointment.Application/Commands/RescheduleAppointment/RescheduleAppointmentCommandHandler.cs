@@ -9,7 +9,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.RescheduleAppointment;
 
 /// <summary>
-/// Handler for rescheduling an appointment.
+/// Handler de la commande de report d'un rendez-vous.
 /// </summary>
 public sealed class RescheduleAppointmentCommandHandler(
     IAppointmentRepository repository,

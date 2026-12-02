@@ -8,7 +8,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Commands.UpdateLastActivityDate;
 
 /// <summary>
-/// Handler for updating a patient's last activity date.
+/// Handler de la commande de mise à jour de la date de dernière activité d'un patient.
 /// </summary>
 public sealed class UpdateLastActivityDateCommandHandler(IPatientRepository repository, IUnitOfWork unitOfWork)
     : ICommandHandler<UpdateLastActivityDateCommand, Result<PatientResponse>>

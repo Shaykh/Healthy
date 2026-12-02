@@ -8,7 +8,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Commands.UpdatePatient;
 
 /// <summary>
-/// Handler for updating a patient.
+/// Handler de la commande de mise à jour d'un patient.
 /// </summary>
 public sealed class UpdatePatientCommandHandler(
     IPatientRepository repository,

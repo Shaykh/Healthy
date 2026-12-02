@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Notification.Application.Commands.MarkNotificationAsRead;
 
 /// <summary>
-/// Validator for MarkNotificationAsReadCommand.
+/// Validateur de <c>MarkNotificationAsReadCommand</c>.
 /// </summary>
 public sealed class MarkNotificationAsReadCommandValidator : AbstractValidator<MarkNotificationAsReadCommand>
 {

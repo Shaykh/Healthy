@@ -7,7 +7,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Application.Queries.GetInvoices;
 
 /// <summary>
-/// Query to get a paginated list of invoices with optional filters.
+/// Requête d'obtention d'une liste paginée de factures, avec des filtres facultatifs.
 /// </summary>
 public sealed record GetInvoicesQuery(
     Guid? PatientId = null,

@@ -9,7 +9,7 @@ using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 namespace Healthy.Billing.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Entity Framework Core implementation of the invoice repository.
+/// Implémentation Entity Framework Core du repository des factures.
 /// </summary>
 public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceRepository
 {

@@ -7,7 +7,7 @@ using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 namespace Healthy.Appointment.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Entity Framework Core implementation of the appointment repository.
+/// Implémentation du repository des rendez-vous avec EF Core.
 /// </summary>
 public sealed class AppointmentRepository(AppointmentDbContext context) : IAppointmentRepository
 {

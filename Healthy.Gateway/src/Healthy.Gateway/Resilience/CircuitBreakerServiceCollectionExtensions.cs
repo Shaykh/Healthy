@@ -3,13 +3,13 @@ using Yarp.ReverseProxy.Forwarder;
 namespace Healthy.Gateway.Resilience;
 
 /// <summary>
-/// Registers the circuit breaker for Gateway→backend requests and replaces the default forwarder HTTP client factory.
+/// Enregistre le circuit breaker des requêtes de la Gateway vers les services en aval et remplace la fabrique de clients HTTP par défaut du forwarder.
 /// </summary>
 public static class CircuitBreakerServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds circuit breaker for proxy requests to backends.
-    /// Binds options from configuration section "CircuitBreaker" (optional).
+    /// Ajoute le circuit breaker aux requêtes proxifiées vers les services en aval.
+    /// Lie les options à la section de configuration « CircuitBreaker » (facultative).
     /// </summary>
     public static IServiceCollection AddGatewayCircuitBreaker(this IServiceCollection services, IConfiguration configuration)
     {

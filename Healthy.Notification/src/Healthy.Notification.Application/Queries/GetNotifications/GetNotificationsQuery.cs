@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Notification.Application.Queries.GetNotifications;
 
 /// <summary>
-/// Query to get notifications for a target with optional filters and pagination.
+/// Requête d'obtention des notifications d'une cible, avec des filtres facultatifs et une pagination.
 /// </summary>
 public sealed record GetNotificationsQuery(
     Guid TargetId,

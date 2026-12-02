@@ -7,7 +7,7 @@ using Shouldly;
 namespace Healthy.Shared.Infrastructure.Tests.Messaging;
 
 /// <summary>
-/// Itération 06, Task 3 (7.1) : le publisher ne se connecte plus dans son constructeur. Un courtier arrêté ne doit pas empêcher
+/// Itération 06, Task 3 (7.1) : le producteur ne se connecte plus dans son constructeur. Un courtier arrêté ne doit pas empêcher
 /// l'instanciation (donc le démarrage de l'API) ; l'échec ne survient qu'à la première publication.
 /// </summary>
 public sealed class RabbitMQMessagePublisherLazyInitializationTests

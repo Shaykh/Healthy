@@ -1,7 +1,7 @@
 namespace Healthy.Notification.Application.DTOs;
 
 /// <summary>
-/// Single notification response.
+/// Réponse décrivant une notification.
 /// </summary>
 public sealed record NotificationResponse
 {

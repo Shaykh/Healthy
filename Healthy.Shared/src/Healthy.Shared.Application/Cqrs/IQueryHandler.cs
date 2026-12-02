@@ -1,7 +1,7 @@
 namespace Healthy.Shared.Application.Cqrs;
 
 /// <summary>
-/// Gestionnaire d'une requête (opération de lecture), décoré par le pipeline (journalisation, validation).
+/// Handler d'une requête (opération de lecture), décoré par le pipeline (journalisation, validation).
 /// </summary>
 /// <typeparam name="TQuery">Type de la requête.</typeparam>
 /// <typeparam name="TResult">Type du résultat : <see cref="Healthy.Shared.Domain.Common.Result"/> ou <c>Result&lt;T&gt;</c> (contrainte D13).</typeparam>

@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Appointment.Domain.Events;
 
 /// <summary>
-/// Domain event raised when an appointment is confirmed.
+/// Événement de domaine levé lorsqu'un rendez-vous est confirmé.
 /// </summary>
 public sealed record AppointmentConfirmedEvent(
     Guid AppointmentId,

@@ -5,6 +5,6 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Queries.GetPatientById;
 
 /// <summary>
-/// Query to get a patient by ID.
+/// Requête d'obtention d'un patient par son identifiant.
 /// </summary>
 public sealed record GetPatientByIdQuery(Guid PatientId) : IQuery<Result<PatientResponse>>;

@@ -5,6 +5,6 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Application.Queries.GetInvoiceById;
 
 /// <summary>
-/// Query to get an invoice by ID.
+/// Requête d'obtention d'une facture par son identifiant.
 /// </summary>
 public sealed record GetInvoiceByIdQuery(Guid InvoiceId) : IQuery<Result<InvoiceResponse>>;

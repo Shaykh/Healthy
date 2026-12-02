@@ -12,8 +12,8 @@ using Microsoft.Extensions.Options;
 namespace Healthy.Shared.Infrastructure.IntegrationTests.Infrastructure;
 
 /// <summary>
-/// Une « instance de service » producteur pour les tests d'outbox : son propre conteneur de services (DbContext, store d'outbox,
-/// publisher RabbitMQ connecté au courtier de test) et son propre <see cref="OutboxProcessorHostedService"/>, sur une base partagée.
+/// Une « instance de service » producteur pour les tests d'outbox : son propre conteneur de services (DbContext, magasin d'outbox,
+/// producteur RabbitMQ connecté au courtier de test) et son propre <see cref="OutboxProcessorHostedService"/>, sur une base partagée.
 /// Deux instances créées sur la même base reproduisent deux réplicas d'un même service.
 /// </summary>
 public sealed class OutboxProcessorInstance : IAsyncDisposable
@@ -29,12 +29,12 @@ public sealed class OutboxProcessorInstance : IAsyncDisposable
         _processor = processor;
     }
 
-    /// <summary>Crée l'instance (la connexion RabbitMQ est établie paresseusement par le publisher, à la première publication).</summary>
+    /// <summary>Crée l'instance (la connexion RabbitMQ est établie paresseusement par le producteur, à la première publication).</summary>
     /// <param name="postgresConnectionString">Base PostgreSQL contenant l'outbox.</param>
     /// <param name="configuration">Configuration RabbitMQ (voir <c>MessagingTestNames.ToConfiguration</c>).</param>
     /// <param name="options">Options du processeur d'outbox.</param>
-    /// <param name="storeHook">Point d'interception optionnel des appels au store d'outbox.</param>
-    /// <param name="publisherHook">Point d'interception optionnel des appels au publisher.</param>
+    /// <param name="storeHook">Point d'interception optionnel des appels au magasin d'outbox.</param>
+    /// <param name="publisherHook">Point d'interception optionnel des appels au producteur.</param>
     public static OutboxProcessorInstance Create(
         string postgresConnectionString,
         IConfiguration configuration,

@@ -4,6 +4,6 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Application.Commands.DeleteInvoice;
 
 /// <summary>
-/// Command to delete an invoice (soft delete).
+/// Commande de suppression (logique) d'une facture.
 /// </summary>
 public sealed record DeleteInvoiceCommand(Guid InvoiceId) : ICommand<Result>;

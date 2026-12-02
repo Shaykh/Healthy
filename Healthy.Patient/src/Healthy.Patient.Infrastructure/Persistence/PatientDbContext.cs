@@ -6,8 +6,8 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Infrastructure.Persistence;
 
 /// <summary>
-/// Entity Framework Core database context for patients.
-/// Implements IHasOutbox for transactional outbox (same DB transaction as business data).
+/// Contexte de base de données Entity Framework Core des patients.
+/// Implémente <c>IHasOutbox</c> pour l'outbox transactionnelle (même transaction de base de données que les données métier).
 /// </summary>
 public sealed class PatientDbContext(DbContextOptions<PatientDbContext> options) : DbContext(options), IHasOutbox
 {

@@ -268,7 +268,7 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
     /// <summary>
     /// Un claim « en cours » (instance tuée, ou autre instance au travail) ne doit pas faire acquitter le message sans traitement :
     /// une copie part dans la file de retry du premier palier, avec le même <c>x-retry-count</c> (budget non consommé), puis l'original est
-    /// acquitté parce que la copie est confirmée. Le gestionnaire n'est pas appelé et le claim n'est pas libéré.
+    /// acquitté parce que la copie est confirmée. Le handler n'est pas appelé et le claim n'est pas libéré.
     /// </summary>
     [Fact]
     public async Task Given_ClaimInProgress_When_MessageReceived_Then_CopiedToFirstRetryQueueWithSameRetryCount()
@@ -318,7 +318,7 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
         channel.Verify(c => c.BasicNackAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    /// <summary>Store indisponible au claim : ni acquittement ni exception ; rejet avec requeue après un délai borné, aucune copie.</summary>
+    /// <summary>Magasin indisponible au claim : ni acquittement ni exception ; rejet avec requeue après un délai borné, aucune copie.</summary>
     [Fact]
     public async Task Given_StoreThrowsOnClaim_When_MessageReceived_Then_NackedWithRequeueAndNotAcknowledged()
     {

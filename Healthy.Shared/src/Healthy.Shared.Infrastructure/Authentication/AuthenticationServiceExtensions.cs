@@ -21,7 +21,7 @@ public static class AuthenticationServiceExtensions
 
     /// <summary>
     /// Ajoute l'authentification JWT Bearer d'après la section de configuration « Authentication ».
-    /// Attend : <c>Authority</c> (par exemple https://keycloak-host/realms/healthy) et, en option, <c>Audience</c> (par exemple l'identifiant client).
+    /// Attend : <c>Authority</c> (par exemple https://keycloak-host/realms/healthy) et <c>Audience</c> (par exemple <c>healthy-api</c>), obligatoire dès qu'<c>Authority</c> est renseignée.
     /// Quand <c>Authority</c> est absente ou vide, le schéma <see cref="DevelopmentAuthenticationHandler"/> (identité configurable, D2) est utilisé
     /// <b>uniquement en environnement Development</b> (développement local sans Keycloak). Ailleurs, l'absence d'<c>Authority</c> est une erreur de configuration et le
     /// démarrage échoue (REV-02-003).
@@ -29,7 +29,7 @@ public static class AuthenticationServiceExtensions
     /// <param name="services">Collection de services.</param>
     /// <param name="configuration">Configuration (section <c>Authentication</c>).</param>
     /// <param name="environment">Environnement d'hébergement : sans <c>Authority</c>, le schéma de développement (D2) n'est enregistré qu'en Development ; ailleurs le démarrage échoue (D3).</param>
-    /// <exception cref="InvalidOperationException"><c>Authentication:Authority</c> est absent ou vide hors Development.</exception>
+    /// <exception cref="InvalidOperationException"><c>Authentication:Authority</c> est absent ou vide hors Development, ou <c>Authentication:Audience</c> est absent ou vide alors qu'<c>Authority</c> est renseignée (AN-07-09).</exception>
     public static IServiceCollection AddKeycloakJwtAuthentication(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -57,6 +57,11 @@ public static class AuthenticationServiceExtensions
             return services;
         }
 
+        // AN-07-09 : sans audience, le jeton d'un autre client du même realm serait accepté ; l'audience est donc obligatoire avec une Authority.
+        if (string.IsNullOrWhiteSpace(audience))
+            throw new InvalidOperationException(
+                "Authentication:Audience is required when Authentication:Authority is set. Set it to the expected token audience (e.g. healthy-api).");
+
         var builder = services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -66,17 +71,12 @@ public static class AuthenticationServiceExtensions
                     "false",
                     StringComparison.OrdinalIgnoreCase);
 
-                if (!string.IsNullOrWhiteSpace(audience))
+                options.Audience = audience.Trim();
+                options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    options.Audience = audience.Trim();
-                    options.TokenValidationParameters = new TokenValidationParameters
-                    {
-                        ValidateAudience = true,
-                        ValidAudience = audience.Trim()
-                    };
-                }
-
-                options.TokenValidationParameters ??= new TokenValidationParameters();
+                    ValidateAudience = true,
+                    ValidAudience = audience.Trim()
+                };
                 options.TokenValidationParameters.ValidateIssuer = true;
                 options.TokenValidationParameters.ValidateLifetime = true;
                 options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);

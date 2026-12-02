@@ -12,9 +12,9 @@ using Shouldly;
 namespace Healthy.Patient.Infrastructure.Tests.Outbox;
 
 /// <summary>
-/// Défaut 1.9 (itération 01, décision D8) : l'exchange écrit dans l'outbox par un gestionnaire producteur réel est celui de la
-/// configuration (<c>RabbitMQ:ExchangeName</c>), et non un littéral. Le gestionnaire et <c>EfCoreOutboxWriter</c> sont résolus par
-/// un conteneur de services, sans appel direct au constructeur du writer : le test compile avant et après le changement de signature.
+/// Défaut 1.9 (itération 01, décision D8) : l'exchange écrit dans l'outbox par un handler producteur réel est celui de la
+/// configuration (<c>RabbitMQ:ExchangeName</c>), et non un littéral. Le handler et <c>EfCoreOutboxWriter</c> sont résolus par
+/// un conteneur de services, sans appel direct au constructeur de <c>EfCoreOutboxWriter</c> : le test compile avant et après le changement de signature.
 /// </summary>
 public class ProducerExchangeConfigurationTests
 {

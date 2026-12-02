@@ -8,7 +8,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Application.Queries.GetInvoices;
 
 /// <summary>
-/// Handler for getting a list of invoices.
+/// Handler de la requête d'obtention d'une liste de factures.
 /// </summary>
 public sealed class GetInvoicesQueryHandler(IInvoiceRepository repository) : IQueryHandler<GetInvoicesQuery, Result<PagedResult<InvoiceResponse>>>
 {

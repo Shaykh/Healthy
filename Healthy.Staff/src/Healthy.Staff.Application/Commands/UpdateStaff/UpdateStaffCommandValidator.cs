@@ -4,7 +4,7 @@ using Healthy.Staff.Domain;
 namespace Healthy.Staff.Application.Commands.UpdateStaff;
 
 /// <summary>
-/// Validator for UpdateStaffCommand.
+/// Validateur de <c>UpdateStaffCommand</c>.
 /// </summary>
 public sealed class UpdateStaffCommandValidator : AbstractValidator<UpdateStaffCommand>
 {

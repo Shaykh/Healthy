@@ -5,9 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Shared.Infrastructure.Cors;
 
 /// <summary>
-/// Configurable CORS for APIs and the Gateway.
-/// Reads from configuration section "Cors": AllowedOrigins (array), AllowAnyOrigin (bool).
-/// In production, set AllowedOrigins to explicit origins; avoid AllowAnyOrigin.
+/// CORS configurable pour les API et la Gateway.
+/// Lit la section de configuration <c>Cors</c> : <c>AllowedOrigins</c> (tableau) et <c>AllowAnyOrigin</c> (booléen).
+/// En production, renseigner <c>AllowedOrigins</c> avec des origines explicites et éviter <c>AllowAnyOrigin</c>.
 /// </summary>
 public static class CorsServiceCollectionExtensions
 {
@@ -15,10 +15,10 @@ public static class CorsServiceCollectionExtensions
     private const string DefaultPolicyName = "HealthyCors";
 
     /// <summary>
-    /// Adds CORS using configuration. When <c>Cors:AllowAnyOrigin</c> is true, allows any origin (suitable for development).
-    /// When <c>Cors:AllowedOrigins</c> is set, allows only those origins.
-    /// When the Cors section is present but no origins and AllowAnyOrigin is false, no origins are allowed (secure for production).
-    /// When the Cors section is absent, allows any origin for backward compatibility with existing setups.
+    /// Ajoute CORS d'après la configuration. Quand <c>Cors:AllowAnyOrigin</c> vaut <see langword="true"/>, toute origine est autorisée (adapté au développement).
+    /// Quand <c>Cors:AllowedOrigins</c> est renseignée, seules ces origines sont autorisées.
+    /// Quand la section <c>Cors</c> est présente sans origine et que <c>AllowAnyOrigin</c> vaut <see langword="false"/>, aucune origine n'est autorisée (sûr pour la production).
+    /// Quand la section <c>Cors</c> est absente, toute origine est autorisée, par compatibilité avec les configurations existantes.
     /// </summary>
     public static IServiceCollection AddHealthyCors(this IServiceCollection services, IConfiguration configuration)
     {
@@ -56,7 +56,7 @@ public static class CorsServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Uses the Healthy CORS policy. Call after UseHttpsRedirection and before UseAuthentication.
+    /// Utilise la politique CORS de Healthy. À appeler après <c>UseHttpsRedirection</c> et avant <c>UseAuthentication</c>.
     /// </summary>
     public static IApplicationBuilder UseHealthyCors(this IApplicationBuilder app)
     {

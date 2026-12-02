@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Domain.ValueObjects;
 
 /// <summary>
-/// Value object representing the status of an appointment.
+/// Objet-valeur représentant le statut d'un rendez-vous.
 /// </summary>
 public sealed record AppointmentStatus
 {

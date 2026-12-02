@@ -10,7 +10,7 @@ using StaffScheduleEntry = Healthy.Staff.Domain.StaffScheduleEntry;
 namespace Healthy.Staff.Application.Commands.UpdateStaff;
 
 /// <summary>
-/// Handler for updating a staff member.
+/// Handler de la commande de mise à jour d'un membre du personnel.
 /// </summary>
 public sealed class UpdateStaffCommandHandler(
     IStaffRepository repository,

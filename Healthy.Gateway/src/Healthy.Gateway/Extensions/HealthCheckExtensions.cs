@@ -4,14 +4,14 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace Healthy.Gateway.Extensions;
 
 /// <summary>
-/// Configures health checks that probe all backend APIs from the ReverseProxy cluster configuration,
-/// and optional Redis health check when Redis is configured.
+/// Configure les health checks qui sondent toutes les API en aval à partir de la configuration des clusters ReverseProxy,
+/// ainsi qu'un health check Redis facultatif lorsque Redis est configuré.
 /// </summary>
 public static class HealthCheckExtensions
 {
     /// <summary>
-    /// Adds URL health checks for each backend cluster destination and optional Redis check.
-    /// Reads from configuration sections "ReverseProxy:Clusters" and "Redis" (ConnectionString).
+    /// Ajoute un health check d'URL pour la destination de chaque cluster, ainsi qu'un health check Redis facultatif.
+    /// Lit les sections de configuration « ReverseProxy:Clusters » et « Redis » (clé ConnectionString) ; un cluster sans adresse ou dont l'URL est invalide est ignoré.
     /// </summary>
     public static IHealthChecksBuilder AddBackendHealthChecks(
         this IServiceCollection services,
@@ -43,7 +43,7 @@ public static class HealthCheckExtensions
     }
 
     /// <summary>
-    /// Adds a Redis health check when Redis:ConnectionString is configured.
+    /// Ajoute un health check Redis lorsque <c>Redis:ConnectionString</c> est renseignée.
     /// </summary>
     private static void AddRedisHealthCheck(IHealthChecksBuilder builder, IConfiguration configuration)
     {

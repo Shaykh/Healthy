@@ -11,9 +11,9 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Shared.Infrastructure.DomainEvents;
 
 /// <summary>
-/// Dispatcher d'événements de domaine. Pour chaque événement, il appelle séquentiellement les
-/// <see cref="IDomainEventHandler{TEvent}"/> résolus dans le conteneur ; un événement sans gestionnaire est ignoré.
-/// Le dispatch par lot utilise un cache de délégués compilés par type d'événement (pas de réflexion sur le chemin chaud).
+/// Répartiteur d'événements de domaine. Pour chaque événement, il appelle séquentiellement les
+/// <see cref="IDomainEventHandler{TEvent}"/> résolus dans le conteneur ; un événement sans handler est ignoré.
+/// La répartition par lot utilise un cache de délégués compilés par type d'événement (pas de réflexion sur le chemin chaud).
 /// </summary>
 public sealed class DomainEventDispatcher(
     IServiceProvider serviceProvider,
@@ -24,6 +24,9 @@ public sealed class DomainEventDispatcher(
 
     private delegate Task DispatchInvoker(DomainEventDispatcher dispatcher, IDomainEvent domainEvent, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Appelle séquentiellement tous les <see cref="IDomainEventHandler{TEvent}"/> enregistrés pour <typeparamref name="T"/>. Toute exception est journalisée puis relevée.
+    /// </summary>
     public async Task DispatchAsync<T>(T domainEvent, CancellationToken cancellationToken = default) where T : IDomainEvent
     {
         ArgumentNullException.ThrowIfNull(domainEvent);
@@ -49,6 +52,9 @@ public sealed class DomainEventDispatcher(
         }
     }
 
+    /// <summary>
+    /// Répartit chaque événement non nul de la liste vers ses handlers ; ne fait rien si la liste est vide.
+    /// </summary>
     public async Task DispatchAsync(IEnumerable<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(domainEvents);
@@ -88,7 +94,7 @@ public sealed class DomainEventDispatcher(
     }
 
     /// <summary>
-    /// Builds a typed invoker delegate once per event type (reflection only at first use). No reflection on subsequent dispatches.
+    /// Construit une seule fois par type d'événement un délégué d'appel typé (réflexion uniquement à la première utilisation) : aucune réflexion lors des répartitions suivantes.
     /// </summary>
     private static DispatchInvoker CreateInvoker(Type eventType)
     {

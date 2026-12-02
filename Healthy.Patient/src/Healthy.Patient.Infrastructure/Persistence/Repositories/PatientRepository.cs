@@ -8,7 +8,7 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Entity Framework Core implementation of the patient repository.
+/// Implémentation Entity Framework Core du repository des patients.
 /// </summary>
 public sealed class PatientRepository(PatientDbContext context) : IPatientRepository
 {

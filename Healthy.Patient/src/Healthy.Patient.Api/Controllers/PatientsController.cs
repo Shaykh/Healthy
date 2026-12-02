@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Healthy.Patient.Api.Controllers;
 
 /// <summary>
-/// Controller for managing patients.
+/// Contrôleur de gestion des patients.
 /// </summary>
 [ApiController]
 [ApiVersion("1.0")]
@@ -27,7 +27,7 @@ namespace Healthy.Patient.Api.Controllers;
 public sealed class PatientsController : ControllerBase
 {
     /// <summary>
-    /// Gets a patient by ID.
+    /// Obtient un patient par son identifiant.
     /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(PatientResponse), StatusCodes.Status200OK)]
@@ -47,7 +47,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a paginated list of patients with optional search.
+    /// Obtient une liste paginée de patients, avec une recherche facultative.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<PatientResponse>), StatusCodes.Status200OK)]
@@ -68,7 +68,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     /// <summary>
-    /// Creates a new patient.
+    /// Crée un patient.
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(PatientResponse), StatusCodes.Status201Created)]
@@ -98,7 +98,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     /// <summary>
-    /// Updates an existing patient.
+    /// Met à jour un patient existant.
     /// </summary>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(PatientResponse), StatusCodes.Status200OK)]
@@ -127,7 +127,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     /// <summary>
-    /// Updates a patient's last activity date.
+    /// Met à jour la date de dernière activité d'un patient.
     /// </summary>
     [HttpPatch("{id}/last-activity")]
     [ProducesResponseType(typeof(PatientResponse), StatusCodes.Status200OK)]
@@ -148,7 +148,7 @@ public sealed class PatientsController : ControllerBase
     }
 
     /// <summary>
-    /// Deletes a patient (soft delete).
+    /// Supprime un patient (suppression logique).
     /// </summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -1,39 +1,42 @@
 # Runbooks
 
-Short procedures for common operations. For full setup and configuration see the [main README](../README.md).
+Procédures courtes pour les opérations courantes. Pour l'installation et la configuration complètes, voir le [README](../README.md).
 
 ---
 
 ## RabbitMQ
 
-### Management UI
+### Console de management
 
-- **URL (local):** <http://localhost:15672>
-- **Default credentials:** `guest` / `guest` (change in production; set via `RABBITMQ_DEFAULT_USER` / `RABBITMQ_DEFAULT_PASS` in Docker or your broker config.)
-- **Docs:** [RabbitMQ Management](https://www.rabbitmq.com/management.html)
+- **URL (en local) :** <http://localhost:15672>
+- **Identifiants par défaut :** `guest` / `guest` (à changer en production ; ils se règlent par `RABBITMQ_USER` et `RABBITMQ_PASSWORD` dans `.env` pour la pile Docker, ou dans la configuration de votre courtier de messages).
+- **Documentation :** [RabbitMQ Management](https://www.rabbitmq.com/management.html)
 
-Use the UI to inspect queues, exchanges, connections, and message rates.
+La console permet de consulter les files, les exchanges, les connexions et les débits de messages.
 
-### List queues and exchanges (CLI)
+### Lister les files et les exchanges (ligne de commande)
 
-From a host that can reach RabbitMQ (e.g. inside the container or with `rabbitmqctl` installed):
+Depuis une machine qui atteint RabbitMQ (par exemple dans le conteneur, ou avec `rabbitmqctl` installé) :
 
 ```bash
-# List queues (name, message count, consumer count)
+# Lister les files (nom, nombre de messages, nombre de consommateurs)
 rabbitmqctl list_queues name messages consumers
 
-# List exchanges
+# Lister les exchanges
 rabbitmqctl list_exchanges name type
+
+# Avec la pile Docker du dépôt (conteneur healthy-rabbitmq)
+docker exec healthy-rabbitmq rabbitmqctl list_queues name messages consumers
 ```
 
-### Inspect the dead-letter queue (DLQ)
+### Inspecter la file de messages en échec (dead-letter queue, DLQ)
 
-Un message dont le traitement échoue est réessayé avec délai, puis copié dans une **file morte** (DLQ) propre à chaque file de consommation. Contrat : [catalogue des événements](events/catalogue-evenements.md).
+Un message dont le traitement échoue est réessayé avec délai, puis copié dans la **DLQ** propre à chaque file de consommation. Contrat : [catalogue des événements](events/catalogue-evenements.md).
 
 - **Dead-letter exchange :** `healthy.dlx` (la file `<file>.dlq` y reste liée).
 - **Nommage de la DLQ :** nom de la file principale + `.dlq` (ex. `billing.appointment.completed.dlq`).
 - **Files de retry :** une file par palier distinct de `RetryDelays`, nommée `<file>.retry.<délai en ms>ms` (valeurs par défaut : `<file>.retry.5000ms`, `<file>.retry.30000ms`, `<file>.retry.120000ms`). Chaque file de retry est durable, porte un `x-message-ttl` égal à son délai et renvoie les messages expirés vers `<file>` (dead-letter vers l'exchange par défaut, routing key = `<file>`). Un message n'y reste donc que le temps du palier, puis revient dans la file principale.
-- **Politique :** 1 tentative initiale puis `MaxRetryCount` retries (3 par défaut, soit 4 appels au plus). Au-delà, ou si le message est illisible (JSON invalide), le message est copié dans `<file>.dlq`, puis acquitté. **Échec définitif** (itération 02, D5) : si le gestionnaire lève une `PermanentIntegrationEventException` (un `Result` en échec de code `Validation`, donc une donnée jamais guérissable par un retry), le message va **directement** en `<file>.dlq`, sans retry ; son `x-retry-count` est celui du moment (souvent `0`) et `x-last-error` commence par le code d'erreur (`[Validation] …`). Un `NotFound`, un `Conflict` ou une erreur `Internal` restent des échecs transitoires (retry puis DLQ à l'épuisement) ; seul `Duplicate` est acquitté comme un succès.
+- **Politique :** 1 tentative initiale puis `MaxRetryCount` retries (3 par défaut, soit 4 appels au plus). Au-delà, ou si le message est illisible (JSON invalide), le message est copié dans `<file>.dlq`, puis acquitté. **Échec définitif** (itération 02, D5) : si le gestionnaire lève une `PermanentIntegrationEventException` (un `Result` en échec de code `Validation`, donc une donnée jamais guérissable par un retry), le message va **directement** en `<file>.dlq`, sans retry ; son `x-retry-count` est celui du moment (souvent `0`) et `x-last-error` contient le code d'erreur entre crochets (`… : [Validation] …`). Un `NotFound`, un `Conflict` ou une erreur `Internal` restent des échecs transitoires (retry puis DLQ à l'épuisement) ; seul `Duplicate` est acquitté comme un succès.
 
 Dans la console de management :
 
@@ -41,17 +44,17 @@ Dans la console de management :
 2. Cliquer sur la file, puis **Get messages** (mode `Nack message requeue true` pour ne pas la vider) pour lire le corps et les en-têtes.
 3. Relever, dans les **Headers** :
    - `x-retry-count` : nombre de retries déjà effectués au moment de la copie (une valeur égale à `MaxRetryCount` indique un échec persistant ; absent ou `0` pour un message illisible mis directement en DLQ) ;
-   - `x-last-error` : message de la dernière exception, tronqué à 1 000 caractères ;
-   - `traceparent` : contexte de trace d'origine (utile pour retrouver la requête à l'origine).
-4. Relever aussi les propriétés **MessageId** et **Timestamp**. La routing key affichée sur la copie est celle de la DLQ elle-même (la copie est publiée par l'exchange par défaut) : la **routing key d'origine** est celle de la liaison de la file principale, lisible dans la console (**Queues** puis `<file>` puis **Bindings**, ligne `healthy.exchange` -> `<routing key>`, ex. `appointment.completed`) ou dans le catalogue des événements.
+   - `x-last-error` : message de la dernière exception, tronqué à 1 000 caractères (pour un échec définitif, le code d'erreur y figure entre crochets, par exemple « Failed to create draft invoice for appointment …: [Validation] Patient ID is required. ») ;
+   - `traceparent` : contexte de trace d'origine, présent si le message d'origine le portait (utile pour retrouver la requête à l'origine).
+4. Relever aussi les propriétés **MessageId** et **Timestamp** (posé par le producteur : absent d'un message publié à la main). La routing key affichée sur la copie est celle de la DLQ elle-même (la copie est publiée par l'exchange par défaut) : la **routing key d'origine** est celle de la liaison de la file principale, lisible dans la console (**Queues** puis `<file>` puis **Bindings**, ligne `healthy.exchange` -> `<routing key>`, ex. `appointment.completed`) ou dans le catalogue des événements.
 5. Corriger la cause (base de données indisponible, donnée invalide, bogue) avant tout rejeu.
 
-### Re-publish a message from the DLQ
+### Rejouer un message de la DLQ
 
 **Rejeu : republier le corps, la routing key et le `MessageId` d'origine, sans l'en-tête `x-retry-count`.** Un message republié avec `x-retry-count = MaxRetryCount` retournerait immédiatement en DLQ au premier échec, et un `MessageId` différent contournerait l'idempotence du consommateur.
 
 1. **Inspecter** le message dans la DLQ (voir ci-dessus) et noter le **corps**, la **routing key** et le **MessageId**.
-2. **Rétablir la cause** de l'échec ; corriger au besoin le corps (donnée invalide). **Échec définitif** (message arrivé en DLQ sans retry, `x-last-error` de code `Validation`) : le rejeu à l'identique échouera de nouveau de la même façon ; corriger le corps (par exemple un identifiant vide) avant de republier, ou abandonner le message. Un `MessageId` déjà traité avec succès n'est pas rejoué (claim du store, voir ci-dessous) ; un échec définitif libère son claim, il peut donc être republié avec son `MessageId` d'origine une fois le corps corrigé.
+2. **Rétablir la cause** de l'échec ; corriger au besoin le corps (donnée invalide). **Échec définitif** (message arrivé en DLQ sans retry, `x-last-error` de code `Validation`) : le rejeu à l'identique échouera de nouveau de la même façon ; corriger le corps (par exemple un identifiant vide) avant de republier, ou abandonner le message. Un `MessageId` déjà traité avec succès n'est pas rejoué (claim du magasin, voir ci-dessous) ; un échec définitif libère son claim, il peut donc être republié avec son `MessageId` d'origine une fois le corps corrigé.
 3. **Publier dans le flux principal** :
    - console : **Exchanges** puis `healthy.exchange` (ou la valeur de `RabbitMQ:ExchangeName`) puis **Publish message** ;
    - **Routing key** : la routing key d'origine (liaison de la file principale, voir ci-dessus) ;
@@ -62,11 +65,31 @@ Dans la console de management :
 4. **Vérifier** que le gestionnaire a traité le message (effet métier constaté, journal du service).
 5. **Retirer la copie de la DLQ** : Get messages en mode **Ack message requeue false** (message unique), ou **Purge messages** si toute la file est traitée. Sans cela, la copie resterait en DLQ.
 
+**Équivalent par l'API HTTP de la console** (mêmes appels que ceux de l'interface ; `<file>` et `<routing key>` sont à remplacer, `<hôte>:<port>` est celui de la console, `localhost:15672` par défaut). Procédure rejouée le 30/11/2026 sur un message en échec définitif de `billing.appointment.completed` (identifiant de patient vide), puis republié corrigé avec son `MessageId` d'origine : la facture brouillon a été créée et la DLQ est revenue à zéro.
+
+```bash
+# Identifiants de la console : variables RABBITMQ_USER et RABBITMQ_PASSWORD (celles du fichier .env de la pile Docker)
+# 1. Lire le message sans le retirer (équivalent de « Nack message requeue true »)
+curl -s -u "${RABBITMQ_USER}:${RABBITMQ_PASSWORD}" -H "content-type: application/json" -X POST \
+  "http://<hôte>:<port>/api/queues/%2F/<file>.dlq/get" \
+  -d '{"count":1,"ackmode":"reject_requeue_true","encoding":"auto"}'
+
+# 2. Republier le corps corrigé sur l'exchange principal, avec la routing key et le MessageId d'origine
+curl -s -u "${RABBITMQ_USER}:${RABBITMQ_PASSWORD}" -H "content-type: application/json" -X POST \
+  "http://<hôte>:<port>/api/exchanges/%2F/healthy.exchange/publish" \
+  -d '{"routing_key":"<routing key>","properties":{"message_id":"<MessageId>","content_type":"application/json"},"payload":"<corps JSON échappé>","payload_encoding":"string"}'
+
+# 3. Après vérification de l'effet, retirer la copie de la DLQ (équivalent de « Ack message requeue false »)
+curl -s -u "${RABBITMQ_USER}:${RABBITMQ_PASSWORD}" -H "content-type: application/json" -X POST \
+  "http://<hôte>:<port>/api/queues/%2F/<file>.dlq/get" \
+  -d '{"count":1,"ackmode":"ack_requeue_false","encoding":"auto"}'
+```
+
 Si le message n'est pas retraité alors que la cause est rétablie, vérifier que le `MessageId` n'a pas déjà été traité avec succès (claim d'idempotence : un doublon est acquitté sans traitement, c'est le comportement voulu). Même avec un autre `MessageId`, un événement dont l'effet métier existe déjà (même `EventId`, ou même clé naturelle : un rendez-vous pour Billing, un patient pour MedicalRecords) est acquitté sans second effet (idempotence métier, itération 02).
 
-### Store d'idempotence des consommateurs : options `ProcessedMessages:*`
+### Magasin d'idempotence des consommateurs : options `ProcessedMessages:*`
 
-Chaque consommateur (Billing, MedicalRecords, Notification) enregistre les messages dans la table `ProcessedIntegrationMessages` de **sa** base (store durable, partagé entre instances et conservé au redémarrage). Un claim « en cours » expire vite, un message « traité » est conservé plus longtemps ; une purge supprime les lignes expirées. Section `ProcessedMessages` (valeurs par défaut du code, aucune clé n'est dans les `appsettings.json` ; toutes doivent être strictement positives) :
+Chaque consommateur (Billing, MedicalRecords, Notification) enregistre les messages dans la table `ProcessedIntegrationMessages` de **sa** base (magasin durable, partagé entre instances et conservé au redémarrage). Un claim « en cours » expire vite, un message « traité » est conservé plus longtemps ; une purge supprime les lignes expirées. Section `ProcessedMessages` (valeurs par défaut du code, aucune clé n'est dans les `appsettings.json` ; toutes doivent être strictement positives) :
 
 | Clé | Défaut | Effet |
 | --- | --- | --- |
@@ -74,7 +97,7 @@ Chaque consommateur (Billing, MedicalRecords, Notification) enregistre les messa
 | `ProcessedMessages:ProcessedTtlDays` | 7 | Durée de conservation d'un message « traité » (au-delà, seule la clé métier empêche le double effet). |
 | `ProcessedMessages:PurgeIntervalMinutes` | 60 | Période de la purge des lignes expirées (`ProcessedMessagePurgeHostedService`). |
 
-Une ligne dont `ProcessedAtUtc` est **nulle** est un claim « en cours » ; une ligne renseignée est un message « traité » (un message « en cours » non expiré n'est jamais acquitté sans traitement, un message « traité » l'est). Les files de retry du premier palier peuvent donc contenir temporairement des messages « en cours » : ce n'est pas un échec. Toutes les dates du store sont comparées avec l'horloge de la base.
+Une ligne dont `ProcessedAtUtc` est **nulle** est un claim « en cours » ; une ligne renseignée est un message « traité » (un message « en cours » non expiré n'est jamais acquitté sans traitement, un message « traité » l'est). Les files de retry du premier palier peuvent donc contenir temporairement des messages « en cours » : ce n'est pas un échec. Toutes les dates du magasin sont comparées avec l'horloge de la base.
 
 Diagnostic : `SELECT count(*) FROM "ProcessedIntegrationMessages" WHERE "ExpiresAtUtc" < now();` (lignes en attente de purge) ; `SELECT "MessageId", "ExpiresAtUtc" FROM "ProcessedIntegrationMessages" WHERE "ProcessedAtUtc" IS NULL AND "ExpiresAtUtc" > now();` (claims en cours). Pour forcer le retraitement d'un `MessageId` précis (cas exceptionnel, après avoir vérifié l'effet métier) : `DELETE FROM "ProcessedIntegrationMessages" WHERE "MessageId" = '<MessageId>';`.
 
@@ -92,12 +115,12 @@ Une file supprimée alors qu'elle contient encore des messages perd ces messages
 
 ---
 
-## Outbox processor
+## Processeur de l'outbox
 
-The outbox processor runs **inside each API process** that uses the outbox (Appointment, Billing, Patient, Staff, Inventory, MedicalRecords). It is a hosted service that polls the outbox table and publishes to RabbitMQ.
+Le processeur de l'outbox tourne **dans chaque processus d'API** qui utilise l'outbox (Appointment, Billing, Patient, Staff, Inventory, MedicalRecords). C'est un service hébergé qui interroge périodiquement la table `OutboxMessages` et publie dans RabbitMQ.
 
-- **“Restart the outbox processor”** = restart the API host (e.g. restart the app, pod, or container). There is no separate process.
-- **Config:** `OutboxProcessor` section: `BatchSize` (capped at 100), `IntervalSeconds`, `MaxPublishAttempts`, `LeaseSeconds` (durée du bail, 60 par défaut, doit être > 0). See [README – Outbox failure policy](../README.md#communication-between-services) and each API’s `appsettings.json`.
+- **« Redémarrer le processeur de l'outbox »** signifie redémarrer l'hôte de l'API (application, pod ou conteneur) : il n'existe pas de processus séparé.
+- **Configuration :** section `OutboxProcessor` : `BatchSize` (50 par défaut, plafonné à 100), `IntervalSeconds` (5 par défaut), `MaxPublishAttempts` (0 par défaut, soit sans limite), `LeaseSeconds` (durée du bail, 60 par défaut, doit être > 0). Voir la [politique d'échec de l'outbox du README](../README.md#résilience-de-la-messagerie-nouvelles-tentatives-et-idempotence) et le fichier `appsettings.json` de chaque API (aucune de ces clés n'y figure : les valeurs par défaut du code s'appliquent).
 
 ### Bail des lignes (`LockedUntilUtc` / `LockedBy`)
 
@@ -129,9 +152,9 @@ WHERE "ProcessedAtUtc" IS NULL AND "LockedUntilUtc" IS NOT NULL
 
 ---
 
-## Database migrations
+## Migrations de bases de données
 
-Run EF Core migrations **per service** from the repository root. Use the same commands as in the [Quick start – Run migrations](../README.md#quick-start-first-time-setup):
+Les migrations EF Core se lancent **service par service** depuis la racine du dépôt, avec les mêmes commandes que dans le [démarrage rapide du README](../README.md#démarrage-rapide-première-installation) :
 
 ```bash
 cd Healthy.Patient/src/Healthy.Patient.Api && dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj && cd ../../..
@@ -143,9 +166,21 @@ cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update 
 cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj && cd ../../..
 ```
 
-Requires the EF Core tool: `dotnet tool install --global dotnet-ef`. Ensure the correct connection string (env or config) for the environment before running.
+L'outil EF Core est nécessaire : `dotnet tool install --global dotnet-ef`. Vérifier la chaîne de connexion de l'environnement (variable d'environnement ou configuration) avant de lancer les migrations.
 
 **Pile complète en conteneurs (itération 06, Task 6).** Le service `migrations` de `docker-compose.full.yml` (image construite par `docker/migrations/Dockerfile`) applique les migrations des 7 services à chaque démarrage de la pile, avant les API (*bundles* `dotnet ef migrations bundle`, un par service, exécutés en séquence par `docker/migrations/run-migrations.sh`). Pour le rejouer seul : `docker compose -f docker-compose.yml -f docker-compose.full.yml run --rm migrations`. Variables : `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`.
+
+### Montée de PostgreSQL 16 vers 18 ou plus : recréer le volume local
+
+Depuis la décision D16 de l'itération 08, `docker-compose.yml` monte le volume sur `/var/lib/postgresql` (convention des images PostgreSQL 18 et plus ; l'image `postgres:19-alpine` refuse un montage sur `/var/lib/postgresql/data`). Avec un volume créé par une image 16, le conteneur `healthy-postgres` ne démarre pas : il s'arrête avec le code 1 et le journal (`docker logs healthy-postgres`) affiche `Error: in 18+, these Docker images are configured to store database data in a format which is compatible with "pg_ctlcluster"…` suivi de `there appears to be PostgreSQL data in: /var/lib/postgresql` (comportement observé sous WSL, voir la note de l'itération 08). Les anciennes données restent intactes dans le volume, mais ne sont pas lisibles par PostgreSQL 19 sans migration (`pg_upgrade`) : en **développement**, le plus simple est de recréer le volume, ce qui **supprime les données locales**.
+
+1. Arrêter la pile : `docker compose down` (ajouter `-f docker-compose.full.yml` si la pile complète tourne).
+2. Repérer le volume : `docker volume ls | grep healthy_postgres_data`. Son nom est `<projet>_healthy_postgres_data`, le projet étant par défaut le nom du dossier du dépôt en minuscules (par exemple `healthy_healthy_postgres_data`).
+3. Le supprimer : `docker volume rm <nom du volume>`. Vérifier d'abord qu'aucun conteneur d'un autre projet ne l'utilise.
+4. Redémarrer : `docker compose up -d` ; le script `docker/postgres/init.sql` recrée les sept bases.
+5. Appliquer les migrations de tous les services (bloc du [README](../README.md#démarrage-rapide-première-installation), ou `docker compose -f docker-compose.yml -f docker-compose.full.yml run --rm migrations` pour la pile complète).
+
+Pour conserver des données, les exporter avant (`pg_dump` depuis l'ancien conteneur) puis les réimporter dans la nouvelle base.
 
 ## Pile complète en conteneurs (compose « full »)
 
@@ -162,7 +197,7 @@ docker compose -f docker-compose.yml -f docker-compose.full.yml down      # ajou
 
 ### Itération 02 : contrôle de doublons avant les migrations d'index uniques
 
-Quatre migrations de l'itération 02 créent des **index uniques** (`InvoiceAppointmentIdUnique` pour Billing, `RegistrationRecordUnique` pour MedicalRecords) ou des tables (`AddProcessedIntegrationMessages` pour MedicalRecords et Notification, `AddNotificationSourceEventId` pour Notification). Une migration d'index unique **échoue** si la table contient déjà des doublons, et elle ne peut pas demander d'arbitrage : **exécuter les contrôles ci-dessous sur chaque environnement avant `dotnet ef database update`**. Aucun résultat attendu ; en présence de lignes, **ne rien supprimer automatiquement** : faire arbitrer par le métier quelle ligne conserver (en général la plus ancienne, après vérification de ce qu'elle référence), puis corriger à la main et relancer.
+Cinq migrations de l'itération 02 créent des **index uniques** (`InvoiceAppointmentIdUnique` pour Billing, `RegistrationRecordUnique` pour MedicalRecords) ou des tables (`AddProcessedIntegrationMessages` pour MedicalRecords et Notification, `AddNotificationSourceEventId` pour Notification). Une migration d'index unique **échoue** si la table contient déjà des doublons, et elle ne peut pas demander d'arbitrage : **exécuter les contrôles ci-dessous sur chaque environnement avant `dotnet ef database update`**. Aucun résultat attendu ; en présence de lignes, **ne rien supprimer automatiquement** : faire arbitrer par le métier quelle ligne conserver (en général la plus ancienne, après vérification de ce qu'elle référence), puis corriger à la main et relancer.
 
 ```sql
 -- Base HealthyBilling : plusieurs factures pour un même rendez-vous (D6 : une seule facture par rendez-vous, tous statuts)
@@ -218,7 +253,7 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
 
 La migration `AddAnnualNumberCounter` de chacun des trois services crée la table `AnnualNumberCounters` (`Year` clé primaire, `LastValue` dernier numéro attribué) ; aucune donnée n'est insérée et aucun contrôle préalable n'est nécessaire. Le compteur d'une année est initialisé **à la première création de l'année** après la migration, à partir du plus grand numéro existant de l'année (lignes supprimées logiquement comprises) : une base existante continue sans collision. Ordre : appliquer la migration (`dotnet ef database update`), puis déployer l'API. Des trous de numérotation sont possibles si une création échoue après l'incrément (accepté, D21). Pour inspecter un compteur : `SELECT * FROM "AnnualNumberCounters";` ; ne jamais le faire baisser sous le plus grand numéro de l'année (collision sur l'index unique).
 
-## Gateway health and timeouts
+## Santé et délais d'attente de la Gateway
 
-- **Health:** The Gateway’s `/health` endpoint aggregates backend health. If any backend is unhealthy, the Gateway returns **503**. See [README – Health and probes](../README.md#service-discovery-and-topology).
-- **Timeouts:** To avoid slow or stuck backends holding connections, each cluster has an activity timeout and a connect timeout. See [Healthy.Gateway README – Timeouts](../Healthy.Gateway/README.md#timeouts-gateway--backends) and `ReverseProxy:Clusters:<id>:HttpRequest:ActivityTimeout`, `CircuitBreaker:ConnectTimeoutSeconds`.
+- **Santé :** l'endpoint `/health` de la Gateway agrège la santé des backends ; si l'un d'eux est indisponible, la Gateway répond **503**. `/health/live` ne dépend d'aucun backend. Voir la [topologie du README](../README.md#découverte-de-services-et-topologie).
+- **Délais d'attente :** pour qu'un backend lent ou bloqué ne retienne pas les connexions, chaque cluster a un délai d'activité et un délai de connexion. Voir le [README de la Gateway](../Healthy.Gateway/README.md#timeouts-gateway--backends), `ReverseProxy:Clusters:<id>:HttpRequest:ActivityTimeout` et `CircuitBreaker:ConnectTimeoutSeconds`.

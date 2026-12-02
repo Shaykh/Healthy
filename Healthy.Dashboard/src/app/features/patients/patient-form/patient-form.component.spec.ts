@@ -15,6 +15,7 @@ const EN = {
     phone: 'Phone',
     required: 'Required',
     invalidEmail: 'Invalid email',
+    maxLength: 'At most {{max}} characters',
     cancel: 'Cancel',
   },
 };
@@ -117,6 +118,45 @@ describe('PatientFormComponent', () => {
     await blur('email');
 
     expect(errors()).toEqual([]);
+  });
+
+  // AN-08-01 : limites alignées sur CreatePatientCommandValidator (prénom et nom 100, e-mail 255, téléphone 50),
+  // avec un message de longueur traduit au lieu du message « obligatoire ».
+  it.each([
+    ['firstName', 100],
+    ['lastName', 100],
+    ['phoneNumber', 50],
+  ])('Given_%s_AboveApiLimit_When_Blurred_Then_MaxLengthMessageShownAndSubmitDisabled', async (name, max) => {
+    await create();
+    await fillRequired();
+
+    await type(name, 'A'.repeat(max + 1));
+    await blur(name);
+
+    expect(errors()).toEqual([`At most ${max} characters`]);
+    expect(submitButton().disabled).toBe(true);
+  });
+
+  it('Given_Email_AboveApiLimit_When_Blurred_Then_MaxLengthMessageShownAndSubmitDisabled', async () => {
+    await create();
+    await fillRequired();
+
+    await type('email', `${'a'.repeat(244)}@example.test`);
+    await blur('email');
+
+    expect(errors()).toEqual(['At most 255 characters']);
+    expect(submitButton().disabled).toBe(true);
+  });
+
+  it('Given_FirstNameAndLastName_AtApiLimit_When_Rendered_Then_SubmitEnabled', async () => {
+    await create();
+    await fillRequired();
+
+    await type('firstName', 'A'.repeat(100));
+    await type('lastName', 'B'.repeat(100));
+
+    expect(errors()).toEqual([]);
+    expect(submitButton().disabled).toBe(false);
   });
 
   it('Given_RequiredFieldsFilled_When_Rendered_Then_SubmitEnabled', async () => {

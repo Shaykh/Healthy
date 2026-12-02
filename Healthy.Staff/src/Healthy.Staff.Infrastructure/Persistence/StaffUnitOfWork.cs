@@ -3,8 +3,8 @@ using Healthy.Shared.Application.Common;
 namespace Healthy.Staff.Infrastructure.Persistence;
 
 /// <summary>
-/// Unit of work that commits the StaffDbContext. Used so command handlers commit
-/// after dispatching domain events (and outbox writes) in a single transaction.
+/// Unité de travail qui valide le <c>StaffDbContext</c>. Elle permet aux handlers de commande de valider
+/// après avoir réparti les événements de domaine (et les écritures dans l'outbox) en une seule transaction.
 /// </summary>
 public sealed class StaffUnitOfWork(StaffDbContext context) : IUnitOfWork
 {

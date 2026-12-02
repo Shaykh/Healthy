@@ -7,7 +7,7 @@ using Healthy.Staff.Domain;
 namespace Healthy.Staff.Application.Queries.GetStaff;
 
 /// <summary>
-/// Query to get a paginated list of staff with optional search, staff type and role filters.
+/// Requête d'obtention d'une liste paginée de membres du personnel, avec une recherche facultative et des filtres sur le type de personnel et sur le rôle.
 /// </summary>
 public sealed record GetStaffQuery(
     string? Search = null,

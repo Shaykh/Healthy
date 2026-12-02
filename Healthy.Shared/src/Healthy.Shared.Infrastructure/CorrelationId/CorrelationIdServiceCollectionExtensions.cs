@@ -4,12 +4,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Shared.Infrastructure.CorrelationId;
 
 /// <summary>
-/// Extension methods for correlation ID support.
+/// Méthodes d'extension pour la prise en charge de l'identifiant de corrélation.
 /// </summary>
 public static class CorrelationIdServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the correlation ID accessor (scoped). Call from API startup.
+    /// Enregistre l'accesseur de l'identifiant de corrélation (portée scoped). À appeler au démarrage de l'API.
     /// </summary>
     public static IServiceCollection AddCorrelationId(this IServiceCollection services)
     {
@@ -21,8 +21,8 @@ public static class CorrelationIdServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the correlation ID middleware. Ensures every request has a correlation ID and it is propagated.
-    /// Register early in the pipeline (e.g. before exception handler).
+    /// Ajoute le middleware d'identifiant de corrélation : il garantit que chaque requête en porte un et qu'il est propagé.
+    /// À enregistrer tôt dans le pipeline (par exemple avant le gestionnaire d'exceptions).
     /// </summary>
     public static IApplicationBuilder UseCorrelationId(this IApplicationBuilder app)
     {

@@ -91,6 +91,7 @@
     "phone": "Phone",
     "required": "Required",
     "invalidEmail": "Invalid email",
+    "maxLength": "At most {{max}} characters",
     "cancel": "Cancel"
   },
   "staff": {
@@ -141,6 +142,7 @@
     "phone": "Phone",
     "required": "Required",
     "invalidEmail": "Invalid email",
+    "maxLength": "At most {{max}} characters",
     "cancel": "Cancel",
     "departmentRequiredMedical": "Department is required for medical staff.",
     "scheduleLegend": "Weekly schedule",
@@ -225,6 +227,18 @@
       "li2": "Integrate Keycloak / OIDC in AuthService for protected APIs",
       "li3": "Use HttpClient with paths like /api/v1/..."
     }
+  },
+  "httpError": {
+    "network": "Network error: is the Gateway running and is gatewayUrl correct (CORS included)?",
+    "validation": "The submitted data is invalid.",
+    "unauthorized": "Unauthorized: sign in or check your token.",
+    "forbidden": "Forbidden: your account lacks the role required for this action.",
+    "notFound": "Item not found.",
+    "conflict": "Conflict with the current state of the data.",
+    "tooManyRequests": "Too many requests: try again shortly.",
+    "server": "Server error: try again later.",
+    "generic": "HTTP error {{status}}.",
+    "unexpected": "An unexpected error occurred."
   },
   "ui": {
     "confirm": {

@@ -17,7 +17,7 @@ using Shouldly;
 namespace Healthy.Patient.Api.Tests.Controllers;
 
 /// <summary>
-/// Unit tests for PatientsController.
+/// Tests unitaires de <c>PatientsController</c> : les handlers sont simulés (Moq).
 /// </summary>
 public class PatientsControllerTests
 {

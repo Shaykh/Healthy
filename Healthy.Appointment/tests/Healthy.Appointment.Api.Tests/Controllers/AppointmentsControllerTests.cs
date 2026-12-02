@@ -21,7 +21,7 @@ using Shouldly;
 namespace Healthy.Appointment.Api.Tests.Controllers;
 
 /// <summary>
-/// Unit tests for AppointmentsController.
+/// Tests unitaires de <c>AppointmentsController</c> : les handlers sont simulés (Moq).
 /// </summary>
 public class AppointmentsControllerTests
 {

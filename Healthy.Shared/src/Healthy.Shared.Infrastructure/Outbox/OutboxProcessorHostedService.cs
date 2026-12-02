@@ -30,6 +30,7 @@ public sealed class OutboxProcessorHostedService(
         return value;
     }
 
+    /// <summary>Boucle du processeur : réserve et publie un lot, consigne toute erreur sans arrêter la boucle, puis attend <c>IntervalSeconds</c> avant l'itération suivante.</summary>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)

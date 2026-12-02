@@ -13,7 +13,7 @@ public sealed class ProcessedIntegrationMessage
     public string MessageId { get; set; } = null!;
 
     /// <summary>
-    /// Quand le message a été marqué traité (UTC). <b>Nul tant que le message est « en cours »</b> (claim posé, gestionnaire pas encore réussi) :
+    /// Quand le message a été marqué traité (UTC). <b>Nul tant que le message est « en cours »</b> (claim posé, handler pas encore réussi) :
     /// c'est ce qui distingue « en cours » de « traité » (REV-02-001).
     /// </summary>
     public DateTime? ProcessedAtUtc { get; set; }

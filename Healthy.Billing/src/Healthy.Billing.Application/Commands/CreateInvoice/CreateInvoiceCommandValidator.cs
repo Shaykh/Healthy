@@ -4,7 +4,7 @@ using Healthy.Billing.Domain;
 namespace Healthy.Billing.Application.Commands.CreateInvoice;
 
 /// <summary>
-/// Validator for CreateInvoiceCommand.
+/// Validateur de <c>CreateInvoiceCommand</c>.
 /// </summary>
 public sealed class CreateInvoiceCommandValidator : AbstractValidator<CreateInvoiceCommand>
 {

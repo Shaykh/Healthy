@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Appointment.Domain.Events;
 
 /// <summary>
-/// Domain event raised when an appointment is cancelled.
+/// Événement de domaine levé lorsqu'un rendez-vous est annulé.
 /// </summary>
 public sealed record AppointmentCancelledEvent(
     Guid AppointmentId,

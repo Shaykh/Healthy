@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Patient.Application.DomainEvents.Handlers;
 
 /// <summary>
-/// Handler for PatientCreatedEvent. Writes integration event to the transactional outbox (same transaction as patient).
+/// Handler de <c>PatientCreatedEvent</c>. Écrit l'événement d'intégration dans l'outbox transactionnelle (même transaction que le patient).
 /// </summary>
 public sealed class PatientCreatedEventHandler(
     IOutboxWriter outboxWriter,

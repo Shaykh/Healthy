@@ -3,13 +3,13 @@ using Healthy.Shared.IntegrationEvents;
 namespace Healthy.Shared.Application.Common;
 
 /// <summary>
-/// Handler for integration events consumed from the message bus (e.g. RabbitMQ).
-/// Implement this in a service to react to events published by other microservices.
+/// Handler d'un événement d'intégration consommé depuis le bus de messages (par exemple RabbitMQ).
+/// À implémenter dans un service pour réagir aux événements publiés par les autres microservices.
 /// </summary>
 public interface IIntegrationEventHandler<in TEvent> where TEvent : IntegrationEvent
 {
     /// <summary>
-    /// Handles the integration event.
+    /// Traite l'événement d'intégration.
     /// </summary>
     Task HandleAsync(TEvent integrationEvent, CancellationToken cancellationToken = default);
 }

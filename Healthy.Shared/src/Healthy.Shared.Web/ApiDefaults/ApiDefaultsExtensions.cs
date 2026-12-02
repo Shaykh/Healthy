@@ -12,17 +12,17 @@ using Microsoft.OpenApi;
 namespace Healthy.Shared.Web;
 
 /// <summary>
-/// Shared API startup defaults: versioning, Swagger, auth, CORS, correlation ID, rate limiting, and pipeline.
-/// Use after adding application- and infrastructure-specific services (and health checks).
+/// Valeurs par défaut du démarrage des API : versionnement, Swagger, authentification, CORS, identifiant de corrélation, limitation de débit et pipeline.
+/// À utiliser après l'ajout des services propres à l'application et à l'infrastructure (et des health checks).
 /// </summary>
 public static class ApiDefaultsExtensions
 {
     /// <summary>
-    /// Adds shared API services: controllers, API versioning, Swagger, Keycloak auth, CORS, correlation ID, rate limiting.
-    /// Call AddApiHealthChecks and application/infrastructure services before or after as needed.
+    /// Ajoute les services communs des API : contrôleurs, versionnement, Swagger, authentification Keycloak, CORS, identifiant de corrélation, limitation de débit.
+    /// Appeler <c>AddApiHealthChecks</c> et enregistrer les services applicatifs et d'infrastructure avant ou après, selon le besoin.
     /// </summary>
-    /// <param name="builder">The web application builder.</param>
-    /// <param name="apiName">Display name for the API (e.g. "Billing API"), used as Swagger document title.</param>
+    /// <param name="builder">Builder de l'application web.</param>
+    /// <param name="apiName">Nom d'affichage de l'API (par exemple « Billing API »), utilisé comme titre du document Swagger.</param>
     public static WebApplicationBuilder AddSharedApiDefaults(this WebApplicationBuilder builder, string apiName)
     {
         var services = builder.Services;
@@ -44,6 +44,10 @@ public static class ApiDefaultsExtensions
         services.AddSwaggerGen(options =>
         {
             options.SwaggerDoc("v1", new OpenApiInfo { Title = apiName, Version = "v1" });
+
+            // D12 : reprend les commentaires XML (///) des assemblies Healthy.* présents à côté de l'exécutable ; un fichier absent n'est pas une erreur.
+            foreach (var xmlFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "Healthy.*.xml"))
+                options.IncludeXmlComments(xmlFile, includeControllerXmlComments: true);
         });
 
         services.AddKeycloakJwtAuthentication(configuration, builder.Environment);
@@ -57,8 +61,8 @@ public static class ApiDefaultsExtensions
     }
 
     /// <summary>
-    /// Configures the shared API pipeline and maps health checks (<c>/health/live</c>, <c>/health/ready</c>, <c>/health</c>) and controllers with rate limiting.
-    /// Call after building the <see cref="WebApplication"/>.
+    /// Configure le pipeline commun des API, mappe les health checks (<c>/health/live</c>, <c>/health/ready</c>, <c>/health</c>) et les contrôleurs avec limitation de débit.
+    /// À appeler après la construction du <see cref="WebApplication"/>.
     /// </summary>
     public static WebApplication UseSharedApiDefaults(this WebApplication app)
     {

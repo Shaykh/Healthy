@@ -4,7 +4,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Domain.Aggregates;
 
 /// <summary>
-/// Aggregate root representing a patient.
+/// Racine d'agrégat représentant un patient.
 /// </summary>
 public sealed class Patient : AggregateRoot
 {
@@ -40,14 +40,14 @@ public sealed class Patient : AggregateRoot
     }
 
     /// <summary>
-    /// Creates a new patient.
+    /// Crée un patient.
     /// </summary>
-    /// <param name="firstName">First name.</param>
-    /// <param name="lastName">Last name.</param>
-    /// <param name="dateOfBirth">Date of birth.</param>
-    /// <param name="patientNumber">Patient number (e.g. PAT-YYYY-NNNNN).</param>
-    /// <param name="email">Optional email.</param>
-    /// <param name="phoneNumber">Optional phone number.</param>
+    /// <param name="firstName">Prénom.</param>
+    /// <param name="lastName">Nom de famille.</param>
+    /// <param name="dateOfBirth">Date de naissance.</param>
+    /// <param name="patientNumber">Numéro de patient (par exemple PAT-AAAA-NNNNN).</param>
+    /// <param name="email">Adresse e-mail (facultative).</param>
+    /// <param name="phoneNumber">Numéro de téléphone (facultatif).</param>
     public static Result<Patient> Create(
         string firstName,
         string lastName,
@@ -87,7 +87,7 @@ public sealed class Patient : AggregateRoot
     }
 
     /// <summary>
-    /// Updates patient information.
+    /// Met à jour les informations du patient.
     /// </summary>
     public Result Update(
         string firstName,
@@ -125,7 +125,7 @@ public sealed class Patient : AggregateRoot
     }
 
     /// <summary>
-    /// Gets the patient's full name.
+    /// Obtient le nom complet du patient (prénom puis nom).
     /// </summary>
     public string FullName => $"{FirstName} {LastName}".Trim();
 }

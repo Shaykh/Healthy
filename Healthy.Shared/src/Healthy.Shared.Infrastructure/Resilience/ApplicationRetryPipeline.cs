@@ -9,14 +9,15 @@ using Polly.Retry;
 namespace Healthy.Shared.Infrastructure.Resilience;
 
 /// <summary>
-/// Application-level retry pipeline using Polly. Retries only on transient failures
-/// (e.g. Npgsql connection/timeout, DbUpdateException with transient inner, TimeoutException).
+/// Pipeline de nouvelle tentative applicative fondé sur Polly. Ne réessaie que sur les échecs transitoires
+/// (par exemple connexion ou délai d'attente Npgsql, <c>DbUpdateException</c> dont la cause est transitoire, <c>TimeoutException</c>).
 /// </summary>
 public sealed class ApplicationRetryPipeline : IApplicationRetryPipeline
 {
     private readonly ResiliencePipeline _pipeline;
     private readonly ILogger<ApplicationRetryPipeline> _logger;
 
+    /// <summary>Initialise le pipeline d'après les options (nombre de nouvelles tentatives, délai initial, temporisation exponentielle avec gigue).</summary>
     public ApplicationRetryPipeline(IOptions<ApplicationRetryOptions> options, ILogger<ApplicationRetryPipeline> logger)
     {
         _logger = logger;
@@ -40,6 +41,7 @@ public sealed class ApplicationRetryPipeline : IApplicationRetryPipeline
             .Build();
     }
 
+    /// <inheritdoc />
     public async ValueTask<T> ExecuteAsync<T>(Func<CancellationToken, ValueTask<T>> action, CancellationToken cancellationToken)
     {
         return await _pipeline.ExecuteAsync(async ct =>

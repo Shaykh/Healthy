@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Domain.Aggregates;
 
 /// <summary>
-/// Aggregate root representing an appointment.
+/// Racine d'agrégat représentant un rendez-vous.
 /// </summary>
 public sealed class Appointment : AggregateRoot
 {
@@ -47,11 +47,12 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Generates an appointment code following the pattern: {YY}{StaffCode}{NumberInYear}
+    /// Génère un code de rendez-vous selon le motif <c>{YY}{StaffCode}{NumberInYear}</c> : année sur deux chiffres, code du membre du personnel,
+    /// numéro d'ordre dans l'année complété par des zéros sur quatre chiffres.
     /// </summary>
-    /// <param name="staffCode">The staff code.</param>
-    /// <param name="numberInYear">The sequential number for this staff in the year.</param>
-    /// <param name="dateReference">The date reference to determine the year (typically the appointment start time).</param>
+    /// <param name="staffCode">Code du membre du personnel.</param>
+    /// <param name="numberInYear">Numéro d'ordre du rendez-vous de ce membre du personnel dans l'année.</param>
+    /// <param name="dateReference">Date de référence qui détermine l'année (en général le début du rendez-vous).</param>
     public static string GenerateCode(string staffCode, int numberInYear, DateTime dateReference)
     {
         var yearPart = dateReference.ToString("yy", CultureInfo.InvariantCulture);
@@ -61,9 +62,14 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Creates a new appointment.
+    /// Crée un rendez-vous.
     /// </summary>
-    /// <param name="code">The appointment code. Can be empty if code will be generated later by the repository.</param>
+    /// <param name="patientId">Identifiant du patient.</param>
+    /// <param name="staffId">Identifiant du membre du personnel.</param>
+    /// <param name="appointmentTime">Date et heure du rendez-vous.</param>
+    /// <param name="code">Code du rendez-vous. Peut rester vide si le code est généré ensuite par le repository.</param>
+    /// <param name="conflictChecker">Fonction facultative de détection de conflit : elle reçoit le membre du personnel et l'horaire, et renvoie <c>true</c> en cas de chevauchement ; absente, aucune vérification n'est faite.</param>
+    /// <param name="notes">Notes facultatives.</param>
     public static async Task<Result<Appointment>> CreateAsync(
         PatientId patientId,
         StaffId staffId,
@@ -101,7 +107,7 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Confirms the appointment.
+    /// Confirme le rendez-vous.
     /// </summary>
     public Result Confirm()
     {
@@ -114,7 +120,7 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Cancels the appointment.
+    /// Annule le rendez-vous.
     /// </summary>
     public Result Cancel(string reason)
     {
@@ -132,7 +138,7 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Reschedules the appointment to a new time.
+    /// Reporte le rendez-vous à un nouvel horaire.
     /// </summary>
     public Result Reschedule(AppointmentTime newAppointmentTime)
     {
@@ -150,7 +156,7 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Marks the appointment as completed.
+    /// Marque le rendez-vous comme terminé.
     /// </summary>
     public Result Complete()
     {
@@ -163,7 +169,7 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Marks the appointment as a no-show.
+    /// Marque le rendez-vous comme absence du patient (no-show).
     /// </summary>
     public Result MarkAsNoShow()
     {
@@ -176,7 +182,7 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Updates the appointment notes.
+    /// Met à jour les notes du rendez-vous.
     /// </summary>
     public void UpdateNotes(string? notes)
     {
@@ -184,10 +190,10 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Sets the appointment code.
-    /// This method is intended for use by the infrastructure layer during code generation.
+    /// Définit le code du rendez-vous.
+    /// Cette méthode est destinée à la couche Infrastructure, lors de la génération du code.
     /// </summary>
-    /// <param name="code">The code to set.</param>
+    /// <param name="code">Code à définir.</param>
     public Result SetCode(string code)
     {
         if (string.IsNullOrWhiteSpace(code))
@@ -198,7 +204,7 @@ public sealed class Appointment : AggregateRoot
     }
 
     /// <summary>
-    /// Checks if this appointment overlaps with another appointment time.
+    /// Indique si ce rendez-vous chevauche l'horaire d'un autre rendez-vous.
     /// </summary>
     public bool OverlapsWith(AppointmentTime otherTime)
     {

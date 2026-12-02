@@ -1,12 +1,14 @@
 namespace Healthy.Shared.Domain.Common;
 
 /// <summary>
-/// Represents the result of an operation that returns a value and may succeed or fail.
+/// Résultat d'une opération qui renvoie une valeur et peut réussir ou échouer.
 /// </summary>
 public class Result<T> : Result
 {
     private readonly T _value;
 
+    /// <summary>Obtient la valeur du résultat en succès.</summary>
+    /// <exception cref="InvalidOperationException">Levée lorsque le résultat est en échec.</exception>
     public T Value => IsSuccess
         ? _value
         : throw new InvalidOperationException("Cannot access value of a failed result.");
@@ -17,12 +19,14 @@ public class Result<T> : Result
         _value = value;
     }
 
+    /// <summary>Convertit une valeur en résultat en succès.</summary>
     public static implicit operator Result<T>(T value) => Success(value);
 
+    /// <summary>Convertit une erreur en résultat en échec.</summary>
     public static implicit operator Result<T>(Error error) => Failure<T>(error);
 
     /// <summary>
-    /// Maps the result to a new result type if successful.
+    /// Transforme la valeur en un résultat d'un autre type si le résultat est un succès.
     /// </summary>
     public Result<TOut> Map<TOut>(Func<T, TOut> func)
     {
@@ -32,7 +36,7 @@ public class Result<T> : Result
     }
 
     /// <summary>
-    /// Binds the result to a new result operation if successful.
+    /// Enchaîne une autre opération qui renvoie un résultat, si le résultat est un succès.
     /// </summary>
     public Result<TOut> Bind<TOut>(Func<T, Result<TOut>> func)
     {
@@ -42,7 +46,7 @@ public class Result<T> : Result
     }
 
     /// <summary>
-    /// Executes an action if the result is successful.
+    /// Exécute une action si le résultat est un succès.
     /// </summary>
     public Result<T> OnSuccess(Action<T> action)
     {
@@ -53,7 +57,7 @@ public class Result<T> : Result
     }
 
     /// <summary>
-    /// Executes an action if the result is a failure.
+    /// Exécute une action si le résultat est un échec.
     /// </summary>
     public Result<T> OnFailure(Action<Error> action)
     {
@@ -64,7 +68,7 @@ public class Result<T> : Result
     }
 
     /// <summary>
-    /// Executes an action if the result is successful and returns a new result.
+    /// Alias de <see cref="Bind{TOut}"/> : enchaîne une autre opération qui renvoie un résultat, si le résultat est un succès.
     /// </summary>
     public Result<TOut> Then<TOut>(Func<T, Result<TOut>> func)
     {
@@ -72,7 +76,7 @@ public class Result<T> : Result
     }
 
     /// <summary>
-    /// Executes an action if the result is successful and returns the same result.
+    /// Alias de <see cref="OnSuccess"/> : exécute l'action si le résultat est un succès, puis renvoie le même résultat.
     /// </summary>
     public Result<T> Then(Action<T> action)
     {

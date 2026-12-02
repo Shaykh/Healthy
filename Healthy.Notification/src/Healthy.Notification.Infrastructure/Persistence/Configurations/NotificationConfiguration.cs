@@ -5,7 +5,7 @@ using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 namespace Healthy.Notification.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// EF Core configuration for the Notification entity.
+/// Configuration EF Core de l'entité <c>Notification</c>.
 /// </summary>
 internal sealed class NotificationConfiguration : IEntityTypeConfiguration<NotificationEntity>
 {

@@ -4,7 +4,7 @@ using Healthy.Staff.Domain.Events;
 namespace Healthy.Staff.Domain.Aggregates;
 
 /// <summary>
-/// Aggregate root representing a staff member. Staff can be medical (doctors, nurses, etc.) or non-medical (receptionists, admin, etc.).
+/// Racine d'agrégat représentant un membre du personnel, médical (médecins, infirmiers, etc.) ou non médical (réceptionnistes, administratifs, etc.).
 /// </summary>
 public sealed class Staff : AggregateRoot
 {
@@ -13,15 +13,15 @@ public sealed class Staff : AggregateRoot
     public string EmployeeNumber { get; private set; } = string.Empty;
     public StaffType StaffType { get; private set; }
     public string Role { get; private set; } = string.Empty;
-    /// <summary>Department/Service the staff member is assigned to (e.g. Emergency, Surgery). Required for medical staff.</summary>
+    /// <summary>Service d'affectation du membre du personnel (par exemple Emergency, Surgery). Obligatoire pour le personnel médical.</summary>
     public string? Department { get; private set; }
-    /// <summary>Specialties (e.g. Cardiology, Pediatrics). Medical staff can have many.</summary>
+    /// <summary>Spécialités (par exemple Cardiology, Pediatrics). Le personnel médical peut en avoir plusieurs.</summary>
     public IReadOnlyList<string> Specialties => SpecialtiesData.AsReadOnly();
-    /// <summary>Backing list for persistence; use Specialties for read-only access.</summary>
+    /// <summary>Liste de support de la persistance ; utiliser <c>Specialties</c> pour un accès en lecture seule.</summary>
     public List<string> SpecialtiesData { get; private set; } = [];
-    /// <summary>Recurring weekly schedule slots (e.g. Monday 09:00–17:00). Service staffing is managed according to this schedule.</summary>
+    /// <summary>Créneaux hebdomadaires récurrents du planning (par exemple lundi de 09:00 à 17:00). Les effectifs des services sont gérés selon ce planning.</summary>
     public IReadOnlyList<StaffScheduleEntry> Schedule => ScheduleData.AsReadOnly();
-    /// <summary>Backing list for persistence; use Schedule for read-only access.</summary>
+    /// <summary>Liste de support de la persistance ; utiliser <c>Schedule</c> pour un accès en lecture seule.</summary>
     public List<StaffScheduleEntry> ScheduleData { get; private set; } = [];
     public string? Email { get; private set; }
     public string? PhoneNumber { get; private set; }
@@ -58,8 +58,8 @@ public sealed class Staff : AggregateRoot
     }
 
     /// <summary>
-    /// Creates a new staff member (medical or non-medical). Medical staff must have a department (service). Staff can have multiple specialties.
-    /// Staff services are managed according to their schedule (recurring weekly slots).
+    /// Crée un membre du personnel (médical ou non médical). Le personnel médical doit avoir un service d'affectation. Un membre peut avoir plusieurs spécialités.
+    /// Les effectifs des services sont gérés selon le planning du membre (créneaux hebdomadaires récurrents).
     /// </summary>
     public static Result<Staff> Create(
         string firstName,
@@ -128,7 +128,7 @@ public sealed class Staff : AggregateRoot
     }
 
     /// <summary>
-    /// Updates staff member information. Medical staff must have a department (service). Schedule can be updated (recurring weekly slots).
+    /// Met à jour les informations d'un membre du personnel. Le personnel médical doit avoir un service d'affectation. Le planning peut être mis à jour (créneaux hebdomadaires récurrents).
     /// </summary>
     public Result Update(
         string firstName,
@@ -193,7 +193,7 @@ public sealed class Staff : AggregateRoot
     }
 
     /// <summary>
-    /// Gets the staff member's full name.
+    /// Obtient le nom complet du membre du personnel.
     /// </summary>
     public string FullName => $"{FirstName} {LastName}".Trim();
 }

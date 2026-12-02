@@ -1,53 +1,56 @@
-# Healthy - Hospital Management System
+# Healthy - Système de gestion hospitalière
 
 [![ci](https://github.com/Shaykh/Healthy/actions/workflows/ci.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/ci.yml) [![code-security](https://github.com/Shaykh/Healthy/actions/workflows/code-security.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/code-security.yml) [![images](https://github.com/Shaykh/Healthy/actions/workflows/images.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/images.yml) [![release](https://github.com/Shaykh/Healthy/actions/workflows/release.yml/badge.svg)](https://github.com/Shaykh/Healthy/actions/workflows/release.yml)
 
 > Dépôt privé : les badges ne s'affichent que pour les comptes ayant accès au dépôt. La chaîne CI/CD est décrite dans [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
 
-A microservices-based hospital management system built with .NET.
+Système de gestion hospitalière en microservices, construit avec .NET 10, une Gateway YARP, un Dashboard Angular, RabbitMQ pour la messagerie et PostgreSQL pour la persistance.
 
-## Architecture Overview
+## Vue d'ensemble de l'architecture
 
-This system follows a microservices architecture where each microservice is an independent .NET solution. The root `healthy.slnx` includes the API Gateway and all service API projects for local development.
+Chaque microservice est une solution .NET indépendante. La solution racine `healthy.slnx` regroupe la Gateway et les projets d'API de tous les services pour le développement local.
 
-### Architecture Principles
+### Principes d'architecture
 
-- **Microservices**: Each business domain is implemented as a separate microservice with its own solution
-- **Independent Deployability**: Each microservice can be developed, tested, and deployed independently
-- **Service Boundaries**: Services communicate via well-defined APIs (REST/HTTP)
-- **Local Development**: The API Gateway and service APIs can be run from the root solution; infrastructure (PostgreSQL, RabbitMQ, Redis, Keycloak) runs in Docker
+- **Microservices** : chaque domaine métier est un microservice avec sa propre solution et sa propre base de données.
+- **Déploiement indépendant** : chaque microservice se développe, se teste et se déploie séparément (la bibliothèque `Healthy.Shared` est référencée par `ProjectReference`, voir [ADR 0001](docs/adr/0001-shared-en-project-reference.md)).
+- **Frontières de services** : les services communiquent par des API (REST/HTTP) et par des événements d'intégration (RabbitMQ).
+- **Développement local** : la Gateway et les API se lancent depuis la solution racine ; l'infrastructure (PostgreSQL, RabbitMQ, Redis, Keycloak) tourne dans Docker.
+- **Structure d'un service** : `Healthy.<Service>/src/` contient les couches `Domain`, `Application`, `Infrastructure` et `Api` ; les tests sont dans `Healthy.<Service>/tests/`.
 
-## Solution Structure
+## Structure de la solution
 
 ```txt
 Healthy/
-├── healthy.slnx                    # Root solution (API Gateway + all service API projects)
-├── Healthy.Gateway/                # YARP reverse proxy – single entry point to all APIs
-├── Healthy.E2E/                    # End-to-end tests (run against live stack; see [Healthy.E2E README](Healthy.E2E/README.md))
-├── Healthy.Shared/                 # Shared libraries (Domain, Application, Infrastructure, IntegrationEvents)
-├── Healthy.Patient/                # Patient management microservice
-├── Healthy.Appointment/            # Appointment scheduling microservice
-├── Healthy.MedicalRecords/         # Medical records management microservice
-├── Healthy.Billing/                # Billing and payment microservice
-├── Healthy.Staff/                  # Staff and employee management microservice
-├── Healthy.Inventory/              # Medical inventory management microservice
-├── Healthy.Notification/           # Notification microservice (consumes integration events)
-├── Healthy.Dashboard/              # Angular admin SPA (PrimeNG; calls API Gateway only — see [Healthy.Dashboard README](Healthy.Dashboard/README.md))
-├── docs/                           # Additional documentation ([Risks and improvements](docs/RISKS_AND_IMPROVEMENTS.md), [Runbooks](docs/RUNBOOKS.md), [Frontend architecture](docs/FRONTEND_ARCHITECTURE.md))
+├── healthy.slnx                    # Solution racine (Gateway + projets d'API de tous les services)
+├── Healthy.Gateway/                # Reverse proxy YARP : point d'entrée unique vers les API
+├── Healthy.E2E/                    # Tests de bout en bout (contre une pile en marche ; voir [README de Healthy.E2E](Healthy.E2E/README.md))
+├── Healthy.Shared/                 # Bibliothèques partagées (Domain, Application, Infrastructure, IntegrationEvents, Web, HealthChecks)
+├── Healthy.Patient/                # Microservice de gestion des patients
+├── Healthy.Appointment/            # Microservice de planification des rendez-vous
+├── Healthy.MedicalRecords/         # Microservice des dossiers médicaux
+├── Healthy.Billing/                # Microservice de facturation et de paiement
+├── Healthy.Staff/                  # Microservice du personnel et des employés
+├── Healthy.Inventory/              # Microservice de l'inventaire médical
+├── Healthy.Notification/           # Microservice de notifications (consomme les événements d'intégration)
+├── Healthy.Dashboard/              # SPA d'administration Angular 22 (Angular Material ; n'appelle que la Gateway ; voir [README du Dashboard](Healthy.Dashboard/README.md))
+├── Healthy.Tools/                  # Outils annexes (anonymisation)
+├── docker/                         # Fichiers de support Docker (init PostgreSQL, realm Keycloak, image des migrations)
+├── docs/                           # Documentation ([risques](docs/RISKS_AND_IMPROVEMENTS.md), [runbooks](docs/RUNBOOKS.md), [architecture du Dashboard](docs/FRONTEND_ARCHITECTURE.md), [sécurité](docs/SECURITE.md), [CI/CD](docs/CHAINE_CI_CD.md), [événements](docs/events/catalogue-evenements.md))
 │
-└── README.md                       # This file
+└── README.md                       # Ce fichier
 ```
 
-## Prerequisites
+## Prérequis
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) or later
-- [Docker Desktop](https://www.docker.com/products/docker-desktop) (required for the standard dev environment: PostgreSQL, RabbitMQ, Keycloak)
-- [Node.js](https://nodejs.org/) LTS (required for **Healthy.Dashboard** — Angular frontend)
-- [Visual Studio 2026](https://visualstudio.microsoft.com/) or [Visual Studio Code](https://code.visualstudio.com/) with C# extension (optional)
+- [SDK .NET 10](https://dotnet.microsoft.com/download) : la version est fixée par `global.json` (10.0.403, avec montée vers les versions de correctif plus récentes) et lue par la CI.
+- [Docker](https://www.docker.com/products/docker-desktop) (Docker Desktop ou Docker Engine) : requis pour l'environnement de développement standard (PostgreSQL, RabbitMQ, Redis, Keycloak) et pour les tests d'intégration.
+- [Node.js](https://nodejs.org/) 24, version utilisée par la CI et par l'image Docker, pour **Healthy.Dashboard** (frontal Angular).
+- [Visual Studio 2026](https://visualstudio.microsoft.com/) ou [Visual Studio Code](https://code.visualstudio.com/) avec l'extension C# (facultatif).
 
-## Quick start (first-time setup)
+## Démarrage rapide (première installation)
 
-From the repository root, in order:
+Depuis la racine du dépôt, dans l'ordre :
 
 ```bash
 git clone <repository-url>
@@ -60,7 +63,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Wait ~30 seconds for PostgreSQL, RabbitMQ, and Redis to be ready. Install the EF Core tool if needed: `dotnet tool install --global dotnet-ef`. Then run migrations for all services:
+Attendre environ 30 secondes que PostgreSQL, RabbitMQ et Redis soient prêts. Installer l'outil EF Core si nécessaire (`dotnet tool install --global dotnet-ef`), puis appliquer les migrations de tous les services :
 
 ```bash
 cd Healthy.Patient/src/Healthy.Patient.Api && dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj && cd ../../..
@@ -72,19 +75,19 @@ cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update 
 cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj && cd ../../..
 ```
 
-Run one API and the gateway to verify (from repo root):
+Lancer une API et la Gateway pour vérifier (depuis la racine du dépôt) :
 
 ```bash
 dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj
-# In another terminal:
+# Dans un autre terminal :
 dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj
 ```
 
-- Gateway: `https://localhost:7011` or `http://localhost:5160`
-- Billing API via gateway: `https://localhost:7011/api/invoices`
-- Billing Swagger: `https://localhost:7012/swagger`
+- Gateway : `https://localhost:7011` ou `http://localhost:5160`
+- API Billing via la Gateway : `https://localhost:7011/api/invoices`
+- Swagger de Billing : `https://localhost:7012/swagger`
 
-Without `Authentication:Authority`, **in the `Development` environment only** (no Keycloak required), every request is authenticated as a **development identity** whose roles come from `Authentication:Development:Roles` (comma-separated, `admin` by default), and the **same authorization policies** as in production apply (see [Authorization (RBAC)](#authorization-rbac)). Any other environment fails at startup unless `Authentication:Authority` is set. To use real JWT validation, set `Authentication:Authority` to `http://localhost:8080/realms/healthy` in the API or Gateway config; Keycloak is already in `docker compose`.
+**Authentification en local.** Sans `Authentication:Authority`, **dans l'environnement `Development` uniquement** (Keycloak n'est pas nécessaire), chaque requête est authentifiée comme une **identité de développement** dont les rôles viennent de `Authentication:Development:Roles` (séparés par des virgules, `admin` par défaut) ; les **mêmes politiques d'autorisation** qu'en production s'appliquent (voir [Autorisation (RBAC)](#autorisation-rbac)). Hors `Development`, l'application refuse de démarrer sans `Authentication:Authority`. Pour valider de vrais jetons JWT, renseigner `Authentication:Authority` (par exemple `http://localhost:8080/realms/healthy`, Keycloak est déjà dans `docker compose`) **et** `Authentication:Audience` : l'audience est **obligatoire** dès que l'`Authority` est renseignée, sinon le démarrage échoue ; les `appsettings.json` des API et de la Gateway déclarent déjà `healthy-api`. Le détail des modes est dans [docs/SECURITE.md](docs/SECURITE.md), § 5.
 
 ## Démarrage rapide avec la pile complète (compose « full »)
 
@@ -100,10 +103,11 @@ curl http://localhost:5160/health   # 200 quand les sept backends sont sains
 - Authentification : mode **Keycloak** par défaut (utilisateur de développement documenté dans [docs/RUNBOOKS.md](docs/RUNBOOKS.md)) ; mode **Development** (identité de développement, sans jeton) avec `HEALTHY_AUTH_AUTHORITY= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`.
 - Arrêt : `docker compose -f docker-compose.yml -f docker-compose.full.yml down` (`-v` supprime aussi les volumes).
 - Images publiées : `ghcr.io/shaykh/healthy-<composant>` (paquets privés), voir [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
+- Intégration continue : la CI (`.github/workflows/ci.yml`) construit, teste (unitaires, architecture, intégration, E2E sur cette même pile), contrôle le formatage, la couverture et les vulnérabilités ; les workflows d'analyse de sécurité, de publication d'images et de release sont décrits dans [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
 
-## Getting Started (detailed)
+## Démarrage détaillé
 
-### 1. Clone and build
+### 1. Cloner et compiler
 
 ```bash
 git clone <repository-url>
@@ -112,421 +116,378 @@ dotnet restore healthy.slnx
 dotnet build healthy.slnx
 ```
 
-### 2. Start infrastructure (Docker)
+### 2. Démarrer l'infrastructure (Docker)
 
 ```bash
-cp .env.example .env   # optional: override defaults
+cp .env.example .env   # facultatif : surcharge des valeurs par défaut
 docker compose up -d
 ```
 
-|Service|Port(s)|Purpose|
-|------------|---------|---------|
-|**PostgreSQL**|5432|One instance, 7 databases: HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification (see `docker/postgres/init.sql`).|
-|**RabbitMQ**|5672 (AMQP), 15672 (Management UI)|Integration events.|
-|**Redis**|6379|Distributed cache. Used by the Gateway (and any service that calls `AddRedisDistributedCache`) when `Redis:ConnectionString` is set (e.g. `localhost:6379`).|
-|**Keycloak**|8080|Auth. Realm `healthy` and client `healthy-api` imported on first start. Admin: <http://localhost:8080> (default admin/admin).|
+| Service | Port(s) | Rôle |
+| --- | --- | --- |
+| **PostgreSQL** | 5432 | Une instance, sept bases : HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification (voir `docker/postgres/init.sql`). |
+| **RabbitMQ** | 5672 (AMQP), 15672 (console de management) | Événements d'intégration. |
+| **Redis** | 6379 | Cache distribué. Utilisé par la Gateway (et par tout service qui appelle `AddRedisDistributedCache`) quand `Redis:ConnectionString` est renseigné (par exemple `localhost:6379`). |
+| **Keycloak** | 8080 | Authentification. Realm `healthy` et client `healthy-api` importés au premier démarrage. Administration : <http://localhost:8080> (admin / admin par défaut). |
 
-Connection strings in each API’s `appsettings.json` already point to `localhost:5432` and `amqp://guest:guest@localhost:5672/`. Set `Redis:ConnectionString` (e.g. `localhost:6379`) in the Gateway (or any service) to enable Redis caching; leave empty to run without Redis.
+Les chaînes de connexion de chaque `appsettings.json` d'API pointent déjà vers `localhost:5432` et `amqp://guest:guest@localhost:5672/`. Renseigner `Redis:ConnectionString` (par exemple `localhost:6379`) dans la Gateway (ou dans un service) pour activer le cache Redis ; le laisser vide pour fonctionner sans Redis.
 
-### 3. Run database migrations
+### 3. Lancer les migrations de bases de données
 
-From the repository root, run once per service (or use the block from [Quick start](#quick-start-first-time-setup)):
+Depuis la racine du dépôt, une fois par service (ou avec le bloc du [démarrage rapide](#démarrage-rapide-première-installation)) :
 
 ```bash
 cd Healthy.Patient/src/Healthy.Patient.Api
 dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj
 cd ../../..
-# Repeat for Staff, Billing, Inventory, MedicalRecords, Appointment (see Quick start for full block).
+# Répéter pour Staff, Billing, Inventory, MedicalRecords, Appointment, Notification (bloc complet dans le démarrage rapide).
 ```
 
-### 4. Run the API Gateway (optional)
+### 4. Lancer la Gateway (facultatif)
 
-Single entry point for all backend APIs:
+Point d'entrée unique vers les API backend :
 
 ```bash
 dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj
 ```
 
-- **Gateway**: `https://localhost:7011` or `http://localhost:5160`
-- **Health**: `https://localhost:7011/health` (aggregated: probes all backend `/health` endpoints; returns 503 if any backend is down); `/health/ready` is an alias, `/health/live` is a dependency-free liveness probe (always 200 while the process answers)
-- **Swagger** (Development only): `https://localhost:7011/swagger` – dropdown to view each backend API’s OpenAPI doc
+- **Gateway** : `https://localhost:7011` ou `http://localhost:5160`
+- **Santé** : `https://localhost:7011/health` (agrégée : sonde le `/health` de chaque backend ; répond 503 si l'un d'eux est indisponible) ; `/health/ready` en est un alias ; `/health/live` est une sonde de vivacité sans dépendance (toujours 200 tant que le processus répond)
+- **Swagger** (`Development` uniquement) : `https://localhost:7011/swagger`, avec une liste déroulante pour consulter le document OpenAPI de chaque API backend
 
-Backend services must be running for proxied calls to work (see [Microservices](#microservices) for ports).
+Les services backend doivent tourner pour que les appels relayés fonctionnent (ports dans [Microservices](#microservices)).
 
-### 5. Run microservices
+### 5. Lancer les microservices
 
-Run from the **repository root** (one terminal per service):
+Depuis la **racine du dépôt** (un terminal par service) :
 
 ```bash
 dotnet run --project Healthy.Patient/src/Healthy.Patient.Api/Healthy.Patient.Api.csproj
 dotnet run --project Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj
 dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj
-# ... or run from a service folder:
+# ... ou depuis le dossier d'un service :
 cd Healthy.Patient && dotnet run --project src/Healthy.Patient.Api/Healthy.Patient.Api.csproj
 ```
 
-Ports and Swagger URLs are listed in [Microservices](#microservices).
+Les ports et les URL de Swagger sont listés dans [Microservices](#microservices).
 
-## Development Workflow
+## Flux de développement
 
-1. **Start infrastructure** (once): `docker compose up -d`
-2. **Run migrations** (once per service, or when changed): see [Run database migrations](#3-run-database-migrations).
-3. **Run the Gateway** (optional): `dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj`
-4. **Run the APIs** you need in separate terminals (from repo root):  
+1. **Démarrer l'infrastructure** (une fois) : `docker compose up -d`
+2. **Lancer les migrations** (une fois par service, ou à chaque changement) : voir [Lancer les migrations de bases de données](#3-lancer-les-migrations-de-bases-de-données).
+3. **Lancer la Gateway** (facultatif) : `dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj`
+4. **Lancer les API** nécessaires dans des terminaux séparés (depuis la racine) :
    `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api/Healthy.<Service>.Api.csproj`
-5. **Access**: Gateway at `https://localhost:7011`, or each API at its port (see [Microservices](#microservices)). Swagger: `https://localhost:<port>/swagger`.
-6. **Admin dashboard** (optional): from the repo root, `cd Healthy.Dashboard && npm install && npm start` — SPA at `http://localhost:4200` (PrimeNG + Keycloak sign-in + Transloco i18n; configure `gatewayUrl` and `keycloak` in `src/environments/`). See [Healthy.Dashboard README](Healthy.Dashboard/README.md).
+5. **Accéder aux API** : Gateway sur `https://localhost:7011`, ou chaque API sur son port (voir [Microservices](#microservices)). Swagger : `https://localhost:<port>/swagger`.
+6. **Dashboard d'administration** (facultatif) : depuis la racine, `cd Healthy.Dashboard && npm install && npm start` ; l'application est servie sur `http://localhost:4200` (Angular Material, connexion Keycloak, i18n Transloco ; `gatewayUrl` et `keycloak` se règlent dans `src/environments/`). Voir le [README du Dashboard](Healthy.Dashboard/README.md) et [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
 
 ## Microservices
 
 ### Healthy.Dashboard (Angular)
 
-- **Purpose**: Browser UI for **system administration** — calls the **API Gateway** only (no direct service URLs). Aligns with [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
-- **Stack**: Angular 19, **PrimeNG** 19, **PrimeIcons**, **@primeuix/themes** (Aura), **keycloak-js** (OIDC + PKCE), **@ngneat/transloco** (runtime i18n, `public/i18n/*.json`).
-- **Dev server**: `npm start` in `Healthy.Dashboard` → `http://localhost:4200`.
-- **Config**: `src/environments/environment.development.ts` — `gatewayUrl` (default `http://localhost:5160`), optional **Keycloak** (`enabled`, `url`, `realm`, `clientId`). RBAC route guards mirror backend policy names; translations: English / French with persisted language.
+- **Rôle** : interface web d'**administration du système**, qui appelle uniquement la **Gateway** (aucune URL de service directe). Architecture décrite dans [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
+- **Pile** : Angular 22 (composants standalone, sans Zone, `OnPush`), **Angular Material** et CDK (choix justifié par l'[ADR 0002](docs/adr/0002-bibliotheque-composants-dashboard.md)), icônes **Material Symbols** auto-hébergées, **keycloak-js** (OIDC avec PKCE), **@jsverse/transloco** (i18n à l'exécution, `public/i18n/*.json`), tests **Vitest**.
+- **Serveur de développement** : `npm start` dans `Healthy.Dashboard`, sur `http://localhost:4200`.
+- **Configuration** : `src/environments/environment.development.ts` pour le développement (`gatewayUrl`, `http://localhost:5160` par défaut ; **Keycloak** : `enabled`, `url`, `realm`, `clientId`). Dans l'image Docker, la configuration vient des variables `DASHBOARD_*` (voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Les gardes de routes reprennent les noms des politiques du backend ; interface en anglais et en français, langue mémorisée.
 
 ### Healthy.Gateway (YARP)
 
-- **Purpose**: Reverse proxy / API gateway – single entry point to all backend APIs
-- **Port**: 5160 (HTTP), 7011 (HTTPS)
-- **Routes**: `/api/patients` and `/api/v1/patients` → Patient; same pattern for staff, invoices, items, medicalrecords, appointments, notifications (both unversioned and v1 paths are supported).
-- **Health**: `/health` is anonymous and aggregates backend health (probes each service’s `/health`); when Redis is configured, a Redis check is included. Each backend API's `/health` includes PostgreSQL and, when `ConnectionStrings:RabbitMQ` is set, a RabbitMQ check (reported as Degraded if RabbitMQ is unreachable). Responds with 200 when all are healthy, 503 otherwise (JSON includes per-backend status). `/health/ready` is an alias of `/health` (on the Gateway and on every API); `/health/live` runs no check and returns 200 as long as the process answers. The RabbitMQ probe opens its own connection asynchronously (5 s timeout), so an API starts and answers `Degraded` when RabbitMQ is down.
-- **Swagger** (Development): `/swagger` serves a single UI with a dropdown to view each backend’s OpenAPI spec (fetched from backends via gateway).
-- **Rate limiting**: Proxied API routes are rate limited (fixed window per client IP or per authenticated user). **Each backend API also applies the same rate limiting** so direct calls to a service (bypassing the gateway) are limited too. Configure per app in the `RateLimiting` section: `Default:PermitLimit`, `Default:WindowSeconds`; set `Disabled: true` to turn off. `/health` and `/swagger` are not limited.
-- **Caching**: Optional Redis distributed cache. Set `Redis:ConnectionString` (e.g. `localhost:6379`) and optionally `Redis:InstanceName` in `appsettings.json`; leave empty to run without Redis. Uses `Healthy.Shared.Infrastructure.Caching.RedisCacheExtensions.AddRedisDistributedCache`.
-- **Circuit breaker**: Proxy requests to each backend cluster go through a Polly circuit breaker (per cluster). When a backend fails repeatedly (connection errors, timeouts, or 5xx responses), the circuit opens and the gateway returns 503 for that cluster until the break duration elapses. Config (optional): `CircuitBreaker` section – `FailureRatio`, `MinimumThroughput`, `SamplingDurationSeconds`, `BreakDurationSeconds`, `ConnectTimeoutSeconds`.
-- **Timeouts**: Each cluster has an activity timeout (YARP `HttpRequest:ActivityTimeout`, default 30s); connect timeout is configurable via `CircuitBreaker:ConnectTimeoutSeconds` (default 10s). See [Healthy.Gateway README](Healthy.Gateway/README.md#configuration) for details.
-- **Config**: `Healthy.Gateway/src/Healthy.Gateway/appsettings.json` (`ReverseProxy`, `RateLimiting`, `Redis`, optional `CircuitBreaker` sections). Start backend services on their configured ports for the gateway to proxy to them.
+- **Rôle** : reverse proxy / gateway d'API, point d'entrée unique vers les API backend.
+- **Ports** : 5160 (HTTP), 7011 (HTTPS)
+- **Routes** : `/api/patients` et `/api/v1/patients` vers Patient ; même schéma pour `staff`, `invoices`, `items`, `medicalrecords`, `appointments` et `notifications` (les chemins non versionnés et `v1` sont tous deux pris en charge).
+- **Santé** : `/health` est anonyme et agrège la santé des backends (il sonde le `/health` de chaque service) ; quand Redis est configuré, une sonde Redis est incluse. Le `/health` de chaque API backend inclut PostgreSQL et, quand `ConnectionStrings:RabbitMQ` est renseigné, une sonde RabbitMQ (état `Degraded` si RabbitMQ est injoignable). La réponse est 200 si tout est sain, 503 sinon (le JSON détaille l'état par backend). `/health/ready` est un alias de `/health` (sur la Gateway et sur chaque API) ; `/health/live` n'exécute aucune sonde et répond 200 tant que le processus répond. La sonde RabbitMQ ouvre sa propre connexion de façon asynchrone (délai de 5 s) : une API démarre et répond `Degraded` quand RabbitMQ est arrêté.
+- **Swagger** (`Development`) : `/swagger` sert une interface unique avec une liste déroulante pour consulter la spécification OpenAPI de chaque backend (récupérée par la Gateway auprès des backends).
+- **Rate limiting** : les routes d'API relayées sont limitées (fenêtre fixe par adresse IP du client ou par utilisateur authentifié). **Chaque API backend applique aussi la même limitation** : les appels directs à un service (qui contournent la Gateway) sont donc limités eux aussi. Configuration par application dans la section `RateLimiting` : `Default:PermitLimit`, `Default:WindowSeconds` ; `Disabled: true` la désactive. `/health` et `/swagger` ne sont pas limités.
+- **Cache** : cache distribué Redis facultatif. Renseigner `Redis:ConnectionString` (par exemple `localhost:6379`) et, au besoin, `Redis:InstanceName` dans `appsettings.json` ; laisser vide pour fonctionner sans Redis. Utilise `Healthy.Shared.Infrastructure.Caching.RedisCacheExtensions.AddRedisDistributedCache`.
+- **Circuit breaker** : les requêtes vers chaque cluster backend passent par un circuit breaker Polly (un par cluster). Quand un backend échoue de façon répétée (erreurs de connexion, délais dépassés ou réponses 5xx), le circuit s'ouvre et la Gateway répond 503 pour ce cluster jusqu'à la fin de la durée d'ouverture. Configuration facultative, section `CircuitBreaker` : `FailureRatio`, `MinimumThroughput`, `SamplingDurationSeconds`, `BreakDurationSeconds`, `ConnectTimeoutSeconds`.
+- **Délais d'attente** : chaque cluster a un délai d'activité (YARP `HttpRequest:ActivityTimeout`, 30 s) ; le délai de connexion se règle par `CircuitBreaker:ConnectTimeoutSeconds` (10 s par défaut). Voir le [README de la Gateway](Healthy.Gateway/README.md#configuration).
+- **Configuration** : `Healthy.Gateway/src/Healthy.Gateway/appsettings.json` (sections `ReverseProxy`, `RateLimiting`, `Redis` et `CircuitBreaker`, cette dernière facultative). Les services backend doivent tourner sur leurs ports configurés pour que la Gateway les atteigne.
 
 ### Healthy.Patient
 
-- **Purpose**: Manages patient information, registration, and patient profiles
-- **Port**: 5165 (HTTP), 7007 (HTTPS)
-- **Database**: PostgreSQL (HealthyPatient)
-- **API**: REST CRUD at `/api/patients` (Get by id, List, Create, Update, UpdateLastActivityDate, Delete)
+- **Rôle** : gère les informations, l'enregistrement et les profils des patients.
+- **Ports** : 5165 (HTTP), 7007 (HTTPS)
+- **Base de données** : PostgreSQL (HealthyPatient)
+- **API** : CRUD REST sur `/api/patients` (lecture par identifiant, liste, création, mise à jour, mise à jour de la date de dernière activité, suppression)
 
 ### Healthy.Appointment
 
-- **Purpose**: Handles appointment scheduling, availability, and booking
-- **Port**: 5164 (HTTP), 7006 (HTTPS)
-- **Database**: PostgreSQL (HealthyAppointment)
-- **API**: REST CRUD for appointments (see service README)
+- **Rôle** : planification, disponibilité et réservation des rendez-vous.
+- **Ports** : 5164 (HTTP), 7006 (HTTPS)
+- **Base de données** : PostgreSQL (HealthyAppointment)
+- **API** : sous `/api/appointments` (et `/api/v1/appointments`) : lecture par identifiant, par patient, par membre du personnel et par période (`date-range`), création, puis les actions d'état `confirm`, `cancel`, `reschedule`, `complete`, `no-show` et la mise à jour des notes ; pas de route de suppression (voir le [README du service](Healthy.Appointment/README.md))
 
 ### Healthy.MedicalRecords
 
-- **Purpose**: Manages medical records, diagnoses, treatments, and patient history
-- **Port**: 5167 (HTTP), 7009 (HTTPS)
-- **Database**: PostgreSQL (HealthyMedicalRecords)
-- **API**: REST CRUD at `/api/medicalrecords` (Get by id, Get by patient, Create, Update, Delete)
+- **Rôle** : gère les dossiers médicaux, les diagnostics, les traitements et l'historique des patients.
+- **Ports** : 5167 (HTTP), 7009 (HTTPS)
+- **Base de données** : PostgreSQL (HealthyMedicalRecords)
+- **API** : CRUD REST sur `/api/medicalrecords` (lecture par identifiant, lecture par patient, création, mise à jour, suppression)
 
 ### Healthy.Billing
 
-- **Purpose**: Handles billing and invoices for patients (invoice lifecycle: Draft, Issued, Paid, Cancelled)
-- **Port**: 5170 (HTTP), 7012 (HTTPS)
-- **Database**: PostgreSQL (HealthyBilling)
-- **API**: REST CRUD at `/api/invoices` (Get by id, List by patient/status/pagination, Create, Update, Delete)
+- **Rôle** : facturation des patients (cycle de vie d'une facture : brouillon, émise, payée, annulée).
+- **Ports** : 5170 (HTTP), 7012 (HTTPS)
+- **Base de données** : PostgreSQL (HealthyBilling)
+- **API** : CRUD REST sur `/api/invoices` (lecture par identifiant, liste par patient, statut et pagination, création, mise à jour, suppression)
 
 ### Healthy.Staff
 
-- **Purpose**: Manages hospital staff, doctors, nurses, and employee information
-- **Port**: 5168 (HTTP), 7010 (HTTPS)
-- **Database**: PostgreSQL (HealthyStaff)
-- **API**: REST CRUD at `/api/staff` (Get by id, List with search/role/pagination, Create, Update, Delete)
+- **Rôle** : gère le personnel de l'hôpital, les médecins, les infirmiers et les informations des employés.
+- **Ports** : 5168 (HTTP), 7010 (HTTPS)
+- **Base de données** : PostgreSQL (HealthyStaff)
+- **API** : CRUD REST sur `/api/staff` (lecture par identifiant, liste avec recherche, type, rôle et pagination, création, mise à jour, suppression)
 
 ### Healthy.Inventory
 
-- **Purpose**: Manages medical supplies, equipment, and inventory tracking
-- **Port**: 5166 (HTTP), 7008 (HTTPS)
-- **Database**: PostgreSQL (HealthyInventory)
-- **API**: REST CRUD for inventory items at `/api/items` (Get by id, List with search/category/pagination, Create, Update, Delete)
+- **Rôle** : gère les fournitures, les équipements et le suivi des stocks médicaux.
+- **Ports** : 5166 (HTTP), 7008 (HTTPS)
+- **Base de données** : PostgreSQL (HealthyInventory)
+- **API** : CRUD REST des articles sur `/api/items` (lecture par identifiant, liste avec recherche, catégorie et pagination, création, mise à jour, suppression)
 
 ### Healthy.Notification
 
-- **Purpose**: Stores and serves notifications for targets (e.g. patients). Consumes integration events (e.g. PatientCreated, InvoiceCreated, AppointmentCancelled, AppointmentCompleted) and creates notification records.
-- **Port**: 5171 (HTTP), 7013 (HTTPS)
-- **Database**: PostgreSQL (HealthyNotification)
-- **API**: GET `/api/notifications/{id}`, GET `/api/notifications?targetId=...&targetType=...&type=...&unreadOnly=...&page=...&pageSize=...`, PATCH `/api/notifications/{id}/read`
-- **Gateway**: `/api/notifications` and `/api/v1/notifications` route to Notification API.
+- **Rôle** : stocke et sert les notifications destinées à des cibles (par exemple des patients). Consomme **huit** événements d'intégration (`patient.created`, `billing.invoice.created` et six événements `appointment.*`) et crée les notifications correspondantes ; la liste exacte des files et des abonnements est dans le [catalogue des événements](docs/events/catalogue-evenements.md), § 2.2.
+- **Ports** : 5171 (HTTP), 7013 (HTTPS)
+- **Base de données** : PostgreSQL (HealthyNotification)
+- **API** : GET `/api/notifications/{id}`, GET `/api/notifications?targetId=...&targetType=...&type=...&unreadOnly=...&page=...&pageSize=...`, PATCH `/api/notifications/{id}/read`
+- **Gateway** : `/api/notifications` et `/api/v1/notifications` sont routés vers l'API Notification.
 
-## API Documentation
+## Documentation des API
 
-Swagger/OpenAPI is available when each API is running:
+Swagger/OpenAPI est disponible quand chaque API tourne, dans l'environnement `Development` (les documents OpenAPI sont anonymes dans cet environnement ; voir [docs/SECURITE.md](docs/SECURITE.md), § 4) :
 
-- **Via Gateway** (e.g. Billing): `https://localhost:7011/api/invoices` — use the backend’s Swagger for full docs.
-- **Per service**: `https://localhost:<port>/swagger` (see [Microservices](#microservices) for ports).
+- **Via la Gateway** : `https://localhost:7011/swagger` regroupe le document de chaque API ; un appel direct comme `https://localhost:7011/api/invoices` renvoie les données, pas la documentation.
+- **Par service** : `https://localhost:<port>/swagger` (ports dans [Microservices](#microservices)).
+- **Descriptions** : les descriptions des opérations et des paramètres viennent des commentaires XML (`///`) du code : `AddSharedApiDefaults` inclut les fichiers `Healthy.*.xml` générés à côté de l'exécutable. La Gateway relaie ces documents sans modification. Les commentaires sont rédigés en français, convention du dépôt.
 
-### API versioning
+### Versionnement des API
 
-APIs use **URL path versioning** with backward compatibility:
+Les API utilisent un **versionnement par segment d'URL**, avec compatibilité ascendante :
 
-- **Format**: `/api/v1/<resource>` (e.g. `/api/v1/patients`, `/api/v1/invoices`). Each backend also accepts the unversioned path `/api/<resource>` and treats it as v1 (default).
-- **Default version**: When the version is omitted, v1 is assumed (`AssumeDefaultVersionWhenUnspecified`).
-- **Gateway**: Proxies both `/api/<resource>/...` and `/api/v1/<resource>/...` to the same backend cluster.
-- **Swagger**: Each API exposes a single OpenAPI document (v1) at `/swagger/v1/swagger.json`; the gateway's aggregated Swagger UI shows one doc per backend.
+- **Format** : `/api/v1/<ressource>` (par exemple `/api/v1/patients`, `/api/v1/invoices`). Chaque backend accepte aussi le chemin non versionné `/api/<ressource>` et le traite comme v1 (version par défaut).
+- **Version par défaut** : quand la version est omise, v1 est supposée (`AssumeDefaultVersionWhenUnspecified`).
+- **Gateway** : relaie `/api/<ressource>/...` et `/api/v1/<ressource>/...` vers le même cluster backend.
+- **Swagger** : chaque API expose un seul document OpenAPI (v1) sur `/swagger/v1/swagger.json` ; l'interface Swagger agrégée de la Gateway affiche un document par backend.
 
-## Testing
+## Tests
 
-### Unit Tests
+Quatre familles de tests .NET, plus les tests du Dashboard. Les commandes se lancent depuis la racine du dépôt, **solution par solution** : `healthy.slnx` ne contient aucun projet de tests, `dotnet test` sans argument n'y exécute donc rien d'utile.
 
-```bash
-dotnet test
-```
+| Famille | Projets | Commande | Docker |
+| --- | --- | --- | --- |
+| **Unitaires** | `Healthy.<Service>.Domain.Tests`, `.Application.Tests`, `.Infrastructure.Tests`, `.Api.Tests` ; pour `Healthy.Shared`, projets `Domain`, `Application`, `Infrastructure` et `Web` ; pour `Healthy.Gateway`, `Healthy.Gateway.Tests` | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integration"` | Non |
+| **Architecture** | `Healthy.<Service>.ArchitectureTests` (un par service et un pour Shared), règles partagées dans `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/` (NetArchTest.Rules) | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ArchitectureTests"` | Non |
+| **Intégration** | `Healthy.<Service>.IntegrationTests` pour chacun des sept services (cycle de vie des API et autorisation sur PostgreSQL) et `Healthy.Shared.Infrastructure.IntegrationTests` (messagerie, outbox, magasin d'idempotence) ; Testcontainers | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category=Integration"` (pour Shared : `Healthy.Shared/Healthy.Shared.slnx`) | **Oui** |
+| **Bout en bout (E2E)** | `Healthy.E2E`, contre la pile complète (Gateway et API en conteneurs, mode Keycloak par défaut) | `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build` puis `dotnet test Healthy.E2E/Healthy.E2E.slnx` | **Oui** |
+| **Dashboard** | Tests Vitest sous jsdom (sans navigateur), dans `Healthy.Dashboard/` | `npm test` (`ng test`) ; avec couverture : `npx ng test --watch=false --coverage` ; analyse : `npm run lint` | Non |
 
-### Integration Tests
+- Les tests unitaires et d'architecture se lancent sans Docker ; le filtre `Category=Integration` désigne les tests qui ont besoin de Docker.
+- **Docker sous Windows avec WSL** : si Docker n'est disponible que sous WSL, copier le dépôt hors de `/mnt/c` sans `bin`, `obj` ni `node_modules` (`rsync -a --exclude bin --exclude obj --exclude node_modules`), puis lancer les commandes d'intégration dans WSL (par exemple `wsl bash -lc 'cd ~/hs-it/Healthy.Shared && dotnet test --filter "Category=Integration"'`).
+- Les E2E acceptent les deux modes d'authentification de la pile (`E2E__AuthMode`) : voir le [README de Healthy.E2E](Healthy.E2E/README.md).
+- Les seuils de couverture (par solution .NET, et lignes et branches pour le Dashboard) suivent la règle du cliquet : ils ne baissent jamais (voir [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md)).
+- Tests : xUnit, Shouldly et Moq, nommage `Given_When_Then` ; les tests d'intégration portent `[Trait("Category", "Integration")]` et utilisent des noms d'exchange et de file uniques (jamais `healthy.exchange`).
 
-Each of the 7 services has a `Healthy.<Service>.IntegrationTests` project (API lifecycle and authorization tests on PostgreSQL; **Docker required**), run with `--filter "Category=Integration"`.
+## Autorisation (RBAC)
 
-```bash
-# Run integration tests for a specific service
-cd Healthy.Patient
-dotnet test
-```
+Les API appliquent un **contrôle d'accès par rôles** dans tous les modes : avec Keycloak (`Authority` renseignée), les rôles viennent du jeton ; en `Development` sans `Authority`, ils viennent de `Authentication:Development:Roles` (séparés par des virgules, `admin` par défaut). La liste des rôles, le catalogue des politiques d'autorisation, la matrice complète (rôle par ressource), les endpoints anonymes et les modes d'authentification sont dans [docs/SECURITE.md](docs/SECURITE.md) ; ils ne sont pas dupliqués ici.
 
-## Authorization (RBAC)
-
-APIs enforce **role-based access** in every mode: with Keycloak (`Authority` set) the roles come from the token; in `Development` without `Authority`, they come from `Authentication:Development:Roles` (comma-separated, `admin` by default). The full access matrix (role by resource) is in [docs/SECURITE.md](docs/SECURITE.md):
-
-- **Roles** (Keycloak realm roles): `admin`, `user`, `doctor`, `nurse`, `receptionist`, `billing_staff`. Assign them to users in the Keycloak admin UI (Realm → Users → user → Role mapping).
-- **Policies** (per API):
-  - **Billing** (`/api/invoices`): `RequireBillingStaff` (admin or billing_staff).
-  - **Patient** (`/api/patients`): `RequireReceptionistOrAbove` (admin, doctor, nurse, receptionist).
-  - **Staff** (`/api/staff`): `RequireReceptionistOrAbove`.
-  - **Medical Records** (`/api/medicalrecords`): `RequireMedicalRecords` (admin, doctor, nurse).
-  - **Appointment** (`/api/appointments`): `RequireReceptionistOrAbove`.
-  - **Inventory** (`/api/items`): `RequireReceptionistOrAbove`.
-  - **Notifications** (`/api/notifications`): `RequireStaffMember` (admin, doctor, nurse, receptionist, billing_staff).
-- **`user` role**: grants no access to any resource.
-- **Anonymous endpoints**: `/health` is allow-anonymous on all APIs (for probes and gateway health checks). Swagger UI and the OpenAPI documents of the APIs are anonymous and served in `Development` only; the Gateway Swagger is subject to the fallback policy (see docs/SECURITE.md § 4).
-- **Token**: Keycloak must include roles in the access token (realm roles in `realm_access.roles` or client roles in `resource_access.<audience>.roles`). The shared claims transformation maps these into ASP.NET Core `Role` claims. Ensure the client has the default scope that adds roles (e.g. `roles` / `role_list`).
+- **Rôles** (rôles du realm Keycloak) : `admin`, `user`, `doctor`, `nurse`, `receptionist`, `billing_staff`. Les attribuer aux utilisateurs dans l'administration de Keycloak (Realm, Users, utilisateur, Role mapping). Le rôle `user` ne donne accès à aucune ressource.
+- **Jeton** : Keycloak doit inclure les rôles dans le jeton d'accès (rôles du realm dans `realm_access.roles` ou rôles du client dans `resource_access.<audience>.roles`). La transformation de claims partagée les convertit en claims `Role` d'ASP.NET Core. Vérifier que le client dispose du scope par défaut qui ajoute les rôles (par exemple `roles` ou `role_list`).
+- **Audience** : `Authentication:Audience` (`healthy-api`) est obligatoire dès que `Authority` est renseignée (voir le [démarrage rapide](#démarrage-rapide-première-installation)).
+- **Endpoints anonymes** : `/health` est anonyme sur toutes les API (sondes et health checks de la Gateway). Swagger et les documents OpenAPI des API sont anonymes et servis en `Development` uniquement ; le Swagger de la Gateway est soumis à la politique de repli (voir docs/SECURITE.md, § 4).
 
 ## Configuration
 
-Each microservice has its own `appsettings.json` and `appsettings.Development.json` files for configuration. Common settings include:
+Chaque microservice a ses propres fichiers `appsettings.json` et `appsettings.Development.json`. Les réglages courants :
 
-- Database connection strings
-- Redis (optional): `Redis:ConnectionString` (e.g. `localhost:6379`), `Redis:InstanceName` (key prefix). Used by the Gateway and any service that registers `AddRedisDistributedCache` from `Healthy.Shared.Infrastructure.Caching`
-- **CORS**: Optional section `Cors`. When absent, any origin is allowed (backward compatibility). When present: set `AllowAnyOrigin: true` for development, or set `AllowAnyOrigin: false` and `AllowedOrigins: ["https://your-frontend.com"]` for production so only listed origins can call the API.
-- **Correlation ID**: Every request gets a tracing ID. The Gateway and all APIs use the `X-Correlation-ID` header: if the client sends it, that value is propagated; otherwise one is generated. The same ID is forwarded to backend APIs and returned in the response. Use it to correlate logs across the Gateway and services. Backend code can resolve `ICorrelationIdAccessor` to read the current request’s correlation ID. **Structured logging**: Correlation ID is added to the log scope for each request (middleware) and is included in the command and query logs written by the logging decorator and in global exception logs. Standard log property names (e.g. `CorrelationId`, `RequestName`, `RequestId`, `ElapsedMilliseconds`, `EventType`, `MessageId`) are defined in `Healthy.Shared.Application.Logging.LogPropertyNames` so sinks (e.g. Elasticsearch, Seq) get consistent fields.
-- **Distributed tracing and metrics (OpenTelemetry)**: All APIs and the Gateway use OpenTelemetry for traces and metrics. **Tracing**: HTTP requests (incoming and outgoing) are instrumented automatically. RabbitMQ publish/consume propagates W3C trace context via message headers so a single trace can span HTTP → outbox write → outbox processor publish → RabbitMQ → consume → handler. Trace context is persisted in the outbox when enqueueing and restored when the processor publishes. **Metrics**: ASP.NET Core and HttpClient instrumentation emit request count and duration (e.g. `http.server.duration`). Same export as traces: OTLP and/or console. Configure per app: `OpenTelemetry:ServiceName` (defaults to the API name), `OpenTelemetry:DeploymentEnvironment` (optional; when unset, falls back to `ASPNETCORE_ENVIRONMENT` or `DOTNET_ENVIRONMENT` so traces/metrics are tagged with e.g. Development, Production for filtering in the backend), `OpenTelemetry:OtlpEndpoint` (e.g. `http://localhost:4318`; when set, console exporter defaults to off), `OpenTelemetry:EnableConsoleExporter` (when unset: true if no OTLP endpoint, false if OTLP is set). The outbox table has optional `TraceParent` and `TraceState` columns; run the `AddOutboxTraceContext` migration in each bounded context that uses the outbox (Appointment, Billing, Patient, Staff, Inventory, MedicalRecords).
-- **Application retry**: Command and query handlers are wrapped by a decorator pipeline (`Logging` → `Validation` → `Retry`, registered by `AddCqrsHandlers`); the retry decorator applies to commands only. Critical operations (all commands) use an application-level Polly retry pipeline in addition to EF Core’s DB retry. Transient failures (e.g. Npgsql connection/timeout, `DbUpdateException` with transient inner) are retried with exponential backoff and jitter. Optional config section `ApplicationRetry`: `MaxRetryAttempts` (default 3), `InitialDelayMs` (default 500).
-- Service endpoints
-- Authentication/Authorization settings
-- Logging configuration
+- chaînes de connexion aux bases de données ;
+- Redis (facultatif) : `Redis:ConnectionString` (par exemple `localhost:6379`) et `Redis:InstanceName` (préfixe des clés). Utilisé par la Gateway et par tout service qui enregistre `AddRedisDistributedCache` de `Healthy.Shared.Infrastructure.Caching` ;
+- **CORS** : section facultative `Cors`. Absente, toute origine est autorisée (rétrocompatibilité). Présente : `AllowAnyOrigin: true` pour le développement, ou `AllowAnyOrigin: false` et `AllowedOrigins: ["https://votre-frontal.example"]` en production pour que seules les origines listées puissent appeler l'API ;
+- **Identifiant de corrélation** : chaque requête reçoit un identifiant de suivi. La Gateway et toutes les API utilisent l'en-tête `X-Correlation-ID` : si le client l'envoie, cette valeur est propagée, sinon un identifiant est généré. Le même identifiant est transmis aux API backend et renvoyé dans la réponse, ce qui permet de corréler les journaux de la Gateway et des services. Le code backend peut résoudre `ICorrelationIdAccessor` pour lire l'identifiant de la requête courante. **Journalisation structurée** : l'identifiant de corrélation est ajouté à la portée de journalisation de chaque requête (middleware) et figure dans les journaux de commandes et de requêtes écrits par le décorateur de journalisation et dans les journaux d'exceptions globales. Les noms standard des propriétés de journal (`CorrelationId`, `RequestName`, `RequestId`, `ElapsedMilliseconds`, `EventType`, `MessageId`) sont définis dans `Healthy.Shared.Application.Logging.LogPropertyNames` pour que les destinations (Elasticsearch, Seq, etc.) reçoivent des champs cohérents ;
+- **Traçage distribué et métriques (OpenTelemetry)** : toutes les API et la Gateway utilisent OpenTelemetry pour les traces et les métriques. **Traçage** : les requêtes HTTP (entrantes et sortantes) sont instrumentées automatiquement. La publication et la consommation RabbitMQ propagent le contexte de trace W3C par les en-têtes du message : une même trace peut couvrir HTTP, l'écriture dans l'outbox, la publication par le processeur de l'outbox, RabbitMQ, la consommation et le handler. Le contexte de trace est conservé dans l'outbox à l'enregistrement et restauré à la publication. **Métriques** : l'instrumentation ASP.NET Core et HttpClient produit le nombre et la durée des requêtes (par exemple `http.server.duration`) ; l'export est le même que pour les traces (OTLP et/ou console). Réglages par application : `OpenTelemetry:ServiceName` (nom de l'API par défaut), `OpenTelemetry:DeploymentEnvironment` (facultatif ; à défaut, `ASPNETCORE_ENVIRONMENT` ou `DOTNET_ENVIRONMENT`, pour filtrer par environnement dans la destination), `OpenTelemetry:OtlpEndpoint` (par exemple `http://localhost:4318` ; renseigné, l'export console est désactivé par défaut), `OpenTelemetry:EnableConsoleExporter` (à défaut : vrai sans point de terminaison OTLP, faux avec). La table d'outbox a des colonnes facultatives `TraceParent` et `TraceState` : appliquer la migration `AddOutboxTraceContext` dans chaque contexte qui utilise l'outbox (Appointment, Billing, Patient, Staff, Inventory, MedicalRecords) ;
+- points d'accès des services ;
+- paramètres d'authentification et d'autorisation (`Authentication:Authority`, `Authentication:Audience`, `Authentication:Development:Roles`) ;
+- configuration de la journalisation.
 
-## Communication Between Services
+### Pipeline CQRS à décorateurs
 
-Services communicate via:
+Les commandes et les requêtes passent par un pipeline de décorateurs, sans bibliothèque de médiation. Les abstractions (`ICommand`, `ICommand<TResult>`, `IQuery<TResult>`, `ICommandHandler<,>`, `IQueryHandler<,>`, `IDomainEventHandler<>`) sont dans `Healthy.Shared.Application.Cqrs` et la méthode d'un handler est `HandleAsync`.
 
-- **REST APIs**: HTTP/HTTPS for synchronous communication
-- **Message Queue (RabbitMQ)**: For asynchronous integration events. Services publish to the `healthy.exchange` (topic) with routing keys (e.g. `patient.created`, `appointment.completed`).
+- **Pipeline** : Logging, puis Validation (FluentValidation), puis Retry, puis le handler pour les **commandes** ; Logging, puis Validation, puis le handler pour les **requêtes** (pas de Retry). `services.AddCqrsHandlers(assembly)` enregistre les handlers de la couche Application et les décore (un seul appel par collection de services).
+- **Injection** : les handlers sont injectés sous leur forme à deux paramètres de type (`ICommandHandler<X, Result>`, même pour une commande sans résultat) et par `[FromServices]` dans les actions des contrôleurs ; chaque API a un test `FromServicesResolutionTests` qui vérifie leur résolution.
+- **Nouvelles tentatives applicatives** : le décorateur de retry s'applique aux commandes uniquement. Les opérations critiques (toutes les commandes) utilisent un pipeline Polly de nouvelles tentatives au niveau applicatif, en plus de celles d'EF Core pour la base de données. Les échecs transitoires (par exemple connexion ou délai Npgsql, `DbUpdateException` à cause interne transitoire) sont retentés avec une temporisation croissante (backoff exponentiel) et une gigue. Section de configuration facultative `ApplicationRetry` : `MaxRetryAttempts` (3 par défaut), `InitialDelayMs` (500 par défaut).
+- **Résultats et erreurs** : les cas d'échec métier sont des `Result` / `Error`, non des exceptions.
 
-### No distributed transactions (design)
+## Communication entre les services
 
-Cross-service flows **do not** use distributed transactions (no two-phase commit, no distributed saga coordinator). This is intentional: each service commits its own database transaction; cross-service effects are achieved asynchronously via messaging.
+Les services communiquent par :
 
-**Guarantees we rely on instead:**
+- **API REST** : HTTP/HTTPS pour la communication synchrone ;
+- **File de messages (RabbitMQ)** : pour les événements d'intégration asynchrones. Les services publient sur l'exchange `healthy.exchange` (type topic) avec des routing keys (par exemple `patient.created`, `appointment.completed`).
 
-| Concern | Approach |
-| ------- | -------- |
-| **Publisher**: event not lost after commit | **Transactional outbox**: the event is written in the same DB transaction as the business data; a background processor publishes to the broker. If publish fails, the event remains in the outbox for retry. |
-| **Consumer**: duplicate or retried messages | **Idempotent handlers**: consumers are implemented so processing the same message more than once does not create duplicate or incorrect side effects (e.g. “create draft for appointment” skips if a draft already exists). At-least-once delivery is safe. |
-| **Consumer**: poison / repeated failure | **Retries + DLQ**: after a configured number of delivery attempts, the message is moved to a dead-letter queue so the rest of the queue is not blocked. Ops can inspect and repair or re-publish. |
+### Événements d'intégration
 
-When adding new integration flows, keep **one transaction per service** and implement **idempotent** event handlers so these guarantees hold.
+Le [catalogue des événements](docs/events/catalogue-evenements.md) est le contrat de référence : il liste les 16 événements publiés avec leur producteur et leur routing key (§ 2.1), les 11 abonnements (files, handlers, § 2.2), l'enveloppe des messages (§ 3), la fiche de chaque événement (§ 4) et les garanties de livraison avec leurs limites connues (§ 5). Il n'est pas dupliqué ici ; en résumé, **huit** événements sont consommés aujourd'hui par au moins un service (Billing, MedicalRecords, Notification) et huit sont publiés pour un usage futur.
 
-### Integration events (published)
-
-| Integration event | Publisher | Routing key |
-| ----------------- | --------- | ----------- |
-| PatientCreatedIntegrationEvent | Patient | `patient.created` |
-| PatientUpdatedIntegrationEvent | Patient | `patient.updated` |
-| StaffCreatedIntegrationEvent | Staff | `staff.staff.created` |
-| StaffUpdatedIntegrationEvent | Staff | `staff.staff.updated` |
-| AppointmentCreatedIntegrationEvent | Appointment | `appointment.created` |
-| AppointmentConfirmedIntegrationEvent | Appointment | `appointment.confirmed` |
-| AppointmentRescheduledIntegrationEvent | Appointment | `appointment.rescheduled` |
-| AppointmentCancelledIntegrationEvent | Appointment | `appointment.cancelled` |
-| AppointmentCompletedIntegrationEvent | Appointment | `appointment.completed` |
-| AppointmentNoShowIntegrationEvent | Appointment | `appointment.noshow` |
-| MedicalRecordCreatedIntegrationEvent | MedicalRecords | `medicalrecords.record.created` |
-| MedicalRecordUpdatedIntegrationEvent | MedicalRecords | `medicalrecords.record.updated` |
-| ItemCreatedIntegrationEvent | Inventory | `inventory.item.created` |
-| ItemUpdatedIntegrationEvent | Inventory | `inventory.item.updated` |
-| InvoiceCreatedIntegrationEvent | Billing | `billing.invoice.created` |
-| InvoiceUpdatedIntegrationEvent | Billing | `billing.invoice.updated` |
-
-### Consumed vs unconsumed events
-
-The table below lists every integration event, whether it has a consumer today, and who consumes it (or that it is for future use). Events with no consumer are still **published** so that downstream systems can subscribe later (e.g. audit, analytics, cache invalidation) without changing publishers.
-
-| Routing key | Publisher | Status | Consumer / intended use |
-| --- | --- | --- | --- |
-| `patient.created` | Patient | **Consumed** | MedicalRecords — creates an initial "Registration" medical record so the patient has a chart. Notification — notifies on patient creation. |
-| `patient.updated` | Patient | Unconsumed | Future use: e.g. cache invalidation, audit, sync to search/analytics. |
-| `staff.staff.created` | Staff | Unconsumed | Future use: e.g. Staff or Appointment cache, audit. |
-| `staff.staff.updated` | Staff | Unconsumed | Future use: e.g. cache invalidation, audit. |
-| `appointment.created` | Appointment | **Consumed** | Notification — appointment-created notification. |
-| `appointment.confirmed` | Appointment | **Consumed** | Notification — appointment-confirmed notification. |
-| `appointment.rescheduled` | Appointment | **Consumed** | Notification — appointment-rescheduled notification. |
-| `appointment.cancelled` | Appointment | **Consumed** | Billing — cancels the draft invoice linked to that appointment (by `AppointmentId`), if any. Notification — appointment-cancelled notification. |
-| `appointment.completed` | Appointment | **Consumed** | Billing — creates a draft invoice for the patient. Notification — appointment-completed notification. |
-| `appointment.noshow` | Appointment | **Consumed** | Notification — no-show notification. |
-| `medicalrecords.record.created` | MedicalRecords | Unconsumed | Future use: e.g. audit, search index. |
-| `medicalrecords.record.updated` | MedicalRecords | Unconsumed | Future use: e.g. audit, search index. |
-| `inventory.item.created` | Inventory | Unconsumed | Future use: e.g. catalog sync, low-stock alerts. |
-| `inventory.item.updated` | Inventory | Unconsumed | Future use: e.g. catalog sync, low-stock alerts. |
-| `billing.invoice.created` | Billing | **Consumed** | Notification — invoice-created notification. |
-| `billing.invoice.updated` | Billing | Unconsumed | Future use: e.g. audit, notifications, reporting. |
-
-**Summary:** Eight events are consumed today by at least one service: `patient.created` (MedicalRecords, Notification), `appointment.completed` and `appointment.cancelled` (Billing, Notification), and `appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.noshow`, `billing.invoice.created` (Notification). The other eight are published for consistency and for future consumers; add handlers and subscriptions when you need them (see [Event consumption (how to add a consumer)](#event-consumption-how-to-add-a-consumer)).
-
-### Event consumers (who is affected)
-
-| Event | Consumer service | Effect |
+| Événement | Consommateur | Effet |
 | --- | --- | --- |
-| `appointment.completed` | Billing | Creates a draft invoice for the patient. |
-| `appointment.cancelled` | Billing | Cancels the draft invoice linked to that appointment (by `AppointmentId`), if any. |
-| `patient.created` | MedicalRecords | Creates an initial "Registration" medical record so the patient has a chart. |
-| `patient.created`, `appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.completed`, `appointment.noshow`, `billing.invoice.created` | Notification | 8 subscriptions, one per routing key (notifications). |
+| `appointment.completed` | Billing | Crée une facture brouillon pour le patient (au plus une facture par rendez-vous). |
+| `appointment.cancelled` | Billing | Annule la facture brouillon liée au rendez-vous (par `AppointmentId`), s'il y en a une. |
+| `patient.created` | MedicalRecords | Crée un dossier médical initial « Registration » (au plus un par patient). |
+| `patient.created`, `appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.completed`, `appointment.noshow`, `billing.invoice.created` | Notification | Huit abonnements, un par routing key : une notification est créée pour chaque événement. |
 
-The authoritative list of routing keys, queues, subscriptions and known delivery limits (including the JSON casing mismatch between producers and consumers, and the hard-coded `healthy.exchange` in producers) is the [event catalogue](docs/events/catalogue-evenements.md) (routing and subscriptions: section 2; delivery guarantees and known limits: section 5).
+### Absence de transaction distribuée (choix de conception)
 
-### Eventual consistency (cross-service flows)
+Les flux entre services n'utilisent **pas** de transaction distribuée (ni validation en deux phases, ni coordinateur de saga). C'est volontaire : chaque service valide sa propre transaction de base de données, et les effets entre services passent par la messagerie, de façon asynchrone.
 
-Flows that span services via integration events are **asynchronous and eventually consistent**. The publishing service commits its state and enqueues the event; the consuming service processes it later. Do not assume immediate visibility of side effects in another service.
+**Garanties sur lesquelles on s'appuie** (détail et limites : [catalogue des événements](docs/events/catalogue-evenements.md), § 5) :
 
-#### Expected delay
+| Sujet | Mécanisme |
+| --- | --- |
+| **Producteur** : événement non perdu après la validation | **Outbox transactionnelle** : l'événement est écrit dans la même transaction de base de données que les données métier ; un processeur en arrière-plan le publie ensuite. La ligne n'est marquée « traitée » qu'après la **confirmation du courtier** (publisher confirms) ; un échec ou un refus laisse la ligne en attente pour une nouvelle tentative, avec le même `MessageId`. Un bail évite que deux instances publient la même ligne. |
+| **Consommateur** : messages dupliqués ou rejoués | **Idempotence** : chaque message est réservé (claim d'idempotence) avant traitement, et chaque handler est idempotent par une clé métier (par exemple Billing ne crée qu'une facture par rendez-vous). Une livraison au moins une fois est donc sans danger : « sans doublon d'effet ». |
+| **Consommateur** : message en échec répété | **Nouvelles tentatives différées puis file de messages en échec (dead-letter queue, DLQ)** : après un nombre configuré de tentatives, le message est copié dans la DLQ pour ne pas bloquer le reste de la file ; l'exploitation peut l'inspecter, corriger la cause et le rejouer ([docs/RUNBOOKS.md](docs/RUNBOOKS.md)). |
 
-- **Typical**: From a few hundred milliseconds to a few seconds. Delay is the sum of: (1) outbox processor poll and publish (see `OutboxProcessor:IntervalSeconds`), (2) broker delivery, (3) consumer pickup and handler execution.
-- **Under load or after outages**: Can be longer (queue backlog, retries). DLQ and outbox `Error` / `ProcessedAtUtc` help diagnose stuck or failed messages.
+Pour tout nouveau flux d'intégration, garder **une transaction par service** et des handlers d'événements **idempotents**, pour que ces garanties tiennent.
 
-#### Expected behavior
+### Cohérence à terme (flux entre services)
 
-| Flow | What to expect |
-| ---- | -------------- |
-| **Appointment completed → Billing** | After an appointment is completed, a draft invoice is created in Billing asynchronously. The draft may not appear in Billing APIs or UI until the event is processed. Poll or refresh the patient’s invoices if you need to show the new draft shortly after completion. |
-| **Appointment cancelled → Billing** | The draft invoice linked to that appointment (by `AppointmentId`) is cancelled asynchronously. The invoice may still show as Draft briefly; after processing it will be Cancelled. |
-| **Patient created → MedicalRecords** | An initial “Registration” medical record is created asynchronously. The record may not be visible immediately after patient creation. |
+Les flux qui traversent plusieurs services par événements d'intégration sont **asynchrones et cohérents à terme** : le service producteur valide son état et met l'événement en file ; le service consommateur le traite plus tard. Il ne faut pas supposer qu'un effet est immédiatement visible dans un autre service.
 
-#### Design implications
+#### Délai attendu
 
-- **APIs and UIs**: Do not rely on cross-service side effects being visible in the same request or the next immediate request. Prefer polling, refresh, or “pending” states when showing data that depends on another service’s event handling.
-- **Idempotency**: Consumers are designed so duplicate deliveries do not create duplicate side effects (e.g. Billing creates at most one draft per appointment and skips if one already exists). Retries and at-least-once delivery are safe.
-- **Failures**: If a consumer fails repeatedly, the message is moved to a dead-letter queue (see [Messaging resilience](#messaging-resilience-retry-and-idempotency)). The cross-service effect will not occur until the message is repaired and reprocessed (or re-published). Monitor DLQs and outbox errors.
+- **Typique** : de quelques centaines de millisecondes à quelques secondes. Le délai est la somme de : (1) la scrutation et la publication par le processeur de l'outbox (`OutboxProcessor:IntervalSeconds`, 5 s par défaut), (2) la livraison par le courtier, (3) la prise en charge par le consommateur et l'exécution du handler.
+- **Sous charge ou après une panne** : plus long (file d'attente en retard, nouvelles tentatives). La DLQ et les colonnes `Error` et `ProcessedAtUtc` de l'outbox aident à diagnostiquer les messages bloqués ou en échec.
 
-### Event consumption (how to add a consumer)
+#### Comportement attendu
 
-Services can consume events from RabbitMQ by:
+| Flux | À prévoir |
+| --- | --- |
+| **Rendez-vous terminé, puis Billing** | Après la fin d'un rendez-vous, une facture brouillon est créée dans Billing de façon asynchrone. Le brouillon peut ne pas apparaître immédiatement dans les API ou l'interface de Billing ; interroger de nouveau les factures du patient pour l'afficher peu après la fin du rendez-vous. |
+| **Rendez-vous annulé, puis Billing** | La facture brouillon liée au rendez-vous (par `AppointmentId`) est annulée de façon asynchrone ; elle peut rester brièvement au statut brouillon, puis passer à annulée. |
+| **Patient créé, puis MedicalRecords** | Un dossier médical initial « Registration » est créé de façon asynchrone ; il peut ne pas être visible juste après la création du patient. |
 
-1. Implementing `IIntegrationEventHandler<TEvent>` (from `Healthy.Shared.Application`) for the integration event type.
-2. In the service’s Infrastructure `DependencyInjection`, registering the handler and calling `AddIntegrationEventConsumer(config => config.AddSubscription<TEvent>("queue-name", "routing.key"))`.
+#### Conséquences de conception
 
-**Example**: Billing consumes `appointment.completed`. When an appointment is completed, the Billing API creates a draft invoice for the patient. Queue: `billing.appointment.completed`, routing key: `appointment.completed`. Ensure `ConnectionStrings:RabbitMQ` is set in the consuming service’s configuration.
+- **API et interfaces** : ne pas compter sur la visibilité d'un effet inter-services dans la même requête ou dans la suivante. Préférer l'interrogation périodique, le rafraîchissement ou un état « en attente » pour afficher des données qui dépendent du traitement d'un événement par un autre service.
+- **Idempotence** : les consommateurs sont conçus pour qu'une livraison en double ne produise pas d'effet en double (par exemple Billing crée au plus un brouillon par rendez-vous et ignore l'événement s'il en existe déjà un).
+- **Échecs** : si un consommateur échoue de façon répétée, le message est déplacé dans la DLQ (voir [Résilience de la messagerie](#résilience-de-la-messagerie-nouvelles-tentatives-et-idempotence)). L'effet inter-services n'a pas lieu tant que le message n'est pas réparé et retraité (ou republié). Surveiller les DLQ et les erreurs de l'outbox.
 
-### Messaging resilience, retry, and idempotency
+### Consommation d'événements (ajouter un consommateur)
 
-- **Publisher**: The RabbitMQ publisher keeps a connection factory and recreates the connection when it drops (e.g. broker restart, partition). The client’s automatic recovery is enabled; on connection shutdown the channel is invalidated and recreated on next publish. Publishes are retried (Polly, exponential backoff) on transient failures.
-- **Transactional outbox (avoids publish-after-commit)**: To avoid committing the DB and then failing to publish (which would leave the system inconsistent), **do not publish integration events from the request path after commit**. Instead, use the outbox: integration events are written to an `OutboxMessages` table in the **same transaction** as the business data. The command handler calls `IUnitOfWork.SaveChangesAsync()` **after** dispatching domain events, so handlers write to the outbox via `IOutboxWriter` before the single commit. A background processor then reads unprocessed rows and publishes to RabbitMQ. If publish fails, the event is **not lost** (it stays in the outbox for retry). Use `IOutboxWriter` in domain event handlers; do not inject `IMessagePublisher` there. Register the processor with `AddOutboxProcessor(configuration)`.
-- **Politique d'échec de l'outbox** : le processeur retente à chaque scrutation les publications en échec. `OutboxProcessor:MaxPublishAttempts` (défaut 0 = illimité) permet de plafonner : au-delà de ce nombre d'échecs par message, la ligne n'est plus retentée (elle reste avec `Error` renseigné, pour l'exploitation et la supervision). La taille du lot et l'intervalle se règlent par `OutboxProcessor:BatchSize` (plafonné à 100) et `OutboxProcessor:IntervalSeconds`. Les lignes sont réservées par un bail (`OutboxProcessor:LeaseSeconds`, défaut 60, strictement positif) : plusieurs instances d'un même service peuvent tourner côte à côte (bail posé avec `FOR UPDATE SKIP LOCKED`), et une publication qui dépasse la moitié du bail est annulée, la ligne étant reprise à l'expiration du bail.
-- **Consommateur – retries maximum et file morte (DLQ)** : un message en échec est **retenté avec un délai** : le consommateur publie une copie confirmée dans une file de retry par palier `<file>.retry.<délai en ms>ms` (file à TTL qui renvoie le message dans la file principale), par défaut après 5 s, 30 s puis 2 min (`WithRetryDelays(...)`). Le compteur de retries voyage dans l'en-tête `x-retry-count` : il survit aux redémarrages et fonctionne entre instances. `MaxRetryCount` (défaut 3) est le nombre de retries **après** la première tentative : un gestionnaire est donc appelé au plus 4 fois. Une fois les retries épuisés, une copie confirmée part dans la **file morte** `<file>.dlq` (par exemple `billing.appointment.completed.dlq`) avec les en-têtes `x-retry-count` et `x-last-error`, puis l'original est acquitté ; un message illisible part directement en DLQ, sans retry. La copie est confirmée par le courtier **avant** l'acquittement de l'original : aucun message n'est perdu entre les deux. Si la file cible a disparu, l'hôte la redéclare et retente la copie une fois (voir le catalogue). Un message de la DLQ se rejoue en le republiant (procédure dans [docs/RUNBOOKS.md](docs/RUNBOOKS.md)) ; voir [docs/events/catalogue-evenements.md](docs/events/catalogue-evenements.md) section 5. Se configure par `WithMaxRetryCount(n)`, `WithRetryDelays(...)`, `WithDeadLetterQueue(false)` ou `WithDeadLetterQueueSuffix(".dlq")` sur le builder.
-- **Consumer – Idempotency**: The consumer **claims** each message (by stable `MessageId` or body hash) before processing so only one instance handles it; an already **processed** message is acked without reprocessing, whereas a message whose claim is still **in progress** (another instance, or a crashed one) is never acked without processing: it goes through the first retry queue without consuming a retry attempt and is handled once the claim has expired. A store outage does not lose the message (requeue after a delay; a failed claim release does not block the retry or DLQ). On handler failure the claim is removed so the message can be redelivered. The store is **durable by default**: `AddIntegrationEventConsumer` registers `ProcessedMessageStoreEfCore` as soon as an `IProcessedMessageStoreDbContext` is registered (add the `ProcessedIntegrationMessages` table, run a migration), and throws at startup otherwise; the in-memory store is only for tests (`WithProcessedMessageStore<ProcessedMessageStoreInMemory>()`). The claim is atomic (`INSERT … ON CONFLICT`), lasts 5 minutes (`ProcessedMessages:ClaimTtlMinutes`) and is extended to 7 days once the message is processed (`ProcessedMessages:ProcessedTtlDays`); expired rows are purged hourly (`ProcessedMessages:PurgeIntervalMinutes`). A handler that throws `PermanentIntegrationEventException` sends the message straight to the DLQ without retry. Disable with `WithIdempotency(false)` if needed.
+Un service consomme des événements RabbitMQ en :
 
-**Example (custom options)**: `AddIntegrationEventConsumer(config => config.WithMaxRetryCount(5).WithIdempotency(true).AddSubscription<AppointmentCompletedIntegrationEvent>("billing.appointment.completed", "appointment.completed"))`.
+1. implémentant `IIntegrationEventHandler<TEvent>` (de `Healthy.Shared.Application`) pour le type d'événement d'intégration ;
+2. dans le `DependencyInjection` de la couche Infrastructure du service, enregistrant le handler et appelant `AddIntegrationEventConsumer(config => config.AddSubscription<TEvent>("nom-de-file", "routing.key"))`.
 
-## Development Guidelines
+**Exemple** : Billing consomme `appointment.completed`. Quand un rendez-vous est terminé, l'API Billing crée une facture brouillon pour le patient. File : `billing.appointment.completed`, routing key : `appointment.completed`. Vérifier que `ConnectionStrings:RabbitMQ` est renseigné dans la configuration du service consommateur. Toute évolution d'un événement, d'une file ou d'une garantie est d'abord consignée dans le catalogue des événements.
 
-1. **Service Independence**: Each microservice should be independently deployable
-2. **API Contracts**: Define clear API contracts between services
-3. **Error Handling**: Implement consistent error handling across services
-4. **Logging**: Use structured logging for better observability
-5. **Testing**: Write unit and integration tests for each service
-6. **Documentation**: Keep API documentation up to date
+### Résilience de la messagerie, nouvelles tentatives et idempotence
 
-## Production and deployment checklist
+- **Producteur** : le producteur RabbitMQ (`RabbitMQMessagePublisher`) garde une fabrique de connexions et recrée la connexion quand elle tombe (redémarrage du courtier, partition réseau). La récupération automatique du client est activée ; à la fermeture de la connexion, le canal est invalidé puis recréé à la publication suivante. La connexion est établie à la première publication, et non au démarrage : un courtier arrêté n'empêche pas l'application de démarrer. Les publications sont retentées (Polly, temporisation croissante) en cas d'échec transitoire.
+- **Outbox transactionnelle (évite la publication après validation)** : pour ne pas valider la base puis échouer à publier (ce qui laisserait le système incohérent), **ne pas publier d'événement d'intégration dans le chemin de la requête après la validation**. Utiliser l'outbox : les événements d'intégration sont écrits dans une table `OutboxMessages` dans la **même transaction** que les données métier. Le handler de commande répartit les événements de domaine puis appelle `IUnitOfWork.SaveChangesAsync()` : les handlers d'événements de domaine écrivent donc dans l'outbox par `IOutboxWriter` avant la validation unique. Un processeur en arrière-plan lit ensuite les lignes non traitées et les publie dans RabbitMQ ; si la publication échoue, l'événement n'est **pas perdu** (il reste dans l'outbox pour une nouvelle tentative). Utiliser `IOutboxWriter` dans les handlers d'événements de domaine ; ne pas y injecter `IMessagePublisher`. Le processeur s'enregistre par `AddOutboxProcessor(configuration)`.
+- **Politique d'échec de l'outbox** : le processeur retente à chaque scrutation les publications en échec. `OutboxProcessor:MaxPublishAttempts` (défaut 0 = illimité) permet de plafonner : au-delà de ce nombre d'échecs par message, la ligne n'est plus retentée (elle reste avec `Error` renseigné, pour l'exploitation et la supervision). La taille du lot et l'intervalle se règlent par `OutboxProcessor:BatchSize` (50 par défaut, plafonné à 100) et `OutboxProcessor:IntervalSeconds`. Les lignes sont réservées par un bail (`OutboxProcessor:LeaseSeconds`, défaut 60, strictement positif) : plusieurs instances d'un même service peuvent tourner côte à côte (bail posé avec `FOR UPDATE SKIP LOCKED`), et une publication qui dépasse la moitié du bail est annulée, la ligne étant reprise à l'expiration du bail.
+- **Consommateur : nouvelles tentatives et DLQ** : un message en échec est **retenté avec un délai** : le consommateur publie une copie confirmée dans une file de retry par palier `<file>.retry.<délai en ms>ms` (file à TTL qui renvoie le message dans la file principale), par défaut après 5 s, 30 s puis 2 min (`WithRetryDelays(...)`). Le compteur de nouvelles tentatives voyage dans l'en-tête `x-retry-count` : il survit aux redémarrages et fonctionne entre instances. `MaxRetryCount` (défaut 3) est le nombre de nouvelles tentatives **après** la première : un handler est donc appelé au plus 4 fois. Une fois les nouvelles tentatives épuisées, une copie confirmée part dans la **DLQ** `<file>.dlq` (par exemple `billing.appointment.completed.dlq`) avec les en-têtes `x-retry-count` et `x-last-error`, puis l'original est acquitté ; un message illisible part directement en DLQ, sans nouvelle tentative. La copie est confirmée par le courtier **avant** l'acquittement de l'original : aucun message n'est perdu entre les deux. Si la file cible a disparu, l'hôte la redéclare et retente la copie une fois (voir le catalogue). Un message de la DLQ se rejoue en le republiant (procédure dans [docs/RUNBOOKS.md](docs/RUNBOOKS.md)) ; voir [docs/events/catalogue-evenements.md](docs/events/catalogue-evenements.md), section 5. Se configure par `WithMaxRetryCount(n)`, `WithRetryDelays(...)`, `WithDeadLetterQueue(false)` ou `WithDeadLetterQueueSuffix(".dlq")` sur le builder.
+- **Consommateur : idempotence** : le consommateur **réserve** chaque message (claim d'idempotence, par `MessageId` stable ou, à défaut, par empreinte du corps) avant de le traiter, pour qu'une seule instance le traite ; un message déjà **traité** est acquitté sans retraitement, alors qu'un message dont le claim est encore **en cours** (autre instance, ou instance plantée) n'est jamais acquitté sans traitement : il passe par la file de retry du premier palier sans consommer de nouvelle tentative, puis est traité quand le claim a expiré. Une indisponibilité du magasin ne perd pas le message (remise en file après un délai ; l'échec de libération d'un claim ne bloque ni la nouvelle tentative ni la DLQ). En cas d'échec du handler, le claim est retiré pour que le message puisse être redélivré. Le magasin des messages traités est **durable par défaut** : `AddIntegrationEventConsumer` enregistre `ProcessedMessageStoreEfCore` dès qu'un `IProcessedMessageStoreDbContext` est enregistré (ajouter la table `ProcessedIntegrationMessages` et lancer une migration), et échoue au démarrage sinon ; le magasin en mémoire ne sert qu'aux tests (`WithProcessedMessageStore<ProcessedMessageStoreInMemory>()`). Le claim est atomique (`INSERT … ON CONFLICT`), dure 5 minutes (`ProcessedMessages:ClaimTtlMinutes`) et est prolongé à 7 jours une fois le message traité (`ProcessedMessages:ProcessedTtlDays`) ; les lignes expirées sont purgées toutes les heures (`ProcessedMessages:PurgeIntervalMinutes`). Un handler qui lève `PermanentIntegrationEventException` envoie le message directement en DLQ, sans nouvelle tentative. L'idempotence se désactive par `WithIdempotency(false)` si nécessaire.
 
-Use this checklist when deploying to staging or production. The repo and default config are aimed at local development; production requires explicit configuration and no secrets in source control.
+**Exemple (options personnalisées)** : `AddIntegrationEventConsumer(config => config.WithMaxRetryCount(5).WithIdempotency(true).AddSubscription<AppointmentCompletedIntegrationEvent>("billing.appointment.completed", "appointment.completed"))`.
 
-### Secrets and configuration
+## Directives de développement
 
-| Do | Don't |
-| -- | ----- |
-| **Store secrets outside the repo.** Use environment variables, a secret manager (e.g. Azure Key Vault, HashiCorp Vault, Kubernetes secrets), or your platform’s config injection. | Commit connection strings, passwords, or API keys in `appsettings.json` or `.env`. |
-| **Override in production:** `ConnectionStrings:DefaultConnection`, `ConnectionStrings:RabbitMQ`, `Redis:ConnectionString`, `Authentication:Authority`, `Authentication:Audience`, and any other sensitive values. | Rely on defaults (e.g. `localhost`, `postgres/postgres`, `guest:guest`) in production. |
-| Use **strong DB and broker credentials** and restrict network access to PostgreSQL and RabbitMQ. | Use `postgres`/`postgres` or `guest`/`guest` in production. |
-| Prefer **one config source** (e.g. env vars) so you can deploy the same image with different env per environment. | Mix hardcoded production URLs in appsettings with env-only secrets (error-prone). |
+1. **Indépendance des services** : chaque microservice doit pouvoir se déployer indépendamment.
+2. **Contrats d'API** : définir des contrats d'API clairs entre les services.
+3. **Gestion des erreurs** : appliquer une gestion des erreurs cohérente (`Result` / `Error` dans le domaine et l'application, ProblemDetails dans les API).
+4. **Journalisation** : utiliser une journalisation structurée pour une meilleure observabilité.
+5. **Tests** : écrire des tests unitaires, d'architecture et d'intégration pour chaque service (voir [Tests](#tests)).
+6. **Documentation** : tenir la documentation des API à jour (commentaires XML en français).
 
-**Sensitive settings to externalize:** Database connection strings, RabbitMQ connection string, Redis connection string (if used), Keycloak (or IdP) authority URL and audience, and any API keys or signing keys.
+## Liste de contrôle production et déploiement
+
+À utiliser pour un déploiement en préproduction ou en production. Le dépôt et la configuration par défaut visent le développement local ; la production exige une configuration explicite et aucun secret dans le dépôt. Les risques restants sont listés dans [docs/RISKS_AND_IMPROVEMENTS.md](docs/RISKS_AND_IMPROVEMENTS.md).
+
+### Secrets et configuration
+
+| À faire | À ne pas faire |
+| --- | --- |
+| **Stocker les secrets hors du dépôt.** Utiliser des variables d'environnement, un gestionnaire de secrets (Azure Key Vault, HashiCorp Vault, secrets Kubernetes, etc.) ou l'injection de configuration de votre plateforme. | Valider des chaînes de connexion, mots de passe ou clés d'API dans `appsettings.json` ou `.env`. |
+| **Surcharger en production** : `ConnectionStrings:DefaultConnection`, `ConnectionStrings:RabbitMQ`, `Redis:ConnectionString`, `Authentication:Authority`, `Authentication:Audience` et toute autre valeur sensible. | S'appuyer sur les valeurs par défaut (`localhost`, `postgres/postgres`, `guest:guest`) en production. |
+| Utiliser des **identifiants forts** pour la base et le courtier et restreindre l'accès réseau à PostgreSQL et RabbitMQ. | Utiliser `postgres`/`postgres` ou `guest`/`guest` en production. |
+| Préférer **une seule source de configuration** (par exemple les variables d'environnement) pour déployer la même image avec un environnement différent par plateforme. | Mélanger des URL de production en dur dans `appsettings` et des secrets uniquement en variables d'environnement (source d'erreurs). |
+
+**Réglages sensibles à externaliser** : chaînes de connexion aux bases, chaîne de connexion RabbitMQ, chaîne de connexion Redis (si utilisé), URL de l'autorité Keycloak (ou d'un autre fournisseur d'identité) et audience, clés d'API et de signature éventuelles.
 
 ### CORS
 
-| Environment | Configuration |
+| Environnement | Configuration |
 | --- | --- |
-| **Development** | `Cors:AllowAnyOrigin: true` or omit CORS (default allows any origin). |
-| **Production** | Set `Cors:AllowAnyOrigin: false` and `Cors:AllowedOrigins: ["https://your-frontend-domain.com", "https://admin.your-domain.com"]` for every API and the Gateway that the browser calls. Do **not** use `*` or allow any origin in production. |
+| **Développement** | `Cors:AllowAnyOrigin: true`, ou omettre la section (toute origine est alors autorisée). |
+| **Production** | Renseigner `Cors:AllowAnyOrigin: false` et `Cors:AllowedOrigins: ["https://votre-frontal.example", "https://admin.example"]` pour chaque API et pour la Gateway que le navigateur appelle. **Ne pas** autoriser toutes les origines (`*`) en production. |
 
-Apply CORS settings to the **Gateway** (browser calls the Gateway) and to any API that might be called directly from the browser (e.g. if you have a separate admin app). Backend-to-backend calls (Gateway → APIs) do not use browser CORS.
+Appliquer ces réglages à la **Gateway** (le navigateur l'appelle) et à toute API qui pourrait être appelée directement par un navigateur. Les appels de service à service (Gateway vers API) ne passent pas par le CORS du navigateur.
 
-### Authentication and authorization
+### Authentification et autorisation
 
-| Item | Action |
+| Point | Action |
 | --- | --- |
-| **Enable auth in production** | Set `Authentication:Authority` to your production Keycloak (or OIDC) URL (e.g. `https://auth.your-domain.com/realms/healthy`) and `Authentication:Audience` to the API audience. Without an authority, in `Development` only, requests are authenticated as a development identity (roles from `Authentication:Development:Roles`, `admin` by default) and the same policies apply; outside `Development`, the application refuses to start without `Authentication:Authority`. |
-| **HTTPS** | Use HTTPS for the Gateway and all APIs. Configure Kestrel or the reverse proxy (e.g. TLS termination at load balancer) and redirect HTTP → HTTPS where appropriate. |
-| **Keycloak / IdP** | Create a production realm and client; ensure roles are included in the access token (realm or client roles) so `[Authorize(Roles = "...")]` works. Restrict Keycloak admin and avoid default credentials. |
-| **Swagger / OpenAPI** | Disable or protect Swagger in production (e.g. don’t enable in non-Development, or put it behind auth / VPN). |
+| **Activer l'authentification en production** | Renseigner `Authentication:Authority` avec l'URL de votre Keycloak (ou fournisseur OIDC) de production (par exemple `https://auth.example/realms/healthy`) **et** `Authentication:Audience` avec l'audience de l'API (`healthy-api`) : l'audience est obligatoire dès qu'une `Authority` est renseignée, sinon le démarrage échoue. Sans `Authority`, et dans `Development` uniquement, les requêtes sont authentifiées comme une identité de développement (rôles de `Authentication:Development:Roles`, `admin` par défaut) avec les mêmes politiques ; hors `Development`, l'application refuse de démarrer sans `Authentication:Authority`. |
+| **HTTPS** | Utiliser HTTPS pour la Gateway et toutes les API. Configurer Kestrel ou le reverse proxy (terminaison TLS sur le répartiteur de charge, par exemple) et rediriger HTTP vers HTTPS si nécessaire. |
+| **Keycloak / fournisseur d'identité** | Créer un realm et un client de production ; vérifier que les rôles figurent dans le jeton d'accès (rôles du realm ou du client) pour que les politiques d'autorisation s'appliquent. Restreindre l'administration de Keycloak, ne pas importer le realm de développement (`docker/keycloak/realm-healthy.json`) et éviter les identifiants par défaut. |
+| **Swagger / OpenAPI** | Désactiver ou protéger Swagger en production : il n'est servi qu'en `Development` ; ne pas l'activer ailleurs, ou le placer derrière une authentification ou un VPN. |
 
-### Service discovery and topology
+### Découverte de services et topologie
 
-The system does **not** include a service-discovery client (e.g. Consul, Kubernetes discovery). Backend URLs are configured explicitly.
+Le système n'inclut **pas** de client de découverte de services (Consul, découverte Kubernetes, etc.). Les URL des backends sont configurées explicitement.
 
-| Component | What to configure |
+| Composant | À configurer |
 | --- | --- |
-| **Gateway** | `ReverseProxy:Clusters` in the Gateway’s config: each cluster (e.g. `patient-api`, `billing-api`) needs `Destinations:default:Address` set to the **production URL** of that API (e.g. `https://patient-api.your-domain.com` or `https://internal-gateway/svc/patient`). Replace localhost addresses with real endpoints. |
-| **APIs** | Each API must be reachable at the URL the Gateway uses. No discovery protocol is required: use config or env (e.g. `GATEWAY__REVERSEPROXY__CLUSTERS__PATIENT-API__DESTINATIONS__DEFAULT__ADDRESS=https://patient-api.internal`). |
-| **Databases and RabbitMQ** | Each API needs the correct `ConnectionStrings:DefaultConnection` and `ConnectionStrings:RabbitMQ` for the environment (e.g. managed PostgreSQL and RabbitMQ). Ensure network/security groups allow the APIs to reach these. |
-| **Health and probes** | The Gateway’s `/health` probes each backend’s `/health`. Ensure backend URLs in the Gateway config are the same ones used for health checks (and that health endpoints are reachable from the Gateway). |
+| **Gateway** | `ReverseProxy:Clusters` dans la configuration de la Gateway : chaque cluster (par exemple `patient-api`, `billing-api`) doit avoir `Destinations:default:Address` à l'**URL de production** de l'API (par exemple `https://patient-api.example` ou `https://internal-gateway/svc/patient`). Remplacer les adresses `localhost` par les vraies. |
+| **API** | Chaque API doit être joignable à l'URL que la Gateway utilise. Aucun protocole de découverte n'est nécessaire : utiliser la configuration ou l'environnement (par exemple `ReverseProxy__Clusters__patient-api__Destinations__default__Address=https://patient-api.internal`). |
+| **Bases de données et RabbitMQ** | Chaque API a besoin des bons `ConnectionStrings:DefaultConnection` et `ConnectionStrings:RabbitMQ` pour l'environnement (PostgreSQL et RabbitMQ gérés, par exemple). Vérifier que le réseau et les groupes de sécurité autorisent les API à les joindre. |
+| **Santé et sondes** | Le `/health` de la Gateway sonde le `/health` de chaque backend. Vérifier que les URL des backends dans la configuration de la Gateway sont celles utilisées pour les sondes (et que les endpoints de santé sont joignables depuis la Gateway). |
 
-For Kubernetes or similar: deploy each API and the Gateway as separate workloads; inject config via ConfigMaps and secrets and set cluster addresses to internal service URLs (e.g. `https://patient-api:443`).
+Pour Kubernetes ou équivalent : déployer chaque API et la Gateway comme des charges de travail séparées, injecter la configuration par ConfigMaps et secrets, et fixer les adresses des clusters sur les URL de services internes (par exemple `https://patient-api:443`).
 
-### Other production considerations
+### Autres points pour la production
 
-- **Logging**: Send logs to a central sink (e.g. Elasticsearch, Seq, cloud logging). Use structured logging and the standard property names (see [Configuration](#configuration)); set log level appropriately (e.g. `Information` or `Warning` in production).
-- **Tracing**: Set `OpenTelemetry:OtlpEndpoint` to your OTLP collector (e.g. Jaeger, Grafana Tempo) so traces are exported; leave console exporter off (default when OTLP is set).
-- **Rate limiting**: Review `RateLimiting` section per service; adjust `PermitLimit` and `WindowSeconds` for production load, or set `Disabled: true` only if you handle throttling elsewhere.
-- **Migrations**: Run EF Core migrations as part of your deployment or a dedicated migration job; do not rely on auto-migrate at startup unless that is an explicit choice for your environment.
+- **Journalisation** : envoyer les journaux vers une destination centrale (Elasticsearch, Seq, journalisation du cloud). Utiliser la journalisation structurée et les noms de propriétés standard (voir [Configuration](#configuration)) ; régler le niveau de journalisation (`Information` ou `Warning` en production, par exemple).
+- **Traçage** : renseigner `OpenTelemetry:OtlpEndpoint` avec votre collecteur OTLP (Jaeger, Grafana Tempo, etc.) pour exporter les traces ; laisser l'export console désactivé (c'est le défaut quand OTLP est renseigné).
+- **Rate limiting** : revoir la section `RateLimiting` de chaque service ; ajuster `PermitLimit` et `WindowSeconds` à la charge de production, ou n'utiliser `Disabled: true` que si la limitation est faite ailleurs.
+- **Migrations** : lancer les migrations EF Core dans le cadre du déploiement ou d'un job de migration dédié (le job `migrations` de `docker-compose.full.yml` en est un exemple) ; les API n'appliquent pas les migrations au démarrage.
 
-## Troubleshooting
+## Dépannage
 
-### Port conflicts
+### Conflits de ports
 
-Ports 5432, 5672, 15672, 6379, 8080 must be free for Docker. If in use, stop the conflicting process or change the host port in `docker-compose.yml`. For Redis, set `REDIS_PORT` in `.env` instead (e.g. `REDIS_PORT=6380`) and point `Redis:ConnectionString` to `localhost:6380`.
+Les ports 5432, 5672, 15672, 6379 et 8080 doivent être libres pour Docker. S'ils sont utilisés, arrêter le processus en cause ou changer le port hôte dans `docker-compose.yml`. Pour Redis, définir `REDIS_PORT` dans `.env` (par exemple `REDIS_PORT=6380`) et faire pointer `Redis:ConnectionString` vers `localhost:6380`.
 
-### Database connection issues
+### Problèmes de connexion à la base
 
-1. Ensure Docker is running and `docker compose up -d` has been run.
-2. Check that migrations have been applied (see [Run database migrations](#3-run-database-migrations)).
-3. Connection strings in each API’s `appsettings.json` use `Host=localhost;Port=5432;Database=<ServiceDb>;Username=postgres;Password=postgres`. If you changed `.env`, ensure Postgres user/password match.
+1. Vérifier que Docker tourne et que `docker compose up -d` a été lancé.
+2. Vérifier que les migrations ont été appliquées (voir [Lancer les migrations de bases de données](#3-lancer-les-migrations-de-bases-de-données)).
+3. Les chaînes de connexion de chaque `appsettings.json` d'API utilisent `Host=localhost;Port=5432;Database=<ServiceDb>;Username=postgres;Password=postgres`. Si `.env` a été modifié, vérifier que l'utilisateur et le mot de passe de PostgreSQL correspondent.
 
-### EF Core migrations
+### Migrations EF Core
 
-Install the EF Core global tool if needed: `dotnet tool install --global dotnet-ef`. Run migrations from each service’s **Api** project directory with `--project` pointing to the **Infrastructure** project. On Windows, if the multi-command migration block fails, run each `cd ... && dotnet ef database update ...` line separately (or use Git Bash / WSL).
+Installer l'outil global EF Core si nécessaire : `dotnet tool install --global dotnet-ef`. Lancer les migrations depuis le dossier du projet **Api** de chaque service, avec `--project` pointant vers le projet **Infrastructure**. Sous Windows, si le bloc de plusieurs commandes échoue, lancer chaque ligne `cd ... && dotnet ef database update ...` séparément (ou utiliser Git Bash ou WSL).
 
-### Service discovery and URLs
+### Découverte de services et URL
 
-For local development, the Gateway and appsettings use localhost URLs. For production, configure backend addresses explicitly (see [Production and deployment checklist – Service discovery and topology](#service-discovery-and-topology)).
+En développement local, la Gateway et les `appsettings` utilisent des URL `localhost`. En production, configurer explicitement les adresses des backends (voir [Découverte de services et topologie](#découverte-de-services-et-topologie)).
 
-## Contributing
+## Contribuer
 
-1. Create a feature branch
-2. Make your changes
-3. Ensure all tests pass
-4. Submit a pull request
+1. Créer une branche de fonctionnalité.
+2. Faire les modifications.
+3. Vérifier que tous les tests passent.
+4. Soumettre une pull request.
 
-## License
+Les conventions de travail (messages de commit en anglais au format Conventional Commits, documentation et commentaires XML en français) sont décrites dans `CLAUDE.md`.
 
-[Specify license]
+## Licence
+
+[À préciser]
 
 ## Contact
 
-[Add contact information]
+[À renseigner]

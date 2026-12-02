@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Healthy.Inventory.Api.Controllers;
 
 /// <summary>
-/// Controller for managing inventory items.
+/// Contrôleur de gestion des articles de stock.
 /// </summary>
 [ApiController]
 [ApiVersion("1.0")]
@@ -27,7 +27,7 @@ namespace Healthy.Inventory.Api.Controllers;
 public sealed class ItemsController : ControllerBase
 {
     /// <summary>
-    /// Gets an inventory item by ID.
+    /// Obtient un article de stock par son identifiant.
     /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(ItemResponse), StatusCodes.Status200OK)]
@@ -47,7 +47,7 @@ public sealed class ItemsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a paginated list of inventory items with optional search and category filter.
+    /// Obtient la liste paginée des articles de stock, avec une recherche et un filtre de catégorie facultatifs.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<ItemResponse>), StatusCodes.Status200OK)]
@@ -69,7 +69,7 @@ public sealed class ItemsController : ControllerBase
     }
 
     /// <summary>
-    /// Creates a new inventory item.
+    /// Crée un article de stock.
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(ItemResponse), StatusCodes.Status201Created)]
@@ -101,7 +101,7 @@ public sealed class ItemsController : ControllerBase
     }
 
     /// <summary>
-    /// Updates an existing inventory item.
+    /// Met à jour un article de stock existant.
     /// </summary>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(ItemResponse), StatusCodes.Status200OK)]
@@ -131,7 +131,7 @@ public sealed class ItemsController : ControllerBase
     }
 
     /// <summary>
-    /// Adjusts an inventory item's quantity (positive for restock, negative for consumption).
+    /// Ajuste la quantité d'un article de stock (positive pour un réapprovisionnement, négative pour une consommation).
     /// </summary>
     [HttpPatch("{id}/quantity")]
     [ProducesResponseType(typeof(ItemResponse), StatusCodes.Status200OK)]
@@ -153,7 +153,7 @@ public sealed class ItemsController : ControllerBase
     }
 
     /// <summary>
-    /// Deletes an inventory item (soft delete).
+    /// Supprime un article de stock (suppression logique).
     /// </summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

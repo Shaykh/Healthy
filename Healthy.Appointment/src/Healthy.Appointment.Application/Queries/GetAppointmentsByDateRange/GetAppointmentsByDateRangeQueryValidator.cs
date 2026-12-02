@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Appointment.Application.Queries.GetAppointmentsByDateRange;
 
 /// <summary>
-/// Validator for GetAppointmentsByDateRangeQuery.
+/// Validateur de <c>GetAppointmentsByDateRangeQuery</c>.
 /// </summary>
 public sealed class GetAppointmentsByDateRangeQueryValidator : AbstractValidator<GetAppointmentsByDateRangeQuery>
 {

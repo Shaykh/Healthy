@@ -3,6 +3,6 @@ using Healthy.Shared.Application.Cqrs;
 namespace Healthy.Appointment.Application.Commands.MarkAppointmentAsNoShow;
 
 /// <summary>
-/// Command to mark an appointment as no-show.
+/// Commande de déclaration d'absence (no-show) d'un rendez-vous.
 /// </summary>
 public sealed record MarkAppointmentAsNoShowCommand(Guid AppointmentId) : ICommand;

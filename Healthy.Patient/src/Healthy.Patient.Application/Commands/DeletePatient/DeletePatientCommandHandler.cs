@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Commands.DeletePatient;
 
 /// <summary>
-/// Handler for deleting a patient (soft delete).
+/// Handler de la commande de suppression (logique) d'un patient.
 /// </summary>
 public sealed class DeletePatientCommandHandler(
     IPatientRepository repository,

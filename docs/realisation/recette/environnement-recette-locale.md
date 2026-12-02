@@ -44,6 +44,7 @@ Résultat attendu : `healthy-postgres` et `healthy-rabbitmq` en état `healthy`,
 | --- | --- | --- |
 | `The container name "/healthy-…" is already in use` | Les conteneurs ont été créés depuis un autre dossier (par exemple `~/hs-it`), donc par un autre projet Compose | `docker compose -p hs-it down`, puis relancer |
 | `Bind for 0.0.0.0:<port> failed: port is already allocated` | Un conteneur d'un autre projet utilise ce port | `docker ps` pour le repérer, puis `docker stop <nom>` le temps de la recette (pour Redis, voir aussi `REDIS_PORT` dans `.env.example`) |
+| `healthy-postgres` absent de `docker ps`, en état `Exited (1)` dans `docker ps -a`, et `docker logs healthy-postgres` affiche `in 18+, these Docker images are configured to store database data in a format which is compatible with "pg_ctlcluster"` | Le volume `healthy_healthy_postgres_data` a été créé avant le passage à PostgreSQL 19 et au montage sur `/var/lib/postgresql` (itération 08, décision D16). Son ancien format est refusé | Recréer le volume, ce qui **efface les données locales** : `docker compose rm -sf postgres`, `docker volume rm healthy_healthy_postgres_data`, puis relancer la commande ci-dessus. Refaire ensuite l'étape 2, car les bases repartent vides |
 
 ## Étape 2 : mettre les bases à jour
 
@@ -99,10 +100,9 @@ Si le terminal affiche `address already in use`, une instance précédente tourn
    ```powershell
    $env:Authentication__Authority = 'http://localhost:8080/realms/healthy'
    $env:Authentication__RequireHttpsMetadata = 'false'
-   $env:Authentication__Audience = 'healthy-api'
    ```
 
-   Sans `Authentication__Audience`, les services Patient et Staff, qui ne la déclarent pas dans leur `appsettings.json`, rejettent le jeton : 401, `WWW-Authenticate: Bearer error="invalid_token", error_description="The audience 'healthy-api' is invalid"` (AN-07-09).
+   L'audience `healthy-api` vient désormais de la section `Authentication` du fichier `appsettings.json` de chaque API (et de la Gateway) : aucune variable `Authentication__Audience` n'est à définir (AN-07-09, itération 08). Un service dont l'`Authority` est renseignée sans audience refuse de démarrer.
 
 6. Pour obtenir un jeton et appeler une API :
 

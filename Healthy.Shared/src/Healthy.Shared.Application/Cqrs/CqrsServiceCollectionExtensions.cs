@@ -5,19 +5,19 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Shared.Application.Cqrs;
 
 /// <summary>
-/// Enregistrement des gestionnaires CQRS et de leur pipeline de décorateurs.
+/// Enregistrement des handlers CQRS et de leur pipeline de décorateurs.
 /// </summary>
 public static class CqrsServiceCollectionExtensions
 {
     /// <summary>
-    /// Enregistre les gestionnaires de commandes, de requêtes et d'événements de domaine de <paramref name="assembly"/>,
+    /// Enregistre les handlers de commandes, de requêtes et d'événements de domaine de <paramref name="assembly"/>,
     /// puis les décore.
     /// <list type="bullet">
     /// <item>Seules les interfaces à deux paramètres de type (<see cref="ICommandHandler{TCommand, TResult}"/>,
     /// <see cref="IQueryHandler{TQuery, TResult}"/>) et <see cref="IDomainEventHandler{TEvent}"/> sont enregistrées :
     /// <c>ICommandHandler&lt;TCommand&gt;</c> n'est pas résolvable, ce qui empêche de contourner le pipeline sans erreur (D9).</item>
-    /// <item>Commandes : Logging (le plus externe), puis Validation, puis Retry, puis le gestionnaire.</item>
-    /// <item>Requêtes : Logging, puis Validation, puis le gestionnaire (pas de Retry).</item>
+    /// <item>Commandes : Logging (le plus externe), puis Validation, puis Retry, puis le handler.</item>
+    /// <item>Requêtes : Logging, puis Validation, puis le handler (pas de Retry).</item>
     /// </list>
     /// Les validateurs FluentValidation, <c>IApplicationRetryPipeline</c> et <c>ICorrelationIdProvider</c> restent à enregistrer par l'appelant.
     /// </summary>
@@ -25,8 +25,8 @@ public static class CqrsServiceCollectionExtensions
     /// <param name="assembly">Assembly à analyser (couche Application d'un service).</param>
     /// <returns>La collection de services.</returns>
     /// <exception cref="InvalidOperationException">
-    /// Si la méthode est appelée une seconde fois sur la même collection (D12) : les gestionnaires seraient décorés deux fois ;
-    /// ou si <paramref name="assembly"/> ne contient aucun gestionnaire de commande, de requête ni d'événement de domaine
+    /// Si la méthode est appelée une seconde fois sur la même collection (D12) : les handlers seraient décorés deux fois ;
+    /// ou si <paramref name="assembly"/> ne contient aucun handler de commande, de requête ni d'événement de domaine
     /// (assembly passé par erreur). Un assembly sans requête, ou sans commande, reste accepté.
     /// </exception>
     public static IServiceCollection AddCqrsHandlers(this IServiceCollection services, Assembly assembly)

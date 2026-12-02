@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Notification.Domain.Entities;
 
 /// <summary>
-/// Entity representing a notification (e.g. from integration events) for a target (patient, staff, etc.).
+/// Entité représentant une notification (par exemple issue d'un événement d'intégration) destinée à une cible (patient, membre du personnel, etc.).
 /// </summary>
 public sealed class Notification : Entity
 {

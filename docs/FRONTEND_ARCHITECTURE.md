@@ -1,201 +1,139 @@
-# Frontend Architecture for Healthy (Hospital Management System)
+# Architecture du Dashboard
 
-This document suggests a frontend architecture that aligns with the existing backend: API Gateway, Keycloak, RBAC, and domain-based microservices.
-
----
-
-## 1. Recommended approach: Single application with domain modules
-
-**Recommendation:** Start with **one frontend application** (SPA or app-router SPA) that talks only to the **API Gateway**. Structure the codebase by **domain/feature** so it mirrors the backend and can later be split into micro-frontends if needed.
-
-| Option | When to use |
-| ------ | ----------- |
-| **Single SPA (recommended)** | One team or coordinated teams; faster delivery; single deploy and auth flow. |
-| **Micro-frontends (Module Federation or similar)** | Multiple teams owning separate domains (e.g. Billing vs Clinical) with independent release cycles. |
-| **Separate apps per role** | Only if you have clearly separate products (e.g. public patient portal vs internal staff app) with different branding and deployment. |
-
-For most hospital setups, a **single app with role-based navigation and lazy-loaded domain modules** is the best balance of simplicity and scalability.
+Ce document décrit l'architecture **réelle** de `Healthy.Dashboard`, l'application web d'administration de Healthy, après l'itération 07 (migration vers Angular 22 et remplacement de PrimeNG). Il remplace la proposition générique d'architecture frontale des itérations précédentes. Pour démarrer l'application et connaître ses écrans, voir le [README du Dashboard](../Healthy.Dashboard/README.md). Le choix de la bibliothèque de composants est justifié dans l'[ADR 0002](adr/0002-bibliotheque-composants-dashboard.md).
 
 ---
 
-## 2. Tech stack suggestions
+## 1. Principes
 
-| Layer | Suggestion | Rationale |
-| ----- | ---------- | --------- |
-| **Framework** | **React 18+** with TypeScript, or **Vue 3** / **Angular 17+** | React: large ecosystem, easy hiring. Vue: gentle curve. Angular: strong structure and built-in auth/forms. |
-| **Build** | **Vite** (React/Vue) or **Angular CLI** | Fast HMR, good DX, tree-shaking. |
-| **Routing** | Framework router (React Router, Vue Router, Angular Router) | Role-based guards and lazy-loaded domain modules. |
-| **API client** | **Fetch** or **Axios** with a thin wrapper; optional **OpenAPI codegen** | Single base URL (Gateway); typed DTOs; attach JWT and correlation ID. |
-| **Server state** | **TanStack Query (React Query)** or **SWR** (React); **Angular:** HttpClient + interceptors + optional NgRx/Signals | Caching, refetch, loading/error; aligns with REST and pagination. |
-| **Auth** | **Keycloak JS adapter** or **oidc-client-ts** (OpenID Connect) | Backend expects Keycloak JWT; audience `healthy-api`; roles in token. |
-| **Forms** | **React Hook Form** + **Zod** (React), or **VeeValidate** (Vue), or **Angular Reactive Forms** | Validation aligned with backend FluentValidation; healthcare forms can be large. |
-| **UI components** | **Shared design system** (e.g. Radix UI + Tailwind, or MUI, or PrimeNG) | Consistency and accessibility (WCAG 2.1 AA for healthcare). |
-| **Styling** | **Tailwind CSS** or **CSS modules** + design tokens | Theming and consistency; easy to enforce design system. |
+- **Une seule application** (SPA) qui n'appelle que la **Gateway** : aucune URL de service n'est connue du navigateur.
+- **Mêmes droits que le backend** : les politiques d'autorisation de l'interface reprennent celles de `Healthy.Shared` (voir [docs/SECURITE.md](SECURITE.md)) ; le backend reste l'autorité, l'interface ne fait que masquer ou rediriger.
+- **Composants standalone, sans module**, détection de changements **sans Zone** (zoneless) et stratégie `OnPush` (par défaut en Angular 22, aucun composant ne la déclare).
+- **Deux langues** (anglais et français) chargées à l'exécution ; les libellés ne sont jamais écrits en dur dans les gabarits.
 
----
+## 2. Pile technique
 
-## 3. High-level architecture diagram
+Versions déclarées dans `Healthy.Dashboard/package.json` (fourchettes semver) ; Node 24 est utilisé par la CI (`.github/workflows/ci.yml`) et par l'image Docker.
+
+| Domaine | Choix | Où |
+| --- | --- | --- |
+| Framework | Angular 22 (`@angular/*` 22.3) | `package.json` |
+| Composants et thème | Angular Material 22 et CDK, thème Material 3 clair, palette primaire verte | `src/styles.scss` |
+| Icônes | Material Symbols, police auto-hébergée (`@material-symbols/font-400`, jeu `outlined`), déclarée dans `angular.json` et par `MAT_ICON_DEFAULT_OPTIONS` | `angular.json`, `app.config.ts` |
+| Internationalisation | `@jsverse/transloco` 8, fichiers `public/i18n/en.json` et `fr.json` chargés par HTTP | `src/app/core/i18n/` |
+| Authentification | `keycloak-js` 26 (Authorization Code + PKCE) | `src/app/core/auth/` |
+| Programmation réactive | RxJS 7.8 et signaux Angular | partout |
+| Compilation | `@angular/build` (builder `application`) | `angular.json` |
+| Tests | Vitest 5 sous jsdom (sans navigateur), lancé par `ng test` ; couverture v8 | `angular.json`, `package.json` |
+| Analyse statique | ESLint 10 avec `angular-eslint` (règles de gabarit et d'accessibilité) ; `ng lint` | `eslint.config.js` |
+
+Le choix d'Angular Material plutôt que PrimeNG (licence commerciale à clé à partir de PrimeNG 22) et les alternatives étudiées sont dans l'[ADR 0002](adr/0002-bibliotheque-composants-dashboard.md) ; ils ne sont pas répétés ici.
+
+## 3. Vue d'ensemble
 
 ```text
-                    ┌─────────────────────────────────────────────────────────┐
-                    │                    Browser (SPA)                          │
-                    │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐│
-                    │  │   Auth     │  │  API layer  │  │  Domain modules     ││
-                    │  │ (Keycloak  │  │ (Gateway    │  │  Patients | Staff   ││
-                    │  │  OIDC)     │  │  base URL,  │  │  Billing | Appts    ││
-                    │  │            │  │  JWT,       │  │  MedicalRecords     ││
-                    │  │            │  │  errors)    │  │  Inventory | Notifs ││
-                    │  └─────┬──────┘  └──────┬──────┘  └──────────┬──────────┘│
-                    └───────┼────────────────┼─────────────────────┼──────────┘
-                            │                │                     │
-                            ▼                ▼                     │
-                    ┌───────────────┐ ┌──────────────────────────────────────┐
-                    │   Keycloak    │ │     API Gateway (YARP)                 │
-                    │   (IdP)       │ │     https://localhost:7011             │
-                    └───────────────┘ │     /api/patients | /api/invoices | …  │
-                                      └──────────────────────────────────────┘
+ Navigateur (SPA Angular)
+   ├── core/auth     : session Keycloak (PKCE), rôles, gardes de routes
+   ├── core/http     : intercepteurs (URL de la Gateway, jeton, corrélation), messages d'erreur
+   ├── core/i18n     : Transloco et chargeur HTTP
+   ├── layout        : coque d'administration (navigation, langue, session, fil d'Ariane)
+   ├── features      : écrans par domaine (admin, patients, staff)
+   └── shared/ui     : notifications, confirmations, pagination traduite
+        │                         │
+        ▼                         ▼
+   Keycloak (OIDC)          Gateway (YARP) ──► API des services
 ```
 
-- **Single origin:** The SPA runs on one origin (e.g. `https://app.healthy.local`). Production CORS on the Gateway should allow only that origin (`AllowedOrigins`).
-- **Single entry point:** All API calls go to the Gateway; no direct calls to backend services from the browser.
-- **Auth:** Keycloak issues tokens; frontend uses them as Bearer tokens and optionally forwards correlation ID.
+Le Dashboard est servi comme un ensemble de fichiers statiques (voir § 9) ; il appelle la Gateway et Keycloak depuis le navigateur de l'utilisateur.
 
----
+## 4. Structure du code
 
-## 4. Project structure (single repo)
+Sous `Healthy.Dashboard/src/app/` :
 
-Proposed layout (React/TypeScript example; adapt names for Vue/Angular):
+| Dossier | Rôle |
+| --- | --- |
+| `app.config.ts`, `app.routes.ts`, `app.component.ts` | Configuration de l'application (fournisseurs), routes, composant racine |
+| `core/auth/` | `AuthService` (Keycloak, rôles effectifs, `satisfiesPolicy`), `authGuard`, `policyGuard`, `Policies` et `Roles` (miroirs des constantes de `Healthy.Shared`), page `AccessDeniedComponent` |
+| `core/http/` | Intercepteurs, `CorrelationIdService`, `httpErrorDetail` (messages d'erreur) |
+| `core/i18n/` | `provideAppTransloco()`, `TranslocoHttpLoader`, clé de stockage de la langue |
+| `core/navigation/` | `AppBreadcrumbComponent`, `BreadcrumbService` (fil d'Ariane) |
+| `core/platform/` | `GatewayHealthService` (appel de `GET /health` de la Gateway) |
+| `layout/admin-shell/` | Coque d'administration : menu latéral, sélecteur de langue, session, contenu |
+| `features/admin/` | Tableau de bord d'accueil (santé de la Gateway, indicateurs) |
+| `features/patients/` | Liste, détail, formulaire, modèles et service d'API des patients |
+| `features/staff/` | Liste, détail, formulaire, modèles et service d'API du personnel |
+| `shared/ui/` | `NotificationService` (`MatSnackBar`), `ConfirmService` (`MatDialog`), `TranslocoPaginatorIntl`, options par défaut des champs de formulaire |
+| `testing/` | Aides de test (Transloco en mémoire, surcharge de l'environnement), exclues de la couverture |
 
-```text
-healthy-web/
-├── public/
-├── src/
-│   ├── app/                    # Shell: layout, router, auth guard, global providers
-│   │   ├── layout/
-│   │   ├── routes/
-│   │   └── providers/
-│   ├── core/                   # Shared across domains
-│   │   ├── api/                # Base client, error handling, ProblemDetails
-│   │   ├── auth/               # Keycloak/OIDC, role checks, auth context
-│   │   ├── components/         # Buttons, inputs, cards, layout (design system)
-│   │   └── hooks/
-│   ├── shared/                 # Shared utilities, types, constants
-│   │   ├── types/
-│   │   └── utils/
-│   └── features/               # One folder per domain (mirrors backend)
-│       ├── patients/
-│       │   ├── api/            # patientsApi, types
-│       │   ├── components/
-│       │   └── pages/
-│       ├── staff/
-│       ├── billing/
-│       ├── appointments/
-│       ├── medical-records/
-│       ├── inventory/
-│       └── notifications/
-├── package.json
-├── vite.config.ts
-└── env.example                 # VITE_GATEWAY_URL, VITE_KEYCLOAK_URL, etc.
-```
+Un domaine suit le modèle `features/<domaine>/` : composants de liste, de détail et de formulaire, `models/` pour les types des requêtes et réponses, et un service d'API par domaine qui n'utilise que des chemins relatifs (`/api/v1/...`). Les routes de domaine sont chargées à la demande (`loadComponent`).
 
-- **Lazy loading:** Each `features/*` module can be loaded on route enter to keep the initial bundle small.
-- **Domain boundaries:** Each feature owns its API functions, types, and pages; shared types (e.g. `PagedResult<T>`) live in `shared` or `core/api`.
+## 5. Appels d'API
 
----
+Le client HTTP est `HttpClient` (`provideHttpClient(withXhr(), withInterceptors([...]))`). Trois intercepteurs fonctionnels s'appliquent, dans cet ordre :
 
-## 5. API layer
+1. `gatewayBaseUrlInterceptor` : préfixe par `gatewayUrl` les chemins relatifs ; une URL est considérée comme absolue seulement si elle commence par `http://` ou `https://` (insensible à la casse) ;
+2. `authBearerInterceptor` : ajoute `Authorization: Bearer <jeton>` quand une session existe ;
+3. `correlationIdInterceptor` : ajoute `X-Correlation-ID`, un identifiant fixe pour la durée de l'onglet, que la Gateway et les API reprennent dans leurs journaux (voir le README racine).
 
-- **Base URL:** One base URL for the Gateway (e.g. `https://localhost:7011` in dev), from env (e.g. `VITE_GATEWAY_URL`).
-- **Auth:** Attach `Authorization: Bearer <access_token>` to every request. Get the token from your auth provider (Keycloak adapter or oidc-client).
-- **Correlation ID:** For debugging, send `X-Correlation-ID` (generate or reuse from a previous response). Backend returns it and logs it.
-- **Errors:** Backend returns **RFC 7807 ProblemDetails** (`application/problem+json`) for 4xx/5xx. Parse `detail`, `title`, `status`, and optional `extensions["code"]` and show user-friendly messages; log correlation ID for support.
-- **Pagination:** List endpoints use `page` and `pageSize` (default 20, max 100). Align types with backend (e.g. `PagedResult<T> { items, totalCount, page, pageSize }`).
-- **Versioning:** Backend supports `/api/v1/...` and `/api/...` (v1). Prefer one consistently (e.g. `/api/v1/patients`) in the client.
+Les fichiers de traduction (`/i18n/<langue>.json`) sont chargés par un `HttpClient` construit sur `HttpBackend` : ils échappent aux intercepteurs (pas de préfixe de Gateway, pas de jeton).
 
-Example API client sketch (conceptual):
+### Configuration d'exécution
 
-```typescript
-// core/api/client.ts
-const getHeaders = async (): Promise<HeadersInit> => {
-  const token = await auth.getAccessToken();
-  const correlationId = getOrCreateCorrelationId();
-  return {
-    'Content-Type': 'application/json',
-    'Authorization': `Bearer ${token}`,
-    'X-Correlation-ID': correlationId,
-  };
-};
+Les valeurs sont lues dans `src/environments/` :
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const base = import.meta.env.VITE_GATEWAY_URL;
-  const res = await fetch(`${base}${path}`, { ...init, headers: { ...await getHeaders(), ...init?.headers } });
-  if (!res.ok) {
-    const problem = await res.json().catch(() => ({})); // ProblemDetails
-    throw new ApiError(res.status, problem.detail ?? problem.title, problem.extensions?.code, problem.correlationId);
-  }
-  return res.json();
-}
-```
+- développement (`environment.development.ts`) : Gateway `http://localhost:5160`, Keycloak `http://localhost:8080` (realm `healthy`, client public `healthy-api`) ;
+- production (`environment.ts`) : valeurs lues dans `window.__env`, défini par `env.js` (voir `public/env.js`) ; sans valeur, `gatewayUrl` est vide (appels vers la même origine) et Keycloak est désactivé.
 
-Use this (or Axios) inside TanStack Query / SWR or in feature-specific API modules.
+Dans l'image Docker, `env.js` est régénéré au démarrage du conteneur depuis les variables `DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `DASHBOARD_KEYCLOAK_URL`, `DASHBOARD_KEYCLOAK_REALM` et `DASHBOARD_KEYCLOAK_CLIENT_ID` (`Healthy.Dashboard/docker/40-env.sh`) : une même image sert tous les environnements.
 
----
+## 6. Authentification et droits
 
-## 6. Authentication and authorization
+- **Session** : `AuthService.initKeycloak()` est exécuté à l'initialisation de l'application (`provideAppInitializer`). Avec Keycloak activé, `keycloak-js` démarre en mode `check-sso` avec PKCE (`S256`) et sans iframe de contrôle de session ; à l'expiration du jeton, `updateToken(60)` tente de le renouveler. Si Keycloak est désactivé (`enabled: false`), aucun jeton n'est envoyé : ce mode suppose des API en mode Development (voir [docs/SECURITE.md](SECURITE.md), § 5).
+- **Rôles** : les rôles effectifs réunissent les rôles du realm (`realm_access.roles`) et ceux du client (`resource_access.<clientId>.roles`), comme la transformation de claims du backend.
+- **Politiques** : `Policies` et `Roles` reproduisent les noms de politiques et de rôles de `Healthy.Shared.Infrastructure.Authorization` ; `AuthService.satisfiesPolicy()` applique la même règle que `RequireRole` (au moins un des rôles listés). La liste des politiques et la matrice des droits sont dans [docs/SECURITE.md](SECURITE.md) et ne sont pas dupliquées ici.
+- **Routes** : `authGuard` protège la coque (connexion si aucune session) ; `policyGuard(Policies.…)` protège chaque route de domaine et redirige vers `/access-denied` quand la politique n'est pas satisfaite. Si l'initialisation de Keycloak a échoué, la coque affiche l'erreur et les routes protégées redirigent vers l'accueil.
 
-- **Provider:** Keycloak (realm `healthy`). Use **Keycloak JS adapter** or **oidc-client-ts** with:
-  - **Authority:** e.g. `http://localhost:8080/realms/healthy`
-  - **Client ID:** your frontend client (e.g. `healthy-web`)
-  - **Audience:** Backend expects `healthy-api` in the token; configure Keycloak so the frontend client receives an token acceptable by the API (e.g. token exchange or audience mapping so API validates correctly).
-- **Flow:** **Authorization Code** with PKCE (recommended for SPAs). Avoid implicit flow.
-- **Token storage:** Prefer memory or short-lived sessionStorage; avoid long-lived localStorage for access tokens. Use refresh tokens if supported.
-- **Role-based UI:** Backend roles: `admin`, `user`, `doctor`, `nurse`, `receptionist`, `billing_staff`. Map them to permissions (e.g. `canManagePatients`, `canViewBilling`) and:
-  - **Route guards:** Hide or redirect from routes the user cannot access (e.g. `/invoices` only for `billing_staff` or `admin`).
-  - **UI:** Show/hide nav items and actions by permission so the UI matches backend policies (RequireBillingStaff, RequireReceptionistOrAbove, RequireMedicalRecords).
+Les gardes ne remplacent pas le contrôle du backend : un appel direct à la Gateway avec un jeton insuffisant reste refusé par l'API.
 
----
+## 7. Internationalisation
 
-## 7. State management
+- Langues `en` (par défaut et repli) et `fr` ; les clés sont dans `public/i18n/en.json` et `fr.json`, regroupées par zone (`shell`, `ui`, `httpError`…). Toute nouvelle chaîne s'ajoute dans les deux fichiers.
+- La langue choisie est conservée dans `localStorage` (clé `healthy.lang`) et reportée sur l'attribut `lang` du document au démarrage.
+- Les libellés du paginateur Material sont traduits par `TranslocoPaginatorIntl`.
+- **Échec de chargement** : le chargeur absorbe l'erreur et renvoie une traduction vide ; l'application reste utilisable. Si seule la langue choisie échoue, les libellés de la langue de repli (anglais) s'affichent ; si toutes les langues échouent, les clés s'affichent à la place des libellés. Comme l'échec est absorbé avant Transloco, ni les nouvelles tentatives de chargement de Transloco ni un rechargement de la langue en échec n'ont lieu avant un rechargement de la page (comportement figé par `transloco-app.config.spec.ts`).
+- **Messages d'erreur** (`httpErrorDetail`) : le message principal est traduit (clés `httpError.*`) selon le statut HTTP ; le `detail` et les messages de champ d'un ProblemDetails de validation sont affichés à la suite, dans la langue renvoyée par l'API (qui reste en anglais).
 
-- **Server state:** Use **TanStack Query** (or SWR) for all Gateway data. One cache key per resource/query (e.g. `['patients', page, search]`). Invalidate or refetch after mutations (e.g. create/update patient) so lists stay in sync.
-- **Auth state:** Context or store holding user and roles (from token or userinfo). Update on login/logout/token refresh.
-- **Local UI state:** Component state or small stores (e.g. modal open, selected tab). Avoid putting server data in global client state; keep it in the server-state layer.
+## 8. Interface
 
----
+- **Coque** : menu latéral (entrées filtrées par politique), barre supérieure avec sélecteur de langue et état de session, fil d'Ariane, zone de contenu.
+- **Composants Material** : tables, paginateur, boutons, champs, boîtes de dialogue, indicateurs de progression. Les icônes passent par `mat-icon` et la police Material Symbols.
+- **Notifications** : `NotificationService` au-dessus de `MatSnackBar`, qui n'affiche qu'un message à la fois : les messages sont mis en file et affichés l'un après l'autre.
+- **Confirmations** : `ConfirmService` ouvre une boîte de dialogue (`MatDialog`) et appelle `accept` ou `reject` ; Échap ou un clic à l'extérieur valent refus.
+- **Listes** : pagination côté serveur (`page`, `pageSize`) pour les patients et le personnel.
+- **Accessibilité** : les règles `templateAccessibility` d'`angular-eslint` sont actives dans `ng lint`.
 
-## 8. Design system and accessibility
+## 9. Build, tests et déploiement
 
-- **Consistency:** Reuse a small set of primitives (buttons, inputs, cards, tables, modals) from `core/components`. For data-heavy screens (e.g. patient list, invoices), use tables with sort, filter, and pagination.
-- **Accessibility:** Target **WCAG 2.1 AA** (important for healthcare): keyboard navigation, focus management, labels, and error messages linked to inputs. Use semantic HTML and ARIA where needed.
-- **Theming:** Use design tokens (colors, spacing, typography) so you can support light/dark or future brand variants.
+| Sujet | Détail |
+| --- | --- |
+| Développement | `npm start` (`ng serve`) : `http://localhost:4200`, configuration `development` |
+| Build | `npm run build` (`ng build`, configuration `production` par défaut) ; budgets du bundle initial : avertissement à 1,1 Mo, erreur à 1,5 Mo (`angular.json`) |
+| Tests | `npm test` (`ng test`) : Vitest sous jsdom, sans navigateur. La couverture (`--coverage`) exclut `src/app/testing/**`, `src/environments/**` et `*.spec.ts` ; les **seuils** (lignes et branches) sont dans `angular.json`, cible `test`, `coverageThresholds` : ils suivent la règle du cliquet décrite dans [docs/CHAINE_CI_CD.md](CHAINE_CI_CD.md) |
+| Analyse statique | `npm run lint` (`ng lint`) |
+| CI | Le job `frontend` exécute `npm ci`, `npx ng build` et `npx ng test --watch=false --coverage` ; le job `quality` exécute `ng lint` (voir [docs/CHAINE_CI_CD.md](CHAINE_CI_CD.md)) |
+| Image Docker | `Healthy.Dashboard/Dockerfile` : build Node 24, puis `nginx-unprivileged` (port 8080, utilisateur non root) qui sert les fichiers, replie les routes inconnues sur `index.html` et répond à `/health/live`. Dans la pile « full », le Dashboard est publié sur `http://localhost:4300` |
 
----
+## 10. Ajouter un écran
 
-## 9. Testing strategy
+1. Créer `features/<domaine>/` avec ses modèles, son service d'API (chemins relatifs `/api/v1/...`) et ses composants standalone.
+2. Déclarer la route dans `app.routes.ts` avec `loadComponent` et `policyGuard(Policies.…)` correspondant à la politique de l'API (voir [docs/SECURITE.md](SECURITE.md)).
+3. Ajouter l'entrée de menu dans la coque et les libellés dans `en.json` et `fr.json`.
+4. Afficher les erreurs avec `httpErrorDetail(err, this.transloco)` et `NotificationService`.
+5. Écrire les tests Vitest du composant et du service ; la couverture ne doit pas passer sous les seuils.
 
-- **Unit:** Pure logic and hooks (e.g. form validation, role checks) with Vitest/Jest.
-- **Component:** Key screens and forms with React Testing Library (or Vue Test Utils / Angular Testing Library); mock the API layer.
-- **E2E:** Critical flows (login → list patients → open patient; or create invoice) with Playwright or Cypress against a running Gateway + backend (and optionally Keycloak). Reuse the same test config as backend E2E where it helps (e.g. same base URL).
+## 11. Limites connues
 
----
-
-## 10. Environment and deployment
-
-- **Env:** `VITE_GATEWAY_URL`, `VITE_KEYCLOAK_URL`, `VITE_KEYCLOAK_CLIENT_ID`, etc. No secrets in repo; inject at build or runtime.
-- **Build:** Single production bundle (or chunked by route). Serve as static files from CDN or same host as Gateway (e.g. Gateway serves `/` from the SPA).
-- **CORS:** In production, set Gateway (and backends if ever called directly) `Cors:AllowAnyOrigin: false` and `AllowedOrigins: ["https://your-app-domain"]`.
-
----
-
-## 11. Summary
-
-| Decision | Recommendation |
-| -------- | -------------- |
-| **App shape** | Single SPA, domain-based feature modules, optional micro-frontends later. |
-| **Backend entry** | Only the API Gateway; one base URL, no direct service URLs. |
-| **Auth** | Keycloak OIDC (Code + PKCE); JWT with roles; RBAC for routes and UI. |
-| **API** | Typed client, ProblemDetails handling, correlation ID, pagination aligned with backend. |
-| **Server state** | TanStack Query (or equivalent); no duplicate server state in global store. |
-| **Design** | Shared design system and WCAG 2.1 AA for accessibility. |
-
-This frontend architecture fits the existing Healthy backend (Gateway, Keycloak, RBAC, REST, ProblemDetails) and can be implemented incrementally (e.g. start with one domain such as Patients or Billing, then add others).
+- Seuls les domaines Patients et Personnel (et le tableau de bord d'accueil) sont implémentés ; Appointment, MedicalRecords, Billing, Inventory et Notification n'ont pas d'écran (liste détaillée dans le [README du Dashboard](../Healthy.Dashboard/README.md)).
+- Pas de test de connexion PKCE en navigateur : inscrit au backlog (5.C.4 de [docs/PLAN_DE_TRAVAIL.md](PLAN_DE_TRAVAIL.md)).
+- Les messages renvoyés par les API (`detail`, messages de champ) ne sont pas traduits.
+- Un seul thème (clair).

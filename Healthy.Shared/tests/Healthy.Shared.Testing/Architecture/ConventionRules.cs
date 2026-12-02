@@ -40,10 +40,10 @@ public static class ConventionRules
     }
 
     /// <summary>
-    /// 5.A.6 : les gestionnaires sont <c>sealed</c> et suffixés <c>CommandHandler</c> / <c>QueryHandler</c> selon leur
-    /// nature ; les validateurs sont suffixés <c>Validator</c>. Échoue si aucun gestionnaire n'est trouvé (non-vacuité, D5)
+    /// 5.A.6 : les handlers sont <c>sealed</c> et suffixés <c>CommandHandler</c> / <c>QueryHandler</c> selon leur
+    /// nature ; les validateurs sont suffixés <c>Validator</c>. Échoue si aucun handler n'est trouvé (non-vacuité, D5)
     /// et si un type concret dont le nom finit par <c>CommandHandler</c> ou <c>QueryHandler</c> n'implémente aucune
-    /// interface de gestionnaire de <see cref="CqrsConventions"/> (complétude).
+    /// interface de handler de <see cref="CqrsConventions"/> (complétude).
     /// </summary>
     public static ArchitectureRuleResult HandlersAndValidatorsFollowConventions(ServiceAssemblies service, CqrsConventions conventions)
     {

@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Http;
 namespace Healthy.Shared.Infrastructure.CorrelationId;
 
 /// <summary>
-/// Resolves the correlation ID from the current HTTP context.
-/// Implements both infrastructure and application logging abstractions.
+/// Résout l'identifiant de corrélation depuis le contexte HTTP courant.
+/// Implémente à la fois l'abstraction d'infrastructure et celle de journalisation de la couche Application.
 /// </summary>
 public sealed class CorrelationIdAccessor(IHttpContextAccessor httpContextAccessor) : ICorrelationIdAccessor, ICorrelationIdProvider
 {

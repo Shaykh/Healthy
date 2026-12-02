@@ -6,7 +6,7 @@ using Healthy.Staff.Domain;
 namespace Healthy.Staff.Application.Commands.CreateStaff;
 
 /// <summary>
-/// Command to create a new staff member.
+/// Commande de création d'un membre du personnel.
 /// </summary>
 public sealed record CreateStaffCommand(
     string FirstName,

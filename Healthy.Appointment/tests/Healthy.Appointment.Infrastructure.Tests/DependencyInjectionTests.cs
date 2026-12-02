@@ -12,7 +12,7 @@ using Shouldly;
 namespace Healthy.Appointment.Infrastructure.Tests;
 
 /// <summary>
-/// Unit tests for Infrastructure DependencyInjection.
+/// Tests unitaires de l'injection de dépendances de la couche Infrastructure.
 /// </summary>
 public class DependencyInjectionTests
 {

@@ -5,7 +5,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.CreateAppointment;
 
 /// <summary>
-/// Command to create a new appointment.
+/// Commande de création d'un rendez-vous.
 /// </summary>
 public sealed record CreateAppointmentCommand(
     Guid PatientId,

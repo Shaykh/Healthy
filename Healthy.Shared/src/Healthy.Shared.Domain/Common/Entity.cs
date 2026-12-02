@@ -1,38 +1,40 @@
 namespace Healthy.Shared.Domain.Common;
 
 /// <summary>
-/// Base class for all domain entities.
+/// Classe de base de toutes les entités de domaine.
 /// </summary>
 public abstract class Entity
 {
+    /// <summary>Obtient l'identifiant unique de l'entité.</summary>
     public Guid Id { get; protected set; }
 
     /// <summary>
-    /// Gets or sets the date and time when the entity was created.
+    /// Obtient la date et l'heure (UTC) de création de l'entité.
     /// </summary>
     public DateTime CreatedAt { get; protected set; }
 
     /// <summary>
-    /// Gets or sets the identifier of the user who created the entity.
+    /// Obtient l'identifiant de l'utilisateur qui a créé l'entité.
     /// </summary>
     public string? CreatedBy { get; protected set; }
 
     /// <summary>
-    /// Gets or sets the date and time when the entity was last updated.
+    /// Obtient la date et l'heure (UTC) de la dernière mise à jour de l'entité.
     /// </summary>
     public DateTime UpdatedAt { get; protected set; }
 
     /// <summary>
-    /// Gets or sets the identifier of the user who last updated the entity.
+    /// Obtient l'identifiant de l'utilisateur qui a mis l'entité à jour en dernier.
     /// </summary>
     public string? UpdatedBy { get; protected set; }
 
     /// <summary>
-    /// Gets or sets the date and time when the entity was soft deleted.
-    /// If null, the entity is not deleted.
+    /// Obtient la date et l'heure (UTC) de la suppression logique de l'entité.
+    /// Vaut <see langword="null"/> si l'entité n'est pas supprimée.
     /// </summary>
     public DateTime? DeletedAt { get; protected set; }
 
+    /// <summary>Initialise une entité avec un nouvel identifiant et des dates de création et de mise à jour à l'instant courant (UTC).</summary>
     protected Entity()
     {
         Id = Guid.NewGuid();
@@ -40,6 +42,8 @@ public abstract class Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>Initialise une entité avec l'identifiant donné et des dates de création et de mise à jour à l'instant courant (UTC).</summary>
+    /// <param name="id">Identifiant de l'entité.</param>
     protected Entity(Guid id)
     {
         Id = id;
@@ -48,7 +52,7 @@ public abstract class Entity
     }
 
     /// <summary>
-    /// Sets the audit information when the entity is created.
+    /// Renseigne les informations d'audit à la création de l'entité (dates en UTC, utilisateur de création et de mise à jour).
     /// </summary>
     public void SetCreated(string? createdBy = null)
     {
@@ -59,7 +63,7 @@ public abstract class Entity
     }
 
     /// <summary>
-    /// Sets the audit information when the entity is updated.
+    /// Renseigne les informations d'audit à la mise à jour de l'entité (date en UTC et utilisateur de mise à jour).
     /// </summary>
     public void SetUpdated(string? updatedBy = null)
     {
@@ -68,7 +72,7 @@ public abstract class Entity
     }
 
     /// <summary>
-    /// Marks the entity as soft deleted.
+    /// Marque l'entité comme supprimée logiquement (renseigne <c>DeletedAt</c> et met à jour <c>UpdatedAt</c>).
     /// </summary>
     public void Delete()
     {
@@ -77,7 +81,7 @@ public abstract class Entity
     }
 
     /// <summary>
-    /// Restores a soft-deleted entity.
+    /// Restaure une entité supprimée logiquement (efface <c>DeletedAt</c> et met à jour <c>UpdatedAt</c>).
     /// </summary>
     public void Restore()
     {
@@ -85,6 +89,7 @@ public abstract class Entity
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>Deux entités sont égales lorsqu'elles ont exactement le même type et le même <c>Id</c>.</summary>
     public override bool Equals(object? obj)
     {
         if (obj is not Entity other)
@@ -99,11 +104,13 @@ public abstract class Entity
         return Id == other.Id;
     }
 
+    /// <summary>Retourne le code de hachage de l'identifiant.</summary>
     public override int GetHashCode()
     {
         return Id.GetHashCode();
     }
 
+    /// <summary>Compare deux entités selon <see cref="Equals(object?)"/> ; deux références <see langword="null"/> sont égales.</summary>
     public static bool operator ==(Entity? left, Entity? right)
     {
         if (left is null && right is null)
@@ -115,6 +122,7 @@ public abstract class Entity
         return left.Equals(right);
     }
 
+    /// <summary>Négation de l'opérateur d'égalité.</summary>
     public static bool operator !=(Entity? left, Entity? right)
     {
         return !(left == right);

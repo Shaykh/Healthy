@@ -19,7 +19,7 @@ public class CorrelationIdForwardingTests
 {
     private const string Header = "X-Correlation-ID";
 
-    /// <summary>Démarre un backend renvoyant, en JSON de lignes, les valeurs de l'en-tête reçues (une par ligne).</summary>
+    /// <summary>Démarre un backend qui renvoie, en JSON de lignes, les valeurs de l'en-tête reçues (une par ligne).</summary>
     private static async Task<(WebApplication App, string Address)> StartBackendAsync()
     {
         var builder = WebApplication.CreateBuilder();

@@ -9,8 +9,8 @@ using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 namespace Healthy.Appointment.Infrastructure.Tests.Persistence.Repositories;
 
 /// <summary>
-/// Unit tests for AppointmentRepository.
-/// Uses InMemory database for testing.
+/// Tests unitaires de <c>AppointmentRepository</c>.
+/// Ils utilisent une base InMemory.
 /// </summary>
 public class AppointmentRepositoryTests : IDisposable
 {

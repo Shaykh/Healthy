@@ -95,7 +95,7 @@ public sealed class OutboxProcessorLeaseGuardTests
     }
 
     /// <summary>
-    /// REV-01-001 : la durée d'<b>une</b> publication est bornée à la moitié du bail. Un publisher qui n'aboutit pas est annulé
+    /// REV-01-001 : la durée d'<b>une</b> publication est bornée à la moitié du bail. Un producteur qui n'aboutit pas est annulé
     /// (jeton), la ligne n'est pas marquée en échec (elle sera reprise à l'expiration du bail) et le lot s'arrête.
     /// </summary>
     [Fact]

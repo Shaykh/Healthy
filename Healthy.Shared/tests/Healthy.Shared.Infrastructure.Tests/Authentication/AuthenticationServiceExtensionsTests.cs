@@ -2,12 +2,14 @@ using System.Security.Claims;
 using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Moq;
 using Shouldly;
 
@@ -32,10 +34,15 @@ public class AuthenticationServiceExtensionsTests
         return environment.Object;
     }
 
-    private static ServiceProvider BuildProvider(string? authority, string environmentName)
+    private static ServiceProvider BuildProvider(string? authority, string environmentName, string? audience = "healthy-api")
     {
+        // AN-07-09 : une Authority renseignée exige une Audience ; les tests la fournissent par défaut.
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Authentication:Authority"] = authority })
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Authentication:Authority"] = authority,
+                ["Authentication:Audience"] = audience
+            })
             .Build();
 
         var services = new ServiceCollection();
@@ -85,6 +92,40 @@ public class AuthenticationServiceExtensionsTests
     public void Given_AuthorityOutsideDevelopment_When_Registering_Then_DoesNotThrow(string environmentName)
     {
         Should.NotThrow(() => BuildProvider("https://keycloak.test/realms/healthy", environmentName));
+    }
+
+    /// <summary>
+    /// AN-07-09 : une <c>Authority</c> renseignée sans <c>Audience</c> fait échouer le démarrage, quel que soit l'environnement.
+    /// </summary>
+    [Theory]
+    [InlineData("Development", null)]
+    [InlineData("Development", "")]
+    [InlineData("Production", "   ")]
+    [InlineData("Staging", null)]
+    public void Given_AuthorityWithoutAudience_When_Registering_Then_Throws(string environmentName, string? audience)
+    {
+        var exception = Should.Throw<InvalidOperationException>(
+            () => BuildProvider("https://keycloak.test/realms/healthy", environmentName, audience));
+
+        exception.Message.ShouldContain("Authentication:Audience is required when Authentication:Authority is set");
+    }
+
+    /// <summary>
+    /// Fige la validation du jeton (REV-08-001) : sans elle, une régression désactivant la validation de l'audience (AN-07-09),
+    /// de l'émetteur ou de la durée de vie resterait verte.
+    /// </summary>
+    [Fact]
+    public void Given_AuthorityAndAudience_When_Registering_Then_JwtBearerValidatesAudienceIssuerAndLifetime()
+    {
+        using var provider = BuildProvider("https://keycloak.test/realms/healthy", Environments.Production, " healthy-api ");
+
+        var options = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+
+        options.Audience.ShouldBe("healthy-api");
+        options.TokenValidationParameters.ValidateAudience.ShouldBeTrue();
+        options.TokenValidationParameters.ValidAudience.ShouldBe("healthy-api");
+        options.TokenValidationParameters.ValidateIssuer.ShouldBeTrue();
+        options.TokenValidationParameters.ValidateLifetime.ShouldBeTrue();
     }
 
     /// <summary>

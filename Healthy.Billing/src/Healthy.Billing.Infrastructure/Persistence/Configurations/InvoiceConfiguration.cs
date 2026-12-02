@@ -5,7 +5,7 @@ using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 namespace Healthy.Billing.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// EF Core configuration for the Invoice aggregate.
+/// Configuration EF Core de l'agrégat facture.
 /// </summary>
 internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<InvoiceAggregate>
 {

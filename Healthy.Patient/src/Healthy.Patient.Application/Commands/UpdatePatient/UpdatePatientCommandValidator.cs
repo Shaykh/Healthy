@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Patient.Application.Commands.UpdatePatient;
 
 /// <summary>
-/// Validator for UpdatePatientCommand.
+/// Validateur de <c>UpdatePatientCommand</c>.
 /// </summary>
 public sealed class UpdatePatientCommandValidator : AbstractValidator<UpdatePatientCommand>
 {

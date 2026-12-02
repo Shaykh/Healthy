@@ -5,7 +5,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Inventory.Domain.Aggregates;
 
 /// <summary>
-/// Aggregate root representing an inventory item (medical supply or equipment).
+/// Racine d'agrégat représentant un article de stock (fourniture ou équipement médical).
 /// </summary>
 public sealed class InventoryItem : AggregateRoot
 {
@@ -42,7 +42,7 @@ public sealed class InventoryItem : AggregateRoot
     }
 
     /// <summary>
-    /// Creates a new inventory item.
+    /// Crée un article de stock.
     /// </summary>
     public static Result<InventoryItem> Create(
         string itemCode,
@@ -93,7 +93,7 @@ public sealed class InventoryItem : AggregateRoot
     }
 
     /// <summary>
-    /// Updates the inventory item.
+    /// Met à jour l'article de stock.
     /// </summary>
     public Result Update(
         string name,
@@ -137,7 +137,7 @@ public sealed class InventoryItem : AggregateRoot
     }
 
     /// <summary>
-    /// Adjusts quantity by a delta (positive for restock, negative for consumption).
+    /// Ajuste la quantité d'un delta (positif pour un réapprovisionnement, négatif pour une consommation).
     /// </summary>
     public Result AdjustQuantity(decimal delta)
     {
@@ -150,7 +150,7 @@ public sealed class InventoryItem : AggregateRoot
     }
 
     /// <summary>
-    /// Whether the item is below the minimum quantity (reorder threshold).
+    /// Indique si la quantité est inférieure ou égale à la quantité minimale (seuil de réapprovisionnement).
     /// </summary>
     public bool IsLowStock => Quantity <= MinimumQuantity;
 }

@@ -12,6 +12,7 @@ import { provideTestTransloco } from '../../../testing/transloco-testing';
 import { AdminDashboardComponent } from './admin-dashboard.component';
 
 const EN = {
+  httpError: { server: 'Server error: try again later.' },
   dashboard: {
     errors: { network: 'Network error', unreachable: 'Unable to reach Gateway /health.' },
     platform: {
@@ -110,6 +111,19 @@ describe('AdminDashboardComponent (zoneless)', () => {
 
     expect(el.querySelector('.hd-error')?.textContent).toContain('Network error');
     expect(health.calls).toBe(1);
+  });
+
+  // REV-08-011 : une erreur HTTP autre que réseau affiche le message traduit, jamais le message technique d'Angular.
+  it('Given_HttpError_When_RequestFails_Then_TranslatedStatusMessageIsShown', async () => {
+    health.result$ = throwError(
+      () => new HttpErrorResponse({ status: 502, statusText: 'Bad Gateway', url: 'http://localhost:5160/health' }),
+    );
+    const el = await create();
+    await fixture.whenStable();
+
+    const text = el.querySelector('.hd-error')?.textContent ?? '';
+    expect(text).toContain('Server error: try again later.');
+    expect(text).not.toContain('Http failure response');
   });
 
   // AN-07-05 (corrigée le 30/11/2026) : l'erreur est gérée dans `switchMap`, la souscription principale reste vivante.

@@ -13,12 +13,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Notification.Infrastructure;
 
 /// <summary>
-/// Dependency injection configuration for the Infrastructure layer.
+/// Configuration de l'injection de dépendances de la couche Infrastructure.
 /// </summary>
 public static class DependencyInjection
 {
     /// <summary>
-    /// Adds infrastructure services to the service collection.
+    /// Ajoute les services d'infrastructure (base de données, repository, idempotence des messages, abonnements aux événements d'intégration) à la collection de services.
     /// </summary>
     public static IServiceCollection AddInfrastructureServices(
         this IServiceCollection services,

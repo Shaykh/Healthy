@@ -2,7 +2,7 @@ namespace Healthy.Patient.Infrastructure.Persistence;
 
 /// <summary>
 /// Compteur annuel de numérotation (D21) : une ligne par année, <see cref="LastValue"/> est le dernier numéro attribué.
-/// Incrémenté atomiquement en SQL (<c>INSERT ... ON CONFLICT DO UPDATE ... RETURNING</c>) par le dépôt.
+/// Incrémenté atomiquement en SQL (<c>INSERT ... ON CONFLICT DO UPDATE ... RETURNING</c>) par le repository.
 /// </summary>
 internal sealed class AnnualNumberCounter
 {

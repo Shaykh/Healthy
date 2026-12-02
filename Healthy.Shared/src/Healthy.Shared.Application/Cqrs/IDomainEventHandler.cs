@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Shared.Application.Cqrs;
 
 /// <summary>
-/// Gestionnaire d'un événement de domaine. Les gestionnaires sont appelés séquentiellement par le dispatcher
+/// Handler d'un événement de domaine. Les handlers sont appelés séquentiellement par le répartiteur
 /// d'événements de domaine ; ils écrivent dans l'outbox, jamais directement sur le bus de messages.
 /// </summary>
 /// <typeparam name="TEvent">Type de l'événement de domaine.</typeparam>

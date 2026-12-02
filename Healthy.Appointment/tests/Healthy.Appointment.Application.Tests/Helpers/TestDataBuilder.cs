@@ -4,7 +4,7 @@ using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 namespace Healthy.Appointment.Application.Tests.Helpers;
 
 /// <summary>
-/// Helper class for building test data.
+/// Classe utilitaire de construction de données de test.
 /// </summary>
 public static class TestDataBuilder
 {

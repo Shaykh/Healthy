@@ -13,7 +13,9 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - healthy_postgres_data:/var/lib/postgresql/data
+      # D16 (itération 08) : les images PostgreSQL 18 et plus stockent les données dans un sous-dossier versionné de
+      # /var/lib/postgresql et refusent un montage sur /var/lib/postgresql/data (voir docs/RUNBOOKS.md pour recréer un volume 16).
+      - healthy_postgres_data:/var/lib/postgresql
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]

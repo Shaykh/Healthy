@@ -4,7 +4,7 @@ using Healthy.Shared.Application.Pagination;
 namespace Healthy.Patient.Application.Queries.GetPatients;
 
 /// <summary>
-/// Validator for GetPatientsQuery.
+/// Validateur de <c>GetPatientsQuery</c>.
 /// </summary>
 public sealed class GetPatientsQueryValidator : AbstractValidator<GetPatientsQuery>
 {

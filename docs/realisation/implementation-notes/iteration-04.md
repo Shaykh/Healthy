@@ -116,7 +116,7 @@ Détail des ajouts par solution : Shared 223 -> 248 ; Appointment 209 -> 216 ; B
 - 5.A.4 repose sur l'espace de noms `DomainEvents.Handlers` (D6) : un gestionnaire créé ailleurs est désormais **signalé** s'il implémente une interface de `CqrsConventions.DomainEventHandlerInterfaces` (REV-04-007), mais seulement pour ces interfaces connues (`INotificationHandler<>` aujourd'hui).
 - 5.A.4 détecte la dépendance à `IMessagePublisher` (champ, paramètre, appel) dans les types du namespace, pas son injection indirecte par un autre service.
 - 5.A.7 inactive (`Skip`) jusqu'à la fin de l'itération 05.
-- L'exécution CI des nouveaux projets reste à constater après la PR.
+- L'exécution CI des nouveaux projets reste à constater après la PR. **Levée le 01/12/2026** : CI de la PR #7 verte (constat de l'utilisateur consigné au bilan final de l'itération 08, D15) ; PR fusionnée dans `develop` (`cf558e9`, 24/11/2026). **Itération 04 close le 01/12/2026.**
 
 ## Revue 1
 

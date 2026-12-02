@@ -6,7 +6,7 @@ using Shouldly;
 namespace Healthy.Appointment.Api.Tests.Extensions;
 
 /// <summary>
-/// Unit tests for HealthCheckExtensions.
+/// Tests unitaires de <c>HealthCheckExtensions</c>.
 /// </summary>
 public class HealthCheckExtensionsTests
 {

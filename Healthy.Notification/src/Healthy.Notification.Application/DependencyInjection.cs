@@ -11,12 +11,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Healthy.Notification.Application;
 
 /// <summary>
-/// Dependency injection configuration for the Application layer.
+/// Configuration de l'injection de dépendances de la couche Application.
 /// </summary>
 public static class DependencyInjection
 {
     /// <summary>
-    /// Adds application services to the service collection.
+    /// Ajoute les services applicatifs (validateurs FluentValidation, handlers CQRS et handlers d'événements d'intégration) à la collection de services.
     /// </summary>
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {

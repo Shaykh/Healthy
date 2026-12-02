@@ -7,7 +7,7 @@ using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 namespace Healthy.Notification.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Entity Framework Core implementation of the notification repository.
+/// Implémentation du repository des notifications avec EF Core.
 /// </summary>
 public sealed class NotificationRepository(NotificationDbContext context) : INotificationRepository
 {

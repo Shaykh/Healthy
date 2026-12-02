@@ -7,7 +7,7 @@ namespace Healthy.Shared.Application.Tests.Characterization;
 
 /// <summary>
 /// Variante à décorateurs des tests de caractérisation : le pipeline est enregistré par
-/// <see cref="CqrsServiceCollectionExtensions.AddCqrsHandlers"/> et les messages sont envoyés aux gestionnaires résolus
+/// <see cref="CqrsServiceCollectionExtensions.AddCqrsHandlers"/> et les messages sont envoyés aux handlers résolus
 /// sous leur forme à deux paramètres de type. Les assertions de la classe de base ne sont pas modifiées ;
 /// seule la catégorie de log (écart accepté D11) est propre à cette variante.
 /// </summary>

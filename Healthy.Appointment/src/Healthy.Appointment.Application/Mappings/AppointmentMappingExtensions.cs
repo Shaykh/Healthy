@@ -4,12 +4,12 @@ using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 namespace Healthy.Appointment.Application.Mappings;
 
 /// <summary>
-/// Extension methods for mapping Appointment aggregates to DTOs.
+/// Méthodes d'extension de conversion des agrégats <c>Appointment</c> en DTO.
 /// </summary>
 public static class AppointmentMappingExtensions
 {
     /// <summary>
-    /// Maps an Appointment aggregate to an AppointmentResponse.
+    /// Convertit un agrégat <c>Appointment</c> en <c>AppointmentResponse</c>.
     /// </summary>
     public static AppointmentResponse ToResponse(this AppointmentAggregate appointment)
     {
@@ -28,7 +28,7 @@ public static class AppointmentMappingExtensions
     }
 
     /// <summary>
-    /// Maps a collection of Appointment aggregates to AppointmentResponse collection.
+    /// Convertit une collection d'agrégats <c>Appointment</c> en collection de <c>AppointmentResponse</c>.
     /// </summary>
     public static IEnumerable<AppointmentResponse> ToResponse(this IEnumerable<AppointmentAggregate> appointments)
     {

@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.CompleteAppointment;
 
 /// <summary>
-/// Handler for completing an appointment.
+/// Handler de la commande de clôture d'un rendez-vous.
 /// </summary>
 public sealed class CompleteAppointmentCommandHandler(
     IAppointmentRepository repository,

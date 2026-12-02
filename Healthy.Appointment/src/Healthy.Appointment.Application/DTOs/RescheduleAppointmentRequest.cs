@@ -1,7 +1,7 @@
 namespace Healthy.Appointment.Application.DTOs;
 
 /// <summary>
-/// Request for rescheduling an appointment.
+/// Requête de report d'un rendez-vous.
 /// </summary>
 public sealed record RescheduleAppointmentRequest
 {

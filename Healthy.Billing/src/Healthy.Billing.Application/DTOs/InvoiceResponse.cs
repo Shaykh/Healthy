@@ -3,7 +3,7 @@ using Healthy.Billing.Domain;
 namespace Healthy.Billing.Application.DTOs;
 
 /// <summary>
-/// Response for invoice information.
+/// Réponse décrivant une facture.
 /// </summary>
 public sealed record InvoiceResponse
 {

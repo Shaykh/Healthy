@@ -5,7 +5,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.MedicalRecords.Domain.Aggregates;
 
 /// <summary>
-/// Aggregate root representing a medical record (diagnosis, treatment, note, etc.) for a patient.
+/// Racine d'agrégat représentant le dossier médical d'un patient (diagnostic, traitement, note, etc.).
 /// </summary>
 public sealed class MedicalRecord : AggregateRoot
 {
@@ -30,7 +30,7 @@ public sealed class MedicalRecord : AggregateRoot
     }
 
     /// <summary>
-    /// Creates a new medical record.
+    /// Crée un dossier médical.
     /// </summary>
     public static Result<MedicalRecord> Create(Guid patientId, string recordType, string title, string content, DateTime recordDate)
     {
@@ -65,7 +65,7 @@ public sealed class MedicalRecord : AggregateRoot
     }
 
     /// <summary>
-    /// Updates the medical record.
+    /// Met à jour le dossier médical.
     /// </summary>
     public Result Update(string title, string content, DateTime recordDate)
     {

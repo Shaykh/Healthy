@@ -4,12 +4,12 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Application.Mappings;
 
 /// <summary>
-/// Extension methods for mapping Patient aggregates to DTOs.
+/// Méthodes d'extension de conversion des agrégats <c>Patient</c> en DTO.
 /// </summary>
 public static class PatientMappingExtensions
 {
     /// <summary>
-    /// Maps a Patient aggregate to a PatientResponse.
+    /// Convertit un agrégat <c>Patient</c> en <c>PatientResponse</c>.
     /// </summary>
     public static PatientResponse ToResponse(this PatientAggregate patient)
     {
@@ -28,7 +28,7 @@ public static class PatientMappingExtensions
     }
 
     /// <summary>
-    /// Maps a collection of Patient aggregates to PatientResponse collection.
+    /// Convertit une collection d'agrégats <c>Patient</c> en collection de <c>PatientResponse</c>.
     /// </summary>
     public static IEnumerable<PatientResponse> ToResponse(this IEnumerable<PatientAggregate> patients)
     {

@@ -7,7 +7,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Application.Queries.GetInvoiceById;
 
 /// <summary>
-/// Handler for getting an invoice by ID.
+/// Handler de la requête d'obtention d'une facture par son identifiant.
 /// </summary>
 public sealed class GetInvoiceByIdQueryHandler(IInvoiceRepository repository) : IQueryHandler<GetInvoiceByIdQuery, Result<InvoiceResponse>>
 {

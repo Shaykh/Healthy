@@ -4,7 +4,7 @@ using Healthy.Shared.Domain.Events;
 namespace Healthy.Appointment.Domain.Events;
 
 /// <summary>
-/// Domain event raised when an appointment is rescheduled.
+/// Événement de domaine levé lorsqu'un rendez-vous est reporté.
 /// </summary>
 public sealed record AppointmentRescheduledEvent(
     Guid AppointmentId,

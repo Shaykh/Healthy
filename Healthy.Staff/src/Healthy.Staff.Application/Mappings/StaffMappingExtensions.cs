@@ -4,12 +4,12 @@ using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
 namespace Healthy.Staff.Application.Mappings;
 
 /// <summary>
-/// Extension methods for mapping Staff aggregates to DTOs.
+/// Méthodes d'extension de conversion des agrégats <c>Staff</c> en DTO.
 /// </summary>
 public static class StaffMappingExtensions
 {
     /// <summary>
-    /// Maps a Staff aggregate to a StaffResponse.
+    /// Convertit un agrégat <c>Staff</c> en <c>StaffResponse</c>.
     /// </summary>
     public static StaffResponse ToResponse(this StaffAggregate staff)
     {
@@ -31,7 +31,7 @@ public static class StaffMappingExtensions
     }
 
     /// <summary>
-    /// Maps a collection of Staff aggregates to StaffResponse collection.
+    /// Convertit une collection d'agrégats <c>Staff</c> en collection de <c>StaffResponse</c>.
     /// </summary>
     public static IEnumerable<StaffResponse> ToResponse(this IEnumerable<StaffAggregate> staffList)
     {

@@ -1,21 +1,30 @@
 namespace Healthy.Shared.IntegrationEvents.Staff;
 
 /// <summary>
-/// Integration event published when a staff member is updated.
+/// Événement d'intégration publié lorsqu'un membre du personnel est mis à jour.
 /// </summary>
 public sealed record StaffUpdatedIntegrationEvent : IntegrationEvent
 {
+    /// <summary>Identifiant du membre du personnel.</summary>
     public Guid StaffId { get; init; }
+    /// <summary>Prénom.</summary>
     public string FirstName { get; init; } = string.Empty;
+    /// <summary>Nom de famille.</summary>
     public string LastName { get; init; } = string.Empty;
+    /// <summary>Matricule de l'employé.</summary>
     public string EmployeeNumber { get; init; } = string.Empty;
-    /// <summary>Medical or NonMedical.</summary>
+    /// <summary>Type de personnel : <c>Medical</c> ou <c>NonMedical</c>.</summary>
     public string StaffType { get; init; } = string.Empty;
+    /// <summary>Rôle du membre du personnel.</summary>
     public string Role { get; init; } = string.Empty;
-    /// <summary>Department (service) the staff is assigned to (e.g. Emergency, Surgery).</summary>
+    /// <summary>Service (département) auquel le membre du personnel est affecté (par exemple Emergency, Surgery).</summary>
     public string? Department { get; init; }
+    /// <summary>Spécialités du membre du personnel.</summary>
     public IReadOnlyList<string> Specialties { get; init; } = [];
+    /// <summary>Emploi du temps hebdomadaire récurrent.</summary>
     public IReadOnlyList<StaffScheduleEntryDto> Schedule { get; init; } = [];
+    /// <summary>Adresse e-mail, facultative.</summary>
     public string? Email { get; init; }
+    /// <summary>Numéro de téléphone, facultatif.</summary>
     public string? PhoneNumber { get; init; }
 }

@@ -3,16 +3,16 @@ using Microsoft.OpenApi;
 namespace Healthy.Gateway.Extensions;
 
 /// <summary>
-/// Configures aggregated Swagger UI at the gateway with one document per backend API.
-/// Backend OpenAPI specs are fetched from each service's /swagger/v1/swagger.json.
+/// Configure l'interface Swagger agrégée de la Gateway, avec un document par API en aval.
+/// Les spécifications OpenAPI des services sont récupérées à l'adresse /swagger/v1/swagger.json de chacun.
 /// </summary>
 public static class SwaggerExtensions
 {
     private const string SwaggerDocPath = "/swagger/v1/swagger.json";
 
     /// <summary>
-    /// Adds Swagger UI with multiple documents (one per backend). Registers an endpoint
-    /// that proxies each backend's OpenAPI spec at /swagger/docs/{clusterId}.json.
+    /// Ajoute Swagger avec un document pour la Gateway elle-même et enregistre le client HTTP qui sert à récupérer
+    /// la spécification OpenAPI de chaque service en aval ; celle-ci est exposée à l'adresse /swagger/docs/{clusterId}.json.
     /// </summary>
     public static IServiceCollection AddGatewaySwagger(
         this IServiceCollection services,
@@ -43,8 +43,8 @@ public static class SwaggerExtensions
     }
 
     /// <summary>
-    /// Maps the endpoint that fetches a backend's OpenAPI spec and Swagger UI.
-    /// Call after UseSwagger and UseSwaggerUI, or integrate into the pipeline.
+    /// Mappe l'endpoint qui récupère la spécification OpenAPI d'un service en aval (/swagger/docs/{clusterId}.json) ;
+    /// il répond 404 pour un cluster inconnu et 503 si le service est injoignable.
     /// </summary>
     public static void MapGatewaySwaggerEndpoints(this WebApplication app)
     {
@@ -85,7 +85,7 @@ public static class SwaggerExtensions
     }
 
     /// <summary>
-    /// Configures Swagger UI to show a dropdown of all backend APIs.
+    /// Configure l'interface Swagger pour proposer une liste déroulante de toutes les API en aval.
     /// </summary>
     public static void UseGatewaySwaggerUI(this WebApplication app)
     {

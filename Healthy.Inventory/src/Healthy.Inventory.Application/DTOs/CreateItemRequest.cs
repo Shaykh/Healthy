@@ -1,7 +1,7 @@
 namespace Healthy.Inventory.Application.DTOs;
 
 /// <summary>
-/// Request for creating a new inventory item.
+/// Requête de création d'un article de stock.
 /// </summary>
 public sealed record CreateItemRequest
 {

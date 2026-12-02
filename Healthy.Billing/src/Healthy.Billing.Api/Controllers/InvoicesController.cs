@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Healthy.Billing.Api.Controllers;
 
 /// <summary>
-/// Controller for managing invoices.
+/// Contrôleur de gestion des factures.
 /// </summary>
 [ApiController]
 [ApiVersion("1.0")]
@@ -27,7 +27,7 @@ namespace Healthy.Billing.Api.Controllers;
 public sealed class InvoicesController : ControllerBase
 {
     /// <summary>
-    /// Gets an invoice by ID.
+    /// Obtient une facture par son identifiant.
     /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(InvoiceResponse), StatusCodes.Status200OK)]
@@ -47,7 +47,7 @@ public sealed class InvoicesController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a paginated list of invoices with optional patient and status filters.
+    /// Obtient une liste paginée de factures, avec des filtres facultatifs sur le patient et le statut.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<InvoiceResponse>), StatusCodes.Status200OK)]
@@ -69,7 +69,7 @@ public sealed class InvoicesController : ControllerBase
     }
 
     /// <summary>
-    /// Creates a new invoice. Invoice number is auto-generated (e.g. INV-2025-00001).
+    /// Crée une facture. Le numéro de facture est généré automatiquement (par exemple INV-2025-00001).
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(InvoiceResponse), StatusCodes.Status201Created)]
@@ -101,7 +101,7 @@ public sealed class InvoicesController : ControllerBase
     }
 
     /// <summary>
-    /// Updates an existing invoice.
+    /// Met à jour une facture existante.
     /// </summary>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(InvoiceResponse), StatusCodes.Status200OK)]
@@ -130,7 +130,7 @@ public sealed class InvoicesController : ControllerBase
     }
 
     /// <summary>
-    /// Deletes an invoice (soft delete).
+    /// Supprime une facture (suppression logique).
     /// </summary>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -4,12 +4,12 @@ using RabbitMQ.Client;
 namespace Healthy.Shared.Infrastructure.Messaging;
 
 /// <summary>
-/// W3C trace context propagation for RabbitMQ message headers so distributed traces continue across publish/consume.
+/// Propagation du contexte de trace W3C dans les en-têtes des messages RabbitMQ, afin que les traces distribuées se poursuivent entre la publication et la consommation.
 /// </summary>
 internal static class TraceContextPropagation
 {
     /// <summary>
-    /// ActivitySource for RabbitMQ publish/consume spans. Register in OpenTelemetry with AddSource(MessagingActivitySourceName).
+    /// <c>ActivitySource</c> des spans de publication et de consommation RabbitMQ. À enregistrer dans OpenTelemetry avec <c>AddSource(MessagingActivitySourceName)</c>.
     /// </summary>
     internal const string MessagingActivitySourceName = "Healthy.Shared.Infrastructure.Messaging";
     internal static readonly ActivitySource MessagingActivitySource = new(MessagingActivitySourceName, "1.0.0");
@@ -18,8 +18,8 @@ internal static class TraceContextPropagation
     private const string TraceStateHeader = "tracestate";
 
     /// <summary>
-    /// Injects the current activity's trace context into the RabbitMQ message properties headers.
-    /// Call before publishing.
+    /// Injecte le contexte de trace de l'activité courante dans les en-têtes des propriétés du message RabbitMQ.
+    /// À appeler avant la publication.
     /// </summary>
     public static void Inject(IBasicProperties properties)
     {
@@ -35,8 +35,8 @@ internal static class TraceContextPropagation
     }
 
     /// <summary>
-    /// Tries to parse W3C traceparent and optional tracestate strings into an ActivityContext.
-    /// Used when restoring trace context (e.g. from outbox) before publishing.
+    /// Tente d'analyser les chaînes W3C <c>traceparent</c> et, facultativement, <c>tracestate</c> en un <c>ActivityContext</c>.
+    /// Utilisé pour restaurer le contexte de trace (par exemple depuis l'outbox) avant la publication.
     /// </summary>
     public static bool TryParse(string? traceParent, string? traceState, out ActivityContext context)
     {
@@ -67,8 +67,8 @@ internal static class TraceContextPropagation
     }
 
     /// <summary>
-    /// Tries to extract trace context from RabbitMQ message headers and create an ActivityContext.
-    /// Returns true if traceparent was present and valid.
+    /// Tente d'extraire le contexte de trace des en-têtes du message RabbitMQ et de créer un <c>ActivityContext</c>.
+    /// Renvoie <see langword="true"/> si <c>traceparent</c> était présent et valide.
     /// </summary>
     public static bool TryExtract(IReadOnlyBasicProperties properties, out ActivityContext context)
     {

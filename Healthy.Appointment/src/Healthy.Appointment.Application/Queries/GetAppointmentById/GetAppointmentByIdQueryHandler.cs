@@ -7,7 +7,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Queries.GetAppointmentById;
 
 /// <summary>
-/// Handler for getting an appointment by ID.
+/// Handler de la requête d'obtention d'un rendez-vous par son identifiant.
 /// </summary>
 public sealed class GetAppointmentByIdQueryHandler(IAppointmentRepository repository) : IQueryHandler<GetAppointmentByIdQuery, Result<AppointmentResponse>>
 {

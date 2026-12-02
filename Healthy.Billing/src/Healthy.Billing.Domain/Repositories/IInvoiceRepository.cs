@@ -5,19 +5,19 @@ using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 namespace Healthy.Billing.Domain.Repositories;
 
 /// <summary>
-/// Repository interface for invoice aggregate.
+/// Interface du repository de l'agrégat facture.
 /// </summary>
 public interface IInvoiceRepository
 {
     Task<Result<InvoiceAggregate>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Renvoie la facture liée au rendez-vous, quel que soit son statut, y compris supprimée logiquement (clé métier d'idempotence, D6 ; REV-02-004).
+    /// Retourne la facture liée au rendez-vous, quel que soit son statut, y compris supprimée logiquement (clé métier d'idempotence, D6 ; REV-02-004).
     /// </summary>
     Task<Result<InvoiceAggregate>> GetByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the draft invoice linked to the given appointment, if any.
+    /// Obtient la facture brouillon liée au rendez-vous donné, s'il y en a une.
     /// </summary>
     Task<Result<InvoiceAggregate>> GetDraftByAppointmentIdAsync(Guid appointmentId, CancellationToken cancellationToken = default);
 
@@ -34,7 +34,7 @@ public interface IInvoiceRepository
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Renvoie le prochain numéro de séquence de facture de l'année donnée : plus grand numéro existant du préfixe <c>INV-&lt;année&gt;-</c> + 1, ou 1 s'il n'y en a aucun.
+    /// Retourne le prochain numéro de séquence de facture de l'année donnée : plus grand numéro existant du préfixe <c>INV-&lt;année&gt;-</c> + 1, ou 1 s'il n'y en a aucun.
     /// Les lignes supprimées logiquement sont prises en compte (l'index unique les couvre encore). Échec <c>Internal</c> si un suffixe n'est pas numérique.
     /// </summary>
     Task<Result<int>> GetNextInvoiceNumberInYearAsync(int year, CancellationToken cancellationToken = default);

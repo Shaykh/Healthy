@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Healthy.Notification.Api.Controllers;
 
 /// <summary>
-/// Controller for notifications (get by id, list by target, mark as read).
+/// Contrôleur des notifications (obtention par identifiant, liste par cible, marquage comme lue).
 /// </summary>
 [ApiController]
 [ApiVersion("1.0")]
@@ -24,7 +24,7 @@ namespace Healthy.Notification.Api.Controllers;
 public sealed class NotificationsController : ControllerBase
 {
     /// <summary>
-    /// Gets a notification by ID.
+    /// Obtient une notification par son identifiant.
     /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(NotificationResponse), StatusCodes.Status200OK)]
@@ -44,7 +44,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a paginated list of notifications for a target with optional filters.
+    /// Obtient la liste paginée des notifications d'une cible, avec des filtres facultatifs.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<NotificationResponse>), StatusCodes.Status200OK)]
@@ -68,7 +68,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     /// <summary>
-    /// Marks a notification as read.
+    /// Marque une notification comme lue.
     /// </summary>
     [HttpPatch("{id}/read")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

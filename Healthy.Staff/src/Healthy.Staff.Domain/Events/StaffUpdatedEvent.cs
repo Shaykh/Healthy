@@ -4,7 +4,7 @@ using StaffType = Healthy.Staff.Domain.StaffType;
 namespace Healthy.Staff.Domain.Events;
 
 /// <summary>
-/// Domain event raised when a staff member is updated.
+/// Événement de domaine levé à la mise à jour d'un membre du personnel.
 /// </summary>
 public sealed record StaffUpdatedEvent(
     Guid StaffId,

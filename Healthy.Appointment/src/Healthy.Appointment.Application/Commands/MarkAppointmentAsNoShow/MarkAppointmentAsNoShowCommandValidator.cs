@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Appointment.Application.Commands.MarkAppointmentAsNoShow;
 
 /// <summary>
-/// Validator for MarkAppointmentAsNoShowCommand.
+/// Validateur de <c>MarkAppointmentAsNoShowCommand</c>.
 /// </summary>
 public sealed class MarkAppointmentAsNoShowCommandValidator : AbstractValidator<MarkAppointmentAsNoShowCommand>
 {

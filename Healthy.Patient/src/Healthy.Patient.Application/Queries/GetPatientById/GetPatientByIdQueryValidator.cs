@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Patient.Application.Queries.GetPatientById;
 
 /// <summary>
-/// Validator for GetPatientByIdQuery.
+/// Validateur de <c>GetPatientByIdQuery</c>.
 /// </summary>
 public sealed class GetPatientByIdQueryValidator : AbstractValidator<GetPatientByIdQuery>
 {

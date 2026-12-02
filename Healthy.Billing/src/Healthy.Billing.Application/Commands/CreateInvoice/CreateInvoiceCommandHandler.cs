@@ -10,7 +10,7 @@ using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
 namespace Healthy.Billing.Application.Commands.CreateInvoice;
 
 /// <summary>
-/// Handler for creating a new invoice.
+/// Handler de la commande de création d'une facture.
 /// </summary>
 public sealed class CreateInvoiceCommandHandler(
     IInvoiceRepository repository,
@@ -87,7 +87,7 @@ public sealed class CreateInvoiceCommandHandler(
     }
 
     /// <summary>
-    /// Pré-contrôle par clé métier (D6) : vrai si la commande est liée à un rendez-vous qui a déjà une facture, quel que soit son statut.
+    /// Pré-contrôle par clé métier (D6) : <see langword="true"/> si la commande est liée à un rendez-vous qui a déjà une facture, quel que soit son statut.
     /// </summary>
     private async Task<bool> AppointmentAlreadyInvoicedAsync(CreateInvoiceCommand command, CancellationToken cancellationToken)
     {

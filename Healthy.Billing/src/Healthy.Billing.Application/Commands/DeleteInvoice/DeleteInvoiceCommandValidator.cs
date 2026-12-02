@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Billing.Application.Commands.DeleteInvoice;
 
 /// <summary>
-/// Validator for DeleteInvoiceCommand.
+/// Validateur de <c>DeleteInvoiceCommand</c>.
 /// </summary>
 public sealed class DeleteInvoiceCommandValidator : AbstractValidator<DeleteInvoiceCommand>
 {

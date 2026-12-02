@@ -4,7 +4,7 @@ using InvoiceStatus = Healthy.Billing.Domain.InvoiceStatus;
 namespace Healthy.Billing.Domain.Events;
 
 /// <summary>
-/// Domain event raised when an invoice is updated.
+/// Événement de domaine levé à la mise à jour d'une facture.
 /// </summary>
 public sealed record InvoiceUpdatedEvent(
     Guid InvoiceId,

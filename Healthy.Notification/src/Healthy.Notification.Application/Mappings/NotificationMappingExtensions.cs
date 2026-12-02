@@ -4,7 +4,7 @@ using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 namespace Healthy.Notification.Application.Mappings;
 
 /// <summary>
-/// Mapping extensions for Notification entity to DTOs.
+/// Méthodes d'extension de conversion de l'entité <c>Notification</c> en DTO.
 /// </summary>
 public static class NotificationMappingExtensions
 {

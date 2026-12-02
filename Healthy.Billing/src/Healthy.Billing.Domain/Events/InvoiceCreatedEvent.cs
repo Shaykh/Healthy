@@ -4,7 +4,7 @@ using InvoiceStatus = Healthy.Billing.Domain.InvoiceStatus;
 namespace Healthy.Billing.Domain.Events;
 
 /// <summary>
-/// Domain event raised when an invoice is created.
+/// Événement de domaine levé à la création d'une facture.
 /// </summary>
 public sealed record InvoiceCreatedEvent(
     Guid InvoiceId,

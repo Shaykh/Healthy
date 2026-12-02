@@ -1,17 +1,17 @@
 namespace Healthy.Shared.Application.Resilience;
 
 /// <summary>
-/// Application-level retry pipeline for critical operations (e.g. commands).
-/// Retries only on transient failures (e.g. DB connection, timeout).
+/// Pipeline de nouvelle tentative applicative pour les opérations critiques (par exemple les commandes).
+/// Ne réessaie que sur les échecs transitoires (par exemple connexion à la base, délai dépassé).
 /// </summary>
 public interface IApplicationRetryPipeline
 {
     /// <summary>
-    /// Executes the given async operation with retry on transient failures.
+    /// Exécute l'opération asynchrone donnée, avec de nouvelles tentatives sur les échecs transitoires.
     /// </summary>
-    /// <typeparam name="T">Result type.</typeparam>
-    /// <param name="action">The operation to execute.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The result of the operation.</returns>
+    /// <typeparam name="T">Type du résultat.</typeparam>
+    /// <param name="action">Opération à exécuter.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    /// <returns>Le résultat de l'opération.</returns>
     ValueTask<T> ExecuteAsync<T>(Func<CancellationToken, ValueTask<T>> action, CancellationToken cancellationToken);
 }

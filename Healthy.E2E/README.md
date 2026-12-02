@@ -1,102 +1,79 @@
 # Healthy.E2E
 
-End-to-end tests that run against a live stack (Gateway + at least one API). They catch configuration and contract issues that unit tests do not.
+Tests de bout en bout exécutés contre la **pile complète** (Gateway et sept API en conteneurs, au-dessus de l'infrastructure). Ils détectent les problèmes de configuration et de contrat que les tests unitaires ne voient pas. Le projet n'a aucune référence vers la Gateway ni vers les API : les tests appellent la pile en HTTP.
 
-## Prerequisites
+## Prérequis
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Docker](https://www.docker.com/) (for infrastructure)
-- From the **repository root**: infrastructure running (`docker compose up -d`), plus Gateway and at least the Billing API running
+- [SDK .NET 10](https://dotnet.microsoft.com/download) (version fixée par `global.json`) ;
+- [Docker](https://www.docker.com/) avec la commande `docker compose` : la pile complète est construite par Compose, et les tests de résilience pilotent Compose eux-mêmes (`docker compose stop`, `pause`…) ;
+- port 5160 (Gateway) et port 8080 (Keycloak) libres sur l'hôte.
 
-## Quick run on the full stack (recommended)
+## Exécution (pile complète, recommandée)
 
-From the **repository root** (Docker required; the resilience tests also drive `docker compose`):
+Depuis la **racine du dépôt** :
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
-dotnet test Healthy.E2E/Healthy.E2E.slnx                      # Keycloak mode (default)
+dotnet test Healthy.E2E/Healthy.E2E.slnx                      # mode Keycloak (par défaut)
+```
 
-# Development mode (no Keycloak token): restart the stack with an empty authority
+Attendre que `http://localhost:5160/health` réponde 200 avant de lancer les tests (la CI l'attend jusqu'à 450 s). Pour le mode Development (aucun jeton) : redémarrer la pile avec une autorité vide, puis lancer les tests dans ce mode.
+
+```bash
 HEALTHY_AUTH_AUTHORITY= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d
 E2E__AuthMode=Development dotnet test Healthy.E2E/Healthy.E2E.slnx
 ```
 
-## Quick run with processes on the host
+Les deux modes d'authentification et l'utilisateur de développement sont décrits dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md#pile-complète-en-conteneurs-compose--full-) et [docs/SECURITE.md](../docs/SECURITE.md), § 5.
 
-1. **Start infrastructure** (from repo root):
-
-   ```bash
-   docker compose up -d
-   ```
-
-2. **Start the Gateway** (from repo root, one terminal):
-
-   ```bash
-   dotnet run --project Healthy.Gateway/src/Healthy.Gateway/Healthy.Gateway.csproj
-   ```
-
-3. **Start the Billing API** (from repo root, another terminal):
-
-   ```bash
-   dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj
-   ```
-
-4. **Run E2E tests** (from repo root or from this folder):
-
-   ```bash
-   cd Healthy.E2E
-   dotnet test
-   ```
-
-   Or from repo root:
-
-   ```bash
-   dotnet test Healthy.E2E/Healthy.E2E.slnx
-   ```
+**Pas d'exécution avec des processus hôte.** Les tests exigent que les **sept** backends soient sains (`GET /health` répond 200 avec chaque cluster `Healthy`) et que le nom de service Compose `billing-api` existe : lancer seulement la Gateway et l'API Billing avec `dotnet run` ne suffit plus. Sous Windows, si Docker n'est disponible que sous WSL, voir la section « Tests » du [README racine](../README.md#tests).
 
 ## Configuration
 
-- **Gateway URL:** Default `http://localhost:5160`. Override with `E2E:GatewayBaseUrl` in `tests/Healthy.E2E.Tests/appsettings.E2E.json` or environment variable `E2E__GatewayBaseUrl` (e.g. `https://localhost:7011` for HTTPS; tests accept self-signed certs).
-- **Authentication mode (`E2E:AuthMode` or `E2E__AuthMode`):** `Keycloak` (default) or `Development`; it must match the stack (`HEALTHY_AUTH_AUTHORITY`, see `docs/RUNBOOKS.md`). Each test expects **one** status according to the mode.
-  - `Keycloak`: the fixture gets a token by *password grant* on the realm user `e2e-admin` (development password in `docker/keycloak/realm-healthy.json`); a request without a valid token gets 401. Settings: `E2E:KeycloakTokenUrl`, `E2E:KeycloakClientId`, `E2E:KeycloakUsername`, `E2E:KeycloakPassword`; `E2E:BearerToken` / `E2E__BearerToken` imposes a token instead.
-  - `Development`: no token is needed (development identity, role `admin`); a request without a token gets 200.
-- **Docker-driven scenarios:** the resilience tests run `docker compose stop|pause billing-api` from the repository root (compose « full »); they need the `docker` CLI. `E2E__ComposeProject` sets the Compose project name if it differs from the folder name.
-- Ensure the Gateway’s `ReverseProxy:Clusters` point to the running APIs (compose « full »: container addresses; default appsettings use localhost ports).
+Les réglages se lisent, par ordre de priorité : variable d'environnement `E2E__<nom>`, puis `tests/Healthy.E2E.Tests/appsettings.E2E.json` (section `E2E`), puis la valeur par défaut.
 
-## What is tested
+- **URL de la Gateway** (`E2E:GatewayBaseUrl` ou `E2E__GatewayBaseUrl`) : `http://localhost:5160` par défaut ; `https://localhost:7011` est possible pour une Gateway lancée hors conteneur (les certificats auto-signés sont acceptés).
+- **Mode d'authentification** (`E2E:AuthMode` ou `E2E__AuthMode`) : `Keycloak` (par défaut) ou `Development`. Il doit correspondre à la pile (`HEALTHY_AUTH_AUTHORITY`) ; chaque test attend **un** statut selon le mode.
+  - `Keycloak` : le jeton est obtenu **par le processus de test** (la fixture), par *password grant* sur le realm `healthy`, avec l'utilisateur de développement `e2e-admin` (mot de passe dans `docker/keycloak/realm-healthy.json`) ; il est envoyé en `Authorization: Bearer`. Une requête sans jeton valide reçoit 401. Réglages : `E2E:KeycloakTokenUrl`, `E2E:KeycloakClientId`, `E2E:KeycloakUsername`, `E2E:KeycloakPassword` ; `E2E:BearerToken` (ou `E2E__BearerToken`) impose un jeton déjà obtenu.
+  - `Development` : aucun jeton n'est nécessaire (identité de développement de rôle `admin`) ; une requête sans jeton reçoit 200.
+- **Scénarios pilotés par Docker** : les tests de résilience exécutent `docker compose stop|pause|start|unpause billing-api` depuis la racine du dépôt (fichiers `docker-compose.yml` et `docker-compose.full.yml`). `E2E__ComposeProject` fixe le nom du projet Compose s'il diffère du nom du dossier.
 
-All tests run sequentially (single collection, one shared fixture), on the full stack.
+## Ce qui est testé
 
-- Gateway health: `GET /health` → 200, every backend `Healthy`; `GET /health/live` → 200.
-- Gateway → API proxy (authenticated): `GET /api/invoices`, `/api/v1/invoices`, `/api/patients`, `/api/staff`, `/api/items`, `/api/appointments/patient/{id}`, `/api/medicalrecords/patient/{id}`, `/api/notifications?targetId={id}` → 200 JSON (Appointment, MedicalRecords and Notification expose no list at the root).
-- Unknown route (e.g. `GET /api/nonexistent`) → 404.
-- Invoices response shape: JSON has top-level `items`, `page`, `pageSize`, `totalCount`.
-- ProblemDetails: unknown patient → 404 `application/problem+json` with `status`, `detail`.
-- Correlation ID: send `X-Correlation-ID` → same value in response header.
-- Authentication: no token → 401 (Keycloak) or 200 (Development); invalid token → 401 (Keycloak) or 200 (Development); valid token → 200.
-- Patient CRUD: POST create → GET by id → PUT update → DELETE → GET 404.
-- Cross-service: create patient and staff → create appointment → GET appointments by patient id → appointment present.
-- Event-driven: appointment confirmed then completed → draft invoice visible through the Gateway within 15 seconds.
-- Resilience (Docker): `stop billing-api` → `/health` 503, then 200 after `start`; `pause billing-api` (slow backend) → 504 after the cluster `ActivityTimeout` (30 s), restored with `unpause`.
+Tous les tests s'exécutent séquentiellement (une seule collection, une fixture partagée), sur la pile complète.
 
-**Note:** Proxy tests for an API will fail if that backend is not running: start all seven backends (compose « full »).
+- Santé de la Gateway : `GET /health` répond 200 et chaque backend est `Healthy` ; `GET /health/live` répond 200.
+- Relais Gateway vers API (requêtes authentifiées) : `GET /api/invoices`, `/api/v1/invoices`, `/api/patients`, `/api/staff`, `/api/items`, `/api/appointments/patient/{id}`, `/api/medicalrecords/patient/{id}` et `/api/notifications?targetId={id}` répondent 200 en JSON (Appointment, MedicalRecords et Notification n'ont pas de liste à la racine).
+- Route inconnue (par exemple `GET /api/nonexistent`) : 404.
+- Forme de la réponse des factures : le JSON a les propriétés `items`, `page`, `pageSize` et `totalCount`.
+- ProblemDetails : un patient inconnu donne 404 `application/problem+json` avec `status` et `detail`.
+- Identifiant de corrélation : `X-Correlation-ID` envoyé est renvoyé identique dans la réponse.
+- Authentification : sans jeton, 401 (Keycloak) ou 200 (Development) ; jeton invalide, 401 (Keycloak) ou 200 (Development) ; jeton valide, 200.
+- CRUD patient : POST, GET par identifiant, PUT, DELETE, puis GET 404.
+- Parcours inter-services : création d'un patient et d'un membre du personnel, puis d'un rendez-vous, puis lecture des rendez-vous du patient.
+- Parcours par événements : rendez-vous confirmé puis terminé, puis facture brouillon visible par la Gateway en 15 secondes au plus.
+- Résilience : `docker compose stop billing-api` donne `/health` 503, puis 200 après `start` ; `pause billing-api` (backend lent) donne 504 après le délai d'activité du cluster (30 s), puis la pile est rétablie par `unpause`.
 
-## What can be tested
+## Intégration continue
 
-Ideas for additional E2E tests (not yet implemented):
+Le job `e2e` de `.github/workflows/ci.yml` construit et démarre la pile complète, attend `http://localhost:5160/health` (jusqu'à 450 s), puis exécute `dotnet test Healthy.E2E/Healthy.E2E.slnx` en mode Keycloak (`E2E__AuthMode: Keycloak`). Il publie les résultats (`trx-e2e`) et, en cas d'échec, les journaux des conteneurs (`e2e-compose-logs`). Voir [docs/CHAINE_CI_CD.md](../docs/CHAINE_CI_CD.md).
 
-- **Pagination:** `GET /api/invoices?page=2&pageSize=5` (or other list endpoints) → 200 and response has `page`, `pageSize`, `items`; optional filter query params (e.g. `patientId`, `status`).
-- **GET by id:** `GET /api/invoices/{id}` or `GET /api/patients/{id}` with a valid id → 200 and expected fields; with non-existent id → 404 and ProblemDetails.
-- **400 and ProblemDetails:** `POST /api/patients` (or another resource) with invalid or empty body → 400 and `application/problem+json` with `status`, `detail`, and optionally `extensions["code"]`; same for invalid query (e.g. `page=0` or `pageSize=101`).
-- **Other versioned routes:** `GET /api/v1/patients`, `GET /api/v1/staff`, etc. → 200 or 401 (same as unversioned).
-- **Swagger:** `GET /swagger` (or Gateway Swagger index) → 200; `GET /swagger/docs/{clusterId}.json` (e.g. `billing`) → 200 and valid OpenAPI JSON.
-- **Method not allowed:** Unsupported method on a known route (e.g. `POST /api/nonexistent`) → 405 where applicable.
-- **CORS:** `OPTIONS /api/invoices` (when CORS is enabled) → 200/204 and expected `Access-Control-*` headers.
-- **Invoice CRUD:** POST invoice → GET by id → PUT (if supported) → DELETE → GET 404; skip when 401.
-- **Item or Staff create:** `POST /api/items` or `POST /api/staff` with minimal valid body → 201 or 401; assert Location or response shape.
-- **Resilience:** Circuit breaker (repeated failures → 503 from the Gateway); other backends stopped or slow.
+## Pistes de tests supplémentaires
 
-## Solution structure
+Idées non implémentées :
 
-- `Healthy.E2E.slnx` – solution that references the E2E test project only.
-- `tests/Healthy.E2E.Tests/` – xUnit project; no project references to Gateway or APIs (tests call the stack over HTTP).
+- **Pagination** : `GET /api/invoices?page=2&pageSize=5` (ou une autre liste) et les filtres facultatifs (`patientId`, `status`).
+- **Lecture par identifiant** : `GET /api/invoices/{id}` ou `GET /api/patients/{id}` avec un identifiant valide (200 et champs attendus) puis inexistant (404 et ProblemDetails).
+- **400 et ProblemDetails** : `POST /api/patients` avec un corps vide ou invalide, ou une requête de liste invalide (`page=0`, `pageSize=101`).
+- **Autres routes versionnées** : `GET /api/v1/patients`, `GET /api/v1/staff`, etc.
+- **Swagger** : `GET /swagger` (environnement `Development`) et `GET /swagger/docs/{cluster}.json` (par exemple `billing-api`) : 200 et document OpenAPI valide.
+- **Méthode non autorisée** : méthode non prise en charge sur une route connue, 405 le cas échéant.
+- **CORS** : `OPTIONS /api/invoices` avec CORS activé et en-têtes `Access-Control-*` attendus.
+- **CRUD facture** : POST, GET par identifiant, PUT, DELETE, puis GET 404.
+- **Création d'article ou de membre du personnel** : `POST /api/items` ou `POST /api/staff` avec un corps minimal valide.
+- **Résilience** : circuit breaker (échecs répétés, 503 de la Gateway), autres backends arrêtés ou lents.
+
+## Structure
+
+- `Healthy.E2E.slnx` : solution qui référence seulement le projet de tests ;
+- `tests/Healthy.E2E.Tests/` : projet xUnit (`GatewayE2EFixture`, `GatewayE2ETests`, `GatewayResilienceE2ETests`, `ComposeRunner`).

@@ -3,10 +3,20 @@
 useDefault = true
 
 # Faux positif (règle generic-api-key) : le nom de clé de configuration `Authentication:Disabled=true`, cité en
-# documentation dans la revue de l'itération 02, n'est pas un secret. Autorisation restreinte à ce fichier ET à ce texte.
+# documentation dans les revues et notes de réalisation (itération 02, puis notes des itérations 06 et 08), n'est pas un secret.
+# Autorisation restreinte à la documentation de réalisation (docs/realisation/**/*.md) ET à ce texte exact.
 [[allowlists]]
-description = "Configuration key name cited in the iteration 02 review (not a secret)"
+description = "Configuration key name cited in the realisation notes and reviews (not a secret)"
 condition = "AND"
-paths = ['''docs/realisation/revues/iteration-02-revue-1\.md''']
+paths = ['''^docs/realisation/.+\.md$''']
 regexTarget = "match"
 regexes = ['''Authentication:Disabled=true''']
+
+# Faux positif (règle curl-auth-user) : identifiants RabbitMQ de développement par défaut (guest:guest) dans les exemples
+# curl du runbook, introduits par le commit d3e56ca (itération 08) puis remplacés par les variables RABBITMQ_USER et
+# RABBITMQ_PASSWORD. Le scan couvre tout l'historique : autorisation restreinte à ce commit ET à ce fichier.
+[[allowlists]]
+description = "Default RabbitMQ development credentials in runbook curl examples (commit d3e56ca, replaced since)"
+condition = "AND"
+commits = ['''d3e56cad80272e23cc5f2146dc47cdfa3bf18f44''']
+paths = ['''docs/RUNBOOKS\.md''']

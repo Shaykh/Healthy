@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Patient.Application.Commands.UpdateLastActivityDate;
 
 /// <summary>
-/// Validator for UpdateLastActivityDateCommand.
+/// Validateur de <c>UpdateLastActivityDateCommand</c>.
 /// </summary>
 public sealed class UpdateLastActivityDateCommandValidator : AbstractValidator<UpdateLastActivityDateCommand>
 {

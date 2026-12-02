@@ -8,7 +8,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Notification.Application.Queries.GetNotifications;
 
 /// <summary>
-/// Handler for getting a paginated list of notifications.
+/// Handler de la requête d'obtention d'une liste paginée de notifications.
 /// </summary>
 public sealed class GetNotificationsQueryHandler(INotificationRepository repository)
     : IQueryHandler<GetNotificationsQuery, Result<PagedResult<NotificationResponse>>>

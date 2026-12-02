@@ -8,7 +8,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Queries.GetPatients;
 
 /// <summary>
-/// Handler for getting a list of patients.
+/// Handler de la requête d'obtention d'une liste paginée de patients.
 /// </summary>
 public sealed class GetPatientsQueryHandler(IPatientRepository repository) : IQueryHandler<GetPatientsQuery, Result<PagedResult<PatientResponse>>>
 {

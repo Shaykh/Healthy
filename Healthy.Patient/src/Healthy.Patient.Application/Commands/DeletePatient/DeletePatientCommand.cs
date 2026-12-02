@@ -4,6 +4,6 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Commands.DeletePatient;
 
 /// <summary>
-/// Command to delete (soft delete) a patient.
+/// Commande de suppression (logique) d'un patient.
 /// </summary>
 public sealed record DeletePatientCommand(Guid PatientId) : ICommand<Result>;

@@ -6,8 +6,8 @@ using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 namespace Healthy.Appointment.Infrastructure.Persistence;
 
 /// <summary>
-/// Entity Framework Core database context for appointments.
-/// Implements IHasOutbox for transactional outbox (same DB transaction as business data).
+/// Contexte EF Core de la base des rendez-vous.
+/// Implémente <c>IHasOutbox</c> pour l'outbox transactionnelle (même transaction de base de données que les données métier).
 /// </summary>
 public sealed class AppointmentDbContext(DbContextOptions<AppointmentDbContext> options) : DbContext(options), IHasOutbox
 {

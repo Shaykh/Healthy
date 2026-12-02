@@ -6,8 +6,8 @@ using Polly.CircuitBreaker;
 namespace Healthy.Gateway.Resilience;
 
 /// <summary>
-/// DelegatingHandler that applies a Polly circuit breaker to outgoing backend requests.
-/// When the circuit is open, returns 503 Service Unavailable so the Gateway fails fast.
+/// <c>DelegatingHandler</c> qui applique un circuit breaker Polly aux requêtes sortantes vers les services en aval.
+/// Lorsque le circuit est ouvert, il renvoie 503 Service Unavailable afin que la Gateway échoue rapidement.
 /// </summary>
 public sealed class CircuitBreakerForwarderHandler : DelegatingHandler
 {

@@ -6,7 +6,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Billing.Application.Commands.CreateInvoice;
 
 /// <summary>
-/// Command to create a new invoice.
+/// Commande de création d'une facture.
 /// </summary>
 public sealed record CreateInvoiceCommand(
     Guid PatientId,

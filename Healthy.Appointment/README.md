@@ -1,210 +1,107 @@
 # Healthy.Appointment
 
-Appointment scheduling microservice for the Healthy Hospital Management System.
+Microservice de planification des rendez-vous du système de gestion hospitalière Healthy. Il gère le cycle de vie d'un rendez-vous (création, confirmation, report, annulation, réalisation, absence du patient), refuse (409) le chevauchement de deux rendez-vous d'un même membre du personnel et publie un événement d'intégration à chaque changement d'état. Il n'appelle aucun autre service : `PatientId` et `StaffId` sont des identifiants que l'appelant fournit et que le service ne valide pas auprès de Patient ou de Staff.
 
-## Overview
+## Structure
 
-The Appointment Service handles all appointment-related operations including scheduling, availability management, booking, rescheduling, and cancellation of appointments.
-
-## Architecture
-
-This service is built following **Domain-Driven Design (DDD)** principles, emphasizing:
-
-- **Ubiquitous Language**: Domain terminology used consistently throughout the codebase
-- **Bounded Context**: Clear boundaries for the appointment domain
-- **Aggregates**: Domain entities grouped into aggregates with clear consistency boundaries
-- **Domain Model**: Rich domain models with business logic encapsulated in entities and value objects
-- **Layered Architecture**: Separation of concerns across Domain, Application, Infrastructure, and Presentation layers
-
-## Purpose
-
-- **Appointment Scheduling**: Create and manage patient appointments
-- **Availability Management**: Track and manage doctor/staff availability
-- **Booking**: Handle appointment bookings with validation
-- **Rescheduling**: Allow appointment time/date changes
-- **Cancellation**: Process appointment cancellations
-- **Query Operations**: Search and retrieve appointment information
-
-## Solution Structure
-
-```txt
+```text
 Healthy.Appointment/
-├── Healthy.Appointment.slnx        # Solution file
-├── README.md                        # This file
-├── src/                            # Source code projects
-│   ├── Healthy.Appointment.Domain/        # Domain layer (entities, value objects, domain services)
-│   ├── Healthy.Appointment.Application/   # Application layer (use cases, DTOs, application services)
-│   ├── Healthy.Appointment.Infrastructure/# Infrastructure layer (data access, external services)
-│   └── Healthy.Appointment.Api/           # Presentation layer (controllers, API models)
-└── tests/                          # Test projects
+├── Healthy.Appointment.slnx
+├── src/
+│   ├── Healthy.Appointment.Api/             # Contrôleur, configuration, health checks
+│   ├── Healthy.Appointment.Application/     # CQRS à décorateurs : commandes, requêtes, DTO, validateurs, handlers d'événements de domaine
+│   ├── Healthy.Appointment.Domain/          # Agrégat Appointment, objets-valeurs (AppointmentTime, AppointmentStatus…), événements de domaine
+│   └── Healthy.Appointment.Infrastructure/  # EF Core, PostgreSQL, repository, outbox
+└── tests/
     ├── Healthy.Appointment.Domain.Tests/
     ├── Healthy.Appointment.Application.Tests/
-    └── Healthy.Appointment.Api.Tests/
+    ├── Healthy.Appointment.Infrastructure.Tests/
+    ├── Healthy.Appointment.Api.Tests/
+    ├── Healthy.Appointment.ArchitectureTests/
+    └── Healthy.Appointment.IntegrationTests/   # Docker requis (Testcontainers)
 ```
 
-## Prerequisites
+Les conventions communes (pipeline CQRS à décorateurs, outbox, `Result` / `Error`) sont décrites dans le [README racine](../README.md) et dans `CLAUDE.md`.
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) or later
-- [Visual Studio 2026](https://visualstudio.microsoft.com/) or [Visual Studio Code](https://code.visualstudio.com/) with C# extension
-- Database (TBD - PostgreSQL/SQL Server)
-
-## Getting Started
-
-### 1. Restore Dependencies
+## Exécution
 
 ```bash
-cd Healthy.Appointment
-dotnet restore
+dotnet run --project Healthy.Appointment/src/Healthy.Appointment.Api/Healthy.Appointment.Api.csproj
 ```
 
-### 2. Run the Service
+| Accès | Adresse |
+| --- | --- |
+| HTTP | <http://localhost:5164> |
+| HTTPS | <https://localhost:7006> |
+| Swagger (environnement `Development` uniquement) | <http://localhost:5164/swagger> |
+| Pile complète en conteneurs (`docker-compose.full.yml`) | port hôte 5164 (le conteneur écoute sur 8080) |
 
-```bash
-dotnet run
-```
-
-The service will be available at the configured port (check `appsettings.json` or `launchSettings.json`).
-
-### 3. API Documentation
-
-Once running, API documentation is available via Swagger/OpenAPI:
-
-```txt
-https://localhost:<port>/swagger
-```
+L'infrastructure (PostgreSQL, RabbitMQ) doit tourner : `docker compose up -d` à la racine du dépôt.
 
 ## Configuration
 
-Configuration is managed through:
+Fichier `src/Healthy.Appointment.Api/appsettings.json` :
 
-- `appsettings.json` - Production settings
-- `appsettings.Development.json` - Development settings
+- `ConnectionStrings:DefaultConnection` : base PostgreSQL `HealthyAppointment` (`localhost:5432` par défaut) ;
+- `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName` (`healthy.exchange`) : publication des événements ;
+- `Authentication:Authority` (vide par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5.
 
-### Common Settings
+Les autres sections (CORS, limitation de débit, OpenTelemetry, nouvelles tentatives applicatives, outbox) sont communes à toutes les API et décrites dans le [README racine](../README.md#configuration).
 
-- **Database Connection String**: Connection to the appointment database
-- **Service Port**: Port on which the service listens
-- **Service Endpoints**: URLs for other microservices (if needed)
-- **Logging**: Logging configuration
+## Base de données et migrations
 
-## API Endpoints
-
-API endpoints will be documented here as they are implemented.
-
-### Planned Endpoints
-
-- `GET /api/appointments` - Get all appointments (with filtering)
-- `GET /api/appointments/{id}` - Get appointment by ID
-- `POST /api/appointments` - Create new appointment
-- `PUT /api/appointments/{id}` - Update appointment
-- `DELETE /api/appointments/{id}` - Cancel appointment
-- `GET /api/appointments/availability` - Check availability
-- `GET /api/appointments/patient/{patientId}` - Get appointments for a patient
-- `GET /api/appointments/staff/{staffId}` - Get appointments for staff member
-
-## Database
-
-- **Database Type**: TBD
-- **Connection String**: Configured in `appsettings.json`
-
-### Database Schema
-
-Database schema will be documented here as it is implemented.
-
-## Testing
-
-### Unit Tests
+PostgreSQL, base `HealthyAppointment`. Appliquer les migrations depuis `Healthy.Appointment/src/Healthy.Appointment.Api` :
 
 ```bash
-dotnet test
+dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj
 ```
 
-### Integration Tests
+La procédure pour tous les services (et le service `migrations` de la pile complète) est dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md#migrations-de-bases-de-données).
+
+## API
+
+Routes de `AppointmentsController`, disponibles sous `/api/appointments` et `/api/v1/appointments`. Toutes exigent la politique `RequireReceptionistOrAbove` (rôles `admin`, `doctor`, `nurse`, `receptionist`) ; le catalogue des politiques est dans [docs/SECURITE.md](../docs/SECURITE.md), § 2.
+
+| Méthode | Route | Description |
+| --- | --- | --- |
+| GET | `/api/appointments/{id}` | Obtient un rendez-vous par identifiant |
+| GET | `/api/appointments/patient/{patientId}` | Liste les rendez-vous d'un patient |
+| GET | `/api/appointments/staff/{staffId}` | Liste les rendez-vous d'un membre du personnel |
+| GET | `/api/appointments/date-range` | Liste les rendez-vous d'une période (paramètres de requête `startDate` et `endDate` obligatoires, `patientId` et `staffId` facultatifs) |
+| POST | `/api/appointments` | Crée un rendez-vous (corps : `patientId`, `staffId`, `startTime`, `endTime`, `staffCode`, `notes` facultatif) ; 409 en cas de chevauchement |
+| POST | `/api/appointments/{id}/confirm` | Confirme le rendez-vous |
+| POST | `/api/appointments/{id}/cancel` | Annule le rendez-vous (corps : `reason`) |
+| PUT | `/api/appointments/{id}/reschedule` | Reporte le rendez-vous (corps : `newStartTime`, `newEndTime`) ; 409 en cas de chevauchement |
+| PUT | `/api/appointments/{id}/notes` | Met à jour les notes (corps : `notes`) |
+| POST | `/api/appointments/{id}/complete` | Marque le rendez-vous comme terminé |
+| POST | `/api/appointments/{id}/no-show` | Marque le patient comme absent |
+
+Règles de domaine :
+
+- statuts : `Scheduled`, `Confirmed`, `Completed`, `Cancelled`, `NoShow` ; transitions autorisées : `Scheduled` vers `Confirmed` ou `Cancelled`, `Confirmed` vers `Completed`, `Cancelled` ou `NoShow` ; les trois autres statuts sont terminaux ;
+- un rendez-vous doit commencer avant sa fin et, à la création, ne pas être dans le passé ; un rendez-vous annulé ou terminé ne peut plus être reporté ;
+- le code du rendez-vous est généré à l'enregistrement (année sur deux chiffres, `staffCode`, numéro d'ordre sur quatre chiffres) ;
+- il n'existe pas de route de suppression : l'annulation passe par `cancel`.
+
+## Événements d'intégration
+
+Le service publie six événements, écrits dans l'outbox par les handlers d'événements de domaine (`IOutboxWriter`) ; il n'en consomme aucun. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
+
+| Routing key | Déclencheur | Consommateurs |
+| --- | --- | --- |
+| `appointment.created` | Création | Notification |
+| `appointment.confirmed` | Confirmation | Notification |
+| `appointment.rescheduled` | Report | Notification |
+| `appointment.cancelled` | Annulation | Notification, Billing |
+| `appointment.completed` | Rendez-vous terminé | Notification, Billing |
+| `appointment.noshow` | Absence du patient | Notification |
+
+## Tests
 
 ```bash
-dotnet test --filter Category=Integration
+dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "Category!=Integration"            # unitaires et architecture, sans Docker
+dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "FullyQualifiedName~ArchitectureTests"   # architecture seule
+dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "Category=Integration"             # Docker requis
 ```
 
-## Dependencies
-
-### External Services
-
-This service may communicate with:
-
-- **Healthy.Patient**: To validate patient information
-- **Healthy.Staff**: To validate staff/doctor availability
-- **Healthy.MedicalRecords**: To link appointments with medical records
-
-## Development
-
-### Architecture Layers
-
-The service follows Domain-Driven Design with the following layers:
-
-#### Domain Layer (`Healthy.Appointment.Domain`)
-
-- **Entities**: Core domain entities (e.g., `Appointment`, `Availability`)
-- **Value Objects**: Immutable domain concepts (e.g., `AppointmentTime`, `AppointmentStatus`)
-- **Aggregates**: Aggregate roots and aggregate boundaries
-- **Domain Services**: Domain logic that doesn't naturally fit in entities
-- **Repository Interfaces**: Domain-defined contracts for data access
-- **Domain Events**: Events that represent domain occurrences
-
-#### Application Layer (`Healthy.Appointment.Application`)
-
-- **Use Cases/Commands**: Application use cases (e.g., `CreateAppointmentCommand`, `CancelAppointmentCommand`)
-- **Queries**: Read operations (e.g., `GetAppointmentQuery`, `GetAvailabilityQuery`)
-- **DTOs**: Data transfer objects for API communication
-- **Application Services**: Orchestration of domain logic
-- **Interfaces**: Application service contracts
-
-#### Infrastructure Layer (`Healthy.Appointment.Infrastructure`)
-
-- **Repository Implementations**: Concrete implementations of domain repositories
-- **Data Access**: Entity Framework/Dapper configurations and DbContext
-- **External Services**: Clients for communicating with other microservices
-- **Persistence**: Database migrations and data access logic
-- **Cross-cutting Concerns**: Logging, caching, etc.
-
-#### Presentation Layer (`Healthy.Appointment.Api`)
-
-- **Controllers**: REST API endpoints
-- **API Models**: Request/Response models for API
-- **Middleware**: Cross-cutting concerns (authentication, error handling)
-- **Configuration**: Startup, dependency injection setup
-
-### Code Style
-
-- Follow C# coding conventions
-- Use async/await for I/O operations
-- Implement proper error handling
-- Add XML documentation for public APIs
-
-## Deployment
-
-Deployment instructions will be added here.
-
-## Troubleshooting
-
-### Common Issues
-
-**Port Conflicts**: Update the port in `launchSettings.json` or `appsettings.json`
-
-**Database Connection**: Ensure the database server is running and connection string is correct
-
-**Service Communication**: Verify that dependent services are running and accessible
-
-## Contributing
-
-1. Create a feature branch
-2. Make your changes
-3. Ensure all tests pass
-4. Submit a pull request
-
-## License
-
-[Specify license]
-
-## Contact
-
-[Add contact information]
+Sur un poste Windows où Docker n'est disponible que sous WSL, voir la section « Tests » du [README racine](../README.md#tests).

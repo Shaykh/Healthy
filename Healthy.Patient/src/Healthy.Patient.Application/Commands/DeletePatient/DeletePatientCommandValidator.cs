@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Healthy.Patient.Application.Commands.DeletePatient;
 
 /// <summary>
-/// Validator for DeletePatientCommand.
+/// Validateur de <c>DeletePatientCommand</c>.
 /// </summary>
 public sealed class DeletePatientCommandValidator : AbstractValidator<DeletePatientCommand>
 {

@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Domain.ValueObjects;
 
 /// <summary>
-/// Value object representing the date and time of an appointment.
+/// Objet-valeur représentant la date et l'heure d'un rendez-vous.
 /// </summary>
 public sealed record AppointmentTime
 {
@@ -34,7 +34,7 @@ public sealed record AppointmentTime
     }
 
     /// <summary>
-    /// Creates an appointment time without past date validation (for rescheduling or historical records).
+    /// Crée un horaire de rendez-vous sans validation de date passée (pour un report ou un enregistrement historique).
     /// </summary>
     public static Result<AppointmentTime> CreateWithoutPastValidation(DateTime startTime, DateTime endTime)
     {
@@ -45,7 +45,7 @@ public sealed record AppointmentTime
     }
 
     /// <summary>
-    /// Internal method for EF Core to materialize from database without validation.
+    /// Méthode interne permettant à EF Core de matérialiser l'objet depuis la base, sans validation.
     /// </summary>
     internal static AppointmentTime FromDatabase(DateTime startTime, DateTime endTime)
     {

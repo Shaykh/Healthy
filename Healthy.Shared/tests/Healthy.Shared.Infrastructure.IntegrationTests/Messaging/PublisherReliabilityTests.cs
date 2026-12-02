@@ -111,7 +111,7 @@ public sealed class PublisherReliabilityTests(PostgreSqlFixture postgres, Rabbit
 
     /// <summary>
     /// Garde du harnais (vert dès l'écriture) : prouve que la file à <c>x-max-length = 0</c> et <c>reject-publish</c> provoque bien un
-    /// nack sur un canal à confirms. Sans lui, un test 1.2 rouge pourrait s'expliquer par le courtier et non par le publisher.
+    /// nack sur un canal à confirms. Sans lui, un test 1.2 rouge pourrait s'expliquer par le courtier et non par le producteur.
     /// </summary>
     [Fact]
     public async Task Given_RejectingQueue_When_PublishingOnConfirmChannel_Then_BrokerNacks()

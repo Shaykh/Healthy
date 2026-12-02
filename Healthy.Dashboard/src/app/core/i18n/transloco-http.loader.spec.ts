@@ -23,6 +23,21 @@ describe('TranslocoHttpLoader', () => {
     controller.verify();
   });
 
+  it('Given_FileRequestFails_When_GetTranslation_Then_EmitsEmptyTranslationWithoutError', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const loader = TestBed.inject(TranslocoHttpLoader);
+    const controller = TestBed.inject(HttpTestingController);
+    let result: unknown;
+    let failed = false;
+
+    loader.getTranslation('fr').subscribe({ next: (t) => (result = t), error: () => (failed = true) });
+
+    controller.expectOne('/i18n/fr.json').flush('boom', { status: 500, statusText: 'Server Error' });
+    expect(failed).toBe(false);
+    expect(result).toEqual({});
+    controller.verify();
+  });
+
   it('Given_GatewayUrlAndInterceptors_When_GetTranslation_Then_FileRequestedOnAppOriginWithoutApiHeaders', () => {
     const restoreEnvironment = overrideEnvironment({ gatewayUrl: 'http://gw.test:5160' });
     try {

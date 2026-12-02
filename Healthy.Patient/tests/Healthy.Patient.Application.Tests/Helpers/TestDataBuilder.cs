@@ -4,7 +4,7 @@ using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 namespace Healthy.Patient.Application.Tests.Helpers;
 
 /// <summary>
-/// Helper for building patient test data.
+/// Aide à la construction de données de test de patients.
 /// </summary>
 public static class TestDataBuilder
 {

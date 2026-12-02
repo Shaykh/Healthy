@@ -4,6 +4,6 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Notification.Application.Commands.MarkNotificationAsRead;
 
 /// <summary>
-/// Command to mark a notification as read.
+/// Commande de marquage d'une notification comme lue.
 /// </summary>
 public sealed record MarkNotificationAsReadCommand(Guid Id) : ICommand;

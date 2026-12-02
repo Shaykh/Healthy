@@ -1,0 +1,100 @@
+# Healthy.Notification
+
+Microservice de notifications du système de gestion hospitalière Healthy. Il consomme huit événements d'intégration (patient créé, facture créée et six événements de rendez-vous), crée une notification par événement pour le patient concerné, puis stocke et sert ces notifications par API. Il ne publie aucun événement : il n'utilise pas l'outbox.
+
+Une notification porte : une cible (`TargetId`, `TargetType`, toujours `Patient` aujourd'hui), un titre, un corps, un type (`Type`, par exemple `PatientCreated`), une source (`Source` : `Patient`, `Appointment` ou `Billing`), l'identifiant de l'entité liée (`RelatedEntityId`), la date de l'événement (`OccurredAt`), la date de lecture (`ReadAt`) et l'identifiant de l'événement d'origine (`SourceEventId`). Les titres et les corps générés sont en anglais (le texte des notifications n'est pas traduit).
+
+## Structure
+
+```text
+Healthy.Notification/
+├── Healthy.Notification.slnx
+├── src/
+│   ├── Healthy.Notification.Api/             # Contrôleur, configuration, health checks
+│   ├── Healthy.Notification.Application/     # CQRS à décorateurs : commande, requêtes, DTO, handlers d'événements d'intégration
+│   ├── Healthy.Notification.Domain/          # Entité Notification, interface du repository
+│   └── Healthy.Notification.Infrastructure/  # EF Core, PostgreSQL, repository, consommateur RabbitMQ
+└── tests/
+    ├── Healthy.Notification.Domain.Tests/
+    ├── Healthy.Notification.Application.Tests/
+    ├── Healthy.Notification.Infrastructure.Tests/
+    ├── Healthy.Notification.Api.Tests/
+    ├── Healthy.Notification.ArchitectureTests/
+    └── Healthy.Notification.IntegrationTests/   # Docker requis (Testcontainers)
+```
+
+Les conventions communes (pipeline CQRS à décorateurs, `Result` / `Error`) sont décrites dans le [README racine](../README.md) et dans `CLAUDE.md`.
+
+## Exécution
+
+```bash
+dotnet run --project Healthy.Notification/src/Healthy.Notification.Api/Healthy.Notification.Api.csproj
+```
+
+| Accès | Adresse |
+| --- | --- |
+| HTTP | <http://localhost:5171> |
+| HTTPS | <https://localhost:7013> |
+| Swagger (environnement `Development` uniquement) | <http://localhost:5171/swagger> |
+| Pile complète en conteneurs (`docker-compose.full.yml`) | port hôte 5171 (le conteneur écoute sur 8080) |
+
+L'infrastructure (PostgreSQL, RabbitMQ) doit tourner : `docker compose up -d` à la racine du dépôt.
+
+## Configuration
+
+Fichier `src/Healthy.Notification.Api/appsettings.json` :
+
+- `ConnectionStrings:DefaultConnection` : base PostgreSQL `HealthyNotification` (`localhost:5432` par défaut) ;
+- `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName` (`healthy.exchange`) : consommation des événements ;
+- `Authentication:Authority` (vide par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5.
+
+Les autres sections (CORS, limitation de débit, OpenTelemetry, nouvelles tentatives applicatives, magasin des messages traités) sont communes à toutes les API et décrites dans le [README racine](../README.md#configuration).
+
+## Base de données et migrations
+
+PostgreSQL, base `HealthyNotification`. Appliquer les migrations depuis `Healthy.Notification/src/Healthy.Notification.Api` :
+
+```bash
+dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj
+```
+
+La procédure pour tous les services (et le service `migrations` de la pile complète) est dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md#migrations-de-bases-de-données).
+
+## API
+
+Routes de `NotificationsController`, disponibles sous `/api/notifications` et `/api/v1/notifications`. Toutes exigent la politique `RequireStaffMember` (rôles `admin`, `doctor`, `nurse`, `receptionist`, `billing_staff` ; le rôle `user` est refusé) ; le catalogue des politiques est dans [docs/SECURITE.md](../docs/SECURITE.md), § 2.
+
+| Méthode | Route | Description |
+| --- | --- | --- |
+| GET | `/api/notifications/{id}` | Obtient une notification par identifiant |
+| GET | `/api/notifications` | Liste paginée des notifications d'une cible (paramètre de requête obligatoire : `targetId` ; facultatifs : `targetType`, `type`, `unreadOnly`, `page` à 1 par défaut, `pageSize` à 20 par défaut) |
+| PATCH | `/api/notifications/{id}/read` | Marque la notification comme lue (204) |
+
+Un `targetId` absent ou vide est rejeté par la validation de la requête (`TargetId` ne peut pas être vide) : il n'existe pas de liste globale des notifications.
+
+## Événements d'intégration
+
+Le service ne publie rien. Il consomme **huit** événements, une file par routing key, tous traités par un handler d'intégration de la couche Application qui crée une notification (catalogue des événements, [§ 2.2](../docs/events/catalogue-evenements.md), lignes 4 à 11). Le contrat (enveloppe, fiche de chaque événement, garanties de livraison) est le [catalogue des événements](../docs/events/catalogue-evenements.md).
+
+| File | Routing key | Type de notification (`Type`) |
+| --- | --- | --- |
+| `notification.patient.created` | `patient.created` | `PatientCreated` |
+| `notification.billing.invoice.created` | `billing.invoice.created` | `InvoiceCreated` |
+| `notification.appointment.created` | `appointment.created` | `AppointmentCreated` |
+| `notification.appointment.confirmed` | `appointment.confirmed` | `AppointmentConfirmed` |
+| `notification.appointment.rescheduled` | `appointment.rescheduled` | `AppointmentRescheduled` |
+| `notification.appointment.cancelled` | `appointment.cancelled` | `AppointmentCancelled` |
+| `notification.appointment.completed` | `appointment.completed` | `AppointmentCompleted` |
+| `notification.appointment.noshow` | `appointment.noshow` | `AppointmentNoShow` |
+
+**Idempotence** : le consommateur réserve chaque message avant traitement (magasin durable des messages traités, table `ProcessedIntegrationMessages`), et un index unique `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` empêche de créer deux fois la notification d'un même événement : un doublon est traité comme un succès. Chaque file a une file de messages en échec (dead-letter queue, DLQ) `<file>.dlq` ; procédures d'exploitation (inspection et rejeu) : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md).
+
+## Tests
+
+```bash
+dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category!=Integration"            # unitaires et architecture, sans Docker
+dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "FullyQualifiedName~ArchitectureTests"   # architecture seule
+dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category=Integration"             # Docker requis
+```
+
+Sur un poste Windows où Docker n'est disponible que sous WSL, voir la section « Tests » du [README racine](../README.md#tests).

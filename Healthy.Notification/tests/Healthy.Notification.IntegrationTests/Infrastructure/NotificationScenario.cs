@@ -94,7 +94,9 @@ public sealed class NotificationScenario : IAsyncDisposable
         return await work(scope.ServiceProvider.GetRequiredService<NotificationDbContext>());
     }
 
-    /// <summary>Exécute <paramref name="work"/> avec les services d'une portée dédiée du service en cours (par exemple pour utiliser le dépôt réel).</summary>
+    /// <summary>
+    /// Exécute <paramref name="work"/> avec les services d'une portée dédiée du service en cours (par exemple pour utiliser le repository réel).
+    /// </summary>
     public async Task<T> WithScopeAsync<T>(Func<IServiceProvider, Task<T>> work)
     {
         using var scope = _factory!.Services.CreateScope();

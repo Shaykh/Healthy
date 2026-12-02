@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Shared.Application.Common;
 
 /// <summary>
-/// Classement, par <see cref="Error.Code"/>, des échecs d'un <see cref="Result"/> dans un gestionnaire d'événement d'intégration (D5, D9) :
+/// Classement, par <see cref="Error.Code"/>, des échecs d'un <see cref="Result"/> dans un handler d'événement d'intégration (D5, D9) :
 /// <c>Duplicate</c> vaut succès (effet déjà présent), <c>Validation</c> est définitif (DLQ directe), tout autre code est transitoire
 /// (exception ordinaire : retry différé puis DLQ à l'épuisement).
 /// </summary>

@@ -5,7 +5,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Patient.Application.Commands.CreatePatient;
 
 /// <summary>
-/// Command to create a new patient.
+/// Commande de création d'un patient.
 /// </summary>
 public sealed record CreatePatientCommand(
     string FirstName,
