@@ -13,7 +13,7 @@ const EN = {
   lang: { en: 'English', fr: 'Français' },
   shell: {
     navAria: 'Main navigation',
-    brandTitle: 'Healthy',
+    brandTitle: 'Seneya',
     brandSub: 'Admin',
     navDashboard: 'Dashboard',
     navPatients: 'Patients',

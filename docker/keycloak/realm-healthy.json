@@ -6,7 +6,7 @@
   "clients": [
     {
       "clientId": "healthy-api",
-      "name": "Healthy API",
+      "name": "Seneya API",
       "enabled": true,
       "publicClient": true,
       "directAccessGrantsEnabled": true,

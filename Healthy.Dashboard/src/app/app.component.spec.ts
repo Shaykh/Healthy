@@ -37,8 +37,8 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it(`should have the 'Healthy Admin' title`, () => {
+  it(`should have the 'Seneya Admin' title`, () => {
     const fixture = TestBed.createComponent(AppComponent);
-    expect(fixture.componentInstance.title).toEqual('Healthy Admin');
+    expect(fixture.componentInstance.title).toEqual('Seneya Admin');
   });
 });
