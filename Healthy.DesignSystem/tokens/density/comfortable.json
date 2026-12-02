@@ -1,0 +1,25 @@
+{
+  "density": {
+    "$description": "Web et mobile grand public",
+    "control-height": {
+      "$value": "48px",
+      "$type": "dimension"
+    },
+    "touch-target": {
+      "$value": "48px",
+      "$type": "dimension"
+    },
+    "row-height": {
+      "$value": "56px",
+      "$type": "dimension"
+    },
+    "gutter": {
+      "$value": "16px",
+      "$type": "dimension"
+    },
+    "text-body": {
+      "$value": "{typography.body-lg}",
+      "$type": "typography"
+    }
+  }
+}

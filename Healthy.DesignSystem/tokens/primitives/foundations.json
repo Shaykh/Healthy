@@ -1,0 +1,229 @@
+{
+  "space": {
+    "0": {
+      "$value": "0px",
+      "$type": "dimension"
+    },
+    "2": {
+      "$value": "2px",
+      "$type": "dimension"
+    },
+    "4": {
+      "$value": "4px",
+      "$type": "dimension"
+    },
+    "8": {
+      "$value": "8px",
+      "$type": "dimension"
+    },
+    "12": {
+      "$value": "12px",
+      "$type": "dimension"
+    },
+    "16": {
+      "$value": "16px",
+      "$type": "dimension"
+    },
+    "20": {
+      "$value": "20px",
+      "$type": "dimension"
+    },
+    "24": {
+      "$value": "24px",
+      "$type": "dimension"
+    },
+    "32": {
+      "$value": "32px",
+      "$type": "dimension"
+    },
+    "40": {
+      "$value": "40px",
+      "$type": "dimension"
+    },
+    "48": {
+      "$value": "48px",
+      "$type": "dimension"
+    },
+    "64": {
+      "$value": "64px",
+      "$type": "dimension"
+    },
+    "80": {
+      "$value": "80px",
+      "$type": "dimension"
+    }
+  },
+  "radius": {
+    "none": {
+      "$value": "0px",
+      "$type": "dimension"
+    },
+    "xs": {
+      "$value": "4px",
+      "$type": "dimension"
+    },
+    "sm": {
+      "$value": "6px",
+      "$type": "dimension"
+    },
+    "md": {
+      "$value": "10px",
+      "$type": "dimension"
+    },
+    "lg": {
+      "$value": "16px",
+      "$type": "dimension"
+    },
+    "xl": {
+      "$value": "24px",
+      "$type": "dimension"
+    },
+    "full": {
+      "$value": "9999px",
+      "$type": "dimension"
+    }
+  },
+  "border-width": {
+    "thin": {
+      "$value": "1px",
+      "$type": "dimension"
+    },
+    "strong": {
+      "$value": "2px",
+      "$type": "dimension"
+    },
+    "focus": {
+      "$value": "3px",
+      "$type": "dimension"
+    }
+  },
+  "breakpoint": {
+    "sm": {
+      "$value": "600px",
+      "$type": "dimension"
+    },
+    "md": {
+      "$value": "905px",
+      "$type": "dimension"
+    },
+    "lg": {
+      "$value": "1240px",
+      "$type": "dimension"
+    },
+    "xl": {
+      "$value": "1440px",
+      "$type": "dimension"
+    }
+  },
+  "motion": {
+    "duration": {
+      "fast": {
+        "$value": "120ms",
+        "$type": "duration"
+      },
+      "base": {
+        "$value": "200ms",
+        "$type": "duration"
+      },
+      "slow": {
+        "$value": "320ms",
+        "$type": "duration"
+      }
+    },
+    "easing": {
+      "standard": {
+        "$value": [
+          0.2,
+          0,
+          0,
+          1
+        ],
+        "$type": "cubicBezier"
+      },
+      "emphasized": {
+        "$value": [
+          0.3,
+          0,
+          0,
+          1
+        ],
+        "$type": "cubicBezier"
+      }
+    }
+  },
+  "elevation": {
+    "0": {
+      "$value": "none",
+      "$type": "shadow"
+    },
+    "1": {
+      "$value": "0 1px 2px rgba(46,43,38,0.12), 0 1px 3px rgba(46,43,38,0.08)",
+      "$type": "shadow"
+    },
+    "2": {
+      "$value": "0 2px 6px rgba(46,43,38,0.12), 0 4px 12px rgba(46,43,38,0.08)",
+      "$type": "shadow"
+    },
+    "3": {
+      "$value": "0 8px 24px rgba(46,43,38,0.16), 0 2px 6px rgba(46,43,38,0.10)",
+      "$type": "shadow"
+    }
+  },
+  "opacity": {
+    "disabled": {
+      "$value": 0.38,
+      "$type": "number"
+    },
+    "overlay": {
+      "$value": 0.5,
+      "$type": "number"
+    }
+  },
+  "icon": {
+    "size": {
+      "sm": {
+        "$value": "16px",
+        "$type": "dimension"
+      },
+      "md": {
+        "$value": "20px",
+        "$type": "dimension"
+      },
+      "lg": {
+        "$value": "24px",
+        "$type": "dimension"
+      },
+      "xl": {
+        "$value": "32px",
+        "$type": "dimension"
+      }
+    }
+  },
+  "dataviz": {
+    "$description": "Palette catégorielle ordonnée (graphiques) ; ne jamais réutiliser success/danger pour des catégories",
+    "1": {
+      "$value": "{palette.forest.600}",
+      "$type": "color"
+    },
+    "2": {
+      "$value": "{palette.terracotta.500}",
+      "$type": "color"
+    },
+    "3": {
+      "$value": "{palette.info.600}",
+      "$type": "color"
+    },
+    "4": {
+      "$value": "{palette.warning.400}",
+      "$type": "color"
+    },
+    "5": {
+      "$value": "{palette.sand.600}",
+      "$type": "color"
+    },
+    "6": {
+      "$value": "{palette.forest.300}",
+      "$type": "color"
+    }
+  }
+}

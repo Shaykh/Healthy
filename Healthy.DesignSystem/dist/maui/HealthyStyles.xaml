@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Fichier généré par Healthy.DesignSystem/build.mjs depuis tokens/ : ne pas modifier à la main. -->
+<!-- Styles de base. Fusionner après HealthyColors.xaml et HealthyTokens.xaml (voir README).
+     Les styles implicites (sans x:Key) s'appliquent à tous les contrôles de l'application ;
+     les styles nommés (HyH1, HyBody…) s'appliquent avec Style="{StaticResource HyH1}". -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <Style x:Key="HyDisplay" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="40" />
+        <Setter Property="LineHeight" Value="1.20" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyH1" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="LineHeight" Value="1.25" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyH2" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="LineHeight" Value="1.31" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyH3" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="LineHeight" Value="1.36" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyH4" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="LineHeight" Value="1.44" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyBodyLg" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendRegular" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="LineHeight" Value="1.56" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyBody" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendRegular" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="LineHeight" Value="1.50" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyBodySm" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="1.43" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyLabel" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendMedium" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="1.43" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyButton" TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="LineHeight" Value="1.50" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyCaption" TargetType="Label">
+        <Setter Property="FontFamily" Value="AtkinsonRegular" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="LineHeight" Value="1.33" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyData" TargetType="Label">
+        <Setter Property="FontFamily" Value="AtkinsonRegular" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="1.43" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyDataStrong" TargetType="Label">
+        <Setter Property="FontFamily" Value="AtkinsonBold" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="1.43" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+    <Style x:Key="HyDataLg" TargetType="Label">
+        <Setter Property="FontFamily" Value="AtkinsonBold" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="LineHeight" Value="1.33" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+
+    <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HySurfaceCanvasLight}, Dark={StaticResource HySurfaceCanvasDark}}" />
+    </Style>
+
+    <Style TargetType="Label">
+        <Setter Property="FontFamily" Value="LexendRegular" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+    </Style>
+
+    <!-- Bouton principal : une seule action principale par écran. -->
+    <Style TargetType="Button">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextOnPrimaryLight}, Dark={StaticResource HyTextOnPrimaryDark}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HyPrimaryDefaultLight}, Dark={StaticResource HyPrimaryDefaultDark}}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource HyDensityTouchTargetComfortable}" />
+        <Setter Property="MinimumWidthRequest" Value="{StaticResource HyDensityTouchTargetComfortable}" />
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HyPrimaryPressedLight}, Dark={StaticResource HyPrimaryPressedDark}}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HySurfaceSunkenLight}, Dark={StaticResource HySurfaceSunkenDark}}" />
+                            <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextMutedLight}, Dark={StaticResource HyTextMutedDark}}" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
+    </Style>
+
+    <Style x:Key="HySecondaryButton" TargetType="Button">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyPrimaryDefaultLight}, Dark={StaticResource HyPrimaryDefaultDark}}" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource HyPrimaryDefaultLight}, Dark={StaticResource HyPrimaryDefaultDark}}" />
+        <Setter Property="BorderWidth" Value="2" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource HyDensityTouchTargetComfortable}" />
+    </Style>
+
+    <Style x:Key="HyDangerButton" TargetType="Button">
+        <Setter Property="FontFamily" Value="LexendSemiBold" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextInverseLight}, Dark={StaticResource HyTextInverseDark}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HyDangerSolidLight}, Dark={StaticResource HyDangerSolidDark}}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="20,0" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource HyDensityTouchTargetComfortable}" />
+    </Style>
+
+    <Style TargetType="Entry">
+        <Setter Property="FontFamily" Value="AtkinsonRegular" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource HyTextMutedLight}, Dark={StaticResource HyTextMutedDark}}" />
+        <Setter Property="MinimumHeightRequest" Value="{StaticResource HyDensityControlHeightComfortable}" />
+    </Style>
+
+    <Style TargetType="Border" x:Key="HyCard">
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}" />
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource HyBorderSubtleLight}, Dark={StaticResource HyBorderSubtleDark}}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+</ResourceDictionary>

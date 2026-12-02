@@ -1,0 +1,188 @@
+{
+  "font": {
+    "family": {
+      "brand": {
+        "$value": [
+          "Lexend",
+          "system-ui",
+          "Segoe UI",
+          "Roboto",
+          "sans-serif"
+        ],
+        "$type": "fontFamily",
+        "$description": "Voix de la marque : titres, navigation, boutons, texte courant grand public"
+      },
+      "data": {
+        "$value": [
+          "Atkinson Hyperlegible Next",
+          "system-ui",
+          "Segoe UI",
+          "Roboto",
+          "sans-serif"
+        ],
+        "$type": "fontFamily",
+        "$description": "Données : tableaux, montants, identifiants, texte dense du backoffice (chiffres tabulaires, 0/O et 1/l/I distincts)"
+      }
+    },
+    "weight": {
+      "regular": {
+        "$value": 400,
+        "$type": "fontWeight"
+      },
+      "medium": {
+        "$value": 500,
+        "$type": "fontWeight"
+      },
+      "semibold": {
+        "$value": 600,
+        "$type": "fontWeight"
+      },
+      "bold": {
+        "$value": 700,
+        "$type": "fontWeight"
+      }
+    }
+  },
+  "typography": {
+    "display": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "2.5rem",
+        "lineHeight": "3rem",
+        "fontWeight": 600,
+        "letterSpacing": "-0.03125rem"
+      }
+    },
+    "h1": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "2rem",
+        "lineHeight": "2.5rem",
+        "fontWeight": 600,
+        "letterSpacing": "-0.015625rem"
+      }
+    },
+    "h2": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "1.625rem",
+        "lineHeight": "2.125rem",
+        "fontWeight": 600,
+        "letterSpacing": "0"
+      }
+    },
+    "h3": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "1.375rem",
+        "lineHeight": "1.875rem",
+        "fontWeight": 600,
+        "letterSpacing": "0"
+      }
+    },
+    "h4": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "1.125rem",
+        "lineHeight": "1.625rem",
+        "fontWeight": 600,
+        "letterSpacing": "0"
+      }
+    },
+    "body-lg": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "1.125rem",
+        "lineHeight": "1.75rem",
+        "fontWeight": 400,
+        "letterSpacing": "0"
+      }
+    },
+    "body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "1rem",
+        "lineHeight": "1.5rem",
+        "fontWeight": 400,
+        "letterSpacing": "0"
+      }
+    },
+    "body-sm": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "0.875rem",
+        "lineHeight": "1.25rem",
+        "fontWeight": 400,
+        "letterSpacing": "0"
+      }
+    },
+    "label": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "0.875rem",
+        "lineHeight": "1.25rem",
+        "fontWeight": 500,
+        "letterSpacing": "0.00625rem"
+      }
+    },
+    "button": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.brand}",
+        "fontSize": "1rem",
+        "lineHeight": "1.5rem",
+        "fontWeight": 600,
+        "letterSpacing": "0.00625rem"
+      }
+    },
+    "caption": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.data}",
+        "fontSize": "0.75rem",
+        "lineHeight": "1rem",
+        "fontWeight": 400,
+        "letterSpacing": "0.0125rem"
+      }
+    },
+    "data": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.data}",
+        "fontSize": "0.875rem",
+        "lineHeight": "1.25rem",
+        "fontWeight": 400,
+        "letterSpacing": "0"
+      }
+    },
+    "data-strong": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.data}",
+        "fontSize": "0.875rem",
+        "lineHeight": "1.25rem",
+        "fontWeight": 700,
+        "letterSpacing": "0"
+      }
+    },
+    "data-lg": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "{font.family.data}",
+        "fontSize": "1.125rem",
+        "lineHeight": "1.5rem",
+        "fontWeight": 700,
+        "letterSpacing": "0"
+      }
+    }
+  }
+}

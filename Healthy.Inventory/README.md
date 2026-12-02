@@ -2,6 +2,8 @@
 
 Microservice d'inventaire médical du système de gestion hospitalière Healthy. Il gère les fournitures, les équipements et le suivi des stocks : un article a un code unique (`ItemCode`), un nom, une description, une catégorie, une quantité, une unité et une quantité minimale (`MinimumQuantity`) ; les réponses portent `IsLowStock`, vrai quand la quantité est inférieure ou égale à la quantité minimale. Il publie un événement à la création et à la mise à jour d'un article.
 
+> **Gelé** depuis le 02/12/2026 (hypothèse H3 de l'[analyse d'écarts](../docs/besoins/analyse-ecarts-et-hypotheses.md)) : le cahier des besoins de la plateforme n'en a pas l'usage (WNT-004 exclut la gestion des stocks pharmaceutiques). Le service est conservé, compilé, testé et audité en CI, sans évolution fonctionnelle.
+
 ## Structure
 
 ```text

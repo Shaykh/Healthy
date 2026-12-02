@@ -1,0 +1,350 @@
+# HEALTHY – Dossier d'architecture technique (DAT)
+
+- **Statut** : phase 2 du cadrage, validé le 02/12/2026.
+- **Entrées** : [architecture générale](HEALTHY-Architecture.md) (validée), [cadrage](README.md) (C1 à C10), [analyse d'écarts](../besoins/analyse-ecarts-et-hypotheses.md) (H1 à H8), code des itérations 00 à 08.
+- **Compagnons** : [guide de conception](HEALTHY-Guide-Conception-Technique.md), [sécurité](HEALTHY-Securite.md), contrats [`openapi.yaml`](../api-reference/openapi.yaml) et [catalogue d'événements](../events/catalogue-evenements.md).
+
+> Les tables et routes détaillées ici couvrent le MVP ; elles ont été confrontées aux [spécifications fonctionnelles](HEALTHY-Specifications-Fonctionnelles.md) (phase 3). Les colonnes de détail sont figées par l'itération qui implémente chaque table.
+
+## Sommaire
+
+1. [Principes architecturaux](#1-principes-architecturaux)
+2. [Structure type d'un service](#2-structure-type-dun-service)
+3. [Résolution de l'établissement et isolation](#3-résolution-de-létablissement-et-isolation)
+4. [Identité et authentification](#4-identité-et-authentification)
+5. [Flux principaux](#5-flux-principaux)
+6. [Persistance par service](#6-persistance-par-service)
+7. [Modèle de données du MVP](#7-modèle-de-données-du-mvp)
+8. [Chiffrement et protection des données de santé](#8-chiffrement-et-protection-des-données-de-santé)
+9. [Messagerie et outbox](#9-messagerie-et-outbox)
+10. [Intégrations externes](#10-intégrations-externes)
+11. [Synchronisation mobile et conflits](#11-synchronisation-mobile-et-conflits)
+12. [Défense en profondeur](#12-défense-en-profondeur)
+13. [Infrastructure et CI/CD](#13-infrastructure-et-cicd)
+14. [Observabilité, engagements, alertes](#14-observabilité-engagements-alertes)
+15. [Risques identifiés](#15-risques-identifiés)
+
+## 1. Principes architecturaux
+
+| N° | Principe | Conséquence |
+| --- | --- | --- |
+| P1 | **Contrat d'abord** | Toute route figure dans `openapi.yaml`, tout événement dans le catalogue, avant d'être codée ; des tests vérifient la couverture |
+| P2 | **Une base par service, aucune lecture directe d'une autre base** | Les données d'un autre service s'obtiennent par événement (projection locale) ou par un appel HTTP de lecture |
+| P3 | **Outbox pour tout effet de bord** | Aucun `IMessagePublisher` appelé depuis un gestionnaire ; écriture via `IOutboxWriter` dans la transaction métier (règle existante) |
+| P4 | **Isolation par établissement prouvée** | Filtre EF Core, RLS PostgreSQL et tests croisés (§ 3) |
+| P5 | **Données de santé confinées** | Seuls MedicalRecords et Telehealth stockent du contenu médical, chiffré ; les autres services n'en portent que des identifiants |
+| P6 | **Le serveur fait foi** | Réservation, paiement, annulation : jamais confirmés côté client sans réponse du serveur ; paiement confirmé uniquement par webhook vérifié |
+| P7 | **Sobriété réseau** | Pagination obligatoire, champs sélectionnables, compression, clés d'idempotence pour les reprises |
+| P8 | **Évolution par ajout** | Nouveaux champs optionnels, nouvelles versions d'événements (`.v2`) plutôt que des ruptures |
+
+## 2. Structure type d'un service
+
+Inchangée par rapport aux itérations 00 à 08 (Clean Architecture, CQRS à décorateurs, tests d'architecture). Elle est étendue par le contexte d'établissement, le journal d'accès et la classification des données.
+
+```text
+Healthy.<Service>/
+├── Healthy.<Service>.slnx
+├── src/
+│   ├── Healthy.<Service>.Domain/          # agrégats, value objects, événements de domaine, Result/Error
+│   ├── Healthy.<Service>.Application/     # commandes, requêtes, handlers, validateurs, DTO, gestionnaires d'événements
+│   ├── Healthy.<Service>.Infrastructure/  # EF Core (DbContext, configurations, migrations), dépôts, adaptateurs externes
+│   └── Healthy.<Service>.Api/             # contrôleurs, politiques, Program.cs, Dockerfile
+└── tests/
+    ├── *.Domain.Tests, *.Application.Tests, *.Infrastructure.Tests, *.Api.Tests
+    ├── *.ArchitectureTests                # règles partagées NetArchTest + règles d'établissement (nouvelles)
+    └── *.IntegrationTests                 # Testcontainers PostgreSQL (PostGIS pour Directory) + RabbitMQ
+```
+
+Ajouts à `Healthy.Shared` :
+
+| Composant | Couche | Rôle |
+| --- | --- | --- |
+| `IEstablishmentContext` | Application | Établissement actif de la requête (ou absent pour un patient) |
+| `EstablishmentContextMiddleware` | Web | Lit `X-Establishment-Id` propagé par la Gateway, vérifie le claim d'appartenance, alimente le contexte |
+| `EstablishmentRlsInterceptor` | Infrastructure | Intercepteur de connexion EF Core : `SET app.establishment_id` et `SET app.patient_id` à l'ouverture |
+| `IEstablishmentScoped` | Domain | Marqueur des entités portant `EstablishmentId` (filtre global automatique) |
+| `IHealthDataAccessLogger` | Application | Publie un enregistrement d'accès vers Compliance (via outbox) |
+| `IFieldEncryptor` | Infrastructure | Chiffrement applicatif des colonnes de santé (§ 8) |
+| `IdempotencyFilter` | Web | Rejoue la réponse d'une écriture déjà traitée pour un même en-tête `Idempotency-Key` |
+
+## 3. Résolution de l'établissement et isolation
+
+```mermaid
+sequenceDiagram
+  participant C as Client (portail pro)
+  participant G as Gateway
+  participant S as Service
+  participant DB as PostgreSQL
+  C->>G: GET /api/v1/appointments (Bearer, X-Establishment-Id: E1)
+  G->>G: valider le jeton ; E1 ∈ claim establishments ?
+  alt non membre
+    G-->>C: 403 problem+json (establishment.not_member)
+  else membre
+    G->>S: requête + X-Establishment-Id: E1
+    S->>S: EstablishmentContextMiddleware (revérifie le claim)
+    S->>DB: SET app.establishment_id = 'E1' ; SELECT … (filtre EF : EstablishmentId = E1)
+    DB-->>S: lignes de E1 uniquement (politique RLS)
+    S-->>C: 200
+  end
+```
+
+- **Claim `establishments`** : liste des établissements du professionnel et de son rôle dans chacun (`[{ "id": "…", "roles": ["practitioner"] }]`), ajoutée au jeton par un mapper Keycloak à partir des appartenances gérées par Staff (synchronisées dans Keycloak par événement `staff.membership-changed`).
+- **Rôle effectif** : les rôles de l'établissement actif, et non l'union de tous les établissements.
+- **Politique RLS type** (sur chaque table portant `establishment_id`) :
+
+```sql
+ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE appointments FORCE ROW LEVEL SECURITY;
+CREATE POLICY establishment_isolation ON appointments
+  USING (
+    establishment_id = current_setting('app.establishment_id', true)::uuid
+    OR patient_id = current_setting('app.patient_id', true)::uuid
+  );
+```
+
+- Le rôle de base de données de l'application **n'est pas propriétaire** des tables (sinon la RLS est contournée) ; les migrations s'exécutent avec un rôle distinct.
+- **Tâches techniques** (consommateurs d'événements, tâches planifiées) : elles positionnent explicitement l'établissement de l'événement traité ; un rôle de base « système » contournant la RLS n'est autorisé que pour les projections transverses de Directory, et il est signalé par un test d'architecture.
+
+## 4. Identité et authentification
+
+| Élément | Realm patients | Realm professionnels |
+| --- | --- | --- |
+| Identifiant | Numéro de téléphone (E.164, `+225…`) | Adresse e-mail |
+| Facteurs | OTP SMS (6 chiffres, 5 minutes, 3 essais, 5 envois par heure) ; biométrie locale pour déverrouiller | Mot de passe + TOTP obligatoire pour `establishment_admin`, `platform_admin`, `verifier` ; recommandé pour les autres |
+| Clients | `healthy-patient-mobile` (public, PKCE), `healthy-patient-web` (public, PKCE) | `healthy-pro-web`, `healthy-pro-mobile`, `healthy-backoffice` (publics, PKCE) |
+| Durées | Jeton d'accès 5 min ; rafraîchissement 90 jours glissants sur l'appareil de confiance, révocable (NFR-014) | Jeton d'accès 5 min ; session 12 h |
+| Claims spécifiques | `patient_id` | `establishments`, `professional_id`, `platform_roles` |
+
+- **Authenticator OTP SMS** : SPI Java Keycloak (`healthy-keycloak-sms-otp`), qui appelle l'agrégateur SMS par HTTP ; construit et testé dans un projet Maven du dépôt, packagé dans l'image Keycloak. Inscription (US-001) : le compte Keycloak est créé à la vérification de l'OTP ; le premier appel `updateMyPatientProfile` crée le patient (rattachement d'un patient non réclamé selon RG-008) et publie `patient.registered`.
+- **Validation par les services** : deux schémas JWT Bearer (un par émetteur), même audience `healthy-api` ; la transformation de claims existante est étendue aux claims ci-dessus.
+- **Mode Development** (existant) : l'identité de développement accepte des claims `establishments` et `patient_id` configurables, pour exercer les mêmes politiques en local.
+
+## 5. Flux principaux
+
+### 5.1 Réservation avec paiement en ligne
+
+```mermaid
+sequenceDiagram
+  participant P as App Patient
+  participant A as Appointment
+  participant Y as Payment
+  participant AG as Agrégateur
+  participant N as Notification
+  P->>A: POST /appointments (créneau, motif, Idempotency-Key)
+  A->>A: verrou du créneau (contrainte unique), statut PendingPayment, expiration 15 min
+  A-->>P: 201 (appointmentId, montant)
+  P->>Y: POST /payments (appointmentId, opérateur, téléphone)
+  Y->>AG: initier la transaction (référence = paymentId)
+  AG-->>P: demande de validation sur le téléphone (USSD push ou app de l'opérateur)
+  AG->>Y: webhook signé (succès)
+  Y->>AG: vérification du statut (appel serveur à serveur)
+  Y-->>A: payment.succeeded (outbox)
+  A->>A: statut Confirmed
+  A-->>N: appointment.booked (outbox)
+  N-->>P: SMS de confirmation
+  Note over A: sans paiement dans les 15 min : statut Expired, créneau libéré (appointment.slot-released)
+```
+
+### 5.2 Réservation avec paiement sur place
+
+Même flux sans Payment : le rendez-vous passe directement à `Confirmed` si le professionnel l'autorise (PAY-004) ; Billing crée la facture à l'arrivée du patient et enregistre l'encaissement (PAY-005, FIN-005).
+
+### 5.3 Vérification d'un professionnel
+
+```mermaid
+sequenceDiagram
+  participant PR as Portail pro
+  participant ST as Staff
+  participant CM as Compliance
+  participant BO as Back-office
+  participant D as Directory
+  PR->>ST: inscription + justificatifs
+  ST->>CM: dépôt des documents (stockage objet chiffré)
+  BO->>ST: valider (verifier)
+  ST-->>D: staff.professional-verified
+  D->>D: profil publié dans l'annuaire
+```
+
+## 6. Persistance par service
+
+| Service | Base | Extensions | Multi-établissements | Particularités |
+| --- | --- | --- | --- | --- |
+| Patient | `HealthyPatient` | – | Non (portée patient) | Numéro de téléphone unique, normalisé E.164 |
+| Staff | `HealthyStaff` | – | Partiel (appartenances, actes, tarifs) | Justificatifs : métadonnées seulement (fichiers dans Compliance) |
+| Directory | `HealthyDirectory` (nouvelle) | `postgis`, `unaccent`, `pg_trgm` | Établissements : racine ; projection de recherche : transverse | Index GiST sur la position, GIN sur le texte |
+| Appointment | `HealthyAppointment` | `btree_gist` | Oui | Contrainte d'exclusion sur les créneaux d'un même praticien (`EXCLUDE USING gist`) |
+| Billing | `HealthyBilling` | – | Oui | Montants en XOF, entiers (pas de centimes), `MonetaryRules` existant |
+| Payment | `HealthyPayment` (nouvelle) | – | Oui | Journal immuable des transitions de transaction ; preuves de webhook conservées |
+| Notification | `HealthyNotification` | – | Partiel | Journal d'envoi des SMS (sans contenu médical), préférences par patient |
+| Compliance | `HealthyCompliance` (nouvelle) | – | Partiel | Journal d'accès en ajout seul (aucune mise à jour ni suppression applicative) |
+| MedicalRecords | `HealthyMedicalRecords` | `pgcrypto` | Oui | Phase 2 |
+| Telehealth | `HealthyTelehealth` (nouvelle) | – | Oui | Phase 2 |
+
+Règles communes : migrations EF Core versionnées et appliquées par l'image de migrations existante ; tables `OutboxMessages` et `ProcessedIntegrationMessages` dans chaque base (existant) ; horodatages en `timestamptz` UTC ; suppression logique uniquement là où la conservation légale l'impose.
+
+## 7. Modèle de données du MVP
+
+> Confirmé par les spécifications fonctionnelles (statuts, contraintes RG-032 à RG-035, RG-066) ; colonnes de détail figées par l'itération qui implémente chaque table.
+
+### Directory
+
+| Table | Colonnes principales | Index et contraintes |
+| --- | --- | --- |
+| `establishments` | `id`, `name`, `kind` (cabinet, clinique, centre, hôpital), `status` (draft, pending_verification, published, suspended), `legal_id`, `phone`, `created_at` | unique `legal_id` |
+| `sites` | `id`, `establishment_id`, `name`, `commune_id`, `neighbourhood_id`, `address_line`, `landmark` (point de repère, GEO-002), `location geography(Point)`, `opening_hours jsonb`, `accessibility jsonb` | GiST `location` |
+| `care_services` | `id`, `establishment_id`, `site_id`, `name`, `specialty_id` | – |
+| `specialties`, `communes`, `neighbourhoods` | référentiels | unique `code` |
+| `search_entries` | projection : `id`, `kind` (professional, establishment), `display_name`, `specialty_ids uuid[]`, `site_id`, `location`, `fee_min_xof`, `accepts_cmu`, `modes` (présentiel, téléconsultation, domicile), `gender`, `next_available_at`, `search_vector tsvector`, `sponsored_until` | GIN `search_vector`, GiST `location`, btree `next_available_at` |
+
+### Appointment
+
+| Table | Colonnes principales | Index et contraintes |
+| --- | --- | --- |
+| `availability_rules` | `id`, `establishment_id`, `professional_id`, `site_id`, `weekday`, `start_time`, `end_time`, `act_ids uuid[]`, `online_booking`, `valid_from`, `valid_to` | – |
+| `slots` | `id`, `establishment_id`, `professional_id`, `site_id`, `period tstzrange`, `state` (free, held, booked, blocked) | `EXCLUDE USING gist (professional_id WITH =, period WITH &&)` |
+| `appointments` | `id`, `code`, `establishment_id`, `slot_id`, `patient_id`, `booked_by_patient_id` (proche, RDV-007), `act_id`, `type`, `status` (pending_payment, pending, confirmed, arrived, in_consultation, completed, cancelled, no_show, expired), `payment_mode` (online, on_site), `cancellation_reason`, `version` | unique `slot_id` pour les statuts actifs |
+| `waitlist_entries` | `id`, `establishment_id`, `professional_id`, `patient_id`, `wanted_from`, `wanted_to`, `notified_at` | – |
+| `queue_entries` | `id`, `establishment_id`, `site_id`, `appointment_id`, `arrived_at`, `called_at` | – |
+
+### Payment
+
+| Table | Colonnes principales |
+| --- | --- |
+| `payment_transactions` | `id`, `establishment_id`, `appointment_id`, `invoice_id`, `amount_xof`, `provider` (code de l'agrégateur), `channel` (orange, mtn, moov, wave, carte), `payer_phone`, `status` (initiated, pending, succeeded, failed, refunded), `provider_reference`, `created_at` |
+| `payment_events` | journal immuable : `transaction_id`, `from_status`, `to_status`, `source` (webhook, polling, back-office), `payload_hash`, `occurred_at` |
+| `refunds` | `id`, `transaction_id`, `amount_xof`, `reason`, `status` |
+
+### Patient, Staff, Compliance
+
+| Table | Service | Colonnes principales |
+| --- | --- | --- |
+| `patients` (étendue) | Patient | + `phone_e164` (unique), `gender`, `address`, `commune_id`, `keycloak_user_id`, `status` |
+| `dependencies` | Patient | `guardian_patient_id`, `dependent_patient_id`, `relationship`, `legal_representative` |
+| `coverages` | Patient | `patient_id`, `kind` (cmu, insurance), `number`, `insurer_code`, `valid_to` (déclaratif) |
+| `professionals` (étendue de `Staff`) | Staff | + `verification_status`, `order_number`, `gender`, `bio`, `keycloak_user_id` |
+| `memberships` | Staff | `professional_id`, `establishment_id`, `roles text[]`, `active` |
+| `acts` | Staff | `establishment_id`, `professional_id`, `label`, `duration_minutes`, `fee_xof`, `deposit_xof`, `cmu_covered` |
+| `consents` | Compliance | `patient_id`, `kind`, `version`, `granted_at`, `revoked_at` |
+| `health_data_access_log` | Compliance | `patient_id`, `actor_id`, `actor_kind`, `establishment_id`, `resource`, `action`, `reason`, `occurred_at` (ajout seul) |
+| `coverage_catalog` | Compliance | prestations couvertes par la CMU, établissements conventionnés (référentiel importé) |
+
+## 8. Chiffrement et protection des données de santé
+
+| Donnée | Mécanisme |
+| --- | --- |
+| Transport | TLS 1.2+ partout ; certificats internes gérés dans le cluster (cert-manager, Apache-2.0) |
+| Colonnes de santé (MedicalRecords, Telehealth, et notes médicales éventuelles) | **Chiffrement d'enveloppe** : clé de données par établissement, chiffrée par une clé maîtresse dans OpenBao (moteur Transit) ; AES-256-GCM côté application via `IFieldEncryptor` ; rotation de la clé maîtresse sans réécriture des données |
+| Documents | Stockage objet MinIO, chiffrement côté serveur (SSE-KMS adossé à OpenBao), liens signés de 5 minutes |
+| Sauvegardes | Chiffrées, conservées dans le pays, restauration testée chaque trimestre |
+| Appareil mobile | SQLite chiffrée (SQLCipher, licence BSD), clé dans le Keystore Android ou le Keychain iOS |
+| Journaux | Aucune donnée de santé ni numéro de téléphone complet dans les journaux (masquage `+225 07 •• •• •• 11`) |
+
+## 9. Messagerie et outbox
+
+L'infrastructure existante (outbox, DLQ, retry à paliers, consommateurs idempotents à trois états) est conservée. L'**enveloppe** évolue de façon compatible : on ajoute des champs à la classe de base `IntegrationEvent` et des en-têtes AMQP, sans en retirer.
+
+| Champ (corps) | Type | Rôle |
+| --- | --- | --- |
+| `EventId` | `Guid` | Existant |
+| `OccurredOn` | `DateTime` | Existant |
+| `EventVersion` | `int` | Nouveau : version du schéma (défaut 1) |
+| `Producer` | `string` | Nouveau : service producteur |
+| `CorrelationId` | `string?` | Nouveau : identifiant de corrélation HTTP d'origine |
+| `EstablishmentId` | `Guid?` | Nouveau : établissement concerné, absent pour un événement transverse au patient |
+| `DataClassification` | `string` | Nouveau : `public`, `internal`, `personal`, `health` |
+
+Règles : un événement `health` ne contient que des identifiants ; un consommateur qui traite un événement d'établissement positionne le contexte d'établissement avant d'écrire (RLS). Nouveaux événements du MVP : voir le [catalogue](../events/catalogue-evenements.md), section « Événements cibles de la plateforme ».
+
+## 10. Intégrations externes
+
+| Intégration | Port (Application) | Adaptateur (Infrastructure) | Résilience |
+| --- | --- | --- | --- |
+| Agrégateur de paiement | `IPaymentProvider` : `InitiateAsync`, `GetStatusAsync`, `RefundAsync`, `VerifyWebhook` | Un adaptateur par agrégateur ; simulateur pour le développement et les tests | Délai 10 s, retry idempotent sur `GetStatusAsync`, **interrogation de rattrapage** des transactions `pending` toutes les 2 minutes pendant 30 minutes |
+| Agrégateur SMS | `ISmsSender` | Adaptateur HTTP ; simulateur qui écrit dans un journal | File dédiée, retry à paliers, bascule possible vers un second agrégateur |
+| E-mail | `IEmailSender` | SMTP (relais) | Retry |
+| Stockage objet | `IDocumentStore` | Client S3 (MinIO) | – |
+| Vidéo (phase 2) | `IVideoRoomProvider` | SDK serveur LiveKit | – |
+| CNAM (plus tard) | `ICoverageVerifier` | À définir avec la CNAM | Repli : couverture déclarative |
+
+Les **webhooks entrants** passent par la Gateway sur une route dédiée sans jeton utilisateur, avec vérification de signature, filtrage par adresse IP de l'agrégateur si disponible, puis vérification du statut par un appel serveur à serveur avant toute transition.
+
+## 11. Synchronisation mobile et conflits
+
+| Donnée | Stratégie | Conflit |
+| --- | --- | --- |
+| Rendez-vous, reçus, fiches favorites | Cache en lecture, rafraîchi à l'ouverture et par notification | Le serveur fait foi |
+| Préférences, favoris | Écriture différée (file locale) | Dernier écrivain gagne, horodatage serveur |
+| Notes de l'app Pro en mode dégradé (phase 2) | Écriture différée avec `version` | Rejet `409` et fusion manuelle proposée |
+| Réservation, annulation, paiement | **Jamais différés** | Sans réseau : action refusée avec message explicite |
+
+Toute écriture porte un en-tête `Idempotency-Key` (UUID généré par le client) ; une reprise après coupure renvoie la même réponse sans double effet.
+
+## 12. Défense en profondeur
+
+| Couche | Contrôle |
+| --- | --- |
+| Bord | TLS, limitation de débit par adresse IP et par utilisateur (OTP : 5 envois par heure et par numéro), taille des requêtes bornée, en-têtes de sécurité |
+| Identité | Deux realms, MFA pour les privilèges, révocation des appareils, détection des connexions anormales (Keycloak) |
+| Gateway | Validation du jeton et de l'établissement actif |
+| Service | Politique d'endpoint (RBAC), contrôle ABAC dans le handler (relation de soin, délégation), validation FluentValidation |
+| Données | RLS PostgreSQL, chiffrement des colonnes de santé, rôle applicatif non propriétaire |
+| Réseau du cluster | NetworkPolicies Kubernetes : chaque service ne joint que sa base, RabbitMQ et ses dépendances déclarées |
+| Supervision | Journal d'accès aux données de santé, alertes sur les accès inhabituels (volume, horaire) |
+| Chaîne logicielle | Existant : actions épinglées, Semgrep, gitleaks, Trivy, audit des dépendances, SBOM |
+
+## 13. Infrastructure et CI/CD
+
+```mermaid
+flowchart LR
+  subgraph k3s[Cluster k3s, 3 nœuds, hébergeur ivoirien]
+    ING[Ingress TLS] --> GW[Gateway]
+    GW --> SVC[Services]
+    SVC --> PGP[(PostgreSQL primaire)]
+    PGP --> PGR[(Réplique)]
+    SVC --> MQ[RabbitMQ]
+    SVC --> RD[Redis]
+    SVC --> MIN[(MinIO)]
+    SVC --> BAO[OpenBao]
+    KC[Keycloak] --> PGP
+    OT[Collecteur OTel] --> PRO[Prometheus, Loki, Tempo, Grafana]
+  end
+  BK[(Sauvegardes chiffrées<br/>second site dans le pays)]
+  PGP -. WAL et sauvegardes .-> BK
+  MIN -. réplication .-> BK
+```
+
+| Sujet | Choix |
+| --- | --- |
+| Environnements | `dev` (local, Docker Compose existant), `recette` (cluster k3s réduit), `production` |
+| Manifestes | Kustomize par environnement dans `deploy/k8s/` (à créer) ; secrets injectés depuis OpenBao |
+| PostgreSQL dans le cluster | Opérateur CloudNativePG (Apache-2.0) : primaire, réplique, sauvegardes continues (WAL) vers MinIO du second site |
+| CI | Existant (`ci.yml`, `code-security.yml`, `images.yml`, `release.yml`) ; ajout des jobs : Angular workspace (3 apps), MAUI Android (Ubuntu), MAUI iOS (macOS, H8), authenticator Keycloak (Maven), tests de contrat OpenAPI |
+| CD | Déploiement en recette à chaque fusion sur `develop` ; production sur tag `vX.Y.Z` après validation ; migrations exécutées par un Job Kubernetes avant le déploiement des services |
+| Mobile | Builds signés par la CI, publication manuelle sur les stores au MVP |
+
+## 14. Observabilité, engagements, alertes
+
+| Signal | Source | Alerte (exemples) |
+| --- | --- | --- |
+| Disponibilité des parcours | Sondes synthétiques (recherche, réservation simulée) | < 99,5 % sur 1 h glissante |
+| Latence | Traces OTel | p95 > 800 ms sur 10 min (recherche, réservation) |
+| Paiements | Métriques Payment | taux d'échec > 10 % sur 15 min ; transaction `pending` > 30 min |
+| SMS et OTP | Métriques Notification et Keycloak | taux d'échec d'envoi > 5 % ; délai de livraison > 2 min |
+| Messagerie | RabbitMQ | DLQ non vide ; file > 1 000 messages |
+| Sécurité | Journal d'accès, Keycloak | accès de santé hors horaires ou en volume anormal ; pics d'échecs d'OTP |
+
+Tableaux de bord : un par parcours (recherche, réservation, paiement, notification) et un technique par service. Engagements : disponibilité 99,5 %, RPO 15 min, RTO 4 h (architecture générale § 15).
+
+## 15. Risques identifiés
+
+| Risque | Impact | Probabilité | Mitigation |
+| --- | --- | --- | --- |
+| Fuite de données entre établissements | Critique | Moyenne | Double filtre (EF Core et RLS), tests croisés obligatoires, rôle applicatif non propriétaire |
+| Retard des contrats (agrégateurs, hébergeur) | Élevé (calendrier) | Élevée | Démarches lancées dès le cadrage ; simulateurs pour développer sans contrat |
+| Confirmation de paiement erronée | Élevé | Moyenne | Webhook signé + vérification serveur + rattrapage ; journal immuable |
+| Double réservation d'un créneau | Élevé | Moyenne | Contrainte d'exclusion PostgreSQL, statut `held` à durée limitée |
+| Indisponibilité de l'agrégateur SMS (OTP impossible) | Élevé | Moyenne | Second agrégateur en secours ; connexion biométrique par appareil de confiance |
+| Maintien du SPI Java de Keycloak par une équipe .NET | Moyen | Moyenne | Code minimal, tests automatisés, montée de version de Keycloak testée en CI |
+| Exploitation de k3s et de ses composants (CloudNativePG, OpenBao, MinIO) | Élevé | Moyenne | Runbooks, recette d'exploitation avant la production, contrat d'infogérance à étudier |
+| Performance des apps MAUI sur Android d'entrée de gamme | Moyen | Moyenne | Mesure sur un appareil réel dès la première itération mobile ; budget de démarrage et de taille |
+| Évolution réglementaire (télémédecine, données de santé) | Moyen | Moyenne | Fonctionnalités désactivables par paramètre ; avis juridique avant chaque phase |
