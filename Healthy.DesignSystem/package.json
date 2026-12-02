@@ -1,0 +1,15 @@
+{
+  "name": "@healthy/design-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jetons de design Healthy (charte Vitalité) : source DTCG, sorties CSS, SCSS, Angular Material 3 et .NET MAUI",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "style-dictionary": "~5.8.0"
+  }
+}

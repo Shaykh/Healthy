@@ -6,6 +6,8 @@
 
 Système de gestion hospitalière en microservices, construit avec .NET 10, une Gateway YARP, un Dashboard Angular, RabbitMQ pour la messagerie et PostgreSQL pour la persistance.
 
+> **Évolution en cours** : Healthy évolue vers une plateforme de santé numérique ouverte aux patients et à plusieurs établissements, pour la Côte d'Ivoire. La cible est décrite par le [cahier des besoins](docs/besoins/cahier-besoins-plateforme-sante-ci.md) ; l'[analyse d'écarts et les hypothèses de cadrage](docs/besoins/analyse-ecarts-et-hypotheses.md) (H1 à H8) préparent le cadrage, prochaine étape. La charte graphique commune à toutes les interfaces est dans [Healthy.DesignSystem](Healthy.DesignSystem/README.md) ([ADR 0003](docs/adr/0003-charte-graphique-et-jetons-de-design.md)).
+
 ## Vue d'ensemble de l'architecture
 
 Chaque microservice est une solution .NET indépendante. La solution racine `healthy.slnx` regroupe la Gateway et les projets d'API de tous les services pour le développement local.
@@ -31,12 +33,13 @@ Healthy/
 ├── Healthy.MedicalRecords/         # Microservice des dossiers médicaux
 ├── Healthy.Billing/                # Microservice de facturation et de paiement
 ├── Healthy.Staff/                  # Microservice du personnel et des employés
-├── Healthy.Inventory/              # Microservice de l'inventaire médical
+├── Healthy.Inventory/              # Microservice de l'inventaire médical (gelé : hors du cahier des besoins, hypothèse H3)
 ├── Healthy.Notification/           # Microservice de notifications (consomme les événements d'intégration)
 ├── Healthy.Dashboard/              # SPA d'administration Angular 22 (Angular Material ; n'appelle que la Gateway ; voir [README du Dashboard](Healthy.Dashboard/README.md))
+├── Healthy.DesignSystem/          # Charte graphique « Vitalité » : jetons de design, polices, logos ; sorties CSS, SCSS, Angular Material et .NET MAUI (voir [README](Healthy.DesignSystem/README.md))
 ├── Healthy.Tools/                  # Outils annexes (anonymisation)
 ├── docker/                         # Fichiers de support Docker (init PostgreSQL, realm Keycloak, image des migrations)
-├── docs/                           # Documentation ([risques](docs/RISKS_AND_IMPROVEMENTS.md), [runbooks](docs/RUNBOOKS.md), [architecture du Dashboard](docs/FRONTEND_ARCHITECTURE.md), [sécurité](docs/SECURITE.md), [CI/CD](docs/CHAINE_CI_CD.md), [événements](docs/events/catalogue-evenements.md))
+├── docs/                           # Documentation ([risques](docs/RISKS_AND_IMPROVEMENTS.md), [runbooks](docs/RUNBOOKS.md), [architecture du Dashboard](docs/FRONTEND_ARCHITECTURE.md), [sécurité](docs/SECURITE.md), [CI/CD](docs/CHAINE_CI_CD.md), [événements](docs/events/catalogue-evenements.md), [besoins et hypothèses de cadrage](docs/besoins/analyse-ecarts-et-hypotheses.md))
 │
 └── README.md                       # Ce fichier
 ```
@@ -239,6 +242,8 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **API** : CRUD REST sur `/api/staff` (lecture par identifiant, liste avec recherche, type, rôle et pagination, création, mise à jour, suppression)
 
 ### Healthy.Inventory
+
+> **Gelé** depuis le 02/12/2026 (hypothèse H3 de l'[analyse d'écarts](docs/besoins/analyse-ecarts-et-hypotheses.md)) : conservé, compilé et testé en CI, sans évolution fonctionnelle ; le cahier des besoins n'en a pas l'usage.
 
 - **Rôle** : gère les fournitures, les équipements et le suivi des stocks médicaux.
 - **Ports** : 5166 (HTTP), 7008 (HTTPS)

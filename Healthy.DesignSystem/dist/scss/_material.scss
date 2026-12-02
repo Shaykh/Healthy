@@ -1,0 +1,89 @@
+// Fichier généré par Healthy.DesignSystem/build.mjs depuis tokens/ : ne pas modifier à la main.
+// Thème Angular Material 3 aux couleurs de la charte Vitalité.
+// Usage dans styles.scss :
+//   @use '<chemin>/Healthy.DesignSystem/dist/scss/material' as hy;
+//   @use '<chemin>/Healthy.DesignSystem/dist/scss/fonts' with ($font-path: '/fonts');
+//   @include hy.theme($density: -1);   // -1 à -2 pour le backoffice, 0 pour le grand public
+// et importer dist/css/healthy-tokens.css (angular.json, "styles").
+@use '@angular/material' as mat;
+
+@mixin theme($density: 0) {
+  html {
+    // Palette de départ : sert seulement aux nuances dérivées que Material calcule lui-même ;
+    // les couleurs de rôle sont redéfinies juste après, à partir des jetons.
+    @include mat.theme(
+      (
+        color: (theme-type: light, primary: mat.$green-palette, tertiary: mat.$blue-palette),
+        typography: (
+          brand-family: (Lexend, system-ui, 'Segoe UI', Roboto, sans-serif),
+          plain-family: ('Atkinson Hyperlegible Next', system-ui, 'Segoe UI', Roboto, sans-serif),
+          bold-weight: 600,
+          medium-weight: 500,
+          regular-weight: 400,
+        ),
+        density: $density,
+      )
+    );
+
+    --mat-sys-primary: var(--hy-color-primary-default);
+    --mat-sys-on-primary: var(--hy-color-text-on-primary);
+    --mat-sys-primary-container: var(--hy-color-primary-container);
+    --mat-sys-on-primary-container: var(--hy-color-primary-on-container);
+    --mat-sys-secondary: var(--hy-color-accent-default);
+    --mat-sys-on-secondary: var(--hy-color-text-on-accent);
+    --mat-sys-secondary-container: var(--hy-color-accent-container);
+    --mat-sys-on-secondary-container: var(--hy-color-accent-on-container);
+    --mat-sys-tertiary: var(--hy-color-info-solid);
+    --mat-sys-on-tertiary: var(--hy-color-text-inverse);
+    --mat-sys-tertiary-container: var(--hy-color-info-container);
+    --mat-sys-on-tertiary-container: var(--hy-color-info-text);
+    --mat-sys-error: var(--hy-color-danger-solid);
+    --mat-sys-on-error: var(--hy-color-text-inverse);
+    --mat-sys-error-container: var(--hy-color-danger-container);
+    --mat-sys-on-error-container: var(--hy-color-danger-text);
+    --mat-sys-background: var(--hy-color-surface-canvas);
+    --mat-sys-on-background: var(--hy-color-text-primary);
+    --mat-sys-surface: var(--hy-color-surface-canvas);
+    --mat-sys-on-surface: var(--hy-color-text-primary);
+    --mat-sys-surface-variant: var(--hy-color-surface-subtle);
+    --mat-sys-on-surface-variant: var(--hy-color-text-secondary);
+    --mat-sys-surface-container-lowest: var(--hy-color-surface-default);
+    --mat-sys-surface-container-low: var(--hy-color-surface-default);
+    --mat-sys-surface-container: var(--hy-color-surface-default);
+    --mat-sys-surface-container-high: var(--hy-color-surface-subtle);
+    --mat-sys-surface-container-highest: var(--hy-color-surface-sunken);
+    --mat-sys-surface-bright: var(--hy-color-surface-default);
+    --mat-sys-surface-dim: var(--hy-color-surface-sunken);
+    --mat-sys-inverse-surface: var(--hy-color-surface-inverse);
+    --mat-sys-inverse-on-surface: var(--hy-color-text-inverse);
+    --mat-sys-outline: var(--hy-color-border-control);
+    --mat-sys-outline-variant: var(--hy-color-border-default);
+    --mat-sys-corner-extra-small: var(--hy-radius-xs);
+    --mat-sys-corner-small: var(--hy-radius-sm);
+    --mat-sys-corner-medium: var(--hy-radius-md);
+    --mat-sys-corner-large: var(--hy-radius-lg);
+    --mat-sys-corner-extra-large: var(--hy-radius-xl);
+    // Boutons et onglets : police de marque (Lexend).
+    --mat-sys-label-large-font: var(--hy-font-family-brand);
+    --mat-sys-label-medium-font: var(--hy-font-family-brand);
+    --mat-sys-title-large-font: var(--hy-font-family-brand);
+    --mat-sys-title-medium-font: var(--hy-font-family-brand);
+
+    font-family: var(--hy-font-family-data);
+    background: var(--hy-color-surface-canvas);
+    color: var(--hy-color-text-primary);
+  }
+
+  // Montants, identifiants et colonnes de tableau : chiffres tabulaires.
+  .mat-mdc-table,
+  .hy-numeric {
+    font-family: var(--hy-font-family-data);
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Focus visible et épais (3 px), contrasté sur tous les fonds.
+  :focus-visible {
+    outline: var(--hy-border-width-focus) solid var(--hy-color-border-focus);
+    outline-offset: 2px;
+  }
+}

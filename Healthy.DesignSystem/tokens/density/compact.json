@@ -1,0 +1,25 @@
+{
+  "density": {
+    "$description": "Backoffice web et applications mobiles professionnelles",
+    "control-height": {
+      "$value": "40px",
+      "$type": "dimension"
+    },
+    "touch-target": {
+      "$value": "44px",
+      "$type": "dimension"
+    },
+    "row-height": {
+      "$value": "44px",
+      "$type": "dimension"
+    },
+    "gutter": {
+      "$value": "16px",
+      "$type": "dimension"
+    },
+    "text-body": {
+      "$value": "{typography.data}",
+      "$type": "typography"
+    }
+  }
+}

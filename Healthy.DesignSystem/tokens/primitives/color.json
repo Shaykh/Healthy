@@ -1,0 +1,388 @@
+{
+  "palette": {
+    "white": {
+      "$value": "#FFFFFF",
+      "$type": "color"
+    },
+    "black": {
+      "$value": "#000000",
+      "$type": "color"
+    },
+    "forest": {
+      "$description": "Vert forêt, couleur primaire de la marque",
+      "50": {
+        "$value": "#F2F9F4",
+        "$type": "color"
+      },
+      "100": {
+        "$value": "#E2F1E7",
+        "$type": "color"
+      },
+      "200": {
+        "$value": "#C5E4CF",
+        "$type": "color"
+      },
+      "300": {
+        "$value": "#A0CEB0",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#79B08D",
+        "$type": "color"
+      },
+      "500": {
+        "$value": "#56936D",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#3B7754",
+        "$type": "color"
+      },
+      "700": {
+        "$value": "#1E5C3A",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#194B2F",
+        "$type": "color"
+      },
+      "900": {
+        "$value": "#0C341E",
+        "$type": "color"
+      },
+      "950": {
+        "$value": "#021E0F",
+        "$type": "color"
+      }
+    },
+    "terracotta": {
+      "$description": "Terre cuite, couleur d'accent (jamais pour les erreurs)",
+      "50": {
+        "$value": "#FFF4F0",
+        "$type": "color"
+      },
+      "100": {
+        "$value": "#FEE7DE",
+        "$type": "color"
+      },
+      "200": {
+        "$value": "#FFCFB9",
+        "$type": "color"
+      },
+      "300": {
+        "$value": "#FCAA86",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#E58458",
+        "$type": "color"
+      },
+      "500": {
+        "$value": "#C8622F",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#B8541F",
+        "$type": "color"
+      },
+      "700": {
+        "$value": "#883602",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#6A2902",
+        "$type": "color"
+      },
+      "900": {
+        "$value": "#4B1A00",
+        "$type": "color"
+      },
+      "950": {
+        "$value": "#2D0D00",
+        "$type": "color"
+      }
+    },
+    "sand": {
+      "$description": "Sable, fonds chaleureux",
+      "50": {
+        "$value": "#F9F6F3",
+        "$type": "color"
+      },
+      "100": {
+        "$value": "#F4EBDD",
+        "$type": "color"
+      },
+      "200": {
+        "$value": "#E3D9CB",
+        "$type": "color"
+      },
+      "300": {
+        "$value": "#CDBFA9",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#C8A878",
+        "$type": "color"
+      },
+      "500": {
+        "$value": "#938065",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#78664C",
+        "$type": "color"
+      },
+      "700": {
+        "$value": "#605037",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#4B3D28",
+        "$type": "color"
+      },
+      "900": {
+        "$value": "#342919",
+        "$type": "color"
+      },
+      "950": {
+        "$value": "#1F170B",
+        "$type": "color"
+      }
+    },
+    "neutral": {
+      "$description": "Gris chaud, textes et bordures",
+      "50": {
+        "$value": "#F7F7F5",
+        "$type": "color"
+      },
+      "100": {
+        "$value": "#EEECEA",
+        "$type": "color"
+      },
+      "200": {
+        "$value": "#DDDAD6",
+        "$type": "color"
+      },
+      "300": {
+        "$value": "#C4C0B9",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#A6A199",
+        "$type": "color"
+      },
+      "500": {
+        "$value": "#88827A",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#6D6860",
+        "$type": "color"
+      },
+      "700": {
+        "$value": "#56524A",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#433F39",
+        "$type": "color"
+      },
+      "900": {
+        "$value": "#2E2B26",
+        "$type": "color"
+      },
+      "950": {
+        "$value": "#1A1814",
+        "$type": "color"
+      }
+    },
+    "success": {
+      "$description": "Vert feuille (succès), plus jaune que la forêt",
+      "50": {
+        "$value": "#F2FAEE",
+        "$type": "color"
+      },
+      "100": {
+        "$value": "#E2F3DB",
+        "$type": "color"
+      },
+      "200": {
+        "$value": "#C5E6B7",
+        "$type": "color"
+      },
+      "300": {
+        "$value": "#A1D18A",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#7AB45D",
+        "$type": "color"
+      },
+      "500": {
+        "$value": "#589635",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#3D7A12",
+        "$type": "color"
+      },
+      "700": {
+        "$value": "#2C6101",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#214C01",
+        "$type": "color"
+      },
+      "900": {
+        "$value": "#153400",
+        "$type": "color"
+      },
+      "950": {
+        "$value": "#091E00",
+        "$type": "color"
+      }
+    },
+    "warning": {
+      "$description": "Ocre (avertissement)",
+      "50": {
+        "$value": "#FDF6EB",
+        "$type": "color"
+      },
+      "100": {
+        "$value": "#F9EBD5",
+        "$type": "color"
+      },
+      "200": {
+        "$value": "#F3D6AB",
+        "$type": "color"
+      },
+      "300": {
+        "$value": "#E4B978",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#CA9741",
+        "$type": "color"
+      },
+      "500": {
+        "$value": "#B07A00",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#8A6004",
+        "$type": "color"
+      },
+      "700": {
+        "$value": "#6E4B03",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#563A02",
+        "$type": "color"
+      },
+      "900": {
+        "$value": "#3C2700",
+        "$type": "color"
+      },
+      "950": {
+        "$value": "#231500",
+        "$type": "color"
+      }
+    },
+    "danger": {
+      "$description": "Rouge franc (erreur, danger), distinct de la terre cuite",
+      "50": {
+        "$value": "#FFF4F2",
+        "$type": "color"
+      },
+      "100": {
+        "$value": "#FFE6E2",
+        "$type": "color"
+      },
+      "200": {
+        "$value": "#FECDC5",
+        "$type": "color"
+      },
+      "300": {
+        "$value": "#FEA799",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#F87261",
+        "$type": "color"
+      },
+      "500": {
+        "$value": "#DB4B3C",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#B42318",
+        "$type": "color"
+      },
+      "700": {
+        "$value": "#9C0E06",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#7C0401",
+        "$type": "color"
+      },
+      "900": {
+        "$value": "#580100",
+        "$type": "color"
+      },
+      "950": {
+        "$value": "#360100",
+        "$type": "color"
+      }
+    },
+    "info": {
+      "$description": "Bleu lagune (information, focus)",
+      "50": {
+        "$value": "#F1F7FF",
+        "$type": "color"
+      },
+      "100": {
+        "$value": "#E2EEFE",
+        "$type": "color"
+      },
+      "200": {
+        "$value": "#C3DDFE",
+        "$type": "color"
+      },
+      "300": {
+        "$value": "#96C4FE",
+        "$type": "color"
+      },
+      "400": {
+        "$value": "#69A4ED",
+        "$type": "color"
+      },
+      "500": {
+        "$value": "#4585D1",
+        "$type": "color"
+      },
+      "600": {
+        "$value": "#1D5FA8",
+        "$type": "color"
+      },
+      "700": {
+        "$value": "#135296",
+        "$type": "color"
+      },
+      "800": {
+        "$value": "#053F7A",
+        "$type": "color"
+      },
+      "900": {
+        "$value": "#012B57",
+        "$type": "color"
+      },
+      "950": {
+        "$value": "#001836",
+        "$type": "color"
+      }
+    }
+  }
+}
