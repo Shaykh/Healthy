@@ -325,6 +325,7 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 | `staff.membership-changed` | Staff | Directory (index), synchronisation Keycloak (claim `establishments`) | internal | `MembershipId`, `ProfessionalId`, `EstablishmentId`, `Roles`, `Status` | Spécifié (phase 3) |
 | `staff.act-changed` | Staff | Directory (tarifs, CMU), Appointment (durées) | internal | `ActId`, `ProfessionalId`, `EstablishmentId`, `DurationMinutes`, `FeeXof`, `CmuCovered`, `Deleted` | Spécifié (phase 3) |
 | `directory.establishment-verified` | Directory | Notification, Staff (activation des appartenances) | internal | `EstablishmentId`, `VerifiedAt` | Spécifié (phase 3) |
+| `directory.establishment-settings-changed` | Directory | Appointment (horizon, délais), Payment (acompte) | internal | `EstablishmentId`, `Settings` (valeurs effectives), `EffectiveFrom` | Spécifié (phase 3) |
 | `directory.establishment-suspended` | Directory | Appointment, Notification | internal | `EstablishmentId`, `Reason` | Spécifié (phase 3) |
 | `appointment.slots-changed` | Appointment | Directory (`next_available_at`) | public | `ProfessionalId`, `SiteId`, `NextAvailableAt` | Spécifié (phase 3) |
 | `appointment.booked` | Appointment | Notification (SMS de confirmation, rappel planifié), Billing | personal | `AppointmentId`, `Code`, `PatientId`, `ProfessionalId`, `SiteId`, `Start`, `ActId`, `PaymentMode`, `AmountXof` | Spécifié (phase 3) |

@@ -7,7 +7,7 @@
 
 | Inclus (MVP) | Exclus |
 | --- | --- |
-| PAT-001 à 005, PAT-008 à 013, PAT-015 ; PRO-001 à 007 ; ETA-001 à 003, ETA-005, ETA-010, ETA-011 ; ADM-002 à 008, ADM-015 (outil externe), ADM-020 ; CI-001, CI-002, CI-003 (déclaratif) | PAT-006, PAT-007, PAT-014 (phase 2) ; PRO-010 remplaçants (phase 2) ; ETA-004, 006 à 009, 012 à 022 hors accueil (phase 2) ; ADM-013 modération, ADM-016 à 018 (phase 2) |
+| PAT-001 à 005, PAT-008 à 013, PAT-015 ; ADM-001, ADM-007, ADM-008, ADM-019, ADM-022, ADM-023 (ajoutés le 02/12/2026) ; PRO-001 à 007 ; ETA-001 à 003, ETA-005, ETA-010, ETA-011 ; ADM-002 à 008, ADM-015 (outil externe), ADM-020 ; CI-001, CI-002, CI-003 (déclaratif) | PAT-006, PAT-007, PAT-014 (phase 2) ; PRO-010 remplaçants (phase 2) ; ETA-004, 006 à 009, 012 à 022 hors accueil (phase 2) ; ADM-013 modération, ADM-016 à 018 (phase 2) |
 
 ## 2. Règles de gestion
 
@@ -31,6 +31,12 @@
 | RG-016 | Le professionnel qui crée un établissement en devient `establishment_admin` ; pour un cabinet individuel, il y est aussi `practitioner`. |
 | RG-017 | Une invitation à rejoindre un établissement est envoyée par e-mail, expire au bout de 7 jours et prend effet à l'acceptation ; un établissement garde au moins un `establishment_admin`. |
 | RG-018 | Tarifs en XOF entiers ; un acte a une durée de 5 à 240 minutes, multiple de 5. |
+| RG-080 | Récupération d'accès : un patient qui a gardé son numéro se reconnecte par OTP (aucun mot de passe à récupérer). S'il a perdu son numéro, le support change le numéro après vérification d'identité (nom, date de naissance, un rendez-vous ou une facture récents) ; un SMS est envoyé à l'ancien et au nouveau numéro, toutes les sessions sont révoquées, l'opération est journalisée. |
+| RG-081 | Les rôles de l'exploitant (`platform_admin`, `verifier`, `support`, `moderator`) sont attribués dans la console Keycloak du realm professionnels par un `platform_admin`, avec MFA obligatoire, et revus chaque trimestre ; il n'existe pas d'écran Healthy pour les attribuer au MVP. |
+| RG-082 | Paramètres de la plateforme modifiables par `platform_admin` : bornes des paramètres d'établissement (chapeau § 5), durée de rétention du créneau pendant un paiement, délais de la liste d'attente, textes légaux en vigueur (versions des consentements). Toute modification est historisée. |
+| RG-083 | Paramètres d'un établissement (chapeau § 5) : modifiables par `establishment_admin` dans les bornes de RG-082 ; une modification s'applique aux réservations futures, jamais aux rendez-vous déjà pris. |
+| RG-084 | Indicateurs d'activité (ADM-001, ADM-019) : établissements et professionnels publiés, comptes patients, rendez-vous pris, honorés, annulés et manqués, paiements réussis et échoués, SMS envoyés ; présentés par jour et par commune dans un tableau de bord de supervision accessible aux `platform_admin`, sans donnée nominative. |
+| RG-085 | Incidents techniques (ADM-022) : déclarés par les alertes de supervision ou par l'exploitant dans l'outil de suivi retenu avec le support (question ouverte Q6), avec gravité, impact sur les parcours, actions et clôture ; un incident de sécurité suit en plus la procédure de déclaration réglementaire. |
 | RG-019 | Le support (`support`) voit les données administratives d'un compte (identité, téléphone masqué sauf les 2 derniers chiffres, statut, rendez-vous sans motif) ; toute consultation est journalisée. |
 
 ## 3. Cycle de vie de la vérification
@@ -168,9 +174,50 @@ stateDiagram-v2
 - Étant donné un établissement dont je ne suis pas membre, quand une requête le désigne, alors elle est refusée (`403`).
 - Étant donné la bascule vers mon cabinet, quand j'ouvre l'agenda, alors seuls les rendez-vous du cabinet apparaissent.
 
-### US-018 et US-019 — Réservées
+### US-018 — Récupérer l'accès à mon compte
+**En tant que** patient **je veux** retrouver mon compte après un changement de téléphone ou de numéro **afin de** ne pas perdre mes rendez-vous et mes proches.
+**Couvre** : PAT-003 · **Règles** : RG-002, RG-080 · **Politiques** : POL-193 · **Contrats** : realm Keycloak « patients », `supportChangePatientPhone`
+**Critères d'acceptation**
+- Étant donné un nouveau téléphone avec le même numéro, quand je me connecte, alors un OTP suffit et je retrouve tout.
+- Étant donné un numéro perdu, quand le support a vérifié mon identité et saisi mon nouveau numéro, alors je reçois un SMS sur les deux numéros, mes anciennes sessions sont fermées et je me connecte avec le nouveau.
+- Étant donné un nouveau numéro déjà utilisé par un autre compte, quand le support le saisit, alors c'est refusé.
 
-Numéros réservés pour des ajustements de ce domaine pendant la validation.
+### US-019 — Paramétrer les règles de mon établissement
+**En tant qu'**administrateur d'établissement **je veux** régler l'horizon de réservation, les délais, l'acompte et le paiement sur place **afin d'**adapter la plateforme à mon organisation.
+**Couvre** : ETA-009, ETA-010, PRO-006 · **Règles** : RG-082, RG-083 · **Politique** : POL-111 · **Contrats** : `getEstablishmentSettings`, `updateEstablishmentSettings` · `directory.establishment-settings-changed`
+**Critères d'acceptation**
+- Étant donné un délai d'annulation gratuite de 100 heures, quand j'enregistre, alors c'est refusé (borne de 72 heures).
+- Étant donné un délai passé de 24 à 48 heures, quand un patient annule un rendez-vous pris avant la modification, alors l'ancien délai s'applique.
+
+## 4 bis. Back-office d'exploitation (ajouté le 02/12/2026)
+
+### US-080 — Suivre l'activité de la plateforme
+**En tant qu'**administrateur **je veux** un tableau de bord des indicateurs d'activité **afin de** piloter le pilote.
+**Couvre** : ADM-001, ADM-019 · **Règles** : RG-084 · **Politique** : rôle `platform_admin` (accès au tableau de bord de supervision par Keycloak) · **Contrats** : métriques métier `healthy.*` (DAT § 14), aucune API
+**Critères d'acceptation**
+- Étant donné un rendez-vous honoré, quand le tableau de bord se rafraîchit, alors l'indicateur du jour augmente, sans qu'aucun nom de patient ou de praticien n'apparaisse.
+- Étant donné un utilisateur sans rôle `platform_admin`, quand il ouvre le tableau de bord, alors l'accès est refusé.
+
+### US-081 — Gérer les comptes de l'exploitant
+**En tant qu'**administrateur **je veux** attribuer et retirer les rôles de vérification, de support et de modération **afin que** chacun n'ait que les droits de sa fonction.
+**Couvre** : ADM-007, ADM-008 · **Règles** : RG-081 · **Politique** : `platform_admin` (console Keycloak) · **Contrats** : realm Keycloak « professionnels »
+**Critères d'acceptation**
+- Étant donné un compte exploitant sans MFA, quand il se connecte au back-office, alors la configuration de la MFA est exigée.
+- Étant donné un rôle retiré, quand le jeton suivant est émis (5 minutes au plus), alors les écrans correspondants ne sont plus accessibles.
+
+### US-082 — Suivre les incidents
+**En tant qu'**exploitant **je veux** enregistrer et suivre les incidents techniques **afin de** les résoudre et d'en garder la trace.
+**Couvre** : ADM-022 · **Règles** : RG-085 · **Politique** : – (outil externe) · **Contrats** : alertes de supervision (DAT § 14)
+**Critères d'acceptation**
+- Étant donné une alerte de taux d'échec des paiements, quand elle se déclenche, alors un incident est ouvert dans l'outil de suivi avec le lien vers le tableau de bord.
+
+### US-083 — Paramétrer la plateforme
+**En tant qu'**administrateur **je veux** régler les bornes et les durées de la plateforme **afin d'**ajuster le service sans livrer de code.
+**Couvre** : ADM-023 · **Règles** : RG-082 · **Politique** : POL-192 · **Contrats** : `getPlatformSettings`, `updatePlatformSettings`
+**Critères d'acceptation**
+- Étant donné une borne abaissée sous la valeur d'un établissement, quand elle est enregistrée, alors l'établissement est ramené à la nouvelle borne et son administrateur est prévenu.
+
+### US-084 à US-089 — Réservées
 
 ## 5. Écrans
 

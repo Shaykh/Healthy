@@ -8,7 +8,7 @@ Ce document est le **chapeau** ; le détail est découpé par domaine :
 
 | Domaine | Fichier | Règles | User stories |
 | --- | --- | --- | --- |
-| Comptes, établissements, vérification, back-office | [HEALTHY-Specifications-Fonctionnelles-Comptes.md](HEALTHY-Specifications-Fonctionnelles-Comptes.md) | RG-001 à RG-019 | US-001 à US-019 |
+| Comptes, établissements, vérification, back-office | [HEALTHY-Specifications-Fonctionnelles-Comptes.md](HEALTHY-Specifications-Fonctionnelles-Comptes.md) | RG-001 à RG-019, RG-080 à RG-085 | US-001 à US-019, US-080 à US-089 |
 | Annuaire | [HEALTHY-Specifications-Fonctionnelles-Annuaire.md](HEALTHY-Specifications-Fonctionnelles-Annuaire.md) | RG-020 à RG-029 | US-020 à US-029 |
 | Rendez-vous, agenda, accueil, notifications | [HEALTHY-Specifications-Fonctionnelles-RendezVous.md](HEALTHY-Specifications-Fonctionnelles-RendezVous.md) | RG-030 à RG-059 | US-030 à US-059 |
 | Paiement et facturation | [HEALTHY-Specifications-Fonctionnelles-Paiement.md](HEALTHY-Specifications-Fonctionnelles-Paiement.md) | RG-060 à RG-079 | US-060 à US-079 |
@@ -36,7 +36,7 @@ Ce document est le **chapeau** ; le détail est découpé par domaine :
 | Rendez-vous et agenda | Créneaux, réservation pour soi ou un proche, annulation, déplacement, liste d'attente, rappels, agenda, disponibilités, blocages, accueil, file d'attente | Questionnaire et documents préalables RDV-008/009 (2), synchronisation avec des agendas externes AGE-015 (2) |
 | Paiement et facturation | Paiement en ligne par l'agrégateur, paiement sur place, factures, reçus, remboursements, clôture journalière, supervision | Tiers payant et CMU automatisés (3), commissions et abonnements BIZ (à confirmer), export comptable FIN-011 (2) |
 | Notifications | SMS et e-mail, notifications dans l'application, préférences | Push (2), messagerie COM-004/005 (2) |
-| Back-office | Vérification, suspension, référentiels, assistance, supervision des paiements | Modération des avis (après H4), campagnes, contenu éditorial (2) |
+| Back-office | Vérification, suspension, référentiels, assistance, supervision des paiements, tableau de bord d'activité, rôles de l'exploitant, incidents, paramètres de la plateforme et des établissements | Modération des avis (après H4), campagnes, contenu éditorial (2) |
 
 ## 3. Parcours principaux
 
@@ -85,6 +85,8 @@ Les cycles détaillés sont dans chaque domaine : rendez-vous (RendezVous § 3),
 ## 5. Paramètres par établissement
 
 Plusieurs règles ont une **valeur par défaut** modifiable par l'établissement (`establishment_admin`), dans des bornes fixées par la plateforme :
+
+Ces paramètres se règlent par US-019 (établissement) dans les bornes fixées par US-083 (plateforme).
 
 | Paramètre | Défaut | Bornes | Règle |
 | --- | --- | --- | --- |

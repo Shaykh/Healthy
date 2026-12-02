@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Healthy – API de la plateforme (MVP)
-  version: 0.2.0-cadrage
+  version: 0.3.0-cadrage
   description: 'Contrat de référence des API de la plateforme Healthy (MVP du cahier des besoins v1.1). Rédigé au cadrage (phase 2) : complété en phase 3 pour couvrir les user stories du MVP (docs/cadrage/HEALTHY-Specifications-Fonctionnelles*.md)
     ; `x-phase: 2` signale une opération hors MVP.
 
@@ -620,6 +620,157 @@ paths:
         '401':
           $ref: '#/components/responses/Problem'
         '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/establishments/{establishmentId}/settings:
+    get:
+      operationId: getEstablishmentSettings
+      summary: Consulter les paramètres de l'établissement (délais, acompte, paiement sur place)
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentSettings'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateEstablishmentSettings
+      summary: Modifier les paramètres de l'établissement dans les bornes de la plateforme
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstablishmentSettings'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentSettings'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/admin/settings:
+    get:
+      operationId: getPlatformSettings
+      summary: Consulter les paramètres de la plateforme
+      tags:
+      - Administration
+      x-service: Directory
+      x-policy: POL-192
+      x-abac: none
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updatePlatformSettings
+      summary: Modifier les paramètres de la plateforme (bornes, durées, versions des textes légaux)
+      tags:
+      - Administration
+      x-service: Directory
+      x-policy: POL-192
+      x-abac: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformSettings'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/support/accounts/{patientId}/phone:
+    post:
+      operationId: supportChangePatientPhone
+      summary: Changer le numéro d'un patient après vérification d'identité (numéro perdu)
+      tags:
+      - Administration
+      x-service: Patient
+      x-policy: POL-193
+      x-abac: none
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneChangeInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
           $ref: '#/components/responses/Problem'
   /api/v1/professionals/me:
     get:
@@ -3540,6 +3691,63 @@ components:
         expiresAt:
           type: string
           format: date-time
+    EstablishmentSettings:
+      type: object
+      properties:
+        bookingHorizonDays:
+          type: integer
+          minimum: 7
+          maximum: 180
+        minimumNoticeHours:
+          type: integer
+          minimum: 0
+          maximum: 72
+        freeCancellationHours:
+          type: integer
+          minimum: 0
+          maximum: 72
+        onSitePaymentAllowed:
+          type: boolean
+        depositPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        reminders:
+          type: array
+          items:
+            type: string
+            example: PT2H
+    PlatformSettings:
+      type: object
+      properties:
+        bounds:
+          type: object
+          description: Bornes des paramètres d'établissement
+        paymentHoldMinutes:
+          type: integer
+        waitlistOfferMinutes:
+          type: integer
+        legalTextVersions:
+          type: object
+          additionalProperties:
+            type: string
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          type: string
+    PhoneChangeInput:
+      type: object
+      properties:
+        newPhone:
+          type: string
+          description: E.164
+        identityCheck:
+          type: string
+          description: Éléments vérifiés (journalisés)
+      required:
+      - newPhone
+      - identityCheck
     DeletionRequest:
       type: object
       properties:

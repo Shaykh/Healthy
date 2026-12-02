@@ -105,14 +105,14 @@ Validé le 02/12/2026. Références : [cadrage](../docs/cadrage/README.md), [sp�
 | [09](iteration-09-socle-back-end-plateforme.md) | Socle back-end de la plateforme | Rôles PostgreSQL séparés, contexte d'établissement (middleware, filtres EF, intercepteur RLS, tests d'architecture et croisés), format d'erreurs C11, enveloppe d'événements v2, idempotence, couverture OpenAPI, Gateway (établissement actif) ; ports et simulateurs reportés aux itérations consommatrices (D1) | – | 08 | 📝 Plan validé le 02/12/2026 |
 | 10 | Socle front et mobile | Workspace `Healthy.Web` (Dashboard migré en back-office, squelettes web patient et portail pro), `Healthy.Mobile` (Core, UI, Patient, Pro), thème Vitalité, clients générés, jobs CI Angular et MAUI | – | 09 | ⬜ |
 | 11 | Identité | Realms patients et professionnels, authenticator OTP SMS (Java), claims `establishments` et `patient_id`, politiques POL-1xx, `IAccessGuard`, identité de développement étendue | 001, 002, 017 | 09, 10 | ⬜ |
-| 12 | Professionnels, établissements, vérification | Services Directory et Compliance (documents sur MinIO), extension de Staff, écrans portail pro et back-office | 007 à 016 | 11 | ⬜ |
-| 13 | Comptes patients et environnement de recette | Profil, proches, couverture, consentements, suppression ; cluster de recette k3s et déploiement continu | 003 à 006 | 11 | ⬜ |
+| 12 | Professionnels, établissements, vérification | Services Directory et Compliance (documents sur MinIO), extension de Staff, paramètres d'établissement, écrans portail pro et back-office | 007 à 016, 019 | 11 | ⬜ |
+| 13 | Comptes patients et environnement de recette | Profil, proches, couverture, consentements, suppression, récupération d'accès ; cluster de recette k3s et déploiement continu | 003 à 006, 018 | 11 | ⬜ |
 | 14 | Annuaire | Projection de recherche PostGIS, fiches, favoris, catalogue CMU | 020 à 028 | 12, 13 | ⬜ |
 | 15 | Agenda et disponibilités | Règles, créneaux, chevauchement entre établissements, blocages, agenda | 030, 039 à 041 | 12 | ⬜ |
 | 16 | Réservation et notifications | Réservation, annulation, déplacement, liste d'attente, SMS et rappels, préférences | 031 à 038, 045, 046 | 14, 15 | ⬜ |
 | 17 | Paiement en ligne | Service Payment, agrégateur (bac à sable), notifications signées, rattrapage, remboursements, supervision | 060, 063, 064, 068, 069 | 16 | ⬜ |
 | 18 | Accueil et facturation sur place | Arrivées, file d'attente, consultation, factures, encaissements, reçus, clôture | 042 à 044, 061, 062, 065 à 067 | 16 | ⬜ |
-| 19 | Durcissement | OpenBao et chiffrement, charge, Android d'entrée de gamme, accessibilité, supervision, AIPD, préparation du test d'intrusion | – | 17, 18 | ⬜ |
+| 19 | Durcissement | OpenBao et chiffrement, charge, Android d'entrée de gamme, accessibilité, supervision ; back-office d'exploitation (tableau de bord d'activité, rôles de l'exploitant, incidents, paramètres de la plateforme) ; AIPD, préparation du test d'intrusion | 080 à 083 | 17, 18 | ⬜ |
 | 20 | Mise en production du pilote | Cluster de production, plan de reprise testé, smoke tests, runbooks, stores, ouverture aux 50 structures | – | 19 | ⬜ |
 
 ```mermaid
@@ -138,9 +138,21 @@ flowchart LR
 
 | It. | 09 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | Total |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| j/h | 6 | 8 | 7 | 8 | 7 | 6 | 6 | 8 | 8 | 6 | 6 | 6 | **≈ 82** |
+| j/h | 6 | 8 | 7 | 9 | 8 | 6 | 6 | 8 | 8 | 6 | 8 | 6 | **≈ 86** |
+
+**Ajout du 02/12/2026** : exigences MUST omises par les premières spécifications, intégrées au MVP (US-018 récupération d'accès, US-019 paramètres d'établissement, US-080 à US-083 back-office d'exploitation).
 
 **Dépendances externes** : agrégateur SMS (simulateur en 11, contrat avant la recette de 13) ; hébergeur (13 pour la recette, repli sur un k3s local ; 20 pour la production) ; bac à sable de l'agrégateur de paiement (17) ; compte Apple et compilation iOS, H8 (fin de 10 pour la CI, 20 pour la publication).
+
+## 4 ter. Après le MVP : versions 2 à 4 (itérations 21 à 51)
+
+Proposée le 02/12/2026, à valider : [feuille de route après le MVP](feuille-de-route-post-mvp.md). Toutes les exigences du cahier hors MVP sont affectées, chacune à une seule itération ; chaque version commence par une itération de cadrage.
+
+| Version | Itérations | Contenu | Charge (j/h) |
+| --- | --- | --- | --- |
+| 2 – Gestion médicale et téléconsultation | 21 (cadrage) à 32 | Dossier patient côté professionnel, consultations, ordonnances, dossier médical du patient, téléconsultation, messagerie et push, organisation des établissements, offre commerciale, avis encadrés (sous réserve de l'Ordre), première intégration CMU, mise en production | ≈ 83 |
+| 3 – Écosystème de santé | 33 (cadrage) à 42 | Établissements hospitaliers, coordination entre professionnels, laboratoires, imagerie, pharmacies, assurances et tiers payant, suivi avancé des patients, outils avancés pour les professionnels, mise en production | ≈ 70 |
+| 4 – Innovation et extension régionale | 43 (cadrage) à 51 | Accès sans smartphone (USSD, assistance téléphonique, langues locales), IA d'assistance, soins à domicile et transport, télésurveillance et objets connectés, financement des soins, prévention, entreprises et ONG, international, extension UEMOA | ≈ 60 |
 
 ---
 
@@ -181,3 +193,4 @@ flowchart LR
 | 27/11/2026 | Itération 07 réalisée (point d'arrêt 8) : Angular 22 + Angular Material 22, Vitest, zoneless et OnPush, audit npm à 0 vulnérabilité sans exception, bloc `ignore` Dependabot retiré ; recette à jouer et CI de la PR à constater ; voir la note de l'itération |
 | 30/11/2026 | Plan de l'itération 08 relu et ajusté avant démarrage, au regard du dépôt : mesures refaites (≈ 3 800 lignes `///`, 172 CS1591 dans Shared, 25 CS1573), reports de l'itération 07 traités en lot dédié en tête (D11, test PKCE au backlog), `IncludeXmlComments` (D12), CS1573 (D13), `FRONTEND_ARCHITECTURE.md` réécrit (D14), constats de l'utilisateur pour le bilan final (D15), sept points d'arrêt ; voir l'historique du plan |
 | 02/12/2026 | **Plateforme** : cadrage (phases 0 à 3) validé et commité (`00c8ccb`) ; découpage du MVP en itérations 09 à 20 validé (§ 4 bis) ; plan de l'itération 09 rédigé et validé |
+| 02/12/2026 | MUST omis intégrés au MVP (US-018, US-019, US-080 à US-083 ; itérations 12, 13, 19 ; charge ≈ 86 j/h) ; feuille de route après le MVP proposée (itérations 21 à 51, versions 2 à 4, ≈ 213 j/h) |
