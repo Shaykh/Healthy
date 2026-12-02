@@ -63,7 +63,7 @@ Les hypothèses H1 à H8 de l'analyse d'écarts s'appliquent. Décisions complé
 | 1 | [`HEALTHY-Architecture.md`](HEALTHY-Architecture.md) | ✅ validé le 02/12/2026 |
 | 2 | [`HEALTHY-Architecture-Technique.md`](HEALTHY-Architecture-Technique.md), [`HEALTHY-Guide-Conception-Technique.md`](HEALTHY-Guide-Conception-Technique.md), [`HEALTHY-Securite.md`](HEALTHY-Securite.md), contrats [`openapi.yaml`](../api-reference/openapi.yaml) (68 opérations) et [catalogue d'événements](../events/catalogue-evenements.md) § 6, `CLAUDE.md` | ✅ validés le 02/12/2026 (C11, C12) |
 | 3 | [`HEALTHY-Specifications-Fonctionnelles.md`](HEALTHY-Specifications-Fonctionnelles.md) et 4 domaines (Comptes, Annuaire, RendezVous, Paiement) : 46 US, 62 RG ; contrats complétés (74 opérations) | ✅ validées le 02/12/2026 |
-| 4 | `planning/README.md` étendu, plans à partir de l'itération 09 | ⬜ |
+| 4 | [`planning/README.md`](../../planning/README.md) § 4 bis (itérations 09 à 20, validé) ; [plan de l'itération 09](../../planning/iteration-09-socle-back-end-plateforme.md) | ✅ découpage et plan 09 validés le 02/12/2026 |
 
 ## Questions ouvertes
 
