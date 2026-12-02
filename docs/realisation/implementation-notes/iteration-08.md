@@ -831,7 +831,7 @@ Constats de la séance hors anomalie : le volume PostgreSQL local, créé avant 
 | Revue de fin d'itération | Revues 1 et 2 traitées (REV-08-001 à 013) |
 | Anomalies de recette | REV-08-011 et AN-08-01 corrigées le 01/12/2026 |
 | Tests | Unitaires verts sur toutes les solutions ; intégration verte sous WSL (passe de clôture) ; Dashboard 271 tests Vitest verts, seuils de couverture tenus |
-| CI de la PR | Verte (constat de l'utilisateur, 01/12/2026), après les correctifs `cross-spawn`, D16 et gitleaks ; les commits de recette du 01/12/2026 restent à faire passer en CI |
+| CI de la PR | Verte (constat de l'utilisateur, 01/12/2026), après les correctifs `cross-spawn`, D16 et gitleaks ; de nouveau verte avec les correctifs de recette et le commit de clôture (constat de l'utilisateur, 02/12/2026) |
 
 ### Constats D15 consolidés
 
