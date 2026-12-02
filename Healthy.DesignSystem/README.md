@@ -12,9 +12,38 @@ Source unique de la charte graphique de toutes les applications Healthy : backof
 | `build.mjs` | Génération des sorties avec Style Dictionary 5 et vérification des contrastes WCAG |
 | `dist/` | Sorties générées et versionnées : **ne pas modifier à la main** |
 | `fonts/` | Lexend et Atkinson Hyperlegible Next (SIL OFL 1.1) : `web/` en woff2 (sous-ensembles latin et latin-ext), `maui/` en TTF statiques |
-| `assets/logos/` | Logotype provisoire « healthy. » (SVG vectorisé), version inversée, icône d'application |
+| `assets/logos/` | Logo **Seneya**, piste « Rosée » : symbole, logo horizontal, logotype seul (couleur, inverse, monochrome) et icône d'application, dont les deux calques de l'icône MAUI (voir « Logo » ci-dessous) |
 
 Les jetons suivent le format **DTCG** (W3C Design Tokens Community Group : `$value`, `$type`, références `{palette.forest.700}`). Les applications n'emploient que les **rôles** (`color.*`), jamais la palette directement : un changement de thème ou de nuance se fait en un seul endroit.
+
+## Logo
+
+La marque s'appelle **Seneya**, qui signifie « pureté ». Le symbole « Rosée » associe une feuille forêt, la vitalité de la charte, à une goutte de rosée terre cuite, la pureté. Le mot « seneya » est composé en Lexend SemiBold vectorisé : le logo n'a besoin d'aucune police.
+
+| Fichier | Usage |
+|---|---|
+| `seneya-logo.svg` · `-inverse` · `-mono` | Logo horizontal (symbole + mot) : en-têtes web, écrans de connexion, documents |
+| `seneya-symbole.svg` · `-inverse` · `-mono` | Symbole seul : avatar, filigrane, espaces carrés |
+| `seneya-logotype.svg` · `-inverse` · `-mono` | Mot seul, quand le symbole est déjà présent à l'écran |
+| `seneya-icone-app.svg` | Icône complète (fond arrondi) : favicon, PWA, stores |
+| `seneya-icone-app-fond.svg` + `seneya-icone-app-premier-plan.svg` | Icône .NET MAUI : fond plein et premier plan dans la zone sûre des icônes adaptatives Android (66 %) |
+
+Règles d'usage :
+
+- **Versions** : couleur sur fond clair, `-inverse` sur fond forêt ou sombre, `-mono` pour l'impression une couleur, le tampon ou la gravure. En monochrome, la nervure de la feuille est évidée, pas peinte en blanc.
+- **Zone de protection** : un espace libre au moins égal à la hauteur de la goutte autour du logo.
+- **Tailles minimales** : 24 px de haut pour le logo horizontal, 16 px pour le symbole ou l'icône.
+- **À ne pas faire** : changer les couleurs, séparer la goutte de la feuille, recomposer le mot dans une autre police, ajouter une ombre ou un contour.
+
+Icône d'une application MAUI (fichiers renommés en minuscules sans tiret, comme MAUI l'exige) :
+
+```xml
+<MauiIcon Include="Resources\AppIcon\appicon.svg"
+          ForegroundFile="Resources\AppIcon\appiconfg.svg"
+          Color="#1E5C3A" />
+```
+
+avec `appicon.svg` = `seneya-icone-app-fond.svg` et `appiconfg.svg` = `seneya-icone-app-premier-plan.svg`.
 
 ## Composants de référence
 
@@ -90,5 +119,6 @@ Les XAML générés sont validés comme XML ; ils n'ont pas encore été compil�
 ## Limites connues
 
 - Les TTF MAUI ne contiennent que le sous-ensemble latin (français, anglais, €) ; ni Lexend ni Atkinson ne couvrent ɛ et ɔ (langues ivoiriennes) : le système bascule alors sur la police de l'appareil.
-- Le logotype est une proposition construite avec la typographie de la charte, à faire valider avant toute communication externe.
+- Le logo Seneya (piste « Rosée », retenue le 02/12/2026) doit encore être affiné par un graphiste, et le nom comme le logo doivent être vérifiés auprès de l'OAPI avant toute communication externe.
+- Le code, les fichiers générés (`HealthyColors.xaml`, préfixe `--hy-*`) et les projets gardent le nom de code `Healthy` : seule la marque visible des utilisateurs s'appelle Seneya.
 - `dist/` est versionné pour que les équipes MAUI n'aient pas besoin de Node ; toute modification de `tokens/` doit être suivie de `npm run check` et du commit de `dist/` (contrôle CI à ajouter, voir l'ADR).
