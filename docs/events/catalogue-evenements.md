@@ -107,7 +107,7 @@ Règles communes aux gestionnaires d'intégration (décisions D1, D5, D9 de l'it
 
 ## 3. Enveloppe
 
-Il n'existe pas d'enveloppe applicative : le corps AMQP est directement le JSON de l'événement.
+Il n'existe pas d'enveloppe applicative séparée : le corps AMQP est directement le JSON de l'événement. Depuis l'itération 09 (D7), la classe de base `IntegrationEvent` porte l'**enveloppe v2** (§ 3.2) ; les messages publiés avant cette itération n'ont pas ces champs et restent lisibles (valeurs par défaut).
 
 ### 3.1 Propriétés AMQP posées à la publication
 
@@ -128,8 +128,15 @@ Il n'existe pas d'enveloppe applicative : le corps AMQP est directement le JSON 
 | --- | --- | --- |
 | `EventId` | `Guid` | Identifiant de l'événement, généré à la construction (`Guid.NewGuid()`). Il est sérialisé dans le corps de l'événement, donc **stable** d'une republication à l'autre par l'outbox. Il n'est **pas** utilisé par le claim par `MessageId` ; il sert de **clé d'idempotence métier** (D1, itération 02) quand l'événement n'a pas de clé naturelle (Notification : `SourceEventId`). |
 | `OccurredOn` | `DateTime` | Date UTC de l'événement. Les gestionnaires producteurs remplacent la valeur posée à la construction par la date de l'événement de domaine d'origine. |
+| `EventVersion` | `int` | Version du schéma de l'événement ; défaut `1`. Une rupture de schéma crée une nouvelle routing key suffixée `.v2` (§ 6.1). |
+| `Producer` | `string` | Nom du service producteur (`Patient`, `Appointment`…). Complété à l'écriture dans l'outbox : configuration `Messaging:Producer`, à défaut le nom de l'assembly d'entrée sans le préfixe `Healthy.` ni le suffixe `.Api`. Chaîne vide dans un message antérieur à l'itération 09. |
+| `CorrelationId` | `string?` | `X-Correlation-ID` de la requête d'origine (`ICorrelationIdAccessor`) ; absent pour un traitement sans requête (tâche planifiée, consommateur sans identifiant). |
+| `EstablishmentId` | `Guid?` | Établissement concerné : repris de `IEstablishmentContext` à l'écriture s'il n'est pas déjà renseigné par le producteur ; `null` si aucun établissement n'est actif (les 16 événements existants, publiés sans contexte d'établissement). Le consommateur positionne ce contexte avant d'écrire. |
+| `DataClassification` | `string` | `public`, `internal`, `personal` ou `health`, déduit de l'attribut `[EventClassification(DataClassification.X)]` du type de l'événement (obligatoire : une règle d'architecture échoue sans l'attribut) et posé par l'outbox ; `internal` dans un message antérieur à l'itération 09. Un événement `health` ne contient que des identifiants. |
 
-Aucun champ de version, de producteur, de corrélation ni de classification n'existe dans l'enveloppe actuelle.
+**Écriture (D7)** : `IOutboxWriter.EnqueueAsync<TEvent>(routingKey, integrationEvent, cancellationToken)` est la **seule** méthode de l'interface ; `EfCoreOutboxWriter` complète `Producer`, `CorrelationId`, `EstablishmentId` et `DataClassification`, puis sérialise avec `IntegrationEventJson.Options` (l'énumération est écrite en minuscules). Les gestionnaires producteurs ne sérialisent plus eux-mêmes.
+
+**Compatibilité** : l'évolution ajoute des champs seulement. Un consommateur lit un ancien message (sans les champs v2) avec les valeurs par défaut ci-dessus, et un message v2 sans changement de code (lecture insensible à la casse, champs inconnus ignorés par `System.Text.Json`).
 
 ### 3.3 Identifiant de déduplication côté consommateur
 
@@ -157,9 +164,13 @@ Classification des données :
 - **F** : donnée financière ;
 - **T** : donnée technique ou métier sans caractère personnel.
 
-Tous les événements héritent de `EventId` (`Guid`, T) et `OccurredOn` (`DateTime`, T).
+Tous les événements héritent de `EventId` (`Guid`, T) et `OccurredOn` (`DateTime`, T), puis des champs de l'enveloppe v2 (§ 3.2).
+
+**Classification de l'événement (`DataClassification`, D6)** : distincte des classes **par champ** ci-dessus, elle porte sur l'événement entier et se déclare par l'attribut `[EventClassification(DataClassification.X)]` ; elle prend la valeur la plus sensible de l'événement. Les 16 événements existants : `Appointment` et `Billing` et `Patient` → `personal` ; `MedicalRecords` → `health` ; `Staff` et `Inventory` → `internal`. Le contenu des événements existants n'est pas révisé par l'itération 09 (revue de leurs payloads : itération qui migre chaque événement).
 
 ### Appointment
+
+**Classification de l'événement** (`DataClassification`) : `personal`.
 
 | Événement | Champ | Type | Classe |
 | --- | --- | --- | --- |
@@ -180,6 +191,8 @@ Tous les événements héritent de `EventId` (`Guid`, T) et `OccurredOn` (`DateT
 
 ### Billing
 
+**Classification de l'événement** (`DataClassification`) : `personal`.
+
 `InvoiceCreatedIntegrationEvent` et `InvoiceUpdatedIntegrationEvent` ont la même structure :
 
 | Champ | Type | Classe |
@@ -196,9 +209,13 @@ Tous les événements héritent de `EventId` (`Guid`, T) et `OccurredOn` (`DateT
 
 ### Inventory
 
+**Classification de l'événement** (`DataClassification`) : `internal`.
+
 `ItemCreatedIntegrationEvent` et `ItemUpdatedIntegrationEvent` ont la même structure : `ItemId` (`Guid`), `ItemCode`, `Name`, `Category`, `Unit` (`string`), `Quantity` (`decimal`). Classe : T.
 
 ### MedicalRecords
+
+**Classification de l'événement** (`DataClassification`) : `health`.
 
 `MedicalRecordCreatedIntegrationEvent` et `MedicalRecordUpdatedIntegrationEvent` ont la même structure :
 
@@ -214,6 +231,8 @@ Le contenu du dossier (`Content`) **ne figure pas** dans l'événement.
 
 ### Patient
 
+**Classification de l'événement** (`DataClassification`) : `personal`.
+
 `PatientCreatedIntegrationEvent` et `PatientUpdatedIntegrationEvent` ont la même structure :
 
 | Champ | Type | Classe |
@@ -225,6 +244,8 @@ Le contenu du dossier (`Content`) **ne figure pas** dans l'événement.
 | `PhoneNumber` | `string?` | P |
 
 ### Staff
+
+**Classification de l'événement** (`DataClassification`) : `internal`.
 
 `StaffCreatedIntegrationEvent` et `StaffUpdatedIntegrationEvent` ont la même structure :
 
@@ -297,11 +318,11 @@ Les évolutions ultérieures sont ajoutées à ce document par l'itération qui 
 
 ## 6. Événements cibles de la plateforme (MVP)
 
-> Section ajoutée au cadrage de la plateforme (02/12/2026, phase 2). Elle fait foi pour les itérations à partir de 09 : aucun de ces événements n'est publié aujourd'hui. Statuts mis à jour après les spécifications fonctionnelles (phase 3) ; les payloads sont figés par l'itération qui publie chaque événement. Références : [DAT § 9](../cadrage/HEALTHY-Architecture-Technique.md#9-messagerie-et-outbox), [sécurité](../cadrage/HEALTHY-Securite.md).
+> **Statut de § 6.1 : réalisé à l'itération 09 (Task 9)**, voir § 3.2. Section ajoutée au cadrage de la plateforme (02/12/2026, phase 2). Elle fait foi pour les itérations à partir de 09 : aucun de ces événements n'est publié aujourd'hui. Statuts mis à jour après les spécifications fonctionnelles (phase 3) ; les payloads sont figés par l'itération qui publie chaque événement. Références : [DAT § 9](../cadrage/HEALTHY-Architecture-Technique.md#9-messagerie-et-outbox), [sécurité](../cadrage/HEALTHY-Securite.md).
 
-### 6.1 Enveloppe cible (évolution compatible)
+### 6.1 Enveloppe cible (évolution compatible) : réalisée (itération 09)
 
-Les champs existants (`EventId`, `OccurredOn`) sont conservés ; la classe de base `IntegrationEvent` reçoit :
+L'enveloppe ci-dessous est implémentée telle quelle (voir § 3.2 pour le détail de l'écriture et de la compatibilité). Les champs existants (`EventId`, `OccurredOn`) sont conservés ; la classe de base `IntegrationEvent` reçoit :
 
 | Champ | Type | Règle |
 | --- | --- | --- |
@@ -309,7 +330,7 @@ Les champs existants (`EventId`, `OccurredOn`) sont conservés ; la classe de ba
 | `Producer` | `string` | Nom du service producteur (`Appointment`, `Payment`…) |
 | `CorrelationId` | `string?` | `X-Correlation-ID` de la requête d'origine |
 | `EstablishmentId` | `Guid?` | Établissement concerné ; absent pour un événement transverse au patient. Le consommateur positionne ce contexte (RLS) avant d'écrire |
-| `DataClassification` | `string` | `public`, `internal`, `personal` ou `health`. Un événement `health` ne contient que des identifiants |
+| `DataClassification` | `string` | `public`, `internal`, `personal` ou `health` (attribut `[EventClassification]` obligatoire sur chaque type d'événement). Un événement `health` ne contient que des identifiants |
 
 Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de routing key ; leurs payloads qui portent des données personnelles en clair (`patient.created`…) sont revus dans l'itération qui les migre.
 

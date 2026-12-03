@@ -28,4 +28,11 @@ public sealed class SharedArchitectureTests
     {
         MessagingRules.NoMediatRDependency(SharedDomain, SharedApplication).ThrowIfFailed();
     }
+
+    // Règle 9.M.1 (itération 09, D6) : les 16 événements d'intégration réels sont tous classifiés (au moins un événement est exigé).
+    [Fact]
+    public void Given_SharedIntegrationEvents_When_CheckingClassification_Then_EveryEventTypeIsClassified()
+    {
+        MessagingRules.IntegrationEventsAreClassified([typeof(Healthy.Shared.IntegrationEvents.IntegrationEvent).Assembly], requireAtLeastOneEvent: true).ThrowIfFailed();
+    }
 }

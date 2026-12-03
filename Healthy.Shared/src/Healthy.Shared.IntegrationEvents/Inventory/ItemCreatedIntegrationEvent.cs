@@ -3,6 +3,7 @@ namespace Healthy.Shared.IntegrationEvents.Inventory;
 /// <summary>
 /// Événement d'intégration publié lorsqu'un article d'inventaire est créé.
 /// </summary>
+[EventClassification(DataClassification.Internal)]
 public sealed record ItemCreatedIntegrationEvent : IntegrationEvent
 {
     /// <summary>Identifiant de l'article.</summary>

@@ -78,7 +78,7 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 
 ### CT-09-007 : format d'erreurs
 
-**Automatisé** (Tasks 4 et 8) : problem+json avec `code` stable, `category`, `type` (`https://healthy.ci/problems/<code>`), `correlationId` ; `detail` générique pour la catégorie `Internal` (le message d'origine est journalisé, pas renvoyé) ; réponses sans corps 401, 403, 404 de routage, 405 et, à la Gateway, 502 et 504.
+**Automatisé** (Tasks 4 et 8) : problem+json avec `code` stable, `category`, `type` (`https://healthy.ci/problems/<code>`), `correlationId` ; `detail` générique pour la catégorie `Internal` (le message d'origine est journalisé, pas renvoyé) ; réponses sans corps 401, 403, 404 de routage, 405 et, à la Gateway, 502 et 504. Tests : `StatusCodeProblemDetailsTests` (Shared.Web.Tests : 401, 403, 404, 405, corps existant non réécrit, statuts non pris en charge ; Gateway.Tests : 401, 404, 502 amont injoignable, 504 amont trop lent, problem+json d'un service non réécrit) ; Dashboard : `http-error.util.spec.ts` (clé `errors.<code>`, repli par statut).
 
 **Manuel (Dashboard, Task 12).** Pile complète démarrée (CT-09-001), Dashboard sur `http://localhost:4300`, compte `e2e-admin` :
 
@@ -89,7 +89,7 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 
 ### CT-09-008 : enveloppe d'événements v2
 
-**Automatisé** (Task 9) : la publication d'un événement par `IOutboxWriter.EnqueueAsync<TEvent>` renseigne `EventVersion`, `Producer`, `CorrelationId`, `EstablishmentId` (repris du contexte s'il est absent) et `DataClassification` (attribut obligatoire, règle d'architecture) ; un consommateur existant lit l'ancien et le nouveau format ; un doublon est toujours traité comme un succès (décision par `ErrorCategory.Duplicate`).
+**Automatisé** (Task 9) : la publication d'un événement par `IOutboxWriter.EnqueueAsync<TEvent>` renseigne `EventVersion`, `Producer`, `CorrelationId`, `EstablishmentId` (repris du contexte s'il est absent) et `DataClassification` (attribut obligatoire, règle d'architecture) ; un consommateur existant lit l'ancien et le nouveau format ; un doublon est toujours traité comme un succès (décision par `ErrorCategory.Duplicate`). Tests : `EfCoreOutboxWriterTests` et `IntegrationEventEnvelopeCompatibilityTests` (Infrastructure.Tests), `EventClassificationRulesTests` et règle 9.M.1 des projets `*.ArchitectureTests`, `EventEnvelopeV2Tests` (Infrastructure.IntegrationTests : PostgreSQL et RabbitMQ réels, enveloppe lue par l'hôte consommateur, même `MessageId` reçu deux fois = un seul traitement, rien en DLQ) ; doublon métier : tests `…IntegrationEventHandlerTests` (`Duplicate` traité comme un succès).
 
 ### CT-09-009 : idempotence
 

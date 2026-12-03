@@ -2,6 +2,7 @@ using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Appointment.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
@@ -26,6 +27,8 @@ public static class DependencyInjection
         IConfiguration configuration)
     {
         services.AddEstablishmentContextInfrastructure();
+        // L'outbox complète CorrelationId de l'enveloppe des événements (D7) : l'accesseur doit être résoluble hors du pipeline de l'API (tests, consommateurs).
+        services.AddCorrelationId();
         services.AddDbContext<AppointmentDbContext>((sp, options) =>
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection"),

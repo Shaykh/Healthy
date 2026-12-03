@@ -72,4 +72,12 @@ public sealed class ArchitectureTests
     {
         EstablishmentRules.NoIgnoreQueryFiltersCall([Service.Domain, Service.Application, Service.Infrastructure, Service.Api]).ThrowIfFailed();
     }
+
+    // Règle 9.M.1 (itération 09, D6) : tout type d'événement d'intégration porte [EventClassification] ; les événements sont définis dans
+    // Healthy.Shared.IntegrationEvents (contrôlés par les tests de Shared), un service qui en définirait un serait détecté ici.
+    [Fact]
+    public void Given_ServiceAssemblies_When_CheckingIntegrationEvents_Then_EveryEventTypeIsClassified()
+    {
+        MessagingRules.IntegrationEventsAreClassified([Service.Domain, Service.Application, Service.Infrastructure, Service.Api]).ThrowIfFailed();
+    }
 }

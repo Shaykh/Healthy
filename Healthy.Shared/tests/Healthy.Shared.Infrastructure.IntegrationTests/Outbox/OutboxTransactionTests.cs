@@ -28,7 +28,7 @@ public sealed class OutboxTransactionTests(PostgreSqlFixture postgres)
 
         await using (var context = new TestMessagingDbContext(OutboxTestData.Options(connectionString)))
         {
-            var writer = new EfCoreOutboxWriter(context, OutboxConfiguration);
+            var writer = OutboxWriterTestSupport.CreateWriter(context, OutboxConfiguration);
 
             // Transaction annulée : aucune ligne ne doit subsister, même après un SaveChanges.
             await using (var rolledBack = await context.Database.BeginTransactionAsync())

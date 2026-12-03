@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Healthy.Patient.Domain.Events;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
@@ -31,11 +30,6 @@ public sealed class PatientUpdatedEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
-        await outboxWriter.EnqueueAsync(
-            "patient.updated",
-            typeof(PatientUpdatedIntegrationEvent).FullName!,
-            payloadJson,
-            cancellationToken);
+        await outboxWriter.EnqueueAsync("patient.updated", integrationEvent, cancellationToken);
     }
 }

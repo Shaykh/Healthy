@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Healthy.Billing.Domain.Events;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
@@ -31,11 +30,6 @@ public sealed class InvoiceUpdatedEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
-        await outboxWriter.EnqueueAsync(
-            "billing.invoice.updated",
-            typeof(InvoiceUpdatedIntegrationEvent).FullName!,
-            payloadJson,
-            cancellationToken);
+        await outboxWriter.EnqueueAsync("billing.invoice.updated", integrationEvent, cancellationToken);
     }
 }

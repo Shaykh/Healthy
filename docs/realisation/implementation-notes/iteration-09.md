@@ -57,7 +57,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 5 : contexte d'établissement (D3, D4, D11) | Steps 1 à 3 faits (voir « Avancement Task 5 ») |
 | Task 6 : preuve d'isolation et règles d'architecture | Steps 1 à 3 faits (voir « Avancement Task 6 ») ; **tests d'intégration validés sous WSL** |
 | Task 7 : établissement actif à la Gateway (D10) | Steps 1 à 3 faits (voir « Avancement Task 7 ») ; **point d'arrêt 2 soumis à l'utilisateur** |
-| Tasks 8 à 12 | Non commencées |
+| Task 8 : erreurs sans corps, Gateway et Dashboard (D14) | Steps 1 à 3 faits (voir « Avancement Task 8 ») |
+| Task 9 : enveloppe d'événements v2 (D6, D7) | Steps 1 à 4 faits (voir « Avancement Task 9 ») ; **point d'arrêt 3 soumis à l'utilisateur** |
+| Tasks 10 à 12 | Non commencées |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 09
 
@@ -252,6 +254,90 @@ Tests : `Healthy.Shared.Web.Tests/Establishments/EstablishmentContextMiddlewareT
 La valeur de l'en-tête d'un membre est transmise telle quelle (non normalisée).
 
 Écart : aucun au plan. Les réponses sans corps de la Gateway (401, 502, 504) restent à la Task 8 (D14).
+
+## Avancement Task 8 : erreurs sans corps, Gateway et Dashboard (D14)
+
+### Livré par fichier
+
+| Fichier | Changement |
+| --- | --- |
+| `Healthy.Shared.Infrastructure/Middleware/StatusCodeProblems.cs` (nouveau) | `StatusCodeProblems.TryCreate(status, correlationId, gateway, out problem)` : 401 `auth.unauthenticated` (catégorie `Unauthenticated`), 403 `auth.forbidden` (catégorie `Forbidden`), 404 `common.route_not_found` (`NotFound`), 405 `common.method_not_allowed` (`InvalidOperation`) ; avec `gateway: true`, 502 `gateway.upstream_unavailable` et 504 `gateway.upstream_timeout` (`Internal`). Construit par `ProblemDetailsWriter.Create` (réutilisé) ; `UseProblemDetailsStatusCodePages(gateway)` enveloppe `UseStatusCodePages` |
+| `Healthy.Shared.Web/ApiDefaults/ApiDefaultsExtensions.cs` | `app.UseProblemDetailsStatusCodePages()` dans `UseSharedApiDefaults`, juste après le gestionnaire d'exceptions (point de branchement commun des 7 services) |
+| `Healthy.Gateway/src/Healthy.Gateway/Program.cs` | `app.UseProblemDetailsStatusCodePages(gateway: true)` après `UseCorrelationId` |
+| `Healthy.Dashboard/src/app/core/http/http-error.util.ts` | `codeMessage` : clé `errors.<code>` (le code `auth.unauthenticated` donne `errors.auth.unauthenticated`) ; si la clé existe, le message principal en est la traduction et les messages de champ (`errors`) suivent ; sinon comportement de l'itération 08 (message par statut, `detail`, messages de champ) |
+| `Healthy.Dashboard/public/i18n/en.json`, `fr.json` | Groupes `errors.common.*` (8 clés), `errors.auth.*` (2), `errors.establishment.*` (2) |
+
+Tests : `Healthy.Shared.Web.Tests/ApiDefaults/StatusCodeProblemDetailsTests.cs` (hôte Kestrel réel : 401 par authority factice, 403 par rôle absent, 404, 405 avec en-tête `Allow`, corps déjà présent non réécrit, statuts non pris en charge) ; `Healthy.Gateway.Tests/StatusCodeProblemDetailsTests.cs` (401, 404, **502** amont injoignable, **504** amont qui dépasse `ActivityTimeout`, problem+json d'un service non réécrit) ; Vitest `http-error.util.spec.ts` (6 cas ajoutés : code connu, langue française, code et erreurs de champ, code inconnu, clé absente dans la langue active, code non textuel).
+
+### Décisions et écarts
+
+1. **Emplacement** : la logique est dans `Healthy.Shared.Infrastructure` (à côté de `ProblemDetailsWriter`) et non dans `ApiDefaultsExtensions` lui-même, pour être partagée par la Gateway, qui n'utilise pas `ApiDefaults`. `ApiDefaultsExtensions` reste le point de branchement des 7 services.
+2. **Règle « jamais de réécriture d'un corps existant »** : elle est celle de `UseStatusCodePages` (le gestionnaire n'est appelé que si ni `Content-Type` ni `Content-Length` ne sont renseignés) ; le problem+json d'un service, les middlewares d'établissement et les pages d'état de santé (503 avec corps) ne sont jamais touchés. Constat : une action de contrôleur qui renverrait `NotFound()` sans corps serait traduite en `common.route_not_found` ; aucune action existante ne le fait (elles passent par `ToObjectResult`).
+3. **Catégorie du 401** : D5 ne prévoyait aucune catégorie « non authentifié » ; l'implémentation initiale donnait `Forbidden` à `auth.unauthenticated`, ce qui annonçait « refusé » pour un 401 (relevé au point d'arrêt 3). **Décision du 03/12/2026, validée par l'utilisateur** : huitième catégorie `Unauthenticated` (HTTP 401), ajoutée en fin d'énumération après `Forbidden`, avec les fabriques `Error.Unauthenticated(message)` → `common.unauthenticated` et `Error.Unauthenticated(code, message)` ; `ErrorResultExtensions` la traduit en 401 (titre `Unauthorized`). Correctif commencé par les tests rouges (`StatusCodeProblemDetailsTests` de Shared.Web et de la Gateway : catégorie `Unauthenticated` attendue ; `ErrorTests` : fabriques ; `ErrorResultExtensionsTests` : `Unauthenticated` → 401 ; `IntegrationEventFailureTests` : `Unauthenticated` n'est pas un doublon).
+4. **502 et 504 par le statut** : YARP pose lui-même 502 et 504 (corps vide) ; la Gateway les traduit à partir du statut. Un 502 ou 504 sans corps venant d'un service amont serait traduit de la même façon (aucun service n'en produit).
+5. **Statuts non traités** (hors D14, laissés tels quels) : 400, 415, 429 (limitation de débit) et 503 du disjoncteur de la Gateway (`CircuitBreakerForwarderHandler`) restent sans corps. Point ouvert : un `503 gateway.upstream_unavailable` serait cohérent, non fait car non prévu par D14.
+6. **Dashboard** : les codes `gateway.*` n'ont pas de clé (le plan limite les clés à `common`, `auth`, `establishment`) ; un 502 ou 504 retombe sur le message par statut (« erreur du serveur »). Quand la clé de code existe, le `detail` anglais de l'API n'est plus ajouté (il doublonnerait le message traduit).
+
+## Avancement Task 9 : enveloppe d'événements v2 (D6, D7)
+
+### Livré par fichier
+
+| Fichier | Changement |
+| --- | --- |
+| `docs/events/catalogue-evenements.md` (**en premier**, Step 1) | § 3 : enveloppe v2 réelle (§ 3.2 : cinq champs, règles d'écriture et de compatibilité) ; § 4 : classification de l'événement par famille (`DataClassification`, distincte des classes par champ) ; § 6.1 marqué réalisé |
+| `Healthy.Shared.IntegrationEvents/DataClassification.cs`, `EventClassificationAttribute.cs` (nouveaux) | Énumération `Public`, `Internal`, `Personal`, `Health`, sérialisée en minuscules (`JsonStringEnumConverter<T>` et `JsonStringEnumMemberName`) ; attribut obligatoire |
+| `IntegrationEvent.cs` | `EventVersion` (1), `Producer` (chaîne vide), `CorrelationId`, `EstablishmentId` (nullables), `DataClassification` (`Internal` par défaut) ; méthode `WithEnvelope` |
+| 16 types d'événements | `[EventClassification]` : `patient.*`, `appointment.*`, `billing.*` → `Personal` ; `medicalrecords.*` → `Health` ; `staff.*`, `inventory.*` → `Internal` (D6) |
+| `Healthy.Shared.Application/Common/IOutboxWriter.cs` | Seule méthode : `EnqueueAsync<TEvent>(routingKey, integrationEvent, ct) where TEvent : IntegrationEvent` |
+| `Healthy.Shared.Infrastructure/Outbox/EfCoreOutboxWriter.cs` | Complète `Producer` (`Messaging:Producer`, à défaut assembly d'entrée sans `Healthy.` ni `.Api`, `Unknown` si absent), `CorrelationId` (`ICorrelationIdAccessor`), `EstablishmentId` (`IEstablishmentContext`) quand ils sont absents, et **toujours** `DataClassification` (attribut) ; sérialise avec `IntegrationEventJson.Options` ; la variante à chaîne devient `internal` (`InternalsVisibleTo` existant pour `Healthy.Shared.Infrastructure.Tests` et `…IntegrationTests`) |
+| 16 gestionnaires producteurs (6 services) | `await outboxWriter.EnqueueAsync("<clé>", integrationEvent, cancellationToken);` (plus de sérialisation locale) |
+| 6 `DependencyInjection.cs` d'infrastructure | `services.AddCorrelationId()` (l'accesseur doit se résoudre hors du pipeline de l'API) |
+| `Healthy.Shared.Testing/Architecture/MessagingRules.cs` | Règle **9.M.1** `IntegrationEventsAreClassified(assemblies, requireAtLeastOneEvent)` |
+| `EstablishmentRules.cs` (9.E.1) | Exclut les `IntegrationEvent` (voir décision 6) |
+| 7 `ArchitectureTests.cs` de services, `SharedArchitectureTests.cs` | Appel de 9.M.1 (services : Domain, Application, Infrastructure, Api, sans exiger d'événement ; Shared : exige les 16) |
+
+Tests ajoutés : `EfCoreOutboxWriterTests` (enveloppe complète, `EstablishmentId` du contexte, conservé s'il est renseigné, `Producer` conservé, configuré, par défaut, nom d'assembly, absence d'attribut → exception, variante à chaîne), `IntegrationEventEnvelopeCompatibilityTests` (lecture d'un ancien message pour **chaque** type d'événement, ancien message `PatientCreated`, message v2 avec champ inconnu, classification en minuscules), `EventClassificationRulesTests` (type sans attribut détecté, non-vacuité, 16 événements, classement par famille de D6, avec `Faulty/FaultyEventTypes.cs`), `EventEnvelopeV2Tests` (intégration, CT-09-008).
+
+### Décisions et écarts
+
+1. **`IntegrationEvent.WithEnvelope`** (non nommée par le plan) : C# n'autorise pas `with` sur un paramètre de type générique ; la méthode, qui fait `this with { … }` sur la base, produit une copie du type d'exécution et laisse l'écrivain d'outbox compléter l'enveloppe sans réflexion sur des setters `init`.
+2. **`DataClassification` en minuscules** : le catalogue § 6.1 fixe `public|internal|personal|health` ; l'énumération porte `JsonStringEnumMemberName` plutôt que de modifier `IntegrationEventJson.Options`. Valeur par défaut `Internal` pour un message ancien (aucune valeur « inconnue » n'est prévue) ; `Producer` vaut la chaîne vide dans ce cas.
+3. **Absence d'attribut à l'exécution** : `EnqueueAsync` lève `InvalidOperationException` (la règle 9.M.1 l'empêche en CI) au lieu d'écrire un événement non classifié.
+4. **Complétion « si absent »** : `Producer`, `CorrelationId`, `EstablishmentId` sont conservés s'ils sont déjà renseignés par l'appelant ; `DataClassification` est toujours celle de l'attribut. Les gestionnaires existants ne renseignent aucun de ces champs.
+5. **Nouveaux paramètres du constructeur d'`EfCoreOutboxWriter`** (`ICorrelationIdAccessor`, `IEstablishmentContext`) : `AddCorrelationId()` ajouté aux 6 `DependencyInjection.cs` d'infrastructure ; l'enregistrement dans l'API (`AddSharedApiDefaults`) reste (même implémentation, enregistrement répété sans effet).
+6. **Règle 9.E.1 adaptée** : les événements d'intégration portent désormais un `EstablishmentId` d'enveloppe ; la règle (toute classe qui expose `EstablishmentId` implémente `IEstablishmentScoped`) les exclut, un événement étant un message et non une entité. Sans cela, les types fautifs de `Healthy.Shared.ArchitectureTests` (événements) auraient faussé les tests de 9.E.1.
+7. **Règle 9.M.1 dans les services** : les types d'événements vivent tous dans `Healthy.Shared.IntegrationEvents` (contrôlé, avec exigence de 16 types, par les tests d'architecture de Shared) ; les projets de services passent leurs quatre assemblies sans exiger d'événement, pour détecter un événement défini localement sans attribut.
+8. **Inventory (gelé, H3)** : seul l'attribut est ajouté aux deux événements, comme D6 le prévoit.
+9. **Aucune migration** : le payload de l'outbox est un texte JSON ; aucune table ne change. Les messages déjà en outbox ou en file restent lisibles (valeurs par défaut).
+10. **CT-09-008, « un doublon reçu reste traité comme un succès »** : couvert (a) par les tests existants des gestionnaires consommateurs (`Duplicate` traité comme un succès, par catégorie, Task 4) et (b) par le nouveau test d'intégration `EventEnvelopeV2Tests` (même `MessageId` reçu deux fois : un seul traitement, acquittement, rien en DLQ).
+
+### Tests existants adaptés (aucun supprimé ni affaibli)
+
+| Adaptation | Fichiers | Justification |
+| --- | --- | --- |
+| `CapturedEnqueue()` lit l'événement typé transmis à `EnqueueAsync<TEvent>`, en reconstitue le nom de type et le JSON (`IntegrationEventJson.Options`) ; toutes les assertions en aval (routing key, nom de type, champs du catalogue, valeurs) sont inchangées | 6 fichiers `*DomainEventHandlersTests` (Patient, Staff, Billing, Inventory, MedicalRecords, Appointment) | La méthode ne reçoit plus de chaîne JSON : le test sérialise lui-même l'événement avec les mêmes options |
+| `SetupEnqueue()` ne configure plus rien | idem | Moq (mock lâche) renvoie une tâche terminée pour la méthode générique non configurée ; configurer un générique contraint avec `It.IsAnyType` n'est pas possible |
+| `AssertCatalogueFieldsPresent` compte les champs de base : 2 (`eventId`, `occurredOn`) devient 7 (+ les cinq champs de l'enveloppe v2) ; la vérification « aucun champ hors catalogue » est conservée | `AppointmentDomainEventHandlersTests` | Le catalogue § 3.2 inclut maintenant ces champs dans tout événement |
+| Enregistrement de `AddCorrelationId()` et `AddEstablishmentContextInfrastructure()` dans le conteneur du test | `ProducerExchangeConfigurationTests` (Patient, Appointment) | Dépendances nouvelles de `EfCoreOutboxWriter` ; le test résout toujours le gestionnaire et l'écrivain par le conteneur |
+| `OutboxWriterTestSupport.CreateWriter` remplace `new EfCoreOutboxWriter(context, configuration)` | `OutboxTransactionTests`, `SmokeTests` (intégration) | Nouveau constructeur ; ces tests utilisent la variante à chaîne `internal` |
+
+## Validations du point d'arrêt 3 (tâches 8 et 9)
+
+Sans Docker (Windows) : `dotnet test --filter "Category!=Integration"` vert sur Shared (Domain 59, Application 60, Architecture 65, Web 57, Infrastructure 229), Gateway (36) et les sept services (Patient 144, Staff 131, Billing 163, Inventory 110, MedicalRecords 110, Appointment 250, Notification 68 ; tests d'architecture des services : 10 chacun) ; `dotnet format --verify-no-changes` propre sur les neuf solutions ; Dashboard : `npx ng test --watch=false --coverage` 277 tests verts (30 fichiers), couverture lignes 87,8 % (seuil 86), branches 79,3 % (seuil 73), `npx ng lint` propre.
+
+Avec Docker (WSL, copie `~/hs-it`, SDK abaissé dans la copie seulement, conteneurs `healthy-*` de l'utilisateur renommés `-user-bak` puis rétablis sous leur nom d'origine, toujours arrêtés comme au départ, volume `healthy_healthy_postgres_data` intact, pile `down -v`) :
+
+| Passe | Résultat |
+| --- | --- |
+| Intégration Shared | 62/62 (dont `EventEnvelopeV2Tests`) |
+| Intégration Patient / Staff / Billing / Inventory / MedicalRecords / Appointment / Notification | 26 / 30 / 50 / 24 / 27 / 34 / 33, tous verts |
+| Pile complète, `/health` Gateway | 200 (7 backends et Redis sains) |
+| `GET` anonyme par la Gateway | 401 `application/problem+json`, `auth.unauthenticated`, `correlationId` |
+| Route inexistante (authentifié) | 404 problem+json `common.route_not_found` |
+| `POST` patient valide | 201 ; ligne d'outbox `patient.created` publiée portant `eventVersion` 1, `producer` `Patient`, `correlationId`, `establishmentId` null, `dataClassification` `personal` ; dossier `Registration` créé par MedicalRecords (1 ligne) |
+| `patient-api` arrêté puis `GET` patients | 502 problem+json `gateway.upstream_unavailable` |
+
+Non vérifié sur la pile : 504 (couvert par `StatusCodeProblemDetailsTests` de la Gateway) et 403/405 par la Gateway (couverts par les tests unitaires des services et de Shared).
 
 ## Validations du point d'arrêt 2 (tâches 4 à 7)
 

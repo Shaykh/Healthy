@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Healthy.MedicalRecords.Domain.Events;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
@@ -27,11 +26,6 @@ public sealed class MedicalRecordCreatedEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
-        await outboxWriter.EnqueueAsync(
-            "medicalrecords.record.created",
-            typeof(MedicalRecordCreatedIntegrationEvent).FullName!,
-            payloadJson,
-            cancellationToken);
+        await outboxWriter.EnqueueAsync("medicalrecords.record.created", integrationEvent, cancellationToken);
     }
 }

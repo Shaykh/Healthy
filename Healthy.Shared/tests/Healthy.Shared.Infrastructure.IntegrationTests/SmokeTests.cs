@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.IntegrationTests.Infrastructure;
+using Healthy.Shared.Infrastructure.IntegrationTests.Outbox;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.IntegrationEvents.Patient;
@@ -45,7 +46,7 @@ public sealed class SmokeTests(PostgreSqlFixture postgres, RabbitMqFixture rabbi
         await using (var context = new TestMessagingDbContext(options))
         {
             await context.Database.EnsureCreatedAsync();
-            var writer = new EfCoreOutboxWriter(context, OutboxConfiguration);
+            var writer = OutboxWriterTestSupport.CreateWriter(context, OutboxConfiguration);
             await writer.EnqueueAsync("routing.key", "SomeEvent", "{\"a\":1}");
             await context.SaveChangesAsync();
         }

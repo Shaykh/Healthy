@@ -2,6 +2,7 @@ using Healthy.Inventory.Domain.Repositories;
 using Healthy.Inventory.Infrastructure.Persistence;
 using Healthy.Inventory.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
@@ -20,6 +21,8 @@ public static class DependencyInjection
         IConfiguration configuration)
     {
         services.AddEstablishmentContextInfrastructure();
+        // L'outbox complète CorrelationId de l'enveloppe des événements (D7) : l'accesseur doit être résoluble hors du pipeline de l'API (tests, consommateurs).
+        services.AddCorrelationId();
         services.AddDbContext<InventoryDbContext>((sp, options) =>
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection"),

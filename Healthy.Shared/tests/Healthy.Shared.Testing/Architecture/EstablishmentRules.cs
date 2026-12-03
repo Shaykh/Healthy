@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.IntegrationEvents;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
@@ -19,6 +20,7 @@ public static partial class EstablishmentRules
     /// <summary>
     /// 9.E.1 : toute entité (classe concrète, hors types imbriqués privés et types générés par le compilateur) qui expose une propriété
     /// <c>EstablishmentId</c> implémente <see cref="IEstablishmentScoped"/>, sans quoi ni le filtre global ni la politique RLS ne la protégeraient.
+    /// Les événements d'intégration (<see cref="IntegrationEvent"/>) sont exclus : leur <c>EstablishmentId</c> est un champ d'enveloppe, non une entité.
     /// La règle ne cherche pas de type : une assembly sans entité à établissement la satisfait ; la preuve qu'elle détecte une violation est
     /// portée par les tests de la règle (types fautifs de <c>Healthy.Shared.ArchitectureTests</c>).
     /// </summary>
@@ -33,6 +35,9 @@ public static partial class EstablishmentRules
             foreach (var type in assembly.GetTypes())
             {
                 if (!type.IsClass || type.IsAbstract || type.IsNestedPrivate || type.GetCustomAttribute<CompilerGeneratedAttribute>() is not null)
+                    continue;
+                // Un événement d'intégration (enveloppe v2, D7) porte un EstablishmentId de contexte : c'est un message, pas une entité persistée.
+                if (typeof(IntegrationEvent).IsAssignableFrom(type))
                     continue;
                 if (type.GetProperty(nameof(IEstablishmentScoped.EstablishmentId), BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) is null)
                     continue;

@@ -1,5 +1,6 @@
 using System.Reflection;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.IntegrationEvents;
 using NetArchTest.Rules;
 
 namespace Healthy.Shared.Testing.Architecture;
@@ -44,6 +45,29 @@ public static class MessagingRules
         failures.AddRange((result.FailingTypeNames ?? [])
             .Select(t => $"{t} depends on IMessagePublisher; domain event handlers must write through IOutboxWriter"));
         return ArchitectureRuleResult.Of("5.A.4", failures);
+    }
+
+    /// <summary>
+    /// 9.M.1 (itération 09, D6) : tout type d'événement d'intégration (classe concrète dérivée de <see cref="IntegrationEvent"/>) porte
+    /// <see cref="EventClassificationAttribute"/>. Une classification oubliée doit casser la CI, pas se découvrir en production.
+    /// </summary>
+    /// <param name="assemblies">Assemblies à contrôler.</param>
+    /// <param name="requireAtLeastOneEvent">Si vrai, échoue quand aucun type d'événement n'est trouvé (la règle ne vérifierait rien) ; faux pour un service, qui ne définit pas ses événements.</param>
+    public static ArchitectureRuleResult IntegrationEventsAreClassified(IEnumerable<Assembly> assemblies, bool requireAtLeastOneEvent = false)
+    {
+        var failures = new List<string>();
+        var eventTypes = assemblies
+            .SelectMany(a => a.GetTypes())
+            .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t))
+            .ToList();
+
+        if (requireAtLeastOneEvent && eventTypes.Count == 0)
+            failures.Add("No integration event type found: the rule would verify nothing.");
+
+        failures.AddRange(eventTypes
+            .Where(t => !Attribute.IsDefined(t, typeof(EventClassificationAttribute), inherit: false))
+            .Select(t => $"{t.FullName} derives from IntegrationEvent without [EventClassification]"));
+        return ArchitectureRuleResult.Of("9.M.1", failures);
     }
 
     /// <summary>5.A.7 : aucune des assemblies ne dépend de <c>MediatR</c> (à activer après la migration de l'itération 05).</summary>
