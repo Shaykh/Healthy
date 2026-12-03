@@ -330,3 +330,21 @@ La migration `AddAnnualNumberCounter` de chacun des trois services crée la tabl
 
 - **Santé :** l'endpoint `/health` de la Gateway agrège la santé des backends ; si l'un d'eux est indisponible, la Gateway répond **503**. `/health/live` ne dépend d'aucun backend. Voir la [topologie du README](../README.md#découverte-de-services-et-topologie).
 - **Délais d'attente :** pour qu'un backend lent ou bloqué ne retienne pas les connexions, chaque cluster a un délai d'activité et un délai de connexion. Voir le [README de la Gateway](../Healthy.Gateway/README.md#timeouts-gateway--backends), `ReverseProxy:Clusters:<id>:HttpRequest:ActivityTimeout` et `CircuitBreaker:ConnectTimeoutSeconds`.
+
+---
+
+## Idempotence des écritures et couverture du contrat (itération 09)
+
+### Idempotence : clés `Idempotency-Key`
+
+- **Réglages** (section `Idempotency`) : `ReservationTtlSeconds` (60 par défaut : durée pendant laquelle une requête en cours détient la clé ; si le processus s'arrête avant la fin, la clé redevient libre à l'expiration) et `ResponseRetentionHours` (24 : durée de conservation de la réponse rejouable).
+- **Magasin** : avec `Redis:ConnectionString`, les clés sont dans Redis sous `idem:<sub>:<méthode>:<route>:<clé>` (réservation atomique `SET NX PX`), partagées entre les instances du service. Sans Redis, magasin en mémoire : il ne protège qu'une instance unique, ce qui suffit en développement mais pas avec plusieurs réplicas.
+- **Lire une clé** : `docker exec healthy-redis redis-cli --scan --pattern 'idem:*'` puis `GET <clé>` (JSON : `s` état `r` réservée ou `c` terminée, `f` empreinte du corps, `r` réponse). Supprimer une clé (`DEL`) autorise le client à rejouer l'opération ; ne le faire que si l'effet de la première requête est connu.
+- **Symptômes** : `409 idempotency.in_progress` répété au-delà de `ReservationTtlSeconds` : le service qui détenait la clé a probablement planté, la clé expire seule. `422 idempotency.key_reused` : le client a réutilisé une clé pour un autre corps (bogue client). Redis indisponible : l'écriture échoue en 5xx et la clé n'est pas conservée.
+- Aucune action des services n'est annotée `[Idempotent]` à ce jour : le mécanisme sert les créations du MVP (itérations suivantes).
+
+### Couverture du contrat : `ContractCoverageTests` rouge
+
+- **Message `Exposed route '<MÉTHODE> <gabarit>' is neither in docs/api-reference/openapi.yaml … nor in legacy-endpoints.txt`** : une route a été ajoutée sans être au contrat. Décrire d'abord l'opération dans `docs/api-reference/openapi.yaml` (`operationId`, `x-service`, `x-policy`, `x-abac`), jamais ajouter la route à `legacy-endpoints.txt`.
+- **Message `legacy-endpoints.txt lists '…' which is no longer exposed`** : la route a été supprimée ou renommée ; retirer la ligne (la liste ne fait que décroître). La liste doit rester triée en ordre ordinal, sans doublon.
+- Fichiers : `Healthy.<Service>/tests/Healthy.<Service>.Api.Tests/Contract/legacy-endpoints.txt` (`Healthy.Gateway.Tests` pour la Gateway). Un fichier est recopié dans le dossier de sortie du projet de tests ; relancer `dotnet test` après modification.

@@ -2,7 +2,7 @@
 
 Périmètre : rôles PostgreSQL séparés, format d'erreurs à code stable (services, Gateway, Dashboard), contexte d'établissement et isolation prouvée (filtre EF Core et Row-Level Security), établissement actif validé à la Gateway, enveloppe d'événements v2, idempotence des écritures, couverture du contrat OpenAPI. Plan : [planning/iteration-09-socle-back-end-plateforme.md](../../../planning/iteration-09-socle-back-end-plateforme.md) ; note : [implementation-notes/iteration-09.md](../implementation-notes/iteration-09.md).
 
-Statut de la campagne : **à jouer** (rédigée à la Task 2 de l'itération ; les cas automatisés sont constatés en CI, les cas manuels sont joués à la Task 12). Les noms de classes de test cités viennent du plan ; ceux des méthodes sont complétés à la livraison de chaque tâche.
+Statut de la campagne : **jouée le 03/12/2026** (voir la synthèse en fin de document) ; décision de sortie à valider par l'utilisateur. Les cas automatisés ont été constatés en local (Windows sans Docker, WSL avec Docker) ; leur constat en CI reste à faire sur la PR.
 
 ## Principe
 
@@ -29,17 +29,17 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 
 | CT | Cas | Exigence | Tâche | Type | Test automatisé ou procédure | Statut |
 | --- | --- | --- | --- | --- | --- | --- |
-| CT-09-001 | Les 7 API démarrent et fonctionnent sous `healthy_app` (pile complète) ; les migrations passent sous `healthy_migrator` | Critère 1, D2 | 3 | Auto (e2e) + Manuel (pile locale fraîche) | Job `e2e` de la CI (`Healthy.E2E`) ; pas-à-pas ci-dessous | À jouer |
-| CT-09-002 | `healthy_app` n'est ni superutilisateur, ni `BYPASSRLS`, ni propriétaire d'une table | Critère 1, D2 | 6 | Auto (intégration) | `DatabaseRoleTests` (Healthy.Shared.Infrastructure.IntegrationTests) | À jouer |
-| CT-09-003 | Isolation : une lecture sous l'établissement A ne renvoie aucune ligne de B, y compris en SQL brut | Critère 2, D3, D11 | 6 | Auto (intégration) | `EstablishmentIsolationTests` | À jouer |
-| CT-09-004 | Accès patient : une lecture « portée patient » ne renvoie que les lignes du patient, dans tous les établissements | Critère 2, D11, D13 | 6 | Auto (intégration) | `EstablishmentIsolationTests` | À jouer |
-| CT-09-005 | Pool de connexions : le contexte d'une requête ne fuit pas vers la suivante ; sans contexte, zéro ligne et aucune erreur | Critère 2, D3 | 6 | Auto (intégration) | `EstablishmentIsolationTests` | À jouer |
-| CT-09-006 | Gateway : 400, 403 et suppression de l'en-tête `X-Establishment-Id` selon D10 | Critère 3, D10 | 7 | Auto (Gateway.Tests) | `EstablishmentHeaderMiddlewareTests` (Healthy.Gateway.Tests) | À jouer |
-| CT-09-007 | Erreurs : problem+json avec `code` stable et `category`, sur une erreur métier, de validation, interne (sans fuite du message), une exception et une réponse sans corps (401, 404, 502 à la Gateway) | Critère 4, D5, D14 | 4, 8 | Auto (Web.Tests, API, Gateway.Tests) + Manuel (Dashboard) | `ErrorTests`, `ErrorResultExtensionsTests`, tests des réponses sans corps ; pas-à-pas Dashboard ci-dessous | À jouer |
-| CT-09-008 | Enveloppe : un événement publié porte `EventVersion`, `Producer`, `CorrelationId`, `EstablishmentId`, `DataClassification` ; un consommateur existant le lit sans changement ; un doublon reçu reste traité comme un succès | Critère 5, D6, D7 | 9 | Auto (intégration) | `EfCoreOutboxWriterTests` et tests d'intégration de publication et de consommation | À jouer |
-| CT-09-009 | Idempotence : rejouer la même requête renvoie la même réponse sans second effet ; corps différent : 422 ; concurrence : 409 ; 5xx : la clé est libérée | Critère 6, D8 | 10 | Auto (Web.Tests) | `IdempotencyFilterTests` (et test Redis d'intégration pour la concurrence) | À jouer |
-| CT-09-010 | Une route ajoutée hors contrat et hors liste figée fait échouer le test de couverture | Critère 7, D9 | 11 | Auto (Api.Tests) | `ContractCoverageTests` (7 services et Gateway) | À jouer |
-| CT-09-011 | Filtre EF : deux `DbContext` successifs dans le même processus, sous deux établissements différents, voient chacun leurs seules lignes | Critère 2, D11 | 6 | Auto (intégration) | `EstablishmentIsolationTests` | À jouer |
+| CT-09-001 | Les 7 API démarrent et fonctionnent sous `healthy_app` (pile complète) ; les migrations passent sous `healthy_migrator` | Critère 1, D2 | 3 | Auto (e2e) + Manuel (pile locale fraîche) | Job `e2e` de la CI (`Healthy.E2E`) ; pas-à-pas ci-dessous | OK le 03/12/2026 (manuel joué sous WSL ; e2e : 23 tests verts sous WSL, job de la CI à constater) |
+| CT-09-002 | `healthy_app` n'est ni superutilisateur, ni `BYPASSRLS`, ni propriétaire d'une table | Critère 1, D2 | 6 | Auto (intégration) | `DatabaseRoleTests` (Healthy.Shared.Infrastructure.IntegrationTests) | OK le 03/12/2026 (intégration sous WSL : Shared 70/70 ; CI à constater) |
+| CT-09-003 | Isolation : une lecture sous l'établissement A ne renvoie aucune ligne de B, y compris en SQL brut | Critère 2, D3, D11 | 6 | Auto (intégration) | `EstablishmentIsolationTests` | OK le 03/12/2026 (intégration sous WSL : Shared 70/70 ; CI à constater) |
+| CT-09-004 | Accès patient : une lecture « portée patient » ne renvoie que les lignes du patient, dans tous les établissements | Critère 2, D11, D13 | 6 | Auto (intégration) | `EstablishmentIsolationTests` | OK le 03/12/2026 (intégration sous WSL : Shared 70/70 ; CI à constater) |
+| CT-09-005 | Pool de connexions : le contexte d'une requête ne fuit pas vers la suivante ; sans contexte, zéro ligne et aucune erreur | Critère 2, D3 | 6 | Auto (intégration) | `EstablishmentIsolationTests` | OK le 03/12/2026 (intégration sous WSL : Shared 70/70 ; CI à constater) |
+| CT-09-006 | Gateway : 400, 403 et suppression de l'en-tête `X-Establishment-Id` selon D10 | Critère 3, D10 | 7 | Auto (Gateway.Tests) | `EstablishmentHeaderMiddlewareTests` (Healthy.Gateway.Tests) | OK le 03/12/2026 (Gateway.Tests 38 verts ; constaté aussi sur la pile : 400 et 403) |
+| CT-09-007 | Erreurs : problem+json avec `code` stable et `category`, sur une erreur métier, de validation, interne (sans fuite du message), une exception et une réponse sans corps (401, 404, 502 à la Gateway) | Critère 4, D5, D14 | 4, 8 | Auto (Web.Tests, API, Gateway.Tests) + Manuel (Dashboard) | `ErrorTests`, `ErrorResultExtensionsTests`, tests des réponses sans corps ; pas-à-pas Dashboard ci-dessous | Partiel le 03/12/2026 : automatisé OK, constats HTTP sur la pile OK ; volet Dashboard (navigateur) à jouer par l'utilisateur |
+| CT-09-008 | Enveloppe : un événement publié porte `EventVersion`, `Producer`, `CorrelationId`, `EstablishmentId`, `DataClassification` ; un consommateur existant le lit sans changement ; un doublon reçu reste traité comme un succès | Critère 5, D6, D7 | 9 | Auto (intégration) | `EfCoreOutboxWriterTests` et tests d'intégration de publication et de consommation | OK le 03/12/2026 (EventEnvelopeV2Tests sous WSL ; CI à constater) |
+| CT-09-009 | Idempotence : rejouer la même requête renvoie la même réponse sans second effet ; corps différent : 422 ; concurrence : 409 ; 5xx : la clé est libérée | Critère 6, D8 | 10 | Auto (Web.Tests) | `IdempotencyFilterTests` (et test Redis d'intégration pour la concurrence) | OK le 03/12/2026 (16 tests Web.Tests ; 8 tests Redis sous WSL ; CI à constater) |
+| CT-09-010 | Une route ajoutée hors contrat et hors liste figée fait échouer le test de couverture | Critère 7, D9 | 11 | Auto (Api.Tests) | `ContractCoverageTests` (7 services et Gateway) | OK le 03/12/2026 (8 projets, 2 tests chacun ; CI à constater) |
+| CT-09-011 | Filtre EF : deux `DbContext` successifs dans le même processus, sous deux établissements différents, voient chacun leurs seules lignes | Critère 2, D11 | 6 | Auto (intégration) | `EstablishmentIsolationTests` | OK le 03/12/2026 (intégration sous WSL ; CI à constater) |
 
 ## Détail
 
@@ -114,4 +114,19 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 
 ## Synthèse de campagne
 
-À compléter à la Task 12 : date de la séance, résultat par cas, anomalies (`AN-09-nn`), décision de sortie.
+**Séance du 03/12/2026** (poste Windows, Docker sous WSL, copie `~/hs-it`, pile complète sur volume neuf, mode Keycloak, compte `e2e-admin`). Joués par l'implémenteur ; à rejouer ou valider par l'utilisateur.
+
+| Cas | Résultat | Constat |
+| --- | --- | --- |
+| CT-09-001 (manuel) | OK | Volume neuf ; `migrations` terminé (sept « Applying migrations for … » puis « All migrations applied ») ; `/health` de la Gateway 200 ; `healthy_app` et `healthy_migrator` à `f` pour `rolsuper`, `rolbypassrls`, `rolcreatedb` ; toutes les tables de `HealthyPatient` et de `HealthyBilling` (`__EFMigrationsHistory` comprise) appartiennent à `healthy_migrator` ; les sept bases n'ont de connexion ouverte que par `healthy_app` ; `POST` patient 201 puis `GET` liste 200 ; `down -v` fait. Observation : chaque migration journalise `Error: libgssapi_krb5.so.2: cannot open shared object file` (recherche de la bibliothèque Kerberos par le client PostgreSQL, absente de l'image) sans effet : les migrations sont appliquées |
+| CT-09-007 (manuel, volet HTTP) | OK | Sur la pile : 404 métier `patient.not_found` (`Not Found`, `category` `NotFound`), 400 `common.validation`, 401 anonyme `auth.unauthenticated` (`Unauthenticated`), 404 de routage `common.route_not_found`, 400 `establishment.invalid_id`, 403 `establishment.not_member`, 502 `gateway.upstream_unavailable` avec `patient-api` arrêté ; tous `application/problem+json` avec `type`, `code`, `category`, `correlationId` |
+| CT-09-007 (manuel, volet Dashboard) | **Non joué** | Pas de navigateur disponible pour l'implémenteur : le contrôle visuel des messages `errors.<code>` (français et anglais) reste à jouer par l'utilisateur sur `http://localhost:4300` ; `GET /` du Dashboard n'a pas répondu sur le port 4300 pendant la séance (000, conteneur peut-être encore en démarrage) et n'a pas été réessayé. Équivalent automatisé : `http-error.util.spec.ts` (Vitest, 277 tests verts) |
+| CT-09-002 à 005, 008, 009 (Redis), 011 | OK | Intégration sous WSL : `Healthy.Shared.Infrastructure.IntegrationTests` 70 tests verts (dont 8 tests Redis) |
+| CT-09-006, CT-09-009 (filtre), CT-09-010 | OK | Sans Docker : `Healthy.Gateway.Tests` 38, `IdempotencyFilterTests` 16, `ContractCoverageTests` 2 par service (7 services et Gateway) |
+| Non-régression | OK | Intégration des 7 services sous WSL (Patient 26, Staff 30, Billing 50, Inventory 24, MedicalRecords 27, Appointment 34, Notification 33) ; `Healthy.E2E` 23 tests verts sur la pile |
+
+**Non constaté** : 405 par un appel direct (un `DELETE /health` est accepté par l'endpoint de santé ; le 405 est couvert par `StatusCodeProblemDetailsTests`), 504 (couvert par les tests de la Gateway), jobs de la CI (`backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
+
+**Anomalies** : aucune (`AN-09-nn` : néant). Observation Kerberos ci-dessus, non bloquante.
+
+**Décision de sortie proposée** (à valider par l'utilisateur) : recette **acceptée sous réserve** de (1) le volet Dashboard de CT-09-007 joué dans un navigateur, (2) la CI de la PR verte, (3) la revue de fin d'itération. Voir la note de réalisation, « Limites restantes ».

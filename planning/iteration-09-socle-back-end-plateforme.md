@@ -225,9 +225,9 @@ Expected: verts (CT-09-008).
 - Modify: `Healthy.Shared/src/Healthy.Shared.Web/ApiDefaults/ApiDefaultsExtensions.cs` (enregistrement)
 - Test: `Healthy.Shared/tests/Healthy.Shared.Web.Tests/Idempotency/IdempotencyFilterTests.cs` (serveur de test avec une action annotée), test d'intégration de `RedisIdempotencyStore` (Testcontainers Redis, dans `Healthy.Shared.Infrastructure.IntegrationTests`)
 
-- [ ] **Step 1:** tests rouges : CT-09-009 (rejeu identique, corps différent, concurrence avec deux requêtes simultanées sur la même clé — exactement une exécution, l'autre 409 —, clé absente, clé non UUID, isolation entre utilisateurs, expiration, 5xx et exception libèrent la clé) ; même scénario de concurrence contre Redis.
-- [ ] **Step 2:** implémenter.
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges : CT-09-009 (rejeu identique, corps différent, concurrence avec deux requêtes simultanées sur la même clé — exactement une exécution, l'autre 409 —, clé absente, clé non UUID, isolation entre utilisateurs, expiration, 5xx et exception libèrent la clé) ; même scénario de concurrence contre Redis.
+- [x] **Step 2:** implémenter.
+- [x] **Step 3: Vérifier**
 ```
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "FullyQualifiedName~Idempotency"
 ```
@@ -240,10 +240,10 @@ Expected: verts (le test Redis sous WSL).
 - Create: `Healthy.<Service>/tests/Healthy.<Service>.Api.Tests/Contract/ContractCoverageTests.cs` et `legacy-endpoints.txt` (7 services) ; idem pour la Gateway (routes propres uniquement : `/health`)
 - Modify: `Directory.Packages.props` (YamlDotNet, licence MIT)
 
-- [ ] **Step 1:** générer `legacy-endpoints.txt` à partir des routes actuelles (une ligne `METHODE gabarit`), triées.
-- [ ] **Step 2:** test : toute route exposée ∈ contrat (`x-service` du service) ∪ liste figée ; toute ligne de la liste figée est encore exposée (sinon la retirer : la liste ne fait que décroître).
-- [ ] **Step 3:** CT-09-010 : test qui ajoute une route factice dans un hôte de test et attend l'échec.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** générer `legacy-endpoints.txt` à partir des routes actuelles (une ligne `METHODE gabarit`), triées.
+- [x] **Step 2:** test : toute route exposée ∈ contrat (`x-service` du service) ∪ liste figée ; toute ligne de la liste figée est encore exposée (sinon la retirer : la liste ne fait que décroître).
+- [x] **Step 3:** CT-09-010 : test qui ajoute une route factice dans un hôte de test et attend l'échec.
+- [x] **Step 4: Vérifier**
 ```
 dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ContractCoverage"   # 7 services
 ```
@@ -253,9 +253,9 @@ Expected: verts.
 
 **Files:** Modify: `CLAUDE.md` (commandes : chaînes de connexion, migrations sous `healthy_migrator`), `README.md` (configuration de la base, en-tête `X-Establishment-Id`, `Idempotency-Key`, format d'erreurs), `docs/SECURITE.md` (§ 5 : identité de développement et établissements), `docs/RUNBOOKS.md`, `docs/cadrage/HEALTHY-Architecture-Technique.md` (écarts éventuels), `docs/realisation/recette/iteration-09.md`, note de réalisation, `planning/README.md` (statut)
 
-- [ ] **Step 1:** documentation alignée sur le réalisé.
-- [ ] **Step 2:** campagne : jouer CT-09-001 et CT-09-007 (manuels), constater les cas automatisés en CI.
-- [ ] **Step 3:** compléter « État constaté », « Limites restantes » (dont D13), « Décision de sortie ».
+- [x] **Step 1:** documentation alignée sur le réalisé.
+- [x] **Step 2:** campagne : jouer CT-09-001 et CT-09-007 (manuels), constater les cas automatisés en CI.
+- [x] **Step 3:** compléter « État constaté », « Limites restantes » (dont D13), « Décision de sortie ».
 - [ ] **Step 4: Vérifier** : la CI de la PR est verte (`backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
 
 ## Dépendances

@@ -59,7 +59,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 7 : établissement actif à la Gateway (D10) | Steps 1 à 3 faits (voir « Avancement Task 7 ») ; **point d'arrêt 2 soumis à l'utilisateur** |
 | Task 8 : erreurs sans corps, Gateway et Dashboard (D14) | Steps 1 à 3 faits (voir « Avancement Task 8 ») |
 | Task 9 : enveloppe d'événements v2 (D6, D7) | Steps 1 à 4 faits (voir « Avancement Task 9 ») ; **point d'arrêt 3 soumis à l'utilisateur** |
-| Tasks 10 à 12 | Non commencées |
+| Task 10 : idempotence des écritures (D8) | Steps 1 à 3 faits (voir « Avancement Task 10 ») |
+| Task 11 : couverture du contrat OpenAPI (D9) | Steps 1 à 4 faits (voir « Avancement Task 11 ») |
+| Task 12 : documentation, campagne, clôture | Steps 1 à 3 faits ; Step 4 (CI de la PR) **à constater par l'utilisateur** ; **point d'arrêt 4 soumis à l'utilisateur** (voir « Avancement Task 12 ») |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 09
 
@@ -360,3 +362,113 @@ Avec Docker (WSL, copie du dépôt, conteneurs de l'utilisateur renommés puis r
 Incident de validation : une première passe a montré 26 échecs d'anciens tests de Shared (`53300 too many clients already`). Cause : les nouveaux tests d'isolation laissaient un pool Npgsql ouvert par base créée et saturaient les 100 connexions du conteneur partagé. Correctif : `IsolationHarness` désactive la mise en commun (`Pooling=false`), sauf pour les deux tests de pool qui la demandent explicitement (taille 1). Aucun test ancien n'a été modifié.
 
 Non vérifié : la requête de contrôle des connexions par rôle de la passe WSL visait une base inexistante (`healthy_patient`) ; la preuve d'usage de `healthy_app` repose sur les tests d'intégration des services et le `GET`/`POST` ci-dessus.
+
+## Avancement Task 10 : idempotence des écritures (D8)
+
+### Livré par fichier
+
+| Fichier | Changement |
+| --- | --- |
+| `Healthy.Shared.Infrastructure/Caching/IIdempotencyStore.cs` (nouveau) | `TryReserveAsync(key, fingerprint, reservationTtl)` → `IdempotencyReservation` (`Reserved` avec jeton de propriété, `InProgress`, `Completed` avec la réponse, `FingerprintMismatch`) ; `CompleteAsync(key, token, response, retention)` ; `ReleaseAsync(key, token)` ; `IdempotentResponse` (statut, en-têtes, corps) |
+| `…/Caching/RedisIdempotencyStore.cs` (nouveau) | Réservation par `SET key value NX PX ttl` ; valeur JSON courte (`s` état, `f` empreinte, `t` jeton, `r` réponse) ; fin et libération par scripts Lua (comparaison du jeton et de l'état `r` côté serveur : un propriétaire périmé n'écrase pas la réservation du suivant) ; nouvelle tentative si la clé expire entre le `SET` refusé et la lecture |
+| `Healthy.Shared.Web/Idempotency/IdempotentAttribute.cs`, `IdempotencyFilter.cs`, `IdempotencyOptions.cs`, `InMemoryIdempotencyStore.cs`, `IdempotencyServiceCollectionExtensions.cs` (nouveaux) | Attribut (`IFilterFactory`, résolu par l'injection), filtre de ressource `IAsyncResourceFilter` (tamponne le corps de la réponse pour le conserver et le rejouer), options `Idempotency:ReservationTtlSeconds` (60) et `ResponseRetentionHours` (24), magasin mémoire verrouillé (`TimeProvider` pour l'expiration), `AddIdempotency(configuration)` (Redis si `Redis:ConnectionString`, sinon mémoire) |
+| `ApiDefaultsExtensions.cs` | `services.AddIdempotency(configuration)` dans `AddSharedApiDefaults` |
+| `Healthy.Shared.Testing/Containers/RedisFixture.cs` (nouveau) | Conteneur Redis (image du compose, épinglée par digest), conteneur générique de Testcontainers (aucun package ajouté) ; ajouté à `IntegrationCollection` |
+
+Clé : `idem:<sub>:<méthode>:<chemin de la requête>:<clé>` (sub = claim `sub`, à défaut `NameIdentifier`, à défaut `anonymous`). Empreinte : SHA-256 du corps. Réponses conservées : 2xx et 4xx (statut, `Content-Type`, `Location`, corps) ; 5xx et exception non gérée libèrent la réservation. Un rejeu ajoute `Idempotency-Replayed: true`. Erreurs : `400 idempotency.key_required`, `400 idempotency.key_invalid` (non UUID ou en-tête répété), `409 idempotency.in_progress`, `422 idempotency.key_reused`, en problem+json C11 (`correlationId` ajouté par `ProblemDetailsEnrichmentFilter`).
+
+Tests : `Healthy.Shared.Web.Tests/Idempotency/IdempotencyFilterTests.cs` (16 cas sur un hôte Kestrel réel avec une action annotée : rejeu identique, corps différent, concurrence de deux requêtes puis de dix requêtes sur la même clé — une exécution, neuf 409 —, clé absente, deux clés non UUID, isolation entre utilisateurs, expiration de la réservation et de la réponse conservée, 5xx et exception libèrent la clé, 4xx rejoué, action non annotée, `correlationId`, options lues de la configuration) ; `Healthy.Shared.Infrastructure.IntegrationTests/Idempotency/RedisIdempotencyStoreTests.cs` (8 cas sur un vrai Redis : 50 réservations simultanées = une seule `Reserved`, rejeu, empreinte différente, libération, mauvais jeton, expiration `PX`, fin par un propriétaire périmé, et le scénario du filtre — une exécution, l'autre 409, puis rejeu — branché sur Redis). Les tests ont été écrits avec le code dans la même passe (le rouge initial est l'absence de compilation : types inexistants).
+
+### Décisions et écarts
+
+1. **`IIdempotencyStore` dans `Healthy.Shared.Infrastructure.Caching`** (le plan le place dans `Healthy.Shared.Web/Idempotency/`) : `RedisIdempotencyStore` est dans Infrastructure comme le demande le plan, et Web dépend d'Infrastructure, pas l'inverse ; l'interface doit donc être dans Infrastructure. L'implémentation mémoire reste dans Web.
+2. **Signature du magasin** : `CompleteAsync` et `ReleaseAsync` prennent le **jeton de propriété** renvoyé par la réservation (le plan ne détaille pas l'interface). Sans lui, une requête dont la réservation a expiré pourrait terminer ou libérer la clé d'une requête suivante.
+3. **`422 idempotency.key_reused` : catégorie `InvalidOperation`** (décision de l'utilisateur du 03/12/2026, aucune nouvelle catégorie). Le statut 422 est fixé par D8 et écrit par le filtre (`ErrorResultExtensions` ne l'utilise pas, les statuts par catégorie restent inchangés) ; la catégorie décrit la nature de l'erreur. `key_required` et `key_invalid` : `Validation` (400) ; `in_progress` : `Conflict` (409).
+4. **Corps différent pendant qu'une requête est en cours** : `422 key_reused` (l'empreinte est comparée avant l'état).
+5. **Mémoire en production** : sans `Redis:ConnectionString`, le magasin mémoire est utilisé ; sûr pour une instance, insuffisant avec plusieurs réplicas (documenté dans le README et le runbook). Aucun garde-fou de démarrage n'est ajouté (hors plan).
+6. **Pas d'annotation des actions existantes** (conforme au plan). `AddIdempotency` est appelé par `AddSharedApiDefaults` : les 7 API disposent du filtre dès qu'une action est annotée.
+7. **Réponse rejouée : en-têtes conservés** limités à `Content-Type` et `Location` (en-têtes utiles).
+8. **Intégration** : `IntegrationCollection` démarre désormais aussi Redis pour toutes les classes de la collection (un conteneur de plus) ; `Healthy.Shared.Infrastructure.IntegrationTests` référence `Healthy.Shared.Web`.
+
+## Avancement Task 11 : couverture du contrat OpenAPI (D9)
+
+### Livré par fichier
+
+| Fichier | Changement |
+| --- | --- |
+| `Directory.Packages.props`, `Healthy.Shared.Testing.csproj` | `YamlDotNet` 18.1.0 : licence MIT (nuspec), dernière version stable au 03/12/2026, `dotnet list package --vulnerable` propre |
+| `Healthy.Shared.Testing/Contracts/OpenApiContractCoverage.cs` (nouveau) | `FindOpenApiPath`, `Normalize`, `ContractRoutes(path, service)` (opérations dont `x-service` = service), `ExposedRoutes` (points de terminaison de type route, une ligne par méthode ; sans méthode, `ANY` : health checks), `ReadLegacyEndpoints`, `Verify` puis `ContractCoverageResult.ThrowIfFailed` |
+| 7 × `Healthy.<Service>.Api.Tests/Contract/ContractCoverageTests.cs`, `legacy-endpoints.txt`, csproj (copie dans la sortie) | Conteneur construit comme `Program` (comme `FromServicesResolutionTests`, hôte jamais démarré, aucun Docker), `UseSharedApiDefaults`, contrôleurs de l'API ajoutés par `AddApplicationPart(typeof(Program).Assembly)` (le point d'entrée des tests n'est pas l'API). Deux tests par service : couverture complète et liste à jour ; route factice `GET /api/v1/__contract-probe` hors contrat et liste : échec attendu (CT-09-010) |
+| `Healthy.Gateway.Tests/Contract/ContractCoverageTests.cs`, `legacy-endpoints.txt` | Hôte `WebApplicationFactory<Program>` ; routes du proxy YARP ignorées (métadonnée `RouteModel`) ; route factice ajoutée par un `IStartupFilter` |
+| `Healthy.Shared.Web.Tests/Contracts/OpenApiContractCoverageTests.cs` (15 cas) | Normalisation, filtre `x-service`, lecture du vrai contrat, règles de `Verify` (route non couverte, ligne périmée, liste non triée, doublons, vérification vide) |
+
+Normalisation : gabarit en minuscules, `{x}` et `{x:contrainte}` → `{}`, segment de version supprimé (`/api/v1/…` du contrat, `/api/v{version:apiVersion}/…` et `/api/…` des contrôleurs désignent la même route : une ligne par route, non par préfixe).
+
+Tailles des listes figées : Patient 6, Staff 8, Appointment 9, Billing 7, Inventory 9, MedicalRecords 8, Notification 4, Gateway 4. Chacune comprend les routes de santé (`ANY /health`, `/health/live`, `/health/ready`).
+
+### Décisions et écarts
+
+1. **Gateway : projet `Healthy.Gateway.Tests`** (il n'existe pas de `*.Api.Tests` pour la Gateway) ; sa liste figée compte **quatre** routes propres : `ANY /health`, `/health/live`, `/health/ready` et `GET /swagger/docs/{}.json` (le plan ne cite que `/health`, mais la route des documents OpenAPI est aussi une route propre de la Gateway ; sans elle le test serait rouge). Aucune opération du contrat n'a `x-service: Gateway`. `Healthy.Gateway.Tests` référence maintenant `Healthy.Shared.Testing`.
+2. **Routes de santé** : exposées sans restriction de méthode, elles portent la méthode `ANY` dans les listes ; le plan ne les mentionne pas pour les services mais elles sont exposées.
+3. **Routes déjà couvertes par le contrat** : une route héritée dont la méthode et le gabarit figurent aussi au contrat (par exemple Billing `GET /api/invoices`, `GET /api/v1/invoices` au contrat) n'est **pas** dans la liste figée : la règle est « contrat ou liste ». Le contrat de cadrage décrit leur forme future ; l'écart de comportement éventuel est traité aux itérations qui remanient ces routes.
+4. **Services sans opération au contrat** (Inventory, MedicalRecords) : liste figée complète ; les `x-service` `Directory`, `Compliance` et `Payment` désignent des services à venir et ne s'appliquent à aucun test actuel.
+5. **Règles de `legacy-endpoints.txt`** (au-delà du plan) : lignes triées en ordre ordinal et sans doublon, vérifiées par `Verify` ; commentaires `#` et lignes vides tolérés à la lecture.
+6. **Hôte de test non démarré** : les tests de routes doivent rester alignés sur `Program.cs` de chaque service (même contrainte que `FromServicesResolutionTests`).
+
+## Avancement Task 12 : documentation, campagne de recette et clôture
+
+### Step 1 : documentation alignée sur le réalisé
+
+| Fichier | Changement |
+| --- | --- |
+| `CLAUDE.md` | Commande de migration sous `healthy_migrator` (`--connection`), convention d'écriture `[Idempotent]` et Redis, convention de couverture du contrat (`ContractCoverageTests`, `legacy-endpoints.txt`) |
+| `README.md` | Configuration : établissement actif (`X-Establishment-Id`, claim, `Authentication:Development:Establishments`), format d'erreurs C11, idempotence (`Idempotency-Key`, codes, options, Redis ou mémoire) ; section Tests : couverture du contrat. Les sections de base de données avaient été mises à jour à la Task 3 |
+| `docs/SECURITE.md` § 5 | Établissement actif, claim `establishments`, règles de la Gateway (D10), identité de développement étendue, erreurs à code stable |
+| `docs/RUNBOOKS.md` | Nouvelle section « Idempotence des écritures et couverture du contrat » (réglages, lecture et suppression d'une clé Redis, symptômes, résolution d'un `ContractCoverageTests` rouge) ; les migrations sous `healthy_migrator` et la conversion des bases existantes datent de la Task 3 |
+| `docs/cadrage/HEALTHY-Architecture-Technique.md` § 2 | Deux écarts de nom précisés : `EstablishmentRlsConnectionInterceptor` (`set_config`, et non `SET`) ; `IdempotencyFilter` avec `[Idempotent]` et `IIdempotencyStore`. § 3 (`NULLIF`, `WITH CHECK`) était déjà corrigé avant la Task 5 |
+| `docs/events/catalogue-evenements.md` | Inchangé à cette tâche (§ 3 et § 6.1 faits à la Task 9) |
+| `docs/realisation/recette/iteration-09.md` | Statuts des cas, synthèse de campagne |
+| `planning/README.md`, `docs/realisation/README.md` | Statut de l'itération 09 |
+
+### Step 2 : campagne
+
+Jouée le 03/12/2026 sous WSL (voir la synthèse de [recette/iteration-09.md](../recette/iteration-09.md)). CT-09-001 : joué de bout en bout sur volume neuf. CT-09-007 : volet HTTP joué par `curl` sur la pile ; **volet Dashboard non joué** (pas de navigateur). Cas automatisés : constatés en local ; leur constat en CI est celui de la PR.
+
+Conteneurs de l'utilisateur : `healthy-postgres`, `healthy-rabbitmq` et `healthy-keycloak` (arrêtés) renommés en `-user-bak` pendant la passe puis rétablis sous leur nom d'origine, toujours arrêtés (`Exited (255)` comme au départ) ; volume `healthy_healthy_postgres_data` intact ; `redis-extranet` (autre projet de l'utilisateur, port 6379) laissé en marche, la pile utilise `REDIS_PORT=6390` ; pile `down -v` depuis `~/hs-it` seulement.
+
+### Step 3 : état constaté
+
+**Validations de la Task 10 à 12 (03/12/2026).**
+
+| Passe | Résultat |
+| --- | --- |
+| Sans Docker (Windows), `Category!=Integration` | Shared : Domain 60, Application 61, Architecture 65, Web 88, Infrastructure 229 ; Gateway 38 ; Patient 8+64+39+10+25 (Domain, Application, Infrastructure, Architecture, Api) ; Staff 17+47+27+10+32 ; Billing 19+96+20+10+20 ; Inventory 7+46+25+10+24 ; MedicalRecords 4+57+21+10+20 ; Appointment 68+114+33+10+27 ; Notification 4+44+7+10+5. Tous verts |
+| `dotnet format --verify-no-changes` | Propre sur les neuf solutions (un tri d'imports de `Staff` corrigé en cours de tâche) |
+| Intégration sous WSL | Shared 70 (dont 8 Redis) ; Patient 26, Staff 30, Billing 50, Inventory 24, MedicalRecords 27, Appointment 34, Notification 33 : tous verts |
+| Pile complète | `/health` 200 ; `Healthy.E2E` 23 verts ; constats HTTP de CT-09-001 et CT-09-007 |
+| Dashboard | Non touché à ces tâches : dernier résultat de la passe du point d'arrêt 3 (277 tests, couverture lignes 87,8 % pour un seuil de 86, lint propre) |
+
+Couverture : les projets de tests ajoutés (idempotence, couverture du contrat) augmentent les lignes couvertes de Shared ; le cliquet `.github/coverage-thresholds.json` n'a pas été modifié et le job `backend` de la CI le constate.
+
+**Écarts consignés par tâche** : Task 10 (décisions 1 à 8), Task 11 (décisions 1 à 6).
+
+### Limites restantes
+
+1. **D13** : `WITH CHECK` identique à `USING` ; au niveau base, une écriture au titre d'un patient (`app.patient_id`) est acceptée dans tout établissement ; contrôle applicatif par `IAccessGuard` (itération 11), réexamen à l'itération 12 (première table métier). Figé par un test d'intégration.
+2. **Tests d'intégration des services sous superutilisateur** (point 7 de la Task 3, repris à la Task 6) : non modifiés ; à traiter à l'itération 12 avec les premières tables métier, ou plus tôt à la demande.
+3. **Liste d'autorisation de la règle 9.E.2** non vide pour Patient, Staff, MedicalRecords et Billing (cinq méthodes de suppression logique) : à réexaminer à l'itération 12 (le contournement devra conserver le filtre d'établissement).
+4. **Filtre EF et suppression logique** : `HasQueryFilter` n'accepte qu'un filtre par entité ; une entité à la fois `IEstablishmentScoped` et à suppression logique devra combiner les prédicats (ou les filtres nommés d'EF Core 10) : itération 12.
+5. **Statuts sans corps non couverts par D14** : 400 de liaison hors contrôleurs, 415, 429 (limitation de débit) et 503 du disjoncteur de la Gateway restent sans corps problem+json ; un `503 gateway.upstream_unavailable` serait cohérent.
+6. **Dashboard** : les codes `gateway.*` n'ont pas de clé de traduction (502 et 504 retombent sur le message par statut) ; le volet visuel de CT-09-007 reste à jouer.
+7. **Idempotence** : magasin mémoire sans Redis (instance unique) ; aucune action existante annotée `[Idempotent]` (elles le seront avec les créations du MVP) ; l'identité de l'utilisateur dans la clé suppose le claim `sub` ou `NameIdentifier`.
+8. **Contrat** : les routes héritées sont figées dans les `legacy-endpoints.txt` (55 lignes au total, santé comprise) ; la vérification des politiques (`x-policy`) arrive à l'itération 11 ; les routes déjà couvertes par le contrat (par exemple Billing `GET /api/invoices`) n'ont pas été comparées sur leur forme.
+9. **PostgreSQL** : tests en version 16, compose en 19 (REV-08-009, RLS identique) ; observation `libgssapi_krb5.so.2` dans le journal des migrations (sans effet).
+10. **CI de la PR** (Step 4) : non vérifiable par l'implémenteur ; case du plan laissée ouverte.
+
+### Décision de sortie (proposée, à valider par l'utilisateur)
+
+Critères 1 à 7 remplis et constatés en local ; critère 8 (aucun test supprimé ou affaibli, cliquet de couverture, CI verte) : aucun test supprimé ni affaibli (adaptations justifiées aux Tasks 4, 8 et 9), CI à constater. **Proposition** : clore l'itération 09 quand (1) le volet Dashboard de CT-09-007 est joué dans un navigateur, (2) la CI de la PR est verte (`backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`), (3) la revue de fin d'itération est traitée. L'itération 10 peut alors démarrer ; l'itération 11 s'appuie sur le contexte d'établissement, le claim `establishments` et le format d'erreurs.
+
+## Validations du point d'arrêt 4 (tâches 10 à 12)
+
+Voir le tableau du Step 3. Aucune validation de la Task 12 n'a modifié `global.json` du dépôt (la version du SDK de WSL, 10.0.403, est celle du fichier ; aucune adaptation dans la copie `~/hs-it`).

@@ -61,11 +61,11 @@ Ajouts à `Healthy.Shared` :
 | --- | --- | --- |
 | `IEstablishmentContext` | Application | Établissement actif de la requête (ou absent pour un patient) |
 | `EstablishmentContextMiddleware` | Web | Lit `X-Establishment-Id` propagé par la Gateway, vérifie le claim d'appartenance, alimente le contexte |
-| `EstablishmentRlsInterceptor` | Infrastructure | Intercepteur de connexion EF Core : `SET app.establishment_id` et `SET app.patient_id` à l'ouverture |
+| `EstablishmentRlsConnectionInterceptor` | Infrastructure | Intercepteur de connexion EF Core : `set_config('app.establishment_id', …)` et `set_config('app.patient_id', …)` à chaque ouverture de connexion (chaîne vide sans contexte). Réalisé à l'itération 09 (le nom du plan, `EstablishmentRlsInterceptor`, est précisé) |
 | `IEstablishmentScoped` | Domain | Marqueur des entités portant `EstablishmentId` (filtre global automatique) |
 | `IHealthDataAccessLogger` | Application | Publie un enregistrement d'accès vers Compliance (via outbox) |
 | `IFieldEncryptor` | Infrastructure | Chiffrement applicatif des colonnes de santé (§ 8) |
-| `IdempotencyFilter` | Web | Rejoue la réponse d'une écriture déjà traitée pour un même en-tête `Idempotency-Key` |
+| `IdempotencyFilter` | Web | Filtre de l'attribut `[Idempotent]` : rejoue la réponse d'une écriture déjà traitée pour un même en-tête `Idempotency-Key` (UUID obligatoire), s'appuie sur `IIdempotencyStore` (réservation atomique Redis `SET NX PX` ou mémoire verrouillée, instance unique). Réalisé à l'itération 09 ; aucune action existante n'est encore annotée |
 
 ## 3. Résolution de l'établissement et isolation
 
