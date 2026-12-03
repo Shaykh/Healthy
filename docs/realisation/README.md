@@ -124,6 +124,21 @@ Un lot de correctifs précède la traduction (Task 2 : reports de l'itération 0
 
 Note : [implementation-notes/iteration-08.md](implementation-notes/iteration-08.md) ; cahier de recette : [recette/iteration-08.md](recette/iteration-08.md) ; revues de fin d'itération : [revues/iteration-08-fin-revue-1.md](revues/iteration-08-fin-revue-1.md), [revues/iteration-08-fin-revue-2.md](revues/iteration-08-fin-revue-2.md). Bilan final des 9 chantiers : [PLAN_DE_TRAVAIL.md](../PLAN_DE_TRAVAIL.md#bilan-final-01122026).
 
+## Iteration 09 - Socle back-end de la plateforme
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [docs/cadrage/HEALTHY-Architecture-Technique.md](../cadrage/HEALTHY-Architecture-Technique.md) § 2, 3, 9 et 12 : résolution de l'établissement, politique RLS type (`NULLIF`, `WITH CHECK`), rôle de base non propriétaire, messagerie et outbox, défense en profondeur ;
+- [docs/cadrage/HEALTHY-Guide-Conception-Technique.md](../cadrage/HEALTHY-Guide-Conception-Technique.md) § A.1 et A.5 à A.9 : format d'erreurs, idempotence, conventions ;
+- [docs/cadrage/HEALTHY-Securite.md](../cadrage/HEALTHY-Securite.md) § 1 et 5 : établissement actif, claim `establishments` (format `[{"id":"<uuid>","roles":["…"]}]`) ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) : contrat REST (couverture des routes par `OpenApiContractCoverage`) ;
+- [catalogue-evenements.md](../events/catalogue-evenements.md) § 3 et 6 : enveloppe d'événements v2, mise à jour **avant** l'implémentation (Task 9) ;
+- [CLAUDE.md](../../CLAUDE.md) : CQRS à décorateurs, `Result` / `Error`, outbox obligatoire, tests d'architecture, langue.
+
+Décisions D1 à D14 du plan : rôles PostgreSQL séparés `healthy_migrator` et `healthy_app` (D2), contexte et variables de session positionnées à chaque ouverture de connexion (D3, D4), `Error` à catégorie et code stable (D5), classification et enveloppe des événements (D6, D7), idempotence à réservation atomique (D8), couverture du contrat (D9), validation de l'établissement actif à la Gateway (D10), filtre EF lu sur le `DbContext` (D11), règle `IgnoreQueryFilters` par analyse Mono.Cecil (D12), `WITH CHECK` (D13), erreurs sans corps (D14). D1 reporte les ports et simulateurs d'intégrations externes aux itérations qui les consomment.
+
+Note : [implementation-notes/iteration-09.md](implementation-notes/iteration-09.md) ; cahier de recette : [recette/iteration-09.md](recette/iteration-09.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -137,3 +152,4 @@ Note : [implementation-notes/iteration-08.md](implementation-notes/iteration-08.
 | 06 | Industrialisation | 🟡 tâches 1 à 13 réalisées ; non close : validations après fusion (D16) à faire par l'utilisateur | [iteration-06](implementation-notes/iteration-06.md) |
 | 07 | Migration Angular 19 → 22 et remplacement de PrimeNG | ✅ close le 30/11/2026 (recette prononcée OK par l'utilisateur le 30/11/2026, CI de la PR verte) : Angular 22.3 + Angular Material 22.3, Vitest, zoneless et OnPush, audit npm à 0 vulnérabilité sans exception ; 244 tests verts ; anomalies de recette AN-07-08 à 10 corrigées | [iteration-07](implementation-notes/iteration-07.md) |
 | 08 | Documentation et commentaires XML en français | ✅ Close le 01/12/2026 : Tasks 1 à 15 réalisées (glossaire validé le 30/11/2026, revues de fin d'itération traitées, CI de la PR verte) ; recette jouée OK (CT-08-001 à 007, anomalies REV-08-011 et AN-08-01 corrigées pendant la séance ; rattrapage CT-03-006 OK) ; constats D15 consolidés, bilan final des 9 chantiers dans `docs/PLAN_DE_TRAVAIL.md` | [iteration-08](implementation-notes/iteration-08.md) |
+| 09 | Socle back-end de la plateforme | 🟡 En cours : tâches 1 à 3 réalisées (trace, cahier de recette, rôles PostgreSQL), point d'arrêt 1 soumis à l'utilisateur | [iteration-09](implementation-notes/iteration-09.md) |

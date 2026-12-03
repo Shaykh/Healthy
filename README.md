@@ -66,16 +66,17 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Attendre environ 30 secondes que PostgreSQL, RabbitMQ et Redis soient prêts. Installer l'outil EF Core si nécessaire (`dotnet tool install --global dotnet-ef`), puis appliquer les migrations de tous les services :
+Attendre environ 30 secondes que PostgreSQL, RabbitMQ et Redis soient prêts. Installer l'outil EF Core si nécessaire (`dotnet tool install --global dotnet-ef`), puis appliquer les migrations de tous les services. Elles s'exécutent sous le rôle `healthy_migrator` (propriétaire des tables), les services tournent sous `healthy_app` (itération 09, D2) ; les deux mots de passe de développement sont dans `.env.example` :
 
 ```bash
-cd Healthy.Patient/src/Healthy.Patient.Api && dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj && cd ../../..
-cd Healthy.Staff/src/Healthy.Staff.Api && dotnet ef database update --project ../Healthy.Staff.Infrastructure/Healthy.Staff.Infrastructure.csproj && cd ../../..
-cd Healthy.Billing/src/Healthy.Billing.Api && dotnet ef database update --project ../Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj && cd ../../..
-cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --project ../Healthy.Inventory.Infrastructure/Healthy.Inventory.Infrastructure.csproj && cd ../../..
-cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj && cd ../../..
-cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj && cd ../../..
-cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj && cd ../../..
+export HEALTHY_DB_MIGRATOR_PASSWORD=healthy_migrator_dev   # valeur de .env.example ; adapter si .env a été modifié
+cd Healthy.Patient/src/Healthy.Patient.Api && dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyPatient;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Staff/src/Healthy.Staff.Api && dotnet ef database update --project ../Healthy.Staff.Infrastructure/Healthy.Staff.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyStaff;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Billing/src/Healthy.Billing.Api && dotnet ef database update --project ../Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyBilling;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --project ../Healthy.Inventory.Infrastructure/Healthy.Inventory.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyInventory;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyMedicalRecords;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyAppointment;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyNotification;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 ```
 
 Lancer une API et la Gateway pour vérifier (depuis la racine du dépôt) :
@@ -128,7 +129,7 @@ docker compose up -d
 
 | Service | Port(s) | Rôle |
 | --- | --- | --- |
-| **PostgreSQL** | 5432 | Une instance, sept bases : HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification (voir `docker/postgres/init.sql`). |
+| **PostgreSQL** | 5432 | Une instance, sept bases : HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification, créées par `docker/postgres/init.sh` avec les rôles `healthy_migrator` (migrations) et `healthy_app` (services). |
 | **RabbitMQ** | 5672 (AMQP), 15672 (console de management) | Événements d'intégration. |
 | **Redis** | 6379 | Cache distribué. Utilisé par la Gateway (et par tout service qui appelle `AddRedisDistributedCache`) quand `Redis:ConnectionString` est renseigné (par exemple `localhost:6379`). |
 | **Keycloak** | 8080 | Authentification. Realm `healthy` et client `healthy-api` importés au premier démarrage. Administration : <http://localhost:8080> (admin / admin par défaut). |
@@ -141,7 +142,7 @@ Depuis la racine du dépôt, une fois par service (ou avec le bloc du [démarrag
 
 ```bash
 cd Healthy.Patient/src/Healthy.Patient.Api
-dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj
+dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyPatient;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD"
 cd ../../..
 # Répéter pour Staff, Billing, Inventory, MedicalRecords, Appointment, Notification (bloc complet dans le démarrage rapide).
 ```
@@ -470,7 +471,7 @@ Les ports 5432, 5672, 15672, 6379 et 8080 doivent être libres pour Docker. S'il
 
 1. Vérifier que Docker tourne et que `docker compose up -d` a été lancé.
 2. Vérifier que les migrations ont été appliquées (voir [Lancer les migrations de bases de données](#3-lancer-les-migrations-de-bases-de-données)).
-3. Les chaînes de connexion de chaque `appsettings.json` d'API utilisent `Host=localhost;Port=5432;Database=<ServiceDb>;Username=postgres;Password=postgres`. Si `.env` a été modifié, vérifier que l'utilisateur et le mot de passe de PostgreSQL correspondent.
+3. Les chaînes de connexion de chaque `appsettings.json` d'API utilisent `Host=localhost;Port=5432;Database=<ServiceDb>;Username=healthy_app;Password=healthy_app_dev`. Si `.env` a été modifié (`HEALTHY_DB_APP_PASSWORD`), vérifier que le mot de passe correspond. Une base créée avant l'itération 09 (rôles non séparés) se convertit par le runbook « Séparation des rôles PostgreSQL » de [docs/RUNBOOKS.md](docs/RUNBOOKS.md), ou en recréant le volume.
 
 ### Migrations EF Core
 

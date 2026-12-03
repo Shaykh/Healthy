@@ -34,8 +34,8 @@ services:
       dockerfile: docker/migrations/Dockerfile
     environment:
       POSTGRES_HOST: postgres
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      HEALTHY_DB_MIGRATOR_USER: healthy_migrator
+      HEALTHY_DB_MIGRATOR_PASSWORD: ${HEALTHY_DB_MIGRATOR_PASSWORD:-healthy_migrator_dev}
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,7 +47,7 @@ services:
       dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile
     environment:
       <<: *backend-environment
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyAppointment;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyAppointment;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
     ports:
       - "5164:8080"
     depends_on: *backend-depends-on
@@ -58,7 +58,7 @@ services:
       dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile
     environment:
       <<: *backend-environment
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyBilling;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyBilling;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
     ports:
       - "5170:8080"
     depends_on: *backend-depends-on
@@ -69,7 +69,7 @@ services:
       dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile
     environment:
       <<: *backend-environment
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyInventory;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyInventory;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
     ports:
       - "5166:8080"
     depends_on: *backend-depends-on
@@ -80,7 +80,7 @@ services:
       dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile
     environment:
       <<: *backend-environment
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyMedicalRecords;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyMedicalRecords;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
     ports:
       - "5167:8080"
     depends_on: *backend-depends-on
@@ -91,7 +91,7 @@ services:
       dockerfile: Healthy.Notification/src/Healthy.Notification.Api/Dockerfile
     environment:
       <<: *backend-environment
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyNotification;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyNotification;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
     ports:
       - "5171:8080"
     depends_on: *backend-depends-on
@@ -102,7 +102,7 @@ services:
       dockerfile: Healthy.Patient/src/Healthy.Patient.Api/Dockerfile
     environment:
       <<: *backend-environment
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyPatient;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyPatient;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
     ports:
       - "5165:8080"
     depends_on: *backend-depends-on
@@ -113,7 +113,7 @@ services:
       dockerfile: Healthy.Staff/src/Healthy.Staff.Api/Dockerfile
     environment:
       <<: *backend-environment
-      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyStaff;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyStaff;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
     ports:
       - "5168:8080"
     depends_on: *backend-depends-on

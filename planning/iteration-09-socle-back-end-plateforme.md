@@ -69,14 +69,14 @@ Livrer les mécanismes transverses dont dépendent toutes les itérations 10 à 
 - Create: `docs/realisation/implementation-notes/iteration-09.md`
 - Modify: `docs/realisation/README.md` (section « Itération 09 - Socle back-end de la plateforme » : contrats à respecter, liste ci-dessus)
 
-- [ ] **Step 1:** créer la note (canevas du skill : décisions initiales D1 à D14, validations attendues, référence de base `git rev-parse HEAD`).
-- [ ] **Step 2:** créer la branche `iteration/09_socle_plateforme` depuis `develop` (qui contient déjà `feature/designsystem`, PR #51, `bd4151d`) ; consigner la référence de départ.
+- [x] **Step 1:** créer la note (canevas du skill : décisions initiales D1 à D14, validations attendues, référence de base `git rev-parse HEAD`).
+- [x] **Step 2:** créer la branche `iteration/09_socle_plateforme` depuis `develop` (qui contient déjà `feature/designsystem`, PR #51, `bd4151d`) ; consigner la référence de départ.
 
 ### Task 2: Rédiger le cahier de recette
 
 **Files:** Create: `docs/realisation/recette/iteration-09.md`
 
-- [ ] **Step 1:** cas de test dérivés des critères d'acceptation ci-dessous :
+- [x] **Step 1:** cas de test dérivés des critères d'acceptation ci-dessous :
 
 | CT | Objet | Type |
 | --- | --- | --- |
@@ -98,10 +98,10 @@ Livrer les mécanismes transverses dont dépendent toutes les itérations 10 à 
 - Modify: `docker/postgres/init.sql`, `docker/migrations/run-migrations.sh`, `docker-compose.yml`, `docker-compose.full.yml`, `.env.example`, `Healthy.*/src/*.Api/appsettings.json` et `appsettings.Development.json` (7 API), `docs/RUNBOOKS.md`
 - Modify: `Healthy.Shared/tests/Healthy.Shared.Testing/Containers/PostgreSqlFixture.cs` (création des deux rôles et chaînes de connexion `AppConnectionString`, `MigratorConnectionString`)
 
-- [ ] **Step 1:** `init.sql` : créer `healthy_migrator` et `healthy_app` (`LOGIN`, `NOSUPERUSER`, `NOBYPASSRLS`, `NOCREATEDB`), rendre `healthy_migrator` propriétaire des 7 bases et de leur schéma `public` ; dans chaque base, `ALTER DEFAULT PRIVILEGES FOR ROLE healthy_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO healthy_app` et `GRANT USAGE, SELECT ON SEQUENCES TO healthy_app` ; `GRANT CONNECT` et `USAGE` sur le schéma. Les mots de passe viennent des variables d'environnement du conteneur (script shell `init.sh` appelant `psql`, `init.sql` ne pouvant pas lire l'environnement).
-- [ ] **Step 2:** migrations sous `healthy_migrator`, services sous `healthy_app` (compose, `.env.example`, `appsettings`) ; aucun mot de passe réel commité.
-- [ ] **Step 3:** runbook, création des rôles sur une base existante, base par base : `ALTER DATABASE <base> OWNER TO healthy_migrator` ; `ALTER SCHEMA public OWNER TO healthy_migrator` ; bloc `DO` qui exécute `ALTER TABLE … OWNER TO healthy_migrator` et `ALTER SEQUENCE … OWNER TO healthy_migrator` pour chaque objet de `public` (`pg_tables`, `pg_sequences`), `__EFMigrationsHistory` compris ; `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO healthy_app` et `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO healthy_app` ; puis les privilèges par défaut. **Ne pas utiliser `REASSIGN OWNED BY postgres`** (refusé pour le superutilisateur d'amorçage, propriétaire d'objets système). Nouvelle commande `dotnet ef database update --connection <chaîne migrator>`.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** `init.sql` : créer `healthy_migrator` et `healthy_app` (`LOGIN`, `NOSUPERUSER`, `NOBYPASSRLS`, `NOCREATEDB`), rendre `healthy_migrator` propriétaire des 7 bases et de leur schéma `public` ; dans chaque base, `ALTER DEFAULT PRIVILEGES FOR ROLE healthy_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO healthy_app` et `GRANT USAGE, SELECT ON SEQUENCES TO healthy_app` ; `GRANT CONNECT` et `USAGE` sur le schéma. Les mots de passe viennent des variables d'environnement du conteneur (script shell `init.sh` appelant `psql`, `init.sql` ne pouvant pas lire l'environnement).
+- [x] **Step 2:** migrations sous `healthy_migrator`, services sous `healthy_app` (compose, `.env.example`, `appsettings`) ; aucun mot de passe réel commité.
+- [x] **Step 3:** runbook, création des rôles sur une base existante, base par base : `ALTER DATABASE <base> OWNER TO healthy_migrator` ; `ALTER SCHEMA public OWNER TO healthy_migrator` ; bloc `DO` qui exécute `ALTER TABLE … OWNER TO healthy_migrator` et `ALTER SEQUENCE … OWNER TO healthy_migrator` pour chaque objet de `public` (`pg_tables`, `pg_sequences`), `__EFMigrationsHistory` compris ; `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO healthy_app` et `GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO healthy_app` ; puis les privilèges par défaut. **Ne pas utiliser `REASSIGN OWNED BY postgres`** (refusé pour le superutilisateur d'amorçage, propriétaire d'objets système). Nouvelle commande `dotnet ef database update --connection <chaîne migrator>`.
+- [x] **Step 4: Vérifier**
 ```
 docker compose -f docker-compose.yml -f docker-compose.full.yml down -v
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build

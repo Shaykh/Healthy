@@ -20,8 +20,53 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     /// <summary>Chaîne de connexion vers la base par défaut du conteneur (disponible après le démarrage).</summary>
     public string ConnectionString => _container.GetConnectionString();
 
-    /// <inheritdoc />
-    public Task InitializeAsync() => _container.StartAsync();
+    /// <summary>Nom du rôle propriétaire des bases et des tables (migrations), identique à celui de <c>docker/postgres/init.sql</c>.</summary>
+    public const string MigratorRole = "healthy_migrator";
+
+    /// <summary>Nom du rôle des services (ni superutilisateur ni <c>BYPASSRLS</c>), identique à celui de <c>docker/postgres/init.sql</c>.</summary>
+    public const string AppRole = "healthy_app";
+
+    // Mots de passe réservés aux conteneurs de test éphémères ; ils ne servent nulle part ailleurs.
+    private const string MigratorPassword = "healthy_migrator_test";
+    private const string AppPassword = "healthy_app_test";
+
+    /// <summary>
+    /// Chaîne de connexion du rôle applicatif <c>healthy_app</c> vers la base par défaut du conteneur.
+    /// Pour une base créée par <see cref="CreateDatabaseAsync"/>, utiliser <see cref="ToAppConnectionString"/>.
+    /// </summary>
+    public string AppConnectionString => ToAppConnectionString(ConnectionString);
+
+    /// <summary>
+    /// Chaîne de connexion du rôle <c>healthy_migrator</c> (propriétaire des objets) vers la base par défaut du conteneur.
+    /// Pour une base créée par <see cref="CreateDatabaseAsync"/>, utiliser <see cref="ToMigratorConnectionString"/>.
+    /// </summary>
+    public string MigratorConnectionString => ToMigratorConnectionString(ConnectionString);
+
+    /// <summary>Transpose une chaîne de connexion (même base) sous le rôle applicatif <c>healthy_app</c>.</summary>
+    /// <param name="connectionString">Chaîne de connexion d'une base du conteneur.</param>
+    public static string ToAppConnectionString(string connectionString) =>
+        new NpgsqlConnectionStringBuilder(connectionString) { Username = AppRole, Password = AppPassword }.ConnectionString;
+
+    /// <summary>Transpose une chaîne de connexion (même base) sous le rôle <c>healthy_migrator</c>.</summary>
+    /// <param name="connectionString">Chaîne de connexion d'une base du conteneur.</param>
+    public static string ToMigratorConnectionString(string connectionString) =>
+        new NpgsqlConnectionStringBuilder(connectionString) { Username = MigratorRole, Password = MigratorPassword }.ConnectionString;
+
+    /// <summary>
+    /// Démarre le conteneur puis crée les deux rôles de la plateforme (D2 de l'itération 09), sur le modèle de <c>docker/postgres/init.sql</c>.
+    /// </summary>
+    public async Task InitializeAsync()
+    {
+        await _container.StartAsync();
+
+        await using var admin = new NpgsqlConnection(ConnectionString);
+        await admin.OpenAsync();
+        await using var command = admin.CreateCommand();
+        command.CommandText =
+            $"CREATE ROLE {MigratorRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{MigratorPassword}'; " +
+            $"CREATE ROLE {AppRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{AppPassword}';";
+        await command.ExecuteNonQueryAsync();
+    }
 
     /// <inheritdoc />
     public async Task DisposeAsync() => await _container.DisposeAsync();
@@ -29,6 +74,10 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     /// <summary>
     /// Crée une base neuve et renvoie sa chaîne de connexion, ce qui isole les classes de test entre elles.
     /// Un suffixe aléatoire est ajouté au nom pour éviter toute collision.
+    /// La base est créée comme celles de <c>docker/postgres/init-database.sql</c> : propriétaire <c>healthy_migrator</c>,
+    /// droits de <c>healthy_app</c> par privilèges par défaut. La chaîne renvoyée reste celle du superutilisateur du conteneur
+    /// (les tests existants n'en dépendent pas autrement) ; <see cref="ToAppConnectionString"/> et <see cref="ToMigratorConnectionString"/>
+    /// donnent les chaînes des deux rôles pour la même base.
     /// </summary>
     /// <param name="name">Préfixe lisible du nom de base (nettoyé et tronqué pour PostgreSQL).</param>
     /// <remarks>
@@ -46,11 +95,27 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         {
             await admin.OpenAsync();
             await using var command = admin.CreateCommand();
-            command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+            command.CommandText =
+                $"CREATE DATABASE \"{databaseName}\" OWNER {MigratorRole}; " +
+                $"GRANT CONNECT ON DATABASE \"{databaseName}\" TO {AppRole};";
             await command.ExecuteNonQueryAsync();
         }
 
-        return new NpgsqlConnectionStringBuilder(ConnectionString) { Database = databaseName }.ConnectionString;
+        var databaseConnectionString = new NpgsqlConnectionStringBuilder(ConnectionString) { Database = databaseName }.ConnectionString;
+
+        await using (var admin = new NpgsqlConnection(databaseConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var command = admin.CreateCommand();
+            command.CommandText =
+                $"ALTER SCHEMA public OWNER TO {MigratorRole}; " +
+                $"GRANT USAGE ON SCHEMA public TO {AppRole}; " +
+                $"ALTER DEFAULT PRIVILEGES FOR ROLE {MigratorRole} IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {AppRole}; " +
+                $"ALTER DEFAULT PRIVILEGES FOR ROLE {MigratorRole} IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO {AppRole};";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        return databaseConnectionString;
     }
 
     /// <summary>
