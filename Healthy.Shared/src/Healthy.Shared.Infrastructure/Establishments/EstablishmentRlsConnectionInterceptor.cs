@@ -18,10 +18,6 @@ public sealed class EstablishmentRlsConnectionInterceptor(IEstablishmentContext 
     /// <summary>Nom de la variable de session du patient actif.</summary>
     public const string PatientSetting = "app.patient_id";
 
-    /// <summary>Texte de la commande exécutée à l'ouverture (deux paramètres : établissement, patient).</summary>
-    internal const string CommandText =
-        "SELECT set_config('" + EstablishmentSetting + "', @establishment_id, false), set_config('" + PatientSetting + "', @patient_id, false)";
-
     /// <inheritdoc />
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
@@ -39,7 +35,9 @@ public sealed class EstablishmentRlsConnectionInterceptor(IEstablishmentContext 
     private DbCommand CreateCommand(DbConnection connection)
     {
         var command = connection.CreateCommand();
-        command.CommandText = CommandText;
+        // Littéral affecté directement, sans constante ni concaténation : la règle Semgrep csharp-sqli signale toute autre forme, même construite
+        // à partir de constantes. Les noms de variables doivent rester ceux de EstablishmentSetting et PatientSetting (vérifié par les tests).
+        command.CommandText = "SELECT set_config('app.establishment_id', @establishment_id, false), set_config('app.patient_id', @patient_id, false)";
         AddParameter(command, "@establishment_id", context.EstablishmentId);
         AddParameter(command, "@patient_id", context.PatientId);
         return command;

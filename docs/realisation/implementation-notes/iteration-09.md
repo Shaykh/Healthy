@@ -506,3 +506,12 @@ Revue : `docs/realisation/revues/iteration-09-fin-revue-1.md` (REV-09-001 à REV
 | WSL, pile complète (`docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`, `REDIS_PORT=6390`) | `/health` de la Gateway : 200 ; avec Postgres arrêté, `GET /api/v1/Patients` (jeton `e2e-admin`) renvoie `500 common.internal` au `detail` générique et au `correlationId`, sans message ni pile (0 occurrence de `Npgsql`, `Host=`, `Exception`, `stackTrace`), en Development |
 
 Observation (REV-09-008) : le premier démarrage de la pile a échoué (`run-migrations.sh: set: Illegal option -`) car la copie `~/hs-it`, synchronisée par `rsync` depuis la copie de travail CRLF, contenait des scripts `.sh` en CRLF ; c'est exactement le défaut de la revue. Pour la seconde passe, les `.sh` de la copie ont été convertis en LF (simulation d'un clone avec `.gitattributes`). Un clone Windows neuf n'a pas été rejoué.
+
+## Correctifs de la CI de la PR (`gitleaks`, `semgrep`)
+
+| Job | Constat | Correctif |
+| --- | --- | --- |
+| `gitleaks` | 2 faux positifs `generic-api-key` sur des noms de couleur de la charte (`HyTerracotta950`, `HyNeutral950`) dans `Healthy.DesignSystem/dist/maui/HealthyColors.xaml` (commit `ba5a2d1`, scan de tout l'historique). | Liste d'autorisation dans `.gitleaks.toml`, restreinte (condition `AND`) aux fichiers XAML générés de `Healthy.DesignSystem/dist/maui/` et aux lignes qui sont une déclaration de couleur complète (`<Color x:Key="Hy…">#hex</Color>`, cible `line` : la correspondance de la règle ne porte que sur `Key="…"`). Reproduit puis vérifié avec gitleaks 8.30.1 (somme contrôlée, même version que la CI) sur un clone : 2 fuites avant, aucune après. |
+| `semgrep` | Règle bloquante `csharp.lang.security.sqli.csharp-sqli` sur `EstablishmentRlsConnectionInterceptor` : `command.CommandText` recevait une constante construite par concaténation. Faux positif (valeurs passées en paramètres `@establishment_id` et `@patient_id`), mais bloquant. | Le texte SQL est affecté directement en littéral (constante interne `CommandText` supprimée, aucun autre usage) ; texte identique caractère pour caractère, couvert par `EstablishmentRlsConnectionInterceptorTests`. Reproduit puis vérifié avec l'image Semgrep épinglée de la CI : 1 constat avant, 0 après sur tout le dépôt (184 règles, 872 fichiers). Pas de `nosemgrep`. |
+
+Validations : tests de Shared hors intégration verts (Domain 60, Application 61, Architecture 65, Web 95, Infrastructure 232), `dotnet format --verify-no-changes` propre.
