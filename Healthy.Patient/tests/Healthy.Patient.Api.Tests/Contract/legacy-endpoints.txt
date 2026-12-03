@@ -1,0 +1,6 @@
+ANY /health
+ANY /health/live
+ANY /health/ready
+DELETE /api/patients/{}
+PATCH /api/patients/{}/last-activity
+PUT /api/patients/{}

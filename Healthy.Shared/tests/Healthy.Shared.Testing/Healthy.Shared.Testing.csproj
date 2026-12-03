@@ -16,6 +16,8 @@
     <PackageReference Include="NetArchTest.Rules" />
     <!-- Analyse des corps de méthodes (règle IgnoreQueryFilters, D12) ; déjà tirée par NetArchTest.Rules, ici en référence directe. -->
     <PackageReference Include="Mono.Cecil" />
+    <!-- Lecture du contrat OpenAPI (OpenApiContractCoverage, D9). -->
+    <PackageReference Include="YamlDotNet" />
     <PackageReference Include="xunit" />
   </ItemGroup>
 

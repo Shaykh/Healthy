@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\src\Healthy.Shared.Application\Healthy.Shared.Application.csproj" />
     <ProjectReference Include="..\..\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Healthy.Shared.IntegrationEvents\Healthy.Shared.IntegrationEvents.csproj" />
+    <ProjectReference Include="..\..\src\Healthy.Shared.Web\Healthy.Shared.Web.csproj" />
     <ProjectReference Include="..\Healthy.Shared.Testing\Healthy.Shared.Testing.csproj" />
   </ItemGroup>
 

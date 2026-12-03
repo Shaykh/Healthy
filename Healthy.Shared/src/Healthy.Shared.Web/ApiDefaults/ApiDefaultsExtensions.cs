@@ -6,6 +6,7 @@ using Healthy.Shared.Infrastructure.Middleware;
 using Healthy.Shared.Infrastructure.RateLimiting;
 using Healthy.Shared.Infrastructure.Telemetry;
 using Healthy.Shared.Web.Establishments;
+using Healthy.Shared.Web.Idempotency;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.OpenApi;
@@ -55,6 +56,7 @@ public static class ApiDefaultsExtensions
         services.AddHealthyCors(configuration);
         services.AddCorrelationId();
         services.AddEstablishmentContext();
+        services.AddIdempotency(configuration);
         services.AddGlobalExceptionHandler();
         services.AddApiRateLimiting(configuration);
         services.AddHealthyOpenTelemetry(configuration, apiName);
