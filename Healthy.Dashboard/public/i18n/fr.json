@@ -228,6 +228,26 @@
       "li3": "Utiliser HttpClient avec des chemins du type /api/v1/..."
     }
   },
+  "errors": {
+    "common": {
+      "validation": "Les données envoyées sont invalides.",
+      "conflict": "Conflit avec l’état actuel des données.",
+      "duplicate": "Cet élément existe déjà.",
+      "invalid_operation": "Cette opération n’est pas autorisée dans l’état actuel.",
+      "internal": "Une erreur inattendue du serveur est survenue. Réessayez plus tard.",
+      "forbidden": "Accès refusé : vous n’êtes pas autorisé à effectuer cette action.",
+      "route_not_found": "La ressource demandée n’existe pas.",
+      "method_not_allowed": "Cette opération n’est pas prise en charge."
+    },
+    "auth": {
+      "unauthenticated": "Vous n’êtes pas connecté ou votre session a expiré. Reconnectez-vous.",
+      "forbidden": "Accès refusé : votre compte n’a pas le rôle requis pour cette action."
+    },
+    "establishment": {
+      "invalid_id": "L’établissement sélectionné est invalide.",
+      "not_member": "Vous n’êtes pas membre de l’établissement sélectionné."
+    }
+  },
   "httpError": {
     "network": "Erreur réseau : la passerelle est-elle démarrée et l’URL gatewayUrl correcte (CORS compris) ?",
     "validation": "Les données envoyées sont invalides.",

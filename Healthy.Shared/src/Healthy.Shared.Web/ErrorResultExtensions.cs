@@ -21,7 +21,7 @@ public static class ErrorResultExtensions
 
     /// <summary>
     /// Renvoie un <see cref="ObjectResult"/> avec le code de statut et un corps <see cref="ProblemDetails"/> RFC 7807.
-    /// Statut par <see cref="Error.Category"/> : <c>NotFound</c> → 404, <c>Conflict</c> et <c>Duplicate</c> → 409, <c>Validation</c> et <c>InvalidOperation</c> → 400, <c>Forbidden</c> → 403, <c>Internal</c> → 500.
+    /// Statut par <see cref="Error.Category"/> : <c>NotFound</c> → 404, <c>Conflict</c> et <c>Duplicate</c> → 409, <c>Validation</c> et <c>InvalidOperation</c> → 400, <c>Unauthenticated</c> → 401, <c>Forbidden</c> → 403, <c>Internal</c> → 500.
     /// Le corps porte <c>type</c> (<c>https://healthy.ci/problems/&lt;code&gt;</c>), les extensions <c>code</c> (code stable) et <c>category</c> ;
     /// <c>correlationId</c> est ajouté à l'exécution par <see cref="ProblemDetailsEnrichmentFilter"/>.
     /// <see cref="ProblemDetails.Detail"/> contient le message de l'erreur, sauf pour la catégorie <c>Internal</c> : un message générique est renvoyé
@@ -37,6 +37,7 @@ public static class ErrorResultExtensions
             ErrorCategory.Validation => 400,
             ErrorCategory.InvalidOperation => 400,
             ErrorCategory.Forbidden => 403,
+            ErrorCategory.Unauthenticated => 401,
             _ => 500
         };
 
@@ -71,6 +72,7 @@ public static class ErrorResultExtensions
     private static string GetTitle(int statusCode) => statusCode switch
     {
         400 => "Bad Request",
+        401 => "Unauthorized",
         403 => "Forbidden",
         404 => "Not Found",
         409 => "Conflict",

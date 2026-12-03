@@ -35,13 +35,38 @@ function statusMessageKey(status: number): string {
 }
 
 /**
+ * Message traduit d'un code d'erreur stable (extension `code` du problem+json, format C11) : clé `errors.<code>`
+ * (`auth.unauthenticated` donne `errors.auth.unauthenticated`). Retourne `null` si le code est absent ou si la clé n'existe pas.
+ */
+function codeMessage(body: unknown, transloco: Pick<TranslocoService, 'translate'>): string | null {
+  if (!body || typeof body !== 'object') {
+    return null;
+  }
+  const { code } = body as { code?: unknown };
+  if (typeof code !== 'string' || code.length === 0) {
+    return null;
+  }
+  const key = `errors.${code}`;
+  const message = transloco.translate(key);
+  // Transloco renvoie la clé elle-même quand elle n'existe pas dans la langue active.
+  return message && message !== key ? message : null;
+}
+
+/**
  * Message affichable pour une erreur HTTP (ProblemDetails RFC 7807 renvoyé par les API Healthy).
- * Le message principal est traduit (Transloco) selon le statut HTTP ; le `detail` et les messages de champ (`errors`)
- * renvoyés par l'API suivent tels quels, dans leur langue (D8). Pour un statut sans message dédié, le `title` est ajouté.
+ * Si le problème porte un code stable (`code`) dont la clé `errors.<code>` existe, le message principal en est la traduction
+ * (les messages de champ de `errors` suivent) ; sinon le message principal est traduit (Transloco) selon le statut HTTP,
+ * puis le `detail` et les messages de champ renvoyés par l'API suivent tels quels, dans leur langue (D8).
+ * Pour un statut sans message dédié, le `title` est ajouté.
  */
 export function httpErrorDetail(err: unknown, transloco: Pick<TranslocoService, 'translate'>): string {
   if (!(err instanceof HttpErrorResponse)) {
     return transloco.translate('httpError.unexpected');
+  }
+  const byCode = codeMessage(err.error, transloco);
+  if (byCode !== null) {
+    const { errors } = err.error as { errors?: unknown };
+    return [byCode, ...fieldErrorMessages(errors)].join(' ');
   }
   const key = statusMessageKey(err.status);
   const parts = [transloco.translate(key, { status: err.status })];

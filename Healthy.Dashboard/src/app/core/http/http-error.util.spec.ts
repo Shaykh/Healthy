@@ -19,6 +19,11 @@ const EN = {
     generic: 'HTTP error {{status}}.',
     unexpected: 'An unexpected error occurred.',
   },
+  errors: {
+    auth: { unauthenticated: 'You are not signed in. Sign in again.' },
+    common: { validation: 'The submitted data is invalid (by code).' },
+    establishment: { not_member: 'You are not a member of this establishment.' },
+  },
 };
 
 const FR = {
@@ -33,6 +38,9 @@ const FR = {
     server: 'Erreur du serveur : réessayez plus tard.',
     generic: 'Erreur HTTP {{status}}.',
     unexpected: 'Une erreur inattendue est survenue.',
+  },
+  errors: {
+    auth: { unauthenticated: 'Vous n’êtes pas connecté. Reconnectez-vous.' },
   },
 };
 
@@ -118,6 +126,50 @@ describe('httpErrorDetail', () => {
     const err = httpError({ status: 404, error: { title: 'Not Found', detail: 'Staff member 42 was not found.' } });
 
     expect(httpErrorDetail(err, transloco)).toBe('Introuvable. Staff member 42 was not found.');
+  });
+
+  it('Given_ProblemWithKnownCode_When_Formatted_Then_ReturnsTranslatedCodeMessageInsteadOfStatusMessage', () => {
+    const err = httpError({
+      status: 401,
+      error: { code: 'auth.unauthenticated', detail: 'Authentication is required to access this resource.' },
+    });
+
+    expect(httpErrorDetail(err, transloco)).toBe('You are not signed in. Sign in again.');
+  });
+
+  it('Given_ProblemWithKnownCodeAndFrenchLang_When_Formatted_Then_ReturnsFrenchCodeMessage', () => {
+    transloco.setActiveLang('fr');
+    const err = httpError({ status: 401, error: { code: 'auth.unauthenticated' } });
+
+    expect(httpErrorDetail(err, transloco)).toBe('Vous n’êtes pas connecté. Reconnectez-vous.');
+  });
+
+  it('Given_ProblemWithCodeAndFieldErrors_When_Formatted_Then_CodeMessageIsFollowedByFieldMessages', () => {
+    const err = httpError({
+      status: 400,
+      error: { code: 'common.validation', errors: { Email: ['Email is invalid.'] } },
+    });
+
+    expect(httpErrorDetail(err, transloco)).toBe('The submitted data is invalid (by code). Email is invalid.');
+  });
+
+  it('Given_ProblemWithUnknownCode_When_Formatted_Then_FallsBackToStatusMessageAndApiDetail', () => {
+    const err = httpError({ status: 409, error: { code: 'appointment.slot_unavailable', detail: 'Slot taken.' } });
+
+    expect(httpErrorDetail(err, transloco)).toBe('Conflict with the current state of the data. Slot taken.');
+  });
+
+  it('Given_CodeKnownInEnglishOnly_When_FrenchActive_Then_FallsBackToStatusMessage', () => {
+    transloco.setActiveLang('fr');
+    const err = httpError({ status: 403, error: { code: 'establishment.not_member' } });
+
+    expect(httpErrorDetail(err, transloco)).toBe('Accès refusé : votre compte n’a pas le rôle requis.');
+  });
+
+  it('Given_ProblemWithNonStringCode_When_Formatted_Then_FallsBackToStatusMessage', () => {
+    const err = httpError({ status: 404, error: { code: 42 } });
+
+    expect(httpErrorDetail(err, transloco)).toBe('Not found.');
   });
 
   it('Given_NonHttpError_When_Formatted_Then_ReturnsGenericMessage', () => {

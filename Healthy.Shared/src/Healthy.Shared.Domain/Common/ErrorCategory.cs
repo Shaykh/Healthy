@@ -27,5 +27,11 @@ public enum ErrorCategory
     /// Accès refusé à un utilisateur authentifié (HTTP 403), par exemple un établissement dont il n'est pas membre. Ajoutée en dernier pour ne pas
     /// changer la valeur numérique des autres catégories.
     /// </summary>
-    Forbidden
+    Forbidden,
+
+    /// <summary>
+    /// Appel sans authentification valide (HTTP 401) : jeton absent, expiré ou invalide. Ajoutée après <see cref="Forbidden"/> pour ne pas changer la valeur
+    /// numérique des autres catégories.
+    /// </summary>
+    Unauthenticated
 }

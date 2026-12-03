@@ -21,6 +21,7 @@ public sealed class ErrorResultExtensionsTests
     [InlineData(ErrorCategory.Validation, 400)]
     [InlineData(ErrorCategory.InvalidOperation, 400)]
     [InlineData(ErrorCategory.Forbidden, 403)]
+    [InlineData(ErrorCategory.Unauthenticated, 401)]
     [InlineData(ErrorCategory.Internal, 500)]
     public void ToObjectResult_ReturnsStatusCodeOfTheCategory(ErrorCategory category, int expectedStatusCode)
     {

@@ -18,6 +18,7 @@ public sealed class IntegrationEventFailureTests
     [InlineData(ErrorCategory.Validation)]
     [InlineData(ErrorCategory.InvalidOperation)]
     [InlineData(ErrorCategory.Forbidden)]
+    [InlineData(ErrorCategory.Unauthenticated)]
     [InlineData(ErrorCategory.Internal)]
     public void Given_NonDuplicateError_When_Classifying_Then_IsNotDuplicate(ErrorCategory category)
     {

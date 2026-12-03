@@ -70,6 +70,7 @@ public static class ApiDefaultsExtensions
     {
         app.UseCorrelationId();
         app.UseGlobalExceptionHandler();
+        app.UseProblemDetailsStatusCodePages();
 
         if (app.Environment.IsDevelopment())
         {

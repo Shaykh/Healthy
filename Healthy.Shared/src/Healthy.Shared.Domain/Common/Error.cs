@@ -69,6 +69,14 @@ public sealed record Error(string Code, string Message, ErrorCategory Category)
     public static Error Forbidden(string code, string message) =>
         new(code, message, ErrorCategory.Forbidden);
 
+    /// <summary>Crée une erreur <c>Unauthenticated</c> (appel sans authentification valide), mappée en HTTP 401. Code : <c>common.unauthenticated</c>.</summary>
+    public static Error Unauthenticated(string message) =>
+        new("common.unauthenticated", message, ErrorCategory.Unauthenticated);
+
+    /// <summary>Crée une erreur <c>Unauthenticated</c> de code explicite <paramref name="code"/>.</summary>
+    public static Error Unauthenticated(string code, string message) =>
+        new(code, message, ErrorCategory.Unauthenticated);
+
     /// <summary>
     /// Crée une erreur interne (HTTP 500). Le <paramref name="message"/> sert à la journalisation : l'API ne le renvoie jamais au client.
     /// Code : <c>common.internal</c>.

@@ -95,6 +95,15 @@ public class ErrorTests
     }
 
     [Fact]
+    public void GivenMessage_WhenCreatingUnauthenticatedError_ThenCommonUnauthenticatedCodeAndUnauthenticatedCategory()
+    {
+        var error = Error.Unauthenticated("sign in first");
+        error.Code.ShouldBe("common.unauthenticated");
+        error.Category.ShouldBe(ErrorCategory.Unauthenticated);
+        error.Message.ShouldBe("sign in first");
+    }
+
+    [Fact]
     public void GivenMessage_WhenCreatingInternalError_ThenCommonInternalCodeAndInternalCategory()
     {
         var error = Error.Internal("connection reset");
@@ -111,6 +120,7 @@ public class ErrorTests
         Error.Validation("patient.invalid_email", "bad").Category.ShouldBe(ErrorCategory.Validation);
         Error.InvalidOperation("appointment.already_cancelled", "no").Category.ShouldBe(ErrorCategory.InvalidOperation);
         Error.Forbidden("establishment.not_member", "no").Category.ShouldBe(ErrorCategory.Forbidden);
+        Error.Unauthenticated("auth.token_expired", "expired").Category.ShouldBe(ErrorCategory.Unauthenticated);
         Error.Internal("storage.unavailable", "down").Category.ShouldBe(ErrorCategory.Internal);
     }
 
