@@ -34,6 +34,8 @@ public sealed class OpenApiContractCoverageTests
     [InlineData("ANY", "health/ready", "ANY /health/ready")]
     [InlineData("GET", "/swagger/docs/{clusterId}.json", "GET /swagger/docs/{}.json")]
     [InlineData("GET", "/api/patients/", "GET /api/patients")]
+    [InlineData("GET", "/api/v2/Patients/{id}", "GET /api/v2/patients/{}")]
+    [InlineData("GET", "api/v{version:apiVersion}/patients", "GET /api/patients")]
     public void Given_Route_When_Normalized_Then_VersionParametersAndCaseAreUnified(string method, string template, string expected) =>
         OpenApiContractCoverage.Normalize(method, template).ShouldBe(expected);
 
@@ -70,7 +72,7 @@ public sealed class OpenApiContractCoverageTests
     public void Given_RouteInContractOrLegacyList_When_Verified_Then_NoFailure()
     {
         var result = OpenApiContractCoverage.Verify(
-            new HashSet<string> { "GET /a", "GET /b" }, new HashSet<string> { "GET /a" }, ["GET /b"]);
+            new HashSet<string> { "GET /a", "GET /b" }, new HashSet<string> { "GET /a" }, ["GET /b"], legacyCeiling: 1);
 
         result.Failures.ShouldBeEmpty();
         Should.NotThrow(result.ThrowIfFailed);
@@ -80,7 +82,7 @@ public sealed class OpenApiContractCoverageTests
     public void Given_ExposedRouteOutsideContractAndList_When_Verified_Then_Fails()
     {
         var result = OpenApiContractCoverage.Verify(
-            new HashSet<string> { "GET /a", "GET /new" }, new HashSet<string> { "GET /a" }, []);
+            new HashSet<string> { "GET /a", "GET /new" }, new HashSet<string> { "GET /a" }, [], legacyCeiling: 0);
 
         result.Failures.ShouldHaveSingleItem().ShouldContain("GET /new");
         Should.Throw<XunitException>(result.ThrowIfFailed);
@@ -89,7 +91,7 @@ public sealed class OpenApiContractCoverageTests
     [Fact]
     public void Given_LegacyLineNoLongerExposed_When_Verified_Then_Fails()
     {
-        var result = OpenApiContractCoverage.Verify(new HashSet<string> { "GET /a" }, new HashSet<string>(), ["GET /a", "GET /gone"]);
+        var result = OpenApiContractCoverage.Verify(new HashSet<string> { "GET /a" }, new HashSet<string>(), ["GET /a", "GET /gone"], legacyCeiling: 2);
 
         result.Failures.ShouldHaveSingleItem().ShouldContain("GET /gone");
     }
@@ -99,16 +101,47 @@ public sealed class OpenApiContractCoverageTests
     {
         var exposed = new HashSet<string> { "GET /a", "GET /b" };
 
-        OpenApiContractCoverage.Verify(exposed, new HashSet<string>(), ["GET /b", "GET /a"]).Failures
+        OpenApiContractCoverage.Verify(exposed, new HashSet<string>(), ["GET /b", "GET /a"], legacyCeiling: 2).Failures
             .ShouldContain(failure => failure.Contains("not sorted"));
-        OpenApiContractCoverage.Verify(exposed, new HashSet<string>(), ["GET /a", "GET /a", "GET /b"]).Failures
+        OpenApiContractCoverage.Verify(exposed, new HashSet<string>(), ["GET /a", "GET /a", "GET /b"], legacyCeiling: 3).Failures
             .ShouldContain(failure => failure.Contains("duplicate"));
+    }
+
+    [Fact]
+    public void Given_LegacyListLongerThanCeiling_When_Verified_Then_Fails()
+    {
+        var exposed = new HashSet<string> { "GET /a", "GET /b" };
+
+        var result = OpenApiContractCoverage.Verify(exposed, new HashSet<string>(), ["GET /a", "GET /b"], legacyCeiling: 1);
+
+        result.Failures.ShouldHaveSingleItem().ShouldContain("ceiling");
+        OpenApiContractCoverage.Verify(exposed, new HashSet<string>(), ["GET /a", "GET /b"], legacyCeiling: 2).Failures.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Given_LiteralV2Route_When_ContractOnlyHasV1_Then_NotCovered()
+    {
+        var contract = new HashSet<string> { OpenApiContractCoverage.Normalize("GET", "/api/v1/patients") };
+        var exposed = new HashSet<string> { OpenApiContractCoverage.Normalize("GET", "api/v2/patients") };
+
+        var result = OpenApiContractCoverage.Verify(exposed, contract, [], legacyCeiling: 0);
+
+        result.Failures.ShouldContain(failure => failure.Contains("GET /api/v2/patients"));
+    }
+
+    [Fact]
+    public void Given_LiteralV2Route_When_ContractDeclaresV2_Then_Covered()
+    {
+        var contract = new HashSet<string> { OpenApiContractCoverage.Normalize("GET", "/api/v2/patients") };
+        var exposed = new HashSet<string> { OpenApiContractCoverage.Normalize("GET", "api/v2/patients") };
+
+        OpenApiContractCoverage.Verify(exposed, contract, [], legacyCeiling: 0).Failures.ShouldBeEmpty();
     }
 
     [Fact]
     public void Given_NoExposedRoute_When_Verified_Then_ThrowsBecauseTheCheckIsVacuous()
     {
-        var result = OpenApiContractCoverage.Verify(new HashSet<string>(), new HashSet<string>(), []);
+        var result = OpenApiContractCoverage.Verify(new HashSet<string>(), new HashSet<string>(), [], legacyCeiling: 0);
 
         Should.Throw<XunitException>(result.ThrowIfFailed).Message.ShouldContain("vacuous");
     }

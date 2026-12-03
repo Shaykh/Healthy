@@ -1,4 +1,5 @@
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.IntegrationEvents;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,7 +25,12 @@ internal sealed class IntegrationEventInvoker<TEvent> : IIntegrationEventInvoker
     /// <inheritdoc />
     public async Task InvokeAsync(IServiceProvider scope, object integrationEvent, CancellationToken cancellationToken = default)
     {
+        var typed = (TEvent)integrationEvent;
         var handler = scope.GetRequiredService<IIntegrationEventHandler<TEvent>>();
-        await handler.HandleAsync((TEvent)integrationEvent, cancellationToken);
+        // La corrélation du message reçu est reprise par les événements que le gestionnaire produit (REV-09-006).
+        using (CorrelationIdContext.Use(typed.CorrelationId))
+        {
+            await handler.HandleAsync(typed, cancellationToken);
+        }
     }
 }

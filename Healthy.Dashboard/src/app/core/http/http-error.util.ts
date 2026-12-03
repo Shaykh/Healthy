@@ -11,6 +11,20 @@ function fieldErrorMessages(errors: unknown): string[] {
     .filter((message): message is string => typeof message === 'string' && message.length > 0);
 }
 
+/**
+ * Codes génériques produits par les fabriques d'erreurs sans code explicite : le message traduit est un libellé de
+ * catégorie et le message métier utile est dans `detail` (REV-09-001). Les codes spécifiques, `auth.*`,
+ * `common.route_not_found`, `common.method_not_allowed` et `common.internal` n'en font pas partie.
+ */
+const GENERIC_CODES: ReadonlySet<string> = new Set([
+  'common.validation',
+  'common.conflict',
+  'common.duplicate',
+  'common.invalid_operation',
+  'common.forbidden',
+  'common.unauthenticated',
+]);
+
 /** Clé Transloco (groupe `httpError`) du message principal, choisie selon le statut HTTP. */
 function statusMessageKey(status: number): string {
   switch (status) {
@@ -55,7 +69,7 @@ function codeMessage(body: unknown, transloco: Pick<TranslocoService, 'translate
 /**
  * Message affichable pour une erreur HTTP (ProblemDetails RFC 7807 renvoyé par les API Healthy).
  * Si le problème porte un code stable (`code`) dont la clé `errors.<code>` existe, le message principal en est la traduction
- * (les messages de champ de `errors` suivent) ; sinon le message principal est traduit (Transloco) selon le statut HTTP,
+ * (pour un code générique, le `detail` métier puis les messages de champ de `errors` suivent) ; sinon le message principal est traduit (Transloco) selon le statut HTTP,
  * puis le `detail` et les messages de champ renvoyés par l'API suivent tels quels, dans leur langue (D8).
  * Pour un statut sans message dédié, le `title` est ajouté.
  */
@@ -65,8 +79,11 @@ export function httpErrorDetail(err: unknown, transloco: Pick<TranslocoService, 
   }
   const byCode = codeMessage(err.error, transloco);
   if (byCode !== null) {
-    const { errors } = err.error as { errors?: unknown };
-    return [byCode, ...fieldErrorMessages(errors)].join(' ');
+    const { code, detail, errors } = err.error as { code: string; detail?: unknown; errors?: unknown };
+    // Les codes génériques des fabriques d'erreurs ne disent rien de la cause : le `detail` métier suit le message traduit.
+    const businessDetail =
+      GENERIC_CODES.has(code) && typeof detail === 'string' && detail.length > 0 ? [detail] : [];
+    return [byCode, ...businessDetail, ...fieldErrorMessages(errors)].join(' ');
   }
   const key = statusMessageKey(err.status);
   const parts = [transloco.translate(key, { status: err.status })];

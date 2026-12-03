@@ -18,6 +18,12 @@ public static partial class EstablishmentRlsMigrationExtensions
     /// <c>USING</c> et <c>WITH CHECK</c> sont identiques (D13 : au niveau base, une écriture au titre d'un patient est acceptée dans tout établissement ;
     /// son contrôle relève de <c>IAccessGuard</c>). <c>NULLIF</c> évite l'erreur de conversion de la chaîne vide : sans contexte, aucune ligne.
     /// </summary>
+    /// <remarks>
+    /// <b>Migrations de données (REV-09-009)</b> : <c>FORCE</c> soumet aussi <c>healthy_migrator</c> (propriétaire sans <c>BYPASSRLS</c>) à la politique. Une migration
+    /// s'exécute sans <c>app.establishment_id</c> : un <c>UPDATE</c> ou un <c>DELETE</c> de reprise touche 0 ligne sans erreur et un <c>INSERT</c> est refusé (<c>42501</c>).
+    /// Procédé : <c>SELECT set_config('app.establishment_id', '&lt;uuid&gt;', true)</c> par établissement dans la transaction de la migration, ou un rôle de maintenance
+    /// <c>BYPASSRLS</c> distinct, jamais utilisé par les services (voir <c>docs/RUNBOOKS.md</c>).
+    /// </remarks>
     /// <param name="migrationBuilder">Constructeur de la migration.</param>
     /// <param name="table">Nom de la table (sans guillemets).</param>
     /// <param name="patientColumn">Colonne du patient pour la portée patient, ou <see langword="null"/>.</param>

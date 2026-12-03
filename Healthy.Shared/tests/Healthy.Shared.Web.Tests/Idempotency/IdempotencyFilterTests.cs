@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using Healthy.Shared.Application.Establishments;
 using Healthy.Shared.Infrastructure.Caching;
 using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Web.Idempotency;
@@ -99,6 +100,13 @@ public sealed class IdempotencyFilterTests
         app.UseCorrelationId();
         app.Use((context, next) =>
         {
+            // Établissement actif simulé par l'en-tête de test (la résolution réelle est couverte par EstablishmentContextMiddlewareTests).
+            Guid? establishmentId = context.Request.Headers.TryGetValue("X-Test-Establishment", out var value) ? Guid.Parse(value.ToString()) : null;
+            using (context.RequestServices.GetRequiredService<IEstablishmentContextAccessor>().Use(establishmentId))
+                return next();
+        });
+        app.Use((context, next) =>
+        {
             if (context.Request.Headers.TryGetValue("X-Test-User", out var user))
                 context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", user.ToString())], "test"));
             return next();
@@ -109,7 +117,7 @@ public sealed class IdempotencyFilterTests
         return new Host { App = app, Client = new HttpClient { BaseAddress = new Uri(address) }, State = state, Time = time };
     }
 
-    private static HttpRequestMessage Post(string? key, object body, string user = "alice", string route = Route)
+    private static HttpRequestMessage Post(string? key, object body, string user = "alice", string route = Route, Guid? establishmentId = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, route)
         {
@@ -118,6 +126,8 @@ public sealed class IdempotencyFilterTests
         if (key is not null)
             request.Headers.TryAddWithoutValidation("Idempotency-Key", key);
         request.Headers.Add("X-Test-User", user);
+        if (establishmentId is not null)
+            request.Headers.Add("X-Test-Establishment", establishmentId.Value.ToString());
         return request;
     }
 
@@ -239,6 +249,43 @@ public sealed class IdempotencyFilterTests
 
         alice.StatusCode.ShouldBe(HttpStatusCode.Created);
         bob.StatusCode.ShouldBe(HttpStatusCode.Created);
+        host.State.Executions.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Given_SameKeyAndBody_When_OtherEstablishment_Then_NotReplayed()
+    {
+        await using var host = await StartAsync();
+        var key = NewKey();
+        var body = new OrderRequest("ok", "establishment-scoped");
+        var establishmentA = Guid.NewGuid();
+        var establishmentB = Guid.NewGuid();
+
+        var inA = await host.Client.SendAsync(Post(key, body, establishmentId: establishmentA));
+        var inB = await host.Client.SendAsync(Post(key, body, establishmentId: establishmentB));
+        var againInA = await host.Client.SendAsync(Post(key, body, establishmentId: establishmentA));
+
+        inA.StatusCode.ShouldBe(HttpStatusCode.Created);
+        inB.StatusCode.ShouldBe(HttpStatusCode.Created);
+        inB.Headers.Contains("Idempotency-Replayed").ShouldBeFalse();
+        againInA.Headers.GetValues("Idempotency-Replayed").ShouldBe(["true"]);
+        host.State.Executions.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Given_SameKeyAndBody_When_OtherQueryString_Then_NotReplayed()
+    {
+        await using var host = await StartAsync();
+        var key = NewKey();
+        var body = new OrderRequest("ok", "query-scoped");
+
+        var first = await host.Client.SendAsync(Post(key, body, route: Route + "?kind=a"));
+        var second = await host.Client.SendAsync(Post(key, body, route: Route + "?kind=b"));
+        var replay = await host.Client.SendAsync(Post(key, body, route: Route + "?kind=a"));
+
+        first.StatusCode.ShouldBe(HttpStatusCode.Created);
+        second.Headers.Contains("Idempotency-Replayed").ShouldBeFalse();
+        replay.Headers.GetValues("Idempotency-Replayed").ShouldBe(["true"]);
         host.State.Executions.ShouldBe(2);
     }
 

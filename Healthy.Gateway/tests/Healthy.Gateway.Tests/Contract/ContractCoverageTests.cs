@@ -20,6 +20,9 @@ public class ContractCoverageTests
 {
     private const string Service = "Gateway";
 
+    /// <summary>Plafond de la liste figée : ne jamais le relever (D9, REV-09-003) ; le baisser à chaque ligne retirée.</summary>
+    private const int LegacyEndpointCeiling = 4;
+
     private static WebApplicationFactory<Program> CreateFactory(bool withProbeRoute = false) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -36,7 +39,7 @@ public class ContractCoverageTests
         var exposed = OpenApiContractCoverage.ExposedRoutes([sources], endpoint => endpoint.Metadata.GetMetadata<RouteModel>() is not null);
         var contract = OpenApiContractCoverage.ContractRoutes(OpenApiContractCoverage.FindOpenApiPath(), Service);
         var legacy = OpenApiContractCoverage.ReadLegacyEndpoints(Path.Combine(AppContext.BaseDirectory, "Contract", "legacy-endpoints.txt"));
-        return OpenApiContractCoverage.Verify(exposed, contract, legacy);
+        return OpenApiContractCoverage.Verify(exposed, contract, legacy, LegacyEndpointCeiling);
     }
 
     [Fact]

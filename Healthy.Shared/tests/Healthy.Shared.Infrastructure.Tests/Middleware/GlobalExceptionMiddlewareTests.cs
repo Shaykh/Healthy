@@ -98,7 +98,7 @@ public sealed class GlobalExceptionMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldIncludeExceptionMessageInDetail()
+    public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldNotIncludeExceptionMessageInDetail()
     {
         var context = CreateContext();
         var exception = new InvalidOperationException("Dev-only detail.");
@@ -114,11 +114,12 @@ public sealed class GlobalExceptionMiddlewareTests
 
         var body = await ReadResponseBodyAsync(context);
         var problem = JsonSerializer.Deserialize<JsonElement>(body);
-        problem.GetProperty("detail").GetString().ShouldBe("Dev-only detail.");
+        problem.GetProperty("detail").GetString().ShouldBe("An unexpected error occurred. Please try again later.");
+        body.ShouldNotContain("Dev-only detail.");
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldIncludeExceptionInfoInResponse()
+    public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldNotIncludeExceptionInfoInResponse()
     {
         var context = CreateContext();
         var exception = new InvalidOperationException("Oops.");
@@ -136,11 +137,13 @@ public sealed class GlobalExceptionMiddlewareTests
         context.Response.ContentType.ShouldBe("application/problem+json");
 
         var body = await ReadResponseBodyAsync(context);
-        // In Development the middleware includes exception type (and stack trace) in the response
-        body.ShouldContain(typeof(InvalidOperationException).FullName!);
-        // Detail should be the exception message
+        // Décision du 03/12/2026 : ni message, ni type, ni pile d'exception dans la réponse, même en Development (ils restent dans les journaux).
+        body.ShouldNotContain(typeof(InvalidOperationException).FullName!);
+        body.ShouldNotContain("Oops.");
+        body.ShouldNotContain("stackTrace");
         var problem = JsonSerializer.Deserialize<JsonElement>(body);
-        problem.GetProperty("detail").GetString().ShouldBe("Oops.");
+        problem.GetProperty("detail").GetString().ShouldBe("An unexpected error occurred. Please try again later.");
+        problem.GetProperty("correlationId").GetString().ShouldBe("test-correlation-id");
     }
 
     [Fact]

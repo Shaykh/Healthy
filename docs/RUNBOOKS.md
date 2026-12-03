@@ -255,6 +255,17 @@ docker exec healthy-postgres psql -U postgres -d HealthyPatient -c "SELECT schem
 
 Les rôles étant globaux à l'instance, une base ajoutée plus tard se crée comme celles de `docker/postgres/init-database.sql` (propriétaire `healthy_migrator`, mêmes droits).
 
+### Migration de données sur une table multi-établissements (RLS `FORCE`)
+
+`EnableEstablishmentRls` active `ENABLE` et `FORCE ROW LEVEL SECURITY` : le propriétaire de la table y est soumis, donc `healthy_migrator` aussi (propriétaire non superutilisateur, sans `BYPASSRLS`). Une migration s'exécute sans `app.establishment_id` : un `UPDATE` ou un `DELETE` de reprise de données sur une table multi-établissements **touche 0 ligne sans erreur**, et un `INSERT` de données de référence est **refusé** (`42501`, violation de la politique). Aucune table n'est concernée à ce jour (premières tables à l'itération 12).
+
+Procédé à retenir dans la migration (`migrationBuilder.Sql`), dans la transaction de la migration :
+
+- **Par établissement** : `SELECT set_config('app.establishment_id', '<uuid>', true);` (portée de la transaction) avant l'instruction, répété pour chaque établissement ; pour une reprise portant sur tous, boucler sur la liste des établissements.
+- **Ou un rôle de maintenance distinct** doté de `BYPASSRLS`, jamais utilisé par les services ni par les migrations courantes, réservé aux reprises exceptionnelles et nominativement tracé.
+
+Ne jamais accorder `BYPASSRLS` à `healthy_app` ni à `healthy_migrator`, et ne jamais retirer `FORCE` pour contourner le problème. Vérifier la migration par un test d'intégration sur deux établissements (nombre de lignes touchées).
+
 ## Pile complète en conteneurs (compose « full »)
 
 ```bash
@@ -338,7 +349,7 @@ La migration `AddAnnualNumberCounter` de chacun des trois services crée la tabl
 ### Idempotence : clés `Idempotency-Key`
 
 - **Réglages** (section `Idempotency`) : `ReservationTtlSeconds` (60 par défaut : durée pendant laquelle une requête en cours détient la clé ; si le processus s'arrête avant la fin, la clé redevient libre à l'expiration) et `ResponseRetentionHours` (24 : durée de conservation de la réponse rejouable).
-- **Magasin** : avec `Redis:ConnectionString`, les clés sont dans Redis sous `idem:<sub>:<méthode>:<route>:<clé>` (réservation atomique `SET NX PX`), partagées entre les instances du service. Sans Redis, magasin en mémoire : il ne protège qu'une instance unique, ce qui suffit en développement mais pas avec plusieurs réplicas.
+- **Magasin** : avec `Redis:ConnectionString`, les clés sont dans Redis sous `idem:<sub>:<établissement ou none>:<méthode>:<chemin><chaîne de requête>:<clé>` (l'établissement est celui de `X-Establishment-Id`, `none` sans établissement actif ; réservation atomique `SET NX PX`), partagées entre les instances du service. Sans Redis, magasin en mémoire : il ne protège qu'une instance unique, ce qui suffit en développement mais pas avec plusieurs réplicas.
 - **Lire une clé** : `docker exec healthy-redis redis-cli --scan --pattern 'idem:*'` puis `GET <clé>` (JSON : `s` état `r` réservée ou `c` terminée, `f` empreinte du corps, `r` réponse). Supprimer une clé (`DEL`) autorise le client à rejouer l'opération ; ne le faire que si l'effet de la première requête est connu.
 - **Symptômes** : `409 idempotency.in_progress` répété au-delà de `ReservationTtlSeconds` : le service qui détenait la clé a probablement planté, la clé expire seule. `422 idempotency.key_reused` : le client a réutilisé une clé pour un autre corps (bogue client). Redis indisponible : l'écriture échoue en 5xx et la clé n'est pas conservée.
 - Aucune action des services n'est annotée `[Idempotent]` à ce jour : le mécanisme sert les créations du MVP (itérations suivantes).
@@ -347,4 +358,7 @@ La migration `AddAnnualNumberCounter` de chacun des trois services crée la tabl
 
 - **Message `Exposed route '<MÉTHODE> <gabarit>' is neither in docs/api-reference/openapi.yaml … nor in legacy-endpoints.txt`** : une route a été ajoutée sans être au contrat. Décrire d'abord l'opération dans `docs/api-reference/openapi.yaml` (`operationId`, `x-service`, `x-policy`, `x-abac`), jamais ajouter la route à `legacy-endpoints.txt`.
 - **Message `legacy-endpoints.txt lists '…' which is no longer exposed`** : la route a été supprimée ou renommée ; retirer la ligne (la liste ne fait que décroître). La liste doit rester triée en ordre ordinal, sans doublon.
+- **Message `legacy-endpoints.txt has N lines, above its ceiling of M`** : une ligne a été ajoutée à la liste figée. C'est interdit : la liste ne fait que décroître. Décrire la route au contrat (`openapi.yaml`) puis retirer la ligne. Le plafond (`LegacyEndpointCeiling`, constante de `ContractCoverageTests` du service) ne se relève **jamais** ; on le baisse quand une ligne est retirée.
+- **Route `/api/v2/…`** : une version littérale autre que `v1` n'est pas confondue avec le contrat `v1` ; l'opération doit figurer au contrat avec son chemin `/api/v2/…`.
+- **Hôte du test** : `ContractCoverageTests` démarre l'hôte réel (`WebApplicationFactory<Program>`, sans service d'arrière-plan) ; une route ajoutée dans `Program.cs` (API minimale, `MapGroup`) est donc vue comme les contrôleurs.
 - Fichiers : `Healthy.<Service>/tests/Healthy.<Service>.Api.Tests/Contract/legacy-endpoints.txt` (`Healthy.Gateway.Tests` pour la Gateway). Un fichier est recopié dans le dossier de sortie du projet de tests ; relancer `dotnet test` après modification.

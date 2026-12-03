@@ -21,7 +21,11 @@ const EN = {
   },
   errors: {
     auth: { unauthenticated: 'You are not signed in. Sign in again.' },
-    common: { validation: 'The submitted data is invalid (by code).' },
+    common: {
+      validation: 'The submitted data is invalid (by code).',
+      conflict: 'Conflict with the current state (by code).',
+      route_not_found: 'Route not found (by code).',
+    },
     establishment: { not_member: 'You are not a member of this establishment.' },
   },
 };
@@ -151,6 +155,39 @@ describe('httpErrorDetail', () => {
     });
 
     expect(httpErrorDetail(err, transloco)).toBe('The submitted data is invalid (by code). Email is invalid.');
+  });
+
+  it('Given_GenericCodeWithBusinessDetail_When_Formatted_Then_DetailFollowsTranslatedMessage', () => {
+    const validation = httpError({
+      status: 400,
+      error: { code: 'common.validation', detail: "'First Name' must not be empty." },
+    });
+    const conflict = httpError({
+      status: 409,
+      error: { code: 'common.conflict', detail: 'The appointment overlaps an existing one.' },
+    });
+
+    expect(httpErrorDetail(validation, transloco)).toBe(
+      "The submitted data is invalid (by code). 'First Name' must not be empty.",
+    );
+    expect(httpErrorDetail(conflict, transloco)).toBe(
+      'Conflict with the current state (by code). The appointment overlaps an existing one.',
+    );
+  });
+
+  it('Given_GenericCodeWithEmptyDetailAndFieldErrors_When_Formatted_Then_DetailIsSkipped', () => {
+    const err = httpError({
+      status: 400,
+      error: { code: 'common.validation', detail: '', errors: { Email: ['Email is invalid.'] } },
+    });
+
+    expect(httpErrorDetail(err, transloco)).toBe('The submitted data is invalid (by code). Email is invalid.');
+  });
+
+  it('Given_SpecificCodeWithDetail_When_Formatted_Then_DetailIsNotRepeated', () => {
+    const err = httpError({ status: 404, error: { code: 'common.route_not_found', detail: 'No route.' } });
+
+    expect(httpErrorDetail(err, transloco)).not.toContain('No route.');
   });
 
   it('Given_ProblemWithUnknownCode_When_Formatted_Then_FallsBackToStatusMessageAndApiDetail', () => {

@@ -14,7 +14,8 @@ namespace Healthy.Shared.Testing.Contracts;
 /// <remarks>
 /// Une route est comparée sous la forme <c>MÉTHODE gabarit</c> normalisée : gabarit en minuscules, commençant par <c>/</c>, chaque paramètre
 /// <c>{nom}</c> ou <c>{nom:contrainte}</c> remplacé par <c>{}</c>, segment de version (<c>/api/v1/</c> du contrat, <c>/api/v{version:apiVersion}/</c> des contrôleurs)
-/// supprimé pour que les préfixes <c>/api/</c> et <c>/api/v{version}/</c> désignent la même route. Une route sans méthode (health checks) porte la méthode <c>ANY</c>.
+/// supprimé pour que les préfixes <c>/api/</c>, <c>/api/v{version}/</c> et <c>/api/v1/</c> désignent la même route ; une version littérale autre
+/// (<c>/api/v2/…</c>) est conservée et doit figurer telle quelle au contrat. Une route sans méthode (health checks) porte la méthode <c>ANY</c>.
 /// La vérification des politiques (<c>x-policy</c>) est ajoutée à l'itération 11.
 /// </remarks>
 public static partial class OpenApiContractCoverage
@@ -123,9 +124,15 @@ public static partial class OpenApiContractCoverage
     /// <param name="exposed">Routes exposées (<see cref="ExposedRoutes"/>).</param>
     /// <param name="contract">Routes du contrat du service (<see cref="ContractRoutes"/>).</param>
     /// <param name="legacy">Lignes de la liste figée (<see cref="ReadLegacyEndpoints"/>).</param>
-    public static ContractCoverageResult Verify(IReadOnlySet<string> exposed, IReadOnlySet<string> contract, IReadOnlyList<string> legacy)
+    /// <param name="legacyCeiling">
+    /// Plafond de lignes de la liste figée, écrit en constante dans le test du service (REV-09-003) : ajouter une ligne dépasse le plafond et fait échouer
+    /// la vérification. Le plafond ne se relève jamais ; il se baisse quand une ligne est retirée (la route est passée au contrat).
+    /// </param>
+    public static ContractCoverageResult Verify(IReadOnlySet<string> exposed, IReadOnlySet<string> contract, IReadOnlyList<string> legacy, int legacyCeiling)
     {
         var failures = new List<string>();
+        if (legacy.Count > legacyCeiling)
+            failures.Add($"legacy-endpoints.txt has {legacy.Count} lines, above its ceiling of {legacyCeiling}: the list can only shrink, add the route to docs/api-reference/openapi.yaml instead (never raise the ceiling).");
         var legacySet = legacy.ToHashSet(StringComparer.Ordinal);
 
         foreach (var route in exposed.Order(StringComparer.Ordinal).Where(r => !contract.Contains(r) && !legacySet.Contains(r)))
@@ -146,7 +153,9 @@ public static partial class OpenApiContractCoverage
     [GeneratedRegex(@"\{[^}]*\}")]
     private static partial Regex ParameterRegex();
 
-    [GeneratedRegex(@"^/api/v(\d+|\{\})/")]
+    // Seules les formes sans numéro (/api/…, /api/v{version}/…) et la version 1 littérale du contrat sont confondues ;
+    // une version littérale autre (/api/v2/…) garde son numéro et doit figurer telle quelle au contrat (REV-09-004).
+    [GeneratedRegex(@"^/api/v(1|\{\})/", RegexOptions.IgnoreCase)]
     private static partial Regex VersionSegmentRegex();
 }
 

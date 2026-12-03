@@ -1,4 +1,5 @@
 using Healthy.Shared.Infrastructure.Caching;
+using Healthy.Shared.Infrastructure.Establishments;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -16,6 +17,8 @@ public static class IdempotencyServiceCollectionExtensions
     public static IServiceCollection AddIdempotency(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
+        // Le filtre inclut l'établissement actif dans la clé (REV-09-005) : le contexte d'établissement doit exister (enregistrement idempotent).
+        services.AddEstablishmentContextInfrastructure();
         services.AddOptions<IdempotencyOptions>().Bind(configuration.GetSection(IdempotencyOptions.SectionName));
         services.TryAddTransient<IdempotencyFilter>();
 

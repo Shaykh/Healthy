@@ -11,7 +11,7 @@ namespace Healthy.Shared.Infrastructure.Middleware;
 
 /// <summary>
 /// Middleware global de gestion des exceptions. Intercepte les exceptions non gérées, les consigne
-/// avec le <c>CorrelationId</c> et renvoie une réponse HTTP 500 <c>ProblemDetails</c> (RFC 7807) cohérente ; en Development, le message et la pile de l'exception y sont ajoutés.
+/// avec le <c>CorrelationId</c> et renvoie une réponse HTTP 500 <c>ProblemDetails</c> (RFC 7807) cohérente. Le message, le type et la pile de l'exception ne sont jamais renvoyés (même en Development) : ils ne sont que dans les journaux.
 /// </summary>
 /// <remarks>
 /// Implémente <see cref="IMiddleware"/> pour que les dépendances à portée limitée (par exemple <see cref="ICorrelationIdAccessor"/>)
@@ -46,23 +46,15 @@ public sealed class GlobalExceptionMiddleware(
 
         context.Response.Headers[CorrelationIdConstants.HeaderName] = correlationId;
 
-        // Format C11 : code stable, catégorie, type et identifiant de corrélation. Le message de l'exception n'est renvoyé qu'en Development (aide au diagnostic local).
+        // Format C11 : code stable, catégorie, type et identifiant de corrélation. Décision du 03/12/2026 : ni message, ni type,
+        // ni pile de l'exception dans la réponse, quel que soit l'environnement ; ils restent dans les journaux, avec le CorrelationId.
         var problemDetails = ProblemDetailsWriter.Create(
             StatusCodes.Status500InternalServerError,
             Error.InternalCode,
             ErrorCategory.Internal,
-            _environment.IsDevelopment() ? exception.Message : ProblemDetailsWriter.InternalErrorDetail,
+            ProblemDetailsWriter.InternalErrorDetail,
             correlationId,
             title: "An unexpected error occurred");
-
-        if (_environment.IsDevelopment())
-        {
-            problemDetails.Extensions["exception"] = new
-            {
-                type = exception.GetType().FullName,
-                stackTrace = exception.StackTrace
-            };
-        }
 
         await ProblemDetailsWriter.WriteAsync(context, problemDetails);
     }
