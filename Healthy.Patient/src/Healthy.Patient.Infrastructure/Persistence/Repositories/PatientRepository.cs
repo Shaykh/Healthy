@@ -28,7 +28,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<PatientAggregate>(new Error("Internal", $"Error retrieving patient: {ex.Message}"));
+            return Result.Failure<PatientAggregate>(Error.Internal($"Error retrieving patient: {ex.Message}"));
         }
     }
 
@@ -43,7 +43,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<PatientAggregate?>(new Error("Internal", $"Error retrieving patient: {ex.Message}"));
+            return Result.Failure<PatientAggregate?>(Error.Internal($"Error retrieving patient: {ex.Message}"));
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<PatientAggregate>>(new Error("Internal", $"Error retrieving patients: {ex.Message}"));
+            return Result.Failure<IEnumerable<PatientAggregate>>(Error.Internal($"Error retrieving patients: {ex.Message}"));
         }
     }
 
@@ -103,7 +103,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error counting patients: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error counting patients: {ex.Message}"));
         }
     }
 
@@ -134,13 +134,13 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
                 return Result.Success(1);
 
             if (!int.TryParse(highest.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var sequence))
-                return Result.Failure<int>(new Error("Internal", $"Error getting next patient number: unexpected number format '{highest}'"));
+                return Result.Failure<int>(Error.Internal($"Error getting next patient number: unexpected number format '{highest}'"));
 
             return Result.Success(sequence + 1);
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error getting next patient number: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error getting next patient number: {ex.Message}"));
         }
     }
 
@@ -197,7 +197,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<PatientAggregate>(new Error("Internal", $"Error adding patient: {ex.Message}"));
+            return Result.Failure<PatientAggregate>(Error.Internal($"Error adding patient: {ex.Message}"));
         }
     }
 
@@ -210,7 +210,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating patient: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error updating patient: {ex.Message}")));
         }
     }
 
@@ -224,7 +224,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting patient: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error deleting patient: {ex.Message}")));
         }
     }
 
@@ -241,7 +241,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<bool>(new Error("Internal", $"Error checking patient number: {ex.Message}"));
+            return Result.Failure<bool>(Error.Internal($"Error checking patient number: {ex.Message}"));
         }
     }
 }

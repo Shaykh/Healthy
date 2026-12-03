@@ -1,3 +1,4 @@
+using Healthy.Shared.Domain.Common;
 using Shouldly;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
 
@@ -37,7 +38,7 @@ public class PatientTests
             "PAT-2025-00001");
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -50,7 +51,7 @@ public class PatientTests
             "PAT-2025-00001");
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -63,7 +64,7 @@ public class PatientTests
             "");
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -106,7 +107,7 @@ public class PatientTests
         var updateResult = patient.Update("", "Doe", patient.DateOfBirth);
 
         updateResult.IsFailure.ShouldBeTrue();
-        updateResult.Error.Code.ShouldBe("Validation");
+        updateResult.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -123,7 +124,7 @@ public class PatientTests
         var updateResult = patient.Update("John", "", patient.DateOfBirth);
 
         updateResult.IsFailure.ShouldBeTrue();
-        updateResult.Error.Code.ShouldBe("Validation");
+        updateResult.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]

@@ -46,7 +46,7 @@ public sealed class CreateInvoiceConcurrencyTests(PostgreSqlFixture postgres, Ra
 
             results.Count(r => r.IsSuccess).ShouldBe(1, "exactly one creation wins the race");
             results.Where(r => r.IsFailure).ShouldAllBe(
-                r => r.Error.Code == "Duplicate",
+                r => r.Error.Category == ErrorCategory.Duplicate,
                 "every loser must receive Duplicate, never a Conflict or an exception");
 
             var invoices = await scenario.WithDbAsync(db =>

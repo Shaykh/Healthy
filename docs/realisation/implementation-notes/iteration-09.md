@@ -53,7 +53,11 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 1 : trace de réalisation | Steps 1 et 2 faits (voir « Avancement Task 1 ») |
 | Task 2 : cahier de recette | Step 1 fait : CT-09-001 à 011 rédigés dans [recette/iteration-09.md](../recette/iteration-09.md) |
 | Task 3 : rôles PostgreSQL (D2) | Steps 1 à 4 faits (voir « Avancement Task 3 ») ; **point d'arrêt 1 soumis à l'utilisateur** |
-| Tasks 4 à 12 | Non commencées |
+| Task 4 : socle des erreurs C11 (D5) | Steps 1 à 3 faits (voir « Avancement Task 4 ») |
+| Task 5 : contexte d'établissement (D3, D4, D11) | Steps 1 à 3 faits (voir « Avancement Task 5 ») |
+| Task 6 : preuve d'isolation et règles d'architecture | Steps 1 à 3 faits (voir « Avancement Task 6 ») ; **tests d'intégration validés sous WSL** |
+| Task 7 : établissement actif à la Gateway (D10) | Steps 1 à 3 faits (voir « Avancement Task 7 ») ; **point d'arrêt 2 soumis à l'utilisateur** |
+| Tasks 8 à 12 | Non commencées |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 09
 
@@ -141,3 +145,132 @@ La Gateway et les tests d'intégration des services n'ont pas été rejoués (au
 - Écart 4 : valeurs de développement par défaut dans les fichiers compose et les `appsettings.json`.
 - `.gitattributes` absent : les `.sh` sont en CRLF dans la copie de travail Windows (`autocrlf=true`) et en LF dans l'index ; un `.gitattributes` imposant `*.sh text eol=lf` éviterait le piège sous Docker Desktop. Non ajouté (hors plan).
 - Volume local existant de l'utilisateur (`healthy_healthy_postgres_data`) : à convertir par le runbook (ou recréer) avant de relancer la pile avec cette branche.
+
+## Avancement Task 4 : socle des erreurs à code stable (C11, D5)
+
+### Livré par fichier
+
+| Fichier | Changement |
+| --- | --- |
+| `Healthy.Shared.Domain/Common/ErrorCategory.cs` (nouveau) | `NotFound`, `Validation`, `InvalidOperation`, `Conflict`, `Duplicate`, `Internal` (ordre du plan), puis `Forbidden` (décision 5 ci-dessous) |
+| `Healthy.Shared.Domain/Common/Error.cs` | `Error(Code, Message, Category)` ; fabriques conservées : `NotFound(entity, id)` → `<entité en snake_case>.not_found` (`MedicalRecord` → `medical_record.not_found`), `Conflict` → `common.conflict`, `Duplicate` → `common.duplicate`, `Validation` → `common.validation`, `InvalidOperation` → `common.invalid_operation` ; `Error.Internal(message)` → `common.internal` ; conversion implicite depuis une chaîne → `common.internal` / `Internal` ; surcharges à code explicite pour toutes les fabriques |
+| `Healthy.Shared.Infrastructure/Middleware/ProblemDetailsWriter.cs` (nouveau) | Construction et écriture du problem+json de la plateforme : `type` = `https://healthy.ci/problems/<code>`, extensions `code`, `category`, `correlationId`, titre par statut, message générique des erreurs internes. Partagé par `ErrorResultExtensions`, `GlobalExceptionMiddleware`, les middlewares d'établissement (Tasks 5 et 7) |
+| `Healthy.Shared.Web/ErrorResultExtensions.cs` | Statut par `Category` (jamais par `Code`), problem+json C11 ; pour `Internal`, `detail` générique, le message d'origine est conservé à part (`ConditionalWeakTable`) |
+| `Healthy.Shared.Web/ProblemDetailsEnrichmentFilter.cs` (nouveau), `ApiDefaultsExtensions.cs` | Filtre de résultat (`IAlwaysRunResultFilter`) enregistré pour tous les contrôleurs : ajoute `correlationId`, **journalise le message d'origine** des erreurs internes avec l'identifiant de corrélation, donne `code` = `common.validation`, `category` = `Validation` et `type` aux erreurs de liaison de modèle (`ValidationProblemDetails`, qui gardent leur extension `errors`) |
+| `Healthy.Shared.Infrastructure/Middleware/GlobalExceptionMiddleware.cs` | Format C11 : `type` `…/common.internal`, `code`, `category` `Internal`, `correlationId` ; titre et détail inchangés |
+| `Healthy.Shared.Application/Common/IntegrationEventFailure.cs` | Décisions par `Category` (`IsDuplicate` : catégorie `Duplicate`, quel que soit le code ; `ToException` : `PermanentIntegrationEventException` pour la catégorie `Validation`) ; constantes `DuplicateCode` et `ValidationCode` supprimées (aucune autre utilisation) |
+| `Healthy.Billing.Application/IntegrationEvents/AppointmentCancelledIntegrationEventHandler.cs` | `Category != ErrorCategory.NotFound` |
+| 7 dépôts d'infrastructure | 60 `new Error("Internal", …)` → `Error.Internal(…)` (messages inchangés) |
+
+`git grep -nE "\.Code (==|!=)" -- "*/src/*"` : aucune ligne (la comparaison de Billing et celles d'`IntegrationEventFailure` ont disparu).
+
+### Décisions et écarts
+
+1. **`Error.None`** porte la catégorie `Internal` (une catégorie est obligatoire ; une erreur nulle mal utilisée ne doit jamais passer pour un succès).
+2. **Surcharges à code explicite** : code en premier argument (`Conflict(code, message)`, `Validation(code, message)`, `Internal(code, message)`…) ; pour `NotFound`, `NotFound(code, entity, id)` (la forme à deux arguments `NotFound(entity, id)` reste celle du code existant). Aucune n'est encore utilisée en production : elles arrivent avec les nouvelles US.
+3. **Journalisation du message d'origine** : `ToObjectResult()` n'a pas accès au contexte HTTP ; une sous-classe d'`ObjectResult` aurait cassé 54 assertions `ShouldBeOfType<ObjectResult>` des tests des contrôleurs. Le message est donc conservé dans une table faible et journalisé par le filtre `ProblemDetailsEnrichmentFilter` (ajout hors liste du plan, nécessaire pour D5 et pour `correlationId`). Hors pipeline MVC (test unitaire d'un contrôleur appelé directement), rien n'est journalisé.
+4. **`GlobalExceptionMiddleware` en Development** : le message d'exception et le type de l'exception restent renvoyés en environnement Development (comportement existant, verrouillé par deux tests que je n'ai pas modifiés) ; en Production le détail est générique. Le critère 4 (« aucun message d'exception interne n'est renvoyé ») est donc tenu hors Development. À confirmer.
+5. **`category` des erreurs d'établissement** : D5 fixait six catégories, aucune n'était « accès refusé » ; l'implémentation initiale donnait à `establishment.not_member` (403) la catégorie `InvalidOperation`, que `ErrorResultExtensions` traduit en 400 (incohérence relevée au point d'arrêt 2). **Décision du 03/12/2026, validée par l'utilisateur** : septième catégorie `Forbidden` (HTTP 403), ajoutée en fin d'énumération pour ne pas changer les valeurs des autres, avec les fabriques `Error.Forbidden(message)` → `common.forbidden` et `Error.Forbidden(code, message)` ; `establishment.not_member` porte `Forbidden`, `establishment.invalid_id` (400) garde `Validation`. Correctif commencé par les tests rouges (`EstablishmentHeaderMiddlewareTests` et `EstablishmentContextMiddlewareTests` : catégorie `Forbidden` attendue ; `ErrorResultExtensionsTests` : `Forbidden` → 403 ; `ErrorTests` : fabriques ; `IntegrationEventFailureTests` : `Forbidden` n'est pas un doublon). `auth.forbidden` (Task 8) utilisera la même catégorie.
+6. **Erreurs de liaison de modèle** : traitées par le filtre (ci-dessus) pour que toutes les erreurs 400 des contrôleurs aient `code` et `category` ; le plan ne les citait pas explicitement.
+
+### Tests existants adaptés (aucun supprimé ni affaibli)
+
+Raison commune : le champ `Code` n'est plus une catégorie ; l'intention de ces tests (la catégorie de l'erreur) est conservée en lisant `Category`.
+
+| Adaptation | Fichiers | Justification |
+| --- | --- | --- |
+| `result.Error.Code.ShouldBe("NotFound")` (et `Validation`, `Conflict`, `Duplicate`, `Internal`, `InvalidOperation`) → `result.Error.Category.ShouldBe(ErrorCategory.NotFound)`, 125 assertions | 57 fichiers de tests des 7 services (domaine, application, infrastructure, 3 tests d'intégration de concurrence) ; `using Healthy.Shared.Domain.Common;` ajouté à 18 d'entre eux | Même assertion sur la catégorie ; `Error.Code` vaut désormais `patient.not_found`, `common.conflict`… |
+| `NotificationRepositoryTests` : `Code.ShouldNotBe("Conflict")` → `Category.ShouldNotBe(ErrorCategory.Conflict)` | 1 fichier | Idem |
+| `new Error("Internal", …)` → `Error.Internal(…)` | 7 occurrences dans 7 fichiers de tests | Constructeur à trois arguments ; même erreur (catégorie `Internal`) |
+| `new Error("Unknown", "Unknown error")` → `Error.Internal("Unknown error")` | 6 fichiers de tests de contrôleurs | Les catégories sont fermées : « code inconnu → 500 » devient « erreur interne → 500 » ; la même assertion de statut 500 est conservée |
+| Théories à codes transitoires (`[InlineData("NotFound")]`…) → `[InlineData(ErrorCategory.NotFound)]`, erreur `new Error("common.transient", …, category)`, méthodes renommées `…WithTransientCategory_…` | `AppointmentCancelledIntegrationEventHandlerTests`, `AppointmentCompletedIntegrationEventHandlerTests`, `PatientCreatedIntegrationEventHandlerTests` | Mêmes cas, exprimés en catégories |
+| `ErrorTests`, `ErrorResultExtensionsTests`, `IntegrationEventFailureTests` | 3 fichiers de Shared | Réécrits pour le nouveau contrat ; cas conservés (statuts, doublon, validation permanente, transitoires) et cas ajoutés (codes stables, snake_case, surcharges, catégorie qui prime sur le code, `detail` générique, filtre) |
+| `GlobalExceptionMiddlewareTests` | 1 fichier | Un test ajouté (code, catégorie, `type`, `correlationId`, aucune fuite du message) ; aucun existant modifié |
+
+Tests ajoutés dans Billing : 2 (catégorie `NotFound` avec code spécifique : rien à annuler ; code « not found » avec catégorie `Internal` : exception, donc retry).
+
+## Avancement Task 5 : contexte d'établissement (D3, D4, D11)
+
+### Livré par fichier
+
+| Fichier | Changement |
+| --- | --- |
+| `Healthy.Shared.Domain/Common/IEstablishmentScoped.cs`, `IPatientScoped.cs` (nouveaux) | Marqueurs (`Guid EstablishmentId`, `Guid PatientId`) |
+| `Healthy.Shared.Application/Establishments/IEstablishmentContext.cs`, `IEstablishmentContextAccessor.cs` (nouveaux) | Lecture (`Guid? EstablishmentId`, `Guid? PatientId`) et écriture (`IDisposable Use(Guid? establishmentId, Guid? patientId = null)`) ; la règle de D3 sur les connexions déjà ouvertes est documentée sur l'accessor |
+| `Healthy.Shared.Infrastructure/Establishments/EstablishmentContext.cs` | Implémentation unique des deux interfaces : valeur courante dans un `AsyncLocal`, `Use` imbriquable, restauration idempotente |
+| `…/IEstablishmentFilterSource.cs` | `CurrentEstablishmentId`, `CurrentPatientId`, implémentés par le `DbContext` |
+| `…/EstablishmentRlsConnectionInterceptor.cs` | `ConnectionOpened` et `ConnectionOpenedAsync` : `SELECT set_config('app.establishment_id', @establishment_id, false), set_config('app.patient_id', @patient_id, false)`, chaîne vide sans contexte |
+| `…/EstablishmentQueryFilterExtensions.cs` | `ApplyEstablishmentQueryFilters<TContext>(TContext context)` : un filtre par entité racine non possédée, constante typée `TContext` ; `ET`/`OU` des deux termes selon les marqueurs |
+| `…/EstablishmentRlsMigrationExtensions.cs` | `EnableEstablishmentRls(table, patientColumn: null, establishmentColumn: "establishment_id", schema: null)` : `ENABLE` et `FORCE ROW LEVEL SECURITY`, politique `establishment_isolation`, `NULLIF(current_setting(…, true), '')::uuid`, `USING` et `WITH CHECK` identiques ; identifiants validés (`^[A-Za-z_][A-Za-z0-9_]*$`) et entre guillemets |
+| `…/EstablishmentClaims.cs`, `EstablishmentHeaderResolver.cs`, `EstablishmentServiceCollectionExtensions.cs` (nouveaux) | Constantes (en-tête, claims `establishments` et `patient_id`), lecture du claim (JSON `[{"id":"<uuid>","roles":[…]}]`, tolère un claim par objet), règles D10 partagées par les services et la Gateway, enregistrement (`AddEstablishmentContextInfrastructure`) |
+| `Healthy.Shared.Web/Establishments/EstablishmentContextMiddleware.cs`, `EstablishmentContextExtensions.cs` | Middleware de service (réponses C11), `AddEstablishmentContext()`, `UseEstablishmentContext()` |
+| `DevelopmentAuthenticationHandler.cs`, `AuthenticationServiceExtensions.cs` | `Authentication:Development:Establishments` (UUID séparés par des virgules) → claim `establishments` ; un UUID invalide fait échouer le démarrage |
+| `ApiDefaultsExtensions.cs` | `AddEstablishmentContext()` dans `AddSharedApiDefaults`, `UseEstablishmentContext()` juste après `UseAuthentication` dans `UseSharedApiDefaults` |
+| 7 `DependencyInjection.cs` d'infrastructure | `AddEstablishmentContextInfrastructure()` et `AddDbContext<…>((sp, options) => options.UseNpgsql(…).AddInterceptors(sp.GetRequiredService<EstablishmentRlsConnectionInterceptor>()))` |
+
+### Décisions et écarts
+
+1. **`Program.cs` des 7 API non modifiés** : `UseSharedApiDefaults` enchaîne l'authentification et `MapControllers` ; un appel dans `Program.cs` viendrait après le mappage des routes, donc trop tard. `AddEstablishmentContext()` et `UseEstablishmentContext()` sont dans `ApiDefaultsExtensions` (une seule fois pour les 7 services), le résultat voulu (« après l'authentification ») est identique.
+2. **Contexte en singleton** : le plan dit « implémentation par requête, `AsyncLocal` pour `Use` » ; une seule instance dont la valeur est portée par un `AsyncLocal` sert aussi bien les requêtes (le middleware appelle `Use`) que les consommateurs et tâches planifiées, et reste isolée par flux d'exécution (test de concurrence). Elle est enregistrée dans l'infrastructure (`TryAddSingleton`) pour que les tests d'injection des services qui ne passent pas par `AddSharedApiDefaults` la trouvent.
+3. **Règles de l'en-tête dans `EstablishmentHeaderResolver`** (Infrastructure), partagées avec la Gateway (Task 7) plutôt que dupliquées. Côté service, un en-tête sur requête anonyme est **ignoré** (la Gateway le supprime) ; une valeur répétée (deux en-têtes) vaut `invalid_id`.
+4. **Identité de développement** : seul le claim `establishments` est ajouté (rôles d'établissement vides, itération 11) ; `patient_id` configurable (sécurité § 5) n'est pas ajouté, hors plan.
+5. **Filtre EF** : `HasQueryFilter` n'accepte qu'un filtre anonyme par entité (D11). Si une entité devient `IEstablishmentScoped` **et** porte un filtre de suppression logique, `ApplyEstablishmentQueryFilters` appelé en fin d'`OnModelCreating` remplacerait ce dernier. Aucun cas aujourd'hui ; **point ouvert pour l'itération 12** (combiner les deux prédicats ou utiliser les filtres nommés d'EF Core 10).
+6. **Aucun service ne change de comportement** : aucune entité n'est `IEstablishmentScoped` ; seul change l'ouverture de connexion (une requête `set_config` par ouverture, chaîne vide), constaté sous WSL (voir Validations).
+7. `DisableEstablishmentRls` (retour arrière d'une migration) n'est pas fourni : hors plan.
+
+Tests : `Healthy.Shared.Web.Tests/Establishments/EstablishmentContextMiddlewareTests.cs` (11 cas), `Healthy.Shared.Infrastructure.Tests/Establishments/` : `EstablishmentContextTests` (7), `EstablishmentRlsConnectionInterceptorTests` (5, chemins synchrone et asynchrone sur une connexion factice), `EstablishmentRlsMigrationExtensionsTests` (12 cas, SQL : `NULLIF`, `WITH CHECK`, `FORCE`, identifiants invalides), `EstablishmentQueryFilterTests` (8, filtre lu sur une constante typée `DbContext`, deux contextes d'établissements différents dans le même processus avec le fournisseur InMemory, filtre non figé sur les valeurs du premier contexte), `EstablishmentClaimsTests` (15 cas).
+
+## Avancement Task 6 : preuve d'isolation et règles d'architecture (D11, D12)
+
+### Livré par fichier
+
+| Fichier | Changement |
+| --- | --- |
+| `Healthy.Shared.Infrastructure.IntegrationTests/Establishments/IsolationTestDbContext.cs` | Table `isolation_items` (`id`, `establishment_id`, `patient_id`, `label`), filtre global, migration de test `CreateIsolationItems` qui appelle `EnableEstablishmentRls` |
+| `…/IsolationHarness.cs` | Schéma migré sous `healthy_migrator`, accès sous `healthy_app` (ou superutilisateur pour constater le filtre EF seul), `DbContext` créé à l'intérieur du `Use` |
+| `…/EstablishmentIsolationTests.cs` (17 tests) | CT-09-003 (LINQ, `FromSqlRaw` sans filtre EF, SQL scalaire, chemin synchrone), CT-09-004 (portée patient seule, établissement et patient), CT-09-005 (sans contexte : zéro ligne ; même connexion physique avec `No Reset On Close=true` et `Maximum Pool Size=1`, vérifiée par `pg_backend_pid()` : le contexte A ne fuit pas vers la requête suivante ; alternance A, B, aucun), CT-09-011 (filtre EF seul sous superutilisateur, RLS seule sous `healthy_app`, 20 requêtes concurrentes), refus d'écriture (insertion d'une ligne de B sous A, sans contexte, déplacement d'une ligne vers B : `42501`), `UPDATE`/`DELETE` d'une ligne de B sous A : 0 ligne, D13 figé par un test (écriture au titre d'un patient acceptée dans tout établissement) |
+| `…/DatabaseRoleTests.cs` (4 tests) | CT-09-002 : `rolsuper`, `rolbypassrls`, `rolcreatedb`, `rolcreaterole` faux ; `healthy_app` ne possède aucune table, toutes appartiennent à `healthy_migrator` ; `relrowsecurity` et `relforcerowsecurity`, politique `nullif` et `WITH CHECK` ; `CREATE TABLE` refusé |
+| `Healthy.Shared.Testing/Architecture/EstablishmentRules.cs` | 9.E.1 : toute classe qui expose `EstablishmentId` implémente `IEstablishmentScoped` (liste d'exceptions explicite, vide) ; 9.E.2 (D12) : aucun appel à `IgnoreQueryFilters()` hors liste d'autorisation, par lecture des instructions IL avec Mono.Cecil ; les machines à états (`async`) et les lambdas sont rattachées à la méthode d'origine |
+| `Directory.Packages.props`, `Healthy.Shared.Testing.csproj` | `Mono.Cecil` 0.11.3 (déjà tiré par `NetArchTest.Rules`, version identique) en référence directe |
+| `Healthy.Shared.ArchitectureTests/Faulty/FaultyEstablishmentTypes.cs`, `EstablishmentRulesTests.cs` (9 tests) | Types fautifs (entité sans marqueur, `IgnoreQueryFilters` direct, dans une méthode `async`, dans une lambda) : la règle les détecte tous les trois avec leur méthode d'origine, respecte la liste d'autorisation par type et par méthode, et passe sur les assemblies de Shared |
+| 7 `ArchitectureTests.cs` de services | Deux tests ajoutés (9.E.1 sur Domain et Infrastructure, 9.E.2 sur les quatre couches) ; le projet d'architecture de Shared les porte dans `EstablishmentRulesTests` (8 projets au total) |
+
+### Écarts
+
+1. **Liste d'autorisation de 9.E.2 non vide pour 4 services** (plan : « vide »). Cinq méthodes de dépôts appellent déjà `IgnoreQueryFilters()` pour contourner le filtre de **suppression logique** (index unique des numéros annuels et pré-contrôles d'unicité, REV-02-004) : `PatientRepository.GetNextPatientNumberInYearAsync`, `StaffRepository.GetNextEmployeeNumberInYearAsync`, `MedicalRecordRepository.ExistsRegistrationForPatientAsync`, `InvoiceRepository.GetByAppointmentIdAsync` et `GetNextInvoiceNumberInYearAsync`. Ce ne sont pas des filtres d'établissement (aucune entité n'en porte encore) ; sans cette liste, la règle serait rouge dès l'activation. Chaque liste est nommée `SoftDeleteAllowList`, commentée dans son test ; à réexaminer à l'itération 12, quand ces entités deviendront `IEstablishmentScoped` (le contournement devra alors conserver le filtre d'établissement). Appointment, Inventory, Notification : liste vide.
+2. **Point ouvert du PA1 (tests d'intégration des services sous superutilisateur)** : non nécessaire à la Task 6 (la preuve d'isolation tourne sous `healthy_app` sur son propre contexte) ; **non modifié**. À traiter à l'itération 12 avec les premières tables métier, ou plus tôt si l'utilisateur le demande.
+3. 9.E.1 s'applique aux assemblies **Domain** (Shared) et **Domain + Infrastructure** (services) : sur Application, les DTO et réponses porteront légitimement un `EstablishmentId`.
+
+## Avancement Task 7 : établissement actif à la Gateway (D10)
+
+| Fichier | Changement |
+| --- | --- |
+| `Healthy.Gateway/src/Healthy.Gateway/Middleware/EstablishmentHeaderMiddleware.cs` (nouveau) | Quatre cas de D10 : en-tête absent → transmis ; présent sur requête anonyme → **supprimé** ; authentifié et non UUID (ou répété) → `400 establishment.invalid_id` ; absent du claim `establishments` (ou claim absent) → `403 establishment.not_member` ; problem+json C11 (`code`, `category`, `type`, `correlationId`) ; `UseEstablishmentHeader()` |
+| `Healthy.Gateway/src/Healthy.Gateway/Program.cs` | `UseEstablishmentHeader()` juste après `UseAuthentication` |
+| `Healthy.Gateway/tests/Healthy.Gateway.Tests/EstablishmentHeaderMiddlewareTests.cs` (12 cas) | CT-09-006 : neuf cas unitaires du middleware (avec `DefaultHttpContext`) et trois tests de câblage par `WebApplicationFactory<Program>` en Development avec `Authentication:Development:Establishments` (400, 403, requête membre qui atteint le proxy) |
+
+La valeur de l'en-tête d'un membre est transmise telle quelle (non normalisée).
+
+Écart : aucun au plan. Les réponses sans corps de la Gateway (401, 502, 504) restent à la Task 8 (D14).
+
+## Validations du point d'arrêt 2 (tâches 4 à 7)
+
+Sans Docker (Windows) : `dotnet build` et `dotnet test --filter "Category!=Integration"` verts sur Shared (Domain 58, Architecture 54, Application 59, Web 44, Infrastructure 194), Gateway et les sept services ; tests d'architecture verts sur les huit projets ; `dotnet format --verify-no-changes` propre sur toutes les solutions touchées.
+
+Avec Docker (WSL, copie du dépôt, conteneurs de l'utilisateur renommés puis restaurés, volumes intacts, pile `down -v`) :
+
+| Passe | Résultat |
+| --- | --- |
+| Intégration Shared | 61/61 (dont 21 nouveaux tests d'isolation et de rôles) après correction ci-dessous |
+| Intégration Patient / Staff / Billing / Inventory / MedicalRecords / Appointment / Notification | 26 / 30 / 50 / 24 / 27 / 34 / 33, tous verts |
+| Pile complète, `/health` Gateway | 200 |
+| `GET` patient inconnu via la Gateway | 404 `application/problem+json`, `code` `patient.not_found`, `category` `NotFound`, `correlationId` |
+| `POST` patient vide | 400 `common.validation` |
+| `X-Establishment-Id: nope` | 400 `establishment.invalid_id` |
+| `X-Establishment-Id` non membre | 403 `establishment.not_member` |
+| Anonyme avec `X-Establishment-Id` | 401 |
+| `GET` liste et `POST` patient valide (services sous `healthy_app` avec l'intercepteur) | 200 et 201 |
+
+Incident de validation : une première passe a montré 26 échecs d'anciens tests de Shared (`53300 too many clients already`). Cause : les nouveaux tests d'isolation laissaient un pool Npgsql ouvert par base créée et saturaient les 100 connexions du conteneur partagé. Correctif : `IsolationHarness` désactive la mise en commun (`Pooling=false`), sauf pour les deux tests de pool qui la demandent explicitement (taille 1). Aucun test ancien n'a été modifié.
+
+Non vérifié : la requête de contrôle des connexions par rôle de la passe WSL visait une base inexistante (`healthy_patient`) ; la preuve d'usage de `healthy_app` repose sur les tests d'intégration des services et le `GET`/`POST` ci-dessus.

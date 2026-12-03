@@ -53,7 +53,7 @@ public class GetAppointmentsByStaffIdQueryHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]

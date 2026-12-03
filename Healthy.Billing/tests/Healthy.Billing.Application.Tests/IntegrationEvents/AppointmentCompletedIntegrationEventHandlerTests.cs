@@ -108,10 +108,10 @@ public class AppointmentCompletedIntegrationEventHandlerTests
     }
 
     [Theory]
-    [InlineData("NotFound")]
-    [InlineData("Conflict")]
-    [InlineData("Internal")]
-    public async Task GivenAppointmentCompletedEvent_WhenCreateInvoiceFailsWithTransientCode_ThenThrowsOrdinaryException(string code)
+    [InlineData(ErrorCategory.NotFound)]
+    [InlineData(ErrorCategory.Conflict)]
+    [InlineData(ErrorCategory.Internal)]
+    public async Task GivenAppointmentCompletedEvent_WhenCreateInvoiceFailsWithTransientCategory_ThenThrowsOrdinaryException(ErrorCategory category)
     {
         var appointmentId = Guid.NewGuid();
         var integrationEvent = new AppointmentCompletedIntegrationEvent { AppointmentId = appointmentId, PatientId = Guid.NewGuid(), OccurredOn = DateTime.UtcNow };
@@ -120,7 +120,7 @@ public class AppointmentCompletedIntegrationEventHandlerTests
             .ReturnsAsync(Result.Failure<InvoiceAggregate>(Error.NotFound("Invoice", appointmentId)));
         _createInvoiceHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<CreateInvoiceCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(new Error(code, "transient failure")));
+            .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(new Error("common.transient", "transient failure", category)));
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(integrationEvent, CancellationToken.None));
 

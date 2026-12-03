@@ -29,7 +29,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
         catch (Exception ex)
         {
-            return Result.Failure<StaffAggregate>(new Error("Internal", $"Error retrieving staff: {ex.Message}"));
+            return Result.Failure<StaffAggregate>(Error.Internal($"Error retrieving staff: {ex.Message}"));
         }
     }
 
@@ -44,7 +44,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
         catch (Exception ex)
         {
-            return Result.Failure<StaffAggregate?>(new Error("Internal", $"Error retrieving staff: {ex.Message}"));
+            return Result.Failure<StaffAggregate?>(Error.Internal($"Error retrieving staff: {ex.Message}"));
         }
     }
 
@@ -88,7 +88,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<StaffAggregate>>(new Error("Internal", $"Error retrieving staff: {ex.Message}"));
+            return Result.Failure<IEnumerable<StaffAggregate>>(Error.Internal($"Error retrieving staff: {ex.Message}"));
         }
     }
 
@@ -120,7 +120,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error counting staff: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error counting staff: {ex.Message}"));
         }
     }
 
@@ -151,13 +151,13 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
                 return Result.Success(1);
 
             if (!int.TryParse(highest.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var sequence))
-                return Result.Failure<int>(new Error("Internal", $"Error getting next employee number: unexpected number format '{highest}'"));
+                return Result.Failure<int>(Error.Internal($"Error getting next employee number: unexpected number format '{highest}'"));
 
             return Result.Success(sequence + 1);
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error getting next employee number: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error getting next employee number: {ex.Message}"));
         }
     }
 
@@ -214,7 +214,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
         catch (Exception ex)
         {
-            return Result.Failure<StaffAggregate>(new Error("Internal", $"Error adding staff: {ex.Message}"));
+            return Result.Failure<StaffAggregate>(Error.Internal($"Error adding staff: {ex.Message}"));
         }
     }
 
@@ -227,7 +227,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating staff: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error updating staff: {ex.Message}")));
         }
     }
 
@@ -241,7 +241,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting staff: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error deleting staff: {ex.Message}")));
         }
     }
 
@@ -258,7 +258,7 @@ public sealed class StaffRepository(StaffDbContext context) : IStaffRepository
         }
         catch (Exception ex)
         {
-            return Result.Failure<bool>(new Error("Internal", $"Error checking employee number: {ex.Message}"));
+            return Result.Failure<bool>(Error.Internal($"Error checking employee number: {ex.Message}"));
         }
     }
 }

@@ -72,11 +72,11 @@ public class GetStaffQueryHandlerTests
 
         _repositoryMock
             .Setup(r => r.GetAsync(It.IsAny<string?>(), It.IsAny<StaffType?>(), It.IsAny<string?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<IEnumerable<StaffAggregate>>(new Error("Internal", "DB error")));
+            .ReturnsAsync(Result.Failure<IEnumerable<StaffAggregate>>(Error.Internal("DB error")));
 
         var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Internal");
+        result.Error.Category.ShouldBe(ErrorCategory.Internal);
     }
 }

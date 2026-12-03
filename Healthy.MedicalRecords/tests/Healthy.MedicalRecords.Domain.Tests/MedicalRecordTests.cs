@@ -1,4 +1,5 @@
 using Healthy.MedicalRecords.Domain.Aggregates;
+using Healthy.Shared.Domain.Common;
 using Shouldly;
 
 namespace Healthy.MedicalRecords.Domain.Tests;
@@ -27,7 +28,7 @@ public class MedicalRecordTests
         var result = MedicalRecord.Create(Guid.Empty, "Diagnosis", "Title", "Content", DateTime.UtcNow.Date);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -36,7 +37,7 @@ public class MedicalRecordTests
         var result = MedicalRecord.Create(Guid.NewGuid(), "Diagnosis", "Title", "Content", DateTime.UtcNow.Date.AddDays(2));
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]

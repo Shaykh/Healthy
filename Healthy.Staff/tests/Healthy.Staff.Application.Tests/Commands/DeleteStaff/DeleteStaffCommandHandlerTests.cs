@@ -56,7 +56,7 @@ public class DeleteStaffCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
         _repositoryMock.Verify(r => r.DeleteAsync(It.IsAny<StaffAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

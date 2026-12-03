@@ -29,6 +29,7 @@ app.UseCorrelationId();
 app.UseHttpsRedirection();
 app.UseHealthyCors();
 app.UseAuthentication();
+app.UseEstablishmentHeader();
 app.UseAuthorization();
 app.UseRateLimiter();
 

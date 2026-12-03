@@ -1,10 +1,8 @@
-using System.Net;
-using System.Text.Json;
 using Healthy.Shared.Application.Logging;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.CorrelationId;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -28,11 +26,6 @@ public sealed class GlobalExceptionMiddleware(
     private readonly IHostEnvironment _environment = environment;
     private readonly ICorrelationIdAccessor _correlationIdAccessor = correlationIdAccessor;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
     /// <summary>Appelle le middleware suivant ; toute exception non gérée est journalisée puis convertie en réponse <c>ProblemDetails</c> HTTP 500.</summary>
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
@@ -51,21 +44,16 @@ public sealed class GlobalExceptionMiddleware(
     {
         var correlationId = _correlationIdAccessor.GetCorrelationId();
 
-        context.Response.ContentType = "application/problem+json";
-        context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
         context.Response.Headers[CorrelationIdConstants.HeaderName] = correlationId;
 
-        var problemDetails = new ProblemDetails
-        {
-            Type = "https://tools.ietf.org/html/rfc7231#section-6.6.1",
-            Title = "An unexpected error occurred",
-            Status = StatusCodes.Status500InternalServerError,
-            Detail = _environment.IsDevelopment()
-                ? exception.Message
-                : "An unexpected error occurred. Please try again later."
-        };
-
-        problemDetails.Extensions["correlationId"] = correlationId;
+        // Format C11 : code stable, catégorie, type et identifiant de corrélation. Le message de l'exception n'est renvoyé qu'en Development (aide au diagnostic local).
+        var problemDetails = ProblemDetailsWriter.Create(
+            StatusCodes.Status500InternalServerError,
+            Error.InternalCode,
+            ErrorCategory.Internal,
+            _environment.IsDevelopment() ? exception.Message : ProblemDetailsWriter.InternalErrorDetail,
+            correlationId,
+            title: "An unexpected error occurred");
 
         if (_environment.IsDevelopment())
         {
@@ -76,8 +64,7 @@ public sealed class GlobalExceptionMiddleware(
             };
         }
 
-        await context.Response.WriteAsync(
-            JsonSerializer.Serialize(problemDetails, JsonOptions));
+        await ProblemDetailsWriter.WriteAsync(context, problemDetails);
     }
 }
 

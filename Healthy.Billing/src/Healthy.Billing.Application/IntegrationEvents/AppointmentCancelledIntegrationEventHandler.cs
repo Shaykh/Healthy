@@ -32,7 +32,7 @@ public sealed class AppointmentCancelledIntegrationEventHandler(
         if (draftResult.IsFailure || draftResult.Value is null)
         {
             // NotFound = aucun brouillon à annuler (cas normal) ; tout autre échec de lecture est transitoire et réessayé.
-            if (draftResult.IsFailure && draftResult.Error.Code != "NotFound")
+            if (draftResult.IsFailure && draftResult.Error.Category != ErrorCategory.NotFound)
                 throw IntegrationEventFailure.ToException(draftResult.Error, $"Failed to look up draft invoice for cancelled appointment {integrationEvent.AppointmentId}");
             return;
         }

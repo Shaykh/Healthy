@@ -1,4 +1,5 @@
 using Healthy.Inventory.Domain.Aggregates;
+using Healthy.Shared.Domain.Common;
 using Shouldly;
 
 namespace Healthy.Inventory.Domain.Tests;
@@ -42,7 +43,7 @@ public class InventoryItemTests
         var result = InventoryItem.Create("", "Name", null, "Category", 0, "pieces", 0);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -51,7 +52,7 @@ public class InventoryItemTests
         var result = InventoryItem.Create("MED-003", "Name", null, "Category", -1, "pieces", 0);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]

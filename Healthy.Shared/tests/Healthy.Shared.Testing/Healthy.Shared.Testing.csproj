@@ -14,6 +14,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="NetArchTest.Rules" />
+    <!-- Analyse des corps de méthodes (règle IgnoreQueryFilters, D12) ; déjà tirée par NetArchTest.Rules, ici en référence directe. -->
+    <PackageReference Include="Mono.Cecil" />
     <PackageReference Include="xunit" />
   </ItemGroup>
 

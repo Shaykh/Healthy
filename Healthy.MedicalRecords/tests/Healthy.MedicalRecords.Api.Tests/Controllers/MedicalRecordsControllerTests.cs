@@ -244,7 +244,7 @@ public class MedicalRecordsControllerTests
         var id = Guid.NewGuid();
         _getByIdHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<GetMedicalRecordByIdQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<MedicalRecordResponse>(new Error("Unknown", "Unknown error")));
+            .ReturnsAsync(Result.Failure<MedicalRecordResponse>(Error.Internal("Unknown error")));
 
         var result = await _controller.GetById(_getByIdHandlerMock.Object, id, CancellationToken.None);
 

@@ -71,7 +71,7 @@ public class ConfirmAppointmentCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
     }
 
     [Fact]
@@ -94,6 +94,6 @@ public class ConfirmAppointmentCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 }

@@ -30,7 +30,7 @@ public sealed class NotificationRepository(NotificationDbContext context) : INot
         }
         catch (Exception ex)
         {
-            return Result.Failure<NotificationEntity>(new Error("Internal", $"Error retrieving notification: {ex.Message}"));
+            return Result.Failure<NotificationEntity>(Error.Internal($"Error retrieving notification: {ex.Message}"));
         }
     }
 
@@ -66,7 +66,7 @@ public sealed class NotificationRepository(NotificationDbContext context) : INot
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<NotificationEntity>>(new Error("Internal", $"Error retrieving notifications: {ex.Message}"));
+            return Result.Failure<IEnumerable<NotificationEntity>>(Error.Internal($"Error retrieving notifications: {ex.Message}"));
         }
     }
 
@@ -95,7 +95,7 @@ public sealed class NotificationRepository(NotificationDbContext context) : INot
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error counting notifications: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error counting notifications: {ex.Message}"));
         }
     }
 
@@ -115,7 +115,7 @@ public sealed class NotificationRepository(NotificationDbContext context) : INot
         catch (Exception ex)
         {
             // Toute autre erreur d'enregistrement, y compris une autre DbUpdateException, n'est plus convertie en Conflict : elle est réessayée.
-            return Result.Failure(new Error("Internal", $"Error adding notification: {ex.Message}"));
+            return Result.Failure(Error.Internal($"Error adding notification: {ex.Message}"));
         }
     }
 
@@ -137,7 +137,7 @@ public sealed class NotificationRepository(NotificationDbContext context) : INot
         }
         catch (Exception ex)
         {
-            return Result.Failure(new Error("Internal", $"Error updating notification: {ex.Message}"));
+            return Result.Failure(Error.Internal($"Error updating notification: {ex.Message}"));
         }
     }
 }

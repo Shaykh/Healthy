@@ -414,7 +414,7 @@ public class PatientsControllerTests
     public async Task GivenUnknownError_WhenAnyOperation_ThenReturnsInternalServerError()
     {
         var patientId = Guid.NewGuid();
-        var error = new Error("Unknown", "Unknown error");
+        var error = Error.Internal("Unknown error");
 
         _getByIdHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<GetPatientByIdQuery>(), It.IsAny<CancellationToken>()))

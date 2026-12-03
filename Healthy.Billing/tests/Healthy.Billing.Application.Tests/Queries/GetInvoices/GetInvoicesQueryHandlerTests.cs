@@ -74,11 +74,11 @@ public class GetInvoicesQueryHandlerTests
 
         _repositoryMock
             .Setup(r => r.GetAsync(It.IsAny<Guid?>(), It.IsAny<InvoiceStatus?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<IEnumerable<InvoiceAggregate>>(new Error("Internal", "DB error")));
+            .ReturnsAsync(Result.Failure<IEnumerable<InvoiceAggregate>>(Error.Internal("DB error")));
 
         var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Internal");
+        result.Error.Category.ShouldBe(ErrorCategory.Internal);
     }
 }

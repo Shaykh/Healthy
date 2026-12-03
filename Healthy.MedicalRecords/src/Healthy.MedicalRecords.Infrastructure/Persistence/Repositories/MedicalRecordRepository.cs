@@ -23,7 +23,7 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
         catch (Exception ex)
         {
-            return Result.Failure<MedicalRecordAggregate>(new Error("Internal", $"Error retrieving record: {ex.Message}"));
+            return Result.Failure<MedicalRecordAggregate>(Error.Internal($"Error retrieving record: {ex.Message}"));
         }
     }
 
@@ -40,7 +40,7 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
         catch (Exception ex)
         {
-            return Result.Failure<bool>(new Error("Internal", $"Error checking registration record: {ex.Message}"));
+            return Result.Failure<bool>(Error.Internal($"Error checking registration record: {ex.Message}"));
         }
     }
 
@@ -69,7 +69,7 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<MedicalRecordAggregate>>(new Error("Internal", $"Error retrieving records: {ex.Message}"));
+            return Result.Failure<IEnumerable<MedicalRecordAggregate>>(Error.Internal($"Error retrieving records: {ex.Message}"));
         }
     }
 
@@ -87,7 +87,7 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error counting records: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error counting records: {ex.Message}"));
         }
     }
 
@@ -100,7 +100,7 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
         catch (Exception ex)
         {
-            return Result.Failure<MedicalRecordAggregate>(new Error("Internal", $"Error adding record: {ex.Message}"));
+            return Result.Failure<MedicalRecordAggregate>(Error.Internal($"Error adding record: {ex.Message}"));
         }
     }
 
@@ -113,7 +113,7 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating record: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error updating record: {ex.Message}")));
         }
     }
 
@@ -127,7 +127,7 @@ public sealed class MedicalRecordRepository(MedicalRecordDbContext context) : IM
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting record: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error deleting record: {ex.Message}")));
         }
     }
 }

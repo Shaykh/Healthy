@@ -13,13 +13,30 @@ public sealed class IntegrationEventFailureTests
     }
 
     [Theory]
-    [InlineData("Conflict")]
-    [InlineData("NotFound")]
-    [InlineData("Validation")]
-    [InlineData("Internal")]
-    public void Given_NonDuplicateError_When_Classifying_Then_IsNotDuplicate(string code)
+    [InlineData(ErrorCategory.Conflict)]
+    [InlineData(ErrorCategory.NotFound)]
+    [InlineData(ErrorCategory.Validation)]
+    [InlineData(ErrorCategory.InvalidOperation)]
+    [InlineData(ErrorCategory.Forbidden)]
+    [InlineData(ErrorCategory.Internal)]
+    public void Given_NonDuplicateError_When_Classifying_Then_IsNotDuplicate(ErrorCategory category)
     {
-        IntegrationEventFailure.IsDuplicate(new Error(code, "x")).ShouldBeFalse();
+        IntegrationEventFailure.IsDuplicate(new Error("common.x", "x", category)).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("common.duplicate")]
+    [InlineData("billing.invoice_exists")]
+    [InlineData("Conflict")]
+    public void Given_DuplicateCategoryWithAnyCode_When_Classifying_Then_IsDuplicate(string code)
+    {
+        IntegrationEventFailure.IsDuplicate(new Error(code, "x", ErrorCategory.Duplicate)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Given_ConflictErrorWithDuplicateLikeCode_When_Classifying_Then_IsNotDuplicate()
+    {
+        IntegrationEventFailure.IsDuplicate(new Error("common.duplicate", "x", ErrorCategory.Conflict)).ShouldBeFalse();
     }
 
     [Fact]
@@ -33,17 +50,25 @@ public sealed class IntegrationEventFailureTests
     }
 
     [Theory]
-    [InlineData("NotFound")]
-    [InlineData("Conflict")]
-    [InlineData("Internal")]
-    [InlineData("InvalidOperation")]
-    [InlineData("Error")]
-    public void Given_NonValidationError_When_ConvertingToException_Then_IsOrdinaryException(string code)
+    [InlineData(ErrorCategory.NotFound)]
+    [InlineData(ErrorCategory.Conflict)]
+    [InlineData(ErrorCategory.Internal)]
+    [InlineData(ErrorCategory.InvalidOperation)]
+    [InlineData(ErrorCategory.Duplicate)]
+    public void Given_NonValidationError_When_ConvertingToException_Then_IsOrdinaryException(ErrorCategory category)
     {
-        var exception = IntegrationEventFailure.ToException(new Error(code, "transient"), "Failed to create invoice");
+        var exception = IntegrationEventFailure.ToException(new Error("common.x", "transient", category), "Failed to create invoice");
 
         exception.ShouldBeOfType<InvalidOperationException>();
-        exception.Message.ShouldContain(code);
+        exception.Message.ShouldContain("common.x");
+    }
+
+    [Fact]
+    public void Given_ValidationCategoryWithAnyCode_When_ConvertingToException_Then_IsPermanent()
+    {
+        var exception = IntegrationEventFailure.ToException(new Error("patient.invalid_email", "bad", ErrorCategory.Validation), "Failed");
+
+        exception.ShouldBeOfType<PermanentIntegrationEventException>();
     }
 
     [Fact]

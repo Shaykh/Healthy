@@ -44,6 +44,6 @@ public sealed class CreateMedicalRecordConcurrencyTests(PostgreSqlFixture postgr
             db.MedicalRecords.IgnoreQueryFilters().CountAsync(r => r.PatientId == patientId && r.RecordType == "Registration"));
         records.ShouldBe(1, "the unique index on (PatientId) for Registration records must leave a single row");
         results.Count(r => r.IsSuccess).ShouldBe(1, "exactly one creation wins the race");
-        results.Where(r => r.IsFailure).ShouldAllBe(r => r.Error.Code == "Duplicate", "every loser must receive Duplicate");
+        results.Where(r => r.IsFailure).ShouldAllBe(r => r.Error.Category == ErrorCategory.Duplicate, "every loser must receive Duplicate");
     }
 }

@@ -78,7 +78,7 @@ public class CreatePatientCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -98,7 +98,7 @@ public class CreatePatientCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Conflict");
+        result.Error.Category.ShouldBe(ErrorCategory.Conflict);
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -122,7 +122,7 @@ public class CreatePatientCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class CreatePatientCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

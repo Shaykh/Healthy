@@ -80,7 +80,7 @@ public class GetPatientsQueryHandlerTests
         var result = await _handler.HandleAsync(query, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     [Fact]

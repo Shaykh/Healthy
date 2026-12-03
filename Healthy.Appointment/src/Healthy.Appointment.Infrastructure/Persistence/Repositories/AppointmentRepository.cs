@@ -27,7 +27,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         }
         catch (Exception ex)
         {
-            return Result.Failure<AppointmentAggregate>(new Error("Internal", $"Error retrieving appointment: {ex.Message}"));
+            return Result.Failure<AppointmentAggregate>(Error.Internal($"Error retrieving appointment: {ex.Message}"));
         }
     }
 
@@ -44,7 +44,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<AppointmentAggregate>>(new Error("Internal", $"Error retrieving appointments by patient ID: {ex.Message}"));
+            return Result.Failure<IEnumerable<AppointmentAggregate>>(Error.Internal($"Error retrieving appointments by patient ID: {ex.Message}"));
         }
     }
 
@@ -61,7 +61,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<AppointmentAggregate>>(new Error("Internal", $"Error retrieving appointments by staff ID: {ex.Message}"));
+            return Result.Failure<IEnumerable<AppointmentAggregate>>(Error.Internal($"Error retrieving appointments by staff ID: {ex.Message}"));
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<AppointmentAggregate>>(new Error("Internal", $"Error retrieving appointments by date range: {ex.Message}"));
+            return Result.Failure<IEnumerable<AppointmentAggregate>>(Error.Internal($"Error retrieving appointments by date range: {ex.Message}"));
         }
     }
 
@@ -99,7 +99,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error retrieving appointment count by staff and year: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error retrieving appointment count by staff and year: {ex.Message}"));
         }
     }
 
@@ -128,7 +128,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         }
         catch (Exception ex)
         {
-            return Result.Failure<bool>(new Error("Internal", $"Error checking for overlapping appointments: {ex.Message}"));
+            return Result.Failure<bool>(Error.Internal($"Error checking for overlapping appointments: {ex.Message}"));
         }
     }
 
@@ -141,7 +141,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating appointment: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error updating appointment: {ex.Message}")));
         }
     }
 
@@ -155,7 +155,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting appointment: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error deleting appointment: {ex.Message}")));
         }
     }
 
@@ -190,7 +190,7 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
         catch (Exception ex)
         {
             return Result.Failure<AppointmentAggregate>(
-                new Error("Internal", $"Error adding appointment with code generation: {ex.Message}"));
+                Error.Internal($"Error adding appointment with code generation: {ex.Message}"));
         }
     }
 

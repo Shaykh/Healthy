@@ -373,7 +373,7 @@ public class ItemsControllerTests
     public async Task GivenUnknownError_WhenAnyOperation_ThenReturnsInternalServerError()
     {
         var id = Guid.NewGuid();
-        var error = new Error("Unknown", "Unknown error");
+        var error = Error.Internal("Unknown error");
 
         _getByIdHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<GetItemByIdQuery>(), It.IsAny<CancellationToken>()))

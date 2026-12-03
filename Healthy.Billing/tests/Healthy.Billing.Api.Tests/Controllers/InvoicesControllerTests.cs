@@ -208,7 +208,7 @@ public class InvoicesControllerTests
     {
         _getListHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<GetInvoicesQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<PagedResult<InvoiceResponse>>(new Error("Internal", "Database error")));
+            .ReturnsAsync(Result.Failure<PagedResult<InvoiceResponse>>(Error.Internal("Database error")));
 
         var result = await _controller.GetList(_getListHandlerMock.Object, null, null, 1, 20, CancellationToken.None);
 
@@ -277,7 +277,7 @@ public class InvoicesControllerTests
         var id = Guid.NewGuid();
         _getByIdHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<GetInvoiceByIdQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<InvoiceResponse>(new Error("Unknown", "Unknown error")));
+            .ReturnsAsync(Result.Failure<InvoiceResponse>(Error.Internal("Unknown error")));
 
         var result = await _controller.GetById(_getByIdHandlerMock.Object, id, CancellationToken.None);
 

@@ -51,8 +51,13 @@ public static class AuthenticationServiceExtensions
             services.AddAuthentication(DevelopmentAuthenticationHandler.SchemeName)
                 .AddScheme<DevelopmentAuthenticationOptions, DevelopmentAuthenticationHandler>(
                     DevelopmentAuthenticationHandler.SchemeName,
-                    options => options.Roles = DevelopmentAuthenticationHandler.ParseRoles(
-                        configuration[DevelopmentAuthenticationHandler.RolesConfigurationKey]));
+                    options =>
+                    {
+                        options.Roles = DevelopmentAuthenticationHandler.ParseRoles(
+                            configuration[DevelopmentAuthenticationHandler.RolesConfigurationKey]);
+                        options.Establishments = DevelopmentAuthenticationHandler.ParseEstablishments(
+                            configuration[DevelopmentAuthenticationHandler.EstablishmentsConfigurationKey]);
+                    });
             services.AddHealthyAuthorizationPolicies();
             return services;
         }

@@ -75,6 +75,29 @@ public sealed class GlobalExceptionMiddlewareTests
     }
 
     [Fact]
+    public async Task InvokeAsync_WhenNextThrows_ShouldReturnC11CodeCategoryTypeAndCorrelationId()
+    {
+        var context = CreateContext();
+        _nextMock.Setup(n => n.Invoke(It.IsAny<HttpContext>())).ThrowsAsync(new InvalidOperationException("secret SQL text"));
+        _environmentMock.Setup(e => e.EnvironmentName).Returns("Production");
+
+        var sut = new GlobalExceptionMiddleware(
+            _loggerMock.Object,
+            _environmentMock.Object,
+            _correlationIdAccessorMock.Object);
+
+        await sut.InvokeAsync(context, _nextMock.Object);
+
+        var body = await ReadResponseBodyAsync(context);
+        var problem = JsonSerializer.Deserialize<JsonElement>(body);
+        problem.GetProperty("code").GetString().ShouldBe("common.internal");
+        problem.GetProperty("category").GetString().ShouldBe("Internal");
+        problem.GetProperty("type").GetString().ShouldBe("https://healthy.ci/problems/common.internal");
+        problem.GetProperty("correlationId").GetString().ShouldBe("test-correlation-id");
+        body.ShouldNotContain("secret SQL text");
+    }
+
+    [Fact]
     public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldIncludeExceptionMessageInDetail()
     {
         var context = CreateContext();

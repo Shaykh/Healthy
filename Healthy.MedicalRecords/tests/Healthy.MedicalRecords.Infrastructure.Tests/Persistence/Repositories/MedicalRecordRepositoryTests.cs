@@ -1,5 +1,6 @@
 using Healthy.MedicalRecords.Infrastructure.Persistence;
 using Healthy.MedicalRecords.Infrastructure.Persistence.Repositories;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Shouldly;
@@ -43,7 +44,7 @@ public class MedicalRecordRepositoryTests : IDisposable
     {
         var result = await _repository.GetByIdAsync(Guid.NewGuid());
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
     }
 
     [Fact]

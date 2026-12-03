@@ -109,14 +109,14 @@ public class PatientCreatedIntegrationEventHandlerTests
     };
 
     [Theory]
-    [InlineData("NotFound")]
-    [InlineData("Conflict")]
-    [InlineData("Internal")]
-    public async Task GivenPatientCreatedEvent_WhenCreateMedicalRecordFailsWithTransientCode_ThenThrowsOrdinaryException(string code)
+    [InlineData(ErrorCategory.NotFound)]
+    [InlineData(ErrorCategory.Conflict)]
+    [InlineData(ErrorCategory.Internal)]
+    public async Task GivenPatientCreatedEvent_WhenCreateMedicalRecordFailsWithTransientCategory_ThenThrowsOrdinaryException(ErrorCategory category)
     {
         _createHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<CreateMedicalRecordCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<MedicalRecordResponse>(new Error(code, "transient failure")));
+            .ReturnsAsync(Result.Failure<MedicalRecordResponse>(new Error("common.transient", "transient failure", category)));
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(NewEvent(), CancellationToken.None));
 
@@ -152,7 +152,7 @@ public class PatientCreatedIntegrationEventHandlerTests
         var integrationEvent = NewEvent();
         _repositoryMock
             .Setup(r => r.ExistsRegistrationForPatientAsync(integrationEvent.PatientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<bool>(new Error("Internal", "database unavailable")));
+            .ReturnsAsync(Result.Failure<bool>(Error.Internal("database unavailable")));
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(integrationEvent, CancellationToken.None));
 

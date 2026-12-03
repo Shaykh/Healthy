@@ -3,6 +3,7 @@ using Healthy.Patient.Infrastructure.Persistence;
 using Healthy.Patient.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.DomainEvents;
+using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
@@ -24,7 +25,8 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddDbContext<PatientDbContext>(options =>
+        services.AddEstablishmentContextInfrastructure();
+        services.AddDbContext<PatientDbContext>((sp, options) =>
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection"),
                 npgsqlOptions =>
@@ -34,7 +36,7 @@ public static class DependencyInjection
                         maxRetryCount: 5,
                         maxRetryDelay: TimeSpan.FromSeconds(30),
                         errorCodesToAdd: null);
-                }));
+                }).AddInterceptors(sp.GetRequiredService<EstablishmentRlsConnectionInterceptor>()));
 
         services.AddScoped<IUnitOfWork, PatientUnitOfWork>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<PatientDbContext>());
