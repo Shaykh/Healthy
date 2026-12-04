@@ -72,9 +72,28 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
    **Attendu** : `201 Created` (en-tête `Location` et corps du patient créé) puis `200 OK` avec le patient dans la liste : l'API écrit et lit sous `healthy_app`. Le jeton expire après quelques minutes : en cas de `401`, relancer la première commande.
 9. Arrêter : `docker compose -f docker-compose.yml -f docker-compose.full.yml down -v`.
 
+### Rejouer les cas automatisés hors CI
+
+Les cas CT-09-002 à CT-09-011 sont prouvés par des tests automatisés, joués par la CI. Pour les rejouer en recette, le script [iteration-09-tests-automatises.sh](iteration-09-tests-automatises.sh) lance, cas par cas, les seuls tests concernés et affiche un bilan `OK` / `KO` par cas. Deux passes, depuis la racine du dépôt :
+
+1. **Sans Docker** (Git Bash sous Windows : .NET et Dashboard ; CT-09-006, 007, 008, 009, 010) :
+
+   ```bash
+   bash docs/realisation/recette/iteration-09-tests-automatises.sh sans-docker
+   ```
+
+2. **Intégration** (terminal WSL, Docker démarré ; CT-09-002, 003 à 005 et 011, 008, 009) : sur une copie du dépôt hors de `/mnt/c`, sans `bin` ni `obj`, pour ne pas partager les sorties de build avec Windows. Les conteneurs de test sont créés et supprimés par Testcontainers ; la pile `docker compose` n'est pas nécessaire.
+
+   ```bash
+   rsync -a --delete --exclude bin --exclude obj --exclude node_modules /mnt/c/Cheick/healthy/ ~/hs-it/ && cd ~/hs-it
+   bash docs/realisation/recette/iteration-09-tests-automatises.sh integration
+   ```
+
+**Attendu** : `Cas en échec : 0` à la fin de chaque passe. Chaque ligne du bilan rappelle le cas, la commande `dotnet test` jouée et le nombre de tests ; une commande peut être relancée seule pour examiner un échec. Constaté le 04/12/2026 : 26 lignes `OK` sans Docker, 4 lignes `OK` en intégration (CT-09-002 : 4 tests, CT-09-003 à 005 et 011 : 17, CT-09-008 : 1, CT-09-009 : 8).
+
 ### CT-09-002 : attributs du rôle applicatif
 
-**Automatisé** (Task 6) : `DatabaseRoleTests` interroge `pg_roles` et `pg_class` sur un conteneur de test sous `healthy_app`. **Attendu** : `rolsuper` et `rolbypassrls` faux, aucune table possédée par `healthy_app`. Commande : `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"` (WSL).
+**Automatisé** (Task 6) : `DatabaseRoleTests` interroge `pg_roles` et `pg_class` sur un conteneur de test sous `healthy_app`. **Attendu** : `rolsuper` et `rolbypassrls` faux, aucune table possédée par `healthy_app`. Commande seule (WSL) : `dotnet test Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests --filter "Category=Integration&FullyQualifiedName~DatabaseRoleTests"`.
 
 ### CT-09-003 à 005 et 011 : isolation par établissement
 
