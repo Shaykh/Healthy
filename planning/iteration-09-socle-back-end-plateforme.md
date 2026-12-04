@@ -256,7 +256,7 @@ Expected: verts.
 - [x] **Step 1:** documentation alignée sur le réalisé.
 - [x] **Step 2:** campagne : jouer CT-09-001 et CT-09-007 (manuels), constater les cas automatisés en CI.
 - [x] **Step 3:** compléter « État constaté », « Limites restantes » (dont D13), « Décision de sortie ».
-- [ ] **Step 4: Vérifier** : la CI de la PR est verte (`backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
+- [x] **Step 4: Vérifier** : la CI de la PR est verte (`backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
 
 ## Dépendances
 

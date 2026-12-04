@@ -471,6 +471,8 @@ Critères 1 à 7 remplis et constatés en local ; critère 8 (aucun test supprim
 
 **Décision de l'utilisateur du 04/12/2026** : recette jouée et **acceptée pour l'ensemble des cas** (CT-09-001 à CT-09-011, volet Dashboard de CT-09-007 compris ; voir la séance du 04/12/2026 du cahier de recette). Conditions (1) et (3) levées ; reste la condition (2), CI de la PR verte, avant la clôture.
 
+**Clôture (04/12/2026)** : CI de la PR verte, constatée par l'utilisateur (`backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`), après les correctifs des faux positifs `gitleaks` et `semgrep` (commit `c20ac68`). Les trois conditions sont levées : **itération 09 close**. Step 4 de la Task 12 coché.
+
 ## Validations du point d'arrêt 4 (tâches 10 à 12)
 
 Voir le tableau du Step 3. Aucune validation de la Task 12 n'a modifié `global.json` du dépôt (la version du SDK de WSL, 10.0.403, est celle du fichier ; aucune adaptation dans la copie `~/hs-it`).
