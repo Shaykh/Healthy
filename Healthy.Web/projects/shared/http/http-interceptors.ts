@@ -1,15 +1,13 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { environment } from '../../../environments/environment';
-import { AuthService } from '../auth/auth.service';
-import { CorrelationIdService } from './correlation-id.service';
+import { AuthService } from '@healthy/shared/auth';
 
-/** URL absolue : schéma `http://` ou `https://` (insensible à la casse) ; `httpfoo/bar` reste un chemin relatif (AN-07-02). */
-const ABSOLUTE_HTTP_URL = /^https?:\/\//i;
+import { CorrelationIdService } from './correlation-id.service';
+import { ABSOLUTE_HTTP_URL, GATEWAY_CONFIG } from './gateway-config';
 
 /** Préfixe par l'URL de la Gateway les chemins relatifs (par exemple `/api/v1/...`) ; une URL absolue (`http://` ou `https://`) est laissée telle quelle. */
 export const gatewayBaseUrlInterceptor: HttpInterceptorFn = (req, next) => {
-  const base = environment.gatewayUrl?.replace(/\/$/, '') ?? '';
+  const base = inject(GATEWAY_CONFIG).gatewayUrl?.replace(/\/$/, '') ?? '';
   if (base && !ABSOLUTE_HTTP_URL.test(req.url)) {
     const path = req.url.startsWith('/') ? req.url : `/${req.url}`;
     return next(req.clone({ url: `${base}${path}` }));

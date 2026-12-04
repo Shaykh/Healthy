@@ -1,6 +1,6 @@
 .staff-toolbar {
-  --mat-toolbar-container-background-color: var(--hd-content-bg);
-  --mat-toolbar-container-text-color: var(--hd-text);
+  --mat-toolbar-container-background-color: var(--hy-color-surface-default);
+  --mat-toolbar-container-text-color: var(--hy-color-text-primary);
 
   height: auto;
   min-height: 3.5rem;
@@ -8,8 +8,8 @@
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   margin-bottom: 1rem;
-  border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-sm);
 }
 
 .staff-toolbar__title {
@@ -39,9 +39,9 @@
 
 .staff-table-wrap {
   position: relative;
-  background: var(--hd-content-bg);
-  border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius);
+  background: var(--hy-color-surface-default);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-sm);
   overflow: hidden;
 }
 
@@ -56,8 +56,8 @@
 .staff-table {
   --mat-table-header-container-height: 40px;
   --mat-table-row-item-container-height: 40px;
-  --mat-table-background-color: var(--hd-content-bg);
-  --mat-table-row-item-outline-color: var(--hd-border);
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
 
   width: 100%;
 }

@@ -4,7 +4,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { TranslocoService, TranslocoPipe } from '@jsverse/transloco';
 import { catchError, filter, map, of, switchMap } from 'rxjs';
 
-import { BreadcrumbItem, BreadcrumbComponent } from '../../shared/ui/breadcrumb.component';
+import { BreadcrumbItem, BreadcrumbComponent } from '@healthy/shared/ui';
 
 import { BreadcrumbService } from './breadcrumb.service';
 

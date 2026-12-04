@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard } from '@healthy/shared/auth';
 import { Policies } from './core/auth/policies';
 import { policyGuard } from './core/auth/policy.guard';
 import { AdminDashboardComponent } from './features/admin/admin-dashboard/admin-dashboard.component';

@@ -1,0 +1,56 @@
+{
+  "errors": {
+    "common": {
+      "validation": "Les données envoyées sont invalides.",
+      "conflict": "Conflit avec l’état actuel des données.",
+      "duplicate": "Cet élément existe déjà.",
+      "invalid_operation": "Cette opération n’est pas autorisée dans l’état actuel.",
+      "internal": "Une erreur inattendue du serveur est survenue. Réessayez plus tard.",
+      "forbidden": "Accès refusé : vous n’êtes pas autorisé à effectuer cette action.",
+      "route_not_found": "La ressource demandée n’existe pas.",
+      "method_not_allowed": "Cette opération n’est pas prise en charge."
+    },
+    "auth": {
+      "unauthenticated": "Vous n’êtes pas connecté ou votre session a expiré. Reconnectez-vous.",
+      "forbidden": "Accès refusé : votre compte n’a pas le rôle requis pour cette action."
+    },
+    "establishment": {
+      "invalid_id": "L’établissement sélectionné est invalide.",
+      "not_member": "Vous n’êtes pas membre de l’établissement sélectionné."
+    },
+    "gateway": {
+      "upstream_unavailable": "Un service est momentanément indisponible. Réessayez dans quelques instants.",
+      "upstream_timeout": "Le service a mis trop de temps à répondre. Réessayez plus tard."
+    }
+  },
+  "httpError": {
+    "network": "Erreur réseau : la passerelle est-elle démarrée et l’URL gatewayUrl correcte (CORS compris) ?",
+    "validation": "Les données envoyées sont invalides.",
+    "unauthorized": "Non autorisé : connectez-vous ou vérifiez votre jeton.",
+    "forbidden": "Accès refusé : votre compte n’a pas le rôle requis pour cette action.",
+    "notFound": "Élément introuvable.",
+    "conflict": "Conflit avec l’état actuel des données.",
+    "tooManyRequests": "Trop de requêtes : réessayez dans un instant.",
+    "server": "Erreur du serveur : réessayez plus tard.",
+    "generic": "Erreur HTTP {{status}}.",
+    "unexpected": "Une erreur inattendue est survenue."
+  },
+  "ui": {
+    "confirm": {
+      "accept": "Oui",
+      "reject": "Non"
+    },
+    "notifications": {
+      "close": "Fermer la notification"
+    },
+    "paginator": {
+      "itemsPerPage": "Lignes par page",
+      "nextPage": "Page suivante",
+      "previousPage": "Page précédente",
+      "firstPage": "Première page",
+      "lastPage": "Dernière page",
+      "range": "Affichage de {{start}} à {{end}} sur {{length}}",
+      "rangeEmpty": "Aucun résultat"
+    }
+  }
+}

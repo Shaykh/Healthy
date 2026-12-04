@@ -194,7 +194,12 @@ jobs:
       - run: npm ci
       - run: npx ng build backoffice
       # Vitest (jsdom, no browser); the coverage thresholds of angular.json (lines, branches) are blocking (D14).
+      - run: npx ng test shared --watch=false --coverage
       - run: npx ng test backoffice --watch=false --coverage
+      # No hardcoded color in the application stylesheets: only the --hy-color-* roles of the charter (D4).
+      - name: Check hardcoded colors
+        working-directory: .
+        run: bash .github/scripts/check-hardcoded-colors.sh Healthy.Web/projects
 
   # Formatting (D8): `dotnet format --verify-no-changes` on every solution, and Angular lint.
   quality:

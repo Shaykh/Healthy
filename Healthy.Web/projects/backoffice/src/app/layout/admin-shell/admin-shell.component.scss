@@ -7,7 +7,7 @@
   display: grid;
   grid-template-columns: 240px 1fr;
   min-height: 100vh;
-  background: var(--hd-surface, #f6f7f9);
+  background: var(--hy-color-surface-canvas);
 }
 
 .shell__sidebar {
@@ -15,8 +15,8 @@
   flex-direction: column;
   gap: 1.5rem;
   padding: 1.25rem 1rem;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--hy-color-surface-inverse);
+  color: var(--hy-color-text-inverse);
 }
 
 .shell__brand {
@@ -36,7 +36,8 @@
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: #94a3b8;
+  color: var(--hy-color-text-inverse);
+  opacity: 0.8;
 }
 
 .shell__nav {
@@ -46,20 +47,20 @@
 }
 
 .shell__nav-btn {
-  --mat-button-text-label-text-color: #cbd5e1;
-  --mat-button-text-state-layer-color: #ffffff;
+  --mat-button-text-label-text-color: var(--hy-color-text-inverse);
+  --mat-button-text-state-layer-color: var(--hy-color-text-inverse);
 
   width: 100%;
   justify-content: flex-start;
 
   &:hover {
-    --mat-button-text-label-text-color: #f8fafc;
+    --mat-button-text-label-text-color: var(--hy-color-text-inverse);
   }
 
   &.shell__nav-btn--active {
-    --mat-button-text-label-text-color: #38bdf8;
+    --mat-button-text-label-text-color: var(--hy-color-primary-on-container);
 
-    background-color: rgba(56, 189, 248, 0.15);
+    background-color: var(--hy-color-primary-container);
   }
 }
 
@@ -74,9 +75,9 @@
   margin-top: 1rem;
   padding: 0.75rem 1rem;
   border-radius: 0.375rem;
-  background: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fcd34d;
+  background: var(--hy-color-warning-container);
+  color: var(--hy-color-warning-text);
+  border: 1px solid var(--hy-color-warning-border);
   font-size: 0.875rem;
   line-height: 1.4;
 
@@ -92,8 +93,20 @@
   gap: 1rem;
   flex-wrap: wrap;
   padding: 1rem 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-  background: #fff;
+  border-bottom: 1px solid var(--hy-color-border-default);
+  background: var(--hy-color-surface-default);
+}
+
+.shell__title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.shell__logo {
+  display: block;
+  height: 2rem;
+  width: auto;
 }
 
 .shell__header-actions {
@@ -111,21 +124,21 @@
 
 .shell__lang-label {
   font-size: 0.8125rem;
-  color: #64748b;
+  color: var(--hy-color-text-secondary);
 }
 
 .shell__lang-select {
   font-size: 0.875rem;
   padding: 0.35rem 0.5rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--hy-color-border-control);
   border-radius: 0.375rem;
-  background: #fff;
-  color: #0f172a;
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
 }
 
 .shell__user {
   font-size: 0.875rem;
-  color: #64748b;
+  color: var(--hy-color-text-secondary);
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -136,7 +149,7 @@
   margin: 0;
   font-size: 1.125rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--hy-color-text-primary);
 }
 
 .shell__content {

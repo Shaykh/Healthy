@@ -9,20 +9,23 @@ import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 
-import { AuthService } from './core/auth/auth.service';
+import { AuthService } from '@healthy/shared/auth';
 import {
   authBearerInterceptor,
   correlationIdInterceptor,
+  GATEWAY_CONFIG,
   gatewayBaseUrlInterceptor,
-} from './core/http/http-interceptors';
-import {
-  provideAppTransloco,
-  TRANSLATION_STORAGE_LANG_KEY,
-} from './core/i18n/transloco-app.config';
+} from '@healthy/shared/http';
+import { provideAppTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
+
+import { environment } from '../environments/environment';
+import { provideBackofficeAuth } from './core/auth/auth-providers';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: GATEWAY_CONFIG, useFactory: () => environment },
+    ...provideBackofficeAuth(),
     provideAppTransloco(),
     provideAppInitializer(() => {
       const transloco = inject(TranslocoService);
@@ -44,7 +47,7 @@ export const appConfig: ApplicationConfig = {
         correlationIdInterceptor,
       ]),
     ),
-    // Icônes Angular Material : police Material Symbols auto-hébergée (D20), jeu « outlined » par défaut.
-    { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-outlined' } },
+    // Icônes Angular Material : police Material Symbols auto-hébergée (D20), jeu « rounded » de la charte (D3).
+    { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-rounded' } },
   ],
 };

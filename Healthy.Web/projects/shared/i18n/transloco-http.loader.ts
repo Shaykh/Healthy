@@ -1,10 +1,14 @@
 import { HttpBackend, HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Translation, TranslocoLoader } from '@jsverse/transloco';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+
+import { mergeTranslations } from './merge-translations';
 
 /**
- * Charge les fichiers de traduction `/i18n/<langue>.json`, servis par l'application elle-même.
+ * Charge les traductions d'une langue : `/i18n/shared/<langue>.json` (clés communes à toutes les applications, publiées par
+ * `shared/i18n/assets`) puis `/i18n/<langue>.json` (clés de l'application), fusionnés en profondeur, les clés de l'application
+ * l'emportant (D9). Les deux fichiers sont servis par l'application elle-même.
  *
  * Le `HttpClient` est construit sur `HttpBackend` pour contourner les intercepteurs : ces fichiers statiques ne doivent
  * être ni préfixés par l'URL de la Gateway (`gatewayBaseUrlInterceptor`, REV-07-002) ni accompagnés du jeton Bearer et de
@@ -21,6 +25,10 @@ export class TranslocoHttpLoader implements TranslocoLoader {
   private readonly http = new HttpClient(inject(HttpBackend));
 
   getTranslation(lang: string): Observable<Translation> {
-    return this.http.get<Translation>(`/i18n/${lang}.json`).pipe(catchError(() => of({})));
+    const load = (url: string): Observable<Translation> =>
+      this.http.get<Translation>(url).pipe(catchError(() => of({})));
+    return forkJoin([load(`/i18n/shared/${lang}.json`), load(`/i18n/${lang}.json`)]).pipe(
+      map(([shared, app]) => mergeTranslations(shared, app)),
+    );
   }
 }

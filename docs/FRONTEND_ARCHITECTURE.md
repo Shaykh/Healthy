@@ -19,9 +19,9 @@ Versions déclarées dans `Healthy.Web/package.json` (fourchettes semver) ; Node
 | --- | --- | --- |
 | Framework | Angular 22 (`@angular/*` 22.3) | `package.json` |
 | Composants et thème | Angular Material 22 et CDK, thème Material 3 clair, palette primaire verte | `src/styles.scss` |
-| Icônes | Material Symbols, police auto-hébergée (`@material-symbols/font-400`, jeu `outlined`), déclarée dans `angular.json` et par `MAT_ICON_DEFAULT_OPTIONS` | `angular.json`, `app.config.ts` |
-| Internationalisation | `@jsverse/transloco` 8, fichiers `public/i18n/en.json` et `fr.json` chargés par HTTP | `src/app/core/i18n/` |
-| Authentification | `keycloak-js` 26 (Authorization Code + PKCE) | `src/app/core/auth/` |
+| Icônes | Material Symbols, police auto-hébergée (`@material-symbols/font-400`, jeu `rounded`, charte Vitalité), déclarée dans `angular.json` et par `MAT_ICON_DEFAULT_OPTIONS` | `angular.json`, `app.config.ts` |
+| Internationalisation | `@jsverse/transloco` 8, fichiers `public/i18n/en.json` et `fr.json` de l'application, fusionnés avec les clés communes de `projects/shared/i18n/assets` (publiées sous `i18n/shared/`) | `projects/shared/i18n/` |
+| Authentification | `keycloak-js` 26 (Authorization Code + PKCE), paramétré par le jeton `AUTH_CONFIG` | `projects/shared/auth/` |
 | Programmation réactive | RxJS 7.8 et signaux Angular | partout |
 | Compilation | `@angular/build` (builder `application`) | `angular.json` |
 | Tests | Vitest 5 sous jsdom (sans navigateur), lancé par `ng test` ; couverture v8 | `angular.json`, `package.json` |
@@ -33,12 +33,13 @@ Le choix d'Angular Material plutôt que PrimeNG (licence commerciale à clé à 
 
 ```text
  Navigateur (SPA Angular)
-   ├── core/auth     : session Keycloak (PKCE), rôles, gardes de routes
-   ├── core/http     : intercepteurs (URL de la Gateway, jeton, corrélation), messages d'erreur
-   ├── core/i18n     : Transloco et chargeur HTTP
+   ├── @healthy/shared/auth, /http, /i18n, /ui, /establishment : bibliothèques partagées (sources de projects/shared)
+   │     session Keycloak (PKCE), intercepteurs (Gateway, jeton, corrélation, établissement), messages d'erreur,
+   │     Transloco et chargeur HTTP, composants génériques, établissement actif
+   ├── core/auth     : politiques, rôles, gardes de routes du back-office
    ├── layout        : coque d'administration (navigation, langue, session, fil d'Ariane)
    ├── features      : écrans par domaine (admin, patients, staff)
-   └── shared/ui     : notifications, confirmations, pagination traduite
+   └── thème         : charte Vitalité (Healthy.DesignSystem), clair ou sombre selon le système
         │                         │
         ▼                         ▼
    Keycloak (OIDC)          Gateway (YARP) ──► API des services
@@ -48,22 +49,21 @@ Le Dashboard est servi comme un ensemble de fichiers statiques (voir § 9) ; il 
 
 ## 4. Structure du code
 
+Les bibliothèques partagées sont dans `Healthy.Web/projects/shared/` (alias `@healthy/shared/http`, `/i18n`, `/auth`, `/ui`, `/establishment`, consommées depuis les sources, sans construction ; une règle ESLint interdit à `shared` d'importer une application et à une application d'en importer une autre) : `http` (intercepteurs, `CorrelationIdService`, `httpErrorDetail`, jeton `GATEWAY_CONFIG`), `i18n` (`provideAppTransloco()`, chargeur qui fusionne `i18n/shared/<langue>.json` et `i18n/<langue>.json`, aides de test), `auth` (`AuthService`, `authGuard`, jetons `AUTH_CONFIG` et `AUTH_POLICY_ROLES`), `ui` (`NotificationService`, `ConfirmService`, `TranslocoPaginatorIntl`, options par défaut des champs de formulaire, fil d'Ariane) et `establishment` (`ActiveEstablishmentService`, `establishmentInterceptor`).
+
 Sous `Healthy.Web/projects/backoffice/src/app/` :
 
 | Dossier | Rôle |
 | --- | --- |
 | `app.config.ts`, `app.routes.ts`, `app.component.ts` | Configuration de l'application (fournisseurs), routes, composant racine |
-| `core/auth/` | `AuthService` (Keycloak, rôles effectifs, `satisfiesPolicy`), `authGuard`, `policyGuard`, `Policies` et `Roles` (miroirs des constantes de `Healthy.Shared`), page `AccessDeniedComponent` |
-| `core/http/` | Intercepteurs, `CorrelationIdService`, `httpErrorDetail` (messages d'erreur) |
-| `core/i18n/` | `provideAppTransloco()`, `TranslocoHttpLoader`, clé de stockage de la langue |
+| `core/auth/` | `policyGuard`, `Policies` et `Roles` (miroirs des constantes de `Healthy.Shared`), `provideBackofficeAuth()` (fournit `AUTH_CONFIG` et `AUTH_POLICY_ROLES`), page `AccessDeniedComponent` ; `AuthService` et `authGuard` sont dans `@healthy/shared/auth` |
 | `core/navigation/` | `AppBreadcrumbComponent`, `BreadcrumbService` (fil d'Ariane) |
 | `core/platform/` | `GatewayHealthService` (appel de `GET /health` de la Gateway) |
 | `layout/admin-shell/` | Coque d'administration : menu latéral, sélecteur de langue, session, contenu |
 | `features/admin/` | Tableau de bord d'accueil (santé de la Gateway, indicateurs) |
 | `features/patients/` | Liste, détail, formulaire, modèles et service d'API des patients |
 | `features/staff/` | Liste, détail, formulaire, modèles et service d'API du personnel |
-| `shared/ui/` | `NotificationService` (`MatSnackBar`), `ConfirmService` (`MatDialog`), `TranslocoPaginatorIntl`, options par défaut des champs de formulaire |
-| `testing/` | Aides de test (Transloco en mémoire, surcharge de l'environnement), exclues de la couverture |
+| `testing/` | Surcharge de l'environnement pour les tests, exclue de la couverture |
 
 Un domaine suit le modèle `features/<domaine>/` : composants de liste, de détail et de formulaire, `models/` pour les types des requêtes et réponses, et un service d'API par domaine qui n'utilise que des chemins relatifs (`/api/v1/...`). Les routes de domaine sont chargées à la demande (`loadComponent`).
 

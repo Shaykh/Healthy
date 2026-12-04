@@ -15,7 +15,7 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | ID | Décision (résumé) | Statut |
 | --- | --- | --- |
 | D1 | Dashboard déplacé par `git mv` en `Healthy.Web/projects/backoffice`, un seul `package.json`, `angular.json` multi-projets, déplacement sans changement de comportement ni d'apparence | Plan ; **livré (Task 4)** |
-| D2 | Bibliothèques `projects/shared` consommées depuis les sources par alias `@healthy/shared/*`, règle ESLint `no-restricted-imports` | Plan |
+| D2 | Bibliothèques `projects/shared` consommées depuis les sources par alias `@healthy/shared/*`, règle ESLint `no-restricted-imports` | Plan ; **livré (Task 5)** |
 | D3 | `hy.theme($density)` : `-1` et `compact` pour `backoffice` et `pro-portal`, `0` pour `patient-web` ; `--hd-*` remplacées par `--hy-*` ; icônes `material-symbols-rounded` ; mode sombre selon `prefers-color-scheme` | Plan |
 | D4 | Aucune couleur en dur dans `Healthy.Web/projects` (`.github/scripts/check-hardcoded-colors.sh`) | Plan |
 | D5 | Client Angular `ng-openapi-gen`, code généré versionné et contrôlé en CI (repli `@hey-api/openapi-ts`) | Plan ; code généré versionné (décision de l'utilisateur du 04/12/2026) |
@@ -61,7 +61,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 2 : cahier de recette | Step 1 fait : CT-10-001 à 012 rédigés dans [recette/iteration-10.md](../recette/iteration-10.md) |
 | Task 3 : charte en CI et police MAUI | Steps 1 à 3 faits (voir « Avancement Task 3 ») |
 | Task 4 : workspace `Healthy.Web` | Steps 1 à 4 faits (voir « Avancement Task 4 ») ; **point d'arrêt 1 soumis à l'utilisateur** |
-| Tasks 5 à 11 | À faire |
+| Task 5 : bibliothèques partagées | Steps 1 à 3 faits (voir « Avancement Task 5 ») |
+| Task 6 : charte Vitalité du back-office | Steps 1 à 4 faits (voir « Avancement Task 6 ») ; **point d'arrêt 2 soumis à l'utilisateur** (revue visuelle) |
+| Tasks 7 à 11 | À faire |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 10
 
@@ -195,3 +197,104 @@ La police variable complète (15 235 612 octets) alourdissait l'historique git e
 3. Poids de la police Material Symbols Rounded : traité par la décision de l'utilisateur du 04/12/2026 (instance statique de 1,8 Mo, voir « Correction : instance statique »).
 4. Constat CI de `gitleaks` et `semgrep` sur la police (écart 2 de la Task 3), des jobs `web` et `design-system` sur la PR.
 5. `planning/README.md` : statut de l'itération 10 non mis à jour par ce lot (prévu à la Task 11).
+
+## Avancement Task 5 : bibliothèques partagées (D2, D9, D10)
+
+**Référence de départ du lot** : HEAD `79ea163` (point d'arrêt 1 commité : workspace `Healthy.Web`, back-office dans `projects/backoffice`, 280 tests, couverture lignes 87,84 %, branches 79,62 %, seuils 86 et 73), arbre propre.
+
+**Précisions de l'orchestrateur appliquées (précisions de D2 et D9)** :
+
+1. *Traductions partagées (D9)* : les clés communes à toutes les applications sont **déplacées** des fichiers du back-office vers `Healthy.Web/projects/shared/i18n/assets/{fr,en}.json` : tout le sous-arbre `errors.*` (`common`, `auth`, `establishment`, et les nouvelles `errors.gateway.upstream_unavailable` et `errors.gateway.upstream_timeout` ; `errors.idempotency.*` n'existe pas), les libellés de `shared/ui` (`ui.*` : confirmation, notifications, paginateur) et le groupe `httpError.*` (messages par statut de `httpErrorDetail`, qui est dans `shared/http` ; ajout à la liste de l'orchestrateur, écart 1). Chaque application publie ces fichiers sous `i18n/shared/` par une entrée `assets` d'`angular.json` (`input: projects/shared/i18n/assets`, `output: i18n/shared`) ; la cible `test` hérite des `assets` de `build:testing`. Le chargeur Transloco de `shared/i18n` charge `i18n/shared/<lang>.json` puis `i18n/<lang>.json` et les **fusionne en profondeur, les clés de l'application l'emportant** (`mergeTranslations`) ; l'échec d'un des deux fichiers est absorbé (traductions vides) comme avant. Textes ajoutés : fr « Un service est momentanément indisponible. Réessayez dans quelques instants. » et « Le service a mis trop de temps à répondre. Réessayez plus tard. » ; en « A service is temporarily unavailable. Try again in a few moments. » et « The service took too long to respond. Try again later. ». Clé ajoutée au back-office : `shell.logoAlt` (Task 6).
+   **Contrôle « aucune clé perdue »** (script jetable, clés feuilles en notation pointée, union du fichier du back-office et du fichier partagé après déplacement, comparée à l'ensemble d'avant) : fr 215 clés avant, 217 après (les 215 d'origine + les 2 `errors.gateway.*`), **0 clé perdue** ; en 215 avant, 217 après, **0 clé perdue**. L'aller-retour du formatage JSON (indentation, CRLF) a été vérifié identique avant d'écrire.
+2. *Authentification paramétrée (D2)* : jeton `AUTH_CONFIG` (`enabled`, `url`, `realm`, `clientId`) dans `shared/auth` ; le back-office le fournit depuis `environment.keycloak` (alimenté par `env.js`) par `provideBackofficeAuth()` (`core/auth/auth-providers.ts`), sans changement de comportement (l'objet `environment` est fourni tel quel, relu à chaque appel). `authGuard` est dans `shared/auth` (aucun rôle du back-office). Politiques, rôles, `policyGuard` et `access-denied` restent dans `backoffice`. Pour que `AuthService` (partagé) garde `satisfiesPolicy(policy)` sans connaître les politiques, un second jeton **`AUTH_POLICY_ROLES`** (optionnel) porte l'association politique vers rôles, fourni par le back-office (`POLICY_REQUIRED_ROLES`) ; sans lui toute politique est refusée quand Keycloak est actif (écart 2). `gatewayBaseUrlInterceptor` lit de même un jeton **`GATEWAY_CONFIG`** (`gatewayUrl`), fourni par le back-office depuis `environment` (écart 3).
+3. *Alias* : `@healthy/shared/http`, `/i18n`, `/auth`, `/ui`, `/establishment` dans `Healthy.Web/tsconfig.json` (`paths`, vers `projects/shared/<nom>/index.ts`) ; `/api` non créé (Task 7). Projet `shared` dans `angular.json` (type `library`, cibles `test` Vitest et `lint`, aucune cible `build` ni ng-packagr).
+4. *Règle ESLint (D2)* : `no-restricted-imports` dans `eslint.config.js` (blocs `files` par projet : `projects/shared/**` ne peut importer `backoffice`, `patient-web`, `pro-portal` ; chaque application ne peut importer les deux autres). Voir la mutation ci-dessous.
+
+### Livré par fichier
+
+| Élément | Changement |
+| --- | --- |
+| `projects/shared/http/` | `correlation-id.service`, `http-error.util`, `http-interceptors` (déplacés par `git mv` avec leurs tests), nouveau `gateway-config.ts` (`GATEWAY_CONFIG`, `GatewayConfig`, `ABSOLUTE_HTTP_URL`), `index.ts` |
+| `projects/shared/i18n/` | `transloco-app.config`, `transloco-http.loader` (fusion partagé et application), `transloco-testing` (déplacé depuis `backoffice/src/app/testing`), nouveaux `merge-translations.ts`, `assets/{fr,en}.json`, `index.ts` ; tests déplacés et adaptés |
+| `projects/shared/auth/` | `auth.service`, `auth.guard` (avec leurs tests, déplacés), nouveau `auth.config.ts` (`AUTH_CONFIG`, `AuthConfig`, `AUTH_POLICY_ROLES`), `index.ts` |
+| `projects/shared/ui/` | les 14 fichiers de `backoffice/src/app/shared/ui/` (déplacés), `index.ts` |
+| `projects/shared/establishment/` | nouveaux `ActiveEstablishmentService` (signal, `sessionStorage`, clé `healthy.activeEstablishment`) et `establishmentInterceptor` (`X-Establishment-Id`), tests, `index.ts` (D10 ; branchement dans `pro-portal` à la Task 8) |
+| `projects/shared/tsconfig.spec.json`, `angular.json`, `tsconfig.json`, `eslint.config.js` | projet `shared`, alias, règle d'import |
+| `projects/backoffice/src/app/` | imports réécrits vers les alias (23 fichiers), `core/auth/auth-providers.ts` (nouveau), `app.config.ts` (fournit `GATEWAY_CONFIG` et l'authentification) ; `core/http`, `core/i18n`, `shared/ui` et `testing/transloco-testing.ts` vidés par déplacement |
+
+### Écarts et choix (Task 5)
+
+1. **`httpError.*` déplacé avec `errors.*`** (au-delà de la liste de l'orchestrateur) : `httpErrorDetail` est partagé et lit ces clés ; les laisser dans le back-office aurait cassé les messages par statut des autres applications.
+2. **`AUTH_POLICY_ROLES`** (jeton optionnel) : nécessaire pour déplacer `AuthService` sans déplacer les politiques ; `satisfiesPolicy` prend un `string`. Le test de l'association réelle reste dans `policy.guard.spec.ts` (`POLICY_CASES`) ; `auth.service.spec.ts` utilise des politiques de test.
+3. **`GATEWAY_CONFIG`** : jeton ajouté pour paramétrer `gatewayBaseUrlInterceptor` et `establishmentInterceptor` (la lecture directe de `environment` est impossible depuis `shared`).
+4. **`buildTarget: backoffice:build:testing` pour `ng test shared`** : le constructeur de tests Angular exige une cible de construction ; `shared` n'en ayant pas, il réutilise celle du back-office (options communes : styles, assets) avec le `tsConfig` de `shared`.
+5. **Aides de test** (`provideTestTransloco`, `HTTP_ERROR_EN`) exportées par `@healthy/shared/i18n` (le plan ne prévoit pas d'alias `testing`) ; `environment-override.ts` reste dans le back-office.
+6. **Tests ajoutés** : `merge-translations.spec.ts` (5), chargeur (2 : fusion en profondeur, échec du seul fichier partagé), `shared-translations.spec.ts` (6 : mêmes clés fr et en, `errors.gateway.*` présentes, `httpErrorDetail` sur les vrais fichiers fr et en, retombée par statut pour un code inconnu : CT-10-006), `active-establishment.service.spec.ts` (6) et `establishment.interceptor.spec.ts` (6 : CT-10-007).
+7. **Tests adaptés, jamais supprimés ni affaiblis** : le chargeur lit deux fichiers (`/i18n/shared/<lang>.json` et `/i18n/<lang>.json`) : trois tests existants attendent désormais les deux requêtes ; celui du repli compte deux requêtes françaises (une par fichier) au lieu d'une (toujours aucune nouvelle tentative).
+
+### Mutation de la règle ESLint (D2)
+
+Mutation : fichiers temporaires `projects/shared/http/mutation-tmp.ts` (`import { appConfig } from '../../backoffice/src/app/app.config'`) et `projects/backoffice/src/app/mutation-tmp.ts` (`import ... from '../../../../pro-portal/src/y'`). `npx ng lint` : **code 1**, une erreur `no-restricted-imports` par projet (`'../../backoffice/src/app/app.config' import is restricted from being used by a pattern. Forbidden import: ...`). Mutations **retirées** ; `ng lint` : `All files pass linting`, aucun fichier `mutation-tmp` restant.
+
+### Validations (Task 5)
+
+| Commande | Résultat |
+| --- | --- |
+| `npx ng test shared --watch=false --coverage` | 18 fichiers, **132 tests verts** ; lignes 92,98 % (212/228), branches 90,57 % (125/138) |
+| `npx ng test backoffice --watch=false --coverage` | 16 fichiers, **174 tests verts** ; lignes **86,23 %** (470/545), branches **73,42 %** (152/207) : seuils de 86 % et 73 % **tenus sans les baisser** |
+| `npx ng lint` | `All files pass linting` (`backoffice` et `shared`) |
+
+**Décompte** : avant (point d'arrêt 1) `backoffice` 280 tests ; après `shared` 132 et `backoffice` 174, soit **306** (280 plus 26 nouveaux : 25 de la Task 5, 1 de la Task 6). **Seuil de `shared` (D14)** : valeur mesurée arrondie à l'entier inférieur : **lignes 92, branches 90** (`coverageThresholds` du projet `shared` dans `angular.json`). La couverture de `shared` exclut `**/index.ts` et les specs. Le cliquet de `backoffice` est serré (marge de 0,23 point de lignes et de 0,42 de branches) : toute nouvelle ligne du back-office doit être testée.
+
+## Avancement Task 6 : charte Vitalité du back-office (D3, D4)
+
+### Step 1 : intégration du thème
+
+- `angular.json` (`backoffice`) : `styles` = `../Healthy.DesignSystem/dist/css/healthy-tokens.css`, `projects/backoffice/src/styles.scss`, `node_modules/@material-symbols/font-400/rounded.css` (icônes arrondies) ; `stylePreprocessorOptions.includePaths: ["node_modules"]` ; `assets` : `.design-system/fonts` vers `fonts/` et `.design-system/logos/*.svg` vers `assets/logos/` (cibles `build` et `test`, par héritage).
+- **Repli prévu par le plan** : la CLI refuse une entrée `assets` hors de l'espace de travail (`The ../Healthy.DesignSystem/fonts/web asset path must be within the workspace root`) ; les polices et les logos sont donc copiés par `Healthy.Web/scripts/copy-design-system.mjs` dans `Healthy.Web/.design-system/` (ignoré par git), exécuté par **`postinstall`** (donc par `npm ci`, comme dans la CI et le Dockerfile) et avant `build`, `start`, `watch` et `test` (scripts npm). Les feuilles de style `dist/css` et `dist/scss` sont lues en place (la CLI les accepte) ; `_material.scss` faisant `@use '@angular/material'` depuis un dossier sans ce paquet, `includePaths: ["node_modules"]` est nécessaire.
+- `styles.scss` : `@use '../../../../Healthy.DesignSystem/dist/scss/fonts' with ($font-path: '/fonts')`, `@use .../material as hy`, `@include hy.theme($density: -1)`. Les 8 variables `--hd-*` et le bloc `mat.theme` sont supprimés ; les surcharges `--mat-*` restantes (champs, pagination, cartes, notifications) pointent vers les rôles `--hy-*`. `index.html` : `<html data-density="compact">`. `MAT_ICON_DEFAULT_OPTIONS` : `material-symbols-rounded`.
+- **Logo Seneya** dans l'en-tête de la coque : `<picture>` avec `seneya-logo.svg` et, sous `prefers-color-scheme: dark`, `seneya-logo-inverse.svg` (publiés par `assets` depuis `Healthy.DesignSystem/assets/logos`), `alt` traduit (`shell.logoAlt`). Test ajouté dans `admin-shell.component.spec.ts`.
+- **Dockerfile du back-office** : `WORKDIR /repo/Healthy.Web`, copie de `Healthy.DesignSystem/dist`, `fonts/web` et `assets/logos` puis du `package*.json` et de `scripts/` **avant** `npm ci` (le `postinstall` en a besoin), puis du workspace ; sortie `dist/backoffice/browser` lue sous `/repo/Healthy.Web`. `.dockerignore` : `!Healthy.DesignSystem/dist` (sinon `**/dist` exclut la charte) et `**/.design-system`.
+
+### Step 2 : variables et couleurs en dur
+
+- 8 variables `--hd-*` remplacées dans les feuilles de style et dans les composants de `shared/ui` : `--hd-surface` vers `--hy-color-surface-canvas`, `--hd-content-bg` vers `surface-default`, `--hd-text` vers `text-primary`, `--hd-text-muted` vers `text-secondary` (contraste 7:1), `--hd-border` vers `border-default`, `--hd-radius` vers `--hy-radius-sm`, `--hd-danger` vers `danger-text` (texte et contours) ou `danger-solid` (fond du bouton plein de confirmation), `--hd-code-bg` vers `surface-sunken`. Aucune étape d'alias.
+- Couleurs en dur (hexadécimal, `rgba()`) remplacées par les rôles : neutres vers `text-*`, `surface-*`, `border-*` ; pastilles et bandeaux vers `success|warning|danger-container` et `-text` (`warning-border` pour le bandeau d'authentification) ; barre latérale vers `surface-inverse` et `text-inverse` (lien actif : `primary-container` et `primary-on-container`) ; notifications vers `*-solid` avec `text-inverse` (`warning-on-solid` pour l'avertissement), conformes aux paires vérifiées de `dist/contrastes.md`.
+- **Mode sombre** : la charte offre le mécanisme (`healthy-tokens.css` redéfinit les rôles sous `@media (prefers-color-scheme: dark)` sur `:root:not([data-theme='light'])`, `data-theme="dark"` pour le forcer) et `_material.scss` mappe les `--mat-sys-*` sur ces rôles : le mode sombre suit donc le système **sans code supplémentaire** et sans bascule manuelle (D3). Vérifié dans la feuille construite (`prefers-color-scheme:dark` présent) et par capture (ci-dessous).
+
+### Step 3 : script D4 et mutation (CT-10-003)
+
+`.github/scripts/check-hardcoded-colors.sh <répertoire>` (LF, exécutable) : cherche `#[0-9a-fA-F]{3,8}\b`, `rgb(`, `rgba(`, `hsl(`, `hsla(` dans les `.scss` et `.css`, ignore les lignes de commentaire `//`, lit `.github/hardcoded-colors-allowlist.txt` (vide au départ : lignes `chemin:motif`, justification en commentaire ; variable `HARDCODED_COLORS_ALLOWLIST` pour un autre fichier), code 1 et liste des occurrences sinon 0 ; `transparent`, `currentColor`, `inherit` et `var(--hy-…)` ne sont pas refusés. Appelé par le job `web` de `ci.yml` (étape « Check hardcoded colors », depuis la racine du dépôt) ; l'étape `ng test shared` y est ajoutée.
+
+**Mutation (CT-10-003)** : fichier temporaire `Healthy.Web/projects/backoffice/src/app/mutation-tmp.scss` (`.mutation { color: #ff0000; background: rgba(0, 0, 0, 0.5); }` et un commentaire `// color: #00ff00`) : script **code 1**, une seule occurrence listée (le commentaire est ignoré) ; avec une liste d'exceptions de test contenant les deux motifs : code 0 ; mutation **retirée** : code 0 (`No hardcoded color in Healthy.Web/projects`).
+
+### Step 4 : validations (Tasks 5 et 6)
+
+| Commande | Résultat |
+| --- | --- |
+| `cd Healthy.Web && npm ci` | installation propre (`postinstall` : `Healthy.DesignSystem resources copied to .design-system/`), `package-lock.json` inchangé |
+| `npx ng build backoffice` | build de production réussi, sans avertissement de budget (initial 878,83 ko) ; `dist/backoffice/browser` contient `fonts/`, `assets/logos/`, `i18n/shared/` |
+| `npx ng test shared` et `npx ng test backoffice` (avec couverture) | voir Task 5 : 132 et 174 tests verts, seuils tenus |
+| `npx ng lint` | `All files pass linting` |
+| `bash .github/scripts/check-hardcoded-colors.sh Healthy.Web/projects` | code 0 |
+| `cd Healthy.DesignSystem && npm run check && git diff --exit-code -- dist` | `dist/ généré ; contrastes : 58/58 conformes.`, code 0 (`dist/` n'apparaissait modifié que par les fins de ligne : restauré par `git checkout -- Healthy.DesignSystem/dist`) |
+
+### Pile complète sous WSL
+
+1. Copie : `rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude coverage --exclude .angular --exclude /Healthy.Web/dist --exclude /Healthy.Web/.design-system /mnt/c/Cheick/healthy/ ~/hs-it/` (l'exclusion de `dist` limitée à `Healthy.Web` : `~/hs-it/Healthy.DesignSystem/dist` existe, vérifié) ; `~/hs-it/Healthy.Dashboard` (reste de la copie précédente) supprimé ; aucun script `.sh` en CRLF dans la copie.
+2. `REDIS_PORT=6390 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build` : **l'image `hs-it-backoffice` se construit avec la charte copiée** (`npm ci` puis `ng build backoffice` dans l'image, 75,5 Mo) ; `migrations` terminé (code 0), les 7 API et la Gateway `healthy`, `hs-it-backoffice-1` `healthy`.
+3. `GET http://localhost:5160/health` : **200**. `GET http://localhost:4300/` : **200**. Servis par le conteneur : `fonts/lexend-latin-400.woff2` et `fonts/atkinson-hyperlegible-next-latin-400.woff2` (200, `font/woff2`), `assets/logos/seneya-logo.svg` et `seneya-logo-inverse.svg` (200, `image/svg+xml`), `i18n/shared/fr.json` et `en.json` (200, contiennent `errors.gateway.upstream_unavailable`), `i18n/fr.json` ; la feuille `styles-*.css` référence `url(/fonts/lexend-latin-400.woff2)` et contient `prefers-color-scheme:dark`.
+4. `dotnet test Healthy.E2E/Healthy.E2E.slnx` : **23 tests verts** (non-régression, 1 min 6 s).
+5. `docker compose ... down -v` depuis `~/hs-it` uniquement ; les conteneurs de l'utilisateur (`redis-extranet`, `oceean_db`, `OranoDb`, etc.) n'ont pas été touchés.
+
+### Captures (CT-10-002)
+
+Navigateur sans interface **déjà présent** : Microsoft Edge (`msedge --headless=new --screenshot`), rien installé. Le build de production est servi par un serveur statique jetable (Keycloak désactivé, sans Gateway : la carte « HTTP error 200 » est un artefact du serveur statique qui répond au `/health` par la page d'accueil, pas un défaut du back-office). Captures **après** jointes : [clair](iteration-10-captures/apres-clair.png) et [sombre](iteration-10-captures/apres-sombre.png) (sombre : `--force-dark-mode`). Les captures **avant** ne sont pas produites (il faudrait reconstruire l'ancienne version) : à faire par l'utilisateur pendant la recette (CT-10-002) avec la version du point d'arrêt 1 (`79ea163`). Constats visuels : polices Lexend (titres) et Atkinson (texte) rendues, logo Seneya vert en clair et inversé en sombre, densité compacte, icônes arrondies ; **en sombre la barre latérale devient claire** (`surface-inverse` est clair en thème sombre), à valider par l'utilisateur.
+
+### Écarts et limites (Task 6)
+
+1. Copie par script (voir Step 1) : repli prévu par le plan.
+2. **Le contrôle D4 ne lit que `.scss` et `.css`** (périmètre du plan) : les styles intégrés aux composants TypeScript (`styles: [...]`) ne sont pas contrôlés ; ceux de `shared/ui` ont été nettoyés à la main (`--hd-*` et `#fff`).
+3. Légende de la barre latérale (`shell__brand-sub`) : la teinte atténuée `#94a3b8` est rendue par `opacity: 0.8` sur `text-inverse` (la charte n'a pas de rôle « atténué sur fond inversé ») ; à confirmer visuellement.
+4. `.dockerignore` et le `Dockerfile` modifient des fichiers hors de la liste du plan, nécessaires à la copie de la charte (D13).
+5. Documentation mise à jour : `docs/FRONTEND_ARCHITECTURE.md` (bibliothèques partagées, thème), `Healthy.DesignSystem/README.md` (intégration faite), cahier de recette (CT-10-003, 006, 007).

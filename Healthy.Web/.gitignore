@@ -6,6 +6,9 @@
 /out-tsc
 /bazel-out
 
+# Ressources de Healthy.DesignSystem copiées par scripts/copy-design-system.mjs
+/.design-system
+
 # Node
 /node_modules
 npm-debug.log

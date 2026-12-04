@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
-import { provideTestTransloco } from '../../testing/transloco-testing';
+import { provideTestTransloco } from '@healthy/shared/i18n';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 import type { ConfirmDialogData } from './confirm.service';
 

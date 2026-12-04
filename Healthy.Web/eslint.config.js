@@ -3,6 +3,33 @@ const eslint = require("@eslint/js");
 const tseslint = require("typescript-eslint");
 const angular = require("angular-eslint");
 
+/**
+ * Frontières du workspace (D2) : `shared` ne dépend d'aucune application, et une application n'importe pas une autre
+ * application. Seules les bibliothèques partagées (alias `@healthy/shared/*`) sont communes.
+ */
+const APPS = ["backoffice", "patient-web", "pro-portal"];
+
+const forbidImports = (names) => ({
+  "no-restricted-imports": [
+    "error",
+    {
+      patterns: names.map((name) => ({
+        group: [`**/${name}`, `**/${name}/**`],
+        message:
+          "Forbidden import: shared must not depend on an application, and an application must not import another application (D2).",
+      })),
+    },
+  ],
+});
+
+const boundaries = [
+  { files: ["projects/shared/**/*.ts"], rules: forbidImports(APPS) },
+  ...APPS.map((app) => ({
+    files: [`projects/${app}/**/*.ts`],
+    rules: forbidImports(APPS.filter((other) => other !== app)),
+  })),
+];
+
 module.exports = tseslint.config(
   {
     files: ["**/*.ts"],
@@ -32,6 +59,7 @@ module.exports = tseslint.config(
       ],
     },
   },
+  ...boundaries,
   {
     files: ["**/*.html"],
     extends: [

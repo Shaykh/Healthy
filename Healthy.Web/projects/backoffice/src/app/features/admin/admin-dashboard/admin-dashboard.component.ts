@@ -10,7 +10,7 @@ import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { EMPTY, Subject, catchError, finalize, switchMap, tap } from 'rxjs';
 
-import { httpErrorDetail } from '../../../core/http/http-error.util';
+import { httpErrorDetail } from '@healthy/shared/http';
 import {
   GatewayHealthResponse,
   GatewayHealthService,

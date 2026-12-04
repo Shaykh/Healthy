@@ -3,10 +3,12 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve backoffice",
-    "build": "ng build backoffice",
-    "watch": "ng build backoffice --watch --configuration development",
-    "test": "ng test backoffice",
+    "postinstall": "node scripts/copy-design-system.mjs",
+    "copy:design-system": "node scripts/copy-design-system.mjs",
+    "start": "npm run copy:design-system && ng serve backoffice",
+    "build": "npm run copy:design-system && ng build backoffice",
+    "watch": "npm run copy:design-system && ng build backoffice --watch --configuration development",
+    "test": "npm run copy:design-system && ng test backoffice",
     "lint": "ng lint"
   },
   "private": true,

@@ -59,13 +59,13 @@ export interface BreadcrumbItem {
     .hd-breadcrumb__link {
       display: inline-flex;
       align-items: center;
-      color: var(--hd-text-muted);
+      color: var(--hy-color-text-secondary);
       text-decoration: none;
-      border-radius: var(--hd-radius);
+      border-radius: var(--hy-radius-sm);
     }
 
     .hd-breadcrumb__link:hover {
-      color: var(--hd-text);
+      color: var(--hy-color-text-primary);
       text-decoration: underline;
     }
 
@@ -75,11 +75,11 @@ export interface BreadcrumbItem {
     }
 
     .hd-breadcrumb__separator {
-      color: var(--hd-text-muted);
+      color: var(--hy-color-text-secondary);
     }
 
     .hd-breadcrumb__current {
-      color: var(--hd-text);
+      color: var(--hy-color-text-primary);
       font-weight: 600;
     }
   `,

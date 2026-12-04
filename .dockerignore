@@ -3,7 +3,10 @@
 **/obj
 **/node_modules
 **/.angular
+**/.design-system
 **/dist
+# The charter build output is versioned and read by the back-office image (stylesheets of Healthy.Web).
+!Healthy.DesignSystem/dist
 **/tests
 .git
 .github

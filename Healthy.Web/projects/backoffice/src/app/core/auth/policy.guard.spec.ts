@@ -7,7 +7,8 @@ import {
 } from '@angular/router';
 
 import { overrideEnvironment } from '../../testing/environment-override';
-import { AuthService } from './auth.service';
+import { provideBackofficeAuth } from './auth-providers';
+import { AuthService } from '@healthy/shared/auth';
 import { Policies, PolicyName } from './policies';
 import { policyGuard } from './policy.guard';
 import { Roles } from './roles';
@@ -60,7 +61,7 @@ describe('policyGuard', () => {
     restoreEnvironment = overrideEnvironment({
       keycloak: { enabled: true, url: 'http://keycloak.test' },
     });
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), ...provideBackofficeAuth()] });
     auth = TestBed.inject(AuthService);
     loginCalls = 0;
     // L'AuthService réel sert ici ; seule `login()` est remplacée pour ne pas rediriger le navigateur.

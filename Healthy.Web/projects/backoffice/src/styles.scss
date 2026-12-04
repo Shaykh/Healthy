@@ -1,87 +1,54 @@
 /* Global styles — Seneya Admin dashboard */
-@use '@angular/material' as mat;
 
 /*
- * Thème Angular Material 3 (clair, itération 07 / Task 12, D17 et D22).
- * Palette primaire verte, proche de la couleur primaire d'Aura (émeraude) qu'utilisait PrimeNG.
+ * Charte Vitalité (Healthy.DesignSystem, ADR 0003) : polices auto-hébergées (publiées sous /fonts par `angular.json`),
+ * thème Angular Material 3 aux couleurs de la charte, densité compacte (back-office). Les rôles `--hy-color-*` viennent de
+ * `healthy-tokens.css` (angular.json, « styles ») : thème clair par défaut, thème sombre selon la préférence du système
+ * (`prefers-color-scheme`), sans bascule manuelle (D3).
  */
+@use '../../../../Healthy.DesignSystem/dist/scss/fonts' with ($font-path: '/fonts');
+@use '../../../../Healthy.DesignSystem/dist/scss/material' as hy;
+
+@include hy.theme($density: -1);
+
 html {
-  @include mat.theme(
-    (
-      color: (
-        theme-type: light,
-        primary: mat.$green-palette,
-      ),
-      typography: (
-        plain-family: (system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
-        brand-family: (system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif),
-      ),
-      density: 0,
-    )
-  );
+  /* Champs de formulaire : contour et coins de la charte. */
+  --mat-form-field-outlined-outline-color: var(--hy-color-border-control);
+  --mat-form-field-outlined-hover-outline-color: var(--hy-color-text-secondary);
+  --mat-form-field-outlined-container-shape: var(--hy-radius-sm);
 
-  /*
-   * Variables du Dashboard (--hd-*), qui remplacent les variables de l'ancien thème PrimeNG dans les feuilles de style.
-   * Valeurs identiques à celles qu'Aura produisait en thème clair, pour conserver l'aspect des écrans.
-   *   --hd-surface        fond de page
-   *   --hd-content-bg     fond des cartes et des zones de contenu
-   *   --hd-text           texte courant
-   *   --hd-text-muted     texte secondaire et aides
-   *   --hd-border         bordures et séparateurs
-   *   --hd-radius         rayon des coins des petits éléments (code, champs)
-   *   --hd-danger         texte et boutons d'erreur
-   *   --hd-code-bg        fond des extraits de code en ligne
-   */
-  --hd-surface: #f6f7f9;
-  --hd-content-bg: #ffffff;
-  --hd-text: #334155;
-  --hd-text-muted: #64748b;
-  --hd-border: #e2e8f0;
-  --hd-radius: 6px;
-  --hd-danger: #ef4444;
-  --hd-code-bg: #f1f5f9;
+  /* Pagination : fond des surfaces, comme les tableaux. */
+  --mat-paginator-container-background-color: var(--hy-color-surface-default);
 
-  /* Couleur primaire : émeraude foncée (contraste suffisant avec le texte blanc des boutons), proche de celle d'Aura. */
-  --mat-sys-primary: #047857;
-  --mat-sys-on-primary: #ffffff;
-
-  /* Champs de formulaire : contour gris clair et coins de 6 px, comme les champs d'Aura. */
-  --mat-form-field-outlined-outline-color: #cbd5e1;
-  --mat-form-field-outlined-hover-outline-color: #94a3b8;
-  --mat-form-field-outlined-container-shape: var(--hd-radius);
-
-  /* Pagination : fond blanc, comme les tableaux. */
-  --mat-paginator-container-background-color: var(--hd-content-bg);
-
-  /* Cartes : contour fin et fond blanc, comme les cartes d'Aura. */
-  --mat-card-outlined-container-color: var(--hd-content-bg);
-  --mat-card-outlined-outline-color: var(--hd-border);
-  --mat-card-outlined-container-shape: 12px;
+  /* Cartes : contour fin et fond des surfaces. */
+  --mat-card-outlined-container-color: var(--hy-color-surface-default);
+  --mat-card-outlined-outline-color: var(--hy-color-border-default);
+  --mat-card-outlined-container-shape: var(--hy-radius-md);
 }
 
 /* Notifications (NotificationService) : une couleur de fond par gravité. */
 .hd-snack--success {
-  --mat-snack-bar-container-color: #166534;
-  --mat-snack-bar-supporting-text-color: #ffffff;
-  --mat-snack-bar-button-color: #ffffff;
+  --mat-snack-bar-container-color: var(--hy-color-success-solid);
+  --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+  --mat-snack-bar-button-color: var(--hy-color-text-inverse);
 }
 
 .hd-snack--info {
-  --mat-snack-bar-container-color: #1e40af;
-  --mat-snack-bar-supporting-text-color: #ffffff;
-  --mat-snack-bar-button-color: #ffffff;
+  --mat-snack-bar-container-color: var(--hy-color-info-solid);
+  --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+  --mat-snack-bar-button-color: var(--hy-color-text-inverse);
 }
 
 .hd-snack--warn {
-  --mat-snack-bar-container-color: #92400e;
-  --mat-snack-bar-supporting-text-color: #ffffff;
-  --mat-snack-bar-button-color: #ffffff;
+  --mat-snack-bar-container-color: var(--hy-color-warning-solid);
+  --mat-snack-bar-supporting-text-color: var(--hy-color-warning-on-solid);
+  --mat-snack-bar-button-color: var(--hy-color-warning-on-solid);
 }
 
 .hd-snack--error {
-  --mat-snack-bar-container-color: #991b1b;
-  --mat-snack-bar-supporting-text-color: #ffffff;
-  --mat-snack-bar-button-color: #ffffff;
+  --mat-snack-bar-container-color: var(--hy-color-danger-solid);
+  --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+  --mat-snack-bar-button-color: var(--hy-color-text-inverse);
 }
 *,
 *::before,
@@ -96,15 +63,4 @@ body {
 
 body {
   margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
-  color: #0f172a;
-  background: var(--hd-surface, #f6f7f9);
 }
-

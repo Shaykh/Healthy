@@ -4,9 +4,8 @@ import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { AuthService } from '../../core/auth/auth.service';
-import { TRANSLATION_STORAGE_LANG_KEY } from '../../core/i18n/transloco-app.config';
-import { provideTestTransloco } from '../../testing/transloco-testing';
+import { AuthService } from '@healthy/shared/auth';
+import { provideTestTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 import { AdminShellComponent } from './admin-shell.component';
 
 const EN = {
@@ -15,6 +14,7 @@ const EN = {
     navAria: 'Main navigation',
     brandTitle: 'Seneya',
     brandSub: 'Admin',
+    logoAlt: 'Seneya',
     navDashboard: 'Dashboard',
     navPatients: 'Patients',
     navStaff: 'Staff',
@@ -92,6 +92,17 @@ describe('AdminShellComponent (zoneless)', () => {
 
     expect(links(el)).toEqual(['/', '/patients', '/staff']);
     expect(el.querySelector('.shell__auth-btn')).toBeNull();
+  });
+
+  it('Given_Shell_When_Rendered_Then_SeneyaLogoPublishedByTheCharteWithDarkVariant', async () => {
+    const el = await create();
+
+    const img = el.querySelector('img.shell__logo');
+    expect(img?.getAttribute('src')).toBe('assets/logos/seneya-logo.svg');
+    expect(img?.getAttribute('alt')).toBe('Seneya');
+    const dark = el.querySelector('picture source');
+    expect(dark?.getAttribute('srcset')).toBe('assets/logos/seneya-logo-inverse.svg');
+    expect(dark?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
   });
 
   it('Given_UserWithoutPolicy_When_Rendered_Then_OnlyDashboardLink', async () => {

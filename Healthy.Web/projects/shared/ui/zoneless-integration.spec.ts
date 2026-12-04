@@ -5,7 +5,7 @@ import { MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginato
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { provideTestTransloco } from '../../testing/transloco-testing';
+import { provideTestTransloco } from '@healthy/shared/i18n';
 import { ConfirmService } from './confirm.service';
 import { NotificationService } from './notification.service';
 import { PAGINATOR_INTL_PROVIDER } from './transloco-paginator-intl';

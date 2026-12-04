@@ -3,8 +3,14 @@
 # Base images are pinned by digest (D6). nginx-unprivileged runs as a non-root user (D28).
 
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
-WORKDIR /app
+# The charter (Healthy.DesignSystem) is a sibling of the workspace: stylesheets (dist/), web fonts and logos are read at build time.
+# `npm ci` runs scripts/copy-design-system.mjs (postinstall), which needs the charter resources and the script.
+WORKDIR /repo/Healthy.Web
+COPY Healthy.DesignSystem/dist/ /repo/Healthy.DesignSystem/dist/
+COPY Healthy.DesignSystem/fonts/web/ /repo/Healthy.DesignSystem/fonts/web/
+COPY Healthy.DesignSystem/assets/logos/ /repo/Healthy.DesignSystem/assets/logos/
 COPY Healthy.Web/package.json Healthy.Web/package-lock.json ./
+COPY Healthy.Web/scripts/ ./scripts/
 RUN npm ci
 COPY Healthy.Web/ ./
 RUN npx ng build backoffice
@@ -17,7 +23,7 @@ RUN apk upgrade --no-cache
 USER 101
 COPY Healthy.Web/projects/backoffice/docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chmod=755 Healthy.Web/projects/backoffice/docker/40-env.sh /docker-entrypoint.d/40-env.sh
-COPY --from=build /app/dist/backoffice/browser /usr/share/nginx/html
+COPY --from=build /repo/Healthy.Web/dist/backoffice/browser /usr/share/nginx/html
 EXPOSE 8080
 ARG VERSION=dev
 ARG REVISION=unknown

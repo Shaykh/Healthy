@@ -3,7 +3,7 @@ import { MatPaginatorIntl } from '@angular/material/paginator';
 import { Translation, TranslocoLoader, TranslocoService, provideTransloco } from '@jsverse/transloco';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 
-import { provideTestTransloco } from '../../testing/transloco-testing';
+import { provideTestTransloco } from '@healthy/shared/i18n';
 import { TranslocoPaginatorIntl } from './transloco-paginator-intl';
 
 const EN = {

@@ -6,6 +6,7 @@
   "shell": {
     "navAria": "Main navigation",
     "brandTitle": "Seneya",
+    "logoAlt": "Seneya",
     "brandSub": "Admin",
     "navDashboard": "Dashboard",
     "navPatients": "Patients",
@@ -226,56 +227,6 @@
       "li1": "Configure gatewayUrl in src/environments/",
       "li2": "Integrate Keycloak / OIDC in AuthService for protected APIs",
       "li3": "Use HttpClient with paths like /api/v1/..."
-    }
-  },
-  "errors": {
-    "common": {
-      "validation": "The submitted data is invalid.",
-      "conflict": "Conflict with the current state of the data.",
-      "duplicate": "This item already exists.",
-      "invalid_operation": "This operation is not allowed in the current state.",
-      "internal": "An unexpected server error occurred. Try again later.",
-      "forbidden": "Forbidden: you are not allowed to perform this action.",
-      "route_not_found": "The requested resource does not exist.",
-      "method_not_allowed": "This operation is not supported."
-    },
-    "auth": {
-      "unauthenticated": "You are not signed in or your session has expired. Sign in again.",
-      "forbidden": "Forbidden: your account lacks the role required for this action."
-    },
-    "establishment": {
-      "invalid_id": "The selected establishment is invalid.",
-      "not_member": "You are not a member of the selected establishment."
-    }
-  },
-  "httpError": {
-    "network": "Network error: is the Gateway running and is gatewayUrl correct (CORS included)?",
-    "validation": "The submitted data is invalid.",
-    "unauthorized": "Unauthorized: sign in or check your token.",
-    "forbidden": "Forbidden: your account lacks the role required for this action.",
-    "notFound": "Item not found.",
-    "conflict": "Conflict with the current state of the data.",
-    "tooManyRequests": "Too many requests: try again shortly.",
-    "server": "Server error: try again later.",
-    "generic": "HTTP error {{status}}.",
-    "unexpected": "An unexpected error occurred."
-  },
-  "ui": {
-    "confirm": {
-      "accept": "Yes",
-      "reject": "No"
-    },
-    "notifications": {
-      "close": "Close notification"
-    },
-    "paginator": {
-      "itemsPerPage": "Rows per page",
-      "nextPage": "Next page",
-      "previousPage": "Previous page",
-      "firstPage": "First page",
-      "lastPage": "Last page",
-      "range": "Showing {{start}} to {{end}} of {{length}}",
-      "rangeEmpty": "No results"
     }
   }
 }

@@ -18,16 +18,16 @@
   margin: 0 0 1rem;
   padding: 0.65rem 0.85rem;
   border-radius: 0.375rem;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--hy-color-warning-container);
+  color: var(--hy-color-warning-text);
   font-size: 0.875rem;
 }
 
 .staff-form__schedule {
   margin: 0 0 1.25rem;
   padding: 1rem;
-  border: 1px solid var(--hd-border);
-  border-radius: var(--hd-radius);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-sm);
 }
 
 .staff-form__legend {
@@ -39,7 +39,7 @@
 .staff-form__hint {
   margin: 0 0 0.75rem;
   font-size: 0.8125rem;
-  color: var(--hd-text-muted);
+  color: var(--hy-color-text-secondary);
 }
 
 .staff-form__schedule-row {
@@ -49,7 +49,7 @@
   gap: 0.25rem 1rem;
   margin-bottom: 0.75rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--hd-border);
+  border-bottom: 1px solid var(--hy-color-border-default);
 
   &:last-of-type {
     border-bottom: none;
@@ -64,7 +64,7 @@
 
 /* Bouton de suppression d'un créneau : icône en couleur d'erreur (équivalent de severity="danger"). */
 .staff-form__remove {
-  --mat-icon-button-icon-color: var(--hd-danger);
+  --mat-icon-button-icon-color: var(--hy-color-danger-text);
 }
 
 .staff-form__actions {

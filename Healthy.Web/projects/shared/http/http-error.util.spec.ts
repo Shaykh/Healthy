@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { provideTestTransloco } from '../../testing/transloco-testing';
+import { provideTestTransloco } from '@healthy/shared/i18n';
 import { httpErrorDetail } from './http-error.util';
 
 const EN = {

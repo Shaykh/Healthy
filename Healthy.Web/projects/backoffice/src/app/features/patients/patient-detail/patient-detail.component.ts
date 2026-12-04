@@ -9,10 +9,10 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { EMPTY } from 'rxjs';
 import { catchError, finalize, map, switchMap, tap } from 'rxjs';
 
-import { httpErrorDetail } from '../../../core/http/http-error.util';
+import { httpErrorDetail } from '@healthy/shared/http';
 import { BreadcrumbService } from '../../../core/navigation/breadcrumb.service';
-import { ConfirmService } from '../../../shared/ui/confirm.service';
-import { NotificationService } from '../../../shared/ui/notification.service';
+import { ConfirmService } from '@healthy/shared/ui';
+import { NotificationService } from '@healthy/shared/ui';
 import { PatientApiService } from '../patient-api.service';
 import { PatientFormComponent } from '../patient-form/patient-form.component';
 import type { PatientResponse, PatientWriteRequest } from '../models/patient.models';

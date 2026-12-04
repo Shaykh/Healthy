@@ -131,9 +131,9 @@ Expected: 280 tests verts, couverture au-dessus des seuils, lint propre, image c
 - Modify: `eslint.config.js` (`no-restricted-imports` selon D2), `public/i18n/{fr,en}.json` (clés `errors.gateway.*`, partagées entre applications)
 - Test: tests déplacés ; nouveaux tests de `ActiveEstablishmentService`, `establishmentInterceptor` et de la règle d'import (fichier de test qui importe une application depuis `shared` : lint rouge)
 
-- [ ] **Step 1:** tests rouges : `errors.gateway.upstream_unavailable` traduit (CT-10-006) ; intercepteur d'établissement : en-tête ajouté si actif et URL de la Gateway, absent sinon, absent vers une autre origine (CT-10-007).
-- [ ] **Step 2:** déplacer les sources et leurs tests (`git mv`), paramétrer l'authentification par un jeton d'injection (`AUTH_CONFIG` : URL Keycloak, realm, client) fourni par chaque application ; implémenter D10.
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges : `errors.gateway.upstream_unavailable` traduit (CT-10-006) ; intercepteur d'établissement : en-tête ajouté si actif et URL de la Gateway, absent sinon, absent vers une autre origine (CT-10-007).
+- [x] **Step 2:** déplacer les sources et leurs tests (`git mv`), paramétrer l'authentification par un jeton d'injection (`AUTH_CONFIG` : URL Keycloak, realm, client) fourni par chaque application ; implémenter D10.
+- [x] **Step 3: Vérifier**
 ```
 cd Healthy.Web && npx ng test shared --watch=false --coverage && npx ng test backoffice --watch=false --coverage && npx ng lint
 ```
@@ -145,10 +145,10 @@ Expected: verts ; nombre total de tests ≥ 280 + nouveaux ; seuils de `backoffi
 - Modify: `Healthy.Web/angular.json` (styles `../Healthy.DesignSystem/dist/css/healthy-tokens.css`, assets `../Healthy.DesignSystem/fonts/web` → `fonts/`, cibles `build` et `test`), `projects/backoffice/src/styles.scss` (`hy.theme($density: -1)`), `index.html` (`data-density="compact"`), toutes les feuilles de style du back-office (`--hd-*` → `--hy-*`, couleurs en dur → rôles), `MAT_ICON_DEFAULT_OPTIONS` (`material-symbols-rounded`), logo Seneya dans la coque (`assets/logos/seneya-logo.svg`, `seneya-logo-inverse.svg` en sombre)
 - Create: `.github/scripts/check-hardcoded-colors.sh` (D4), appelé par le job `web`
 
-- [ ] **Step 1:** intégrer le thème selon le README de la charte (« Intégration dans Angular », points 1 à 4) ; si la CLI refuse une entrée hors du workspace, copier par un script `prebuild` (consigné dans la note).
-- [ ] **Step 2:** remplacer les 8 variables `--hd-*` et les 61 couleurs en dur ; mode sombre par `prefers-color-scheme`.
-- [ ] **Step 3:** script D4 et essai par mutation (CT-10-003) consigné.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** intégrer le thème selon le README de la charte (« Intégration dans Angular », points 1 à 4) ; si la CLI refuse une entrée hors du workspace, copier par un script `prebuild` (consigné dans la note).
+- [x] **Step 2:** remplacer les 8 variables `--hd-*` et les 61 couleurs en dur ; mode sombre par `prefers-color-scheme`.
+- [x] **Step 3:** script D4 et essai par mutation (CT-10-003) consigné.
+- [x] **Step 4: Vérifier**
 ```
 cd Healthy.Web && npx ng build backoffice && npx ng test backoffice --watch=false --coverage && npx ng lint
 bash .github/scripts/check-hardcoded-colors.sh Healthy.Web/projects

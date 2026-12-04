@@ -8,10 +8,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { catchError, EMPTY, finalize, map, switchMap, tap } from 'rxjs';
 
-import { httpErrorDetail } from '../../../core/http/http-error.util';
+import { httpErrorDetail } from '@healthy/shared/http';
 import { BreadcrumbService } from '../../../core/navigation/breadcrumb.service';
-import { ConfirmService } from '../../../shared/ui/confirm.service';
-import { NotificationService } from '../../../shared/ui/notification.service';
+import { ConfirmService } from '@healthy/shared/ui';
+import { NotificationService } from '@healthy/shared/ui';
 import { StaffType } from '../models/staff.models';
 import { StaffApiService } from '../staff-api.service';
 import { StaffFormComponent } from '../staff-form/staff-form.component';

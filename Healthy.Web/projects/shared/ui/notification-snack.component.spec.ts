@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_SNACK_BAR_DATA, MatSnackBarRef } from '@angular/material/snack-bar';
 
-import { provideTestTransloco } from '../../testing/transloco-testing';
+import { provideTestTransloco } from '@healthy/shared/i18n';
 import { NotificationSnackComponent } from './notification-snack.component';
 import type { NotificationMessage } from './notification.service';
 

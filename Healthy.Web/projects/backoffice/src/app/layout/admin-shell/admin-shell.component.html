@@ -51,7 +51,18 @@
       </div>
     }
     <header class="shell__header">
-      <h1 class="shell__heading">{{ 'shell.heading' | transloco }}</h1>
+      <div class="shell__title">
+        <picture>
+          <source srcset="assets/logos/seneya-logo-inverse.svg" media="(prefers-color-scheme: dark)" />
+          <img
+            class="shell__logo"
+            src="assets/logos/seneya-logo.svg"
+            [alt]="'shell.logoAlt' | transloco"
+            height="32"
+          />
+        </picture>
+        <h1 class="shell__heading">{{ 'shell.heading' | transloco }}</h1>
+      </div>
       <div class="shell__header-actions">
         <label class="shell__lang">
           <span class="shell__lang-label">{{ 'shell.language' | transloco }}</span>

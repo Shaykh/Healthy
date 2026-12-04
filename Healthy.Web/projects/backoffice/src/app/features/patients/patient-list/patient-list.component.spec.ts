@@ -7,8 +7,8 @@ import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 
-import { NotificationMessage, NotificationService } from '../../../shared/ui/notification.service';
-import { HTTP_ERROR_EN, provideTestTransloco } from '../../../testing/transloco-testing';
+import { NotificationMessage, NotificationService } from '@healthy/shared/ui';
+import { HTTP_ERROR_EN, provideTestTransloco } from '@healthy/shared/i18n';
 import type { PagedResult, PatientResponse, PatientWriteRequest } from '../models/patient.models';
 import { PatientApiService } from '../patient-api.service';
 import { PatientListComponent } from './patient-list.component';

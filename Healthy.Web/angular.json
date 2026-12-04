@@ -26,13 +26,34 @@
               {
                 "glob": "**/*",
                 "input": "projects/backoffice/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/shared/i18n/assets",
+                "output": "i18n/shared"
+              },
+              {
+                "glob": "**/*",
+                "input": ".design-system/fonts",
+                "output": "fonts"
+              },
+              {
+                "glob": "*.svg",
+                "input": ".design-system/logos",
+                "output": "assets/logos"
               }
             ],
             "styles": [
+              "../Healthy.DesignSystem/dist/css/healthy-tokens.css",
               "projects/backoffice/src/styles.scss",
-              "node_modules/@material-symbols/font-400/outlined.css"
+              "node_modules/@material-symbols/font-400/rounded.css"
             ],
-            "scripts": []
+            "scripts": [],
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "node_modules"
+              ]
+            }
           },
           "configurations": {
             "production": {
@@ -114,6 +135,46 @@
             "lintFilePatterns": [
               "projects/backoffice/src/**/*.ts",
               "projects/backoffice/src/**/*.html"
+            ]
+          }
+        }
+      }
+    },
+    "shared": {
+      "projectType": "library",
+      "root": "projects/shared",
+      "sourceRoot": "projects/shared",
+      "prefix": "app",
+      "architect": {
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/shared/tsconfig.spec.json",
+            "buildTarget": "backoffice:build:testing",
+            "runner": "vitest",
+            "coverageInclude": [
+              "projects/shared/**/*.ts"
+            ],
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "projects/shared/**/index.ts"
+            ],
+            "coverageReporters": [
+              "html",
+              "text-summary"
+            ],
+            "coverageThresholds": {
+              "lines": 92,
+              "branches": 90
+            }
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/shared/**/*.ts",
+              "projects/shared/**/*.html"
             ]
           }
         }

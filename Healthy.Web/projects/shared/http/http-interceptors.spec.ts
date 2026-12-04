@@ -2,9 +2,9 @@ import { HttpClient, HttpInterceptorFn, provideHttpClient, withInterceptors, wit
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { overrideEnvironment } from '../../testing/environment-override';
-import { AuthService } from '../auth/auth.service';
+import { AuthService } from '@healthy/shared/auth';
 import { CorrelationIdService } from './correlation-id.service';
+import { GATEWAY_CONFIG, GatewayConfig } from './gateway-config';
 import {
   authBearerInterceptor,
   correlationIdInterceptor,
@@ -22,13 +22,14 @@ class FakeAuthService {
 describe('http interceptors', () => {
   let http: HttpClient;
   let controller: HttpTestingController;
-  let restoreEnvironment: (() => void) | undefined;
+  const gateway: GatewayConfig = { gatewayUrl: '' };
 
   const setup = (interceptor: HttpInterceptorFn, auth?: FakeAuthService): void => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withXhr(), withInterceptors([interceptor])),
         provideHttpClientTesting(),
+        { provide: GATEWAY_CONFIG, useValue: gateway },
         ...(auth ? [{ provide: AuthService, useValue: auth }] : []),
       ],
     });
@@ -38,13 +39,12 @@ describe('http interceptors', () => {
 
   afterEach(() => {
     controller.verify();
-    restoreEnvironment?.();
-    restoreEnvironment = undefined;
+    gateway.gatewayUrl = '';
   });
 
   describe('gatewayBaseUrlInterceptor', () => {
     beforeEach(() => {
-      restoreEnvironment = overrideEnvironment({ gatewayUrl: 'http://gateway.test:5160/' });
+      gateway.gatewayUrl = 'http://gateway.test:5160/';
       setup(gatewayBaseUrlInterceptor);
     });
 
@@ -90,8 +90,7 @@ describe('http interceptors', () => {
     });
 
     it('Given_EmptyGatewayUrl_When_Request_Then_RelativeUrlUnchanged', () => {
-      restoreEnvironment?.();
-      restoreEnvironment = overrideEnvironment({ gatewayUrl: '' });
+      gateway.gatewayUrl = '';
 
       http.get('/health').subscribe();
 

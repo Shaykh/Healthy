@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { provideTestTransloco } from '../../../testing/transloco-testing';
+import { provideTestTransloco } from '@healthy/shared/i18n';
 import { StaffType } from '../models/staff.models';
 import type { StaffResponse, StaffWriteRequest } from '../models/staff.models';
 import { StaffFormComponent } from './staff-form.component';

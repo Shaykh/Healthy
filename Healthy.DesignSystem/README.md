@@ -91,7 +91,7 @@ npm run check   # régénère dist/ et échoue si un contraste passe sous son se
 3. Backoffice : `<html data-density="compact">`. Les variables `--hd-*` du Dashboard deviennent des alias des `--hy-*`, puis disparaissent.
 4. Icônes : passer de `@material-symbols/font-400/outlined.css` à `rounded.css` (même paquet) et de `material-symbols-outlined` à `material-symbols-rounded` dans `MAT_ICON_DEFAULT_OPTIONS`.
 
-La compilation du thème a été vérifiée avec `sass` et `@angular/material` 22.3 (hors dépôt) ; l'intégration réelle dans le Dashboard reste à faire (voir l'ADR, « Suite »).
+La compilation du thème a été vérifiée avec `sass` et `@angular/material` 22.3 (hors dépôt) ; l'intégration réelle est faite dans le back-office (`Healthy.Web`, itération 10) : la CLI refusant une entrée `assets` hors de l'espace de travail, `Healthy.Web/scripts/copy-design-system.mjs` copie `fonts/web` et `assets/logos` dans `Healthy.Web/.design-system/` (`postinstall`, `build`, `start`, `test`) ; les feuilles de style `dist/css` et `dist/scss` sont lues en place (`stylePreprocessorOptions.includePaths` : `node_modules`).
 
 ## Intégration dans .NET MAUI
 

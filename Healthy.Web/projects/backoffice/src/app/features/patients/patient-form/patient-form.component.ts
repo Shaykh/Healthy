@@ -20,7 +20,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { FORM_FIELD_DEFAULTS } from '../../../shared/ui/form-field-defaults';
+import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 import type { PatientResponse, PatientWriteRequest } from '../models/patient.models';
 
 /** Email format only when non-empty (avoids edge cases with Validators.email + empty string). */

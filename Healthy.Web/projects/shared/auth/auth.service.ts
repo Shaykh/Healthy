@@ -1,20 +1,20 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import Keycloak from 'keycloak-js';
 
-import { environment } from '../../../environments/environment';
 
-import type { PolicyName } from './policies';
-import { POLICY_REQUIRED_ROLES } from './policies';
+import { AUTH_CONFIG, AUTH_POLICY_ROLES } from './auth.config';
 
 /**
  * Keycloak OIDC (Authorization Code + PKCE) via keycloak-js.
- * When `environment.keycloak.enabled` is false, APIs are called without Bearer (dev without IdP).
+ * When `AUTH_CONFIG.enabled` is false, APIs are called without Bearer (dev without IdP).
  *
  * Effective roles merge realm and client roles from the access token, matching
  * Healthy.Shared.Infrastructure.Authorization.KeycloakRoleClaimsTransformation.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly config = inject(AUTH_CONFIG);
+  private readonly policyRoles = inject(AUTH_POLICY_ROLES, { optional: true });
   private keycloak?: Keycloak;
 
   /** Dev-only manual Bearer when Keycloak is disabled. */
@@ -33,7 +33,7 @@ export class AuthService {
       return;
     }
 
-    const kc = environment.keycloak;
+    const kc = this.config;
     this.keycloak = new Keycloak({
       url: kc.url,
       realm: kc.realm,
@@ -77,7 +77,7 @@ export class AuthService {
     const resourceAccess = parsed?.['resource_access'] as
       | Record<string, { roles?: string[] }>
       | undefined;
-    const clientId = environment.keycloak.clientId;
+    const clientId = this.config.clientId;
     for (const r of resourceAccess?.[clientId]?.roles ?? []) {
       if (r) merged.add(r);
     }
@@ -86,7 +86,7 @@ export class AuthService {
 
   /** True when Keycloak should be used (enabled + url configured). */
   isKeycloakEnabled(): boolean {
-    const kc = environment.keycloak;
+    const kc = this.config;
     return !!kc?.enabled && !!kc.url?.trim();
   }
 
@@ -139,11 +139,11 @@ export class AuthService {
    * True if the user has at least one role required by the backend policy
    * (same OR semantics as ASP.NET RequireRole).
    */
-  satisfiesPolicy(policy: PolicyName): boolean {
+  satisfiesPolicy(policy: string): boolean {
     if (!this.isKeycloakEnabled()) {
       return true;
     }
-    const required = POLICY_REQUIRED_ROLES[policy];
+    const required = this.policyRoles?.[policy] ?? [];
     return required.some((r) => this.hasRole(r));
   }
 }

@@ -16,7 +16,14 @@
     "moduleResolution": "bundler",
     "importHelpers": true,
     "target": "ES2022",
-    "module": "ES2022"
+    "module": "ES2022",
+    "paths": {
+      "@healthy/shared/http": ["./projects/shared/http/index.ts"],
+      "@healthy/shared/i18n": ["./projects/shared/i18n/index.ts"],
+      "@healthy/shared/auth": ["./projects/shared/auth/index.ts"],
+      "@healthy/shared/ui": ["./projects/shared/ui/index.ts"],
+      "@healthy/shared/establishment": ["./projects/shared/establishment/index.ts"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

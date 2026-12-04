@@ -47,8 +47,8 @@ export const CONFIRM_MESSAGE_ID = 'hd-confirm-message';
     }
 
     .hd-confirm__accept--danger {
-      --mat-button-filled-container-color: var(--hd-danger);
-      --mat-button-filled-label-text-color: #fff;
+      --mat-button-filled-container-color: var(--hy-color-danger-solid);
+      --mat-button-filled-label-text-color: var(--hy-color-text-inverse);
     }
   `,
 })

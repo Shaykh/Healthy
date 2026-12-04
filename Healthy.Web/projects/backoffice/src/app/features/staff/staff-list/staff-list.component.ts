@@ -13,10 +13,10 @@ import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { EMPTY, Subject, catchError, finalize, switchMap, tap } from 'rxjs';
 
-import { httpErrorDetail } from '../../../core/http/http-error.util';
-import { FORM_FIELD_DEFAULTS } from '../../../shared/ui/form-field-defaults';
-import { NotificationService } from '../../../shared/ui/notification.service';
-import { PAGINATOR_INTL_PROVIDER } from '../../../shared/ui/transloco-paginator-intl';
+import { httpErrorDetail } from '@healthy/shared/http';
+import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import { NotificationService } from '@healthy/shared/ui';
+import { PAGINATOR_INTL_PROVIDER } from '@healthy/shared/ui';
 import { StaffType } from '../models/staff.models';
 import { StaffApiService } from '../staff-api.service';
 import { StaffFormComponent } from '../staff-form/staff-form.component';

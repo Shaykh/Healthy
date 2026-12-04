@@ -8,7 +8,7 @@ import {
   GatewayHealthService,
   GatewayHealthWithLatency,
 } from '../../../core/platform/gateway-health.service';
-import { provideTestTransloco } from '../../../testing/transloco-testing';
+import { provideTestTransloco } from '@healthy/shared/i18n';
 import { AdminDashboardComponent } from './admin-dashboard.component';
 
 const EN = {

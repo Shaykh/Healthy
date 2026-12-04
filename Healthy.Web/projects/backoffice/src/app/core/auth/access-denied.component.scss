@@ -7,12 +7,12 @@
   margin: 0 0 0.75rem;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--hy-color-text-primary);
 }
 
 .access-denied__text {
   margin: 0 0 1rem;
-  color: #475569;
+  color: var(--hy-color-text-secondary);
   line-height: 1.5;
 }
 
@@ -26,13 +26,13 @@
 
 .access-denied__label {
   font-size: 0.875rem;
-  color: #64748b;
+  color: var(--hy-color-text-secondary);
 }
 
 .access-denied__code {
   font-size: 0.8125rem;
   padding: 0.2rem 0.45rem;
-  background: #f1f5f9;
+  background: var(--hy-color-surface-sunken);
   border-radius: 0.25rem;
-  color: #0f172a;
+  color: var(--hy-color-text-primary);
 }

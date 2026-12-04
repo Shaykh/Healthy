@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 
-import { overrideEnvironment } from '../../testing/environment-override';
+import { AUTH_CONFIG, AUTH_POLICY_ROLES, AuthConfig } from './auth.config';
 import { AuthService } from './auth.service';
-import { Policies } from './policies';
-import { Roles } from './roles';
+
+/** Politiques de test : l'association réelle (back-office) est vérifiée par `policy.guard.spec.ts`. */
+const TEST_POLICIES = { OnlyAdmin: ['admin'], DoctorOrNurse: ['doctor', 'nurse'] };
 
 /** Faux Keycloak injecté dans le champ privé `keycloak` (D2 : faux objet simple). `Keycloak.init` de keycloak-js est un champ
  * d'instance qui redirige le navigateur (`check-sso`) : `initKeycloak` n'est donc testé que Keycloak désactivé ; la lecture du
@@ -23,15 +24,22 @@ class FakeKeycloak {
 
 describe('AuthService', () => {
   let service: AuthService;
-  let restoreEnvironment: () => void;
+  const config: AuthConfig = { enabled: false, url: '', realm: 'healthy', clientId: 'healthy-api' };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AUTH_CONFIG, useValue: config },
+        { provide: AUTH_POLICY_ROLES, useValue: TEST_POLICIES },
+      ],
+    });
+  });
 
   describe('with Keycloak disabled', () => {
     beforeEach(() => {
-      restoreEnvironment = overrideEnvironment({ keycloak: { enabled: false, url: '' } });
+      Object.assign(config, { enabled: false, url: '' });
       service = TestBed.inject(AuthService);
     });
-    afterEach(() => restoreEnvironment());
-
     it('Given_KeycloakDisabled_When_InitKeycloak_Then_NotAuthenticatedAndNoError', async () => {
       await service.initKeycloak();
 
@@ -42,7 +50,7 @@ describe('AuthService', () => {
     it('Given_KeycloakDisabled_When_Queried_Then_AlwaysLoggedInAndPolicySatisfied', () => {
       expect(service.isKeycloakEnabled()).toBe(false);
       expect(service.isLoggedIn()).toBe(true);
-      expect(service.satisfiesPolicy(Policies.RequireAdmin)).toBe(true);
+      expect(service.satisfiesPolicy('OnlyAdmin')).toBe(true);
     });
 
     it('Given_DevToken_When_GetAccessToken_Then_ReturnsOverride', () => {
@@ -65,17 +73,12 @@ describe('AuthService', () => {
     };
 
     beforeEach(() => {
-      restoreEnvironment = overrideEnvironment({
-        keycloak: { enabled: true, url: 'http://keycloak.test', clientId: 'healthy-api' },
-      });
+      Object.assign(config, { enabled: true, url: 'http://keycloak.test', clientId: 'healthy-api' });
       service = TestBed.inject(AuthService);
     });
 
-    afterEach(() => restoreEnvironment());
-
     it('Given_UrlBlank_When_IsKeycloakEnabled_Then_False', () => {
-      restoreEnvironment();
-      restoreEnvironment = overrideEnvironment({ keycloak: { enabled: true, url: '  ' } });
+      config.url = '  ';
 
       expect(service.isKeycloakEnabled()).toBe(false);
     });
@@ -159,10 +162,10 @@ describe('AuthService', () => {
     });
 
     it('Given_OneOfRequiredRoles_When_SatisfiesPolicy_Then_TrueOtherwiseFalse', () => {
-      service.effectiveRoles.set([Roles.Nurse]);
+      service.effectiveRoles.set(['nurse']);
 
-      expect(service.satisfiesPolicy(Policies.RequireDoctorOrNurse)).toBe(true);
-      expect(service.satisfiesPolicy(Policies.RequireAdmin)).toBe(false);
+      expect(service.satisfiesPolicy('DoctorOrNurse')).toBe(true);
+      expect(service.satisfiesPolicy('OnlyAdmin')).toBe(false);
     });
   });
 });

@@ -6,9 +6,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { startWith } from 'rxjs';
 
-import { AuthService } from '../../core/auth/auth.service';
+import { AuthService } from '@healthy/shared/auth';
 import { Policies } from '../../core/auth/policies';
-import { TRANSLATION_STORAGE_LANG_KEY } from '../../core/i18n/transloco-app.config';
+import { TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 import { AppBreadcrumbComponent } from '../../core/navigation/app-breadcrumb.component';
 
 @Component({

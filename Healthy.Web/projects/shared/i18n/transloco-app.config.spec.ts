@@ -68,7 +68,7 @@ describe('provideAppTransloco', () => {
         if (req.cancelled) {
           continue;
         }
-        if (req.request.url.endsWith('/i18n/fr.json')) {
+        if (req.request.url.endsWith('/fr.json')) {
           frenchRequests++;
           req.flush('boom', { status: 500, statusText: 'Server Error' });
         } else {
@@ -80,7 +80,7 @@ describe('provideAppTransloco', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.label').textContent).toBe('Sign in (en)');
-    // REV-08-013 : une seule requête pour la langue en échec, donc aucune nouvelle tentative de Transloco.
-    expect(frenchRequests).toBe(1);
+    // REV-08-013 : une seule requête par fichier pour la langue en échec (partagé et application), donc aucune nouvelle tentative de Transloco.
+    expect(frenchRequests).toBe(2);
   });
 });

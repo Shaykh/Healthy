@@ -5,9 +5,9 @@ import { TranslocoService } from '@jsverse/transloco';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 
 import { BreadcrumbService } from '../../../core/navigation/breadcrumb.service';
-import { ConfirmOptions, ConfirmService } from '../../../shared/ui/confirm.service';
-import { NotificationMessage, NotificationService } from '../../../shared/ui/notification.service';
-import { HTTP_ERROR_EN, provideTestTransloco } from '../../../testing/transloco-testing';
+import { ConfirmOptions, ConfirmService } from '@healthy/shared/ui';
+import { NotificationMessage, NotificationService } from '@healthy/shared/ui';
+import { HTTP_ERROR_EN, provideTestTransloco } from '@healthy/shared/i18n';
 import type { PatientResponse, PatientWriteRequest } from '../models/patient.models';
 import { PatientApiService } from '../patient-api.service';
 import { PatientDetailComponent } from './patient-detail.component';
