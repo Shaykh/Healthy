@@ -1,6 +1,6 @@
-# Architecture du Dashboard
+# Architecture du back-office (ex-Dashboard)
 
-Ce document décrit l'architecture **réelle** de `Healthy.Dashboard`, l'application web d'administration de Healthy, après l'itération 07 (migration vers Angular 22 et remplacement de PrimeNG). Il remplace la proposition générique d'architecture frontale des itérations précédentes. Pour démarrer l'application et connaître ses écrans, voir le [README du Dashboard](../Healthy.Dashboard/README.md). Le choix de la bibliothèque de composants est justifié dans l'[ADR 0002](adr/0002-bibliotheque-composants-dashboard.md).
+Ce document décrit l'architecture **réelle** du projet `backoffice` du workspace `Healthy.Web` (ex-Dashboard, déplacé à l'itération 10, D1), l'application web d'administration de Healthy, après l'itération 07 (migration vers Angular 22 et remplacement de PrimeNG). Il remplace la proposition générique d'architecture frontale des itérations précédentes. Pour démarrer l'application et connaître ses écrans, voir le [README de Healthy.Web](../Healthy.Web/README.md). Le choix de la bibliothèque de composants est justifié dans l'[ADR 0002](adr/0002-bibliotheque-composants-dashboard.md).
 
 ---
 
@@ -13,7 +13,7 @@ Ce document décrit l'architecture **réelle** de `Healthy.Dashboard`, l'applica
 
 ## 2. Pile technique
 
-Versions déclarées dans `Healthy.Dashboard/package.json` (fourchettes semver) ; Node 24 est utilisé par la CI (`.github/workflows/ci.yml`) et par l'image Docker.
+Versions déclarées dans `Healthy.Web/package.json` (fourchettes semver) ; Node 24 est utilisé par la CI (`.github/workflows/ci.yml`) et par l'image Docker.
 
 | Domaine | Choix | Où |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Le Dashboard est servi comme un ensemble de fichiers statiques (voir § 9) ; il 
 
 ## 4. Structure du code
 
-Sous `Healthy.Dashboard/src/app/` :
+Sous `Healthy.Web/projects/backoffice/src/app/` :
 
 | Dossier | Rôle |
 | --- | --- |
@@ -84,7 +84,7 @@ Les valeurs sont lues dans `src/environments/` :
 - développement (`environment.development.ts`) : Gateway `http://localhost:5160`, Keycloak `http://localhost:8080` (realm `healthy`, client public `healthy-api`) ;
 - production (`environment.ts`) : valeurs lues dans `window.__env`, défini par `env.js` (voir `public/env.js`) ; sans valeur, `gatewayUrl` est vide (appels vers la même origine) et Keycloak est désactivé.
 
-Dans l'image Docker, `env.js` est régénéré au démarrage du conteneur depuis les variables `DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `DASHBOARD_KEYCLOAK_URL`, `DASHBOARD_KEYCLOAK_REALM` et `DASHBOARD_KEYCLOAK_CLIENT_ID` (`Healthy.Dashboard/docker/40-env.sh`) : une même image sert tous les environnements.
+Dans l'image Docker, `env.js` est régénéré au démarrage du conteneur depuis les variables `DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `DASHBOARD_KEYCLOAK_URL`, `DASHBOARD_KEYCLOAK_REALM` et `DASHBOARD_KEYCLOAK_CLIENT_ID` (`Healthy.Web/projects/backoffice/docker/40-env.sh`) : une même image sert tous les environnements.
 
 ## 6. Authentification et droits
 
@@ -121,7 +121,7 @@ Les gardes ne remplacent pas le contrôle du backend : un appel direct à la Gat
 | Tests | `npm test` (`ng test`) : Vitest sous jsdom, sans navigateur. La couverture (`--coverage`) exclut `src/app/testing/**`, `src/environments/**` et `*.spec.ts` ; les **seuils** (lignes et branches) sont dans `angular.json`, cible `test`, `coverageThresholds` : ils suivent la règle du cliquet décrite dans [docs/CHAINE_CI_CD.md](CHAINE_CI_CD.md) |
 | Analyse statique | `npm run lint` (`ng lint`) |
 | CI | Le job `frontend` exécute `npm ci`, `npx ng build` et `npx ng test --watch=false --coverage` ; le job `quality` exécute `ng lint` (voir [docs/CHAINE_CI_CD.md](CHAINE_CI_CD.md)) |
-| Image Docker | `Healthy.Dashboard/Dockerfile` : build Node 24, puis `nginx-unprivileged` (port 8080, utilisateur non root) qui sert les fichiers, replie les routes inconnues sur `index.html` et répond à `/health/live`. Dans la pile « full », le Dashboard est publié sur `http://localhost:4300` |
+| Image Docker | `Healthy.Web/projects/backoffice/Dockerfile` (contexte : racine du dépôt) : build Node 24 (`ng build backoffice`), puis `nginx-unprivileged` (port 8080, utilisateur non root) qui sert les fichiers, replie les routes inconnues sur `index.html` et répond à `/health/live`. Dans la pile « full », le Dashboard est publié sur `http://localhost:4300` |
 
 ## 10. Ajouter un écran
 
@@ -133,7 +133,7 @@ Les gardes ne remplacent pas le contrôle du backend : un appel direct à la Gat
 
 ## 11. Limites connues
 
-- Seuls les domaines Patients et Personnel (et le tableau de bord d'accueil) sont implémentés ; Appointment, MedicalRecords, Billing, Inventory et Notification n'ont pas d'écran (liste détaillée dans le [README du Dashboard](../Healthy.Dashboard/README.md)).
+- Seuls les domaines Patients et Personnel (et le tableau de bord d'accueil) sont implémentés ; Appointment, MedicalRecords, Billing, Inventory et Notification n'ont pas d'écran (liste détaillée dans le [README de Healthy.Web](../Healthy.Web/README.md)).
 - Pas de test de connexion PKCE en navigateur : inscrit au backlog (5.C.4 de [docs/PLAN_DE_TRAVAIL.md](PLAN_DE_TRAVAIL.md)).
 - Les messages renvoyés par les API (`detail`, messages de champ) ne sont pas traduits.
 - Un seul thème (clair).

@@ -1,4 +1,4 @@
-# Build context = repository root (Dockerfiles of the APIs, the Gateway, the migrations job and the Dashboard).
+# Build context = repository root (Dockerfiles of the APIs, the Gateway, the migrations job and the back-office).
 **/bin
 **/obj
 **/node_modules

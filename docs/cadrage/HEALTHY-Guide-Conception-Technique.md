@@ -191,7 +191,7 @@ Seuils de couverture : règle du cliquet existante (`.github/coverage-thresholds
 ### B.1 Workspace
 
 ```text
-Healthy.Web/                      # workspace Angular (remplace Healthy.Dashboard à terme)
+Healthy.Web/                      # workspace Angular (remplace l'ancien Dashboard : fait à l'itération 10)
 ├── projects/
 │   ├── patient-web/              # web patient (densité confortable)
 │   ├── pro-portal/               # portail professionnel et établissement (densité compacte)

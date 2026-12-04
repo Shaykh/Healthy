@@ -35,7 +35,7 @@ Healthy/
 ├── Healthy.Staff/                  # Microservice du personnel et des employés
 ├── Healthy.Inventory/              # Microservice de l'inventaire médical (gelé : hors du cahier des besoins, hypothèse H3)
 ├── Healthy.Notification/           # Microservice de notifications (consomme les événements d'intégration)
-├── Healthy.Dashboard/              # SPA d'administration Angular 22 (Angular Material ; n'appelle que la Gateway ; voir [README du Dashboard](Healthy.Dashboard/README.md))
+├── Healthy.Web/                    # Workspace Angular 22 ; projet `backoffice` (ex-Dashboard : SPA d'administration, Angular Material, n'appelle que la Gateway ; voir [README de Healthy.Web](Healthy.Web/README.md))
 ├── Healthy.DesignSystem/          # Charte graphique « Vitalité » : jetons de design, polices, logos ; sorties CSS, SCSS, Angular Material et .NET MAUI (voir [README](Healthy.DesignSystem/README.md))
 ├── Healthy.Tools/                  # Outils annexes (anonymisation)
 ├── docker/                         # Fichiers de support Docker (init PostgreSQL, realm Keycloak, image des migrations)
@@ -48,7 +48,7 @@ Healthy/
 
 - [SDK .NET 10](https://dotnet.microsoft.com/download) : la version est fixée par `global.json` (10.0.403, avec montée vers les versions de correctif plus récentes) et lue par la CI.
 - [Docker](https://www.docker.com/products/docker-desktop) (Docker Desktop ou Docker Engine) : requis pour l'environnement de développement standard (PostgreSQL, RabbitMQ, Redis, Keycloak) et pour les tests d'intégration.
-- [Node.js](https://nodejs.org/) 24, version utilisée par la CI et par l'image Docker, pour **Healthy.Dashboard** (frontal Angular).
+- [Node.js](https://nodejs.org/) 24, version utilisée par la CI et par l'image Docker, pour **Healthy.Web** (frontal Angular).
 - [Visual Studio 2026](https://visualstudio.microsoft.com/) ou [Visual Studio Code](https://code.visualstudio.com/) avec l'extension C# (facultatif).
 
 ## Démarrage rapide (première installation)
@@ -95,7 +95,7 @@ dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api
 
 ## Démarrage rapide avec la pile complète (compose « full »)
 
-Les sept API, la Gateway, le Dashboard et les migrations tournent en conteneurs, au-dessus de l'infrastructure de `docker-compose.yml` (PostgreSQL, RabbitMQ, Redis, Keycloak). Prérequis : Docker seulement (ni SDK .NET ni Node.js).
+Les sept API, la Gateway, le back-office et les migrations tournent en conteneurs, au-dessus de l'infrastructure de `docker-compose.yml` (PostgreSQL, RabbitMQ, Redis, Keycloak). Prérequis : Docker seulement (ni SDK .NET ni Node.js).
 
 ```bash
 cp .env.example .env   # facultatif : surcharge des valeurs par défaut
@@ -103,7 +103,7 @@ docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 curl http://localhost:5160/health   # 200 quand les sept backends sont sains
 ```
 
-- Gateway : <http://localhost:5160> ; Dashboard : <http://localhost:4300> ; Keycloak : <http://localhost:8080>.
+- Gateway : <http://localhost:5160> ; back-office : <http://localhost:4300> ; Keycloak : <http://localhost:8080>.
 - Authentification : mode **Keycloak** par défaut (utilisateur de développement documenté dans [docs/RUNBOOKS.md](docs/RUNBOOKS.md)) ; mode **Development** (identité de développement, sans jeton) avec `HEALTHY_AUTH_AUTHORITY= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`.
 - Arrêt : `docker compose -f docker-compose.yml -f docker-compose.full.yml down` (`-v` supprime aussi les volumes).
 - Images publiées : `ghcr.io/shaykh/healthy-<composant>` (paquets privés), voir [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
@@ -183,16 +183,16 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 4. **Lancer les API** nécessaires dans des terminaux séparés (depuis la racine) :
    `dotnet run --project Healthy.<Service>/src/Healthy.<Service>.Api/Healthy.<Service>.Api.csproj`
 5. **Accéder aux API** : Gateway sur `https://localhost:7011`, ou chaque API sur son port (voir [Microservices](#microservices)). Swagger : `https://localhost:<port>/swagger`.
-6. **Dashboard d'administration** (facultatif) : depuis la racine, `cd Healthy.Dashboard && npm install && npm start` ; l'application est servie sur `http://localhost:4200` (Angular Material, connexion Keycloak, i18n Transloco ; `gatewayUrl` et `keycloak` se règlent dans `src/environments/`). Voir le [README du Dashboard](Healthy.Dashboard/README.md) et [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
+6. **Back-office d'administration** (facultatif) : depuis la racine, `cd Healthy.Web && npm install && npm start` (`ng serve backoffice`) ; l'application est servie sur `http://localhost:4200` (Angular Material, connexion Keycloak, i18n Transloco ; `gatewayUrl` et `keycloak` se règlent dans `projects/backoffice/src/environments/`). Voir le [README de Healthy.Web](Healthy.Web/README.md) et [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
 
 ## Microservices
 
-### Healthy.Dashboard (Angular)
+### Healthy.Web (workspace Angular, projet `backoffice`)
 
 - **Rôle** : interface web d'**administration du système**, qui appelle uniquement la **Gateway** (aucune URL de service directe). Architecture décrite dans [docs/FRONTEND_ARCHITECTURE.md](docs/FRONTEND_ARCHITECTURE.md).
-- **Pile** : Angular 22 (composants standalone, sans Zone, `OnPush`), **Angular Material** et CDK (choix justifié par l'[ADR 0002](docs/adr/0002-bibliotheque-composants-dashboard.md)), icônes **Material Symbols** auto-hébergées, **keycloak-js** (OIDC avec PKCE), **@jsverse/transloco** (i18n à l'exécution, `public/i18n/*.json`), tests **Vitest**.
-- **Serveur de développement** : `npm start` dans `Healthy.Dashboard`, sur `http://localhost:4200`.
-- **Configuration** : `src/environments/environment.development.ts` pour le développement (`gatewayUrl`, `http://localhost:5160` par défaut ; **Keycloak** : `enabled`, `url`, `realm`, `clientId`). Dans l'image Docker, la configuration vient des variables `DASHBOARD_*` (voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Les gardes de routes reprennent les noms des politiques du backend ; interface en anglais et en français, langue mémorisée.
+- **Pile** : Angular 22 (composants standalone, sans Zone, `OnPush`), **Angular Material** et CDK (choix justifié par l'[ADR 0002](docs/adr/0002-bibliotheque-composants-dashboard.md)), icônes **Material Symbols** auto-hébergées, **keycloak-js** (OIDC avec PKCE), **@jsverse/transloco** (i18n à l'exécution, `projects/backoffice/public/i18n/*.json`), tests **Vitest**.
+- **Serveur de développement** : `npm start` (`ng serve backoffice`) dans `Healthy.Web`, sur `http://localhost:4200`.
+- **Configuration** : `projects/backoffice/src/environments/environment.development.ts` pour le développement (`gatewayUrl`, `http://localhost:5160` par défaut ; **Keycloak** : `enabled`, `url`, `realm`, `clientId`). Dans l'image Docker, la configuration vient des variables `DASHBOARD_*` (voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Les gardes de routes reprennent les noms des politiques du backend ; interface en anglais et en français, langue mémorisée.
 
 ### Healthy.Gateway (YARP)
 
@@ -278,7 +278,7 @@ Les API utilisent un **versionnement par segment d'URL**, avec compatibilité as
 
 ## Tests
 
-Quatre familles de tests .NET, plus les tests du Dashboard. Les commandes se lancent depuis la racine du dépôt, **solution par solution** : `healthy.slnx` ne contient aucun projet de tests, `dotnet test` sans argument n'y exécute donc rien d'utile.
+Quatre familles de tests .NET, plus les tests du back-office. Les commandes se lancent depuis la racine du dépôt, **solution par solution** : `healthy.slnx` ne contient aucun projet de tests, `dotnet test` sans argument n'y exécute donc rien d'utile.
 
 | Famille | Projets | Commande | Docker |
 | --- | --- | --- | --- |
@@ -286,13 +286,13 @@ Quatre familles de tests .NET, plus les tests du Dashboard. Les commandes se lan
 | **Architecture** | `Healthy.<Service>.ArchitectureTests` (un par service et un pour Shared), règles partagées dans `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/` (NetArchTest.Rules) | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ArchitectureTests"` | Non |
 | **Intégration** | `Healthy.<Service>.IntegrationTests` pour chacun des sept services (cycle de vie des API et autorisation sur PostgreSQL) et `Healthy.Shared.Infrastructure.IntegrationTests` (messagerie, outbox, magasin d'idempotence) ; Testcontainers | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category=Integration"` (pour Shared : `Healthy.Shared/Healthy.Shared.slnx`) | **Oui** |
 | **Bout en bout (E2E)** | `Healthy.E2E`, contre la pile complète (Gateway et API en conteneurs, mode Keycloak par défaut) | `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build` puis `dotnet test Healthy.E2E/Healthy.E2E.slnx` | **Oui** |
-| **Dashboard** | Tests Vitest sous jsdom (sans navigateur), dans `Healthy.Dashboard/` | `npm test` (`ng test`) ; avec couverture : `npx ng test --watch=false --coverage` ; analyse : `npm run lint` | Non |
+| **Back-office** | Tests Vitest sous jsdom (sans navigateur), dans `Healthy.Web/projects/backoffice/` | Depuis `Healthy.Web` : `npx ng test backoffice` ; avec couverture : `npx ng test backoffice --watch=false --coverage` ; analyse : `npx ng lint` | Non |
 
 - **Couverture du contrat (D9)** : `ContractCoverageTests` (un par `*.Api.Tests` et pour la Gateway) compare les routes exposées à `docs/api-reference/openapi.yaml` (`x-service`) et à `Contract/legacy-endpoints.txt` ; une nouvelle route doit d'abord entrer au contrat. La liste figée est triée et ne fait que décroître.
 - Les tests unitaires et d'architecture se lancent sans Docker ; le filtre `Category=Integration` désigne les tests qui ont besoin de Docker.
 - **Docker sous Windows avec WSL** : si Docker n'est disponible que sous WSL, copier le dépôt hors de `/mnt/c` sans `bin`, `obj` ni `node_modules` (`rsync -a --exclude bin --exclude obj --exclude node_modules`), puis lancer les commandes d'intégration dans WSL (par exemple `wsl bash -lc 'cd ~/hs-it/Healthy.Shared && dotnet test --filter "Category=Integration"'`).
 - Les E2E acceptent les deux modes d'authentification de la pile (`E2E__AuthMode`) : voir le [README de Healthy.E2E](Healthy.E2E/README.md).
-- Les seuils de couverture (par solution .NET, et lignes et branches pour le Dashboard) suivent la règle du cliquet : ils ne baissent jamais (voir [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md)).
+- Les seuils de couverture (par solution .NET, et lignes et branches pour le back-office) suivent la règle du cliquet : ils ne baissent jamais (voir [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md)).
 - Tests : xUnit, Shouldly et Moq, nommage `Given_When_Then` ; les tests d'intégration portent `[Trait("Category", "Integration")]` et utilisent des noms d'exchange et de file uniques (jamais `healthy.exchange`).
 
 ## Autorisation (RBAC)

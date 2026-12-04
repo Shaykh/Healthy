@@ -1,5 +1,5 @@
 # Configuration de l'éditeur pour le code .NET du dépôt (D17), voir https://editorconfig.org
-# Le dossier Healthy.Dashboard (Angular) garde son propre .editorconfig.
+# Le dossier Healthy.Web (workspace Angular) garde son propre .editorconfig.
 root = true
 
 [*]

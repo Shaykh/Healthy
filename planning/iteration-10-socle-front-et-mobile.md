@@ -37,7 +37,7 @@ Livrer le socle des cinq applications clientes, sans fonctionnalité métier nou
 | D5 | Client Angular : **`ng-openapi-gen`** (MIT, sans JVM, fonctions et modèles typés pour `HttpClient`), généré dans `projects/shared/api/src/generated/` par `npm run generate:api`, **code généré versionné** et vérifié en CI (`git diff --exit-code` après régénération). Le Step 1 de la Task 7 vérifie qu'il traite l'OpenAPI 3.1 du contrat (79 opérations, types `null` en union) ; sinon repli sur **`@hey-api/openapi-ts`** (MIT), consigné dans la note. | Guide B.2 (« `ng-openapi-gen` ou équivalent sous licence libre », aucun type d'API écrit à la main). Versionner le code généré rend chaque changement de contrat visible en revue et évite le générateur dans l'image Docker, comme `Healthy.DesignSystem/dist`. `openapi-generator` est écarté (JVM). |
 | D6 | Client .NET : **Kiota** (MIT, outil local `Microsoft.OpenApi.Kiota` ajouté à `.config/dotnet-tools.json`, bibliothèques `Microsoft.Kiota.*` au CPM), généré dans `Healthy.Mobile.Core/Api/Generated/`, versionné et vérifié en CI comme D5. Repli sur **NSwag** (MIT) si Kiota ne traite pas le contrat, consigné dans la note. Les erreurs problem+json sont désérialisées en un type `ApiProblem` (`Code`, `Category`, `Detail`, `CorrelationId`, `Errors`) pour décider sur le `code` stable (guide C.2). | Kiota s'appuie sur OpenAPI.NET, qui lit la version 3.1 ; même règle de versionnement que D5. |
 | D7 | Solution `Healthy.Mobile/Healthy.Mobile.slnx` **hors de `healthy.slnx`** : `Healthy.Mobile.Core` (`net10.0`, sans dépendance MAUI), `Healthy.Mobile.UI` (bibliothèque MAUI : dictionnaires de la charte, polices, contrôles communs), `Healthy.Mobile.Patient` et `Healthy.Mobile.Pro` (cibles `net10.0-android` et `net10.0-ios`), `tests/Healthy.Mobile.Core.Tests` et `tests/Healthy.Mobile.ArchitectureTests`. Cibles Android minimales : API 26 (Android 8.0). | `dotnet build healthy.slnx` ne doit pas exiger la charge de travail MAUI sur les postes et runners back-end. Android 8 couvre le parc d'entrée de gamme visé (GEO-007) sans compatibilité ancienne coûteuse. |
-| D8 | Ressources de la charte dans `Healthy.Mobile.UI` : `dist/maui/*.xaml` et `fonts/maui/*.ttf` **liés par une cible MSBuild** depuis `Healthy.DesignSystem` (éléments `MauiXaml` et `MauiFont` avec `Link`), jamais copiés à la main ; icônes par la police **Material Symbols Rounded** en TTF (police variable du dépôt `google/material-design-icons`, Apache-2.0), ajoutée à `Healthy.DesignSystem/fonts/maui/` avec sa licence ; icône d'application et écran de démarrage depuis `assets/logos/seneya-icone-app-*.svg`. | Guide C.2 et README de la charte (points 1 à 4) ; une seule source de la charte pour le web et le mobile. |
+| D8 | Ressources de la charte dans `Healthy.Mobile.UI` : `dist/maui/*.xaml` et `fonts/maui/*.ttf` **liés par une cible MSBuild** depuis `Healthy.DesignSystem` (éléments `MauiXaml` et `MauiFont` avec `Link`), jamais copiés à la main ; icônes par la police **Material Symbols Rounded** en TTF (instance statique (FILL 0, wght 400, GRAD 0, opsz 24) de la police variable du dépôt `google/material-design-icons`, Apache-2.0, produite par `Healthy.DesignSystem/scripts/material-symbols-instance.py`), ajoutée à `Healthy.DesignSystem/fonts/maui/` avec sa licence ; icône d'application et écran de démarrage depuis `assets/logos/seneya-icone-app-*.svg`. | Guide C.2 et README de la charte (points 1 à 4) ; une seule source de la charte pour le web et le mobile. |
 | D9 | Traductions : les clés `errors.gateway.upstream_unavailable` et `errors.gateway.upstream_timeout` sont ajoutées (`fr`, `en`) dans `shared/i18n` (limite 6 de l'itération 09). Le mobile utilise des fichiers `.resx` (`fr` par défaut, `en`), y compris les messages `errors.<code>` de base (`common.*`, `auth.*`, `gateway.*`). | Même catalogue de codes sur toutes les surfaces. |
 | D10 | Établissement actif côté web : `ActiveEstablishmentService` (signal, persistance en `sessionStorage`) et `establishmentInterceptor` dans `shared/establishment`, qui ajoute `X-Establishment-Id` aux requêtes vers la Gateway quand un établissement est actif. Branché dans `pro-portal` seulement ; le sélecteur arrive à l'itération 11. | Guide B.2 ; le mécanisme est testable sans le claim. |
 | D11 | CI : le job `frontend` devient `web` (répertoire `Healthy.Web`, construction des trois applications, tests et couverture par projet, contrôle du client généré, contrôle des couleurs) ; `quality` et `audit` pointent sur `Healthy.Web` ; nouveau job `design-system` (`npm ci && npm run check`, puis `git diff --exit-code Healthy.DesignSystem/dist`) ; nouveau job `mobile` sur Ubuntu (charge de travail `maui-android`, tests de Core et d'architecture, contrôle du client généré, `dotnet format`, construction Release des deux APK, **taille de l'APK publiée dans le résumé du job et comparée au budget de 40 Mo** : avertissement au-delà, non bloquant à cette itération) ; job `mobile-ios` selon D12. Les nouveaux checks obligatoires de `develop` sont à déclarer par l'utilisateur. | DAT § 13 (jobs Angular workspace, MAUI Android, MAUI iOS). Le budget devient bloquant quand une mesure réelle l'a validé (itération 19, durcissement). |
@@ -65,14 +65,14 @@ Livrer le socle des cinq applications clientes, sans fonctionnalité métier nou
 - Create: `docs/realisation/implementation-notes/iteration-10.md`
 - Modify: `docs/realisation/README.md` (section « Iteration 10 - Socle front et mobile » : contrats ci-dessus ; ligne de l'itération 09 du tableau de statut mise à jour : close le 04/12/2026)
 
-- [ ] **Step 1:** créer la branche `iteration/10_socle_front_mobile` depuis `develop` à jour (`bf3785b` ou suivant) ; consigner la référence de base (`git rev-parse HEAD`).
-- [ ] **Step 2:** créer la note (canevas du skill : décisions D1 à D14, validations attendues, prérequis du poste : charge de travail MAUI, SDK Android, JDK, émulateur ou appareil).
+- [x] **Step 1:** créer la branche `iteration/10_socle_front_mobile` depuis `develop` à jour (`bf3785b` ou suivant) ; consigner la référence de base (`git rev-parse HEAD`).
+- [x] **Step 2:** créer la note (canevas du skill : décisions D1 à D14, validations attendues, prérequis du poste : charge de travail MAUI, SDK Android, JDK, émulateur ou appareil).
 
 ### Task 2: Rédiger le cahier de recette
 
 **Files:** Create: `docs/realisation/recette/iteration-10.md`
 
-- [ ] **Step 1:** cas de test dérivés des critères d'acceptation :
+- [x] **Step 1:** cas de test dérivés des critères d'acceptation :
 
 | CT | Objet | Type |
 | --- | --- | --- |
@@ -96,9 +96,9 @@ Livrer le socle des cinq applications clientes, sans fonctionnalité métier nou
 - Create: `Healthy.DesignSystem/fonts/maui/MaterialSymbolsRounded.ttf` et sa licence (`fonts/maui/LICENSE-MaterialSymbols.txt`)
 - Modify: `Healthy.DesignSystem/README.md` (point 4 de l'intégration MAUI tranché), ADR 0003 (« Suite », point 2 fait)
 
-- [ ] **Step 1:** job `design-system` : `actions/setup-node` (Node 24, cache sur `Healthy.DesignSystem/package-lock.json`), `npm ci`, `npm run check`, `git diff --exit-code -- Healthy.DesignSystem/dist`.
-- [ ] **Step 2:** ajouter la police variable Material Symbols Rounded (TTF, Apache-2.0, version et somme SHA-256 consignées dans la note) ; vérifier que `.gitleaks.toml` et `semgrep` ne la signalent pas.
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** job `design-system` : `actions/setup-node` (Node 24, cache sur `Healthy.DesignSystem/package-lock.json`), `npm ci`, `npm run check`, `git diff --exit-code -- Healthy.DesignSystem/dist`.
+- [x] **Step 2:** ajouter la police Material Symbols Rounded (instance statique de la police variable, TTF, Apache-2.0, version et somme SHA-256 consignées dans la note) ; vérifier que `.gitleaks.toml` et `semgrep` ne la signalent pas.
+- [x] **Step 3: Vérifier**
 ```
 cd Healthy.DesignSystem && npm ci && npm run check && git diff --exit-code -- dist
 ```
@@ -111,10 +111,10 @@ Expected: vert ; essai par mutation (CT-10-004) : modifier une valeur de `tokens
 - Create: `Healthy.Web/angular.json`, `package.json`, `package-lock.json`, `tsconfig.json`, `eslint.config.js`, `.gitignore`, `README.md` (déplacés depuis le Dashboard et adaptés)
 - Modify: `Healthy.Web/projects/backoffice/Dockerfile` (chemins, sortie `dist/backoffice`), `docker-compose.full.yml` (service `backoffice`), `.github/workflows/ci.yml` (`frontend` → `web`, `quality`, `audit`), `images.yml` (composant `backoffice`), `.github/dependabot.yml`, `.editorconfig`, `.claude/agents/implementeur.md`
 
-- [ ] **Step 1:** déplacer par `git mv` ; remonter `package.json`, `package-lock.json`, `angular.json`, `eslint.config.js` et les `tsconfig` à la racine du workspace ; `angular.json` : projet `backoffice` (`root: projects/backoffice`, `sourceRoot: projects/backoffice/src`, sortie `dist/backoffice`, seuils de couverture inchangés), `newProjectRoot: projects`.
-- [ ] **Step 2:** adapter le `Dockerfile` (contexte : racine du dépôt), le compose, les workflows, Dependabot et les autres références ; `git grep -n "Healthy.Dashboard"` ne renvoie plus que l'historique (`CHANGELOG.md`, `docs/realisation/`, `planning/`, `docs/PLAN_DE_TRAVAIL.md`).
-- [ ] **Step 3:** aucun changement de comportement ni d'apparence : aucune ligne de `src/` modifiée hors chemins d'import cassés par le déplacement.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** déplacer par `git mv` ; remonter `package.json`, `package-lock.json`, `angular.json`, `eslint.config.js` et les `tsconfig` à la racine du workspace ; `angular.json` : projet `backoffice` (`root: projects/backoffice`, `sourceRoot: projects/backoffice/src`, sortie `dist/backoffice`, seuils de couverture inchangés), `newProjectRoot: projects`.
+- [x] **Step 2:** adapter le `Dockerfile` (contexte : racine du dépôt), le compose, les workflows, Dependabot et les autres références ; `git grep -n "Healthy.Dashboard"` ne renvoie plus que l'historique (`CHANGELOG.md`, `docs/realisation/`, `planning/`, `docs/PLAN_DE_TRAVAIL.md`).
+- [x] **Step 3:** aucun changement de comportement ni d'apparence : aucune ligne de `src/` modifiée hors chemins d'import cassés par le déplacement.
+- [x] **Step 4: Vérifier**
 ```
 cd Healthy.Web && npm ci && npx ng build backoffice && npx ng test backoffice --watch=false --coverage && npx ng lint backoffice
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build   # sous WSL ; back-office sur http://localhost:4200
@@ -281,7 +281,7 @@ Validation documentaire : `CLAUDE.md`, `README.md`, `FRONTEND_ARCHITECTURE.md`, 
 | Charge de travail MAUI ou SDK Android instables sous .NET 10 (poste, runner Ubuntu) | Moyen | Versions de la charge de travail consignées ; installation scriptée dans la CI ; documentation de la mise en place du poste |
 | Coût ou indisponibilité du runner macOS (dépôt privé) | Moyen | D12 : job iOS hors PR, déclenchement manuel et hebdomadaire |
 | Budget Android dépassé dès le squelette (MAUI pèse lourd) | Moyen | Mesure de référence (CT-10-011), taille suivie à chaque PR ; leviers à l'itération 19 : AOT partiel, trimming, suppression des ressources inutiles |
-| Polices variables (Material Symbols) mal rendues sur Android ancien | Faible | Vérification sur l'appareil d'entrée de gamme (CT-10-010, 011) ; repli sur des icônes SVG |
+| Police d'icônes (instance statique de Material Symbols Rounded, 1,8 Mo) mal rendue ou trop lourde sur Android ancien | Faible | Vérification sur l'appareil d'entrée de gamme (CT-10-010, 011) ; repli sur des icônes SVG |
 | Aspect du back-office changé sans référence de recette | Faible | Captures avant et après jointes (CT-10-002) |
 | Code généré volumineux qui alourdit les revues | Faible | Exclusion du lint et de la couverture ; revue limitée au diff de `openapi.yaml` et à la configuration du générateur |
 
@@ -306,3 +306,4 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), validations unitaires des s
 | --- | --- |
 | 04/12/2026 | Plan rédigé (D1 à D14) |
 | 04/12/2026 | Points ouverts tranchés par l'utilisateur : D12 (job iOS sur macOS, manuel et hebdomadaire, non obligatoire), D5 et D6 (code généré versionné et contrôlé en CI), D11 (taille de l'APK en avertissement, bloquante à l'itération 19), prérequis MAUI installés et appareil Android d'entrée de gamme fourni par l'utilisateur |
+| 04/12/2026 | D8 : police Material Symbols Rounded livrée en instance statique (FILL 0, wght 400, GRAD 0, opsz 24), produite par un script reproductible, au lieu de la police variable de 15,2 Mo (décision de l'utilisateur) |

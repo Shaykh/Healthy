@@ -1,6 +1,6 @@
 # Healthy.DesignSystem – charte graphique « Vitalité »
 
-Source unique de la charte graphique de toutes les applications Healthy : backoffice web (`Healthy.Dashboard`), web grand public, applications mobiles .NET MAUI professionnelles et grand public. La vitrine navigable (principes, couleurs, typographie, composants avec aperçus, règles par plateforme) est le Design System « Healthy · Charte Vitalité » ; **en cas d'écart, ce dossier fait foi**. Décision et alternatives : [ADR 0003](../docs/adr/0003-charte-graphique-et-jetons-de-design.md).
+Source unique de la charte graphique de toutes les applications Healthy : backoffice web (`Healthy.Web/projects/backoffice`, ex-Dashboard), web grand public, applications mobiles .NET MAUI professionnelles et grand public. La vitrine navigable (principes, couleurs, typographie, composants avec aperçus, règles par plateforme) est le Design System « Healthy · Charte Vitalité » ; **en cas d'écart, ce dossier fait foi**. Décision et alternatives : [ADR 0003](../docs/adr/0003-charte-graphique-et-jetons-de-design.md).
 
 ## Contenu
 
@@ -112,7 +112,7 @@ La compilation du thème a été vérifiée avec `sass` et `@angular/material` 2
    ```
 
 3. `App.xaml` : fusionner `HealthyColors.xaml`, `HealthyTokens.xaml`, puis `HealthyStyles.xaml`, dans cet ordre (les styles référencent les deux premiers).
-4. Icônes : ajouter la police Material Symbols Rounded en TTF (le paquet npm ne fournit que du woff2) ; à décider à la création du premier projet MAUI.
+4. Icônes : la police **Material Symbols Rounded** (TTF, licence Apache-2.0) est fournie dans `fonts/maui/MaterialSymbolsRounded.ttf` (le paquet npm ne fournit que du woff2), sous la forme d'une **instance statique** (environ 1,8 Mo) de la police variable officielle (15,2 Mo), aux réglages par défaut de la charte : `FILL` 0, `wght` 400, `GRAD` 0, `opsz` 24. Pour la régénérer : `python -m venv <dossier>`, `pip install -r scripts/requirements.txt` (fonttools épinglé), puis `python -I scripts/material-symbols-instance.py <police-variable-source.ttf> <sortie.ttf>` (le script vérifie la somme SHA-256 de la source). Elle est livrée avec sa licence `fonts/maui/LICENSE-MaterialSymbols.txt` ; la source, le commit et la somme SHA-256 sont consignés dans la note de réalisation de l'itération 10 (Task 3). Elle s'enregistre comme les autres, par exemple `fonts.AddFont("MaterialSymbolsRounded.ttf", "MaterialSymbols")` ; les projets MAUI la lient depuis ce dossier (D8 de l'itération 10).
 
 Les XAML générés sont validés comme XML ; ils n'ont pas encore été compilés dans un projet MAUI (aucun n'existe dans le dépôt).
 
@@ -121,4 +121,4 @@ Les XAML générés sont validés comme XML ; ils n'ont pas encore été compil�
 - Les TTF MAUI ne contiennent que le sous-ensemble latin (français, anglais, €) ; ni Lexend ni Atkinson ne couvrent ɛ et ɔ (langues ivoiriennes) : le système bascule alors sur la police de l'appareil.
 - Le logo Seneya (piste « Rosée », retenue le 02/12/2026) doit encore être affiné par un graphiste, et le nom comme le logo doivent être vérifiés auprès de l'OAPI avant toute communication externe.
 - Le code, les fichiers générés (`HealthyColors.xaml`, préfixe `--hy-*`) et les projets gardent le nom de code `Healthy` : seule la marque visible des utilisateurs s'appelle Seneya.
-- `dist/` est versionné pour que les équipes MAUI n'aient pas besoin de Node ; toute modification de `tokens/` doit être suivie de `npm run check` et du commit de `dist/` (contrôle CI à ajouter, voir l'ADR).
+- `dist/` est versionné pour que les équipes MAUI n'aient pas besoin de Node ; toute modification de `tokens/` doit être suivie de `npm run check` et du commit de `dist/` (contrôle CI : job `design-system` de `.github/workflows/ci.yml`, voir l'ADR).

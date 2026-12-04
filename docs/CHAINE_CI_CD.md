@@ -9,7 +9,7 @@ Contexte du dépôt : GitHub, dépôt **privé sans GitHub Advanced Security** (
 ```mermaid
 flowchart LR
   subgraph PR["Pull request vers develop ou main"]
-    ci["ci.yml : backend (x9), integration, frontend, quality, audit, e2e"]
+    ci["ci.yml : backend (x9), integration, web, design-system, quality, audit, e2e"]
     cs["code-security.yml : semgrep, gitleaks"]
     imgpr["images.yml : scan (x9), sans publication"]
   end
@@ -48,7 +48,8 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | --- | --- | --- | --- |
 | `backend (<solution>)` x9 | `ci.yml` | `dotnet test` hors intégration, couverture de lignes, seuil par solution | Oui |
 | `integration` | `ci.yml` | Tests d'intégration Testcontainers (8 solutions), couverture publiée dans le résumé | Oui (tests) ; couverture non bloquante |
-| `frontend` | `ci.yml` | `ng build` et `ng test` du Dashboard | Oui |
+| `web` (ex-`frontend`, itération 10) | `ci.yml` | `ng build backoffice` et `ng test backoffice` (workspace `Healthy.Web`) | Oui |
+| `design-system` (itération 10) | `ci.yml` | `npm ci`, `npm run check` (58 paires de contraste) puis `git diff --exit-code -- dist` dans `Healthy.DesignSystem` : `dist/` à jour | Oui |
 | `quality` | `ci.yml` | `dotnet format --verify-no-changes` (10 solutions) et `ng lint` | Oui |
 | `audit` | `ci.yml` | Vulnérabilités NuGet et npm de niveau High ou Critical, hors exceptions datées | Oui |
 | `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32) puis `Healthy.E2E` | Oui |
@@ -57,7 +58,7 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | `scan (<composant>)` x9 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : empêche la publication |
 | `publish (<composant>)` x9 | `images.yml` | Publication GHCR avec provenance et SBOM, vérifiées par le job | Oui |
 
-**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`. Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
+**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `backend`, `integration`, `web`, `design-system`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`. Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
 
 Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj`), npm et couches Docker (`type=gha`, une portée par composant).
 
@@ -65,7 +66,7 @@ Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches 
 
 - Seuils dans `.github/coverage-thresholds.json` : un entier par solution, égal à la valeur mesurée arrondie à l'entier inférieur (D7, D31). Le seuil porte sur la couverture de lignes **des tests unitaires** dans le job `backend`.
 - **Cliquet** : un seuil ne baisse jamais. Une itération qui améliore la couverture relève le seuil de la solution concernée dans la même PR. Une baisse demande une justification écrite dans la note de l'itération.
-- **Dashboard (itération 07, D14)** : seuils de couverture (lignes et branches) dans `Healthy.Dashboard/angular.json` (cible `test`, `coverageThresholds`), égaux à la couverture mesurée sous Vitest (v8) arrondie à l'entier inférieur, hors `src/app/testing/**`, `src/environments/**` et `*.spec.ts` ; le job `frontend` exécute `npx ng test --watch=false --coverage`, qui échoue sous le seuil. Même règle du cliquet ; ces seuils ne sont pas dans `coverage-thresholds.json` (lu uniquement par `check-coverage.sh`, propre au backend).
+- **Back-office (itération 07, D14 ; déplacé à l'itération 10)** : seuils de couverture (lignes et branches) dans `Healthy.Web/angular.json` (projet `backoffice`, cible `test`, `coverageThresholds`), égaux à la couverture mesurée sous Vitest (v8) arrondie à l'entier inférieur, hors `projects/backoffice/src/app/testing/**`, `projects/backoffice/src/environments/**` et `*.spec.ts` ; le job `web` exécute `npx ng test backoffice --watch=false --coverage`, qui échoue sous le seuil. Même règle du cliquet ; ces seuils ne sont pas dans `coverage-thresholds.json` (lu uniquement par `check-coverage.sh`, propre au backend).
 - Le script `.github/scripts/check-coverage.sh` publie le résumé dans le résumé du job. La couverture du job `integration` est publiée mais non bloquante.
 - Point de vigilance : Shared est à son seuil exact (60 %).
 
@@ -89,7 +90,7 @@ Aucune exception npm n'est active au 27/11/2026 : les 81 exceptions de l'itérat
 
 ## Images
 
-Neuf composants publiés : `appointment-api`, `billing-api`, `dashboard`, `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
+Neuf composants publiés : `appointment-api`, `backoffice` (ex-`dashboard`, itération 10), `billing-api`, `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
 
 | Contexte | Tags |
 | --- | --- |
@@ -105,7 +106,7 @@ Chaîne de confiance (D35, D37) :
 
 Garantie : l'image poussée est celle que le job `publish` vient de scanner (même builder, le second build réutilise le cache local), que le cache GHA ait été trouvé ou non. Le job `scan` reste une première barrière (échec rapide, SARIF conservé) ; il peut différer de `publish` pour les paquets tirés à la date de construction (`apt-get`, `apk upgrade`), c'est pourquoi `publish` scanne à nouveau avant de pousser. Le manifeste (date de création, provenance, SBOM) est propre à la construction finale.
 
-Limite connue : l'image du Dashboard exécute `apk upgrade` à la construction (la base `nginx-unprivileged` épinglée est en retard sur les correctifs Alpine), donc son contenu dépend de la date de construction.
+Limite connue : l'image du back-office exécute `apk upgrade` à la construction (la base `nginx-unprivileged` épinglée est en retard sur les correctifs Alpine), donc son contenu dépend de la date de construction.
 
 Les attestations d'artefacts GitHub (`actions/attest-build-provenance`, `gh attestation verify`) et la signature Sigstore publique ne sont **pas** utilisées : indisponibles sur un dépôt privé hors GitHub Enterprise Cloud, et la signature publique exposerait le nom du dépôt dans un journal de transparence public (D35).
 

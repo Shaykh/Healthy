@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
-# Image of the Angular Dashboard. Build context: repository root.   docker build -f Healthy.Dashboard/Dockerfile .
+# Image of the Angular back-office. Build context: repository root.   docker build -f Healthy.Web/projects/backoffice/Dockerfile .
 # Base images are pinned by digest (D6). nginx-unprivileged runs as a non-root user (D28).
 
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
 WORKDIR /app
-COPY Healthy.Dashboard/package.json Healthy.Dashboard/package-lock.json ./
+COPY Healthy.Web/package.json Healthy.Web/package-lock.json ./
 RUN npm ci
-COPY Healthy.Dashboard/ ./
-RUN npm run build
+COPY Healthy.Web/ ./
+RUN npx ng build backoffice
 
 FROM nginxinc/nginx-unprivileged:alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS final
 # Alpine packages of the base image are upgraded at build time: the pinned base image lags behind the security fixes
@@ -15,13 +15,13 @@ FROM nginxinc/nginx-unprivileged:alpine@sha256:b5047b9b76845eac124358373c6852377
 USER root
 RUN apk upgrade --no-cache
 USER 101
-COPY Healthy.Dashboard/docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --chmod=755 Healthy.Dashboard/docker/40-env.sh /docker-entrypoint.d/40-env.sh
-COPY --from=build /app/dist/healthy-dashboard/browser /usr/share/nginx/html
+COPY Healthy.Web/projects/backoffice/docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=755 Healthy.Web/projects/backoffice/docker/40-env.sh /docker-entrypoint.d/40-env.sh
+COPY --from=build /app/dist/backoffice/browser /usr/share/nginx/html
 EXPOSE 8080
 ARG VERSION=dev
 ARG REVISION=unknown
-LABEL org.opencontainers.image.title="healthy-dashboard" \
+LABEL org.opencontainers.image.title="healthy-backoffice" \
       org.opencontainers.image.source="https://github.com/Shaykh/Healthy" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.version="${VERSION}"

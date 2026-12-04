@@ -139,6 +139,22 @@ Décisions D1 à D14 du plan : rôles PostgreSQL séparés `healthy_migrator` et
 
 Note : [implementation-notes/iteration-09.md](implementation-notes/iteration-09.md) ; cahier de recette : [recette/iteration-09.md](recette/iteration-09.md).
 
+## Iteration 10 - Socle front et mobile
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [docs/cadrage/HEALTHY-Architecture.md](../cadrage/HEALTHY-Architecture.md) § 3 et 9 : couche des applications clientes (décisions C6 et C12) ;
+- [docs/cadrage/HEALTHY-Architecture-Technique.md](../cadrage/HEALTHY-Architecture-Technique.md) § 13 et 15 : jobs CI Angular et MAUI, budget mobile ;
+- [docs/cadrage/HEALTHY-Guide-Conception-Technique.md](../cadrage/HEALTHY-Guide-Conception-Technique.md) parties B, C et D.2 : workspace web, applications mobiles, clients générés ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) : contrat REST dont sont générés les clients Angular et .NET (aucune route ajoutée par cette itération) ;
+- [Healthy.DesignSystem/README.md](../../Healthy.DesignSystem/README.md) et [ADR 0003](../adr/0003-charte-graphique-et-jetons-de-design.md) : charte Vitalité (jetons, polices, dictionnaires XAML) ;
+- [docs/FRONTEND_ARCHITECTURE.md](../FRONTEND_ARCHITECTURE.md) et [docs/CHAINE_CI_CD.md](../CHAINE_CI_CD.md) ;
+- [CLAUDE.md](../../CLAUDE.md) : conventions, langue.
+
+Décisions D1 à D14 du plan : déplacement du Dashboard par `git mv` en `Healthy.Web/projects/backoffice` (D1), bibliothèques partagées consommées depuis les sources (D2), thème Vitalité et mode sombre selon le système (D3), couleurs en dur interdites et contrôlées en CI (D4), clients générés et versionnés, `ng-openapi-gen` (D5) et Kiota (D6), solution `Healthy.Mobile` hors de `healthy.slnx` (D7), ressources de la charte liées depuis `Healthy.DesignSystem` et police Material Symbols Rounded (D8), traductions `errors.gateway.*` (D9), établissement actif côté web (D10), jobs CI `web`, `design-system`, `mobile` (D11), job iOS manuel et hebdomadaire (D12), image Docker du seul back-office (D13), cliquet de couverture par projet (D14).
+
+Note : [implementation-notes/iteration-10.md](implementation-notes/iteration-10.md) ; cahier de recette : [recette/iteration-10.md](recette/iteration-10.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -152,4 +168,5 @@ Note : [implementation-notes/iteration-09.md](implementation-notes/iteration-09.
 | 06 | Industrialisation | 🟡 tâches 1 à 13 réalisées ; non close : validations après fusion (D16) à faire par l'utilisateur | [iteration-06](implementation-notes/iteration-06.md) |
 | 07 | Migration Angular 19 → 22 et remplacement de PrimeNG | ✅ close le 30/11/2026 (recette prononcée OK par l'utilisateur le 30/11/2026, CI de la PR verte) : Angular 22.3 + Angular Material 22.3, Vitest, zoneless et OnPush, audit npm à 0 vulnérabilité sans exception ; 244 tests verts ; anomalies de recette AN-07-08 à 10 corrigées | [iteration-07](implementation-notes/iteration-07.md) |
 | 08 | Documentation et commentaires XML en français | ✅ Close le 01/12/2026 : Tasks 1 à 15 réalisées (glossaire validé le 30/11/2026, revues de fin d'itération traitées, CI de la PR verte) ; recette jouée OK (CT-08-001 à 007, anomalies REV-08-011 et AN-08-01 corrigées pendant la séance ; rattrapage CT-03-006 OK) ; constats D15 consolidés, bilan final des 9 chantiers dans `docs/PLAN_DE_TRAVAIL.md` | [iteration-08](implementation-notes/iteration-08.md) |
-| 09 | Socle back-end de la plateforme | 🟡 Tâches 1 à 12 réalisées (points d'arrêt 1 à 4 soumis à l'utilisateur), campagne jouée le 03/12/2026 ; non close : CI de la PR et décision de sortie à valider | [iteration-09](implementation-notes/iteration-09.md) |
+| 09 | Socle back-end de la plateforme | ✅ Close le 04/12/2026 : tâches 1 à 12 réalisées, revue de fin d'itération traitée, recette jouée et acceptée (CT-09-001 à 011), CI de la PR verte ; PR #52 fusionnée dans `develop` (`bf3785b`) | [iteration-09](implementation-notes/iteration-09.md) |
+| 10 | Socle front et mobile | 🟡 En cours : branche `iteration/10_socle_front_mobile` (base du diff `f228580`) ; tâches 1 à 4 réalisées (point d'arrêt 1 soumis à l'utilisateur) | [iteration-10](implementation-notes/iteration-10.md) |

@@ -147,15 +147,16 @@ jobs:
           path: ${{ runner.temp }}/results/*.trx
           if-no-files-found: warn
 
-  frontend:
-    name: frontend
+  # Healthy.DesignSystem (Iteration 10, D11): the generated outputs (dist/) must be up to date and the contrast checks must pass.
+  design-system:
+    name: design-system
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: Healthy.Dashboard
+        working-directory: Healthy.DesignSystem
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -164,11 +165,36 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: Healthy.Dashboard/package-lock.json
+          cache-dependency-path: Healthy.DesignSystem/package-lock.json
       - run: npm ci
-      - run: npx ng build
+      # Regenerates dist/ and fails when a contrast ratio falls under its threshold.
+      - run: npm run check
+      # A token changed without regenerating dist/ shows up as a difference in the working tree.
+      - run: git diff --exit-code -- dist
+
+  # Angular workspace (Iteration 10, D1, D11): the back-office (former Dashboard) lives in Healthy.Web/projects/backoffice.
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: Healthy.Web
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Healthy.Web/package-lock.json
+      - run: npm ci
+      - run: npx ng build backoffice
       # Vitest (jsdom, no browser); the coverage thresholds of angular.json (lines, branches) are blocking (D14).
-      - run: npx ng test --watch=false --coverage
+      - run: npx ng test backoffice --watch=false --coverage
 
   # Formatting (D8): `dotnet format --verify-no-changes` on every solution, and Angular lint.
   quality:
@@ -203,9 +229,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: Healthy.Dashboard/package-lock.json
+          cache-dependency-path: Healthy.Web/package-lock.json
       - name: ng lint
-        working-directory: Healthy.Dashboard
+        working-directory: Healthy.Web
         run: |
           npm ci
           npx ng lint
@@ -234,7 +260,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: Healthy.Dashboard/package-lock.json
+          cache-dependency-path: Healthy.Web/package-lock.json
       - name: NuGet audit (every solution)
         run: |
           mkdir -p "${{ runner.temp }}/audit"
@@ -243,7 +269,7 @@ jobs:
             dotnet list "Healthy.${solution}/Healthy.${solution}.slnx" package --vulnerable --include-transitive --no-restore --format json > "${{ runner.temp }}/audit/nuget-${solution}.json"
           done
       - name: npm audit
-        working-directory: Healthy.Dashboard
+        working-directory: Healthy.Web
         run: |
           npm ci
           npm audit --json > "${{ runner.temp }}/audit/npm.json" || true

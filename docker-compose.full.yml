@@ -1,4 +1,4 @@
-# Full stack: 7 APIs, Gateway, Dashboard and migration job, on top of the infrastructure of docker-compose.yml.
+# Full stack: 7 APIs, Gateway, back-office and migration job, on top of the infrastructure of docker-compose.yml.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 #
@@ -154,10 +154,10 @@ services:
       staff-api:
         condition: service_healthy
 
-  dashboard:
+  backoffice:
     build:
       context: .
-      dockerfile: Healthy.Dashboard/Dockerfile
+      dockerfile: Healthy.Web/projects/backoffice/Dockerfile
     environment:
       # URLs seen from the user's browser (not from the containers).
       DASHBOARD_GATEWAY_URL: http://localhost:5160

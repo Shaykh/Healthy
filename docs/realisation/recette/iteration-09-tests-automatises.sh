@@ -82,8 +82,8 @@ if [[ "$mode" == "sans-docker" ]]; then
 
   echo
   echo "=== CT-09-007 : messages d'erreur du Dashboard"
-  echo "    npx ng test --watch=false --include src/app/core/http/http-error.util.spec.ts"
-  if (cd Healthy.Dashboard && npx ng test --watch=false --include src/app/core/http/http-error.util.spec.ts); then
+  echo "    npx ng test backoffice --watch=false --include projects/backoffice/src/app/core/http/http-error.util.spec.ts"
+  if (cd Healthy.Web && npx ng test backoffice --watch=false --include projects/backoffice/src/app/core/http/http-error.util.spec.ts); then
     results+=("OK  CT-09-007  messages d'erreur du Dashboard (http-error.util.spec.ts)")
   else
     results+=("KO  CT-09-007  messages d'erreur du Dashboard (http-error.util.spec.ts)")

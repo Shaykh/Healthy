@@ -1,12 +1,12 @@
 {
-  "name": "healthy-dashboard",
+  "name": "healthy-web",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "start": "ng serve backoffice",
+    "build": "ng build backoffice",
+    "watch": "ng build backoffice --watch --configuration development",
+    "test": "ng test backoffice",
     "lint": "ng lint"
   },
   "private": true,

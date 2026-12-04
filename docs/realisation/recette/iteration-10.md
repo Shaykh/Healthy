@@ -1,0 +1,136 @@
+# Cahier de recette - Iteration 10 : Socle front et mobile
+
+Périmètre : workspace Angular `Healthy.Web` (back-office déplacé depuis le Dashboard, bibliothèques partagées, squelettes `patient-web` et `pro-portal`), charte Vitalité du back-office, clients d'API générés (Angular et .NET), solution `Healthy.Mobile` (applications MAUI Patient et Pro), CI qui construit, teste et contrôle chacune d'elles. Plan : [planning/iteration-10-socle-front-et-mobile.md](../../../planning/iteration-10-socle-front-et-mobile.md) ; note : [implementation-notes/iteration-10.md](../implementation-notes/iteration-10.md).
+
+Statut de la campagne : **à jouer** (cahier rédigé à la Task 2 ; les constats déjà obtenus aux points d'arrêt sont reportés dans la colonne « Statut » et dans la synthèse en fin de document).
+
+## Principe
+
+- CT-10-001 (volet pile complète), CT-10-002, CT-10-005 (volet navigateur), CT-10-006 (volet back-office), CT-10-010 et CT-10-011 sont **manuels** ; les autres cas sont **automatisés** : leur résultat est constaté par la CI de la PR (jobs `web`, `design-system`, `mobile`, `mobile-ios`).
+- Chaque cas cite l'exigence (critère d'acceptation du plan, décision `D<n>`) et la tâche qui le livre.
+- Un cas est « OK » si les résultats attendus sont obtenus. Statuts : À jouer, OK, KO, Non joué (avec justification). Un cas qui n'a pas de verdict absolu (CT-10-011 : mesure) est « OK » quand les valeurs sont consignées.
+- Les **essais par mutation** (CT-10-003, 004, 008) consistent à introduire volontairement l'écart que le contrôle doit détecter, constater l'échec, puis retirer la mutation ; la commande, la sortie résumée et le retrait sont consignés dans la note de réalisation.
+
+## Prérequis de l'environnement de recette
+
+Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points propres à cette itération.
+
+1. **Web** : Node.js 24 et npm ; `cd Healthy.Web && npm ci`.
+2. **Pile complète** (CT-10-001, 006) : Docker, donc sous WSL, depuis une copie du dépôt hors de `/mnt/c` sans sorties de build (pas de Docker sous Windows sur ce poste) :
+
+   ```bash
+   rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude dist --exclude coverage /mnt/c/Cheick/healthy/ ~/hs-it/
+   cd ~/hs-it && docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
+   curl -i http://localhost:5160/health      # attendu : 200
+   ```
+
+   Le back-office est servi sur `http://localhost:4300` (port publié par le compose « full » ; `4200` est le port du serveur de développement `ng serve`). Connexion avec l'utilisateur de développement `e2e-admin` (mot de passe `e2e-dev-password`, realm `healthy`, voir `docker/keycloak/realm-healthy.json`). Si un conteneur ou un port de la machine est déjà pris (par exemple Redis sur `6379`), publier Redis sur un autre port : `REDIS_PORT=6390`. Arrêt : `docker compose -f docker-compose.yml -f docker-compose.full.yml down -v` **depuis `~/hs-it` seulement** (efface les volumes de la copie).
+3. **Mobile** (CT-10-009 à 012) : SDK .NET du dépôt (`global.json`), charge de travail MAUI `maui-android` (et `maui` sur macOS), SDK Android et JDK selon la documentation MAUI de .NET 10, **installés par l'utilisateur** (procédure consignée dans la note et le `README` de `Healthy.Mobile`) ; un émulateur Android puis un **appareil Android d'entrée de gamme réel**, fourni par l'utilisateur (modèle et version d'Android consignés).
+4. **Navigateur** pour les cas manuels du web (CT-10-002, 005, 006), en clair et en sombre (préférence du système d'exploitation).
+
+## Cas de test
+
+| CT | Cas | Exigence | Tâche | Type | Test automatisé ou procédure | Statut |
+| --- | --- | --- | --- | --- | --- | --- |
+| CT-10-001 | Le back-office, déplacé dans le workspace, se construit, passe ses tests et son lint, et fonctionne comme avant (parcours patients, personnel, administration ; connexion Keycloak) | Critère 1, D1, D13 | 4 | Auto (CI `web`) + Manuel (pile complète) | Job `web` ; pas-à-pas ci-dessous | À jouer (volet automatique constaté en local au point d'arrêt 1 : 280 tests avant et après le déplacement, couverture inchangée, lint propre) |
+| CT-10-002 | Le back-office porte la charte Vitalité : couleurs, polices Lexend et Atkinson, densité compacte, icônes arrondies, mode sombre selon le système ; nouvelles captures de référence | Critère 2, D3 | 6 | Manuel | Pas-à-pas ci-dessous ; captures avant et après jointes à la note | À jouer (Task 6) |
+| CT-10-003 | Une couleur en dur ajoutée dans une feuille de style de `Healthy.Web/projects` fait échouer la CI | Critère 2, D4 | 6 | Auto (script, essai par mutation consigné) | `.github/scripts/check-hardcoded-colors.sh Healthy.Web/projects` | À jouer (Task 6) |
+| CT-10-004 | Un jeton modifié dans `Healthy.DesignSystem/tokens` sans régénération de `dist/` fait échouer la CI | Critère 6, D11 | 3 | Auto (job `design-system`, essai par mutation consigné) | `npm run check` puis `git diff --exit-code -- dist` | OK le 04/12/2026 en local (mutation : `git diff --exit-code -- dist` en échec, code 1, 4 fichiers de `dist/` ; mutation retirée, code 0) ; job de la CI à constater |
+| CT-10-005 | `patient-web` et `pro-portal` démarrent, affichent la coque Seneya (logo, densité propre à chacun), changent de langue (fr, en), affichent une page 404 traduite | Critère 3, D2, D3 | 8 | Auto (Vitest) + Manuel (navigateur) | Tests des deux projets ; `npx ng serve patient-web` (4201) et `npx ng serve pro-portal` (4202) | À jouer (Task 8) |
+| CT-10-006 | Erreurs : un problem+json `gateway.upstream_unavailable` affiche le message traduit ; un code inconnu retombe sur le message par statut | Critère 3, D9 | 5 | Auto (Vitest) + Manuel (back-office, Gateway sans service amont) | Tests de `httpErrorDetail` ; pas-à-pas ci-dessous | À jouer (Task 5) |
+| CT-10-007 | `pro-portal` ajoute `X-Establishment-Id` quand un établissement est actif, et seulement vers la Gateway | Critère 3, D10 | 5, 8 | Auto (Vitest) | Tests de `establishmentInterceptor` et de `ActiveEstablishmentService` | À jouer (Tasks 5 et 8) |
+| CT-10-008 | Une opération modifiée dans `openapi.yaml` sans régénération des clients fait échouer la CI (web et mobile) | Critère 4, D5, D6 | 7, 10 | Auto (CI, essai par mutation consigné) | `npm run generate:api` puis `git diff --exit-code` (web) ; `dotnet kiota generate` puis `git diff --exit-code` (mobile) | À jouer (Tasks 7 et 10) |
+| CT-10-009 | Client .NET : une réponse problem+json est lue en `ApiProblem` avec son `code` ; les règles d'architecture du mobile sont actives | Critère 5, D6, D7 | 9 | Auto (`Healthy.Mobile.Core.Tests`, `Healthy.Mobile.ArchitectureTests`) | `dotnet test` des deux projets | À jouer (Task 9) |
+| CT-10-010 | Les applications Patient et Pro s'installent sur Android (émulateur puis appareil), affichent la coque Shell à la charte (polices, couleurs, icônes, icône d'application et écran de démarrage Seneya), en clair et en sombre | Critère 5, D8 | 9 | Manuel | Pas-à-pas ci-dessous | À jouer (Task 9) |
+| CT-10-011 | Mesure de référence sur un Android d'entrée de gamme réel : taille de l'APK, démarrage à froid, mémoire, pour les deux applications | Critère 7, D11 | 9, 10 | Manuel (valeurs consignées, non bloquant) | Pas-à-pas ci-dessous | À jouer (Task 11) |
+| CT-10-012 | Les deux applications compilent pour iOS (selon D12) | Critère 5, D12 | 10 | Auto (job `mobile-ios`) | Premier déclenchement manuel (`workflow_dispatch`) du job | À jouer (Task 10) |
+
+## Détail
+
+### CT-10-001 : le back-office dans le workspace
+
+**Automatisé.** Le job `web` de la CI exécute, dans `Healthy.Web`, `npm ci`, `npx ng build backoffice` et `npx ng test backoffice --watch=false --coverage` ; le job `quality` exécute `npx ng lint`. **Attendu** : 280 tests verts (le nombre d'avant le déplacement), couverture au-dessus des seuils d'`angular.json` (86 % des lignes, 73 % des branches), lint propre, `git grep -n "Healthy.Dashboard"` limité à l'historique.
+
+**Manuel (pile complète).** Terminal WSL, voir le prérequis 2.
+
+1. Construire et démarrer la pile ; **attendu** : l'image du back-office se construit (`docker compose ... images backoffice`), tous les services sont `healthy`.
+2. Ouvrir `http://localhost:4300` ; **attendu** : redirection vers Keycloak ; connexion avec `e2e-admin` ; retour sur l'accueil du back-office (santé de la plateforme).
+3. Patients : lister, rechercher, créer, ouvrir une fiche, la modifier, la supprimer avec confirmation. Personnel : même parcours. Administration : l'accueil affiche l'état de la Gateway et des clusters. **Attendu** : comportement identique à celui d'avant le déplacement.
+4. Changer de langue (fr, en) puis recharger ; **attendu** : la langue est conservée.
+
+### CT-10-002 : la charte Vitalité du back-office
+
+1. Ouvrir le back-office dans un navigateur, système en clair ; relever les couleurs (forêt et terracotta de la charte, plus l'émeraude de Material), les polices (titres en Lexend, texte en Atkinson Hyperlegible Next), la densité (tableaux et champs compacts : `data-density="compact"` sur `<html>`), les icônes (jeu arrondi `material-symbols-rounded`).
+2. Passer le système en sombre ; **attendu** : l'interface suit `prefers-color-scheme` sans bascule manuelle, avec les rôles sombres des jetons.
+3. Comparer aux captures de référence **avant** (états du Dashboard au point d'arrêt 1) et **après** jointes à la note.
+
+### CT-10-003 : aucune couleur en dur
+
+1. `bash .github/scripts/check-hardcoded-colors.sh Healthy.Web/projects` ; **attendu** : code de sortie 0.
+2. Mutation : ajouter `color: #123456;` dans une feuille de style de `Healthy.Web/projects/backoffice/src` ; relancer ; **attendu** : échec avec le fichier et la ligne. Retirer la mutation.
+
+### CT-10-004 : `dist/` à jour
+
+Automatisé par le job `design-system`. Essai par mutation (joué à la Task 3) : modifier une valeur de `Healthy.DesignSystem/tokens/` sans `npm run build` ; `npm run check` régénère `dist/` puis `git diff --exit-code -- dist` échoue (code 1). Retirer la mutation, relancer : code 0.
+
+### CT-10-005 : coques `patient-web` et `pro-portal`
+
+1. `cd Healthy.Web && npx ng serve patient-web` (`http://localhost:4201`) puis `npx ng serve pro-portal` (`http://localhost:4202`).
+2. **Attendu** pour chacune : l'en-tête affiche le logo Seneya, le pied de page est présent, le sélecteur de langue passe de fr à en et inversement (attribut `lang` du document mis à jour), la page d'accueil statique s'affiche, une route inconnue (`/n-importe-quoi`) affiche la page 404 traduite.
+3. Densité : `patient-web` en densité standard (cibles de 48 px), `pro-portal` compacte (`data-density="compact"`).
+4. Aucune authentification n'est demandée (itération 11).
+
+### CT-10-006 : erreurs `gateway.*`
+
+**Automatisé.** Les tests de `httpErrorDetail` couvrent la clé `errors.gateway.upstream_unavailable` (fr et en) et la retombée sur le message par statut pour un code inconnu.
+
+**Manuel (back-office).** Sur la pile complète, arrêter un service amont (`docker compose ... stop patient-api`) puis ouvrir la liste des patients : **attendu** : le message traduit de `gateway.upstream_unavailable` (502) s'affiche dans la langue active ; redémarrer le service. Un code inconnu (non traduit) affiche le message du statut HTTP.
+
+### CT-10-007 : établissement actif
+
+**Automatisé.** Les tests de `establishmentInterceptor` vérifient que l'en-tête `X-Establishment-Id` est ajouté quand un établissement est actif et que l'URL cible la Gateway, absent sinon, absent vers une autre origine ; ceux de `ActiveEstablishmentService` vérifient le signal et la persistance en `sessionStorage` ; ceux de `pro-portal` et de `patient-web` vérifient que seul `pro-portal` enregistre l'intercepteur.
+
+### CT-10-008 : clients générés synchronisés avec le contrat
+
+Automatisé en CI, volets web (job `web`) et mobile (job `mobile`). Essai par mutation, pour chaque volet : modifier un paramètre d'une opération de `docs/api-reference/openapi.yaml` sans régénérer le client ; **attendu** : `git diff --exit-code` en échec. Retirer la mutation.
+
+### CT-10-009 : client .NET et règles d'architecture du mobile
+
+`dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` (lecture d'un problem+json en `ApiProblem` avec `Code`, `Category`, erreurs de validation et `CorrelationId` ; réponse non problem+json en `ApiProblem` générique par statut ; en-tête `X-Correlation-Id`) et `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` (Core sans dépendance à `Microsoft.Maui` ni à un projet d'application ; Patient et Pro sans référence mutuelle ; ViewModels dérivés d'`ObservableObject`).
+
+### CT-10-010 : installation et charte sur Android
+
+1. Construire et installer chaque application sur un émulateur (API 26 ou plus) puis sur l'appareil réel : `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release -t:Install` (et `Pro`).
+2. **Attendu** : l'icône d'application et l'écran de démarrage Seneya s'affichent ; le Shell présente l'accueil et les paramètres ; polices Lexend et Atkinson, couleurs de la charte, icônes Material Symbols Rounded (aucun carré vide, y compris sur l'appareil d'entrée de gamme).
+3. Passer le système en sombre ; **attendu** : les rôles sombres s'appliquent.
+
+### CT-10-011 : mesure de référence du budget Android
+
+Sur l'appareil d'entrée de gamme (modèle et version d'Android consignés), pour chaque application en Release :
+
+1. **Taille de l'APK** : lue dans le résumé du job `mobile` ou sur le fichier produit ; budget 40 Mo.
+2. **Démarrage à froid** : `adb shell am start -W -S <package>/<activité>`, `TotalTime` ; moyenne de cinq mesures ; budget 4 s.
+3. **Mémoire** : `adb shell dumpsys meminfo <package>` (`TOTAL PSS`) après démarrage ; budget 200 Mo.
+
+Les valeurs sont consignées dans la note même si un budget est dépassé (le dépassement devient une limite restante ; le budget est bloquant à l'itération 19).
+
+### CT-10-012 : compilation iOS
+
+Déclencher une première fois le job `mobile-ios` par `workflow_dispatch` ; **attendu** : construction non signée des deux applications réussie sur `macos-latest`.
+
+## Matrice critères d'acceptation et cas
+
+| Critère du plan | Cas |
+| --- | --- |
+| 1. Back-office dans `Healthy.Web/projects/backoffice` avec son historique, tests, lint et image, comportement inchangé | CT-10-001 |
+| 2. Charte Vitalité du back-office, aucune couleur en dur vérifiée en CI | CT-10-002, CT-10-003 |
+| 3. `patient-web` et `pro-portal` : démarrage, charte, marque, traductions, établissement actif | CT-10-005, CT-10-006, CT-10-007 |
+| 4. Clients Angular et .NET générés et contrôlés en CI | CT-10-008 |
+| 5. Applications MAUI : compilation Android (CI) et iOS, installation, charte, erreurs par `code` stable | CT-10-009, CT-10-010, CT-10-012 |
+| 6. La CI échoue si `Healthy.DesignSystem/dist` n'est pas à jour | CT-10-004 |
+| 7. Mesure de référence du budget Android consignée | CT-10-011 |
+| 8. Aucun test supprimé ou affaibli, couverture au-dessus du cliquet, CI verte | Constat de fin d'itération (Task 11) |
+
+## Synthèse de campagne
+
+À renseigner à la Task 11 (cas joués par l'utilisateur : CT-10-001, 002, 005, 006, 010 et 011 ; cas automatisés constatés en CI).

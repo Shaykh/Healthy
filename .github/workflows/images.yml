@@ -1,6 +1,6 @@
 name: images
 
-# Container images (9 published components: 7 APIs, Gateway, Dashboard), Iteration 06, Task 10 (D11, D12, D35, D37).
+# Container images (9 published components: 7 APIs, Gateway, back-office), Iteration 06, Task 10 (D11, D12, D35, D37).
 #   - pull_request: build + Trivy scan, no publication;
 #   - push on develop: build + scan, then publication on GHCR (tags sha-<short> and develop);
 #   - workflow_call (from release.yml, tag vX.Y.Z): build + scan, then publication (tags X.Y.Z and X.Y).
@@ -47,7 +47,7 @@ jobs:
         include:
           - { component: appointment-api, dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile }
           - { component: billing-api, dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile }
-          - { component: dashboard, dockerfile: Healthy.Dashboard/Dockerfile }
+          - { component: backoffice, dockerfile: Healthy.Web/projects/backoffice/Dockerfile }
           - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
           - { component: inventory-api, dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile }
           - { component: medicalrecords-api, dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile }
@@ -138,7 +138,7 @@ jobs:
         include:
           - { component: appointment-api, dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile }
           - { component: billing-api, dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile }
-          - { component: dashboard, dockerfile: Healthy.Dashboard/Dockerfile }
+          - { component: backoffice, dockerfile: Healthy.Web/projects/backoffice/Dockerfile }
           - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
           - { component: inventory-api, dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile }
           - { component: medicalrecords-api, dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile }
