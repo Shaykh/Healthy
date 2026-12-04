@@ -1,3 +1,5 @@
+using Healthy.Shared.IntegrationEvents;
+
 namespace Healthy.Shared.Application.Common;
 
 /// <summary>
@@ -9,11 +11,14 @@ public interface IOutboxWriter
     /// <summary>
     /// Met un événement en file dans l'outbox. À appeler dans la même unité de travail que l'opération métier :
     /// le commit (SaveChanges) persiste les deux dans une seule transaction.
-    /// L'exchange cible n'est plus fourni par l'appelant : l'implémentation le lit dans la configuration (<c>RabbitMQ:ExchangeName</c>, défaut <c>healthy.exchange</c>).
+    /// L'implémentation complète l'enveloppe v2 de l'événement (<c>Producer</c>, <c>CorrelationId</c>, <c>EstablishmentId</c> s'il est absent,
+    /// <c>DataClassification</c> déduite de <see cref="EventClassificationAttribute"/>), le sérialise avec <see cref="IntegrationEventJson.Options"/>
+    /// et lit l'exchange cible dans la configuration (<c>RabbitMQ:ExchangeName</c>, défaut <c>healthy.exchange</c>).
     /// </summary>
+    /// <typeparam name="TEvent">Type de l'événement d'intégration ; il doit porter <see cref="EventClassificationAttribute"/>.</typeparam>
     /// <param name="routingKey">Routing key (par exemple <c>patient.created</c>).</param>
-    /// <param name="eventTypeName">Nom du type de l'événement, qualifié par l'assembly ou simple (pour la désérialisation).</param>
-    /// <param name="payloadJson">Payload de l'événement, sérialisé en JSON.</param>
+    /// <param name="integrationEvent">Événement à publier.</param>
     /// <param name="cancellationToken">Jeton d'annulation.</param>
-    Task EnqueueAsync(string routingKey, string eventTypeName, string payloadJson, CancellationToken cancellationToken = default);
+    Task EnqueueAsync<TEvent>(string routingKey, TEvent integrationEvent, CancellationToken cancellationToken = default)
+        where TEvent : IntegrationEvent;
 }

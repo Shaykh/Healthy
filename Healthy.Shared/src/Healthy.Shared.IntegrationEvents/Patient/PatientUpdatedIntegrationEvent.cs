@@ -3,6 +3,7 @@ namespace Healthy.Shared.IntegrationEvents.Patient;
 /// <summary>
 /// Événement d'intégration publié lorsqu'un patient est mis à jour.
 /// </summary>
+[EventClassification(DataClassification.Personal)]
 public sealed record PatientUpdatedIntegrationEvent : IntegrationEvent
 {
     /// <summary>Identifiant du patient.</summary>

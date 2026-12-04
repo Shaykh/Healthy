@@ -10,13 +10,20 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # Itération 09 (D2) : mots de passe des rôles healthy_migrator et healthy_app, lus par docker/postgres/init.sh.
+      HEALTHY_DB_APP_PASSWORD: ${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      HEALTHY_DB_MIGRATOR_PASSWORD: ${HEALTHY_DB_MIGRATOR_PASSWORD:-healthy_migrator_dev}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       # D16 (itération 08) : les images PostgreSQL 18 et plus stockent les données dans un sous-dossier versionné de
       # /var/lib/postgresql et refusent un montage sur /var/lib/postgresql/data (voir docs/RUNBOOKS.md pour recréer un volume 16).
       - healthy_postgres_data:/var/lib/postgresql
-      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      # init.sh est le seul script du dossier d'initialisation ; il appelle psql sur les fichiers SQL montés à part
+      # (un .sql placé dans /docker-entrypoint-initdb.d serait exécuté seul, sans les variables de mot de passe).
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./docker/postgres/init.sql:/opt/healthy/postgres/init.sql:ro
+      - ./docker/postgres/init-database.sql:/opt/healthy/postgres/init-database.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
       interval: 5s

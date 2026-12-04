@@ -3,6 +3,7 @@ namespace Healthy.Shared.IntegrationEvents.Billing;
 /// <summary>
 /// Événement d'intégration publié lorsqu'une facture est mise à jour.
 /// </summary>
+[EventClassification(DataClassification.Personal)]
 public sealed record InvoiceUpdatedIntegrationEvent : IntegrationEvent
 {
     /// <summary>Identifiant de la facture.</summary>

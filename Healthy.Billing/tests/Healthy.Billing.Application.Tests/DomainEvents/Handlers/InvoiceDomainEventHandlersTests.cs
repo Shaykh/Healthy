@@ -29,13 +29,14 @@ public class InvoiceDomainEventHandlersTests
     private (string RoutingKey, string TypeName, string Payload) CapturedEnqueue()
     {
         var call = _outboxWriterMock.Invocations.Single(i => i.Method.Name == nameof(IOutboxWriter.EnqueueAsync));
-        return ((string)call.Arguments[0], (string)call.Arguments[1], (string)call.Arguments[2]);
+        var integrationEvent = (IntegrationEvent)call.Arguments[1];
+        return ((string)call.Arguments[0], integrationEvent.GetType().FullName!, JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType(), IntegrationEventJson.Options));
     }
 
-    private void SetupEnqueue() =>
-        _outboxWriterMock
-            .Setup(w => w.EnqueueAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+    // Mock lâche : Moq renvoie une tâche terminée pour un EnqueueAsync générique non configuré (le test lit l'événement typé transmis).
+    private static void SetupEnqueue()
+    {
+    }
 
     [Fact]
     public async Task GivenInvoiceCreatedEvent_WhenHandling_ThenEnqueuesBillingInvoiceCreatedWithFullCataloguePayload()

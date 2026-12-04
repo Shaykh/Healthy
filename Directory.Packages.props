@@ -33,6 +33,7 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.4.0" />
     <!-- Correctif GHSA-v5pm-xwqc-g5wc : version transitive de Swashbuckle (2.4.1) vulnérable, 2.7.5 minimum. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.7.5" />
+    <PackageVersion Include="Mono.Cecil" Version="0.11.3" />
     <PackageVersion Include="Moq" Version="4.20.72" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="Npgsql" Version="10.0.2" />
@@ -52,6 +53,8 @@
     <PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <!-- Lecture du contrat OpenAPI (couverture du contrat, D9) ; licence MIT, dernière version stable. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
   </ItemGroup>
 

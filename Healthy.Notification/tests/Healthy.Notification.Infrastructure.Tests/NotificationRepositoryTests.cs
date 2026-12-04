@@ -1,6 +1,7 @@
 using Healthy.Notification.Domain.Repositories;
 using Healthy.Notification.Infrastructure.Persistence;
 using Healthy.Notification.Infrastructure.Persistence.Repositories;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
@@ -73,7 +74,7 @@ public sealed class NotificationRepositoryTests
         var result = await repo.AddAsync(NewNotification(), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Duplicate");
+        result.Error.Category.ShouldBe(ErrorCategory.Duplicate);
     }
 
     [Fact]
@@ -86,7 +87,7 @@ public sealed class NotificationRepositoryTests
         var result = await repo.AddAsync(NewNotification(), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Internal");
+        result.Error.Category.ShouldBe(ErrorCategory.Internal);
     }
 
     [Fact]
@@ -99,7 +100,7 @@ public sealed class NotificationRepositoryTests
         var result = await repo.AddAsync(NewNotification(), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldNotBe("Conflict");
-        result.Error.Code.ShouldBe("Internal");
+        result.Error.Category.ShouldNotBe(ErrorCategory.Conflict);
+        result.Error.Category.ShouldBe(ErrorCategory.Internal);
     }
 }

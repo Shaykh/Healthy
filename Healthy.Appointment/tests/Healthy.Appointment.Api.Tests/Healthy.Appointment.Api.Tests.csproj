@@ -26,4 +26,9 @@
     <ProjectReference Include="..\..\..\Healthy.Shared\tests\Healthy.Shared.Testing\Healthy.Shared.Testing.csproj" />
   </ItemGroup>
 
+  <!-- Liste figée des routes d'avant le contrat (D9), lue par ContractCoverageTests depuis le dossier de sortie. -->
+  <ItemGroup>
+    <None Update="Contract/legacy-endpoints.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -2,7 +2,9 @@ using Healthy.Patient.Domain.Repositories;
 using Healthy.Patient.Infrastructure.Persistence;
 using Healthy.Patient.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.DomainEvents;
+using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
@@ -24,7 +26,10 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddDbContext<PatientDbContext>(options =>
+        services.AddEstablishmentContextInfrastructure();
+        // L'outbox complète CorrelationId de l'enveloppe des événements (D7) : l'accesseur doit être résoluble hors du pipeline de l'API (tests, consommateurs).
+        services.AddCorrelationId();
+        services.AddDbContext<PatientDbContext>((sp, options) =>
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection"),
                 npgsqlOptions =>
@@ -34,7 +39,7 @@ public static class DependencyInjection
                         maxRetryCount: 5,
                         maxRetryDelay: TimeSpan.FromSeconds(30),
                         errorCodesToAdd: null);
-                }));
+                }).AddInterceptors(sp.GetRequiredService<EstablishmentRlsConnectionInterceptor>()));
 
         services.AddScoped<IUnitOfWork, PatientUnitOfWork>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<PatientDbContext>());

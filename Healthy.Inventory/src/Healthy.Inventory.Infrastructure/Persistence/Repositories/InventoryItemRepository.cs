@@ -23,7 +23,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
         catch (Exception ex)
         {
-            return Result.Failure<InventoryItemAggregate>(new Error("Internal", $"Error retrieving item: {ex.Message}"));
+            return Result.Failure<InventoryItemAggregate>(Error.Internal($"Error retrieving item: {ex.Message}"));
         }
     }
 
@@ -38,7 +38,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
         catch (Exception ex)
         {
-            return Result.Failure<InventoryItemAggregate?>(new Error("Internal", $"Error retrieving item: {ex.Message}"));
+            return Result.Failure<InventoryItemAggregate?>(Error.Internal($"Error retrieving item: {ex.Message}"));
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<InventoryItemAggregate>>(new Error("Internal", $"Error retrieving items: {ex.Message}"));
+            return Result.Failure<IEnumerable<InventoryItemAggregate>>(Error.Internal($"Error retrieving items: {ex.Message}"));
         }
     }
 
@@ -108,7 +108,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error counting items: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error counting items: {ex.Message}"));
         }
     }
 
@@ -121,7 +121,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
         catch (Exception ex)
         {
-            return Result.Failure<InventoryItemAggregate>(new Error("Internal", $"Error adding item: {ex.Message}"));
+            return Result.Failure<InventoryItemAggregate>(Error.Internal($"Error adding item: {ex.Message}"));
         }
     }
 
@@ -134,7 +134,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating item: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error updating item: {ex.Message}")));
         }
     }
 
@@ -148,7 +148,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting item: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error deleting item: {ex.Message}")));
         }
     }
 
@@ -165,7 +165,7 @@ public sealed class InventoryItemRepository(InventoryDbContext context) : IInven
         }
         catch (Exception ex)
         {
-            return Result.Failure<bool>(new Error("Internal", $"Error checking item code: {ex.Message}"));
+            return Result.Failure<bool>(Error.Internal($"Error checking item code: {ex.Message}"));
         }
     }
 }

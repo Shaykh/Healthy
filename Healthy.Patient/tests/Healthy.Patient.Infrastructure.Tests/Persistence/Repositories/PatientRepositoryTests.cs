@@ -1,5 +1,6 @@
 using Healthy.Patient.Infrastructure.Persistence;
 using Healthy.Patient.Infrastructure.Persistence.Repositories;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Shouldly;
@@ -51,7 +52,7 @@ public class PatientRepositoryTests : IDisposable
         var result = await _repository.GetByIdAsync(nonExistentId);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
     }
 
     [Fact]
@@ -218,7 +219,7 @@ public class PatientRepositoryTests : IDisposable
         var result = await _repository.GetNextPatientNumberInYearAsync(2025);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Internal");
+        result.Error.Category.ShouldBe(ErrorCategory.Internal);
     }
 
     [Fact]

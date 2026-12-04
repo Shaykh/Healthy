@@ -75,7 +75,30 @@ public sealed class GlobalExceptionMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldIncludeExceptionMessageInDetail()
+    public async Task InvokeAsync_WhenNextThrows_ShouldReturnC11CodeCategoryTypeAndCorrelationId()
+    {
+        var context = CreateContext();
+        _nextMock.Setup(n => n.Invoke(It.IsAny<HttpContext>())).ThrowsAsync(new InvalidOperationException("secret SQL text"));
+        _environmentMock.Setup(e => e.EnvironmentName).Returns("Production");
+
+        var sut = new GlobalExceptionMiddleware(
+            _loggerMock.Object,
+            _environmentMock.Object,
+            _correlationIdAccessorMock.Object);
+
+        await sut.InvokeAsync(context, _nextMock.Object);
+
+        var body = await ReadResponseBodyAsync(context);
+        var problem = JsonSerializer.Deserialize<JsonElement>(body);
+        problem.GetProperty("code").GetString().ShouldBe("common.internal");
+        problem.GetProperty("category").GetString().ShouldBe("Internal");
+        problem.GetProperty("type").GetString().ShouldBe("https://healthy.ci/problems/common.internal");
+        problem.GetProperty("correlationId").GetString().ShouldBe("test-correlation-id");
+        body.ShouldNotContain("secret SQL text");
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldNotIncludeExceptionMessageInDetail()
     {
         var context = CreateContext();
         var exception = new InvalidOperationException("Dev-only detail.");
@@ -91,11 +114,12 @@ public sealed class GlobalExceptionMiddlewareTests
 
         var body = await ReadResponseBodyAsync(context);
         var problem = JsonSerializer.Deserialize<JsonElement>(body);
-        problem.GetProperty("detail").GetString().ShouldBe("Dev-only detail.");
+        problem.GetProperty("detail").GetString().ShouldBe("An unexpected error occurred. Please try again later.");
+        body.ShouldNotContain("Dev-only detail.");
     }
 
     [Fact]
-    public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldIncludeExceptionInfoInResponse()
+    public async Task InvokeAsync_WhenNextThrowsInDevelopment_ShouldNotIncludeExceptionInfoInResponse()
     {
         var context = CreateContext();
         var exception = new InvalidOperationException("Oops.");
@@ -113,11 +137,13 @@ public sealed class GlobalExceptionMiddlewareTests
         context.Response.ContentType.ShouldBe("application/problem+json");
 
         var body = await ReadResponseBodyAsync(context);
-        // In Development the middleware includes exception type (and stack trace) in the response
-        body.ShouldContain(typeof(InvalidOperationException).FullName!);
-        // Detail should be the exception message
+        // Décision du 03/12/2026 : ni message, ni type, ni pile d'exception dans la réponse, même en Development (ils restent dans les journaux).
+        body.ShouldNotContain(typeof(InvalidOperationException).FullName!);
+        body.ShouldNotContain("Oops.");
+        body.ShouldNotContain("stackTrace");
         var problem = JsonSerializer.Deserialize<JsonElement>(body);
-        problem.GetProperty("detail").GetString().ShouldBe("Oops.");
+        problem.GetProperty("detail").GetString().ShouldBe("An unexpected error occurred. Please try again later.");
+        problem.GetProperty("correlationId").GetString().ShouldBe("test-correlation-id");
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Shared.Domain.Common;
 using Shouldly;
 
 namespace Healthy.Appointment.Domain.Tests.ValueObjects;
@@ -87,7 +88,7 @@ public class AppointmentStatusTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Message.ShouldContain("Invalid appointment status");
     }
 

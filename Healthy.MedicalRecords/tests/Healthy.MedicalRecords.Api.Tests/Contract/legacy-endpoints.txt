@@ -1,0 +1,8 @@
+ANY /health
+ANY /health/live
+ANY /health/ready
+DELETE /api/medicalrecords/{}
+GET /api/medicalrecords/patient/{}
+GET /api/medicalrecords/{}
+POST /api/medicalrecords
+PUT /api/medicalrecords/{}

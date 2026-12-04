@@ -72,6 +72,6 @@ public class CreateItemCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Conflict");
+        result.Error.Category.ShouldBe(ErrorCategory.Conflict);
     }
 }

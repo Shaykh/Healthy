@@ -78,7 +78,7 @@ public class UpdateInvoiceCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
         _repositoryMock.Verify(r => r.UpdateAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

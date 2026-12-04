@@ -18,7 +18,8 @@ Seneya (nom de code technique `Healthy`) : plateforme de santé en microservices
 - **Données de santé** : uniquement dans MedicalRecords et Telehealth, chiffrées ; tout accès journalisé vers Compliance ; jamais dans un événement (identifiants seulement), un journal ou un SMS.
 - **Erreurs** : problem+json avec un code stable `<domaine>.<raison>` ; ABAC dans le handler (`IAccessGuard`), `404` pour une ressource hors portée.
 - **Intégrations externes** (agrégateurs de paiement et SMS, stockage objet) : derrière un port, avec un simulateur activable par configuration.
-- **Écritures** : `Idempotency-Key` sur les créations et paiements ; réservation et paiement jamais confirmés sans le serveur.
+- **Écritures** : `Idempotency-Key` sur les créations et paiements, par l'attribut `[Idempotent]` (`Healthy.Shared.Web.Idempotency`, UUID obligatoire, `Redis:ConnectionString` pour une réservation partagée entre instances) ; réservation et paiement jamais confirmés sans le serveur.
+- **Couverture du contrat** : chaque projet `*.Api.Tests` porte un `ContractCoverageTests` : une route exposée absente de `openapi.yaml` (`x-service`) et de `Contract/legacy-endpoints.txt` fait échouer le test ; la liste figée ne fait que décroître (la Gateway : `Healthy.Gateway.Tests`).
 
 ## Structure d'un service
 
@@ -42,7 +43,7 @@ dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integra
 dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ArchitectureTests"   # tests d'architecture seuls (sans Docker)
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"          # Docker requis
 docker compose up -d                                                                     # PostgreSQL, RabbitMQ, Redis, Keycloak
-dotnet ef database update --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj   # depuis Healthy.<Service>/src/Healthy.<Service>.Api
+dotnet ef database update --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=Healthy<Service>;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD"   # depuis Healthy.<Service>/src/Healthy.<Service>.Api ; les services tournent sous healthy_app (D2, it. 09)
 ```
 
 **CI** : `.github/workflows/ci.yml` (jobs `backend` en matrice par solution, `integration` avec Docker, `frontend`) ; le SDK est fixé par `global.json` et lu par la CI. Les actions sont épinglées par SHA de commit complet (version en commentaire). **Les projets de tests d'intégration créés par une itération s'ajoutent au job `integration` de `ci.yml`, dans cette même itération.**

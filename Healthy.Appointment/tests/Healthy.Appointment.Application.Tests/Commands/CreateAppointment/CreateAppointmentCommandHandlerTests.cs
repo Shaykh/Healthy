@@ -97,7 +97,7 @@ public class CreateAppointmentCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class CreateAppointmentCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public class CreateAppointmentCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class CreateAppointmentCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Conflict");
+        result.Error.Category.ShouldBe(ErrorCategory.Conflict);
     }
 
     [Fact]
@@ -177,6 +177,6 @@ public class CreateAppointmentCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 }

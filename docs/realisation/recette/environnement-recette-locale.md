@@ -17,7 +17,7 @@ Chaque cas manuel indique les étapes de ce document à faire au préalable et l
 | --- | --- | --- |
 | Console RabbitMQ | `http://localhost:15672` | `guest` / `guest` |
 | Console Keycloak | `http://localhost:8080` | `admin` / `admin` (valeurs par défaut de `docker-compose.yml`) |
-| PostgreSQL | `localhost:5432` | `postgres` / `postgres` |
+| PostgreSQL | `localhost:5432` | `healthy_app` / `healthy_app_dev` (services), `healthy_migrator` / `healthy_migrator_dev` (migrations), `postgres` / `postgres` (administration) |
 | Patient | `https://localhost:7007/swagger` | aucun en mode développement |
 | Appointment | `https://localhost:7006/swagger` | idem |
 | MedicalRecords | `https://localhost:7009/swagger` | idem |
@@ -53,7 +53,7 @@ Résultat attendu : `healthy-postgres` et `healthy-rabbitmq` en état `healthy`,
 ```powershell
 foreach ($s in 'Patient','Staff','Billing','Inventory','MedicalRecords','Appointment','Notification') {
   Push-Location "Healthy.$s/src/Healthy.$s.Api"
-  dotnet ef database update --project "../Healthy.$s.Infrastructure/Healthy.$s.Infrastructure.csproj"
+  dotnet ef database update --project "../Healthy.$s.Infrastructure/Healthy.$s.Infrastructure.csproj" --connection "Host=localhost;Port=5432;Database=Healthy$s;Username=healthy_migrator;Password=healthy_migrator_dev"
   Pop-Location
 }
 ```

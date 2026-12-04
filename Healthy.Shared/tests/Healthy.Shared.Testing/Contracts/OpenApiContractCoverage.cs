@@ -1,0 +1,176 @@
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Routing;
+using Xunit.Sdk;
+using YamlDotNet.RepresentationModel;
+
+namespace Healthy.Shared.Testing.Contracts;
+
+/// <summary>
+/// Couverture du contrat REST (D9, règle « contrat d'abord ») : toute route exposée par un service doit figurer dans
+/// <c>docs/api-reference/openapi.yaml</c> (opérations dont <c>x-service</c> désigne le service) <b>ou</b> dans la liste figée
+/// <c>legacy-endpoints.txt</c> du service. Cette liste ne peut que décroître : une ligne qui n'est plus exposée fait échouer la vérification,
+/// et les lignes doivent rester triées (ordre ordinal) et sans doublon.
+/// </summary>
+/// <remarks>
+/// Une route est comparée sous la forme <c>MÉTHODE gabarit</c> normalisée : gabarit en minuscules, commençant par <c>/</c>, chaque paramètre
+/// <c>{nom}</c> ou <c>{nom:contrainte}</c> remplacé par <c>{}</c>, segment de version (<c>/api/v1/</c> du contrat, <c>/api/v{version:apiVersion}/</c> des contrôleurs)
+/// supprimé pour que les préfixes <c>/api/</c>, <c>/api/v{version}/</c> et <c>/api/v1/</c> désignent la même route ; une version littérale autre
+/// (<c>/api/v2/…</c>) est conservée et doit figurer telle quelle au contrat. Une route sans méthode (health checks) porte la méthode <c>ANY</c>.
+/// La vérification des politiques (<c>x-policy</c>) est ajoutée à l'itération 11.
+/// </remarks>
+public static partial class OpenApiContractCoverage
+{
+    private static readonly string[] HttpMethods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
+
+    /// <summary>Méthode portée par les routes sans restriction de méthode (health checks).</summary>
+    public const string AnyMethod = "ANY";
+
+    /// <summary>Remonte les dossiers parents depuis <paramref name="startDirectory"/> jusqu'à trouver <c>docs/api-reference/openapi.yaml</c>.</summary>
+    /// <param name="startDirectory">Dossier de départ ; à défaut, le dossier de l'exécutable de test.</param>
+    /// <exception cref="FileNotFoundException">Le fichier n'est trouvé dans aucun dossier parent.</exception>
+    public static string FindOpenApiPath(string? startDirectory = null)
+    {
+        var directory = new DirectoryInfo(startDirectory ?? AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var candidate = Path.Combine(directory.FullName, "docs", "api-reference", "openapi.yaml");
+            if (File.Exists(candidate))
+                return candidate;
+            directory = directory.Parent;
+        }
+
+        throw new FileNotFoundException("docs/api-reference/openapi.yaml was not found in any parent directory.");
+    }
+
+    /// <summary>Normalise une route : <c>MÉTHODE gabarit</c> (voir les remarques de la classe).</summary>
+    public static string Normalize(string method, string template)
+    {
+        var path = "/" + template.Trim().TrimStart('/');
+        path = ParameterRegex().Replace(path, "{}");
+        path = VersionSegmentRegex().Replace(path, "/api/");
+        if (path.Length > 1)
+            path = path.TrimEnd('/');
+        return $"{method.ToUpperInvariant()} {path.ToLowerInvariant()}";
+    }
+
+    /// <summary>Opérations du contrat dont <c>x-service</c> vaut <paramref name="service"/>, normalisées (<c>MÉTHODE gabarit</c>).</summary>
+    public static IReadOnlySet<string> ContractRoutes(string openApiPath, string service)
+    {
+        var yaml = new YamlStream();
+        using (var reader = new StreamReader(openApiPath))
+            yaml.Load(reader);
+
+        var routes = new HashSet<string>(StringComparer.Ordinal);
+        if (yaml.Documents.Count == 0 || yaml.Documents[0].RootNode is not YamlMappingNode root
+            || !root.Children.TryGetValue(new YamlScalarNode("paths"), out var pathsNode) || pathsNode is not YamlMappingNode paths)
+            return routes;
+
+        foreach (var (pathKey, pathNode) in paths.Children)
+        {
+            if (pathNode is not YamlMappingNode operations)
+                continue;
+
+            foreach (var (methodKey, operationNode) in operations.Children)
+            {
+                var method = ((YamlScalarNode)methodKey).Value ?? string.Empty;
+                if (!HttpMethods.Contains(method, StringComparer.OrdinalIgnoreCase) || operationNode is not YamlMappingNode operation)
+                    continue;
+
+                if (operation.Children.TryGetValue(new YamlScalarNode("x-service"), out var owner)
+                    && string.Equals(((YamlScalarNode)owner).Value, service, StringComparison.Ordinal))
+                    routes.Add(Normalize(method, ((YamlScalarNode)pathKey).Value ?? string.Empty));
+            }
+        }
+
+        return routes;
+    }
+
+    /// <summary>
+    /// Routes exposées par l'application : tous les points de terminaison de type route (contrôleurs, health checks...), un par méthode HTTP,
+    /// normalisés. L'application doit avoir été construite comme dans <c>Program</c> (pipeline mappé), sans être démarrée.
+    /// </summary>
+    public static IReadOnlySet<string> ExposedRoutes(IEndpointRouteBuilder app) => ExposedRoutes(app.DataSources);
+
+    /// <summary>
+    /// Idem pour des sources de points de terminaison (par exemple celles d'un hôte démarré par <c>WebApplicationFactory</c>).
+    /// </summary>
+    /// <param name="sources">Sources de points de terminaison.</param>
+    /// <param name="exclude">Routes à ignorer, par exemple celles que le proxy de la Gateway crée à partir de sa configuration.</param>
+    public static IReadOnlySet<string> ExposedRoutes(IEnumerable<EndpointDataSource> sources, Func<RouteEndpoint, bool>? exclude = null)
+    {
+        var routes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var endpoint in sources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().Where(e => !(exclude?.Invoke(e) ?? false)))
+        {
+            var template = endpoint.RoutePattern.RawText ?? string.Empty;
+            var methods = endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods;
+            if (methods is null || methods.Count == 0)
+                routes.Add(Normalize(AnyMethod, template));
+            else
+                foreach (var method in methods)
+                    routes.Add(Normalize(method, template));
+        }
+
+        return routes;
+    }
+
+    /// <summary>Lit la liste figée : une route par ligne (<c>MÉTHODE gabarit</c>) ; lignes vides et commentaires (<c>#</c>) ignorés.</summary>
+    public static IReadOnlyList<string> ReadLegacyEndpoints(string path) =>
+        File.ReadAllLines(path)
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .ToList();
+
+    /// <summary>Compare les routes exposées au contrat et à la liste figée.</summary>
+    /// <param name="exposed">Routes exposées (<see cref="ExposedRoutes"/>).</param>
+    /// <param name="contract">Routes du contrat du service (<see cref="ContractRoutes"/>).</param>
+    /// <param name="legacy">Lignes de la liste figée (<see cref="ReadLegacyEndpoints"/>).</param>
+    /// <param name="legacyCeiling">
+    /// Plafond de lignes de la liste figée, écrit en constante dans le test du service (REV-09-003) : ajouter une ligne dépasse le plafond et fait échouer
+    /// la vérification. Le plafond ne se relève jamais ; il se baisse quand une ligne est retirée (la route est passée au contrat).
+    /// </param>
+    public static ContractCoverageResult Verify(IReadOnlySet<string> exposed, IReadOnlySet<string> contract, IReadOnlyList<string> legacy, int legacyCeiling)
+    {
+        var failures = new List<string>();
+        if (legacy.Count > legacyCeiling)
+            failures.Add($"legacy-endpoints.txt has {legacy.Count} lines, above its ceiling of {legacyCeiling}: the list can only shrink, add the route to docs/api-reference/openapi.yaml instead (never raise the ceiling).");
+        var legacySet = legacy.ToHashSet(StringComparer.Ordinal);
+
+        foreach (var route in exposed.Order(StringComparer.Ordinal).Where(r => !contract.Contains(r) && !legacySet.Contains(r)))
+            failures.Add($"Exposed route '{route}' is neither in docs/api-reference/openapi.yaml (x-service of this service) nor in legacy-endpoints.txt: add it to the contract first.");
+
+        foreach (var line in legacy.Where(l => !exposed.Contains(l)))
+            failures.Add($"legacy-endpoints.txt lists '{line}' which is no longer exposed: remove the line (the list can only shrink).");
+
+        if (legacySet.Count != legacy.Count)
+            failures.Add("legacy-endpoints.txt contains duplicate lines.");
+
+        if (!legacy.SequenceEqual(legacy.Order(StringComparer.Ordinal)))
+            failures.Add("legacy-endpoints.txt is not sorted (ordinal order).");
+
+        return new ContractCoverageResult(exposed.Count, failures);
+    }
+
+    [GeneratedRegex(@"\{[^}]*\}")]
+    private static partial Regex ParameterRegex();
+
+    // Seules les formes sans numéro (/api/…, /api/v{version}/…) et la version 1 littérale du contrat sont confondues ;
+    // une version littérale autre (/api/v2/…) garde son numéro et doit figurer telle quelle au contrat (REV-09-004).
+    [GeneratedRegex(@"^/api/v(1|\{\})/", RegexOptions.IgnoreCase)]
+    private static partial Regex VersionSegmentRegex();
+}
+
+/// <summary>Résultat de <see cref="OpenApiContractCoverage.Verify"/>.</summary>
+/// <param name="RoutesChecked">Nombre de routes exposées examinées.</param>
+/// <param name="Failures">Écarts constatés ; vide quand la couverture est complète.</param>
+public sealed record ContractCoverageResult(int RoutesChecked, IReadOnlyList<string> Failures)
+{
+    /// <summary>Lève une exception de test listant les écarts, ou si aucune route n'a été examinée (vérification vide).</summary>
+    public void ThrowIfFailed()
+    {
+        if (RoutesChecked == 0)
+            throw new XunitException("No exposed route was found: the coverage check would be vacuous.");
+
+        if (Failures.Count > 0)
+            throw new XunitException($"Contract coverage failed ({Failures.Count}):{Environment.NewLine}{string.Join(Environment.NewLine, Failures)}");
+    }
+}

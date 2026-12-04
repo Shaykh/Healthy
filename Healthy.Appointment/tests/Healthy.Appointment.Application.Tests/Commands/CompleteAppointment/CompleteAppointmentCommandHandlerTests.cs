@@ -72,7 +72,7 @@ public class CompleteAppointmentCommandHandlerTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
     }
 
     [Fact]

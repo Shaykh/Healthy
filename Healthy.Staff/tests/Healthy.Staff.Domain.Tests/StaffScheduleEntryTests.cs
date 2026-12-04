@@ -1,3 +1,4 @@
+using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Domain;
 using Shouldly;
 
@@ -22,7 +23,7 @@ public class StaffScheduleEntryTests
         var result = StaffScheduleEntry.Create(7, new TimeOnly(9, 0), new TimeOnly(17, 0));
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Message.ShouldContain("DayOfWeek");
     }
 
@@ -32,7 +33,7 @@ public class StaffScheduleEntryTests
         var result = StaffScheduleEntry.Create(-1, new TimeOnly(9, 0), new TimeOnly(17, 0));
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -41,7 +42,7 @@ public class StaffScheduleEntryTests
         var result = StaffScheduleEntry.Create(1, new TimeOnly(17, 0), new TimeOnly(9, 0));
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Message.ShouldContain("EndTime");
     }
 
@@ -51,6 +52,6 @@ public class StaffScheduleEntryTests
         var result = StaffScheduleEntry.Create(1, new TimeOnly(9, 0), new TimeOnly(9, 0));
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 }

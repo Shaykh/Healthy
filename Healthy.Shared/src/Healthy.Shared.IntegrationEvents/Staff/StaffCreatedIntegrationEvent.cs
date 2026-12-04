@@ -3,6 +3,7 @@ namespace Healthy.Shared.IntegrationEvents.Staff;
 /// <summary>
 /// Événement d'intégration publié lorsqu'un membre du personnel est créé.
 /// </summary>
+[EventClassification(DataClassification.Internal)]
 public sealed record StaffCreatedIntegrationEvent : IntegrationEvent
 {
     /// <summary>Identifiant du membre du personnel.</summary>

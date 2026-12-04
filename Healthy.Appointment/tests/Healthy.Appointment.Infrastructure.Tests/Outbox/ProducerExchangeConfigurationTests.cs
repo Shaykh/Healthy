@@ -2,6 +2,8 @@ using Healthy.Appointment.Application.DomainEvents.Handlers;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Infrastructure.CorrelationId;
+using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -32,6 +34,8 @@ public class ProducerExchangeConfigurationTests
             .UseInMemoryDatabase(databaseName)
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<AppointmentDbContext>());
+        services.AddCorrelationId();
+        services.AddEstablishmentContextInfrastructure();
         services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
         services.AddScoped<AppointmentCancelledEventHandler>();
         await using var provider = services.BuildServiceProvider();

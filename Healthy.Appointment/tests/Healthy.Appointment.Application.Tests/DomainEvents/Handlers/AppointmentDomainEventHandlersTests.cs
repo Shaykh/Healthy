@@ -29,13 +29,14 @@ public class AppointmentDomainEventHandlersTests
     private (string RoutingKey, string TypeName, string Payload) CapturedEnqueue()
     {
         var call = _outboxWriterMock.Invocations.Single(i => i.Method.Name == nameof(IOutboxWriter.EnqueueAsync));
-        return ((string)call.Arguments[0], (string)call.Arguments[1], (string)call.Arguments[2]);
+        var integrationEvent = (IntegrationEvent)call.Arguments[1];
+        return ((string)call.Arguments[0], integrationEvent.GetType().FullName!, JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType(), IntegrationEventJson.Options));
     }
 
-    private void SetupEnqueue() =>
-        _outboxWriterMock
-            .Setup(w => w.EnqueueAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+    // Mock lâche : Moq renvoie une tâche terminée pour un EnqueueAsync générique non configuré (le test lit l'événement typé transmis).
+    private static void SetupEnqueue()
+    {
+    }
 
     private static AppointmentTime Time(DateTime start, DateTime end) =>
         AppointmentTime.CreateWithoutPastValidation(start, end).Value;
@@ -178,12 +179,16 @@ public class AppointmentDomainEventHandlersTests
         integrationEvent.OccurredOn.ShouldBe(domainEvent.OccurredOn);
     }
 
+    // Champs hérités de IntegrationEvent : EventId, OccurredOn et l'enveloppe v2 (catalogue § 3.2, itération 09, D7).
+    private static readonly string[] BaseFields =
+        ["eventId", "occurredOn", "eventVersion", "producer", "correlationId", "establishmentId", "dataClassification"];
+
     private static void AssertCatalogueFieldsPresent(string payload, params string[] catalogueFields)
     {
         using var document = JsonDocument.Parse(payload);
         var names = document.RootElement.EnumerateObject().Select(p => p.Name).ToHashSet();
-        foreach (var field in catalogueFields.Concat(["eventId", "occurredOn"]))
+        foreach (var field in catalogueFields.Concat(BaseFields))
             names.ShouldContain(field, $"the outbox payload must contain the catalogue field '{field}'");
-        names.Count.ShouldBe(catalogueFields.Length + 2, "the outbox payload must not contain fields absent from the catalogue");
+        names.Count.ShouldBe(catalogueFields.Length + BaseFields.Length, "the outbox payload must not contain fields absent from the catalogue");
     }
 }

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Healthy.Inventory.Domain.Events;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
@@ -28,11 +27,6 @@ public sealed class InventoryItemUpdatedEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
-        await outboxWriter.EnqueueAsync(
-            "inventory.item.updated",
-            typeof(ItemUpdatedIntegrationEvent).FullName!,
-            payloadJson,
-            cancellationToken);
+        await outboxWriter.EnqueueAsync("inventory.item.updated", integrationEvent, cancellationToken);
     }
 }

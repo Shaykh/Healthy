@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Healthy.Gateway\Healthy.Gateway.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\tests\Healthy.Shared.Testing\Healthy.Shared.Testing.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
@@ -17,6 +18,11 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+  </ItemGroup>
+
+  <!-- Liste figée des routes propres de la Gateway (D9), lue par ContractCoverageTests depuis le dossier de sortie. -->
+  <ItemGroup>
+    <None Update="Contract/legacy-endpoints.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

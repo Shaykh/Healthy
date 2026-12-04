@@ -58,7 +58,7 @@ public class UpdateLastActivityDateCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
         _repositoryMock.Verify(r => r.UpdateAsync(It.IsAny<PatientAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -79,7 +79,7 @@ public class UpdateLastActivityDateCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     [Fact]

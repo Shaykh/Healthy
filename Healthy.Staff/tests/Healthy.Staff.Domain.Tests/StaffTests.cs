@@ -1,3 +1,4 @@
+using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Domain;
 using Shouldly;
 using StaffAggregate = Healthy.Staff.Domain.Aggregates.Staff;
@@ -42,7 +43,7 @@ public class StaffTests
         var result = StaffAggregate.Create("", "Doe", "EMP-2025-00001", StaffType.Medical, "Doctor", "Emergency", null, null);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -51,7 +52,7 @@ public class StaffTests
         var result = StaffAggregate.Create("John", "", "EMP-2025-00001", StaffType.Medical, "Doctor", "Emergency", null, null);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -60,7 +61,7 @@ public class StaffTests
         var result = StaffAggregate.Create("John", "Doe", "", StaffType.Medical, "Doctor", "Emergency", null, null);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -69,7 +70,7 @@ public class StaffTests
         var result = StaffAggregate.Create("John", "Doe", "EMP-2025-00001", StaffType.Medical, "", "Emergency", null, null);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -78,7 +79,7 @@ public class StaffTests
         var result = StaffAggregate.Create("John", "Doe", "EMP-2025-00001", StaffType.Medical, "Doctor", null, null, null);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -109,7 +110,7 @@ public class StaffTests
         var updateResult = staff.Update("", "Doe", StaffType.Medical, "Doctor", "Emergency", null, null, null, null);
 
         updateResult.IsFailure.ShouldBeTrue();
-        updateResult.Error.Code.ShouldBe("Validation");
+        updateResult.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -122,7 +123,7 @@ public class StaffTests
         var updateResult = staff.Update("John", "Doe", StaffType.Medical, "Doctor", null, null, null, null, null);
 
         updateResult.IsFailure.ShouldBeTrue();
-        updateResult.Error.Code.ShouldBe("Validation");
+        updateResult.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -132,7 +133,7 @@ public class StaffTests
         var result = StaffAggregate.Create("John", "Doe", "EMP-2025-00001", StaffType.Medical, "Doctor", "Emergency", null, new[] { invalidEntry }, null, null);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
@@ -26,11 +25,6 @@ public sealed class AppointmentCancelledEventHandler(
             OccurredOn = domainEvent.OccurredOn
         };
 
-        var payloadJson = JsonSerializer.Serialize(integrationEvent, IntegrationEventJson.Options);
-        await outboxWriter.EnqueueAsync(
-            "appointment.cancelled",
-            typeof(AppointmentCancelledIntegrationEvent).FullName!,
-            payloadJson,
-            cancellationToken);
+        await outboxWriter.EnqueueAsync("appointment.cancelled", integrationEvent, cancellationToken);
     }
 }

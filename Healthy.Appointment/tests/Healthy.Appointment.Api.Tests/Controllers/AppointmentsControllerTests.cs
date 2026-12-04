@@ -532,7 +532,7 @@ public class AppointmentsControllerTests
     {
         // Arrange
         var appointmentId = Guid.NewGuid();
-        var error = new Error("Unknown", "Unknown error");
+        var error = Error.Internal("Unknown error");
 
         _getByIdHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<GetAppointmentByIdQuery>(), It.IsAny<CancellationToken>()))

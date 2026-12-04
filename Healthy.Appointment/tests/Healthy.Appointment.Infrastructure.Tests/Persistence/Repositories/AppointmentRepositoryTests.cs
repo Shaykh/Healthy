@@ -1,6 +1,7 @@
 using Healthy.Appointment.Domain.ValueObjects;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Appointment.Infrastructure.Persistence.Repositories;
+using Healthy.Shared.Domain.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Shouldly;
@@ -59,7 +60,7 @@ public class AppointmentRepositoryTests : IDisposable
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
     }
 
     [Fact]

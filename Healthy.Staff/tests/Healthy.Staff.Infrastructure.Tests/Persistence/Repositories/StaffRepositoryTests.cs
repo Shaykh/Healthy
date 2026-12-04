@@ -1,3 +1,4 @@
+using Healthy.Shared.Domain.Common;
 using Healthy.Staff.Domain;
 using Healthy.Staff.Infrastructure.Persistence;
 using Healthy.Staff.Infrastructure.Persistence.Repositories;
@@ -44,7 +45,7 @@ public class StaffRepositoryTests : IDisposable
     {
         var result = await _repository.GetByIdAsync(Guid.NewGuid());
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("NotFound");
+        result.Error.Category.ShouldBe(ErrorCategory.NotFound);
     }
 
     [Fact]
@@ -214,7 +215,7 @@ public class StaffRepositoryTests : IDisposable
         var result = await _repository.GetNextEmployeeNumberInYearAsync(2025);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Internal");
+        result.Error.Category.ShouldBe(ErrorCategory.Internal);
     }
 
     [Fact]

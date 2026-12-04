@@ -76,7 +76,7 @@ public class CreateInvoiceCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Conflict");
+        result.Error.Category.ShouldBe(ErrorCategory.Conflict);
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -102,7 +102,7 @@ public class CreateInvoiceCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Duplicate");
+        result.Error.Category.ShouldBe(ErrorCategory.Duplicate);
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -113,12 +113,12 @@ public class CreateInvoiceCommandHandlerTests
 
         _repositoryMock
             .Setup(r => r.GetNextInvoiceNumberInYearAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<int>(new Error("Internal", "DB error")));
+            .ReturnsAsync(Result.Failure<int>(Error.Internal("DB error")));
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Internal");
+        result.Error.Category.ShouldBe(ErrorCategory.Internal);
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -137,7 +137,7 @@ public class CreateInvoiceCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Duplicate");
+        result.Error.Category.ShouldBe(ErrorCategory.Duplicate);
         result.Error.Message.ShouldContain("invoice already exists");
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -159,7 +159,7 @@ public class CreateInvoiceCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Duplicate");
+        result.Error.Category.ShouldBe(ErrorCategory.Duplicate);
         _repositoryMock.Verify(r => r.AddAsync(It.IsAny<InvoiceAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -195,7 +195,7 @@ public class CreateInvoiceCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Duplicate");
+        result.Error.Category.ShouldBe(ErrorCategory.Duplicate);
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public class CreateInvoiceCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Duplicate");
+        result.Error.Category.ShouldBe(ErrorCategory.Duplicate);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class CreateInvoiceCommandHandlerTests
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Conflict");
+        result.Error.Category.ShouldBe(ErrorCategory.Conflict);
     }
 
     [Fact]

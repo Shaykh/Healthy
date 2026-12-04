@@ -1,4 +1,5 @@
 using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Shared.Domain.Common;
 using Shouldly;
 
 namespace Healthy.Appointment.Domain.Tests.ValueObjects;
@@ -53,7 +54,7 @@ public class AppointmentTimeTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Message.ShouldContain("Start time must be before end time");
     }
 
@@ -69,7 +70,7 @@ public class AppointmentTimeTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -84,7 +85,7 @@ public class AppointmentTimeTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Message.ShouldContain("cannot be scheduled in the past");
     }
 

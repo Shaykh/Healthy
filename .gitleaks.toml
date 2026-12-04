@@ -20,3 +20,13 @@ description = "Default RabbitMQ development credentials in runbook curl examples
 condition = "AND"
 commits = ['''d3e56cad80272e23cc5f2146dc47cdfa3bf18f44''']
 paths = ['''docs/RUNBOOKS\.md''']
+
+# Faux positif (règle generic-api-key) : noms de couleur de la charte (`HyTerracotta950`, `HyNeutral950`…) du dictionnaire de
+# ressources MAUI généré par Healthy.DesignSystem (commit ba5a2d1, itération 09). Autorisation restreinte aux fichiers XAML
+# générés de dist/maui ET à une déclaration de couleur complète : un nom `Hy…` et une valeur hexadécimale.
+[[allowlists]]
+description = "Design system colour names in the generated MAUI resource dictionaries (not secrets)"
+condition = "AND"
+paths = ['''^Healthy\.DesignSystem/dist/maui/[^/]+\.xaml$''']
+regexTarget = "line"
+regexes = ['''^\s*<Color x:Key="Hy[A-Za-z0-9]+">#[0-9A-Fa-f]{6,8}</Color>\s*$''']

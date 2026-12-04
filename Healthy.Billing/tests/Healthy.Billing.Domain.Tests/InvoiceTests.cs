@@ -1,3 +1,4 @@
+using Healthy.Shared.Domain.Common;
 using Shouldly;
 using Xunit;
 using InvoiceAggregate = Healthy.Billing.Domain.Aggregates.Invoice;
@@ -40,7 +41,7 @@ public class InvoiceTests
             "USD");
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -54,7 +55,7 @@ public class InvoiceTests
             "USD");
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -68,7 +69,7 @@ public class InvoiceTests
             "");
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public class InvoiceTests
             "USD");
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -120,7 +121,7 @@ public class InvoiceTests
         var updateResult = invoice.Update(InvoiceStatus.Draft, -50m, "USD", null, null);
 
         updateResult.IsFailure.ShouldBeTrue();
-        updateResult.Error.Code.ShouldBe("Validation");
+        updateResult.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -138,6 +139,6 @@ public class InvoiceTests
         var updateResult = invoice.Update(InvoiceStatus.Draft, 100m, "  ", null, null);
 
         updateResult.IsFailure.ShouldBeTrue();
-        updateResult.Error.Code.ShouldBe("Validation");
+        updateResult.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 }

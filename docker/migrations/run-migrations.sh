@@ -1,12 +1,14 @@
 #!/bin/sh
 # Applique en séquence les migrations des 7 services (une base PostgreSQL par service).
-# Variables : POSTGRES_HOST (défaut postgres), POSTGRES_PORT (5432), POSTGRES_USER (postgres), POSTGRES_PASSWORD (postgres).
+# Itération 09, D2 : les migrations s'exécutent sous healthy_migrator (propriétaire des bases et des tables), jamais sous le superutilisateur.
+# Variables : POSTGRES_HOST (défaut postgres), POSTGRES_PORT (5432), HEALTHY_DB_MIGRATOR_USER (healthy_migrator),
+# HEALTHY_DB_MIGRATOR_PASSWORD (obligatoire : aucune valeur par défaut dans ce script).
 set -eu
 
 host="${POSTGRES_HOST:-postgres}"
 port="${POSTGRES_PORT:-5432}"
-user="${POSTGRES_USER:-postgres}"
-password="${POSTGRES_PASSWORD:-postgres}"
+user="${HEALTHY_DB_MIGRATOR_USER:-healthy_migrator}"
+password="${HEALTHY_DB_MIGRATOR_PASSWORD:?HEALTHY_DB_MIGRATOR_PASSWORD is required}"
 
 # Le bundle construit l'hôte du projet de démarrage pour créer le DbContext : la configuration (chaînes de connexion) doit donc
 # exister, même si l'option --connection fixe la base réellement migrée. Aucune connexion au courtier n'est ouverte.

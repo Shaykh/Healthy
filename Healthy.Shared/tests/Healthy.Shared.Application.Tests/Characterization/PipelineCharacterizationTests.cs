@@ -145,7 +145,7 @@ public abstract class PipelineCharacterizationTests
         var result = await SendCommandAsync(harness.Provider, new CharacterizationCommand(string.Empty), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Message.ShouldBe("Name is required; Name is too short");
         result.Error.ShouldBe(Error.Validation("Name is required; Name is too short"));
         harness.Probe.Calls.ShouldBe(0);

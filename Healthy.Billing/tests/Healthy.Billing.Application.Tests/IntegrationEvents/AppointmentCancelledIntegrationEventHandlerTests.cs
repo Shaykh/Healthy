@@ -143,6 +143,30 @@ public class AppointmentCancelledIntegrationEventHandlerTests
             Times.Never);
     }
 
+    [Fact]
+    public async Task GivenDraftLookupFailsWithNotFoundCategoryAndSpecificCode_WhenHandlingAppointmentCancelled_ThenNothingToCancel()
+    {
+        var appointmentId = Guid.NewGuid();
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<Domain.Aggregates.Invoice>(Error.NotFound("billing.draft_not_found", "Invoice", appointmentId)));
+
+        await _handler.HandleAsync(NewEvent(appointmentId), CancellationToken.None).ShouldNotThrowAsync();
+
+        _updateInvoiceHandlerMock.Verify(m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GivenDraftLookupFailsWithNonNotFoundCategoryButNotFoundLikeCode_WhenHandlingAppointmentCancelled_ThenThrows()
+    {
+        var appointmentId = Guid.NewGuid();
+        _repositoryMock
+            .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<Domain.Aggregates.Invoice>(new Error("invoice.not_found", "db down", ErrorCategory.Internal)));
+
+        await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(NewEvent(appointmentId), CancellationToken.None));
+    }
+
     private static AppointmentCancelledIntegrationEvent NewEvent(Guid appointmentId) => new()
     {
         AppointmentId = appointmentId,
@@ -157,7 +181,7 @@ public class AppointmentCancelledIntegrationEventHandlerTests
         var appointmentId = Guid.NewGuid();
         _repositoryMock
             .Setup(r => r.GetDraftByAppointmentIdAsync(appointmentId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<Domain.Aggregates.Invoice>(new Error("Internal", "db down")));
+            .ReturnsAsync(Result.Failure<Domain.Aggregates.Invoice>(Error.Internal("db down")));
 
         await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(NewEvent(appointmentId), CancellationToken.None));
 
@@ -180,10 +204,10 @@ public class AppointmentCancelledIntegrationEventHandlerTests
     }
 
     [Theory]
-    [InlineData("NotFound")]
-    [InlineData("Conflict")]
-    [InlineData("InvalidOperation")]
-    public async Task GivenUpdateInvoiceFailsWithTransientCode_WhenHandlingAppointmentCancelled_ThenThrowsOrdinaryException(string code)
+    [InlineData(ErrorCategory.NotFound)]
+    [InlineData(ErrorCategory.Conflict)]
+    [InlineData(ErrorCategory.InvalidOperation)]
+    public async Task GivenUpdateInvoiceFailsWithTransientCategory_WhenHandlingAppointmentCancelled_ThenThrowsOrdinaryException(ErrorCategory category)
     {
         var appointmentId = Guid.NewGuid();
         var draft = TestDataBuilder.CreateInvoice(status: InvoiceStatus.Draft, appointmentId: appointmentId);
@@ -192,7 +216,7 @@ public class AppointmentCancelledIntegrationEventHandlerTests
             .ReturnsAsync(Result.Success(draft));
         _updateInvoiceHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<UpdateInvoiceCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(new Error(code, "transient")));
+            .ReturnsAsync(Result.Failure<DTOs.InvoiceResponse>(new Error("common.transient", "transient", category)));
 
         var exception = await Should.ThrowAsync<InvalidOperationException>(() => _handler.HandleAsync(NewEvent(appointmentId), CancellationToken.None));
 

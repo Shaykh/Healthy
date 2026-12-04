@@ -1,5 +1,6 @@
 using Healthy.Notification.Domain.Repositories;
 using Healthy.Notification.IntegrationTests.Infrastructure;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Testing.Containers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,7 +45,7 @@ public sealed class NotificationConcurrencyTests(PostgreSqlFixture postgres, Rab
 
             results.Count(r => r.IsSuccess).ShouldBe(1, "exactly one insertion wins the race");
             results.Where(r => r.IsFailure).ShouldAllBe(
-                r => r.Error.Code == "Duplicate",
+                r => r.Error.Category == ErrorCategory.Duplicate,
                 "every loser must receive Duplicate, never a Conflict, an Internal error or an exception");
 
             var rows = await scenario.WithDbAsync(db =>

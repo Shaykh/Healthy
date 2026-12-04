@@ -167,7 +167,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Conflict");
+        result.Error.Category.ShouldBe(ErrorCategory.Conflict);
         result.Error.Message.ShouldContain("conflicts with existing appointment");
     }
 
@@ -276,7 +276,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
         result.Error.Message.ShouldContain("Cannot confirm appointment");
     }
 
@@ -293,7 +293,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     #endregion
@@ -350,7 +350,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
         result.Error.Message.ShouldContain("Cancellation reason is required");
     }
 
@@ -365,7 +365,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("Validation");
+        result.Error.Category.ShouldBe(ErrorCategory.Validation);
     }
 
     [Fact]
@@ -380,7 +380,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     #endregion
@@ -467,7 +467,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
         result.Error.Message.ShouldContain("Cannot reschedule a cancelled appointment");
     }
 
@@ -488,7 +488,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
         result.Error.Message.ShouldContain("Cannot reschedule a completed appointment");
     }
 
@@ -561,7 +561,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
         result.Error.Message.ShouldContain("Cannot complete appointment");
     }
 
@@ -577,7 +577,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     [Fact]
@@ -592,7 +592,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     #endregion
@@ -645,7 +645,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
         result.Error.Message.ShouldContain("Cannot mark appointment");
     }
 
@@ -661,7 +661,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     [Fact]
@@ -676,7 +676,7 @@ public class AppointmentTests
 
         // Assert
         result.IsFailure.ShouldBeTrue();
-        result.Error.Code.ShouldBe("InvalidOperation");
+        result.Error.Category.ShouldBe(ErrorCategory.InvalidOperation);
     }
 
     #endregion

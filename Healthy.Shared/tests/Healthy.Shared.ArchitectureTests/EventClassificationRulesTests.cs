@@ -1,0 +1,66 @@
+using Healthy.Shared.ArchitectureTests.Faulty.Events;
+using Healthy.Shared.IntegrationEvents;
+using Healthy.Shared.Testing.Architecture;
+using Shouldly;
+
+namespace Healthy.Shared.ArchitectureTests;
+
+/// <summary>
+/// Règle 9.M.1 (D6) : tout type d'événement d'intégration porte <c>[EventClassification]</c>. Prouve qu'un type sans attribut est détecté
+/// et que les événements réels de Healthy.Shared sont tous classifiés.
+/// </summary>
+public sealed class EventClassificationRulesTests
+{
+    private static readonly System.Reflection.Assembly TestAssembly = typeof(UnclassifiedFaultyEvent).Assembly;
+
+    [Fact]
+    public void Given_EventWithoutClassificationAttribute_When_CheckingRule_Then_ItIsReported()
+    {
+        var result = MessagingRules.IntegrationEventsAreClassified([TestAssembly]);
+
+        result.IsSuccessful.ShouldBeFalse();
+        result.Failures.ShouldHaveSingleItem().ShouldContain(nameof(UnclassifiedFaultyEvent));
+    }
+
+    [Fact]
+    public void Given_AssemblyWithoutEventType_When_CheckingRuleWithRequirement_Then_RuleFailsAsVacuous()
+    {
+        var result = MessagingRules.IntegrationEventsAreClassified([typeof(Healthy.Shared.Domain.Common.Result).Assembly], requireAtLeastOneEvent: true);
+
+        result.IsSuccessful.ShouldBeFalse();
+        result.Failures.ShouldContain(f => f.Contains("would verify nothing"));
+    }
+
+    [Fact]
+    public void Given_AssemblyWithoutEventType_When_CheckingRuleWithoutRequirement_Then_RuleSucceeds()
+    {
+        MessagingRules.IntegrationEventsAreClassified([typeof(Healthy.Shared.Domain.Common.Result).Assembly]).IsSuccessful.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Given_SharedIntegrationEvents_When_CheckingRule_Then_AllSixteenEventsAreClassified()
+    {
+        var assembly = typeof(IntegrationEvent).Assembly;
+
+        MessagingRules.IntegrationEventsAreClassified([assembly], requireAtLeastOneEvent: true).ThrowIfFailed();
+
+        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(16);
+    }
+
+    [Theory]
+    [InlineData("Healthy.Shared.IntegrationEvents.Patient", DataClassification.Personal)]
+    [InlineData("Healthy.Shared.IntegrationEvents.Appointment", DataClassification.Personal)]
+    [InlineData("Healthy.Shared.IntegrationEvents.Billing", DataClassification.Personal)]
+    [InlineData("Healthy.Shared.IntegrationEvents.MedicalRecords", DataClassification.Health)]
+    [InlineData("Healthy.Shared.IntegrationEvents.Staff", DataClassification.Internal)]
+    [InlineData("Healthy.Shared.IntegrationEvents.Inventory", DataClassification.Internal)]
+    public void Given_EventNamespace_When_ReadingAttribute_Then_ClassificationMatchesDecisionD6(string ns, DataClassification expected)
+    {
+        var events = typeof(IntegrationEvent).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t) && t.Namespace == ns)
+            .ToList();
+
+        events.ShouldNotBeEmpty();
+        events.ShouldAllBe(t => ((EventClassificationAttribute)Attribute.GetCustomAttribute(t, typeof(EventClassificationAttribute))!).Classification == expected);
+    }
+}

@@ -1,6 +1,7 @@
 using Healthy.Notification.Domain.Repositories;
 using Healthy.Notification.Infrastructure.Persistence;
 using Healthy.Notification.Infrastructure.Persistence.Repositories;
+using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Resilience;
 using Healthy.Shared.IntegrationEvents.Appointment;
@@ -24,7 +25,8 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddDbContext<NotificationDbContext>(options =>
+        services.AddEstablishmentContextInfrastructure();
+        services.AddDbContext<NotificationDbContext>((sp, options) =>
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection"),
                 npgsqlOptions =>
@@ -34,7 +36,7 @@ public static class DependencyInjection
                         maxRetryCount: 5,
                         maxRetryDelay: TimeSpan.FromSeconds(30),
                         errorCodesToAdd: null);
-                }));
+                }).AddInterceptors(sp.GetRequiredService<EstablishmentRlsConnectionInterceptor>()));
 
         services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<NotificationDbContext>());
         services.AddScoped<INotificationRepository, NotificationRepository>();

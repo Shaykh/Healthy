@@ -5,6 +5,8 @@ using Healthy.Shared.Infrastructure.Cors;
 using Healthy.Shared.Infrastructure.Middleware;
 using Healthy.Shared.Infrastructure.RateLimiting;
 using Healthy.Shared.Infrastructure.Telemetry;
+using Healthy.Shared.Web.Establishments;
+using Healthy.Shared.Web.Idempotency;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.OpenApi;
@@ -28,7 +30,7 @@ public static class ApiDefaultsExtensions
         var services = builder.Services;
         var configuration = builder.Configuration;
 
-        services.AddControllers();
+        services.AddControllers(options => options.Filters.Add<ProblemDetailsEnrichmentFilter>());
         services.AddEndpointsApiExplorer();
         services.AddApiVersioning(options =>
         {
@@ -53,6 +55,8 @@ public static class ApiDefaultsExtensions
         services.AddKeycloakJwtAuthentication(configuration, builder.Environment);
         services.AddHealthyCors(configuration);
         services.AddCorrelationId();
+        services.AddEstablishmentContext();
+        services.AddIdempotency(configuration);
         services.AddGlobalExceptionHandler();
         services.AddApiRateLimiting(configuration);
         services.AddHealthyOpenTelemetry(configuration, apiName);
@@ -68,6 +72,7 @@ public static class ApiDefaultsExtensions
     {
         app.UseCorrelationId();
         app.UseGlobalExceptionHandler();
+        app.UseProblemDetailsStatusCodePages();
 
         if (app.Environment.IsDevelopment())
         {
@@ -78,6 +83,7 @@ public static class ApiDefaultsExtensions
         app.UseHttpsRedirection();
         app.UseHealthyCors();
         app.UseAuthentication();
+        app.UseEstablishmentContext();
         app.UseAuthorization();
         app.UseRateLimiter();
 

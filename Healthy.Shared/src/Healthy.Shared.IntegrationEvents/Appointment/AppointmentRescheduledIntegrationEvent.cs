@@ -3,6 +3,7 @@ namespace Healthy.Shared.IntegrationEvents.Appointment;
 /// <summary>
 /// Événement d'intégration publié lorsqu'un rendez-vous est reprogrammé.
 /// </summary>
+[EventClassification(DataClassification.Personal)]
 public sealed record AppointmentRescheduledIntegrationEvent : IntegrationEvent
 {
     /// <summary>Identifiant du rendez-vous.</summary>

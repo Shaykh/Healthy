@@ -29,7 +29,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<InvoiceAggregate>(new Error("Internal", $"Error retrieving invoice: {ex.Message}"));
+            return Result.Failure<InvoiceAggregate>(Error.Internal($"Error retrieving invoice: {ex.Message}"));
         }
     }
 
@@ -50,7 +50,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<InvoiceAggregate>(new Error("Internal", $"Error retrieving invoice by appointment: {ex.Message}"));
+            return Result.Failure<InvoiceAggregate>(Error.Internal($"Error retrieving invoice by appointment: {ex.Message}"));
         }
     }
 
@@ -70,7 +70,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<InvoiceAggregate>(new Error("Internal", $"Error retrieving draft invoice by appointment: {ex.Message}"));
+            return Result.Failure<InvoiceAggregate>(Error.Internal($"Error retrieving draft invoice by appointment: {ex.Message}"));
         }
     }
 
@@ -102,7 +102,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<IEnumerable<InvoiceAggregate>>(new Error("Internal", $"Error retrieving invoices: {ex.Message}"));
+            return Result.Failure<IEnumerable<InvoiceAggregate>>(Error.Internal($"Error retrieving invoices: {ex.Message}"));
         }
     }
 
@@ -126,7 +126,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error counting invoices: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error counting invoices: {ex.Message}"));
         }
     }
 
@@ -157,13 +157,13 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
                 return Result.Success(1);
 
             if (!int.TryParse(highest.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var sequence))
-                return Result.Failure<int>(new Error("Internal", $"Error getting next invoice number: unexpected number format '{highest}'"));
+                return Result.Failure<int>(Error.Internal($"Error getting next invoice number: unexpected number format '{highest}'"));
 
             return Result.Success(sequence + 1);
         }
         catch (Exception ex)
         {
-            return Result.Failure<int>(new Error("Internal", $"Error getting next invoice number: {ex.Message}"));
+            return Result.Failure<int>(Error.Internal($"Error getting next invoice number: {ex.Message}"));
         }
     }
 
@@ -224,7 +224,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<bool>(new Error("Internal", $"Error checking invoice number: {ex.Message}"));
+            return Result.Failure<bool>(Error.Internal($"Error checking invoice number: {ex.Message}"));
         }
     }
 
@@ -237,7 +237,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Result.Failure<InvoiceAggregate>(new Error("Internal", $"Error adding invoice: {ex.Message}"));
+            return Result.Failure<InvoiceAggregate>(Error.Internal($"Error adding invoice: {ex.Message}"));
         }
     }
 
@@ -250,7 +250,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error updating invoice: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error updating invoice: {ex.Message}")));
         }
     }
 
@@ -264,7 +264,7 @@ public sealed class InvoiceRepository(BillingDbContext context) : IInvoiceReposi
         }
         catch (Exception ex)
         {
-            return Task.FromResult(Result.Failure(new Error("Internal", $"Error deleting invoice: {ex.Message}")));
+            return Task.FromResult(Result.Failure(Error.Internal($"Error deleting invoice: {ex.Message}")));
         }
     }
 }

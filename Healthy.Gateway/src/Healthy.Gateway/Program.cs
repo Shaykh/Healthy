@@ -5,6 +5,7 @@ using Healthy.Shared.Infrastructure.Authentication;
 using Healthy.Shared.Infrastructure.Caching;
 using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.Cors;
+using Healthy.Shared.Infrastructure.Middleware;
 using Healthy.Shared.Infrastructure.RateLimiting;
 using Healthy.Shared.Infrastructure.Telemetry;
 
@@ -26,9 +27,12 @@ builder.Services.AddHealthyCors(builder.Configuration);
 var app = builder.Build();
 
 app.UseCorrelationId();
+// D14 : erreurs sans corps (401, 403, 404, 405) et erreurs du proxy YARP (502, 504) au format problem+json C11.
+app.UseProblemDetailsStatusCodePages(gateway: true);
 app.UseHttpsRedirection();
 app.UseHealthyCors();
 app.UseAuthentication();
+app.UseEstablishmentHeader();
 app.UseAuthorization();
 app.UseRateLimiter();
 

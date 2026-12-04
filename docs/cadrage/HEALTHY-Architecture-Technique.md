@@ -61,11 +61,11 @@ Ajouts à `Healthy.Shared` :
 | --- | --- | --- |
 | `IEstablishmentContext` | Application | Établissement actif de la requête (ou absent pour un patient) |
 | `EstablishmentContextMiddleware` | Web | Lit `X-Establishment-Id` propagé par la Gateway, vérifie le claim d'appartenance, alimente le contexte |
-| `EstablishmentRlsInterceptor` | Infrastructure | Intercepteur de connexion EF Core : `SET app.establishment_id` et `SET app.patient_id` à l'ouverture |
+| `EstablishmentRlsConnectionInterceptor` | Infrastructure | Intercepteur de connexion EF Core : `set_config('app.establishment_id', …)` et `set_config('app.patient_id', …)` à chaque ouverture de connexion (chaîne vide sans contexte). Réalisé à l'itération 09 (le nom du plan, `EstablishmentRlsInterceptor`, est précisé) |
 | `IEstablishmentScoped` | Domain | Marqueur des entités portant `EstablishmentId` (filtre global automatique) |
 | `IHealthDataAccessLogger` | Application | Publie un enregistrement d'accès vers Compliance (via outbox) |
 | `IFieldEncryptor` | Infrastructure | Chiffrement applicatif des colonnes de santé (§ 8) |
-| `IdempotencyFilter` | Web | Rejoue la réponse d'une écriture déjà traitée pour un même en-tête `Idempotency-Key` |
+| `IdempotencyFilter` | Web | Filtre de l'attribut `[Idempotent]` : rejoue la réponse d'une écriture déjà traitée pour un même en-tête `Idempotency-Key` (UUID obligatoire), s'appuie sur `IIdempotencyStore` (réservation atomique Redis `SET NX PX` ou mémoire verrouillée, instance unique). Réalisé à l'itération 09 ; aucune action existante n'est encore annotée |
 
 ## 3. Résolution de l'établissement et isolation
 
@@ -97,10 +97,17 @@ ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE appointments FORCE ROW LEVEL SECURITY;
 CREATE POLICY establishment_isolation ON appointments
   USING (
-    establishment_id = current_setting('app.establishment_id', true)::uuid
-    OR patient_id = current_setting('app.patient_id', true)::uuid
+    establishment_id = NULLIF(current_setting('app.establishment_id', true), '')::uuid
+    OR patient_id = NULLIF(current_setting('app.patient_id', true), '')::uuid
+  )
+  WITH CHECK (
+    establishment_id = NULLIF(current_setting('app.establishment_id', true), '')::uuid
+    OR patient_id = NULLIF(current_setting('app.patient_id', true), '')::uuid
   );
 ```
+
+- Les variables valent la chaîne vide quand le contexte est absent (connexions poolées, réinitialisées à chaque ouverture) : `NULLIF` la convertit en `NULL`, ce qui ne donne aucune ligne au lieu d'une erreur de conversion `''::uuid`. Au niveau base, une écriture au titre d'un patient est acceptée dans tout établissement ; son contrôle relève de la couche applicative (`IAccessGuard`).
+- Le filtre global EF Core lit l'établissement et le patient actifs sur l'instance du `DbContext` (le modèle est mis en cache par type de contexte : un filtre lisant un objet extérieur figerait les valeurs de la première requête).
 
 - Le rôle de base de données de l'application **n'est pas propriétaire** des tables (sinon la RLS est contournée) ; les migrations s'exécutent avec un rôle distinct.
 - **Tâches techniques** (consommateurs d'événements, tâches planifiées) : elles positionnent explicitement l'établissement de l'événement traité ; un rôle de base « système » contournant la RLS n'est autorisé que pour les projections transverses de Directory, et il est signalé par un test d'architecture.

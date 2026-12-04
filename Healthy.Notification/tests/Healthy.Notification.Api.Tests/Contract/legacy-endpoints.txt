@@ -1,0 +1,4 @@
+ANY /health
+ANY /health/live
+ANY /health/ready
+GET /api/notifications/{}

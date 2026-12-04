@@ -218,7 +218,7 @@ public class StaffControllerTests
     {
         _getListHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<GetStaffQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<PagedResult<StaffResponse>>(new Error("Internal", "Database error")));
+            .ReturnsAsync(Result.Failure<PagedResult<StaffResponse>>(Error.Internal("Database error")));
 
         var result = await _controller.GetList(_getListHandlerMock.Object, null, null, null, 1, 20, CancellationToken.None);
 
@@ -287,7 +287,7 @@ public class StaffControllerTests
         var id = Guid.NewGuid();
         _getByIdHandlerMock
             .Setup(m => m.HandleAsync(It.IsAny<GetStaffByIdQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<StaffResponse>(new Error("Unknown", "Unknown error")));
+            .ReturnsAsync(Result.Failure<StaffResponse>(Error.Internal("Unknown error")));
 
         var result = await _controller.GetById(_getByIdHandlerMock.Object, id, CancellationToken.None);
 

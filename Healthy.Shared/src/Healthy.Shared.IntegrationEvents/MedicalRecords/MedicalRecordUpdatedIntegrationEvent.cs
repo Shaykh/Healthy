@@ -3,6 +3,7 @@ namespace Healthy.Shared.IntegrationEvents.MedicalRecords;
 /// <summary>
 /// Événement d'intégration publié lorsqu'un dossier médical est mis à jour.
 /// </summary>
+[EventClassification(DataClassification.Health)]
 public sealed record MedicalRecordUpdatedIntegrationEvent : IntegrationEvent
 {
     /// <summary>Identifiant du dossier médical.</summary>

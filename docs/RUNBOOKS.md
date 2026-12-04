@@ -157,18 +157,18 @@ WHERE "ProcessedAtUtc" IS NULL AND "LockedUntilUtc" IS NOT NULL
 Les migrations EF Core se lancent **service par service** depuis la racine du dépôt, avec les mêmes commandes que dans le [démarrage rapide du README](../README.md#démarrage-rapide-première-installation) :
 
 ```bash
-cd Healthy.Patient/src/Healthy.Patient.Api && dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj && cd ../../..
-cd Healthy.Staff/src/Healthy.Staff.Api && dotnet ef database update --project ../Healthy.Staff.Infrastructure/Healthy.Staff.Infrastructure.csproj && cd ../../..
-cd Healthy.Billing/src/Healthy.Billing.Api && dotnet ef database update --project ../Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj && cd ../../..
-cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --project ../Healthy.Inventory.Infrastructure/Healthy.Inventory.Infrastructure.csproj && cd ../../..
-cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj && cd ../../..
-cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj && cd ../../..
-cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj && cd ../../..
+cd Healthy.Patient/src/Healthy.Patient.Api && dotnet ef database update --project ../Healthy.Patient.Infrastructure/Healthy.Patient.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyPatient;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Staff/src/Healthy.Staff.Api && dotnet ef database update --project ../Healthy.Staff.Infrastructure/Healthy.Staff.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyStaff;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Billing/src/Healthy.Billing.Api && dotnet ef database update --project ../Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyBilling;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --project ../Healthy.Inventory.Infrastructure/Healthy.Inventory.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyInventory;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyMedicalRecords;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyAppointment;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyNotification;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 ```
 
-L'outil EF Core est nécessaire : `dotnet tool install --global dotnet-ef`. Vérifier la chaîne de connexion de l'environnement (variable d'environnement ou configuration) avant de lancer les migrations.
+L'outil EF Core est nécessaire : `dotnet tool install --global dotnet-ef`. Depuis l'itération 09 (D2), les migrations s'exécutent sous `healthy_migrator`, propriétaire des tables : l'option `--connection` fournit sa chaîne de connexion (la variable `HEALTHY_DB_MIGRATOR_PASSWORD` contient son mot de passe, `healthy_migrator_dev` en développement, valeur de `.env.example`). Sans cette option, la commande utiliserait la chaîne des `appsettings.json` (rôle `healthy_app`), qui n'a pas le droit de créer ni de modifier des tables. Vérifier la chaîne de connexion de l'environnement (variable d'environnement ou configuration) avant de lancer les migrations.
 
-**Pile complète en conteneurs (itération 06, Task 6).** Le service `migrations` de `docker-compose.full.yml` (image construite par `docker/migrations/Dockerfile`) applique les migrations des 7 services à chaque démarrage de la pile, avant les API (*bundles* `dotnet ef migrations bundle`, un par service, exécutés en séquence par `docker/migrations/run-migrations.sh`). Pour le rejouer seul : `docker compose -f docker-compose.yml -f docker-compose.full.yml run --rm migrations`. Variables : `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`.
+**Pile complète en conteneurs (itération 06, Task 6).** Le service `migrations` de `docker-compose.full.yml` (image construite par `docker/migrations/Dockerfile`) applique les migrations des 7 services à chaque démarrage de la pile, avant les API (*bundles* `dotnet ef migrations bundle`, un par service, exécutés en séquence par `docker/migrations/run-migrations.sh`). Pour le rejouer seul : `docker compose -f docker-compose.yml -f docker-compose.full.yml run --rm migrations`. Variables : `POSTGRES_HOST`, `POSTGRES_PORT`, `HEALTHY_DB_MIGRATOR_USER` (`healthy_migrator` par défaut), `HEALTHY_DB_MIGRATOR_PASSWORD` (obligatoire). Les migrations ne s'exécutent plus sous le superutilisateur `postgres` (itération 09, D2).
 
 ### Montée de PostgreSQL 16 vers 18 ou plus : recréer le volume local
 
@@ -177,10 +177,94 @@ Depuis la décision D16 de l'itération 08, `docker-compose.yml` monte le volume
 1. Arrêter la pile : `docker compose down` (ajouter `-f docker-compose.full.yml` si la pile complète tourne).
 2. Repérer le volume : `docker volume ls | grep healthy_postgres_data`. Son nom est `<projet>_healthy_postgres_data`, le projet étant par défaut le nom du dossier du dépôt en minuscules (par exemple `healthy_healthy_postgres_data`).
 3. Le supprimer : `docker volume rm <nom du volume>`. Vérifier d'abord qu'aucun conteneur d'un autre projet ne l'utilise.
-4. Redémarrer : `docker compose up -d` ; le script `docker/postgres/init.sql` recrée les sept bases.
+4. Redémarrer : `docker compose up -d` ; le script `docker/postgres/init.sh` recrée les rôles `healthy_migrator` et `healthy_app` et les sept bases.
 5. Appliquer les migrations de tous les services (bloc du [README](../README.md#démarrage-rapide-première-installation), ou `docker compose -f docker-compose.yml -f docker-compose.full.yml run --rm migrations` pour la pile complète).
 
 Pour conserver des données, les exporter avant (`pg_dump` depuis l'ancien conteneur) puis les réimporter dans la nouvelle base.
+
+### Séparation des rôles PostgreSQL (itération 09, D2) : convertir une base existante
+
+Depuis l'itération 09, les services se connectent avec `healthy_app` et les migrations avec `healthy_migrator` ; le superutilisateur `postgres` ne sert plus qu'à l'administration. `docker/postgres/init.sh` ne s'exécute qu'à la **création** du volume : une base créée avant l'itération 09 n'a pas ces rôles et ses tables appartiennent à `postgres`. Deux solutions : en développement, recréer le volume (section précédente, **efface les données locales**) ; pour conserver les données, appliquer la procédure ci-dessous, **base par base**.
+
+**N'utilisez pas `REASSIGN OWNED BY postgres TO healthy_migrator`** : PostgreSQL refuse la commande pour le superutilisateur d'amorçage, propriétaire d'objets système. Le changement de propriétaire se fait objet par objet.
+
+Prérequis : arrêter les API et le job de migrations (`docker compose -f docker-compose.yml -f docker-compose.full.yml stop` pour la pile complète) ; avoir la pile d'infrastructure en marche. Les commandes supposent le conteneur `healthy-postgres` et le superutilisateur `postgres` ; adapter `-U` si `POSTGRES_USER` a été modifié.
+
+1. Choisir les mots de passe (valeurs de `.env.example` en développement ; reporter les mêmes dans `.env`) :
+
+```bash
+export HEALTHY_DB_APP_PASSWORD=healthy_app_dev
+export HEALTHY_DB_MIGRATOR_PASSWORD=healthy_migrator_dev
+```
+
+2. Créer les deux rôles, **une seule fois** (le rôle est commun aux sept bases) :
+
+```bash
+docker exec -i healthy-postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres \
+  -v app_password="$HEALTHY_DB_APP_PASSWORD" -v migrator_password="$HEALTHY_DB_MIGRATOR_PASSWORD" <<'SQL'
+CREATE ROLE healthy_migrator LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'migrator_password';
+CREATE ROLE healthy_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'app_password';
+SQL
+```
+
+3. Pour **chacune** des sept bases (`HealthyPatient`, `HealthyStaff`, `HealthyBilling`, `HealthyInventory`, `HealthyMedicalRecords`, `HealthyAppointment`, `HealthyNotification`), changer le propriétaire de la base, du schéma `public` et de chaque table et séquence (`__EFMigrationsHistory` comprise), puis accorder les droits à `healthy_app`, d'abord sur les objets existants (`GRANT … ON ALL`), ensuite par privilèges par défaut pour les objets que les migrations créeront :
+
+```bash
+for db in HealthyPatient HealthyStaff HealthyBilling HealthyInventory HealthyMedicalRecords HealthyAppointment HealthyNotification; do
+  docker exec -i healthy-postgres psql -v ON_ERROR_STOP=1 -U postgres -d "$db" -v database="$db" <<'SQL'
+ALTER DATABASE :"database" OWNER TO healthy_migrator;
+GRANT CONNECT ON DATABASE :"database" TO healthy_app;
+ALTER SCHEMA public OWNER TO healthy_migrator;
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    EXECUTE format('ALTER TABLE public.%I OWNER TO healthy_migrator', r.tablename);
+  END LOOP;
+  -- Une séquence liée à une colonne (identité) change de propriétaire avec sa table : l'exclure, sinon PostgreSQL refuse.
+  FOR r IN
+    SELECT s.sequencename FROM pg_sequences s
+    WHERE s.schemaname = 'public'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_class'::regclass
+          AND d.objid = format('public.%I', s.sequencename)::regclass
+          AND d.deptype IN ('a', 'i'))
+  LOOP
+    EXECUTE format('ALTER SEQUENCE public.%I OWNER TO healthy_migrator', r.sequencename);
+  END LOOP;
+END
+$$;
+GRANT USAGE ON SCHEMA public TO healthy_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO healthy_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO healthy_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE healthy_migrator IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO healthy_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE healthy_migrator IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO healthy_app;
+SQL
+done
+```
+
+4. Vérifier : aucun rôle des services n'est superutilisateur ni `BYPASSRLS`, et plus aucune table de `public` n'appartient à `postgres` (résultat attendu : `healthy_app` et `healthy_migrator` avec `f` et `f`, puis aucune ligne) :
+
+```bash
+docker exec healthy-postgres psql -U postgres -d postgres -c "SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname LIKE 'healthy_%';"
+docker exec healthy-postgres psql -U postgres -d HealthyPatient -c "SELECT schemaname, tablename, tableowner FROM pg_tables WHERE schemaname = 'public' AND tableowner <> 'healthy_migrator';"
+```
+
+5. Appliquer les migrations avec la nouvelle commande (section « Migrations de bases de données » : `dotnet ef database update --connection <chaîne healthy_migrator>`), puis redémarrer les API : elles utilisent `healthy_app` (chaîne `Username=healthy_app` des `appsettings.json` ou de `docker-compose.full.yml`).
+
+Les rôles étant globaux à l'instance, une base ajoutée plus tard se crée comme celles de `docker/postgres/init-database.sql` (propriétaire `healthy_migrator`, mêmes droits).
+
+### Migration de données sur une table multi-établissements (RLS `FORCE`)
+
+`EnableEstablishmentRls` active `ENABLE` et `FORCE ROW LEVEL SECURITY` : le propriétaire de la table y est soumis, donc `healthy_migrator` aussi (propriétaire non superutilisateur, sans `BYPASSRLS`). Une migration s'exécute sans `app.establishment_id` : un `UPDATE` ou un `DELETE` de reprise de données sur une table multi-établissements **touche 0 ligne sans erreur**, et un `INSERT` de données de référence est **refusé** (`42501`, violation de la politique). Aucune table n'est concernée à ce jour (premières tables à l'itération 12).
+
+Procédé à retenir dans la migration (`migrationBuilder.Sql`), dans la transaction de la migration :
+
+- **Par établissement** : `SELECT set_config('app.establishment_id', '<uuid>', true);` (portée de la transaction) avant l'instruction, répété pour chaque établissement ; pour une reprise portant sur tous, boucler sur la liste des établissements.
+- **Ou un rôle de maintenance distinct** doté de `BYPASSRLS`, jamais utilisé par les services ni par les migrations courantes, réservé aux reprises exceptionnelles et nominativement tracé.
+
+Ne jamais accorder `BYPASSRLS` à `healthy_app` ni à `healthy_migrator`, et ne jamais retirer `FORCE` pour contourner le problème. Vérifier la migration par un test d'intégration sur deux établissements (nombre de lignes touchées).
 
 ## Pile complète en conteneurs (compose « full »)
 
@@ -257,3 +341,24 @@ La migration `AddAnnualNumberCounter` de chacun des trois services crée la tabl
 
 - **Santé :** l'endpoint `/health` de la Gateway agrège la santé des backends ; si l'un d'eux est indisponible, la Gateway répond **503**. `/health/live` ne dépend d'aucun backend. Voir la [topologie du README](../README.md#découverte-de-services-et-topologie).
 - **Délais d'attente :** pour qu'un backend lent ou bloqué ne retienne pas les connexions, chaque cluster a un délai d'activité et un délai de connexion. Voir le [README de la Gateway](../Healthy.Gateway/README.md#timeouts-gateway--backends), `ReverseProxy:Clusters:<id>:HttpRequest:ActivityTimeout` et `CircuitBreaker:ConnectTimeoutSeconds`.
+
+---
+
+## Idempotence des écritures et couverture du contrat (itération 09)
+
+### Idempotence : clés `Idempotency-Key`
+
+- **Réglages** (section `Idempotency`) : `ReservationTtlSeconds` (60 par défaut : durée pendant laquelle une requête en cours détient la clé ; si le processus s'arrête avant la fin, la clé redevient libre à l'expiration) et `ResponseRetentionHours` (24 : durée de conservation de la réponse rejouable).
+- **Magasin** : avec `Redis:ConnectionString`, les clés sont dans Redis sous `idem:<sub>:<établissement ou none>:<méthode>:<chemin><chaîne de requête>:<clé>` (l'établissement est celui de `X-Establishment-Id`, `none` sans établissement actif ; réservation atomique `SET NX PX`), partagées entre les instances du service. Sans Redis, magasin en mémoire : il ne protège qu'une instance unique, ce qui suffit en développement mais pas avec plusieurs réplicas.
+- **Lire une clé** : `docker exec healthy-redis redis-cli --scan --pattern 'idem:*'` puis `GET <clé>` (JSON : `s` état `r` réservée ou `c` terminée, `f` empreinte du corps, `r` réponse). Supprimer une clé (`DEL`) autorise le client à rejouer l'opération ; ne le faire que si l'effet de la première requête est connu.
+- **Symptômes** : `409 idempotency.in_progress` répété au-delà de `ReservationTtlSeconds` : le service qui détenait la clé a probablement planté, la clé expire seule. `422 idempotency.key_reused` : le client a réutilisé une clé pour un autre corps (bogue client). Redis indisponible : l'écriture échoue en 5xx et la clé n'est pas conservée.
+- Aucune action des services n'est annotée `[Idempotent]` à ce jour : le mécanisme sert les créations du MVP (itérations suivantes).
+
+### Couverture du contrat : `ContractCoverageTests` rouge
+
+- **Message `Exposed route '<MÉTHODE> <gabarit>' is neither in docs/api-reference/openapi.yaml … nor in legacy-endpoints.txt`** : une route a été ajoutée sans être au contrat. Décrire d'abord l'opération dans `docs/api-reference/openapi.yaml` (`operationId`, `x-service`, `x-policy`, `x-abac`), jamais ajouter la route à `legacy-endpoints.txt`.
+- **Message `legacy-endpoints.txt lists '…' which is no longer exposed`** : la route a été supprimée ou renommée ; retirer la ligne (la liste ne fait que décroître). La liste doit rester triée en ordre ordinal, sans doublon.
+- **Message `legacy-endpoints.txt has N lines, above its ceiling of M`** : une ligne a été ajoutée à la liste figée. C'est interdit : la liste ne fait que décroître. Décrire la route au contrat (`openapi.yaml`) puis retirer la ligne. Le plafond (`LegacyEndpointCeiling`, constante de `ContractCoverageTests` du service) ne se relève **jamais** ; on le baisse quand une ligne est retirée.
+- **Route `/api/v2/…`** : une version littérale autre que `v1` n'est pas confondue avec le contrat `v1` ; l'opération doit figurer au contrat avec son chemin `/api/v2/…`.
+- **Hôte du test** : `ContractCoverageTests` démarre l'hôte réel (`WebApplicationFactory<Program>`, sans service d'arrière-plan) ; une route ajoutée dans `Program.cs` (API minimale, `MapGroup`) est donc vue comme les contrôleurs.
+- Fichiers : `Healthy.<Service>/tests/Healthy.<Service>.Api.Tests/Contract/legacy-endpoints.txt` (`Healthy.Gateway.Tests` pour la Gateway). Un fichier est recopié dans le dossier de sortie du projet de tests ; relancer `dotnet test` après modification.
