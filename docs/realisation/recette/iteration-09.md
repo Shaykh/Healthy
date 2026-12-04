@@ -162,3 +162,13 @@ Les cas CT-09-002 à CT-09-011 sont prouvés par des tests automatisés, joués 
 **Anomalies** : aucune (`AN-09-nn` : néant). Observation Kerberos ci-dessus, non bloquante.
 
 **Décision de sortie proposée** (à valider par l'utilisateur) : recette **acceptée sous réserve** de (1) le volet Dashboard de CT-09-007 joué dans un navigateur, (2) la CI de la PR verte, (3) la revue de fin d'itération. Voir la note de réalisation, « Limites restantes ».
+
+**Séance du 04/12/2026** (utilisateur ; poste Windows, Docker sous WSL, pile complète sur volume neuf, mode Keycloak, compte `e2e-admin`) : **tous les cas OK**.
+
+| Cas | Résultat | Constat |
+| --- | --- | --- |
+| CT-09-001 (manuel) | OK | Rejoué après la réextraction des scripts `.sh` en LF (REV-09-008 : `run-migrations.sh` en CRLF faisait échouer le conteneur `migrations` avec le code 2) ; messages Kerberos et `__EFMigrationsHistory` attendus sur un volume neuf ; création d'un patient par la Gateway `201` puis liste `200` |
+| CT-09-007 (manuel, volets HTTP et Dashboard) | OK | Volet Dashboard joué dans un navigateur : réserve (1) levée |
+| CT-09-002 à 011 (automatisés) | OK | Rejoués par [iteration-09-tests-automatises.sh](iteration-09-tests-automatises.sh) : passe sans Docker et passe d'intégration, `Cas en échec : 0` |
+
+**Anomalies** : aucune. **Décision de sortie (utilisateur, 04/12/2026)** : recette **acceptée**. Réserves (1) et (3) levées (volet Dashboard joué ; revue de fin d'itération traitée, commit `b73f517`) ; la clôture de l'itération reste soumise à la CI de la PR verte (Step 4 de la Task 12).

@@ -469,6 +469,8 @@ Couverture : les projets de tests ajoutés (idempotence, couverture du contrat) 
 
 Critères 1 à 7 remplis et constatés en local ; critère 8 (aucun test supprimé ou affaibli, cliquet de couverture, CI verte) : aucun test supprimé ni affaibli (adaptations justifiées aux Tasks 4, 8 et 9), CI à constater. **Proposition** : clore l'itération 09 quand (1) le volet Dashboard de CT-09-007 est joué dans un navigateur, (2) la CI de la PR est verte (`backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`), (3) la revue de fin d'itération est traitée. L'itération 10 peut alors démarrer ; l'itération 11 s'appuie sur le contexte d'établissement, le claim `establishments` et le format d'erreurs.
 
+**Décision de l'utilisateur du 04/12/2026** : recette jouée et **acceptée pour l'ensemble des cas** (CT-09-001 à CT-09-011, volet Dashboard de CT-09-007 compris ; voir la séance du 04/12/2026 du cahier de recette). Conditions (1) et (3) levées ; reste la condition (2), CI de la PR verte, avant la clôture.
+
 ## Validations du point d'arrêt 4 (tâches 10 à 12)
 
 Voir le tableau du Step 3. Aucune validation de la Task 12 n'a modifié `global.json` du dépôt (la version du SDK de WSL, 10.0.403, est celle du fichier ; aucune adaptation dans la copie `~/hs-it`).
