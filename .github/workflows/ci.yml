@@ -192,10 +192,22 @@ jobs:
           cache: npm
           cache-dependency-path: Healthy.Web/package-lock.json
       - run: npm ci
+      # Generated Angular API client (D5): regenerate from docs/api-reference/openapi.yaml, then fail on any difference
+      # (modified file) or any untracked file in the generated folder.
+      - name: Check generated API client
+        run: |
+          npm run generate:api
+          git diff --exit-code -- projects/shared/api/src/generated
+          test -z "$(git status --porcelain -- projects/shared/api/src/generated)"
       - run: npx ng build backoffice
+      - run: npx ng build patient-web
+      - run: npx ng build pro-portal
       # Vitest (jsdom, no browser); the coverage thresholds of angular.json (lines, branches) are blocking (D14).
       - run: npx ng test shared --watch=false --coverage
       - run: npx ng test backoffice --watch=false --coverage
+      - run: npx ng test patient-web --watch=false --coverage
+      - run: npx ng test pro-portal --watch=false --coverage
+      - run: npx ng lint
       # No hardcoded color in the application stylesheets: only the --hy-color-* roles of the charter (D4).
       - name: Check hardcoded colors
         working-directory: .

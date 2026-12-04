@@ -1,0 +1,28 @@
+<div class="shell">
+  <header class="shell__header">
+    <a class="shell__brand" routerLink="/">
+      <picture>
+        <source srcset="assets/logos/seneya-logo-inverse.svg" media="(prefers-color-scheme: dark)" />
+        <img
+          class="shell__logo"
+          src="assets/logos/seneya-logo.svg"
+          [alt]="'shell.logoAlt' | transloco"
+          height="32"
+        />
+      </picture>
+    </a>
+    <label class="shell__lang">
+      <span class="shell__lang-label">{{ 'shell.language' | transloco }}</span>
+      <select class="shell__lang-select" [value]="activeLang()" (change)="onLangChange($event)">
+        <option value="fr">{{ 'lang.fr' | transloco }}</option>
+        <option value="en">{{ 'lang.en' | transloco }}</option>
+      </select>
+    </label>
+  </header>
+  <main class="shell__content">
+    <router-outlet />
+  </main>
+  <footer class="shell__footer">
+    <p class="shell__footer-text">{{ 'shell.footer' | transloco: { year } }}</p>
+  </footer>
+</div>

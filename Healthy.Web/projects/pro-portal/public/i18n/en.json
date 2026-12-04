@@ -1,0 +1,21 @@
+{
+  "lang": {
+    "en": "English",
+    "fr": "Français"
+  },
+  "shell": {
+    "logoAlt": "Seneya Pro, back to home",
+    "language": "Language",
+    "footer": "© {{year}} Seneya. All rights reserved."
+  },
+  "home": {
+    "title": "Seneya professional portal",
+    "lead": "The space for healthcare professionals and establishments: agenda, patients and billing.",
+    "soon": "Services are coming soon. This page is the starting point of the professional portal."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The requested page does not exist or has been moved.",
+    "back": "Back to home"
+  }
+}

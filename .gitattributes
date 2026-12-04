@@ -1,3 +1,6 @@
 # Les scripts shell sont montés dans des conteneurs Linux : toujours en LF, même sur un clone Windows (core.autocrlf=true).
 # Pas de règle globale (* text=auto) : elle renormaliserait tout le dépôt.
 *.sh text eol=lf
+
+# Client d'API généré par ng-openapi-gen (Task 7) : toujours en LF, pour que le contrôle CI (régénération puis git diff) soit identique sous Windows et Linux.
+Healthy.Web/projects/shared/api/src/generated/** text eol=lf

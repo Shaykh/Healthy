@@ -1,0 +1,29 @@
+.not-found {
+  max-inline-size: 48rem;
+  margin: 0 auto;
+}
+
+.not-found__title {
+  margin: 0 0 var(--hy-space-16);
+  font-family: var(--hy-font-family-brand);
+  font-weight: var(--hy-font-weight-bold);
+  font-size: 2rem;
+}
+
+.not-found__text {
+  margin: 0 0 var(--hy-space-24);
+}
+
+/* Cible d'interaction : au moins la hauteur tactile de la densité. */
+.not-found__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--hy-density-touch-target);
+  min-inline-size: var(--hy-density-touch-target);
+  padding: 0 var(--hy-space-16);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-primary-default);
+  color: var(--hy-color-text-on-primary);
+  font-weight: var(--hy-font-weight-medium);
+  text-decoration: none;
+}

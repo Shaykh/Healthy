@@ -32,6 +32,10 @@ const boundaries = [
 
 module.exports = tseslint.config(
   {
+    // Client d'API généré par ng-openapi-gen (Task 7) : régénéré, jamais relu ni corrigé à la main.
+    ignores: ["projects/shared/api/src/generated/**"],
+  },
+  {
     files: ["**/*.ts"],
     extends: [
       eslint.configs.recommended,
@@ -60,6 +64,14 @@ module.exports = tseslint.config(
     },
   },
   ...boundaries,
+  // Les nouvelles applications (itération 10) utilisent le préfixe `hy` (charte, `ng generate application --prefix=hy`).
+  ...["patient-web", "pro-portal"].map((app) => ({
+    files: [`projects/${app}/**/*.ts`],
+    rules: {
+      "@angular-eslint/directive-selector": ["error", { type: "attribute", prefix: "hy", style: "camelCase" }],
+      "@angular-eslint/component-selector": ["error", { type: "element", prefix: "hy", style: "kebab-case" }],
+    },
+  })),
   {
     files: ["**/*.html"],
     extends: [

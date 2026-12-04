@@ -164,10 +164,10 @@ Expected: verts ; aucune couleur en dur ; captures avant et après jointes à la
 - Modify: `Healthy.Web/package.json` (dépendance de développement, script `generate:api`), `ci.yml` (job `web` : `npm run generate:api && git diff --exit-code -- projects/shared/api/src/generated`)
 - Test: `projects/shared/api/src/api.spec.ts` (une opération générée, par exemple `searchDirectory`, appelée avec `HttpTestingController` : méthode, URL, paramètres)
 
-- [ ] **Step 1:** essai de génération sur `docs/api-reference/openapi.yaml` : les 79 opérations sont générées et le code compile en mode strict ; sinon appliquer le repli de D5 et le consigner.
-- [ ] **Step 2:** générer, versionner, brancher la configuration ; les fichiers générés sont exclus du lint et de la couverture.
-- [ ] **Step 3:** essai par mutation (CT-10-008, volet web) : modifier un paramètre d'une opération dans `openapi.yaml` sans régénérer → contrôle rouge ; mutation retirée et consignée.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** essai de génération sur `docs/api-reference/openapi.yaml` : les 79 opérations sont générées et le code compile en mode strict ; sinon appliquer le repli de D5 et le consigner.
+- [x] **Step 2:** générer, versionner, brancher la configuration ; les fichiers générés sont exclus du lint et de la couverture.
+- [x] **Step 3:** essai par mutation (CT-10-008, volet web) : modifier un paramètre d'une opération dans `openapi.yaml` sans régénérer → contrôle rouge ; mutation retirée et consignée.
+- [x] **Step 4: Vérifier**
 ```
 cd Healthy.Web && npm run generate:api && git diff --exit-code -- projects/shared/api/src/generated && npx ng test shared --watch=false
 ```
@@ -179,9 +179,9 @@ Expected: verts, aucun écart.
 - Create: `Healthy.Web/projects/patient-web/`, `Healthy.Web/projects/pro-portal/` (par `ng generate application`, puis alignés sur les conventions du back-office : standalone, zoneless, OnPush, Transloco, Vitest) ; pour chacune : coque (en-tête au logo Seneya, pied de page, sélecteur de langue), page d'accueil statique, page 404, `env.js` (URL de la Gateway), traductions `fr` et `en`
 - Modify: `angular.json` (ports 4201 et 4202, seuils de couverture), `ci.yml` (job `web` : construction, tests, lint des trois applications)
 
-- [ ] **Step 1:** tests rouges : la coque s'affiche, la langue change, la route inconnue mène à la page 404, `pro-portal` enregistre l'intercepteur d'établissement et `patient-web` ne l'enregistre pas.
-- [ ] **Step 2:** implémenter ; densité `0` pour `patient-web` (cibles de 48 px), `-1` et `compact` pour `pro-portal` ; aucune authentification (itération 11).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges : la coque s'affiche, la langue change, la route inconnue mène à la page 404, `pro-portal` enregistre l'intercepteur d'établissement et `patient-web` ne l'enregistre pas.
+- [x] **Step 2:** implémenter ; densité `0` pour `patient-web` (cibles de 48 px), `-1` et `compact` pour `pro-portal` ; aucune authentification (itération 11).
+- [x] **Step 3: Vérifier**
 ```
 cd Healthy.Web && npx ng build patient-web && npx ng build pro-portal && npx ng test patient-web --watch=false --coverage && npx ng test pro-portal --watch=false --coverage && npx ng lint
 ```

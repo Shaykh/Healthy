@@ -51,36 +51,36 @@ describe('provideAppTransloco', () => {
     expect(fixture.nativeElement.querySelector('.label').textContent).toBe('shell.signIn');
   });
 
-  it('Given_OnlyFrenchFailsToLoad_When_RenderingTranslatedLabel_Then_EnglishFallbackLabelShown', async () => {
-    // REV-08-002 : le comportement réel du repli. Le français échoue (500), l'anglais est servi.
+  it('Given_OnlyEnglishFailsToLoad_When_RenderingTranslatedLabel_Then_FrenchFallbackLabelShown', async () => {
+    // REV-08-002 : le comportement réel du repli (français depuis le 04/12/2026). L'anglais échoue (500), le français est servi.
     TestBed.configureTestingModule({
       providers: [provideHttpClient(withXhr()), provideHttpClientTesting(), provideAppTransloco()],
     });
     const controller = TestBed.inject(HttpTestingController);
-    TestBed.inject(TranslocoService).setActiveLang('fr');
+    TestBed.inject(TranslocoService).setActiveLang('en');
     const fixture = TestBed.createComponent(LabelComponent);
     fixture.detectChanges();
 
-    let frenchRequests = 0;
+    let englishRequests = 0;
     for (let round = 0; round < 10; round++) {
       await settle();
       for (const req of controller.match(() => true)) {
         if (req.cancelled) {
           continue;
         }
-        if (req.request.url.endsWith('/fr.json')) {
-          frenchRequests++;
+        if (req.request.url.endsWith('/en.json')) {
+          englishRequests++;
           req.flush('boom', { status: 500, statusText: 'Server Error' });
         } else {
-          req.flush({ shell: { signIn: 'Sign in (en)' } });
+          req.flush({ shell: { signIn: 'Sign in (fr)' } });
         }
       }
     }
     await settle();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.label').textContent).toBe('Sign in (en)');
+    expect(fixture.nativeElement.querySelector('.label').textContent).toBe('Sign in (fr)');
     // REV-08-013 : une seule requête par fichier pour la langue en échec (partagé et application), donc aucune nouvelle tentative de Transloco.
-    expect(frenchRequests).toBe(2);
+    expect(englishRequests).toBe(2);
   });
 });

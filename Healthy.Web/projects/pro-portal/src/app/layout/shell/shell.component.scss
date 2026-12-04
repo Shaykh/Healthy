@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--hy-color-surface-canvas);
+}
+
+.shell__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hy-space-16);
+  flex-wrap: wrap;
+  padding: var(--hy-space-8) var(--hy-space-24);
+  border-bottom: 1px solid var(--hy-color-border-default);
+  background: var(--hy-color-surface-default);
+}
+
+/* Cible d'interaction : au moins la hauteur tactile de la densité (48 px en confortable, 44 px en compact). */
+.shell__brand {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--hy-density-touch-target);
+  min-inline-size: var(--hy-density-touch-target);
+}
+
+.shell__logo {
+  display: block;
+  height: 2rem;
+  width: auto;
+}
+
+.shell__lang {
+  display: flex;
+  align-items: center;
+  gap: var(--hy-space-8);
+}
+
+.shell__lang-label {
+  color: var(--hy-color-text-secondary);
+}
+
+.shell__lang-select {
+  min-block-size: var(--hy-density-touch-target);
+  padding: 0 var(--hy-space-12);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+}
+
+.shell__content {
+  flex: 1;
+  padding: var(--hy-space-32) var(--hy-space-24);
+}
+
+.shell__footer {
+  padding: var(--hy-space-16) var(--hy-space-24);
+  border-top: 1px solid var(--hy-color-border-default);
+  background: var(--hy-color-surface-subtle);
+  color: var(--hy-color-text-secondary);
+}
+
+.shell__footer-text {
+  margin: 0;
+}

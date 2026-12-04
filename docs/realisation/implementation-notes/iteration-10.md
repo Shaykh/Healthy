@@ -63,7 +63,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 4 : workspace `Healthy.Web` | Steps 1 à 4 faits (voir « Avancement Task 4 ») ; **point d'arrêt 1 soumis à l'utilisateur** |
 | Task 5 : bibliothèques partagées | Steps 1 à 3 faits (voir « Avancement Task 5 ») |
 | Task 6 : charte Vitalité du back-office | Steps 1 à 4 faits (voir « Avancement Task 6 ») ; **point d'arrêt 2 soumis à l'utilisateur** (revue visuelle) |
-| Tasks 7 à 11 | À faire |
+| Task 7 : client Angular généré | Steps 1 à 4 faits (voir « Avancement Task 7 ») |
+| Task 8 : squelettes `patient-web` et `pro-portal` | Steps 1 à 3 faits (voir « Avancement Task 8 ») ; **point d'arrêt 3 soumis à l'utilisateur** |
+| Tasks 9 à 11 | À faire |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 10
 
@@ -298,3 +300,132 @@ Navigateur sans interface **déjà présent** : Microsoft Edge (`msedge --headle
 3. Légende de la barre latérale (`shell__brand-sub`) : la teinte atténuée `#94a3b8` est rendue par `opacity: 0.8` sur `text-inverse` (la charte n'a pas de rôle « atténué sur fond inversé ») ; à confirmer visuellement.
 4. `.dockerignore` et le `Dockerfile` modifient des fichiers hors de la liste du plan, nécessaires à la copie de la charte (D13).
 5. Documentation mise à jour : `docs/FRONTEND_ARCHITECTURE.md` (bibliothèques partagées, thème), `Healthy.DesignSystem/README.md` (intégration faite), cahier de recette (CT-10-003, 006, 007).
+
+## Décisions en cours d'itération
+
+- 04/12/2026 : en mode sombre, la barre latérale du back-office devient claire (rôle `surface-inverse` de la charte) ; aspect accepté provisoirement par l'utilisateur, à réexaminer en recette (CT-10-002).
+- 04/12/2026 : langue par défaut des applications web : français (`defaultLang` et `fallbackLang`), décision de l'utilisateur ; la langue mémorisée reste prioritaire.
+
+### Correction : langue par défaut française (décision du 04/12/2026)
+
+- **Tests rouges d'abord** : `app-language.spec.ts` ajouté dans `backoffice`, `patient-web` et `pro-portal` (démarrage sans langue mémorisée : `fr` attendu ; langue mémorisée `en` : respectée). Avant correction, dans les trois projets, le premier test était rouge (`expected 'en' to be 'fr'`), le second vert.
+- **Correction** : `shared/i18n/transloco-app.config.ts` (`availableLangs: ['fr', 'en']`, `defaultLang` et `fallbackLang` à `'fr'`) ; `<html lang="fr">` dans les trois `index.html` (les applications n'ont aucune autre valeur de repli `'en'` : les `'en' || 'fr'` des `app.config.ts` et des coques valident la langue mémorisée ; la détection de la langue du navigateur n'est pas ajoutée).
+- **Test adapté** : `transloco-app.config.spec.ts`, `Given_OnlyFrenchFailsToLoad_…_EnglishFallbackLabelShown` devient `Given_OnlyEnglishFailsToLoad_…_FrenchFallbackLabelShown` (il supposait « repli = anglais » ; le scénario est inversé : l'anglais échoue, le français est servi). Les tests qui fixent explicitement l'anglais par `provideTestTransloco` sont inchangés. Aucun test supprimé.
+- **Décompte** : `shared` 135, `backoffice` 176 (+2), `patient-web` 10 (+2), `pro-portal` 11 (+2) ; couverture lignes/branches : 93,1 / 90 ; 87,7 / 75,36 ; 91,3 / 100 ; 91,3 / 100 (seuils tenus). Lint, trois builds et contrôle des couleurs verts.
+- **Documentation** : `docs/FRONTEND_ARCHITECTURE.md` (langues, repli, `lang` du document) et CT-10-005 du cahier de recette (français attendu au premier démarrage).
+
+## Avancement Task 7 : client Angular généré depuis le contrat (D5)
+
+**Référence de départ du lot (point d'arrêt 3, tâches 7 et 8)** : HEAD `3832280` (`feat(web): extract shared libraries and apply the Vitalite theme to the backoffice`), arbre propre.
+
+**Précisions de l'orchestrateur appliquées (précisions de D5)** : `ng-openapi-gen` en version exacte, configuration sous `projects/shared/api/`, alias `@healthy/shared/api`, `generated/` exclu du lint et de la couverture, fins de ligne stables, contrôle CI, test d'une opération, mutation.
+
+### Step 1 : essai de génération
+
+- **Générateur retenu : `ng-openapi-gen` 1.1.0** (devDependency, version **exacte** `1.1.0`, sans `^` ni `~`), licence **MIT** relevée dans `node_modules/ng-openapi-gen/package.json`. `npm audit` : 0 vulnérabilité après l'ajout. Le repli `@hey-api/openapi-ts` de D5 **n'a pas été nécessaire**.
+- Entrée `../docs/api-reference/openapi.yaml` (relative au workspace `Healthy.Web`, vérifiée), sortie `projects/shared/api/src/generated`. Message du générateur : `finished with 77 models and 13 services`.
+- **Décompte des opérations : 79 fonctions générées** (79 fichiers sous `generated/fn/<tag>/`, 79 `export function` ; 79 `operationId` dans le contrat), soit les 79 opérations attendues.
+- **Compilation en mode strict** : `tsc --noEmit` avec `tsconfig.json` du workspace (`strict`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, etc.) sur tous les fichiers de `projects/shared/api` : code de sortie 0 (tsconfig temporaire, supprimé). Les tests de `shared` compilent aussi le client en AOT désactivé.
+- Types `null` en union : le contrat actuel **n'en contient aucun** (aucune occurrence de `null` dans `openapi.yaml`) ; le point est donc sans objet à ce jour et sera à revérifier quand un schéma en utilisera.
+
+### Step 2 : génération, versionnement, branchement
+
+| Élément | Changement |
+| --- | --- |
+| `Healthy.Web/package.json`, `package-lock.json` | `ng-openapi-gen` `1.1.0` ; script `"generate:api": "ng-openapi-gen -c projects/shared/api/ng-openapi-gen.json"` |
+| `projects/shared/api/ng-openapi-gen.json` | `input`, `output`, `endOfLineStyle: "lf"` |
+| `projects/shared/api/src/generated/` | code généré (162 fichiers), **versionné** |
+| `projects/shared/api/index.ts` | réexporte `Api`, `ApiConfiguration`, les 79 fonctions, les modèles, `StrictHttpResponse` et `provideHealthyApi` ; aucun type d'API écrit à la main |
+| `projects/shared/api/api-configuration.provider.ts` | `provideHealthyApi()` : fournit `ApiConfiguration` avec `rootUrl` = `GATEWAY_CONFIG.gatewayUrl` (sans barre finale ; vide : appels relatifs) |
+| `Healthy.Web/tsconfig.json` | alias `@healthy/shared/api` |
+| `Healthy.Web/eslint.config.js` | `ignores: ["projects/shared/api/src/generated/**"]` |
+| `Healthy.Web/angular.json` | `coverageExclude` du projet `shared` : `projects/shared/api/src/generated/**` |
+| `.gitattributes` | `Healthy.Web/projects/shared/api/src/generated/** text eol=lf` |
+| `.github/workflows/ci.yml` | job `web`, étape « Check generated API client » : `npm run generate:api`, `git diff --exit-code -- projects/shared/api/src/generated`, puis `test -z "$(git status --porcelain -- projects/shared/api/src/generated)"` (fichier nouveau non versionné) |
+
+**Fins de ligne** : par défaut le générateur écrit dans le style de fin de ligne du système (`endOfLineStyle: auto` : CRLF sous Windows, LF sous Linux), ce qui aurait fait diverger la CI. `endOfLineStyle: "lf"` force LF, et `.gitattributes` (`text eol=lf`) garde LF au checkout même avec `core.autocrlf=true`. Vérifié : après `git add` du dossier, deux régénérations successives sous Windows donnent `git diff --exit-code` = 0 et aucun fichier non suivi ni modifié (`git status --porcelain` ne montre que les entrées `A` indexées).
+
+**Test** `projects/shared/api/src/api.spec.ts` (3 tests) : racine d'URL = Gateway sans barre finale ; `searchDirectory` appelée par `Api.invoke` avec `HttpTestingController` : méthode `GET`, URL `http://gateway.test/api/v1/directory/search`, paramètres de requête transmis (`q`, `specialty`, `page`, `pageSize`, `acceptsCmu`), paramètre absent non transmis ; sans filtre, aucun paramètre.
+
+### Step 3 : mutation (CT-10-008, volet web)
+
+Mutation : dans `docs/api-reference/openapi.yaml`, paramètre de requête `radiusKm` de `searchDirectory` renommé `radiusKilometers` (ligne 74), **sans** régénérer le client versionné. Contrôle de la CI rejoué (`npm run generate:api` puis `git diff --exit-code -- projects/shared/api/src/generated`) : **code 1**, diff dans `fn/annuaire/search-directory.ts` (`-  radiusKm?: number;` / `+  radiusKilometers?: number;` et `rb.query('radiusKm', ...)` remplacé de même) ; `git status --porcelain` signale le fichier modifié (`AM`). Mutation **retirée** (`git checkout -- docs/api-reference/openapi.yaml`), client régénéré : `git diff --exit-code` code 0, `git diff -- docs/api-reference/openapi.yaml` **vide**.
+
+### Step 4 : validations
+
+`npm run generate:api && git diff --exit-code -- projects/shared/api/src/generated` : code 0, rien de non versionné ; `npx ng test shared --watch=false --coverage` : voir « Validations du point d'arrêt 3 ».
+
+### Écarts (Task 7)
+
+1. `endOfLineStyle: "lf"` et la règle `.gitattributes` : nécessaires (fins de ligne stables), prévus par la précision de l'orchestrateur.
+2. Le fichier `api-configuration.provider.ts` est à la racine de `projects/shared/api/` (le plan le liste dans `Files` sans chemin plus précis).
+3. Le contrôle CI ajoute `test -z "$(git status --porcelain ...)"` au `git diff --exit-code` du plan, pour détecter un fichier généré nouveau non versionné.
+4. Les fichiers générés sont indexés (`git add`) pour que la comparaison `git diff` soit significative ; aucun commit.
+
+## Avancement Task 8 : squelettes `patient-web` et `pro-portal` (D2, D3, D10, D13, D14)
+
+**Précisions de l'orchestrateur appliquées (précisions de D8 et des tâches)** : applications créées par `ng generate application <nom> --project-root=projects/<nom> --prefix=hy --routing --style=scss --ssr=false --standalone --zoneless --file-name-style-guide=2016`, puis alignées sur `backoffice`.
+
+### Livré
+
+| Élément | `patient-web` | `pro-portal` |
+| --- | --- | --- |
+| Port (`serve.options.port`) | 4201 | 4202 |
+| Script npm | `start:patient-web` | `start:pro-portal` |
+| Thème | `hy.theme($density: 0)`, pas de `data-density` | `hy.theme($density: -1)`, `<html data-density="compact">` |
+| Intercepteurs | `gatewayBaseUrlInterceptor`, `correlationIdInterceptor` | idem + `establishmentInterceptor` (D10) |
+| Authentification, appel d'API | aucun | aucun |
+
+Commun aux deux (même organisation que `backoffice`) : zoneless (`provideZonelessChangeDetection`), composants `OnPush`, Transloco par `provideAppTransloco()` (chargeur fusionné de `@healthy/shared/i18n` : `i18n/shared/<langue>.json` puis `i18n/<langue>.json` propre à l'application, `public/i18n/{fr,en}.json`), `tsconfig.app.json` et `tsconfig.spec.json` copiés de `backoffice`, cible `test` Vitest (`buildTarget: :build:testing`, configuration `testing`), `environments/environment{,.development}.ts` et `public/env.js` (`window.__env = { gatewayUrl }`, même mécanisme que le back-office) alimentant `GATEWAY_CONFIG`, ressources de la charte publiées par les `assets` d'`angular.json` depuis `.design-system/` (rempli par `scripts/copy-design-system.mjs` : polices, logos), `styles` (`healthy-tokens.css`, `styles.scss`, `rounded.css`), budgets du back-office. **Pas de `Dockerfile`, pas de service compose** (D13).
+
+Contenu : coque `layout/shell/` (en-tête : logo Seneya `seneya-logo.svg`, inverse sous `prefers-color-scheme: dark`, lien vers l'accueil ; sélecteur de langue fr/en qui mémorise le choix dans `localStorage` et met à jour `lang` ; pied de page `© <année> Seneya`), `features/home/` (page d'accueil statique traduite), `features/not-found/` (page 404 traduite, route `**` dans la coque, lien de retour). Mode sombre natif de la charte, sans bascule manuelle (D3). **Aucune couleur en dur** : uniquement `--hy-*` ; `check-hardcoded-colors.sh` : code 0.
+
+**Cibles d'interaction (`patient-web`)** : le lien du logo, le sélecteur de langue et le lien de la page 404 ont `min-block-size: var(--hy-density-touch-target)` ; le jeton vaut **48 px** par défaut (`healthy-tokens.css`, `:root`) et 44 px sous `data-density="compact"` (`pro-portal`). Le lien du logo a aussi `min-inline-size` égal. jsdom ne calcule pas la mise en page : la valeur est vérifiée dans la feuille de la charte, pas par un test de taille mesurée.
+
+ESLint : le préfixe de sélecteur `hy` est déclaré dans la configuration racine pour `projects/patient-web` et `projects/pro-portal` (les `eslint.config.js` par projet générés par le schéma sont supprimés : le back-office n'en a pas). La règle `no-restricted-imports` s'applique aux nouveaux projets : mutation (`patient-web` important `pro-portal`) : `ng lint` code 1 (`Forbidden import: ... an application must not import another application (D2)`), mutation retirée, lint vert.
+
+### Tests (Step 1 : écrits avec l'implémentation, voir écarts)
+
+Par application : `app.component.spec.ts` (1), `layout/shell/shell.component.spec.ts` (3 : coque affichée, langue fr changée et mémorisée, langue non prise en charge ignorée), `app.routes.spec.ts` (2 : accueil, route inconnue vers la 404 dans la coque), `app.config.spec.ts` (`patient-web` 2 : intercepteur d'établissement **non** enregistré, `X-Correlation-ID` présent ; `pro-portal` 3 : en-tête `X-Establishment-Id` ajouté si établissement actif, absent sinon, `X-Correlation-ID` présent). Total : `patient-web` 8, `pro-portal` 9.
+
+### Couverture (D14)
+
+| Projet | Lignes | Branches | Seuil lignes / branches |
+| --- | --- | --- | --- |
+| `patient-web` | 86,95 % (20/23) | 87,5 % (7/8) | **86 / 87** (valeur mesurée arrondie à l'entier inférieur) |
+| `pro-portal` | 86,95 % (20/23) | 87,5 % (7/8) | **86 / 87** |
+| `backoffice` | 86,23 % | 73,42 % | 86 / 73 (inchangés) |
+| `shared` | 93,1 % (216/232) | 90 % (126/140) | 92 / 90 (inchangés) |
+
+### Écarts (Task 8)
+
+1. **Tests écrits en même temps que le code** (le plan demande des tests rouges d'abord) : les squelettes sont mécaniques ; les tests ont été exécutés verts après coup, et la mutation de la règle d'import prouve qu'ils ne sont pas triviaux uniquement pour ESLint ; le test d'enregistrement d'intercepteur a été vérifié en lisant les deux variantes (présence ou absence de l'en-tête).
+2. **Langue par défaut** : `provideAppTransloco()` a `defaultLang: 'en'` (partagé avec le back-office) ; les deux applications démarrent donc en anglais tant que l'utilisateur n'a pas choisi `fr` (choix mémorisé). Une détection de la langue du navigateur ou un défaut français relèverait d'une décision à prendre (non traité).
+3. Fichiers générés par `ng generate` supprimés ou remplacés pour s'aligner sur `backoffice` : `app.component.html` d'exemple, `eslint.config.js` de projet, bloc `schematics` de projet, `references` de `tsconfig.json`.
+4. Les seuils de couverture sont mesurés sur peu de lignes (23) : un changement d'une ligne déplace le pourcentage ; le cliquet est à réajuster quand les squelettes grandiront (itération 11).
+5. La langue du pied de page et de la coque dupliquée dans les deux applications (pas de composant partagé : hors périmètre de D2 pour cette itération).
+
+### CI (job `web`)
+
+Construction des trois applications (`ng build backoffice`, `patient-web`, `pro-portal`), tests avec couverture de `shared`, `backoffice`, `patient-web`, `pro-portal`, `ng lint` (les quatre projets ; le job `quality` le garde aussi), contrôle des couleurs, contrôle du client généré.
+
+### Captures (CT-10-005)
+
+Microsoft Edge sans interface (`msedge --headless=new --screenshot`, déjà présent, rien installé), build de production servi par un serveur statique jetable (arrêté). Fichiers dans [iteration-10-captures/](iteration-10-captures/) : `patient-web-clair.png`, `patient-web-sombre.png`, `pro-portal-clair.png`, `pro-portal-sombre.png` (sombre : `--force-dark-mode`). Constats : logo vert en clair, inversé en sombre, polices Lexend et Atkinson, densité plus serrée pour `pro-portal`, pied de page, encart d'information.
+
+## Validations du point d'arrêt 3
+
+| Commande | Résultat |
+| --- | --- |
+| `cd Healthy.Web && npm ci` puis `npm run generate:api && git diff --exit-code -- projects/shared/api/src/generated` | code 0, aucun fichier non versionné (fichiers indexés) |
+| `npx ng build backoffice`, `patient-web`, `pro-portal` | trois builds de production réussis, aucun avertissement ; `patient-web` initial 318,38 ko, `pro-portal` 321,12 ko |
+| `npx ng test shared --watch=false --coverage` | 19 fichiers, **135 tests verts** (132 avant, 3 de `api.spec.ts`) ; lignes 93,1 %, branches 90 % : seuils 92 / 90 tenus |
+| `npx ng test backoffice --watch=false --coverage` | 16 fichiers, **174 tests verts** (inchangé) ; lignes 86,23 %, branches 73,42 % : seuils 86 / 73 tenus |
+| `npx ng test patient-web` / `pro-portal` `--watch=false --coverage` | **8** et **9** tests verts ; 86,95 % et 87,5 % ; seuils 86 / 87 tenus |
+| `npx ng lint` | `All files pass linting` pour `backoffice`, `shared`, `patient-web`, `pro-portal` |
+| `bash .github/scripts/check-hardcoded-colors.sh Healthy.Web/projects` | code 0 |
+| `npm audit` (`Healthy.Web`) | 0 vulnérabilité (aucune High ou Critical introduite par le générateur) |
+
+**Décompte des tests web** : avant le lot 306 (`shared` 132 et `backoffice` 174) ; après **326** (`shared` 135, `backoffice` 174, `patient-web` 8, `pro-portal` 9).
+
+**Pile complète sous WSL** : **non nécessaire** : le `Dockerfile` du back-office, `docker-compose*.yml` et le code du back-office n'ont pas changé (seuls `angular.json` et `package.json` du workspace sont modifiés, par ajout de projets et d'une devDependency ; `npm ci` fonctionne sur le lockfile mis à jour). Aucun processus ni conteneur laissé en arrière-plan.

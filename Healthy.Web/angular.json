@@ -156,6 +156,7 @@
               "projects/shared/**/*.ts"
             ],
             "coverageExclude": [
+              "projects/shared/api/src/generated/**",
               "**/*.spec.ts",
               "projects/shared/**/index.ts"
             ],
@@ -175,6 +176,268 @@
             "lintFilePatterns": [
               "projects/shared/**/*.ts",
               "projects/shared/**/*.html"
+            ]
+          }
+        }
+      }
+    },
+    "patient-web": {
+      "projectType": "application",
+      "root": "projects/patient-web",
+      "sourceRoot": "projects/patient-web/src",
+      "prefix": "hy",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/patient-web",
+            "index": "projects/patient-web/src/index.html",
+            "browser": "projects/patient-web/src/main.ts",
+            "tsConfig": "projects/patient-web/tsconfig.app.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/patient-web/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/shared/i18n/assets",
+                "output": "i18n/shared"
+              },
+              {
+                "glob": "**/*",
+                "input": ".design-system/fonts",
+                "output": "fonts"
+              },
+              {
+                "glob": "*.svg",
+                "input": ".design-system/logos",
+                "output": "assets/logos"
+              }
+            ],
+            "styles": [
+              "../Healthy.DesignSystem/dist/css/healthy-tokens.css",
+              "projects/patient-web/src/styles.scss",
+              "node_modules/@material-symbols/font-400/rounded.css"
+            ],
+            "scripts": [],
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "node_modules"
+              ]
+            }
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.1MB",
+                  "maximumError": "1.5MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "projects/patient-web/src/environments/environment.ts",
+                  "with": "projects/patient-web/src/environments/environment.development.ts"
+                }
+              ]
+            },
+            "testing": {
+              "aot": false,
+              "optimization": false,
+              "extractLicenses": false
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "patient-web:build:production"
+            },
+            "development": {
+              "buildTarget": "patient-web:build:development"
+            }
+          },
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4201
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/patient-web/tsconfig.spec.json",
+            "buildTarget": ":build:testing",
+            "runner": "vitest",
+            "coverageInclude": [
+              "projects/patient-web/src/**/*.ts"
+            ],
+            "coverageExclude": [
+              "projects/patient-web/src/environments/**",
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "html",
+              "text-summary"
+            ],
+            "coverageThresholds": {
+              "lines": 86,
+              "branches": 87
+            }
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/patient-web/src/**/*.ts",
+              "projects/patient-web/src/**/*.html"
+            ]
+          }
+        }
+      }
+    },
+    "pro-portal": {
+      "projectType": "application",
+      "root": "projects/pro-portal",
+      "sourceRoot": "projects/pro-portal/src",
+      "prefix": "hy",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/pro-portal",
+            "index": "projects/pro-portal/src/index.html",
+            "browser": "projects/pro-portal/src/main.ts",
+            "tsConfig": "projects/pro-portal/tsconfig.app.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "projects/pro-portal/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/shared/i18n/assets",
+                "output": "i18n/shared"
+              },
+              {
+                "glob": "**/*",
+                "input": ".design-system/fonts",
+                "output": "fonts"
+              },
+              {
+                "glob": "*.svg",
+                "input": ".design-system/logos",
+                "output": "assets/logos"
+              }
+            ],
+            "styles": [
+              "../Healthy.DesignSystem/dist/css/healthy-tokens.css",
+              "projects/pro-portal/src/styles.scss",
+              "node_modules/@material-symbols/font-400/rounded.css"
+            ],
+            "scripts": [],
+            "stylePreprocessorOptions": {
+              "includePaths": [
+                "node_modules"
+              ]
+            }
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.1MB",
+                  "maximumError": "1.5MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "projects/pro-portal/src/environments/environment.ts",
+                  "with": "projects/pro-portal/src/environments/environment.development.ts"
+                }
+              ]
+            },
+            "testing": {
+              "aot": false,
+              "optimization": false,
+              "extractLicenses": false
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "pro-portal:build:production"
+            },
+            "development": {
+              "buildTarget": "pro-portal:build:development"
+            }
+          },
+          "defaultConfiguration": "development",
+          "options": {
+            "port": 4202
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/pro-portal/tsconfig.spec.json",
+            "buildTarget": ":build:testing",
+            "runner": "vitest",
+            "coverageInclude": [
+              "projects/pro-portal/src/**/*.ts"
+            ],
+            "coverageExclude": [
+              "projects/pro-portal/src/environments/**",
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": [
+              "html",
+              "text-summary"
+            ],
+            "coverageThresholds": {
+              "lines": 86,
+              "branches": 87
+            }
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/pro-portal/src/**/*.ts",
+              "projects/pro-portal/src/**/*.html"
             ]
           }
         }

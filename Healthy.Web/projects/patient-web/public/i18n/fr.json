@@ -1,0 +1,21 @@
+{
+  "lang": {
+    "en": "English",
+    "fr": "Français"
+  },
+  "shell": {
+    "logoAlt": "Seneya, retour à l'accueil",
+    "language": "Langue",
+    "footer": "© {{year}} Seneya. Tous droits réservés."
+  },
+  "home": {
+    "title": "Bienvenue sur Seneya",
+    "lead": "Votre santé, simplement : trouvez un professionnel, prenez rendez-vous et suivez vos soins au même endroit.",
+    "soon": "Les services arrivent bientôt. Cette page est le point de départ de votre espace patient."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "La page demandée n'existe pas ou a été déplacée.",
+    "back": "Retour à l'accueil"
+  }
+}

@@ -51,6 +51,10 @@ Le Dashboard est servi comme un ensemble de fichiers statiques (voir § 9) ; il 
 
 Les bibliothèques partagées sont dans `Healthy.Web/projects/shared/` (alias `@healthy/shared/http`, `/i18n`, `/auth`, `/ui`, `/establishment`, consommées depuis les sources, sans construction ; une règle ESLint interdit à `shared` d'importer une application et à une application d'en importer une autre) : `http` (intercepteurs, `CorrelationIdService`, `httpErrorDetail`, jeton `GATEWAY_CONFIG`), `i18n` (`provideAppTransloco()`, chargeur qui fusionne `i18n/shared/<langue>.json` et `i18n/<langue>.json`, aides de test), `auth` (`AuthService`, `authGuard`, jetons `AUTH_CONFIG` et `AUTH_POLICY_ROLES`), `ui` (`NotificationService`, `ConfirmService`, `TranslocoPaginatorIntl`, options par défaut des champs de formulaire, fil d'Ariane) et `establishment` (`ActiveEstablishmentService`, `establishmentInterceptor`).
 
+Le client d'API est **généré** depuis `docs/api-reference/openapi.yaml` par `ng-openapi-gen` (`npm run generate:api`, configuration `projects/shared/api/ng-openapi-gen.json`) dans `projects/shared/api/src/generated/` (versionné, exclu du lint et de la couverture, en LF) ; l'alias `@healthy/shared/api` expose les fonctions et modèles générés et `provideHealthyApi()` (URL racine = `GATEWAY_CONFIG`). Le job `web` régénère puis échoue sur tout écart. Aucun type d'API n'est écrit à la main.
+
+Deux squelettes complètent le workspace (aucune authentification, aucun appel d'API, itération 11 pour la suite) : `projects/patient-web` (port 4201, densité 0, cibles de 48 px) et `projects/pro-portal` (port 4202, densité compacte, enregistre `establishmentInterceptor`). Même organisation que le back-office : `layout/shell/` (en-tête au logo Seneya, sélecteur de langue, pied de page), `features/home/`, `features/not-found/` (route `**`), `public/env.js` et `public/i18n/{fr,en}.json` (clés propres ; les clés communes viennent de `i18n/shared/`). Préfixe de sélecteur `hy`. Pas d'image Docker (D13).
+
 Sous `Healthy.Web/projects/backoffice/src/app/` :
 
 | Dossier | Rôle |
@@ -97,10 +101,10 @@ Les gardes ne remplacent pas le contrôle du backend : un appel direct à la Gat
 
 ## 7. Internationalisation
 
-- Langues `en` (par défaut et repli) et `fr` ; les clés sont dans `public/i18n/en.json` et `fr.json`, regroupées par zone (`shell`, `ui`, `httpError`…). Toute nouvelle chaîne s'ajoute dans les deux fichiers.
-- La langue choisie est conservée dans `localStorage` (clé `healthy.lang`) et reportée sur l'attribut `lang` du document au démarrage.
+- Langues `fr` (par défaut et repli, décision du 04/12/2026) et `en` ; les clés sont dans `public/i18n/en.json` et `fr.json`, regroupées par zone (`shell`, `ui`, `httpError`…). Toute nouvelle chaîne s'ajoute dans les deux fichiers.
+- La langue choisie est conservée dans `localStorage` (clé `healthy.lang`), prioritaire sur la langue par défaut, et reportée sur l'attribut `lang` du document au démarrage (`index.html` porte `lang="fr"`). Sans langue mémorisée, l'application démarre en français ; la langue du navigateur n'est pas détectée.
 - Les libellés du paginateur Material sont traduits par `TranslocoPaginatorIntl`.
-- **Échec de chargement** : le chargeur absorbe l'erreur et renvoie une traduction vide ; l'application reste utilisable. Si seule la langue choisie échoue, les libellés de la langue de repli (anglais) s'affichent ; si toutes les langues échouent, les clés s'affichent à la place des libellés. Comme l'échec est absorbé avant Transloco, ni les nouvelles tentatives de chargement de Transloco ni un rechargement de la langue en échec n'ont lieu avant un rechargement de la page (comportement figé par `transloco-app.config.spec.ts`).
+- **Échec de chargement** : le chargeur absorbe l'erreur et renvoie une traduction vide ; l'application reste utilisable. Si seule la langue choisie échoue, les libellés de la langue de repli (français) s'affichent ; si toutes les langues échouent, les clés s'affichent à la place des libellés. Comme l'échec est absorbé avant Transloco, ni les nouvelles tentatives de chargement de Transloco ni un rechargement de la langue en échec n'ont lieu avant un rechargement de la page (comportement figé par `transloco-app.config.spec.ts`).
 - **Messages d'erreur** (`httpErrorDetail`) : le message principal est traduit (clés `httpError.*`) selon le statut HTTP ; le `detail` et les messages de champ d'un ProblemDetails de validation sont affichés à la suite, dans la langue renvoyée par l'API (qui reste en anglais).
 
 ## 8. Interface
