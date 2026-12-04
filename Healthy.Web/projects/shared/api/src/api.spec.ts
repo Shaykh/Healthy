@@ -26,11 +26,11 @@ describe('generated API client', () => {
 
   afterEach(() => http.verify());
 
-  it('Given the gateway URL, When the configuration is resolved, Then the root URL is the gateway without trailing slash', () => {
+  it('Given_GatewayUrl_When_ConfigurationIsResolved_Then_RootUrlIsTheGatewayWithoutTrailingSlash', () => {
     expect(TestBed.inject(ApiConfiguration).rootUrl).toBe('http://gateway.test');
   });
 
-  it('Given search filters, When searchDirectory is invoked, Then it sends a GET with the query parameters to the gateway', async () => {
+  it('Given_SearchFilters_When_SearchDirectoryIsInvoked_Then_ItSendsAGetWithTheQueryParametersToTheGateway', async () => {
     const result = api.invoke(searchDirectory, { q: 'dupont', specialty: 'cardiologie', page: 2, pageSize: 10, acceptsCmu: true });
 
     const request = http.expectOne((r) => r.url === 'http://gateway.test/api/v1/directory/search');
@@ -46,7 +46,7 @@ describe('generated API client', () => {
     await expect(result).resolves.toEqual({ items: [] });
   });
 
-  it('Given no filter, When searchDirectory is invoked, Then no query parameter is sent', () => {
+  it('Given_NoFilter_When_SearchDirectoryIsInvoked_Then_NoQueryParameterIsSent', () => {
     const result = api.invoke(searchDirectory);
 
     const request = http.expectOne('http://gateway.test/api/v1/directory/search');

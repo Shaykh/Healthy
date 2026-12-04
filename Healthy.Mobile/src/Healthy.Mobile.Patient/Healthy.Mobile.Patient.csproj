@@ -14,8 +14,8 @@
 
   <!-- Icône, écran de démarrage et logo : LIÉS depuis Healthy.DesignSystem/assets/logos (jamais copiés) ; Link donne les noms en minuscules sans tiret exigés par MAUI. -->
   <ItemGroup>
-    <MauiIcon Include="$(DesignSystemDir)assets\logos\seneya-icone-app-fond.svg" ForegroundFile="$(DesignSystemDir)assets\logos\seneya-icone-app-premier-plan.svg" Link="Resources\AppIcon\appicon.svg" Color="#1E5C3A" />
-    <MauiSplashScreen Include="$(DesignSystemDir)assets\logos\seneya-icone-app-premier-plan.svg" Link="Resources\Splash\splash.svg" Color="#1E5C3A" BaseSize="128,128" />
+    <MauiIcon Include="$(DesignSystemDir)assets\logos\seneya-icone-app-fond.svg" ForegroundFile="$(DesignSystemDir)assets\logos\seneya-icone-app-premier-plan.svg" Link="Resources\AppIcon\appicon.svg" Color="$(HyBrandPrimary)" />
+    <MauiSplashScreen Include="$(DesignSystemDir)assets\logos\seneya-icone-app-premier-plan.svg" Link="Resources\Splash\splash.svg" Color="$(HyBrandPrimary)" BaseSize="128,128" />
     <MauiImage Include="$(DesignSystemDir)assets\logos\seneya-logo.svg" Link="Resources\Images\seneya_logo.svg" BaseSize="327,120" />
     <MauiImage Include="$(DesignSystemDir)assets\logos\seneya-logo-inverse.svg" Link="Resources\Images\seneya_logo_inverse.svg" BaseSize="327,120" />
   </ItemGroup>

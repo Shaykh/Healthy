@@ -6,6 +6,8 @@
 #   COVERAGE_ENFORCE=false : publie la couverture sans seuil (job d'integration, non bloquant)
 #   COVERAGE_ASSEMBLY_PREFIX : surcharge du prefixe d'assemblies (defaut : Healthy.<nom>)
 #   COVERAGE_THRESHOLDS : fichier de seuils (defaut : .github/coverage-thresholds.json)
+#   COVERAGE_FILE_FILTERS : filtres de fichiers de ReportGenerator (defaut : -*Migrations*) ; le job mobile y ajoute le client Kiota genere
+#                           (-*Healthy.Mobile.Core*Api*Generated*), pour que le filtre ne touche pas les solutions back-end
 set -euo pipefail
 
 name="${1:?name}"
@@ -14,6 +16,7 @@ out="${3:?output directory}"
 prefix="${COVERAGE_ASSEMBLY_PREFIX:-Healthy.${name}}"
 thresholds="${COVERAGE_THRESHOLDS:-.github/coverage-thresholds.json}"
 enforce="${COVERAGE_ENFORCE:-true}"
+file_filters="${COVERAGE_FILE_FILTERS:--*Migrations*}"
 
 if ! find "${results}" -name coverage.cobertura.xml -print -quit 2> /dev/null | grep -q .; then
   echo "::error::No coverlet report (coverage.cobertura.xml) under ${results}"
@@ -22,13 +25,13 @@ fi
 
 dotnet tool restore > /dev/null
 mkdir -p "${out}"
-# Tests, assemblies de tests (Testing), migrations EF et client d'API genere (Kiota, Api/Generated) sont exclus de la mesure.
+# Tests, assemblies de tests (Testing) et migrations EF sont exclus de la mesure ; le client d'API genere (Kiota) l'est par COVERAGE_FILE_FILTERS.
 dotnet reportgenerator \
   "-reports:${results}/**/coverage.cobertura.xml" \
   "-targetdir:${out}" \
   "-reporttypes:JsonSummary;MarkdownSummaryGithub" \
   "-assemblyfilters:+${prefix}*;-*Tests*;-*.Testing" \
-  "-filefilters:-*Migrations*;-*Api*Generated*" \
+  "-filefilters:${file_filters}" \
   "-title:${name}" > "${out}/reportgenerator.log" 2>&1 || {
   cat "${out}/reportgenerator.log"
   echo "::error::ReportGenerator failed for ${name} (see the log above)"

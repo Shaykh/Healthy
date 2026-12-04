@@ -230,15 +230,32 @@ jobs:
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          # Own key (REV-10-007): the MAUI and Android packages are several hundred MB and the shared key is saved by the shorter jobs first.
+          key: nuget-mobile-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Healthy.Mobile/**/*.csproj', 'Healthy.Mobile/build/*.props') }}
           restore-keys: |
-            nuget-${{ runner.os }}-
+            nuget-mobile-${{ runner.os }}-
       # JDK 21 is preinstalled on the runner image (same major version as the development machine): no extra action needed.
       - name: Use the preinstalled JDK 21
         run: echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "${GITHUB_ENV}"
       # Workload set pinned to the version of the development machine (Microsoft.NET.Workloads.10.0.400 10.404.0, maui-android 10.0.110).
       - name: Install the MAUI Android workload
         run: dotnet workload install maui-android --version 10.0.404
+      # Android SDK platform and build tools required by the .NET MAUI version, installed under ANDROID_HOME.
+      # (before dotnet format, which loads the Android projects: REV-10-007).
+      - name: Install Android SDK dependencies
+        run: >
+          dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android
+          -t:InstallAndroidDependencies -p:AndroidSdkDirectory="${ANDROID_HOME}" -p:AcceptAndroidSDKLicenses=True
+      # NuGet audit of the MAUI solution (REV-10-001, D9 and D34): Kiota, CommunityToolkit.Mvvm and MAUI ship in the installed apps.
+      - name: NuGet audit (Healthy.Mobile)
+        run: |
+          mkdir -p "${{ runner.temp }}/audit"
+          dotnet restore Healthy.Mobile/Healthy.Mobile.slnx > /dev/null
+          dotnet list Healthy.Mobile/Healthy.Mobile.slnx package --vulnerable --include-transitive --no-restore --format json > "${{ runner.temp }}/audit/nuget-Mobile.json"
+          bash .github/scripts/check-audit.sh .github/audit-exceptions.md "${{ runner.temp }}/audit/nuget-Mobile.json"
+      # No hardcoded color in the XAML and project files (D4, REV-10-003).
+      - name: Check hardcoded colors
+        run: bash .github/scripts/check-hardcoded-colors.sh Healthy.Mobile/src
       # Generated .NET API client (D6): regenerate from docs/api-reference/openapi.yaml, then fail on any difference
       # (modified file) or any untracked file in the generated folder.
       - name: Check generated API client
@@ -253,16 +270,13 @@ jobs:
           --results-directory "${{ runner.temp }}/results"
       # Blocking threshold on the line coverage of Healthy.Mobile.Core (D14); the generated client is excluded from the measure.
       - name: Coverage threshold
+        env:
+          COVERAGE_FILE_FILTERS: "-*Migrations*;-*Healthy.Mobile.Core*Api*Generated*"
         run: bash .github/scripts/check-coverage.sh "Mobile.Core" "${{ runner.temp }}/results" "${{ runner.temp }}/coverage"
       - name: Architecture tests
         run: dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests
       - name: dotnet format (verify)
         run: dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes
-      # Android SDK platform and build tools required by the .NET MAUI version, installed under ANDROID_HOME.
-      - name: Install Android SDK dependencies
-        run: >
-          dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android
-          -t:InstallAndroidDependencies -p:AndroidSdkDirectory="${ANDROID_HOME}" -p:AcceptAndroidSDKLicenses=True
       - name: Build Release APK (Patient)
         run: dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release
       - name: Build Release APK (Pro)

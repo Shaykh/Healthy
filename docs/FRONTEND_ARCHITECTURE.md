@@ -124,7 +124,7 @@ Les gardes ne remplacent pas le contrôle du backend : un appel direct à la Gat
 | Build | `npm run build` (`ng build`, configuration `production` par défaut) ; budgets du bundle initial : avertissement à 1,1 Mo, erreur à 1,5 Mo (`angular.json`) |
 | Tests | `npm test` (`ng test`) : Vitest sous jsdom, sans navigateur. La couverture (`--coverage`) exclut `src/app/testing/**`, `src/environments/**` et `*.spec.ts` ; les **seuils** (lignes et branches) sont dans `angular.json`, cible `test`, `coverageThresholds` : ils suivent la règle du cliquet décrite dans [docs/CHAINE_CI_CD.md](CHAINE_CI_CD.md) |
 | Analyse statique | `npm run lint` (`ng lint`) |
-| CI | Le job `frontend` exécute `npm ci`, `npx ng build` et `npx ng test --watch=false --coverage` ; le job `quality` exécute `ng lint` (voir [docs/CHAINE_CI_CD.md](CHAINE_CI_CD.md)) |
+| CI | Le job `web` exécute `npm ci`, le contrôle du client généré, `npx ng build` et `npx ng test --watch=false --coverage` des quatre projets (`shared`, `backoffice`, `patient-web`, `pro-portal`), `ng lint` et le script des couleurs en dur ; le job `quality` exécute aussi `ng lint` (voir [docs/CHAINE_CI_CD.md](CHAINE_CI_CD.md)) |
 | Image Docker | `Healthy.Web/projects/backoffice/Dockerfile` (contexte : racine du dépôt) : build Node 24 (`ng build backoffice`), puis `nginx-unprivileged` (port 8080, utilisateur non root) qui sert les fichiers, replie les routes inconnues sur `index.html` et répond à `/health/live`. Dans la pile « full », le Dashboard est publié sur `http://localhost:4300` |
 
 ## 10. Ajouter un écran

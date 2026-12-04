@@ -12,6 +12,7 @@
   <data name="errors.common.forbidden" xml:space="preserve"><value>Accès refusé : vous n’êtes pas autorisé à effectuer cette action.</value></data>
   <data name="errors.common.route_not_found" xml:space="preserve"><value>La ressource demandée n’existe pas.</value></data>
   <data name="errors.common.method_not_allowed" xml:space="preserve"><value>Cette opération n’est pas prise en charge.</value></data>
+  <data name="errors.common.unauthenticated" xml:space="preserve"><value>Vous n’êtes pas connecté ou votre session a expiré. Reconnectez-vous.</value></data>
   <data name="errors.auth.unauthenticated" xml:space="preserve"><value>Vous n’êtes pas connecté ou votre session a expiré. Reconnectez-vous.</value></data>
   <data name="errors.auth.forbidden" xml:space="preserve"><value>Accès refusé : votre compte n’a pas le rôle requis pour cette action.</value></data>
   <data name="errors.establishment.invalid_id" xml:space="preserve"><value>L’établissement sélectionné est invalide.</value></data>

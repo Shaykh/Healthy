@@ -12,6 +12,7 @@
   <data name="errors.common.forbidden" xml:space="preserve"><value>Forbidden: you are not allowed to perform this action.</value></data>
   <data name="errors.common.route_not_found" xml:space="preserve"><value>The requested resource does not exist.</value></data>
   <data name="errors.common.method_not_allowed" xml:space="preserve"><value>This operation is not supported.</value></data>
+  <data name="errors.common.unauthenticated" xml:space="preserve"><value>You are not signed in or your session has expired. Sign in again.</value></data>
   <data name="errors.auth.unauthenticated" xml:space="preserve"><value>You are not signed in or your session has expired. Sign in again.</value></data>
   <data name="errors.auth.forbidden" xml:space="preserve"><value>Forbidden: your account lacks the role required for this action.</value></data>
   <data name="errors.establishment.invalid_id" xml:space="preserve"><value>The selected establishment is invalid.</value></data>

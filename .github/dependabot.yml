@@ -7,6 +7,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: "chore(deps)"
+    # Microsoft.Maui.Controls goes up together with the workload set and Xcode: manual procedure in Healthy.Mobile/README.md (REV-10-009).
+    ignore:
+      - dependency-name: "Microsoft.Maui.Controls"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -19,12 +22,36 @@ updates:
       interval: weekly
     commit-message:
       prefix: "chore(deps)"
+    # Microsoft.Maui.Controls goes up together with the workload set and Xcode: manual procedure in Healthy.Mobile/README.md (REV-10-009).
+    ignore:
+      - dependency-name: "Microsoft.Maui.Controls"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
     directory: /Healthy.Web
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # Design system (Iteration 10): Style Dictionary (job design-system) and fonttools (script of the Material Symbols instance).
+  - package-ecosystem: npm
+    directory: /Healthy.DesignSystem
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /Healthy.DesignSystem/scripts
     schedule:
       interval: weekly
     commit-message:

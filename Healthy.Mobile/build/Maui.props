@@ -1,5 +1,8 @@
 <Project>
 
+  <!-- Couleur de marque générée par la charte (HyBrandPrimary = color.primary.default) : icône et écran de démarrage, sans couleur en dur (REV-10-004). -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\Healthy.DesignSystem\dist\maui\HealthyBrand.props" />
+
   <!--
     Cibles des projets MAUI (D7, D12) : Android, plus iOS sur macOS (la charge de travail iOS n'existe pas sous Windows ni sous Linux) ou si
     HealthyMobileIos=true. HealthyMobileAndroid=false retire Android (job mobile-ios : la restauration d'une cible Android exigerait sa charge de travail).

@@ -23,12 +23,30 @@ Cibles : Android (API 26 minimum, `SupportedOSPlatformVersion`) toujours ; iOS (
 | Prérequis | Version constatée au 04/12/2026 |
 | --- | --- |
 | SDK .NET | 10.0.403 (`global.json`), SDK 10.0.400 pour les manifestes de charges de travail |
-| Charge de travail | `dotnet workload install maui-android` : `maui-android` **10.0.110** (ensemble de charges de travail 10.0.404 ; la CI épingle `--version 10.0.404`) |
+| Charge de travail Android | `dotnet workload install maui-android` : `maui-android` **10.0.110** (ensemble de charges de travail 10.0.404 ; la CI épingle `--version 10.0.404`) |
 | Android SDK | plateformes android-34 à 37.0, build-tools 36.0.0, platform-tools, emulator, image système `android-37.0` ; variable `ANDROID_HOME` |
 | JDK | 21 (`JAVA_HOME`) |
 | Émulateur ou appareil | AVD `Medium_Phone_API_37.0` (x86_64) ; appareil Android d'entrée de gamme pour la mesure du budget (CT-10-011) |
 
-Pas de charge de travail iOS sous Windows (pas de Mac) : la cible `net10.0-ios` est construite par la CI (`mobile-ios.yml`). Sur macOS : `dotnet workload install maui` (Android et iOS).
+Pas de charge de travail iOS sous Windows (pas de Mac) : la cible `net10.0-ios` est construite par la CI (`mobile-ios.yml`, image `macos-26`, Xcode 26.6, qui affiche `xcodebuild -version` et `dotnet workload list`). Sur macOS : `dotnet workload install maui-ios --version 10.0.401` avec Xcode 26.6 (l'ensemble 10.0.404 exigerait Xcode 27.2).
+
+## Monter les versions MAUI (procédure)
+
+Trois éléments forment un ensemble et se relèvent **ensemble**, dans une seule PR : le paquet `Microsoft.Maui.Controls` (`Directory.Packages.props`), l'ensemble de charges de travail (`--version 10.0.4xx` dans `ci.yml`, job `mobile`, et dans `mobile-ios.yml`) et, pour iOS, la version de Xcode exigée par ce jeu (notes de version de .NET for iOS, <https://github.com/dotnet/macios/releases>, rubrique « Xcode x.y is required with this release »). Dependabot ne propose donc **pas** `Microsoft.Maui.Controls` (entrées `ignore` de `.github/dependabot.yml`).
+
+1. Choisir l'ensemble de charges de travail (`dotnet workload search`, `dotnet workload update --print-download-link-only`) et relever la version de `maui-android` qu'il porte.
+2. Aligner `Microsoft.Maui.Controls` sur cette version, puis les `--version` des deux workflows.
+3. Relever le Xcode de `mobile-ios.yml` (image `macos-N` qui le porte et, si nécessaire, `sudo xcode-select -s /Applications/Xcode_<version>.app`).
+4. Mettre à jour le tableau des prérequis ci-dessus et la note de réalisation, puis déclencher `mobile-ios` à la main.
+
+Couples constatés au 04/12/2026, avec `Microsoft.Maui.Controls` **10.0.110** commun aux deux plateformes :
+
+| Plateforme | Ensemble (`--version`) | Contenu | Xcode |
+| --- | --- | --- | --- |
+| Android (`ci.yml`, job `mobile`) | **10.0.404** | `maui-android` 10.0.110 | sans objet |
+| iOS (`mobile-ios.yml`) | **10.0.401** | .NET for iOS **26.5.10318**, manifeste MAUI 10.0.20 | **26.6** (`/Applications/Xcode_26.6.app`, image `macos-26`) |
+
+Les deux ensembles **diffèrent volontairement** : 10.0.404 porte .NET for iOS 27.2.10000, qui exige Xcode 27.2 (macOS 26.6 ou plus), absent de l'image `macos-26` (Xcode 26.0.1 à 26.6). Les ensembles 10.0.401.1 à 10.0.403 portent iOS 27.0 ou 27.1 (Xcode 27.0 ou 27.1), également absents ; 10.0.400.x et 10.0.401 portent iOS 26.5 (Xcode 26.6). Le paquet `Microsoft.Maui.Controls` 10.0.110 n'impose qu'une charge de travail MAUI d'au moins 10.0.0 (`MauiMinimumSupportedWorkloadVersion`), que le manifeste 10.0.20 de l'ensemble iOS satisfait. **Montée conjointe** : appliquer la procédure ci-dessus aux deux plateformes ; aligner de nouveau iOS sur l'ensemble Android quand une image de runner porte le Xcode exigé par le .NET for iOS de cet ensemble (README des images : Xcode 27.2 pour 10.0.404), puis supprimer la différence d'ensemble et son commentaire dans `mobile-ios.yml`. Si l'association du manifeste MAUI 10.0.20 et du paquet 10.0.110 se révélait incompatible au premier déclenchement de `mobile-ios` (CT-10-012), les issues sont d'attendre l'image portant Xcode 27.2 ou de construire iOS sur un exécuteur auto-hébergé.
 
 ## Commandes
 
@@ -54,11 +72,11 @@ pwsh Healthy.Mobile/scripts/generate-api.ps1
 bash Healthy.Mobile/scripts/generate-api.sh      # commande équivalente (CI) : dotnet tool restore, puis dotnet kiota generate --clean-output ...
 ```
 
-Ne jamais modifier à la main le dossier `Generated/` (il est vidé à chaque génération). Les fichiers du dossier sont forcés en LF (`.gitattributes`), comme le contrat. Le code généré est exclu de `dotnet format` et des analyseurs (`Healthy.Mobile/.editorconfig`, `generated_code`) et de la mesure de couverture (`check-coverage.sh`). Une erreur HTTP se lit par `ApiProblem` (`ApiProblemReader.ReadAsync`, ou `ApiProblem.From` sur le `Problem` levé par le client) ; le message affiché se déduit du `code` stable (`Localizer.ErrorMessage`).
+Ne jamais modifier à la main le dossier `Generated/` (il est vidé à chaque génération). Les fichiers du dossier sont forcés en LF (`.gitattributes`), comme le contrat. Le code généré est exclu de `dotnet format` et des analyseurs (`Healthy.Mobile/.editorconfig`, `generated_code`) et de la mesure de couverture (variable `COVERAGE_FILE_FILTERS` de `check-coverage.sh`, fixée dans le job `mobile`). Une erreur HTTP se lit par `ApiProblem` (`ApiProblemReader.ReadAsync`, ou `ApiProblem.From` sur le `Problem` levé par le client) ; le message affiché se déduit du `code` stable (`Localizer.ErrorMessage`).
 
 ## Charte et ressources
 
-Les ressources de la charte ne sont **jamais copiées** : `Healthy.Mobile.UI.csproj` lie `Healthy.DesignSystem/dist/maui/*.xaml` et `fonts/maui/*.ttf` (éléments `MauiXaml` et `MauiFont` avec `Link`), et les applications lient les logos (`MauiIcon`, `MauiSplashScreen`, `MauiImage`). Toute modification de `Healthy.DesignSystem/tokens/` se répercute après `npm run check` et commit de `dist/`. Les interfaces n'utilisent que les rôles (`HyTextPrimaryLight`…), avec `AppThemeBinding` pour le thème clair et sombre ; icônes par la police `MaterialSymbolsRounded`.
+Les ressources de la charte ne sont **jamais copiées** : `Healthy.Mobile.UI.csproj` lie `Healthy.DesignSystem/dist/maui/*.xaml` et `fonts/maui/*.ttf` (éléments `MauiXaml` et `MauiFont` avec `Link`), et les applications lient les logos (`MauiIcon`, `MauiSplashScreen`, `MauiImage`). Toute modification de `Healthy.DesignSystem/tokens/` se répercute après `npm run check` et commit de `dist/`. Les interfaces n'utilisent que les rôles (`HyTextPrimaryLight`…), avec `AppThemeBinding` pour le thème clair et sombre ; icônes par la police `MaterialSymbolsRounded`. La couleur de l'icône et de l'écran de démarrage vient de `dist/maui/HealthyBrand.props` (`HyBrandPrimary`, importé par `build/Maui.props`) : aucune couleur en dur dans les projets, contrôle `check-hardcoded-colors.sh Healthy.Mobile/src` dans le job `mobile`. Les messages d'erreur (`Localization/ErrorMessages*.resx`) recopient le sous-arbre `errors` de `Healthy.Web/projects/shared/i18n/assets` ; le test `ErrorCatalogSyncTests` échoue au moindre écart (seule clé propre au mobile : `errors.common.unknown`).
 
 ## Budget (guide de conception C.2)
 
