@@ -52,11 +52,24 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 1. Repartir d'un volume neuf : `docker compose -f docker-compose.yml -f docker-compose.full.yml down -v`.
 2. Démarrer la pile : `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`. **Attendu** : le conteneur `migrations` se termine avec le code 0 (`docker compose ... ps -a`), les autres sont `healthy`.
 3. `curl -i http://localhost:5160/health`. **Attendu** : `200`.
-4. Journal des migrations : `docker compose -f docker-compose.yml -f docker-compose.full.yml logs migrations`. **Attendu** : sept lignes `Applying migrations for <Service>`, puis `All migrations applied`, aucune erreur de droits.
+4. Journal des migrations : `docker compose -f docker-compose.yml -f docker-compose.full.yml logs migrations`. **Attendu** : sept lignes `Applying migrations for <Service>`, puis `All migrations applied`, aucune erreur de droits. Sur un volume neuf, deux messages sont attendus et sans effet pour chaque service : `Cannot load library libgssapi_krb5.so.2` (Npgsql renonce à l'authentification Kerberos, absente de l'image, et se connecte par mot de passe) et `Failed executing DbCommand … FROM "__EFMigrationsHistory"` (EF Core lit la table d'historique avant de la créer).
 5. Rôles : `docker exec healthy-postgres psql -U postgres -d postgres -c "SELECT rolname, rolsuper, rolbypassrls, rolcreatedb FROM pg_roles WHERE rolname LIKE 'healthy_%';"`. **Attendu** : `healthy_app` et `healthy_migrator`, tous deux à `f` pour les trois attributs.
 6. Propriétaire des tables : `docker exec healthy-postgres psql -U postgres -d HealthyPatient -c "SELECT tablename, tableowner FROM pg_tables WHERE schemaname = 'public';"`. **Attendu** : toutes les tables, `__EFMigrationsHistory` comprise, appartiennent à `healthy_migrator`. Répéter pour une autre base.
 7. Connexions des services : `docker exec healthy-postgres psql -U postgres -d postgres -c "SELECT datname, usename, count(*) FROM pg_stat_activity WHERE datname LIKE 'Healthy%' GROUP BY 1, 2 ORDER BY 1;"`. **Attendu** : les connexions des bases de service sont ouvertes par `healthy_app` (et `healthy_migrator` pendant les migrations seulement), jamais par `postgres`.
-8. Créer un patient par la Gateway (voir [environnement-recette-locale.md](environnement-recette-locale.md) pour le jeton ou le mode développement) puis relire la liste. **Attendu** : `201` puis `200` : l'API écrit et lit sous `healthy_app`.
+8. Créer un patient par la Gateway puis relire la liste. La pile complète fonctionne en mode Keycloak : le jeton s'obtient avec l'utilisateur de développement `e2e-admin` du realm `healthy` (rôle `admin`, mot de passe `e2e-dev-password`, voir `docker/keycloak/realm-healthy.json`). Dans le même terminal WSL :
+
+   ```bash
+   TOKEN=$(curl -s -X POST http://localhost:8080/realms/healthy/protocol/openid-connect/token \
+     -d client_id=healthy-api -d grant_type=password -d username=e2e-admin -d password=e2e-dev-password \
+     | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+   echo "${#TOKEN}"    # longueur du jeton : non nulle
+   curl -i -X POST http://localhost:5160/api/v1/patients \
+     -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"firstName":"Recette","lastName":"CT09001","dateOfBirth":"1990-01-15","email":"ct09001@example.com","phoneNumber":"+15550000000"}'
+   curl -i http://localhost:5160/api/v1/patients -H "Authorization: Bearer $TOKEN"
+   ```
+
+   **Attendu** : `201 Created` (en-tête `Location` et corps du patient créé) puis `200 OK` avec le patient dans la liste : l'API écrit et lit sous `healthy_app`. Le jeton expire après quelques minutes : en cas de `401`, relancer la première commande.
 9. Arrêter : `docker compose -f docker-compose.yml -f docker-compose.full.yml down -v`.
 
 ### CT-09-002 : attributs du rôle applicatif
