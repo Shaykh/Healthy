@@ -2,7 +2,7 @@
 
 Périmètre : workspace Angular `Healthy.Web` (back-office déplacé depuis le Dashboard, bibliothèques partagées, squelettes `patient-web` et `pro-portal`), charte Vitalité du back-office, clients d'API générés (Angular et .NET), solution `Healthy.Mobile` (applications MAUI Patient et Pro), CI qui construit, teste et contrôle chacune d'elles. Plan : [planning/iteration-10-socle-front-et-mobile.md](../../../planning/iteration-10-socle-front-et-mobile.md) ; note : [implementation-notes/iteration-10.md](../implementation-notes/iteration-10.md).
 
-Statut de la campagne : **à jouer** (cahier rédigé à la Task 2 ; les constats déjà obtenus aux points d'arrêt sont reportés dans la colonne « Statut » et dans la synthèse en fin de document).
+Statut de la campagne : **préparée, à jouer par l'utilisateur** (cahier rédigé à la Task 2 ; cas automatisés constatés en local, la CI de la PR restant à constater ; pas-à-pas des cas manuels prêts, voir la synthèse en fin de document).
 
 ## Principe
 
@@ -39,11 +39,11 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 | CT-10-005 | `patient-web` et `pro-portal` démarrent, affichent la coque Seneya (logo, densité propre à chacun), changent de langue (fr, en), affichent une page 404 traduite | Critère 3, D2, D3 | 8 | Auto (Vitest : `shell.component.spec.ts` : logo, sélecteur de langue, pied de page, changement de langue ; `app.routes.spec.ts` : accueil et page 404 `**`, dans `projects/patient-web` et `projects/pro-portal`) + Manuel (navigateur) | Tests des deux projets ; `npx ng serve patient-web` (4201) et `npx ng serve pro-portal` (4202) | Volet automatisé OK le 04/12/2026 en local ; captures clair et sombre jointes à la note (`iteration-10-captures/`) ; volet navigateur à jouer en recette |
 | CT-10-006 | Erreurs : un problem+json `gateway.upstream_unavailable` affiche le message traduit ; un code inconnu retombe sur le message par statut | Critère 3, D9 | 5 | Auto (Vitest : `shared-translations.spec.ts`, tests `Given_GatewayUpstreamUnavailableProblem_When_FormattedInFrench_Then_TranslatedMessage`, `Given_GatewayUpstreamTimeoutProblem_When_FormattedInEnglish_Then_TranslatedMessage` et `Given_UnknownCode_When_Formatted_Then_FallsBackToStatusMessage`) + Manuel (back-office, Gateway sans service amont) | Tests de `httpErrorDetail` sur les fichiers de traduction partagés réels ; pas-à-pas ci-dessous | Volet automatique OK le 04/12/2026 en local ; volet manuel à jouer |
 | CT-10-007 | `pro-portal` ajoute `X-Establishment-Id` quand un établissement est actif, et seulement vers la Gateway | Critère 3, D10 | 5, 8 | Auto (Vitest : `establishment.interceptor.spec.ts` et `active-establishment.service.spec.ts` dans `projects/shared/establishment`) | Tests de `establishmentInterceptor` (en-tête ajouté si actif et URL de la Gateway ; absent sans établissement, vers une autre origine, ou pour un hôte au préfixe trompeur) et de `ActiveEstablishmentService` | OK le 04/12/2026 en local : volet `shared` et branchement prouvé par `app.config.spec.ts` de `pro-portal` (`Given_AnActiveEstablishment_When_AGatewayCallIsMade_Then_TheEstablishmentInterceptorAddsTheHeader`, `Given_NoActiveEstablishment_...`) et de `patient-web` (`Given_AnActiveEstablishment_..._Then_TheEstablishmentInterceptorIsNotRegistered`) |
-| CT-10-008 | Une opération modifiée dans `openapi.yaml` sans régénération des clients fait échouer la CI (web et mobile) | Critère 4, D5, D6 | 7, 10 | Auto (CI : étape « Check generated API client » du job `web` ; `api.spec.ts` : `Given search filters, When searchDirectory is invoked, Then it sends a GET with the query parameters to the gateway` ; essai par mutation consigné) | `npm run generate:api` puis `git diff --exit-code` (web) ; `dotnet kiota generate` puis `git diff --exit-code` (mobile) | Volet web OK le 04/12/2026 en local (mutation rouge puis retirée, voir la note) ; volet mobile à jouer (Task 10) |
-| CT-10-009 | Client .NET : une réponse problem+json est lue en `ApiProblem` avec son `code` ; les règles d'architecture du mobile sont actives | Critère 5, D6, D7 | 9 | Auto (`Healthy.Mobile.Core.Tests`, `Healthy.Mobile.ArchitectureTests`) | `dotnet test` des deux projets | À jouer (Task 9) |
-| CT-10-010 | Les applications Patient et Pro s'installent sur Android (émulateur puis appareil), affichent la coque Shell à la charte (polices, couleurs, icônes, icône d'application et écran de démarrage Seneya), en clair et en sombre | Critère 5, D8 | 9 | Manuel | Pas-à-pas ci-dessous | À jouer (Task 9) |
-| CT-10-011 | Mesure de référence sur un Android d'entrée de gamme réel : taille de l'APK, démarrage à froid, mémoire, pour les deux applications | Critère 7, D11 | 9, 10 | Manuel (valeurs consignées, non bloquant) | Pas-à-pas ci-dessous | À jouer (Task 11) |
-| CT-10-012 | Les deux applications compilent pour iOS (selon D12) | Critère 5, D12 | 10 | Auto (job `mobile-ios`) | Premier déclenchement manuel (`workflow_dispatch`) du job | À jouer (Task 10) |
+| CT-10-008 | Une opération modifiée dans `openapi.yaml` sans régénération des clients fait échouer la CI (web et mobile) | Critère 4, D5, D6 | 7, 10 | Auto (CI : étape « Check generated API client » du job `web` ; `api.spec.ts` : `Given search filters, When searchDirectory is invoked, Then it sends a GET with the query parameters to the gateway` ; essai par mutation consigné) | `npm run generate:api` puis `git diff --exit-code` (web) ; `dotnet kiota generate` puis `git diff --exit-code` (mobile) | Volet web OK le 04/12/2026 en local (mutation rouge puis retirée, voir la note) ; volet mobile OK le 04/12/2026 en local (mutation d'un nom de paramètre dans `openapi.yaml` : régénération Kiota, 2 fichiers différents dont `kiota-lock.json`, donc `git diff --exit-code` en échec une fois le client versionné ; mutation retirée) ; job `mobile` de la PR à constater |
+| CT-10-009 | Client .NET : une réponse problem+json est lue en `ApiProblem` avec son `code` ; les règles d'architecture du mobile sont actives | Critère 5, D6, D7 | 9 | Auto (`Healthy.Mobile.Core.Tests`, `Healthy.Mobile.ArchitectureTests`) | `dotnet test` des deux projets | OK (local) le 04/12/2026 : `Healthy.Mobile.Core.Tests` 39 tests verts, `Healthy.Mobile.ArchitectureTests` 11 tests verts, règle « Patient et Pro ne se référencent pas » prouvée par mutation ; job `mobile` de la PR à constater |
+| CT-10-010 | Les applications Patient et Pro s'installent sur Android (émulateur puis appareil), affichent la coque Shell à la charte (polices, couleurs, icônes, icône d'application et écran de démarrage Seneya), en clair et en sombre | Critère 5, D8 | 9 | Manuel | Pas-à-pas ci-dessous | Émulateur OK le 04/12/2026 (AVD `Medium_Phone_API_37.0`, API 37, x86_64) : installation, charte clair et sombre, polices, icônes, changement de langue (captures `mobile-*.png` dans `iteration-10-captures/`) ; **appareil réel d'entrée de gamme à jouer par l'utilisateur** |
+| CT-10-011 | Mesure de référence sur un Android d'entrée de gamme réel : taille de l'APK, démarrage à froid, mémoire, pour les deux applications | Critère 7, D11 | 9, 10 | Manuel (valeurs consignées, non bloquant) | Pas-à-pas ci-dessous | À jouer par l'utilisateur sur l'appareil réel (taille des APK Release déjà constatée en local : 31 011 485 octets pour Patient et 31 011 477 pour Pro, soit 31,0 Mo, sous le budget de 40 Mo) |
+| CT-10-012 | Les deux applications compilent pour iOS (selon D12) | Critère 5, D12 | 10 | Auto (job `mobile-ios`) | Premier déclenchement manuel (`workflow_dispatch`) du job | À jouer par l'utilisateur : premier déclenchement manuel de `mobile-ios.yml` (non validable en local, pas de Mac) |
 
 ## Détail
 
@@ -100,7 +100,7 @@ Automatisé en CI, volets web (job `web`) et mobile (job `mobile`). Essai par mu
 
 ### CT-10-010 : installation et charte sur Android
 
-1. Construire et installer chaque application sur un émulateur (API 26 ou plus) puis sur l'appareil réel : `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release -t:Install` (et `Pro`).
+1. Construire chaque application en Release (`dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release`, idem `Pro`, environ 3 minutes chacune), puis l'installer sur un émulateur (API 26 ou plus) puis sur l'appareil réel branché en débogage USB : `adb install -r Healthy.Mobile/src/Healthy.Mobile.Patient/bin/Release/net10.0-android/ci.healthy.seneya.patient-Signed.apk` (et `ci.healthy.seneya.pro-Signed.apk`). Lancer l'application depuis le lanceur du téléphone. Sur l'émulateur, un message « le lanceur ne répond pas » peut apparaître juste après le démarrage (accélération logicielle) : choisir « Attendre ».
 2. **Attendu** : l'icône d'application et l'écran de démarrage Seneya s'affichent ; le Shell présente l'accueil et les paramètres ; polices Lexend et Atkinson, couleurs de la charte, icônes Material Symbols Rounded (aucun carré vide, y compris sur l'appareil d'entrée de gamme).
 3. Passer le système en sombre ; **attendu** : les rôles sombres s'appliquent.
 
@@ -109,7 +109,7 @@ Automatisé en CI, volets web (job `web`) et mobile (job `mobile`). Essai par mu
 Sur l'appareil d'entrée de gamme (modèle et version d'Android consignés), pour chaque application en Release :
 
 1. **Taille de l'APK** : lue dans le résumé du job `mobile` ou sur le fichier produit ; budget 40 Mo.
-2. **Démarrage à froid** : `adb shell am start -W -S <package>/<activité>`, `TotalTime` ; moyenne de cinq mesures ; budget 4 s.
+2. **Démarrage à froid** : `adb shell am start -W -S <package>/<activité>`, `TotalTime` ; moyenne de cinq mesures ; budget 4 s. L'activité se lit par `adb shell cmd package resolve-activity --brief ci.healthy.seneya.patient` (nom généré du type `crc64…MainActivity`). Référence indicative sur l'émulateur de développement (non représentative) : 3 219 ms.
 3. **Mémoire** : `adb shell dumpsys meminfo <package>` (`TOTAL PSS`) après démarrage ; budget 200 Mo.
 
 Les valeurs sont consignées dans la note même si un budget est dépassé (le dépassement devient une limite restante ; le budget est bloquant à l'itération 19).
@@ -133,4 +133,21 @@ Déclencher une première fois le job `mobile-ios` par `workflow_dispatch` ; **a
 
 ## Synthèse de campagne
 
-À renseigner à la Task 11 (cas joués par l'utilisateur : CT-10-001, 002, 005, 006, 010 et 011 ; cas automatisés constatés en CI).
+**État au 04/12/2026 (fin de la Task 11, avant recette par l'utilisateur)** : cas automatisés constatés **en local** (« OK (local) ») ; la CI de la PR (jobs `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`) reste à constater. **Aucun cas manuel n'est déclaré joué** : ils sont à jouer par l'utilisateur, dans cet ordre conseillé.
+
+| CT | Type | Statut | Reste à faire par l'utilisateur |
+| --- | --- | --- | --- |
+| CT-10-001 | Auto + manuel | Volet automatique OK (local) | Pile complète sous WSL, voir le pas-à-pas du cas |
+| CT-10-002 | Manuel | À jouer | Comparer le back-office aux captures « avant » (points d'arrêt 1 et 2) et « après » |
+| CT-10-003 | Auto | OK (local), mutation jouée | Constater le job `web` |
+| CT-10-004 | Auto | OK (local), mutation jouée | Constater le job `design-system` |
+| CT-10-005 | Auto + manuel | Volet automatisé OK (local) | `ng serve` des deux applications, en clair et en sombre |
+| CT-10-006 | Auto + manuel | Volet automatique OK (local) | Arrêter `patient-api` sur la pile complète |
+| CT-10-007 | Auto | OK (local) | Constater le job `web` |
+| CT-10-008 | Auto | OK (local), volets web et mobile, mutations jouées et retirées | Constater les jobs `web` et `mobile` |
+| CT-10-009 | Auto | OK (local) | Constater le job `mobile` |
+| CT-10-010 | Manuel | Émulateur OK ; appareil réel à jouer | Installer les deux APK sur l'appareil d'entrée de gamme |
+| CT-10-011 | Manuel | Taille OK (31,0 Mo) ; démarrage et mémoire à mesurer | Mesures sur l'appareil réel (modèle et version d'Android à consigner) |
+| CT-10-012 | Auto (CI) | À jouer | Premier déclenchement manuel de `mobile-ios.yml` |
+
+Critère 8 du plan (aucun test supprimé ou affaibli, couverture au-dessus du cliquet, CI verte) : constat de fin d'itération, en attente de la CI de la PR.

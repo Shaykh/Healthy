@@ -4,3 +4,8 @@
 
 # Client d'API généré par ng-openapi-gen (Task 7) : toujours en LF, pour que le contrôle CI (régénération puis git diff) soit identique sous Windows et Linux.
 Healthy.Web/projects/shared/api/src/generated/** text eol=lf
+
+# Client d'API .NET généré par Kiota (Task 9) : toujours en LF, comme le contrat dont il dérive. Le hachage de la description dans
+# kiota-lock.json est calculé sur les octets du contrat : sans LF forcé, il diffèrerait entre un poste Windows (CRLF) et la CI (LF).
+Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/** text eol=lf
+docs/api-reference/openapi.yaml text eol=lf

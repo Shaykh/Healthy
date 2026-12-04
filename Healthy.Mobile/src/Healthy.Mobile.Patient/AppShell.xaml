@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:pages="clr-namespace:Healthy.Mobile.UI.Pages;assembly=Healthy.Mobile.UI"
+       xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+       x:Class="Healthy.Mobile.Patient.AppShell"
+       Shell.FlyoutBehavior="Disabled"
+       Shell.BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+       Shell.TitleColor="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}"
+       Shell.TabBarBackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+       Shell.TabBarTitleColor="{AppThemeBinding Light={StaticResource HyPrimaryDefaultLight}, Dark={StaticResource HyPrimaryDefaultDark}}"
+       Shell.TabBarUnselectedColor="{AppThemeBinding Light={StaticResource HyTextSecondaryLight}, Dark={StaticResource HyTextSecondaryDark}}">
+    <TabBar>
+        <ShellContent Title="{loc:Translate tab.home}" Route="home" ContentTemplate="{DataTemplate pages:HomePage}">
+            <ShellContent.Icon>
+                <FontImageSource FontFamily="MaterialSymbolsRounded" Glyph="&#xe88a;" Color="{AppThemeBinding Light={StaticResource HyPrimaryDefaultLight}, Dark={StaticResource HyPrimaryDefaultDark}}" />
+            </ShellContent.Icon>
+        </ShellContent>
+        <ShellContent Title="{loc:Translate tab.settings}" Route="settings" ContentTemplate="{DataTemplate pages:SettingsPage}">
+            <ShellContent.Icon>
+                <FontImageSource FontFamily="MaterialSymbolsRounded" Glyph="&#xe8b8;" Color="{AppThemeBinding Light={StaticResource HyPrimaryDefaultLight}, Dark={StaticResource HyPrimaryDefaultDark}}" />
+            </ShellContent.Icon>
+        </ShellContent>
+    </TabBar>
+</Shell>

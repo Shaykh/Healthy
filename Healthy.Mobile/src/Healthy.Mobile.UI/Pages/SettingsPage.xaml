@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             x:DataType="vm:SettingsViewModel"
+             x:Class="Healthy.Mobile.UI.Pages.SettingsPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate tab.settings}">
+    <ContentPage.Resources>
+        <loc:LanguageNameConverter x:Key="LanguageName" />
+    </ContentPage.Resources>
+    <VerticalStackLayout Spacing="{StaticResource HySpace16}" Padding="24">
+        <Label Style="{StaticResource HyH3}" Text="{loc:Translate tab.settings}" />
+        <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+            <Label Style="{StaticResource HyLabel}" Text="{loc:Translate settings.version}" />
+            <Label Style="{StaticResource HyBody}" Text="{Binding AppVersion}" />
+        </HorizontalStackLayout>
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate settings.language}" />
+        <Picker ItemsSource="{Binding Languages}"
+                SelectedItem="{Binding SelectedLanguage}"
+                AutomationId="LanguagePicker">
+            <Picker.ItemDisplayBinding>
+                <Binding x:DataType="x:String" Path="." Converter="{StaticResource LanguageName}" />
+            </Picker.ItemDisplayBinding>
+        </Picker>
+    </VerticalStackLayout>
+</ContentPage>

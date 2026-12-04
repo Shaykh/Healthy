@@ -22,13 +22,13 @@ fi
 
 dotnet tool restore > /dev/null
 mkdir -p "${out}"
-# Tests, assemblies de tests (Testing) et migrations EF generees sont exclus de la mesure.
+# Tests, assemblies de tests (Testing), migrations EF et client d'API genere (Kiota, Api/Generated) sont exclus de la mesure.
 dotnet reportgenerator \
   "-reports:${results}/**/coverage.cobertura.xml" \
   "-targetdir:${out}" \
   "-reporttypes:JsonSummary;MarkdownSummaryGithub" \
   "-assemblyfilters:+${prefix}*;-*Tests*;-*.Testing" \
-  "-filefilters:-*Migrations*" \
+  "-filefilters:-*Migrations*;-*Api*Generated*" \
   "-title:${name}" > "${out}/reportgenerator.log" 2>&1 || {
   cat "${out}/reportgenerator.log"
   echo "::error::ReportGenerator failed for ${name} (see the log above)"

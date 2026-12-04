@@ -9,7 +9,7 @@ Contexte du dépôt : GitHub, dépôt **privé sans GitHub Advanced Security** (
 ```mermaid
 flowchart LR
   subgraph PR["Pull request vers develop ou main"]
-    ci["ci.yml : backend (x9), integration, web, design-system, quality, audit, e2e"]
+    ci["ci.yml : backend (x9), integration, web, design-system, mobile, quality, audit, e2e"]
     cs["code-security.yml : semgrep, gitleaks"]
     imgpr["images.yml : scan (x9), sans publication"]
   end
@@ -35,6 +35,7 @@ flowchart LR
 | Workflow | Déclencheurs | Rôle |
 | --- | --- | --- |
 | `ci.yml` | PR vers `develop` et `main` ; `push` sur `develop` ; `workflow_dispatch` | Build, tests, qualité, audit, E2E |
+| `mobile-ios.yml` | `workflow_dispatch` ; chaque lundi 05:00 UTC (`schedule`) ; **jamais sur les PR** | Compilation iOS non signée des deux applications MAUI (D12) |
 | `code-security.yml` | PR vers `develop` et `main` ; chaque lundi 05:00 UTC ; `workflow_dispatch` | Analyse statique (Semgrep CE) et recherche de secrets (gitleaks) |
 | `images.yml` | PR vers `develop` et `main` touchant le code ou les Dockerfiles ; `push` sur `develop` ; `workflow_call` | Construction, scan Trivy, publication des 9 images |
 | `release.yml` | `push` d'un tag `v*.*.*` | Vérifications, images versionnées, GitHub Release |
@@ -48,8 +49,10 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | --- | --- | --- | --- |
 | `backend (<solution>)` x9 | `ci.yml` | `dotnet test` hors intégration, couverture de lignes, seuil par solution | Oui |
 | `integration` | `ci.yml` | Tests d'intégration Testcontainers (8 solutions), couverture publiée dans le résumé | Oui (tests) ; couverture non bloquante |
-| `web` (ex-`frontend`, itération 10) | `ci.yml` | `ng build backoffice` et `ng test backoffice` (workspace `Healthy.Web`) | Oui |
+| `web` (ex-`frontend`, itération 10) | `ci.yml` | Workspace `Healthy.Web` : contrôle du client Angular généré, `ng build` et `ng test` des quatre projets (`shared`, `backoffice`, `patient-web`, `pro-portal`) avec seuils de couverture, `ng lint`, script des couleurs en dur | Oui |
 | `design-system` (itération 10) | `ci.yml` | `npm ci`, `npm run check` (58 paires de contraste) puis `git diff --exit-code -- dist` dans `Healthy.DesignSystem` : `dist/` à jour | Oui |
+| `mobile` (itération 10) | `ci.yml` (Ubuntu) | Charge de travail `maui-android` (ensemble 10.0.404), contrôle du client .NET généré (Kiota : régénération puis `git diff --exit-code` et `git status --porcelain`), tests de `Healthy.Mobile.Core` avec seuil de couverture (`Mobile.Core`), tests d'architecture, `dotnet format --verify-no-changes`, construction Release des deux APK ; **taille des APK dans le résumé du job, avertissement au-delà de 40 Mo (non bloquant jusqu'à l'itération 19)** ; APK en artefacts (7 jours) | Oui |
+| `mobile-ios` (itération 10, D12) | `mobile-ios.yml` (macOS) | Construction **non signée** des deux applications pour le simulateur iOS (`maui-ios`) ; déclenchement manuel (`workflow_dispatch`) et hebdomadaire (`schedule`, lundi 05:00 UTC) ; fichier séparé de `ci.yml` car ses déclencheurs s'appliquent à tout le fichier | **Non** (minutes macOS facturées dix fois sur un dépôt privé ; signature à décider avant l'itération 20) |
 | `quality` | `ci.yml` | `dotnet format --verify-no-changes` (10 solutions) et `ng lint` | Oui |
 | `audit` | `ci.yml` | Vulnérabilités NuGet et npm de niveau High ou Critical, hors exceptions datées | Oui |
 | `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32) puis `Healthy.E2E` | Oui |
@@ -58,7 +61,7 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | `scan (<composant>)` x9 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : empêche la publication |
 | `publish (<composant>)` x9 | `images.yml` | Publication GHCR avec provenance et SBOM, vérifiées par le job | Oui |
 
-**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `backend`, `integration`, `web`, `design-system`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`. Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
+**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` (les nouveaux checks `web`, `design-system` et `mobile` sont à déclarer par le propriétaire du dépôt après la fusion de l'itération 10). Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
 
 Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj`), npm et couches Docker (`type=gha`, une portée par composant).
 
@@ -67,6 +70,7 @@ Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches 
 - Seuils dans `.github/coverage-thresholds.json` : un entier par solution, égal à la valeur mesurée arrondie à l'entier inférieur (D7, D31). Le seuil porte sur la couverture de lignes **des tests unitaires** dans le job `backend`.
 - **Cliquet** : un seuil ne baisse jamais. Une itération qui améliore la couverture relève le seuil de la solution concernée dans la même PR. Une baisse demande une justification écrite dans la note de l'itération.
 - **Back-office (itération 07, D14 ; déplacé à l'itération 10)** : seuils de couverture (lignes et branches) dans `Healthy.Web/angular.json` (projet `backoffice`, cible `test`, `coverageThresholds`), égaux à la couverture mesurée sous Vitest (v8) arrondie à l'entier inférieur, hors `projects/backoffice/src/app/testing/**`, `projects/backoffice/src/environments/**` et `*.spec.ts` ; le job `web` exécute `npx ng test backoffice --watch=false --coverage`, qui échoue sous le seuil. Même règle du cliquet ; ces seuils ne sont pas dans `coverage-thresholds.json` (lu uniquement par `check-coverage.sh`, propre au backend).
+- **Mobile (itération 10, D14)** : `Healthy.Mobile.Core` est dans `coverage-thresholds.json` sous la clé `Mobile.Core` (le préfixe d'assemblies `Healthy.Mobile.Core` se déduit du nom) ; le client Kiota (`Api/Generated`) est exclu de la mesure (filtre de fichiers de `check-coverage.sh`). Seuil initial : 96 %, mesuré à 96,7 % (187 lignes mesurables).
 - Le script `.github/scripts/check-coverage.sh` publie le résumé dans le résumé du job. La couverture du job `integration` est publiée mais non bloquante.
 - Point de vigilance : Shared est à son seuil exact (60 %).
 

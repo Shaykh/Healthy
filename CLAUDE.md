@@ -21,6 +21,8 @@ Seneya (nom de code technique `Healthy`) : plateforme de santé en microservices
 - **Écritures** : `Idempotency-Key` sur les créations et paiements, par l'attribut `[Idempotent]` (`Healthy.Shared.Web.Idempotency`, UUID obligatoire, `Redis:ConnectionString` pour une réservation partagée entre instances) ; réservation et paiement jamais confirmés sans le serveur.
 - **Couverture du contrat** : chaque projet `*.Api.Tests` porte un `ContractCoverageTests` : une route exposée absente de `openapi.yaml` (`x-service`) et de `Contract/legacy-endpoints.txt` fait échouer le test ; la liste figée ne fait que décroître (la Gateway : `Healthy.Gateway.Tests`).
 
+- **Clients d'API générés** (itération 10) : le client Angular (`ng-openapi-gen`, `Healthy.Web/projects/shared/api/src/generated/`) et le client .NET (Kiota, `Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/`) sont **générés depuis `openapi.yaml`, versionnés, jamais modifiés à la main** ; la CI régénère puis échoue sur le moindre écart (`git diff --exit-code` et `git status --porcelain`). Tout changement de contrat s'accompagne de la régénération des deux clients. Le code généré est exclu du lint, de `dotnet format` et de la couverture ; les fichiers sont forcés en LF (`.gitattributes`).
+
 ## Structure d'un service
 
 `Healthy.<Service>/src/` : `Domain`, `Application`, `Infrastructure`, `Api` ; tests dans `tests/`. Les services référencent `Healthy.Shared` par `ProjectReference`. Solution par service : `Healthy.<Service>/Healthy.<Service>.slnx`.
@@ -46,7 +48,21 @@ docker compose up -d                                                            
 dotnet ef database update --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=Healthy<Service>;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD"   # depuis Healthy.<Service>/src/Healthy.<Service>.Api ; les services tournent sous healthy_app (D2, it. 09)
 ```
 
-**CI** : `.github/workflows/ci.yml` (jobs `backend` en matrice par solution, `integration` avec Docker, `frontend`) ; le SDK est fixé par `global.json` et lu par la CI. Les actions sont épinglées par SHA de commit complet (version en commentaire). **Les projets de tests d'intégration créés par une itération s'ajoutent au job `integration` de `ci.yml`, dans cette même itération.**
+**CI** : `.github/workflows/ci.yml` (jobs `backend` en matrice par solution, `integration` avec Docker, `web`, `design-system`, `mobile`) ; le SDK est fixé par `global.json` et lu par la CI. Les actions sont épinglées par SHA de commit complet (version en commentaire). **Les projets de tests d'intégration créés par une itération s'ajoutent au job `integration` de `ci.yml`, dans cette même itération.**
+
+**Web et mobile (itération 10)** :
+
+```powershell
+cd Healthy.Web; npm ci; npx ng test <projet> --watch=false --coverage; npx ng build <projet>; npx ng lint   # projets : shared, backoffice, patient-web, pro-portal
+cd Healthy.Web; npm run generate:api                                                                        # client Angular généré depuis openapi.yaml (ng-openapi-gen)
+cd Healthy.DesignSystem; npm ci; npm run check                                                              # puis git diff --exit-code -- dist
+dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests                                                  # et Healthy.Mobile.ArchitectureTests
+dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release                        # idem Healthy.Mobile.Pro ; APK dans bin/Release/net10.0-android/
+dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes
+pwsh Healthy.Mobile/scripts/generate-api.ps1                                                                 # client .NET généré (Kiota) ; équivalent bash : generate-api.sh
+```
+
+**Prérequis MAUI** (installés par le développeur, jamais par un script du dépôt) : charge de travail `dotnet workload install maui-android` (10.0.110, ensemble 10.0.404), SDK Android (`ANDROID_HOME`, plateformes 34 à 37, build-tools 36.0.0) et JDK 21 (`JAVA_HOME`). Pas de charge de travail iOS hors macOS : la cible `net10.0-ios` n'est construite que par `.github/workflows/mobile-ios.yml` (manuel et hebdomadaire). `Healthy.Mobile` est **hors de `healthy.slnx`** ; détail : [Healthy.Mobile/README.md](Healthy.Mobile/README.md).
 
 Migrations de tous les services : voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md).
 
@@ -59,7 +75,7 @@ git grep -nE "uses: [^@]+@(v[0-9]|main|master)" -- .github/workflows            
 git-cliff --tag vX.Y.Z --output CHANGELOG.md                                      # avant le tag, sur release/vX.Y.Z puis PR vers develop, puis PR develop vers main
 ```
 
-- Workflows : `ci.yml` (checks `backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`), `code-security.yml` (`semgrep`, `gitleaks`), `images.yml` (scan Trivy puis publication GHCR), `release.yml` (tag `vX.Y.Z` posé sur `main`). Outils tiers (Trivy, Semgrep, gitleaks, git-cliff) : image épinglée par digest ou binaire à somme vérifiée, sans action tierce ; seules les actions `actions/*` et `docker/*` sont utilisées, épinglées par SHA.
+- Workflows : `ci.yml` (checks `backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`), `code-security.yml` (`semgrep`, `gitleaks`), `images.yml` (scan Trivy puis publication GHCR), `mobile-ios.yml` (compilation iOS non signée, manuel et hebdomadaire, non obligatoire), `release.yml` (tag `vX.Y.Z` posé sur `main`). Outils tiers (Trivy, Semgrep, gitleaks, git-cliff) : image épinglée par digest ou binaire à somme vérifiée, sans action tierce ; seules les actions `actions/*` et `docker/*` sont utilisées, épinglées par SHA.
 - Seuils : couverture dans `.github/coverage-thresholds.json` (cliquet : jamais à la baisse) ; exceptions d'audit datées dans `.github/audit-exceptions.md`.
 
 ## Particularités

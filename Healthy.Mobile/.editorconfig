@@ -1,0 +1,5 @@
+# Solution mobile : le client d'API généré par Kiota (régénéré par scripts/generate-api.ps1 ou .sh) n'est ni formaté ni analysé.
+# Placé ici et non dans Api/Generated : Kiota vide ce dossier à chaque génération (--clean-output).
+[src/Healthy.Mobile.Core/Api/Generated/**.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none

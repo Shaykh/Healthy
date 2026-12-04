@@ -1,0 +1,46 @@
+name: mobile-ios
+
+# iOS compilation check (Iteration 10, D12, hypothesis H8): unsigned build of both MAUI applications for the simulator.
+# Deliberately NOT part of ci.yml and not a required check: macOS minutes are billed ten times on a private repository, so the job runs
+# on demand (workflow_dispatch) and once a week. The triggers of ci.yml apply to the whole file, hence a separate workflow.
+# Signing and the Apple Developer account remain to be decided before iteration 20.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays 05:00 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-ios:
+    name: mobile-ios
+    runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      # Workload set pinned to the version of the development machine (Microsoft.NET.Workloads.10.0.400 10.404.0).
+      - name: Install the MAUI iOS workload
+        run: dotnet workload install maui-ios --version 10.0.404
+      # HealthyMobileAndroid=false: only the iOS target is restored, so the Android workload is not required (Healthy.Mobile/build/Maui.props).
+      - name: Build Patient for the iOS simulator (unsigned)
+        run: >
+          dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-ios
+          -p:HealthyMobileAndroid=false -p:HealthyMobileIos=true
+          -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false
+      - name: Build Pro for the iOS simulator (unsigned)
+        run: >
+          dotnet build Healthy.Mobile/src/Healthy.Mobile.Pro -f net10.0-ios
+          -p:HealthyMobileAndroid=false -p:HealthyMobileIos=true
+          -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false

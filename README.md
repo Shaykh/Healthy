@@ -36,6 +36,7 @@ Healthy/
 ├── Healthy.Inventory/              # Microservice de l'inventaire médical (gelé : hors du cahier des besoins, hypothèse H3)
 ├── Healthy.Notification/           # Microservice de notifications (consomme les événements d'intégration)
 ├── Healthy.Web/                    # Workspace Angular 22 ; projet `backoffice` (ex-Dashboard : SPA d'administration, Angular Material, n'appelle que la Gateway ; voir [README de Healthy.Web](Healthy.Web/README.md))
+├── Healthy.Mobile/                 # Applications .NET MAUI Seneya (patient) et Seneya Pro (professionnel) : Core, UI, tests ; client d'API généré (Kiota) ; hors de `healthy.slnx` (voir [README](Healthy.Mobile/README.md))
 ├── Healthy.DesignSystem/          # Charte graphique « Vitalité » : jetons de design, polices, logos ; sorties CSS, SCSS, Angular Material et .NET MAUI (voir [README](Healthy.DesignSystem/README.md))
 ├── Healthy.Tools/                  # Outils annexes (anonymisation)
 ├── docker/                         # Fichiers de support Docker (init PostgreSQL, realm Keycloak, image des migrations)
@@ -49,6 +50,7 @@ Healthy/
 - [SDK .NET 10](https://dotnet.microsoft.com/download) : la version est fixée par `global.json` (10.0.403, avec montée vers les versions de correctif plus récentes) et lue par la CI.
 - [Docker](https://www.docker.com/products/docker-desktop) (Docker Desktop ou Docker Engine) : requis pour l'environnement de développement standard (PostgreSQL, RabbitMQ, Redis, Keycloak) et pour les tests d'intégration.
 - [Node.js](https://nodejs.org/) 24, version utilisée par la CI et par l'image Docker, pour **Healthy.Web** (frontal Angular).
+- Pour **Healthy.Mobile** (facultatif, hors de `healthy.slnx`) : charge de travail `dotnet workload install maui-android` (10.0.110), SDK Android (`ANDROID_HOME`) et JDK 21 (`JAVA_HOME`), installés par le développeur ; la cible iOS n'est construite que par la CI (`mobile-ios.yml`). Procédure et versions : [Healthy.Mobile/README.md](Healthy.Mobile/README.md).
 - [Visual Studio 2026](https://visualstudio.microsoft.com/) ou [Visual Studio Code](https://code.visualstudio.com/) avec l'extension C# (facultatif).
 
 ## Démarrage rapide (première installation)
@@ -193,6 +195,12 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Pile** : Angular 22 (composants standalone, sans Zone, `OnPush`), **Angular Material** et CDK (choix justifié par l'[ADR 0002](docs/adr/0002-bibliotheque-composants-dashboard.md)), icônes **Material Symbols** auto-hébergées, **keycloak-js** (OIDC avec PKCE), **@jsverse/transloco** (i18n à l'exécution, `projects/backoffice/public/i18n/*.json`), tests **Vitest**.
 - **Serveur de développement** : `npm start` (`ng serve backoffice`) dans `Healthy.Web`, sur `http://localhost:4200`.
 - **Configuration** : `projects/backoffice/src/environments/environment.development.ts` pour le développement (`gatewayUrl`, `http://localhost:5160` par défaut ; **Keycloak** : `enabled`, `url`, `realm`, `clientId`). Dans l'image Docker, la configuration vient des variables `DASHBOARD_*` (voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Les gardes de routes reprennent les noms des politiques du backend ; interface en anglais et en français, langue mémorisée.
+
+### Healthy.Mobile (applications .NET MAUI)
+
+- **Rôle** : applications mobiles **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`) ; socle de l'itération 10 : coque à deux onglets (Accueil, Paramètres), charte Vitalité (clair et sombre), français par défaut et anglais. Aucune authentification ni appel d'API à ce stade (connexion : itération 11).
+- **Structure** : `Healthy.Mobile.Core` (`net10.0`, sans MAUI : client d'API généré par **Kiota**, `ApiProblem` lu depuis problem+json, localisation, ViewModels), `Healthy.Mobile.UI` (ressources de la charte liées depuis `Healthy.DesignSystem`), `Healthy.Mobile.Patient` et `Healthy.Mobile.Pro` (Android API 26 minimum, iOS en CI), tests dans `Healthy.Mobile/tests/`.
+- **Commandes** : `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests`, `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` (idem `Pro`), `pwsh Healthy.Mobile/scripts/generate-api.ps1` (client généré depuis `docs/api-reference/openapi.yaml`, versionné et contrôlé par la CI). Depuis l'émulateur Android, la Gateway est `http://10.0.2.2:5160`.
 
 ### Healthy.Gateway (YARP)
 

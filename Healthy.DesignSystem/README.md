@@ -95,7 +95,7 @@ La compilation du thème a été vérifiée avec `sass` et `@angular/material` 2
 
 ## Intégration dans .NET MAUI
 
-1. Copier `fonts/maui/*.ttf` dans `Resources/Fonts/` et `dist/maui/*.xaml` dans `Resources/Styles/`.
+1. Lier (ou copier, pour une application hors de ce dépôt) `fonts/maui/*.ttf` et `dist/maui/*.xaml`. Dans ce dépôt, `Healthy.Mobile/src/Healthy.Mobile.UI` les **lie** par des éléments `MauiFont` et `MauiXaml` avec `Link`, sans copie.
 2. `MauiProgram.cs` :
 
    ```csharp
@@ -111,10 +111,10 @@ La compilation du thème a été vérifiée avec `sass` et `@angular/material` 2
    });
    ```
 
-3. `App.xaml` : fusionner `HealthyColors.xaml`, `HealthyTokens.xaml`, puis `HealthyStyles.xaml`, dans cet ordre (les styles référencent les deux premiers).
+3. `App.xaml` : fusionner `HealthyColors.xaml`, `HealthyTokens.xaml`, puis `HealthyStyles.xaml`, dans cet ordre (les styles référencent les deux premiers), **directement dans les ressources de l'application** : une fusion dans un dictionnaire intermédiaire n'est pas résolue par MAUI au lancement (`StaticResource not found`, constaté à l'itération 10 ; voir `HealthyApplication.xaml`).
 4. Icônes : la police **Material Symbols Rounded** (TTF, licence Apache-2.0) est fournie dans `fonts/maui/MaterialSymbolsRounded.ttf` (le paquet npm ne fournit que du woff2), sous la forme d'une **instance statique** (environ 1,8 Mo) de la police variable officielle (15,2 Mo), aux réglages par défaut de la charte : `FILL` 0, `wght` 400, `GRAD` 0, `opsz` 24. Pour la régénérer : `python -m venv <dossier>`, `pip install -r scripts/requirements.txt` (fonttools épinglé), puis `python -I scripts/material-symbols-instance.py <police-variable-source.ttf> <sortie.ttf>` (le script vérifie la somme SHA-256 de la source). Elle est livrée avec sa licence `fonts/maui/LICENSE-MaterialSymbols.txt` ; la source, le commit et la somme SHA-256 sont consignés dans la note de réalisation de l'itération 10 (Task 3). Elle s'enregistre comme les autres, par exemple `fonts.AddFont("MaterialSymbolsRounded.ttf", "MaterialSymbols")` ; les projets MAUI la lient depuis ce dossier (D8 de l'itération 10).
 
-Les XAML générés sont validés comme XML ; ils n'ont pas encore été compilés dans un projet MAUI (aucun n'existe dans le dépôt).
+Les XAML générés sont validés comme XML **et compilés** dans les applications MAUI du dépôt (`Healthy.Mobile`, itération 10, Android) sans modification ; les polices (dont `MaterialSymbolsRounded`) sont embarquées dans l'APK.
 
 ## Limites connues
 

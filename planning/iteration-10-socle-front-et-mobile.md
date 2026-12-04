@@ -195,11 +195,11 @@ Expected: verts ; seuils fixés selon D14 et consignés.
 - Create: `Healthy.Mobile/Healthy.Mobile.slnx`, `src/Healthy.Mobile.Core/` (client Kiota dans `Api/Generated/`, `ApiProblem`, gestionnaire HTTP qui ajoute `X-Correlation-Id`, configuration de l'URL de la Gateway), `src/Healthy.Mobile.UI/` (cible MSBuild de liaison des ressources de la charte, `HealthyResources.xaml` qui fusionne les trois dictionnaires dans l'ordre, enregistrement des polices dans une extension `UseHealthyDesignSystem()`), `src/Healthy.Mobile.Patient/` et `src/Healthy.Mobile.Pro/` (`MauiProgram`, `AppShell` avec accueil et paramètres, `MauiIcon` et `MauiSplashScreen` Seneya, `.resx` `fr` et `en`), `tests/Healthy.Mobile.Core.Tests/`, `tests/Healthy.Mobile.ArchitectureTests/`, `README.md`
 - Modify: `Directory.Packages.props` (CommunityToolkit.Mvvm, `Microsoft.Kiota.*`, versions MAUI), `.config/dotnet-tools.json` (Kiota)
 
-- [ ] **Step 1:** constater les prérequis du poste, **installés par l'utilisateur** avant la tâche (procédure consignée dans la note et le README) : `dotnet workload install maui-android` (et `maui` complet sur macOS) ; SDK Android et JDK selon la documentation MAUI de .NET 10. L'implémenteur ne modifie pas l'environnement global du poste : s'ils manquent, il s'arrête et le signale.
-- [ ] **Step 2:** essai de génération Kiota sur le contrat ; sinon repli de D6, consigné.
-- [ ] **Step 3:** tests rouges de Core : `ApiProblem` lu depuis un problem+json (code, catégorie, erreurs de validation, `correlationId`) ; réponse non problem+json → `ApiProblem` générique par statut ; en-tête de corrélation ajouté. Règles d'architecture : Core ne dépend ni de `Microsoft.Maui` ni d'un projet d'application ; Patient et Pro ne se référencent pas ; les ViewModels héritent d'`ObservableObject`.
-- [ ] **Step 4:** implémenter ; aucune donnée personnelle ni jeton stocké (pas d'authentification à cette itération).
-- [ ] **Step 5: Vérifier**
+- [x] **Step 1:** constater les prérequis du poste, **installés par l'utilisateur** avant la tâche (procédure consignée dans la note et le README) : `dotnet workload install maui-android` (et `maui` complet sur macOS) ; SDK Android et JDK selon la documentation MAUI de .NET 10. L'implémenteur ne modifie pas l'environnement global du poste : s'ils manquent, il s'arrête et le signale.
+- [x] **Step 2:** essai de génération Kiota sur le contrat ; sinon repli de D6, consigné.
+- [x] **Step 3:** tests rouges de Core : `ApiProblem` lu depuis un problem+json (code, catégorie, erreurs de validation, `correlationId`) ; réponse non problem+json → `ApiProblem` générique par statut ; en-tête de corrélation ajouté. Règles d'architecture : Core ne dépend ni de `Microsoft.Maui` ni d'un projet d'application ; Patient et Pro ne se référencent pas ; les ViewModels héritent d'`ObservableObject`.
+- [x] **Step 4:** implémenter ; aucune donnée personnelle ni jeton stocké (pas d'authentification à cette itération).
+- [x] **Step 5: Vérifier**
 ```
 dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests
 dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests
@@ -214,10 +214,10 @@ Expected: verts ; deux APK produits ; applications installées sur un émulateur
 **Files:**
 - Modify: `.github/workflows/ci.yml` (jobs `mobile` et `mobile-ios`), `.github/coverage-thresholds.json` (`Mobile.Core`), `.github/dependabot.yml` (NuGet de `Healthy.Mobile`), `.github/workflows/code-security.yml` si un chemin y est listé
 
-- [ ] **Step 1:** job `mobile` (Ubuntu) : `setup-dotnet` par `global.json`, `setup-java` (version requise par MAUI Android), `dotnet workload install maui-android`, tests de Core et d'architecture avec couverture, contrôle du client généré (`dotnet kiota generate` puis `git diff --exit-code`), `dotnet format --verify-no-changes`, construction Release des deux APK, tailles écrites dans `$GITHUB_STEP_SUMMARY` avec un avertissement au-delà de 40 Mo, APK publiés en artefacts (rétention 7 jours). Actions épinglées par SHA de commit complet.
-- [ ] **Step 2:** job `mobile-ios` selon D12 (`macos-latest`, build non signé, `workflow_dispatch` et `schedule` hebdomadaire, hors checks obligatoires).
-- [ ] **Step 3:** essai par mutation CT-10-008, volet mobile, consigné.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** job `mobile` (Ubuntu) : `setup-dotnet` par `global.json`, `setup-java` (version requise par MAUI Android), `dotnet workload install maui-android`, tests de Core et d'architecture avec couverture, contrôle du client généré (`dotnet kiota generate` puis `git diff --exit-code`), `dotnet format --verify-no-changes`, construction Release des deux APK, tailles écrites dans `$GITHUB_STEP_SUMMARY` avec un avertissement au-delà de 40 Mo, APK publiés en artefacts (rétention 7 jours). Actions épinglées par SHA de commit complet.
+- [x] **Step 2:** job `mobile-ios` selon D12 (`macos-latest`, build non signé, `workflow_dispatch` et `schedule` hebdomadaire, hors checks obligatoires).
+- [x] **Step 3:** essai par mutation CT-10-008, volet mobile, consigné.
+- [x] **Step 4: Vérifier**
 ```
 git grep -nE "uses: [^@]+@(v[0-9]|main|master)" -- .github/workflows
 ```
@@ -229,9 +229,9 @@ Expected: vide ; jobs `web`, `design-system` et `mobile` verts sur la PR (consta
 
 **Files:** Modify: `README.md` (structure du dépôt, démarrage du web et du mobile), `CLAUDE.md` (commandes `Healthy.Web` et `Healthy.Mobile`, prérequis MAUI, conventions des clients générés), `docs/FRONTEND_ARCHITECTURE.md` (workspace, bibliothèques partagées, thème), `docs/CHAINE_CI_CD.md` (jobs `web`, `design-system`, `mobile`, `mobile-ios`), `docs/SECURITE.md` (chemins), `Healthy.DesignSystem/README.md` (« intégration réelle faite »), ADR 0003 (« Suite » : points 2 à 4 faits), `docs/cadrage/HEALTHY-Guide-Conception-Technique.md` B.1 et C (écarts éventuels), `docs/realisation/recette/iteration-10.md`, note de réalisation, `planning/README.md` et `docs/realisation/README.md` (statut)
 
-- [ ] **Step 1:** documentation alignée sur le réalisé.
-- [ ] **Step 2:** campagne : cas manuels CT-10-001, 002, 005, 006, 010 et 011 joués par l'utilisateur (appareil Android d'entrée de gamme pour CT-10-011, modèle et version d'Android consignés) ; cas automatisés constatés en CI.
-- [ ] **Step 3:** compléter « État constaté », « Limites restantes », « Décision de sortie » de la note.
+- [x] **Step 1:** documentation alignée sur le réalisé.
+- [x] **Step 2:** campagne : cas manuels CT-10-001, 002, 005, 006, 010 et 011 joués par l'utilisateur (appareil Android d'entrée de gamme pour CT-10-011, modèle et version d'Android consignés) ; cas automatisés constatés en CI.
+- [x] **Step 3:** compléter « État constaté », « Limites restantes », « Décision de sortie » de la note.
 - [ ] **Step 4: Vérifier** : CI de la PR verte (`backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
 
 ## Dépendances

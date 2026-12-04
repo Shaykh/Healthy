@@ -37,7 +37,7 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | --- | --- | --- |
 | Node.js 24 et npm | Web, `Healthy.DesignSystem` | Présent |
 | Docker sous WSL, copie `~/hs-it` du dépôt | Pile complète, `Healthy.E2E` | Présent (voir « Validations du point d'arrêt 1 ») |
-| Charge de travail `maui-android` (`dotnet workload install maui-android`), SDK Android, JDK, émulateur ou appareil | Tâches 9 à 11 (mobile) | **Absents** (`dotnet workload list` vide, SDK 10.0.403) ; à installer **par l'utilisateur** avant la Task 9 ; procédure à consigner dans le `README` de `Healthy.Mobile` |
+| Charge de travail `maui-android` (`dotnet workload install maui-android`), SDK Android, JDK, émulateur ou appareil | Tâches 9 à 11 (mobile) | **Présents au point d'arrêt 4** : `maui-android` 10.0.110 (ensemble 10.0.404, SDK 10.0.400), `ANDROID_HOME`, JDK 21, AVD `Medium_Phone_API_37.0` ; procédure dans le `README` de `Healthy.Mobile` |
 | Appareil Android d'entrée de gamme réel | CT-10-010 et CT-10-011 | Fourni par l'utilisateur |
 
 ## Validations attendues
@@ -65,7 +65,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 6 : charte Vitalité du back-office | Steps 1 à 4 faits (voir « Avancement Task 6 ») ; **point d'arrêt 2 soumis à l'utilisateur** (revue visuelle) |
 | Task 7 : client Angular généré | Steps 1 à 4 faits (voir « Avancement Task 7 ») |
 | Task 8 : squelettes `patient-web` et `pro-portal` | Steps 1 à 3 faits (voir « Avancement Task 8 ») ; **point d'arrêt 3 soumis à l'utilisateur** |
-| Tasks 9 à 11 | À faire |
+| Task 9 : solution `Healthy.Mobile` | Steps 1 à 4 faits (voir « Avancement Task 9 ») |
+| Task 10 : CI mobile | Steps 1 à 4 faits (voir « Avancement Task 10 ») |
+| Task 11 : documentation et campagne | Steps 1 à 3 faits, **Step 4 (CI de la PR verte) non coché** ; **point d'arrêt 4 soumis à l'utilisateur** |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 10
 
@@ -429,3 +431,152 @@ Microsoft Edge sans interface (`msedge --headless=new --screenshot`, déjà pré
 **Décompte des tests web** : avant le lot 306 (`shared` 132 et `backoffice` 174) ; après **326** (`shared` 135, `backoffice` 174, `patient-web` 8, `pro-portal` 9).
 
 **Pile complète sous WSL** : **non nécessaire** : le `Dockerfile` du back-office, `docker-compose*.yml` et le code du back-office n'ont pas changé (seuls `angular.json` et `package.json` du workspace sont modifiés, par ajout de projets et d'une devDependency ; `npm ci` fonctionne sur le lockfile mis à jour). Aucun processus ni conteneur laissé en arrière-plan.
+
+## Avancement Task 9 : solution `Healthy.Mobile` (D6 à D9)
+
+**Référence de départ du lot (point d'arrêt 4)** : branche `iteration/10_socle_front_mobile`, HEAD `ecf128b` (`feat(web): generate the Angular API client and add the patient-web and pro-portal skeletons`), arbre propre au départ. Les points d'arrêt 1 à 3 sont commités ; ce lot (tâches 9 à 11) est à indexer ensuite.
+
+### Step 1 : prérequis du poste (constatés, installés par l'utilisateur)
+
+| Prérequis | Constat au 04/12/2026 |
+| --- | --- |
+| Charge de travail | `maui-android` **10.0.110/10.0.100** (SDK 10.0.400, ensemble de charges de travail **10.0.404**, mode `workload-set`) ; SDK .NET 10.0.403 (`global.json`) |
+| Android SDK | `ANDROID_HOME` = `C:\Users\cdiaby\AppData\Local\Android\Sdk` : plateformes android-34 à 37.0, build-tools 36.0.0, platform-tools, emulator, image système `android-37.0` (`google_apis_playstore`, x86_64) |
+| JDK | `JAVA_HOME` = Microsoft OpenJDK 21.0.13 |
+| iOS | **Aucune charge de travail iOS** (pas de Mac) : la cible `net10.0-ios` n'est construite qu'en CI (D12) |
+| Émulateur | AVD existant `Medium_Phone_API_37.0` utilisé (aucun AVD créé) ; WHPX détecté |
+
+Versions et procédure reportées dans `Healthy.Mobile/README.md`. Rien n'a été installé dans l'environnement global du poste (outil Kiota installé en **local** dans `.config/dotnet-tools.json`).
+
+### Step 2 : essai de génération Kiota (D6)
+
+- **Générateur retenu : Kiota 1.39.0** (outil local `microsoft.openapi.kiota`, MIT, version exacte `1.39.0` dans `.config/dotnet-tools.json`, `rollForward: false`). **Pas de repli NSwag.**
+- Commande : `dotnet kiota generate --openapi docs/api-reference/openapi.yaml --language CSharp --class-name HealthyApiClient --namespace-name Healthy.Mobile.Core.Api.Generated --output Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated --exclude-backward-compatible --clean-output --log-level Warning` (scripts `Healthy.Mobile/scripts/generate-api.ps1` et `generate-api.sh`).
+- **Opérations couvertes : 79 sur 79.** Décompte : 158 méthodes `To<Verbe>RequestInformation` dans le code généré (66 GET, 68 POST, 20 PUT, 2 PATCH, 2 DELETE), chacune présente en deux variantes (nullable et non nullable, sous `#if`), soit 158 / 2 = **79 opérations** ; 185 fichiers `.cs`, environ 1,3 Mo.
+- **Avertissement unique** : `Multiple servers entries were found in the OpenAPI description. Only the first one will be used` (le contrat déclare plusieurs serveurs ; le premier, `https://api.healthy.ci`, devient la valeur par défaut de Release de `HealthyApiOptions` ; l'URL est de toute façon fixée par configuration à l'exécution). Consigné aussi dans `.kiota.log`, versionné avec le client (contenu déterministe).
+- **`kiota-lock.json`** : `descriptionHash` `D397C92F…860BC` (SHA-512 de la description), `descriptionLocation` `../../../../../docs/api-reference/openapi.yaml`, `kiotaVersion` 1.39.0, `clientClassName` `HealthyApiClient`, `clientNamespaceName` `Healthy.Mobile.Core.Api.Generated`, `language` CSharp, `excludeBackwardCompatible` true, `usesBackingStore` false, `includeAdditionalData` true, sérialiseurs JSON, Text, Form, Multipart, désérialiseurs JSON, Text, Form.
+- **Reproductibilité sous Windows : aucun diff, fins de ligne comprises.** Régénération deux fois de suite : `diff -r` identique. Le client est écrit en CRLF sous Windows par Kiota ; `.gitattributes` force **LF** pour `Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/**` (comme pour le client Angular) et pour `docs/api-reference/openapi.yaml` (le fichier de travail Windows était en CRLF, hachage et sortie auraient pu différer entre le poste et la CI ; le fichier de travail a été reconstruit en LF par `git checkout`, contenu du dépôt inchangé).
+- **Vérification Linux (équivalent de la CI)** : sous WSL (SDK 10.0.403), copie du contrat, de l'outil, du script et du client versionné en LF dans un dépôt jetable (supprimé ensuite), exécution de `generate-api.sh` puis `git diff` : **aucun écart de contenu** (seuls des changements de mode de fichier, artefact de la copie depuis `/mnt/c`).
+
+### Step 3 : tests rouges d'abord
+
+`Healthy.Mobile.Core.Tests` écrit avant le code de Core (hors client généré) : première exécution **en échec de compilation** (types absents : `Localization`, `ILanguagePreferenceStore`, `ViewModels`, puis `ApiProblemReader`, `CorrelationIdHandler`, `HealthyApiClientFactory`). Après implémentation : un test rouge restant (`Given_SeveralSources_...` : une source de ressources inexistante lève `MissingManifestResourceException`, test mal conçu), corrigé en testant avec deux sources réelles ; **39 tests verts**. `Healthy.Mobile.ArchitectureTests` (11 tests) écrit avec le code ; **non-vacuité et efficacité prouvées par mutation** : ajout temporaire de `Healthy.Mobile.Pro` aux références de `Healthy.Mobile.Patient` : 2 tests rouges (`...OnlyCoreAndUi` et `...DoesNotReferenceTheOtherApplication`) ; mutation **retirée**, 11 verts.
+
+### Step 4 : livré
+
+| Élément | Contenu |
+| --- | --- |
+| Solution | `Healthy.Mobile/Healthy.Mobile.slnx` (hors de `healthy.slnx`), `Directory.Build.props` (importe celui du dépôt), `build/Maui.props` (cibles et références MAUI communes), `.editorconfig` (client généré : `generated_code = true`, analyseurs désactivés ; placé à la racine de la solution car `--clean-output` vide `Api/Generated`) |
+| `Healthy.Mobile.Core` (`net10.0`) | Client Kiota ; `ApiProblem` (`Status`, `Code`, `Category`, `Title`, `Detail`, `CorrelationId`, `Errors`), `ApiProblemReader` (problem+json, ou erreur générique par statut ; jamais d'exception de désérialisation), `ApiProblem.From(Problem)` ; `CorrelationIdHandler` (`DelegatingHandler`) ; `HealthyApiOptions` (section `HealthyApi`, `http://10.0.2.2:5160` par défaut en Debug) et `HealthyApiClientFactory` ; `Localizer`, `AppLanguage` (fr par défaut, en), `ILanguagePreferenceStore`, `SettingsViewModel` (`ObservableObject`) ; `.resx` `ErrorMessages` (messages `errors.<code>` repris de `Healthy.Web/projects/shared/i18n/assets/` : `common.*`, `auth.*`, `establishment.*`, `gateway.*`) et `CoreStrings` (onglets, paramètres), français neutre et anglais |
+| `Healthy.Mobile.UI` | `MauiXaml` et `MauiFont` **liés** depuis `Healthy.DesignSystem` (3 XAML, 8 TTF dont `MaterialSymbolsRounded`), `UseHealthyDesignSystem()` (polices et alias du README de la charte + `MaterialSymbolsRounded`), `UseHealthyMobileUi()` (traducteur, langue mémorisée par `Preferences`, options, pages), `HealthyApplication.xaml` (fusion des 3 dictionnaires), `HomePage` (logo, texte), `SettingsPage` (version, langue), `TranslateExtension` |
+| `Healthy.Mobile.Patient`, `.Pro` | `MauiProgram`, `App`, `AppShell` (onglets Accueil et Paramètres, icônes Material Symbols Rounded, couleurs par `AppThemeBinding`), `Platforms/Android` et `Platforms/iOS` (gabarit du SDK), `AppStrings.resx` et `.en.resx`, `MauiIcon` et `MauiSplashScreen` liés depuis `seneya-icone-app-fond.svg` et `seneya-icone-app-premier-plan.svg` (noms `appicon` et `splash` par `Link`), `MauiImage` du logo clair et inverse ; `ApplicationId` `ci.healthy.seneya.patient` et `ci.healthy.seneya.pro`, titres « Seneya » et « Seneya Pro », version affichée 0.1.0 ; **aucune authentification, aucun appel d'API, aucune donnée personnelle ni jeton stocké** (seule préférence : la langue) |
+| Tests | `Healthy.Mobile.Core.Tests` (39), `Healthy.Mobile.ArchitectureTests` (11) |
+| Documentation | `Healthy.Mobile/README.md` (structure, prérequis, commandes, client généré, charte, budget) |
+| Packages (CPM) | `Directory.Packages.props` : `CommunityToolkit.Mvvm` 8.4.2, `Microsoft.Kiota.Bundle` 2.2.0 (version donnée par `kiota info -l CSharp` pour Kiota 1.39.0 ; regroupe abstractions, HTTP, JSON, texte, formulaire, multipart), `Microsoft.Maui.Controls` 10.0.110 (alignée sur la charge de travail). **Licences vérifiées dans les nuspec : MIT** pour `Microsoft.OpenApi.Kiota` 1.39.0, `Microsoft.Kiota.Bundle`, `CommunityToolkit.Mvvm` et `Microsoft.Maui.Controls` |
+
+### Précisions et écarts (Task 9)
+
+1. **Cibles** : `build/Maui.props` compose `TargetFrameworks` : `net10.0-android` toujours, `net10.0-ios` si le système est macOS **ou** `-p:HealthyMobileIos=true` ; `-p:HealthyMobileAndroid=false` retire Android (utile au job `mobile-ios` : la restauration d'une cible Android exigerait sa charge de travail). Le `Directory.Build.props` racine fixe `TargetFramework` : il est **vidé** dans `build/Maui.props` (sinon `TargetFrameworks` est ignoré) ; c'est le seul ajustement des propriétés communes, aucune règle (analyseurs, documentation XML, nullabilité en erreur) n'a été affaiblie : les trois projets MAUI et Core compilent **sans aucun avertissement**. `SupportedOSPlatformVersion` : Android **26**, iOS 15. Core et les tests ciblent `net10.0` seul.
+2. **Références MAUI** : le SDK MAUI n'ajoute pas `Microsoft.Maui.Controls` (aucune référence implicite constatée : types introuvables) ; la référence est explicite dans `build/Maui.props`, version au CPM. `Microsoft.Extensions.Options.ConfigurationExtensions` (déjà au CPM, 10.0.6) est référencée pour lier `HealthyApiOptions` à la section de configuration.
+3. **`X-Correlation-ID`** : le web envoie `X-Correlation-ID` (`Healthy.Web/projects/shared/http`) ; le nom exact y est repris (les en-têtes HTTP ne sont pas sensibles à la casse, `X-Correlation-Id` du brief est équivalent).
+4. **Code générique `common.unknown`** : pour une réponse non problem+json de statut non couvert (par exemple 429), `ApiProblemReader` donne le code `common.unknown`, avec un message ajouté aux `.resx` (« Une erreur est survenue. Réessayez plus tard. ») ; les autres codes génériques (par statut : 400, 401, 403, 404, 405, 409, 502, 504, autres 5xx) réutilisent les codes et messages existants du catalogue. Seule addition au catalogue de messages.
+5. **ViewModels et localisation dans Core** (et non dans les applications) : les projets MAUI (cible `net10.0-android`) ne sont pas chargeables par un projet de test `net10.0`. Les ViewModels (dérivés d'`ObservableObject`), le traducteur et la lecture des erreurs vivent donc dans Core (sans dépendance MAUI) et sont testés directement ; les applications ne portent que leurs textes propres (`AppStrings`). **Règles d'architecture** : NetArchTest sur Core (aucune dépendance à `Microsoft.Maui`, `Healthy.Mobile.UI/Patient/Pro` ni `Healthy.Shared` ; les `*ViewModel` héritent d'`ObservableObject`, non vide), et **lecture des `.csproj`** pour les projets MAUI (Core sans `ProjectReference` ; Patient et Pro ne se référencent pas et ne référencent que Core et UI ; UI ne référence que Core) plus un balayage des sources de UI, Patient et Pro (tout `*ViewModel` déclaré hérite d'`ObservableObject`).
+6. **Charte (D8)** : le plan prévoyait `HealthyResources.xaml` (fusion des trois dictionnaires). **Écart constaté sur l'émulateur** : un `HealthyResources` imbriqué dans les ressources de l'application plante au lancement (`XamlParseException : StaticResource not found for key HyTextPrimaryLight`, `HealthyStyles.xaml` ne trouve pas les couleurs fusionnées dans un dictionnaire pas encore rattaché à l'application). Les trois dictionnaires sont donc fusionnés **directement au niveau de l'application**, dans l'ordre exigé, par `HealthyApplication.xaml` (classe de base des deux applications) ; `HealthyResources.xaml` supprimé. Les XAML générés de `dist/maui/` compilent **sans modification** (ni `dist/`, ni `tokens/`, ni `build.mjs` touchés). Les polices sont liées par `MauiFont` dans la **bibliothèque** `Healthy.Mobile.UI` et se retrouvent dans l'APK (`assets/*.ttf`, dont `MaterialSymbolsRounded.ttf` 1 784 392 octets) : la police d'icônes en instance statique s'affiche (aucun carré vide). Le README de la charte est corrigé en conséquence. Marges `Padding="24"` en valeur littérale (un jeton `double` ne se convertit pas en `Thickness`) ; espacements entre éléments par les jetons `HySpace*`. Les couleurs de l'icône et du fond de l'écran de démarrage (`#1E5C3A`, valeur du README de la charte, requise à la construction par MSBuild) sont la seule couleur littérale du code mobile.
+7. **Titre de la barre de navigation** : `Shell.TitleColor` ajouté aux deux coques (texte clair sur fond clair constaté sur la première capture), puis reconstruction des deux APK.
+8. **Émulateur (CT-10-010, premier volet)** : AVD existant `Medium_Phone_API_37.0` (aucun AVD créé), démarré sans fenêtre (`-no-window -no-audio -no-snapshot -gpu swiftshader_indirect`, WHPX). **Écart au brief** : ce sont les APK **Release** qui sont installés (`adb install -r`, ils embarquent les assemblies ; un APK Debug exige le déploiement rapide de `-t:Install`), et c'est le build mesuré pour le budget. Les deux applications se lancent ; captures dans [iteration-10-captures/](iteration-10-captures/) : `mobile-patient-clair.png`, `mobile-patient-sombre.png`, `mobile-pro-clair.png`, `mobile-pro-sombre.png` (thème sombre par `adb shell cmd uimode night yes`), `mobile-patient-parametres-clair.png`, `mobile-patient-anglais-clair.png` (langue changée à chaud : textes et onglets en anglais). Un message « Pixel Launcher n'a pas répondu » apparaît après le démarrage de l'émulateur (accélération graphique logicielle), sans lien avec les applications. Démarrage à froid d'une première installation sur l'émulateur : `am start -W` `TotalTime` **3 219 ms** (indicatif, non représentatif d'un appareil réel). Applications désinstallées de l'AVD, mode nuit remis en automatique, **émulateur arrêté** (`adb emu kill`), `adb kill-server`, aucun processus restant.
+9. **Mesure de taille (budget 40 Mo)** : APK Release, fichiers `*-Signed.apk` (signés avec la clé de débogage du SDK, pas de signature de publication) : **Patient 31 011 485 octets (31,0 Mo)** ; **Pro 31 011 477 octets (31,0 Mo)**, soit 77 % du budget. Mesure sur appareil réel (démarrage, mémoire) : CT-10-011, à l'utilisateur.
+
+### Validations (Task 9)
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` | **39 tests verts** |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` | **11 tests verts** (mutation Patient vers Pro : 2 rouges, retirée) |
+| `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` et `...Pro` | Réussis, 0 avertissement, environ 3 min chacun |
+| `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` | Code 0 (un classement d'`using` corrigé dans les deux `MauiProgram` au premier passage) |
+| `pwsh Healthy.Mobile/scripts/generate-api.ps1` puis comparaison au dossier versionné | Aucun écart (le dossier n'est pas encore indexé : comparaison avec une copie de référence ; `git diff --exit-code` n'est exécuté que par la CI) |
+| `dotnet build healthy.slnx` | Réussi, 0 avertissement, **n'exige pas MAUI** et n'inclut pas `Healthy.Mobile` |
+
+## Avancement Task 10 : CI mobile (D11, D12, D14)
+
+### Livré
+
+| Fichier | Changement |
+| --- | --- |
+| `.github/workflows/ci.yml` | Job **`mobile`** (Ubuntu, `contents: read`, `persist-credentials: false`, 45 min) : `setup-dotnet` par `global.json`, cache NuGet, JDK 21 (préinstallé sur l'image : `JAVA_HOME` repris de `JAVA_HOME_21_X64`, **aucune action `setup-java` ajoutée**), `dotnet workload install maui-android --version 10.0.404` (ensemble de charges de travail du poste ; `Microsoft.NET.Workloads.10.0.400` 10.404.0 existe sur NuGet), contrôle du client généré (`generate-api.sh`, `git diff --exit-code` et `git status --porcelain` vide sur le dossier), tests de Core avec couverture, `check-coverage.sh "Mobile.Core"`, tests d'architecture, `dotnet format --verify-no-changes`, `-t:InstallAndroidDependencies -p:AndroidSdkDirectory=$ANDROID_HOME -p:AcceptAndroidSDKLicenses=True` (plateforme et build-tools requis par MAUI), construction Release des deux APK, **taille dans `$GITHUB_STEP_SUMMARY` avec `::warning::` au-delà de 40 Mo** (1 Mo = 1 000 000 octets), APK en artefact `apk-release` (rétention 7 jours). Actions : `checkout`, `setup-dotnet`, `cache` et `upload-artifact` **aux mêmes SHA** que les autres jobs, aucune nouvelle action |
+| `.github/workflows/mobile-ios.yml` (nouveau) | Job **`mobile-ios`** (`macos-latest`, 60 min, `permissions: contents: read`, `persist-credentials: false`) : `workflow_dispatch` et `schedule` hebdomadaire (lundi 05:00 UTC), `dotnet workload install maui-ios --version 10.0.404`, construction des deux applications `-f net10.0-ios -p:HealthyMobileAndroid=false -p:HealthyMobileIos=true -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false` (sans signature) |
+| `.github/coverage-thresholds.json` | Clé `Mobile.Core` : **96** |
+| `.github/scripts/check-coverage.sh` | Le filtre de fichiers de ReportGenerator exclut aussi `*Api*Generated*` (client Kiota) en plus des migrations EF ; commentaire adapté |
+| `.github/dependabot.yml` | Entrée NuGet pour `/Healthy.Mobile` (même cadence hebdomadaire, même préfixe de commit, même groupe `minor-and-patch`) ; l'entrée NuGet racine couvre déjà `Directory.Packages.props` et `.config/dotnet-tools.json` (outil Kiota compris, format pris en charge par Dependabot) |
+
+### Précisions des décisions
+
+- **D12 : fichier séparé.** Les déclencheurs de `ci.yml` s'appliquent à tout le fichier (PR, push) : un job `schedule` ou `workflow_dispatch` seul y serait impossible. `mobile-ios` est donc dans **`.github/workflows/mobile-ios.yml`**, hors des checks obligatoires.
+- **D14 : seuil `Mobile.Core` = 96** : couverture de lignes mesurée **96,7 %** (181 lignes couvertes sur 187 mesurables, branches 80,8 %), client généré exclu, arrondie à l'entier inférieur. Le nom de clé `Mobile.Core` donne le préfixe d'assemblies `Healthy.Mobile.Core` par défaut du script (pas de variable d'environnement). Mesure faite avec `dotnet test --collect:"XPlat Code Coverage"` puis le même `reportgenerator` et les mêmes filtres que le script (`jq` n'existe pas sur le poste : le script complet n'a pas été exécuté localement, la CI l'exécutera).
+- **`code-security.yml`** : aucun chemin à adapter (pas de liste de chemins).
+- **Audit NuGet** : le job `audit` ne couvre pas `Healthy.Mobile` (restaurer les projets MAUI exige la charge de travail) ; voir « Limites restantes ».
+
+### Step 3 : mutation CT-10-008, volet mobile
+
+Mutation : dans `docs/api-reference/openapi.yaml`, ligne 54, le paramètre de requête `specialty` renommé `specialtyX` (opération de recherche de l'annuaire). `pwsh Healthy.Mobile/scripts/generate-api.ps1` : **2 fichiers diffèrent** de la version de référence (`Api/V1/DirectoryNamespace/Search/SearchRequestBuilder.cs` et `kiota-lock.json`) : le contrôle `git diff --exit-code` de l'étape « Check generated API client » échouera donc (`diff -rq` code 1 ; une fois le client indexé, c'est `git diff` qui le constate). Mutation **retirée** (`git checkout` du contrat) : `git diff --exit-code -- docs/api-reference/openapi.yaml` code 0, régénération identique à la référence (code 0).
+
+### Step 4 : vérification
+
+`git grep -nE "uses: [^@]+@(v[0-9]|main|master)" -- .github/workflows` : **vide** (et `mobile-ios.yml`, non suivi par git, vérifié par `grep` : vide). Syntaxe YAML de `ci.yml`, `mobile-ios.yml` et `dependabot.yml` vérifiée par `js-yaml` (huit jobs dans `ci.yml`). **Non validables localement** : les jobs `mobile` (runner Ubuntu : installation de la charge de travail, des dépendances Android) et `mobile-ios` (macOS) ; ils sont à constater sur la PR ; le premier déclenchement manuel de `mobile-ios.yml` est à faire par l'utilisateur (CT-10-012).
+
+## Avancement Task 11 : documentation, campagne et clôture
+
+### Step 1 : documentation alignée
+
+`CLAUDE.md` (commandes `Healthy.Web` et `Healthy.Mobile`, prérequis MAUI, convention « clients générés versionnés et contrôlés », noms de jobs et `mobile-ios.yml`), `README.md` (arborescence, prérequis, section `Healthy.Mobile`), `docs/CHAINE_CI_CD.md` (schéma, jobs `web`, `design-system`, `mobile`, `mobile-ios`, déclencheurs, seuil `Mobile.Core`, checks à déclarer), `docs/adr/0003-charte-graphique-et-jetons-de-design.md` (« Suite » : points 2 à 4 faits), `Healthy.DesignSystem/README.md` (intégration MAUI réelle, fusion au niveau de l'application, XAML compilés), `docs/cadrage/HEALTHY-Guide-Conception-Technique.md` (B.1, B.2, C.1 à C.3 : écarts réels seulement : migration à l'itération 10, alias `shared/*`, client versionné, structure `src/` et `tests/`, liaison et non copie, Kiota, ViewModels dans Core, règles d'architecture), `Healthy.Mobile/README.md`. `docs/FRONTEND_ARCHITECTURE.md` et `docs/SECURITE.md` : déjà alignés aux Tasks 4 à 8, aucune mention mobile à ajouter.
+
+### Step 2 : campagne de recette
+
+Cahier `docs/realisation/recette/iteration-10.md` mis à jour : statuts, pas-à-pas des cas manuels (CT-10-001, 002, 005, 006, 010, 011, 012) précisés pour l'utilisateur (commandes `adb`, activité de lancement, référence indicative sur l'émulateur), synthèse de campagne. **Aucun cas manuel n'est déclaré joué.** Cas automatisés constatés en **local** (« OK (local) ») : CT-10-003, 004, 007, 008 (web et mobile, mutations jouées), 009 ; la CI de la PR reste à constater.
+
+### Step 3 : état constaté, limites, décision de sortie
+
+## État constaté
+
+| Élément | Constat au 04/12/2026 |
+| --- | --- |
+| Back-office | Dans `Healthy.Web/projects/backoffice` (historique conservé), charte Vitalité, 174 tests |
+| Web | `shared` 135, `backoffice` 174, `patient-web` 8, `pro-portal` 9 tests verts (326 au total), lint propre, builds de production, aucune couleur en dur |
+| Clients générés | Angular (`ng-openapi-gen`, 79 opérations) et .NET (Kiota 1.39.0, 79 opérations), versionnés, régénération sans écart, mutations jouées et retirées |
+| Mobile | `Healthy.Mobile.Core.Tests` 39 tests, `Healthy.Mobile.ArchitectureTests` 11 tests, couverture de Core 96,7 % (seuil 96), 0 avertissement de compilation, `dotnet format` propre ; APK Release Patient et Pro de **31,0 Mo** chacun (budget 40 Mo) ; installés et lancés sur émulateur (clair, sombre, français, anglais) |
+| Non-régression | `dotnet build healthy.slnx` réussi sans MAUI ; `Healthy.Shared` : tests hors intégration verts (513 tests), `dotnet format` propre ; aucune modification du back-end, du compose ni de `Healthy.Web` dans ce lot, donc pas de pile complète sous WSL ni de tests web relancés |
+| CI | Jobs `web`, `design-system` (itération 10, Tasks 3 et 4), `mobile` et `mobile-ios` (Tasks 10) écrits ; **résultats de la PR à constater** |
+
+## Limites restantes
+
+1. **Mesure sur appareil réel** (CT-10-011) : démarrage à froid (< 4 s), mémoire (< 200 Mo) et installation sur un Android d'entrée de gamme non faits ; seule la taille d'APK est mesurée (31,0 Mo). Le démarrage de 3,2 s sur l'émulateur n'est pas représentatif.
+2. **Premier déclenchement du job iOS** (CT-10-012) : `mobile-ios.yml` n'a jamais tourné (pas de Mac) ; les fichiers de `Platforms/iOS` (gabarit du SDK), la version de Xcode du runner `macos-latest` exigée par MAUI 10.0.110 et l'absence de signature restent à vérifier ; `maui-ios` pourrait exiger l'installation du manifeste Android pour la restauration si `HealthyMobileAndroid=false` ne suffit pas.
+3. **Job `mobile` non vérifié sur Ubuntu** : installation de la charge de travail épinglée (`--version 10.0.404`), JDK 21 de l'image, cible `InstallAndroidDependencies` (plateforme 36 et build-tools) : à constater sur la PR ; une échéance de 45 minutes est prévue (construction de deux APK en environ 3 minutes chacune sur le poste).
+4. **Captures « avant » du back-office** (CT-10-002) : les captures de référence « avant » le thème Vitalité n'ont pas été prises avant la migration (limite des points d'arrêt 1 et 2) ; la comparaison visuelle se fait sur les captures « après ».
+5. **Barre latérale claire en mode sombre** du back-office : limite constatée à la Task 6, non traitée.
+6. **Seuils sur peu de lignes** : `Mobile.Core` (187 lignes mesurables) et les seuils de `patient-web` et `pro-portal` (squelettes) reposent sur un petit nombre de lignes, donc volatils ; le cliquet est à relever au fil des itérations.
+7. **Checks obligatoires de `develop`** à mettre à jour par l'utilisateur après la fusion : ajouter `web` (ex-`frontend`), `design-system` et `mobile` ; ne pas rendre `mobile-ios` obligatoire.
+8. **Audit des dépendances** : le job `audit` ne couvre pas la solution `Healthy.Mobile` (restauration impossible sans la charge de travail) ; paquets concernés : Kiota (MIT), CommunityToolkit.Mvvm, MAUI. À traiter (par exemple audit de `Healthy.Mobile.Core` seule) ou accepter.
+9. **Signature des APK** : les APK sont signés avec la clé de débogage ; ni signature de publication ni stores (itération 20).
+10. **Application Pro sur tablette** (guide C.1) : non traité (mise en page téléphone uniquement).
+11. **Authentification et appels d'API** : hors périmètre (itération 11) ; `HealthyApiOptions` et le client sont testés mais pas encore branchés à un écran ; la configuration d'exécution de l'URL de la Gateway (fichier de configuration embarqué) reste à fournir quand un écran appellera l'API.
+
+## Décision de sortie (proposée, à valider par l'utilisateur)
+
+**Proposition** : l'itération 10 peut être close quand (1) l'utilisateur a joué les cas manuels de la campagne (CT-10-001, 002, 005, 006, 010, 011, 012), CT-10-011 étant consigné même si le budget est dépassé, (2) la CI de la PR est verte (`backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`), (3) le job `mobile-ios` a réussi à son premier déclenchement manuel, ou son échec est consigné comme limite avec une correction planifiée. Les critères d'acceptation 1 à 8 du plan sont remplis en local ; les critères 4 (CI), 5 (iOS) et 8 (CI verte) attendent ces constats. **Step 4 de la Task 11 (CI de la PR verte) : non coché**, il revient à l'utilisateur après la PR. L'itération 11 (identité) pourra alors démarrer : elle s'appuiera sur `shared/auth`, `shared/establishment`, les squelettes web et mobiles et les clients générés. Cette décision reste **à valider par l'utilisateur** ; aucune clôture n'est déclarée ici.
+
+## Validations du point d'arrêt 4
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` | 39 verts |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` | 11 verts |
+| `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` et `...Pro` | Réussis, 0 avertissement ; APK 31 011 485 et 31 011 477 octets |
+| `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` | Code 0 |
+| `pwsh Healthy.Mobile/scripts/generate-api.ps1` puis comparaison | Aucun écart |
+| `dotnet build healthy.slnx` | Réussi, 0 avertissement ni erreur, sans MAUI |
+| `git grep -nE "uses: [^@]+@(v[0-9]\|main\|master)" -- .github/workflows` | Vide |
+| `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` | Verts (Domain 60, Application 61, Architecture 65, Web 95, Infrastructure 232) |
+| `dotnet format Healthy.Shared/Healthy.Shared.slnx --verify-no-changes` | Code 0 |
+
+**Pile complète sous WSL** : **non nécessaire** : rien du back-end, du compose ni de `Healthy.Web` n'a changé dans ce lot (le contrat `openapi.yaml` est inchangé, mutation retirée). **Tests web non relancés** (aucun fichier de `Healthy.Web` modifié).

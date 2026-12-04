@@ -196,20 +196,20 @@ Healthy.Web/                      # workspace Angular (remplace l'ancien Dashboa
 │   ├── patient-web/              # web patient (densité confortable)
 │   ├── pro-portal/               # portail professionnel et établissement (densité compacte)
 │   ├── backoffice/               # back-office de l'exploitant (reprise du Dashboard actuel)
-│   └── shared/                   # bibliothèques : auth, http, ui (charte), i18n, models générés
+│   └── shared/                   # sources partagées (alias `@healthy/shared/*`) : http, i18n, auth, ui, establishment, api (client généré)
 └── angular.json
 ```
 
-- Migration du Dashboard actuel : il devient `projects/backoffice` **dès l'itération 09** (décision C12), avant l'ajout des autres applications ; son architecture (standalone, zoneless, OnPush, Transloco, Vitest) est la référence ([FRONTEND_ARCHITECTURE.md](../FRONTEND_ARCHITECTURE.md)).
-- Thème : `hy.theme($density)` de Healthy.DesignSystem ; seules les variables `--hy-*` sont utilisées dans les feuilles de style.
+- Migration du Dashboard actuel : il est devenu `projects/backoffice` **à l'itération 10** (décision C12, prévu à l'origine à l'itération 09 ; réalisé par `git mv` avec l'historique), avant l'ajout des autres applications ; son architecture (standalone, zoneless, OnPush, Transloco, Vitest) est la référence ([FRONTEND_ARCHITECTURE.md](../FRONTEND_ARCHITECTURE.md)).
+- Thème : `hy.theme($density)` de Healthy.DesignSystem ; seules les variables `--hy-*` sont utilisées dans les feuilles de style (contrôle CI : `.github/scripts/check-hardcoded-colors.sh`). Les bibliothèques `shared` sont consommées **depuis les sources** (alias TypeScript, sans `ng-packagr`) ; une règle ESLint interdit l'import d'une application par une autre.
 
 ### B.2 Conventions
 
 - Composants standalone, signaux, `OnPush` par défaut (existant) ; fonctionnalités chargées à la demande par route.
-- Client API **généré depuis `openapi.yaml`** (`ng-openapi-gen` ou équivalent sous licence libre) dans `shared/models` ; aucun type d'API écrit à la main.
+- Client API **généré depuis `openapi.yaml`** par `ng-openapi-gen` dans `shared/api/src/generated/` (`npm run generate:api`), **versionné** et contrôlé par la CI ; aucun type d'API écrit à la main.
 - État serveur : services par domaine exposant des signaux ; pas de bibliothèque de gestion d'état globale au MVP.
 - Formulaires réactifs typés ; messages d'erreur à partir du `code` stable de problem+json (clé de traduction `errors.<code>`).
-- Établissement actif : sélecteur dans la coque du portail pro ; l'intercepteur ajoute `X-Establishment-Id`.
+- Établissement actif : `ActiveEstablishmentService` et `establishmentInterceptor` (`shared/establishment`, branchés dans `pro-portal`) ajoutent `X-Establishment-Id` ; le sélecteur dans la coque arrive à l'itération 11.
 - Accessibilité : règles `angular-eslint` actives (existant), cibles de 48 px pour le web patient, focus visible de la charte.
 
 ### B.3 Tests
@@ -223,19 +223,21 @@ Vitest sous jsdom (existant) ; tests des services API avec un client généré s
 ### C.1 Structure
 
 ```text
-Healthy.Mobile/
-├── Healthy.Mobile.Core/          # bibliothèque .NET : client API généré, modèles, stockage local, synchronisation
-├── Healthy.Mobile.UI/            # bibliothèque MAUI : ressources de la charte (dist/maui), contrôles communs
-├── Healthy.Mobile.Patient/       # app Patient (Android, iOS)
-├── Healthy.Mobile.Pro/           # app Pro (Android, iOS, tablette)
-└── tests/                        # xUnit pour Core, tests d'interface plus tard
+Healthy.Mobile/                   # hors de healthy.slnx (Healthy.Mobile.slnx)
+├── src/
+│   ├── Healthy.Mobile.Core/          # net10.0 sans MAUI : client API généré (Kiota), ApiProblem, localisation, ViewModels ; stockage local et synchronisation plus tard
+│   ├── Healthy.Mobile.UI/            # bibliothèque MAUI : ressources de la charte (dist/maui), polices, pages communes
+│   ├── Healthy.Mobile.Patient/       # app Patient (Android, iOS)
+│   └── Healthy.Mobile.Pro/           # app Pro (Android, iOS ; tablette plus tard)
+├── tests/                        # Healthy.Mobile.Core.Tests (xUnit), Healthy.Mobile.ArchitectureTests (NetArchTest)
+└── scripts/                      # generate-api.ps1 / generate-api.sh (Kiota)
 ```
 
 ### C.2 Conventions
 
 - **MVVM** avec CommunityToolkit.Mvvm (MIT) ; injection de dépendances de MAUI ; navigation par Shell.
-- **Ressources de la charte** : `HealthyColors.xaml`, `HealthyTokens.xaml`, `HealthyStyles.xaml` copiés depuis `Healthy.DesignSystem/dist/maui/` par une cible MSBuild (jamais modifiés à la main).
-- **Client API** généré depuis `openapi.yaml` (NSwag ou Kiota, licence libre) ; gestion des erreurs par le `code` stable.
+- **Ressources de la charte** : `HealthyColors.xaml`, `HealthyTokens.xaml`, `HealthyStyles.xaml` et les polices **liés** (éléments `MauiXaml` et `MauiFont` avec `Link`, pas de copie) depuis `Healthy.DesignSystem` par `Healthy.Mobile.UI`, fusionnés dans l'ordre par `HealthyApplication.xaml` ; polices enregistrées par `UseHealthyDesignSystem()`. Les ViewModels (dérivés d'`ObservableObject`) vivent dans Core, testables sans MAUI.
+- **Client API** généré depuis `openapi.yaml` par **Kiota** (outil local à version exacte, code **versionné** et contrôlé par la CI) ; erreurs lues en `ApiProblem` et décidées sur le `code` stable ; en-tête `X-Correlation-ID` ajouté par un `DelegatingHandler`.
 - **Authentification** : `WebAuthenticator` + PKCE vers Keycloak ; jetons dans `SecureStorage` ; déverrouillage biométrique pour réutiliser le jeton de rafraîchissement.
 - **Stockage local** : SQLite chiffrée (SQLCipher) via `sqlite-net` ; file de synchronisation selon le DAT § 11.
 - **Sobriété** : images redimensionnées côté serveur, pagination, `fields=` ; mode « données réduites » (pas d'images d'annuaire) activable.
@@ -243,7 +245,7 @@ Healthy.Mobile/
 
 ### C.3 Tests
 
-xUnit sur `Healthy.Mobile.Core` (synchronisation, conflits, client API simulé) ; tests manuels sur un appareil d'entrée de gamme dans chaque cahier de recette mobile.
+xUnit sur `Healthy.Mobile.Core` (lecture des erreurs, gestionnaire HTTP, localisation, ViewModels ; synchronisation et conflits plus tard) ; règles d'architecture par NetArchTest sur Core et par lecture des `.csproj` pour les projets MAUI (non chargeables par un projet `net10.0`) ; tests manuels sur un appareil d'entrée de gamme dans chaque cahier de recette mobile.
 
 ---
 

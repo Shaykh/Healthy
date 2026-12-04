@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application MAUI Patient (D7) : Android (API 26 minimum) et iOS (seulement sur macOS). Aucune authentification ni appel d'API à cette itération. -->
+  <Import Project="..\..\build\Maui.props" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Healthy.Mobile.Patient</RootNamespace>
+    <ApplicationTitle>Seneya</ApplicationTitle>
+    <ApplicationId>ci.healthy.seneya.patient</ApplicationId>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+  </PropertyGroup>
+
+  <!-- Icône, écran de démarrage et logo : LIÉS depuis Healthy.DesignSystem/assets/logos (jamais copiés) ; Link donne les noms en minuscules sans tiret exigés par MAUI. -->
+  <ItemGroup>
+    <MauiIcon Include="$(DesignSystemDir)assets\logos\seneya-icone-app-fond.svg" ForegroundFile="$(DesignSystemDir)assets\logos\seneya-icone-app-premier-plan.svg" Link="Resources\AppIcon\appicon.svg" Color="#1E5C3A" />
+    <MauiSplashScreen Include="$(DesignSystemDir)assets\logos\seneya-icone-app-premier-plan.svg" Link="Resources\Splash\splash.svg" Color="#1E5C3A" BaseSize="128,128" />
+    <MauiImage Include="$(DesignSystemDir)assets\logos\seneya-logo.svg" Link="Resources\Images\seneya_logo.svg" BaseSize="327,120" />
+    <MauiImage Include="$(DesignSystemDir)assets\logos\seneya-logo-inverse.svg" Link="Resources\Images\seneya_logo_inverse.svg" BaseSize="327,120" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Healthy.Mobile.Core\Healthy.Mobile.Core.csproj" />
+    <ProjectReference Include="..\Healthy.Mobile.UI\Healthy.Mobile.UI.csproj" />  </ItemGroup>
+
+</Project>

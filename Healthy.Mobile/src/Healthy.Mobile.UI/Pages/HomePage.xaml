@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization"
+             x:Class="Healthy.Mobile.UI.Pages.HomePage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate tab.home}">
+    <VerticalStackLayout Spacing="{StaticResource HySpace16}" Padding="24" VerticalOptions="Center">
+        <Image Source="{AppThemeBinding Light=seneya_logo.png, Dark=seneya_logo_inverse.png}"
+               HeightRequest="96"
+               HorizontalOptions="Center"
+               SemanticProperties.Description="Seneya" />
+        <Label Style="{StaticResource HyH2}" Text="{loc:Translate home.title}" HorizontalTextAlignment="Center" />
+        <Label Style="{StaticResource HyBody}" Text="{loc:Translate home.welcome}" HorizontalTextAlignment="Center" />
+    </VerticalStackLayout>
+</ContentPage>

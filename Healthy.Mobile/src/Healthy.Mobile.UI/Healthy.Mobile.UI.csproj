@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Bibliothèque MAUI commune aux deux applications (D7, D8) : ressources de la charte, polices, page d'accueil et de paramètres, extension de démarrage.
+    Les ressources de la charte sont LIÉES depuis Healthy.DesignSystem (jamais copiées) : une seule source pour le web et le mobile.
+  -->
+  <Import Project="..\..\build\Maui.props" />
+
+  <PropertyGroup>
+    <RootNamespace>Healthy.Mobile.UI</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiXaml Include="$(DesignSystemDir)dist\maui\HealthyColors.xaml" Link="Resources\Styles\HealthyColors.xaml" />
+    <MauiXaml Include="$(DesignSystemDir)dist\maui\HealthyTokens.xaml" Link="Resources\Styles\HealthyTokens.xaml" />
+    <MauiXaml Include="$(DesignSystemDir)dist\maui\HealthyStyles.xaml" Link="Resources\Styles\HealthyStyles.xaml" />
+    <MauiFont Include="$(DesignSystemDir)fonts\maui\*.ttf" Link="Resources\Fonts\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Healthy.Mobile.Core\Healthy.Mobile.Core.csproj" />
+  </ItemGroup>
+
+</Project>
