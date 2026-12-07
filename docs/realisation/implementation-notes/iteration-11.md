@@ -67,7 +67,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 6 : politiques POL-1xx et `IAccessGuard` | Steps 1 à 3 faits (voir « Avancement Task 6 ») |
 | Task 7 : égalité politique de route et `x-policy` | Steps 1 à 3 faits (voir « Avancement Task 7 ») ; **point d'arrêt 2 soumis à l'utilisateur** |
 | Task 8 : applications web et sélecteur d'établissement | Steps 1 à 3 faits (voir « Avancement Task 8 ») |
-| Task 9 : pile complète avec les nouveaux realms | Steps 1 et 2 faits côté automatique (voir « Avancement Task 9 ») ; **constat navigateur à faire par l'utilisateur** ; **point d'arrêt 3 à soumettre** |
+| Task 9 : pile complète avec les nouveaux realms | Steps 1 et 2 faits côté automatique (voir « Avancement Task 9 ») ; **constat navigateur à faire par l'utilisateur** ; **point d'arrêt 3 soumis** |
+| Task 10 : application Patient mobile, REV-10-013 | Steps 1 à 4 faits côté automatique (voir « Avancement Task 10 ») ; **connexion, déverrouillage et `GET /health` à constater sur émulateur ou appareil par l'utilisateur** |
+| Task 11 : documentation, iOS, campagne | Steps 1 à 3 faits ; Step 2 : déclenchement de `mobile-ios.yml` **à faire par l'utilisateur** ; Step 4 : CI de la PR **à constater après la poussée** (voir « Avancement Task 11 ») ; **point d'arrêt 4 à soumettre** |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 11
 
@@ -316,3 +318,106 @@ Passe sous WSL (07/12/2026, copie `~/hs-it11`, projet compose `hy-it11`, `POSTGR
 1. Le cas patient attend `403` sur `/api/patients` : aucune route du contrat n'est encore servie sous une politique de patient (POL-120 arrive avec les routes de l'itération 13) ; la preuve est la distinction `401` (jeton refusé) / `403` (jeton accepté, rôle insuffisant).
 2. Les cas d'identité lèvent une exception en mode `Development` (pas de jeton Keycloak) : la CI et la passe sous WSL utilisent le mode Keycloak.
 3. Chaque exécution crée un compte `patients` (numéro aléatoire) : sans effet sur une pile éphémère ; sur une pile de développement durable, les comptes s'accumulent (limite de 5 envois par heure par numéro, donc pas de collision).
+
+## Avancement Task 10 : application Patient mobile et REV-10-013 (D12, D14)
+
+### Step 1 : licences et compatibilité (vérifiées sur NuGet le 07/12/2026)
+
+| Paquet | Version | Licence | Cible | Verdict |
+| --- | --- | --- | --- | --- |
+| `Duende.IdentityModel.OidcClient` | 7.1.1 | **Apache-2.0** (expression NuGet) | `net10.0` (et `net8.0`, `net9.0`, `netstandard2.0`) ; dépend de `Duende.IdentityModel` 8.1.0 (Apache-2.0) et `Microsoft.Extensions.Logging.Abstractions` | Retenu |
+| `Plugin.Maui.Biometric` | 0.1.2 | **MIT** | `net10.0-android36.0`, `net10.0-ios26.0` ; dépend de `FreakyKit.Utils` 1.0.2 (**MIT**), `Microsoft.Maui.Controls` ≥ 10.0.0, `Xamarin.AndroidX.Biometric` | Retenu (voir écart 4 : version 0.x, avertissements `NU1608`) |
+
+Aucun repli de D12 n'a été nécessaire ; le build Android Release des deux paquets passe. Versions déclarées dans `Directory.Packages.props` ; `Microsoft.Extensions.Http` 10.0.6 (MIT) y est ajouté pour `IHttpClientFactory` dans Core (écart 2).
+
+### Step 2 : tests rouges d'abord (Core, sans MAUI)
+
+Écrits avant le code dans `Healthy.Mobile.Core.Tests/Authentication/` : le projet de tests ne compilait pas (**70 erreurs de compilation**, types absents) ; puis verts. `SessionPolicyTests` (règle de décision : aucun jeton → connexion ; 0, 30, 89 jours → déverrouillage ; 90, 91, 400 jours → OTP avec message ; jeton vide → connexion) ; `SessionServiceTests` (connexion mémorise le jeton avec la date du jour ; déverrouillage sans OTP et fenêtre glissante ; biométrie refusée ou absente : session conservée ; refus du serveur : session effacée et OTP ; serveur injoignable : session conservée ; session de 89 jours qui franchit 90 jours avant le déverrouillage : OTP sans invite ; déconnexion) ; `TokenStorageContractTests` (stockage derrière `ISecureTokenStore`, sérialisation et valeur corrompue) ; `BearerTokenHandlerTests` ; `AccountViewModelTests` ; `HealthyApiHttpClientTests` (le `HttpClient` du client Kiota et de la sonde vient de `IHttpClientFactory`, corrélation stable pour la session, `GET /health`, erreurs réseau et délai sans exception, annulation de l'appelant non avalée) ; `HealthyAuthOptionsTests`.
+
+### Step 3 : livré
+
+- **Core** (`Healthy.Mobile.Core`) : `Authentication/` (`StoredSession`, `SessionPolicy` avec `MaxAge` = 90 jours, `StartupDecision`, `SessionService`, `ISecureTokenStore`, `StoredSessionSerializer`, `IAuthenticationService`, `IDeviceUnlock`, `IAccessTokenSource`, `BearerTokenHandler`, `HealthyAuthOptions`) ; `Api/` : `HealthyApiClientFactory.Create(HttpClient, options)` (REV-10-013 : plus aucun `HttpClient` ni gestionnaire créé par appel ; l'ancien `Create(options, handler)` devient `internal`, pour les tests), `HealthyApiServiceCollectionExtensions.AddHealthyApiClient` (client HTTP nommé `healthy-gateway`, gestionnaires de corrélation et d'authentification, client Kiota et sonde), `IGatewayHealthChecker` ; `ViewModels/AccountViewModel` (états démarrage, déconnecté, verrouillé, connecté ; messages ; commandes). Core ne dépend ni de MAUI ni de la bibliothèque OIDC ni de la biométrie (règle d'architecture ajoutée).
+- **Patient** : `Authentication/` (`OidcAuthenticationService` : `OidcClient`, PKCE, `openid offline_access`, `HttpClient` de la fabrique, découverte en clair seulement en Debug ; `WebAuthenticatorBrowser` ; `SecureStorageTokenStore` ; `BiometricDeviceUnlock` : `KeyguardManager.IsDeviceSecure` puis `BiometricPrompt` avec biométrie faible ou code de l'appareil), `Pages/AccountPage` (connexion, déverrouillage automatique à l'ouverture, « Compte créé, profil à compléter » (D17), état de la Gateway, déconnexion), onglet **Compte**, textes `fr` et `en`, `WebAuthenticationCallbackActivity` (schéma `ci.healthy.seneya.patient://callback`), `USE_BIOMETRIC` et `<queries>` des onglets personnalisés dans le manifeste, `CFBundleURLTypes` dans `Info.plist` (iOS). `TranslateKeyConverter` dans `Healthy.Mobile.UI`. **Pro** : inchangé (aucune bibliothèque d'authentification : règle d'architecture, D13).
+- **D14, REV-10-013** : `Platforms/Android/DebugOnly/Resources/xml/network_security_config.xml` (clair vers `10.0.2.2` seulement, aucun `base-config`), ressource ajoutée au `.csproj` sous la condition `Configuration == Debug`, référencée par `[Application(NetworkSecurityConfig = …)]` sous `#if DEBUG` ; le manifeste commun n'autorise rien. **CI** : étape « Release APKs forbid cleartext traffic » du job `mobile` (`aapt2 dump xmltree` du manifeste et listing du ZIP des deux APK Release : échec sur `network_security_config`, `networkSecurityConfig` ou `usesCleartextTraffic`). Aucune action tierce ajoutée (`git grep -nE "uses: [^@]+@(v[0-9]|main|master)" -- .github/workflows` : vide).
+- **Tests d'architecture** (`MobileArchitectureTests`, +7 cas) : Core sans `Duende` ni `Plugin.Maui` ; Pro sans paquet d'authentification ; manifestes sans clair ni configuration réseau ; `MainApplication` référence la configuration seulement sous `#if DEBUG` ; ressource Debug seulement et limitée à `10.0.2.2`.
+- **Seuil** `Mobile.Core` : 96 → **97** (mesure 97,1 %, cliquet).
+
+### Step 4 : validations (Windows, 07/12/2026)
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` | **95 verts** (41 avant l'itération 11 : +54) |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` | **19 verts** |
+| Couverture `Mobile.Core` (`check-coverage.sh` : ReportGenerator) | 97,1 % lignes (seuil 96 → 97) |
+| `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` | vert (0 erreur ; 24 avertissements dont `NU1608`) ; APK `ci.healthy.seneya.patient-Signed.apk` **33 026 131 octets (33,0 Mo)**, sous 40 Mo (itération 10 : 31 011 485) |
+| `dotnet build Healthy.Mobile/src/Healthy.Mobile.Pro -f net10.0-android -c Release` | vert ; APK **31 183 913 octets (31,2 Mo)** (itération 10 : 31 011 477, +172 436 : `Microsoft.Extensions.Http` de Core) |
+| `dotnet build … Patient -c Debug` | vert |
+| `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` | vert |
+| `dotnet list Healthy.Mobile/Healthy.Mobile.slnx package --vulnerable --include-transitive` (audit local, comme le job `mobile`) | aucun package vulnérable (6 projets) |
+| Contrôle D14 en local (`aapt2.exe` de build-tools 36.0.0 + `unzip -l`, même logique que l'étape CI) | **APK Release Patient et Pro** : aucun `network_security_config` dans le ZIP, aucun `networkSecurityConfig` ni `usesCleartextTraffic` dans le manifeste ; **APK Debug** (témoin positif) : `res/xml/network_security_config.xml` présent et `networkSecurityConfig` référencé |
+| `pwsh Healthy.Mobile/scripts/measure-android.ps1` | **non joué** : `adb devices` ne liste aucun appareil (l'AVD `Medium_Phone_API_37.0` existe mais n'est pas démarré ; la connexion exige un navigateur et la biométrie une interaction que l'agent ne peut pas jouer) |
+
+**Étape CI corrigée pendant l'essai local** : un premier jet testait `unzip -l … | grep -q` sous `pipefail` ; `grep -q` quitte tôt, `unzip` reçoit SIGPIPE et le pipeline vaut faux, ce qui masquait la détection. Le listing est maintenant capturé avant le `grep`.
+
+### Vérification de l'émetteur vu par l'émulateur (WSL, projet `hy-it11` seulement, 07/12/2026)
+
+Avec `KC_HOSTNAME=http://localhost:8080` (valeur de D24), Keycloak annonce un émetteur que l'émulateur ne peut pas ouvrir (`localhost` est l'émulateur lui-même). Essai avec `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080` : la découverte du realm `patients` annonce `"issuer":"http://10.0.2.2:8080/realms/patients"` et `authorization_endpoint` sur `10.0.2.2:8080` ; `token_endpoint` suit l'hôte de la requête (`KC_HOSTNAME_BACKCHANNEL_DYNAMIC`), donc `10.0.2.2` pour l'application ; le simulateur répond (200) ; la console d'administration garde `adminBaseUrl` et `authUrl` sur `http://localhost:8080` (`KC_HOSTNAME_ADMIN`) ; la révocation en ligne de commande du runbook (`admin-cli`, puis `POST /admin/realms/patients/users/{id}/logout`) répond 204. Pile complète ensuite démarrée avec cet émetteur (`docker compose -p hy-it11 … up -d --build --wait`, Gateway `/health` 200) puis `IdentityE2ETests` : **2 verts sur 3** (CT-11-007 et le jeton `professionals` accepté) ; le cas « jeton patient obtenu par le flux SMS » échoue **par construction de l'essai** : le client HTTP de l'E2E suit l'URL d'autorisation annoncée (`10.0.2.2`), injoignable depuis WSL (délai de 30 s). Ce cas reste vert avec l'émetteur par défaut (26 tests, point d'arrêt 3). L'acceptation par la Gateway d'un jeton dont l'émetteur est `10.0.2.2` repose donc sur le routage par chemin (tests unitaires, D24) et sera constatée avec l'application sur émulateur. Pile arrêtée (`down -v`, projet `hy-it11` seulement ; les quatre conteneurs de l'utilisateur toujours `Up`).
+
+### Écarts et points d'attention (Task 10)
+
+1. **Variables de pile `HEALTHY_KC_HOSTNAME` et `HEALTHY_KC_HOSTNAME_ADMIN`** (`docker-compose.yml`, valeurs par défaut inchangées : `http://localhost:8080`) : non prévues au plan, nécessaires pour que l'émulateur ouvre l'émetteur de Keycloak (D14 impose `10.0.2.2` ; la valeur fixe de D24 l'interdit). Sans elles, le plan était inexécutable sur émulateur. Les services valident l'émetteur `10.0.2.2` par le routage par chemin (D24) sans configuration. **À confirmer par l'utilisateur.**
+2. **`Microsoft.Extensions.Http` 10.0.6 ajouté** à Core (`Directory.Packages.props`) : `IHttpClientFactory` (D14) n'est pas dans Kiota. Les deux applications le portent (+172 Ko pour Pro).
+3. **Configuration de sécurité réseau** : « fichier propre à la configuration Debug » réalisé par une ressource `AndroidResource` conditionnée au `.csproj` et par `#if DEBUG` sur l'attribut `[Application]`, et non par un dossier découvert automatiquement (MAUI ne distingue pas Debug et Release par dossier). Le dossier s'appelle `DebugOnly` : un dossier `Debug/` est ignoré par le `.gitignore` du dépôt (`[Dd]ebug/`) et n'aurait pas été versionné (constaté avant le commit).
+4. **`Plugin.Maui.Biometric` est en version 0.1.x** et tire des liaisons AndroidX dont les versions diffèrent de celles résolues par MAUI : 8 avertissements `NU1608` à la restauration (sans effet sur la compilation constaté ; l'audit NuGet du job `mobile` n'est pas touché). Repli prévu par D12 (`AndroidX.Biometric` et `LocalAuthentication` directs) non nécessaire mais à envisager si le plugin s'avère instable sur appareil.
+5. **Onglet Compte** : l'écran de connexion est un onglet (le premier) et non une page qui bloque la coque : les onglets Accueil et Paramètres restent accessibles sans déverrouillage (ils n'affichent aucune donnée personnelle ; à revoir quand des écrans de données arrivent, itération 13).
+6. **Déconnexion** : révocation par le point de déconnexion directe de Keycloak avec le jeton de rafraîchissement, puis effacement local. Le cookie de session du navigateur (SSO) n'est pas effacé par cet appel : une reconnexion immédiate peut ne pas redemander le code SMS tant que la session SSO du navigateur vit (30 minutes par défaut) ; la révocation dans la console termine bien les sessions. **À constater sur appareil.**
+7. **Authentificateur** : `AuthStrength = Weak` avec `AllowPasswordAuth` (biométrie faible ou code de l'appareil) pour satisfaire « biométrie ou code de l'appareil » ; sans verrouillage d'écran, `NotAvailable` (pas d'invite) et message invitant à en configurer un. Comportement sur Android 8 et 9 (API 26 à 29, sans combinaison biométrie et code de l'appareil dans `BiometricPrompt`) **à constater**.
+8. **Valeurs par défaut en Release** : `https://auth.healthy.ci/realms/patients` reprise du `securitySchemes` d'`openapi.yaml` ; à surcharger par la configuration d'environnement.
+9. **`IGatewayHealthChecker` et `GatewayHealthChecker`** : interface et classe ajoutées (testables) pour le premier appel réel ; `/health` n'est pas dans le client Kiota (route technique, absente du contrat).
+10. **iOS** : `CFBundleURLTypes` ajouté et code de plateforme sous `#if ANDROID` ; la cible `net10.0-ios` n'a pas pu être compilée ici (CT-11-017 par l'utilisateur).
+11. **La coque est reconstruite** après un changement de langue : `AccountViewModel.InitializeAsync` est sans effet une fois l'état établi, pour ne pas redemander le déverrouillage.
+12. Constat de Core : le client Kiota est résolu **à chaque demande** (`AddTransient`) sur un `HttpClient` de la fabrique (les gestionnaires sont mis en commun par la fabrique) ; la corrélation `X-Correlation-ID` reste stable pour la session de l'application.
+
+## Avancement Task 11 : documentation, iOS, campagne
+
+### Step 1 : documentation
+
+Mis à jour (`git grep` sur `realms/healthy`, `Authentication:Authority`, `realm-healthy` : seules les notes, revues et plans historiques et les URL factices des tests restent) : `README.md` (arborescence, service Keycloak, authentification locale avec les deux émetteurs, variables `HEALTHY_AUTH_AUTHORITY` et `HEALTHY_AUTH_AUTHORITY_PATIENTS` (**les deux vides** = mode Development), simulateur, commandes Maven, rôles, mobile, production), `CLAUDE.md` (paragraphe « Identité », commande Maven, mobile, check `keycloak`), `docs/SECURITE.md` (realms et utilisateurs de développement, rôles hérités dans `professionals`, rôle `user` supprimé, POL-100 à POL-193 réalisées, deux émetteurs, identité de développement D16), `docs/FRONTEND_ARCHITECTURE.md`, `docs/CHAINE_CI_CD.md` (job `keycloak`, contrôle du clair, check à déclarer), `docs/RUNBOOKS.md` (nouvelle section « Identité » : utilisateurs, **lire un code du simulateur**, **révoquer une session** (console et ligne de commande), Maven ; émetteur pour l'émulateur), `docs/RISKS_AND_IMPROVEMENTS.md`, `Healthy.Web/README.md`, les README des 7 services et de la Gateway (clés `Authentication:Realms:*:Authority`), `Healthy.Mobile/README.md` (section « Connexion de l'application Patient »), `Healthy.Keycloak/README.md`, **écarts au DAT** (§ 4 : simulateur seul, `platform_roles` filtré par les services, `mfa_required`, rôles hérités, `healthy-e2e`, routage par chemin, Pro reporté) et **au guide** (C.2). Écart 1 de la Task 5 (documents qui citent encore `Authentication:Authority`) **traité** ; son écart 2 est dépassé par le routage par chemin de l'émetteur (D24, voir le correctif de la Task 7).
+
+### Step 2 : iOS (CT-11-017)
+
+Rien n'a été déclenché (pas de poussée possible, pas de macOS). Instructions pour l'utilisateur, après la poussée de `iteration/11_identite` : GitHub > Actions > **mobile-ios** > « Run workflow » sur la branche, ou `gh workflow run mobile-ios.yml --ref iteration/11_identite` puis `gh run watch` ; attendu : les deux applications compilent pour le simulateur iOS (non signé), Patient avec `Plugin.Maui.Biometric` et `Duende.IdentityModel.OidcClient`. Le résultat se consigne dans le cahier (tableau des cas) et ici ; un échec devient une limite avec correction planifiée (critère 7).
+
+### Step 3 : campagne
+
+Cahier complété : pas-à-pas Android (CT-11-016, 005, 006, mesure) et iOS (CT-11-017), statut de chaque CT, synthèse ; matrice de traçabilité complétée (statuts de US-001, US-002, US-017, D1 à D10, REV-10-013, CT-10-012).
+
+### Step 4 : CI de la PR (à constater après la poussée)
+
+Non vérifiable ici (aucune poussée). Checks attendus verts : `backend` (matrice par solution), `integration`, `web`, `design-system`, `mobile` (dont la nouvelle étape « Release APKs forbid cleartext traffic », la couverture `Mobile.Core` ≥ 97, l'audit NuGet de la solution), `keycloak` (`./mvnw -B verify`), `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` ; hors liste, `mobile-ios` par déclenchement manuel. **Constaté après la poussée par l'utilisateur.** Le check `keycloak` est à ajouter aux checks obligatoires de `develop` après la fusion (D15).
+
+## État constaté (point d'arrêt 4, 07/12/2026)
+
+| Critère du plan | État |
+| --- | --- |
+| 1. OTP SMS (US-001 c1 à c3), web et mobile | Authenticator : `./mvnw -B verify` vert (WSL) ; `patient-web` et application Patient livrés ; **connexion constatée ni dans le navigateur ni sur appareil** (à jouer) |
+| 2. Déverrouillage biométrique 90 jours, OTP après révocation (US-002) | Règle et orchestration prouvées en Core (95 tests) ; **appareil à jouer** |
+| 3. Portail pro, établissement actif, `403` hors appartenance (US-017) | E2E 26 tests verts (`403 establishment.not_member`), Vitest verts ; **navigateur à jouer** |
+| 4. Claims, audience, attributs en lecture seule, TOTP | `RealmClaimsIT` vert (WSL) |
+| 5. Deux émetteurs, POL-100 à POL-193, `IAccessGuard`, contrôle `x-policy` | Tests verts au point d'arrêt 2 (mutation jouée) ; CI de la PR à constater |
+| 6. Back-office et E2E sur `professionals` | E2E 26 tests verts ; navigateur à jouer |
+| 7. REV-10-013, iOS | Clair limité au Debug : prouvé par `aapt2` en local et par tests d'architecture ; `HttpClient` de la fabrique ; **iOS non joué** (CT-11-017) |
+| 8. Pas de test affaibli, couverture, CI | Aucun test supprimé ; adaptations justifiées (Task 5) ; `Mobile.Core` 97,1 % (seuil 97) ; CI de la PR **à constater** |
+
+## Limites restantes
+
+1. **Aucune constatation sur appareil ni dans un navigateur** : connexion mobile (OTP, redirection `ci.healthy.seneya.patient://callback`), invite biométrique, `GET /health` depuis l'émulateur, mesure de démarrage et de mémoire (`measure-android.ps1`), connexions `patient-web`, `pro-portal` et back-office : pas-à-pas du cahier, à jouer par l'utilisateur. Le comportement exact de `Plugin.Maui.Biometric` 0.1.2 (version 0.x), du code de l'appareil sur API 26 à 29 et de la reconnexion après déconnexion (cookie SSO) n'est pas constaté.
+2. **CT-11-017 (iOS) non joué** ; la cible `net10.0-ios` de Patient (biométrie, OIDC, `Info.plist`) n'est pas compilée à ce jour.
+3. **CI de la PR non constatée** (poussée par l'utilisateur) ; check `keycloak` à déclarer obligatoire après la fusion.
+4. **L'émulateur exige une pile démarrée avec `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080`** : le web de la même pile (`localhost`) ne se connecte plus à `patients`/`professionals` pendant ce réglage (l'émetteur est unique, D24). Une pile par usage.
+5. **Onglets non verrouillés** derrière l'écran de compte (limite 5 de la Task 10) ; connexion de l'application **Pro** : itération 15 (D13) ; adaptateur SMS réel : avant la recette de l'itération 13 (D4) ; profil patient, âge minimal, consentement : itération 13 (D17) ; attributs `establishments`, `professional_id`, `patient_id` alimentés par Staff et Patient (itérations 12 et 13) ; routes héritées sous politique héritée (`legacy-policies.txt`, plafonds 3, 5, 1, 2).
+6. **Reprises de l'itération 10** : REV-10-013 corrigée (clair limité au Debug, `HttpClient` de la fabrique) ; CT-10-012 repris en CT-11-017 ; seuils de couverture : `Mobile.Core` relevé à 97 ; seuils web `patient-web` et `pro-portal` relevés au point d'arrêt 3 ; catalogue d'erreurs synchronisé sans nouvelle clé `errors.*`.
+
+## Décision de sortie proposée
+
+**Proposition** : fermer l'itération 11 **sous réserve** de (1) la CI de la PR verte (checks listés au Step 4 de la Task 11), (2) la campagne manuelle de l'utilisateur sans anomalie bloquante sur CT-11-001, 003, 005, 006, 008, 014, 015 et 016, (3) CT-11-017 joué (ou son échec consigné comme limite avec une correction planifiée, critère 7), (4) la confirmation de l'écart 1 de la Task 10 (variables `HEALTHY_KC_HOSTNAME`). Les itérations 12 (professionnels et établissements) et 13 (comptes patients) peuvent alors démarrer sur les politiques POL-1xx, `IAccessGuard`, `ICurrentUser` et le contrôle `x-policy`. La décision appartient à l'utilisateur ; une revue en contexte vierge (relecteur) reste à lancer une fois, en fin d'itération.

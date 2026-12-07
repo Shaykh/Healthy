@@ -63,18 +63,18 @@ US-001 critère 4 (âge minimal, RG-003), profil, consentement initial et `patie
 
 | Identifiant | Exigence | CT | Test automatisé | Statut |
 | --- | --- | --- | --- | --- |
-| US-001 c1 | Numéro valide jamais inscrit : code reçu, compte créé à la vérification (rôle `patient`), session ouverte (RG-001, RG-002) | CT-11-001, CT-11-004 | `PhoneNumberTest`, `OtpServiceTest`, `SmsOtpFlowIT` ; manuel : `patient-web`, application Patient | Authenticator livré (Task 3), test vert ; volets web et mobile aux Tasks 8 et 10 |
-| US-001 c2 | Trois codes erronés : nouveau code exigé ; code de plus de 5 minutes refusé (RG-002) | CT-11-002 | `OtpServiceTest`, `SmsOtpFlowIT` | Livré (Task 3), test vert |
-| US-001 c3 | Sixième envoi dans l'heure refusé avec l'heure de nouvel essai (RG-002) | CT-11-003 | `OtpServiceTest`, `SmsOtpFlowIT` ; manuel | Livré (Task 3), test vert |
-| US-002 c1 | Appareil connecté depuis moins de 90 jours : déverrouillage biométrique, sans OTP | CT-11-005 | Tests de `Healthy.Mobile.Core.Tests/Authentication` ; manuel (appareil) | Task 10 |
-| US-002 c2 | Session révoquée ou jeton de plus de 90 jours : nouvel OTP | CT-11-006 | Idem ; manuel | Task 10 |
-| US-017 c1 | Établissement dont le professionnel n'est pas membre : `403 establishment.not_member` | CT-11-007 | Gateway ; cas E2E avec un vrai jeton `professionals` | Task 9 |
-| US-017 c2 | Sélecteur d'établissement, agenda filtré (partiel, D11 : l'agenda arrive à l'itération 15) | CT-11-008 | Specs Vitest ; manuel | Task 8 |
-| D2, D5 | Claims `patient_id`, `establishments`, `professional_id`, `platform_roles`, audience `healthy-api` ; attributs en lecture seule | CT-11-009 | `RealmClaimsIT` | Task 4 |
-| D6 | TOTP exigé pour `establishment_admin`, `platform_admin`, `verifier` | CT-11-015 | `RealmClaimsIT` ; manuel | Task 4 |
-| D7 | Jetons des deux realms acceptés, autre émetteur ou audience refusés | CT-11-010 | Tests de `Healthy.Shared.Infrastructure.Tests` et `Healthy.Gateway.Tests` | Task 5 |
-| D8, D9 | Politiques POL-1xx et `IAccessGuard` | CT-11-011, CT-11-012 | Tests de `Healthy.Shared` | Task 6 |
-| D10 | Politique d'une route égale à son `x-policy` | CT-11-013 | `ContractCoverage` (essai par mutation) | Task 7 |
-| D1 | Back-office et E2E sur le realm `professionals` | CT-11-014 | `Healthy.E2E` | Task 4 (realm) et Task 9 |
-| REV-10-013, D14 | Trafic en clair limité au Debug | CT-11-016 | Contrôle de l'APK en CI | Task 10 |
-| CT-10-012 (repris) | Compilation iOS | CT-11-017 | `mobile-ios.yml` (manuel) | Task 11 |
+| US-001 c1 | Numéro valide jamais inscrit : code reçu, compte créé à la vérification (rôle `patient`), session ouverte (RG-001, RG-002) | CT-11-001, CT-11-004 | `PhoneNumberTest`, `OtpServiceTest`, `SmsOtpFlowIT` ; manuel : `patient-web`, application Patient | Authenticator livré (Task 3), tests verts (WSL, 07/12/2026) ; volet web : `patient-web` livré (Task 8), connexion à constater dans le navigateur ; volet mobile : application Patient livrée (Task 10), connexion à constater sur appareil ; **manuel à jouer** |
+| US-001 c2 | Trois codes erronés : nouveau code exigé ; code de plus de 5 minutes refusé (RG-002) | CT-11-002 | `OtpServiceTest`, `SmsOtpFlowIT` | Livré (Task 3), tests verts |
+| US-001 c3 | Sixième envoi dans l'heure refusé avec l'heure de nouvel essai (RG-002) | CT-11-003 | `OtpServiceTest`, `SmsOtpFlowIT` ; manuel | Livré (Task 3), tests verts ; volet manuel à jouer |
+| US-002 c1 | Appareil connecté depuis moins de 90 jours : déverrouillage biométrique, sans OTP | CT-11-005 | `SessionPolicyTests`, `SessionServiceTests`, `AccountViewModelTests` (`Healthy.Mobile.Core.Tests/Authentication`) ; manuel (appareil) | Livré (Task 10), Core 95 tests verts ; **volet appareil à jouer** (pas-à-pas du cahier) |
+| US-002 c2 | Session révoquée ou jeton de plus de 90 jours : nouvel OTP | CT-11-006 | Idem (refus du rafraîchissement, limites 89 et 90 jours) ; manuel | Livré (Task 10), tests verts ; **volet appareil à jouer** |
+| US-017 c1 | Établissement dont le professionnel n'est pas membre : `403 establishment.not_member` | CT-11-007 | `GatewayTwoRealmsTests` ; `IdentityE2ETests` (vrai jeton `professionals`) | Livré (Task 9), E2E 26 tests verts (WSL, 07/12/2026) |
+| US-017 c2 | Sélecteur d'établissement, agenda filtré (partiel, D11 : l'agenda arrive à l'itération 15) | CT-11-008 | Specs Vitest (`establishment-selector.component.spec.ts`, `pro-portal`) ; manuel | Livré (Task 8), Vitest verts ; **volet navigateur à jouer** |
+| D2, D5 | Claims `patient_id`, `establishments`, `professional_id`, `platform_roles`, audience `healthy-api` ; attributs en lecture seule | CT-11-009 | `RealmClaimsIT` | Livré (Task 4), test vert (WSL, 07/12/2026) |
+| D6 | TOTP exigé pour `establishment_admin`, `platform_admin`, `verifier` | CT-11-015 | `RealmClaimsIT` ; manuel | Livré (Task 4), test vert ; volet manuel à jouer |
+| D7 | Jetons des deux realms acceptés, autre émetteur ou audience refusés | CT-11-010 | `MultiRealmAuthenticationTests`, `PublicIssuerAuthenticationTests` (`Healthy.Shared.Infrastructure.Tests`), `GatewayTwoRealmsTests` (`Healthy.Gateway.Tests`) | Livré (Task 5), tests verts au point d'arrêt 2 ; CI de la PR à constater |
+| D8, D9 | Politiques POL-1xx et `IAccessGuard` | CT-11-011, CT-11-012 | `PolicyCatalogueTests`, `AccessGuardTests`, règle d'architecture 11.A.1 (`Healthy.Shared`) | Livré (Task 6), tests verts au point d'arrêt 2 ; CI de la PR à constater |
+| D10 | Politique d'une route égale à son `x-policy` | CT-11-013 | `PolicyCoverageTests`, `ContractCoverageTests` (essai par mutation) | Livré (Task 7), tests verts ; mutation jouée (3 rouges, retirée, 20 verts) ; CI de la PR à constater |
+| D1 | Back-office et E2E sur le realm `professionals` | CT-11-014 | `Healthy.E2E` | Livré (Tasks 4 et 9), 26 tests verts (WSL, 07/12/2026) ; volet navigateur (back-office) à jouer |
+| REV-10-013, D14 | Trafic en clair limité au Debug | CT-11-016 | Étape « Release APKs forbid cleartext traffic » (job `mobile`), `MobileArchitectureTests` ; manuel (émulateur) | Livré (Task 10) : contrôle prouvé en local par `aapt2` sur les APK Release (Patient et Pro, sans configuration réseau) et Debug (témoin, avec) ; étape CI à constater sur la PR ; **volet émulateur à jouer** |
+| CT-10-012 (repris) | Compilation iOS | CT-11-017 | `mobile-ios.yml` (manuel) | **À déclencher par l'utilisateur** après la poussée (instructions dans le cahier) ; non joué |

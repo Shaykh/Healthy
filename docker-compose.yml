@@ -74,7 +74,11 @@ services:
       KC_HOSTNAME_STRICT: "false"
       # Single issuer seen from the host and from the containers (D24): a token obtained on http://localhost:8080
       # carries iss=http://localhost:8080/realms/<realm> (patients or professionals), while containers read metadata and keys through the internal network.
-      KC_HOSTNAME: http://localhost:8080
+      # The Android emulator reaches the host as 10.0.2.2 and must see an issuer it can open: start the stack for the Patient mobile app with
+      # HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080 (iteration 11, D14; see Healthy.Mobile/README.md). The default is unchanged.
+      KC_HOSTNAME: ${HEALTHY_KC_HOSTNAME:-http://localhost:8080}
+      # The administration console stays on the host address (HEALTHY_KC_HOSTNAME_ADMIN) whatever the public issuer is.
+      KC_HOSTNAME_ADMIN: ${HEALTHY_KC_HOSTNAME_ADMIN:-http://localhost:8080}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # SMS simulator (D4): keeps the messages in memory and serves them on /realms/patients/sms-simulator/messages?phone=...
       # (development, CI and acceptance only; a real aggregator adapter replaces it by configuration).

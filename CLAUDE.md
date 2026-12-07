@@ -23,6 +23,8 @@ Seneya (nom de code technique `Healthy`) : plateforme de santé en microservices
 
 - **Clients d'API générés** (itération 10) : le client Angular (`ng-openapi-gen`, `Healthy.Web/projects/shared/api/src/generated/`) et le client .NET (Kiota, `Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/`) sont **générés depuis `openapi.yaml`, versionnés, jamais modifiés à la main** ; la CI régénère puis échoue sur le moindre écart (`git diff --exit-code` et `git status --porcelain`). Tout changement de contrat s'accompagne de la régénération des deux clients. Le code généré est exclu du lint, de `dotnet format` et de la couverture ; les fichiers sont forcés en LF (`.gitattributes`).
 
+- **Identité** (itération 11) : deux realms Keycloak, `patients` (connexion par numéro de téléphone et code SMS) et `professionals`, exportés dans `docker/keycloak/` ; fournisseur « OTP SMS » en Java dans `Healthy.Keycloak/` (Maven Wrapper, JDK 21, aucune installation de Maven). Services et Gateway : un schéma JWT par émetteur (`Authentication:Realms:Patients|Professionals:Authority`, audience `healthy-api`) ; politiques POL-100 à POL-193 (`Policies`), `IAccessGuard`, `ICurrentUser` ; une route exposée porte la politique de son `x-policy` (liste figée `Contract/legacy-policies.txt`, décroissante). Variables de la pile : `HEALTHY_AUTH_AUTHORITY` (professionals) et `HEALTHY_AUTH_AUTHORITY_PATIENTS` (patients), **les deux vides** = mode Development. Le code SMS d'un patient se lit par le simulateur (`GET /realms/patients/sms-simulator/messages?phone=…`, développement seulement) ; détail dans [docs/RUNBOOKS.md](docs/RUNBOOKS.md).
+
 ## Structure d'un service
 
 `Healthy.<Service>/src/` : `Domain`, `Application`, `Infrastructure`, `Api` ; tests dans `tests/`. Les services référencent `Healthy.Shared` par `ProjectReference`. Solution par service : `Healthy.<Service>/Healthy.<Service>.slnx`.
@@ -44,11 +46,12 @@ dotnet build Healthy.Shared/Healthy.Shared.slnx
 dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integration"   # sans Docker
 dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ArchitectureTests"   # tests d'architecture seuls (sans Docker)
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category=Integration"          # Docker requis
-docker compose up -d                                                                     # PostgreSQL, RabbitMQ, Redis, Keycloak
+docker compose up -d                                                                     # PostgreSQL, RabbitMQ, Redis, Keycloak (image construite avec le fournisseur OTP SMS)
+cd Healthy.Keycloak/healthy-keycloak-sms-otp; ./mvnw -B verify                           # authenticator : tests JUnit et intégration (Docker, donc WSL) ; ./mvnw -B test sans Docker
 dotnet ef database update --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=Healthy<Service>;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD"   # depuis Healthy.<Service>/src/Healthy.<Service>.Api ; les services tournent sous healthy_app (D2, it. 09)
 ```
 
-**CI** : `.github/workflows/ci.yml` (jobs `backend` en matrice par solution, `integration` avec Docker, `web`, `design-system`, `mobile`) ; le SDK est fixé par `global.json` et lu par la CI. Les actions sont épinglées par SHA de commit complet (version en commentaire). **Les projets de tests d'intégration créés par une itération s'ajoutent au job `integration` de `ci.yml`, dans cette même itération.**
+**CI** : `.github/workflows/ci.yml` (jobs `backend` en matrice par solution, `integration` avec Docker, `web`, `design-system`, `mobile`, `keycloak`) ; le SDK est fixé par `global.json` et lu par la CI. Les actions sont épinglées par SHA de commit complet (version en commentaire). **Les projets de tests d'intégration créés par une itération s'ajoutent au job `integration` de `ci.yml`, dans cette même itération.**
 
 **Web et mobile (itération 10)** :
 
@@ -62,7 +65,7 @@ dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes
 pwsh Healthy.Mobile/scripts/generate-api.ps1                                                                 # client .NET généré (Kiota) ; équivalent bash : generate-api.sh
 ```
 
-**Prérequis MAUI** (installés par le développeur, jamais par un script du dépôt) : charge de travail `dotnet workload install maui-android` (10.0.110, ensemble 10.0.404), SDK Android (`ANDROID_HOME`, plateformes 34 à 37, build-tools 36.0.0) et JDK 21 (`JAVA_HOME`). Pas de charge de travail iOS hors macOS : la cible `net10.0-ios` n'est construite que par `.github/workflows/mobile-ios.yml` (manuel et hebdomadaire). `Healthy.Mobile` est **hors de `healthy.slnx`** ; détail : [Healthy.Mobile/README.md](Healthy.Mobile/README.md).
+**Prérequis MAUI** (installés par le développeur, jamais par un script du dépôt) : charge de travail `dotnet workload install maui-android` (10.0.110, ensemble 10.0.404), SDK Android (`ANDROID_HOME`, plateformes 34 à 37, build-tools 36.0.0) et JDK 21 (`JAVA_HOME`). Pas de charge de travail iOS hors macOS : la cible `net10.0-ios` n'est construite que par `.github/workflows/mobile-ios.yml` (manuel et hebdomadaire). `Healthy.Mobile` est **hors de `healthy.slnx`** ; détail : [Healthy.Mobile/README.md](Healthy.Mobile/README.md). L'application Patient se connecte (OIDC, biométrie) ; trafic en clair vers `10.0.2.2` en **Debug seulement**, vérifié sur l'APK Release par le job `mobile` ; émulateur : pile démarrée avec `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080`.
 
 Migrations de tous les services : voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md).
 
@@ -75,7 +78,7 @@ git grep -nE "uses: [^@]+@(v[0-9]|main|master)" -- .github/workflows            
 git-cliff --tag vX.Y.Z --output CHANGELOG.md                                      # avant le tag, sur release/vX.Y.Z puis PR vers develop, puis PR develop vers main
 ```
 
-- Workflows : `ci.yml` (checks `backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`), `code-security.yml` (`semgrep`, `gitleaks`), `images.yml` (scan Trivy puis publication GHCR), `mobile-ios.yml` (compilation iOS non signée, manuel et hebdomadaire, non obligatoire), `release.yml` (tag `vX.Y.Z` posé sur `main`). Outils tiers (Trivy, Semgrep, gitleaks, git-cliff) : image épinglée par digest ou binaire à somme vérifiée, sans action tierce ; seules les actions `actions/*` et `docker/*` sont utilisées, épinglées par SHA.
+- Workflows : `ci.yml` (checks `backend`, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`), `code-security.yml` (`semgrep`, `gitleaks`), `images.yml` (scan Trivy puis publication GHCR), `mobile-ios.yml` (compilation iOS non signée, manuel et hebdomadaire, non obligatoire), `release.yml` (tag `vX.Y.Z` posé sur `main`). Outils tiers (Trivy, Semgrep, gitleaks, git-cliff) : image épinglée par digest ou binaire à somme vérifiée, sans action tierce ; seules les actions `actions/*` et `docker/*` sont utilisées, épinglées par SHA.
 - Seuils : couverture dans `.github/coverage-thresholds.json` (cliquet : jamais à la baisse) ; exceptions d'audit datées dans `.github/audit-exceptions.md`.
 
 ## Particularités

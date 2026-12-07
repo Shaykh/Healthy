@@ -74,7 +74,7 @@ Dans l'environnement `Development`, `/swagger` sert une interface unique avec un
 Fichier `src/Healthy.Gateway/appsettings.json` :
 
 - `ReverseProxy` (`Routes`, `Clusters`) : routes et adresses des backends (`Destinations:default:Address`). Pour un autre environnement, surcharger les adresses dans `appsettings.Development.json` ou par variables d'environnement (par exemple `ReverseProxy__Clusters__patient-api__Destinations__default__Address`), comme le fait `docker-compose.full.yml` avec les adresses des conteneurs ;
-- `Authentication:Authority` (vide par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5 ;
+- `Authentication:Realms:Patients:Authority` et `Authentication:Realms:Professionals:Authority` (vides par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5 ;
 - `Cors` : voir le [README racine](../README.md#configuration) ;
 - `RateLimiting` : fenêtre fixe par adresse IP ou par utilisateur authentifié (`Default:PermitLimit` à 100 et `Default:WindowSeconds` à 60 par défaut ; `Disabled: true` la désactive) ; `/health` et `/swagger` ne sont pas limités ;
 - `Redis` (`ConnectionString`, vide par défaut, et `InstanceName`) : cache distribué facultatif ;

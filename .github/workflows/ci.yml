@@ -291,6 +291,33 @@ jobs:
         run: dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release
       - name: Build Release APK (Pro)
         run: dotnet build Healthy.Mobile/src/Healthy.Mobile.Pro -f net10.0-android -c Release
+      # REV-10-013, D14: the network security config that allows cleartext traffic to 10.0.2.2 is a Debug-only resource. The Release APKs must neither embed
+      # it nor reference it (or usesCleartextTraffic) from the binary manifest.
+      - name: Release APKs forbid cleartext traffic
+        run: |
+          set -uo pipefail
+          aapt2="$(ls -d "${ANDROID_HOME}"/build-tools/*/aapt2 | sort -V | tail -1)"
+          echo "aapt2: ${aapt2}"
+          status=0
+          for apk in Healthy.Mobile/src/Healthy.Mobile.Patient/bin/Release/net10.0-android/*-Signed.apk Healthy.Mobile/src/Healthy.Mobile.Pro/bin/Release/net10.0-android/*-Signed.apk; do
+            manifest="$("${aapt2}" dump xmltree --file AndroidManifest.xml "${apk}")"
+            if ! grep -q 'package=' <<< "${manifest}"; then
+              echo "::error::Cannot read the manifest of ${apk}"
+              status=1
+              continue
+            fi
+            listing="$(unzip -l "${apk}")"
+            if grep -q 'network_security_config' <<< "${listing}"; then
+              echo "::error::${apk} embeds a network security config (cleartext traffic must be Debug only)"
+              status=1
+            fi
+            if grep -qiE 'networkSecurityConfig|usesCleartextTraffic' <<< "${manifest}"; then
+              echo "::error::${apk} references a network security config or enables cleartext traffic in its manifest"
+              status=1
+            fi
+            echo "OK: ${apk} forbids cleartext traffic"
+          done
+          exit "${status}"
       # Budget (guide C.2, DAT 15): APK under 40 MB (1 MB = 1,000,000 bytes); warning only at this iteration (D11), blocking at iteration 19.
       - name: APK size
         run: |

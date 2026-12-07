@@ -1,0 +1,120 @@
+namespace Healthy.Mobile.Core.Authentication;
+
+/// <summary>Issue d'un déverrouillage.</summary>
+public enum UnlockResult
+{
+    /// <summary>Appareil déverrouillé et jeton rafraîchi : l'utilisateur est connecté sans OTP.</summary>
+    Unlocked,
+
+    /// <summary>L'utilisateur a refusé ou annulé la biométrie ; la session est conservée.</summary>
+    Denied,
+
+    /// <summary>L'appareil n'a ni biométrie ni verrouillage d'écran ; la session est conservée.</summary>
+    NoDeviceLock,
+
+    /// <summary>Session absente, de 90 jours ou plus, ou révoquée : un nouvel OTP est exigé (la session est effacée).</summary>
+    SessionExpired,
+
+    /// <summary>Serveur injoignable : la session est conservée pour un nouvel essai.</summary>
+    Unavailable,
+}
+
+/// <summary>
+/// Orchestre la session de l'application Patient (US-002) : décision au démarrage, connexion, déverrouillage, déconnexion.
+/// Le jeton d'accès reste en mémoire ; seul le jeton de rafraîchissement est mémorisé, par <see cref="ISecureTokenStore"/>.
+/// </summary>
+public sealed class SessionService : IAccessTokenSource
+{
+    private readonly IAuthenticationService _authentication;
+    private readonly ISecureTokenStore _store;
+    private readonly IDeviceUnlock _deviceUnlock;
+    private readonly TimeProvider _clock;
+
+    /// <summary>Crée le service ; l'horloge est injectée pour tester la fenêtre de 90 jours.</summary>
+    public SessionService(IAuthenticationService authentication, ISecureTokenStore store, IDeviceUnlock deviceUnlock, TimeProvider? clock = null)
+    {
+        _authentication = authentication;
+        _store = store;
+        _deviceUnlock = deviceUnlock;
+        _clock = clock ?? TimeProvider.System;
+    }
+
+    /// <inheritdoc />
+    public string? AccessToken { get; private set; }
+
+    /// <summary>Décision au démarrage ; une session de 90 jours ou plus est effacée.</summary>
+    public async Task<StartupDecision> DecideAsync(CancellationToken cancellationToken = default)
+    {
+        var decision = SessionPolicy.Decide(await _store.LoadAsync(cancellationToken), _clock.GetUtcNow());
+        if (decision == StartupDecision.SessionExpired)
+        {
+            await _store.ClearAsync(cancellationToken);
+        }
+
+        return decision;
+    }
+
+    /// <summary>Connexion interactive (OTP SMS) ; en cas de succès, la session est mémorisée.</summary>
+    public async Task<SignInStatus> SignInAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await _authentication.SignInAsync(cancellationToken);
+        if (result.Status != SignInStatus.Succeeded || result.Tokens is null)
+        {
+            return result.Status == SignInStatus.Succeeded ? SignInStatus.Failed : result.Status;
+        }
+
+        await Adopt(result.Tokens, cancellationToken);
+        return SignInStatus.Succeeded;
+    }
+
+    /// <summary>
+    /// Déverrouille par l'appareil puis rafraîchit le jeton, sans OTP. Un jeton refusé par le serveur (session révoquée) efface la session.
+    /// La biométrie n'est demandée que si la session est encore dans sa fenêtre de 90 jours.
+    /// </summary>
+    public async Task<UnlockResult> UnlockAsync(CancellationToken cancellationToken = default)
+    {
+        var session = await _store.LoadAsync(cancellationToken);
+        if (SessionPolicy.Decide(session, _clock.GetUtcNow()) != StartupDecision.Unlock)
+        {
+            await _store.ClearAsync(cancellationToken);
+            return UnlockResult.SessionExpired;
+        }
+
+        switch (await _deviceUnlock.AuthenticateAsync(cancellationToken))
+        {
+            case UnlockOutcome.Denied:
+                return UnlockResult.Denied;
+            case UnlockOutcome.NotAvailable:
+                return UnlockResult.NoDeviceLock;
+        }
+
+        var refreshed = await _authentication.RefreshAsync(session!.RefreshToken, cancellationToken);
+        switch (refreshed.Status)
+        {
+            case RefreshStatus.Succeeded when refreshed.Tokens is not null:
+                await Adopt(refreshed.Tokens, cancellationToken);
+                return UnlockResult.Unlocked;
+            case RefreshStatus.Refused:
+                AccessToken = null;
+                await _store.ClearAsync(cancellationToken);
+                return UnlockResult.SessionExpired;
+            default:
+                return UnlockResult.Unavailable;
+        }
+    }
+
+    /// <summary>Déconnexion : révocation du jeton de rafraîchissement, effacement de la session et du jeton d'accès.</summary>
+    public async Task SignOutAsync(CancellationToken cancellationToken = default)
+    {
+        var session = await _store.LoadAsync(cancellationToken);
+        AccessToken = null;
+        await _authentication.SignOutAsync(session?.RefreshToken, cancellationToken);
+        await _store.ClearAsync(cancellationToken);
+    }
+
+    private async Task Adopt(AuthTokens tokens, CancellationToken cancellationToken)
+    {
+        AccessToken = tokens.AccessToken;
+        await _store.SaveAsync(new StoredSession(tokens.RefreshToken, _clock.GetUtcNow()), cancellationToken);
+    }
+}

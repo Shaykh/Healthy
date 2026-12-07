@@ -46,7 +46,7 @@ Fichier `src/Healthy.Notification.Api/appsettings.json` :
 
 - `ConnectionStrings:DefaultConnection` : base PostgreSQL `HealthyNotification` (`localhost:5432` par défaut) ;
 - `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName` (`healthy.exchange`) : consommation des événements ;
-- `Authentication:Authority` (vide par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5.
+- `Authentication:Realms:Patients:Authority` et `Authentication:Realms:Professionals:Authority` (vides par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5.
 
 Les autres sections (CORS, limitation de débit, OpenTelemetry, nouvelles tentatives applicatives, magasin des messages traités) sont communes à toutes les API et décrites dans le [README racine](../README.md#configuration).
 

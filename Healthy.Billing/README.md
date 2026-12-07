@@ -44,7 +44,7 @@ Fichier `src/Healthy.Billing.Api/appsettings.json` :
 
 - `ConnectionStrings:DefaultConnection` : base PostgreSQL `HealthyBilling` (`localhost:5432` par défaut) ;
 - `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName` (`healthy.exchange`) : publication et consommation des événements ;
-- `Authentication:Authority` (vide par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5 ;
+- `Authentication:Realms:Patients:Authority` et `Authentication:Realms:Professionals:Authority` (vides par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5 ;
 - `Billing:DraftInvoice:Currency` (`XOF`) et `Billing:DraftInvoice:DefaultAmount` (`0`) : devise et montant de la facture brouillon créée à la fin d'un rendez-vous (validés au démarrage).
 
 Les autres sections (CORS, limitation de débit, OpenTelemetry, nouvelles tentatives applicatives, outbox, magasin des messages traités) sont communes à toutes les API et décrites dans le [README racine](../README.md#configuration).

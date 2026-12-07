@@ -275,8 +275,8 @@ docker compose -f docker-compose.yml -f docker-compose.full.yml down      # ajou
 ```
 
 - **Ports hôte** : Gateway 5160, Appointment 5164, Patient 5165, Inventory 5166, MedicalRecords 5167, Staff 5168, Billing 5170, Notification 5171, Dashboard 4300, Keycloak 8080, RabbitMQ 5672 et 15672, PostgreSQL `POSTGRES_PORT` (5432 par défaut), Redis `REDIS_PORT` (6379 par défaut). Si un de ces ports est déjà pris sur le poste, surcharger `POSTGRES_PORT` et `REDIS_PORT` (les autres sont fixes).
-- **Deux modes d'authentification** (variable `HEALTHY_AUTH_AUTHORITY`) : **Keycloak** par défaut (jetons émis par `http://localhost:8080/realms/healthy`, utilisateur de développement `e2e-admin` / `e2e-dev-password`, rôle `admin`, uniquement pour le développement et les E2E) ; **Development** avec `HEALTHY_AUTH_AUTHORITY=` (valeur vide : identité de développement administrateur, aucun jeton). Les conteneurs tournent en `ASPNETCORE_ENVIRONMENT=Development` (pile locale, pas un déploiement).
-- **Émetteur Keycloak unique** : `KC_HOSTNAME=http://localhost:8080` et `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` ; les conteneurs lisent les métadonnées sur `http://keycloak:8080` et acceptent les jetons dont l'émetteur est `http://localhost:8080/realms/healthy`.
+- **Deux modes d'authentification** (variables `HEALTHY_AUTH_AUTHORITY` pour le realm `professionals` et `HEALTHY_AUTH_AUTHORITY_PATIENTS` pour le realm `patients`) : **Keycloak** par défaut (jetons émis par `http://localhost:8080/realms/professionals` ou `.../realms/patients`, utilisateurs de développement dans [Identité](#identité-realms-keycloak-simulateur-sms-et-sessions-itération-11), uniquement pour le développement et les E2E) ; **Development** avec `HEALTHY_AUTH_AUTHORITY= HEALTHY_AUTH_AUTHORITY_PATIENTS=` (**les deux** vides : identité de développement administrateur, aucun jeton). Une seule des deux renseignée : seul ce realm est accepté. Les conteneurs tournent en `ASPNETCORE_ENVIRONMENT=Development` (pile locale, pas un déploiement).
+- **Émetteur Keycloak unique** : `KC_HOSTNAME=http://localhost:8080` et `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` ; les conteneurs lisent les métadonnées sur `http://keycloak:8080` et acceptent les jetons dont l'émetteur est `http://localhost:8080/realms/professionals` ou `http://localhost:8080/realms/patients` (le schéma est choisi par le chemin `/realms/<nom>` de `iss`). Pour l'application Patient sur émulateur Android : `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080` (émetteur public vu depuis l'émulateur ; la console d'administration reste sur `HEALTHY_KC_HOSTNAME_ADMIN`, `http://localhost:8080` par défaut).
 - **Dashboard** : `http://localhost:4300` ; sa configuration (`DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `DASHBOARD_KEYCLOAK_URL`, `DASHBOARD_KEYCLOAK_REALM`, `DASHBOARD_KEYCLOAK_CLIENT_ID`) est injectée au démarrage du conteneur dans `env.js`.
 
 ### Itération 02 : contrôle de doublons avant les migrations d'index uniques
@@ -336,6 +336,57 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion") VALUES
 ### Itération 06 : compteur annuel de numérotation (Patient, Staff, Billing)
 
 La migration `AddAnnualNumberCounter` de chacun des trois services crée la table `AnnualNumberCounters` (`Year` clé primaire, `LastValue` dernier numéro attribué) ; aucune donnée n'est insérée et aucun contrôle préalable n'est nécessaire. Le compteur d'une année est initialisé **à la première création de l'année** après la migration, à partir du plus grand numéro existant de l'année (lignes supprimées logiquement comprises) : une base existante continue sans collision. Ordre : appliquer la migration (`dotnet ef database update`), puis déployer l'API. Des trous de numérotation sont possibles si une création échoue après l'incrément (accepté, D21). Pour inspecter un compteur : `SELECT * FROM "AnnualNumberCounters";` ; ne jamais le faire baisser sous le plus grand numéro de l'année (collision sur l'index unique).
+
+## Identité : realms Keycloak, simulateur SMS et sessions (itération 11)
+
+Deux realms, importés au premier démarrage de la pile : `patients` (connexion par numéro de téléphone et code SMS, client `healthy-patient-web` et `healthy-patient-mobile`) et `professionals` (clients `healthy-pro-web`, `healthy-pro-mobile`, `healthy-backoffice`, et `healthy-e2e` pour le flux par mot de passe des E2E). Le realm `healthy` n'existe plus. Utilisateurs de développement (mots de passe **de développement**, jamais ceux d'un environnement réel) :
+
+| Realm | Utilisateur | Mot de passe | Usage |
+| --- | --- | --- | --- |
+| `professionals` | `e2e-admin` | `e2e-dev-password` | rôle `admin` : back-office, E2E |
+| `professionals` | `recette-user` | `recette-dev-password` | aucun rôle métier : cas « accès refusé », aucun établissement |
+| `professionals` | `pro-multi` | `pro-dev-password` | rôle `doctor`, deux établissements (`1111…` praticien, `2222…` secrétaire) |
+| `professionals` | `pro-estab-admin` | `pro-dev-password` | un établissement, `establishment_admin`, TOTP exigé |
+| `professionals` | `platform-admin`, `platform-verifier`, `platform-support` | `pro-dev-password` | rôles de plateforme (TOTP exigé pour les deux premiers) |
+| `patients` | `+2250700000000` | _(connexion par code SMS)_ | patient de démonstration |
+
+### Lire un code SMS avec le simulateur
+
+Le fournisseur « OTP SMS » n'envoie aucun SMS en développement : le simulateur (`KC_SPI_SMS_SENDER_PROVIDER=simulator`, valeur de `docker-compose.yml`) garde les derniers messages par numéro en mémoire. Après avoir saisi le numéro sur la page de connexion :
+
+```bash
+curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000000"
+```
+
+Le code à 6 chiffres est dans le texte du dernier message (le plus récent est en dernier) ; il vaut 5 minutes et accepte 3 essais. La ressource répond `404` si le simulateur n'est pas le fournisseur actif (production) et le code n'est écrit dans aucun journal. Depuis l'émulateur Android, l'hôte est `10.0.2.2` pour l'application, mais la commande ci-dessus s'exécute sur le poste.
+
+### Révoquer une session (CT-11-006)
+
+Un jeton de rafraîchissement hors ligne (application Patient) est refusé dès que la session correspondante est supprimée dans Keycloak ; l'application renvoie alors vers la connexion par code SMS.
+
+1. Console d'administration `http://localhost:8080` (admin / admin) : realm `patients` > Users > l'utilisateur (numéro de téléphone) > onglet **Sessions** : « Sign out » sur la session (le type « Offline » est la session hors ligne de l'application). L'onglet **Consents** propose aussi « Revoke » pour le jeton hors ligne du client.
+2. En ligne de commande, déconnexion de toutes les sessions d'un utilisateur :
+
+```bash
+TOKEN=$(curl -s -d client_id=admin-cli -d username=admin -d password=admin -d grant_type=password http://localhost:8080/realms/master/protocol/openid-connect/token | sed -E 's/.*"access_token":"([^"]+)".*//')
+USER_ID=$(curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:8080/admin/realms/patients/users?username=%2B2250700000000" | sed -E 's/.*"id":"([^"]+)".*//')
+curl -X POST -H "Authorization: Bearer $TOKEN" "http://localhost:8080/admin/realms/patients/users/$USER_ID/logout"
+```
+
+La révocation d'un appareil depuis le web est un écran de l'itération 13 ; ici la console suffit.
+
+### Construire et tester l'authenticator (Maven)
+
+Maven n'est pas installé : wrapper versionné, JDK 21.
+
+```bash
+cd Healthy.Keycloak/healthy-keycloak-sms-otp
+./mvnw -v          # vérifie le wrapper
+./mvnw -B test     # tests unitaires, sans Docker
+./mvnw -B verify   # + test d'intégration (Testcontainers : Docker, donc WSL sur ce poste)
+```
+
+Détail et versions : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
 
 ## Santé et délais d'attente de la Gateway
 

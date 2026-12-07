@@ -217,10 +217,10 @@ Expected: vert ; connexion au back-office, à `patient-web` (code lu par le simu
 - Modify: `Healthy.Mobile.Patient/` (`WebAuthenticator`, schéma de redirection Android et iOS, biométrie, configuration réseau Debug), `Healthy.Mobile.Core` (`IHttpClientFactory`), `Directory.Packages.props`, `.github/workflows/ci.yml` (contrôle : l'APK Release ne contient pas de trafic en clair autorisé)
 - Test: `Healthy.Mobile/tests/Healthy.Mobile.Core.Tests/Authentication/`, `Healthy.Mobile.ArchitectureTests`
 
-- [ ] **Step 1:** vérifier les licences de `Duende.IdentityModel.OidcClient` et `Plugin.Maui.Biometric` (D12) ; à défaut, appliquer le repli et le consigner.
-- [ ] **Step 2:** tests rouges d'abord (Core, sans MAUI) : règle de décision (jeton de moins de 90 jours → déverrouillage ; refus du rafraîchissement ou plus de 90 jours → OTP ; aucun jeton → connexion) (CT-11-005, 006) ; stockage des jetons ; `HttpClient` fourni par la fabrique.
-- [ ] **Step 3:** implémenter ; écran de connexion, de déverrouillage et « compte créé, profil à compléter » (D17) ; `GET /health` de la Gateway après connexion (CT-11-016).
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** vérifier les licences de `Duende.IdentityModel.OidcClient` et `Plugin.Maui.Biometric` (D12) ; à défaut, appliquer le repli et le consigner.
+- [x] **Step 2:** tests rouges d'abord (Core, sans MAUI) : règle de décision (jeton de moins de 90 jours → déverrouillage ; refus du rafraîchissement ou plus de 90 jours → OTP ; aucun jeton → connexion) (CT-11-005, 006) ; stockage des jetons ; `HttpClient` fourni par la fabrique.
+- [x] **Step 3:** implémenter ; écran de connexion, de déverrouillage et « compte créé, profil à compléter » (D17) ; `GET /health` de la Gateway après connexion (CT-11-016).
+- [x] **Step 4: Vérifier**
 ```
 dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests
 dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests
@@ -237,9 +237,9 @@ Expected: vert ; APK sous 40 Mo ; connexion par OTP (code lu par le simulateur) 
 - Modify: `README.md`, `CLAUDE.md` (realms, commandes Maven, simulateur), `docs/SECURITE.md` (politiques POL-1xx réalisées, rôles hérités dans `professionals`), `docs/FRONTEND_ARCHITECTURE.md`, `docs/CHAINE_CI_CD.md` (job `keycloak`), `docs/RUNBOOKS.md` (lire un code du simulateur, révoquer une session), `Healthy.Mobile/README.md`, `Healthy.Keycloak/README.md`, écarts au DAT et au guide
 - Modify: note, cahier de recette, matrice de traçabilité
 
-- [ ] **Step 1:** documentation alignée sur le réalisé.
-- [ ] **Step 2:** préparer le premier déclenchement manuel de `mobile-ios.yml` (CT-11-017) par l'utilisateur après la poussée de la branche ; consigner le résultat.
-- [ ] **Step 3:** campagne de recette : pas-à-pas des cas manuels prêts ; état constaté, limites restantes, décision de sortie proposée.
+- [x] **Step 1:** documentation alignée sur le réalisé.
+- [x] **Step 2:** préparer le premier déclenchement manuel de `mobile-ios.yml` (CT-11-017) par l'utilisateur après la poussée de la branche ; consigner le résultat.
+- [x] **Step 3:** campagne de recette : pas-à-pas des cas manuels prêts ; état constaté, limites restantes, décision de sortie proposée.
 - [ ] **Step 4: Vérifier** : CI de la PR verte (`backend`, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
 
 ## Dépendances
@@ -312,3 +312,4 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), avec un point d'avancement 
 | 07/12/2026 | Points ouverts 1 à 4 validés par l'utilisateur selon les recommandations (D1 : suppression du realm `healthy` ; D17 : US-001 critères 1 à 3 ; D13 : Pro mobile à l'itération 15 ; D4 : simulateur seul) ; **plan validé** |
 | 07/12/2026 | Point d'arrêt 1 : `platform_roles` porté par le mapper standard et filtré par les services (D5, D7, Task 5) au lieu d'un mapper Java ; client `healthy-e2e` dédié au flux par mot de passe des E2E, `healthy-backoffice` en code d'autorisation seulement (D2) |
 | 07/12/2026 | Point d'arrêt 2 : routes héritées présentes au contrat avec une politique héritée inscrites dans `Contract/legacy-policies.txt`, liste figée décroissante (D10) |
+| 07/12/2026 | Point d'arrêt 4 : variables de pile `HEALTHY_KC_HOSTNAME` et `HEALTHY_KC_HOSTNAME_ADMIN` (défauts inchangés) pour que l'émulateur ouvre l'émetteur de Keycloak (D14) ; `Microsoft.Extensions.Http` ajouté à Core (`IHttpClientFactory`) |

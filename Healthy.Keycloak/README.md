@@ -48,6 +48,10 @@ Dépendances, toutes **hors du JAR livré** (portée `provided` ou `test`) :
 | `com.github.dasniko:testcontainers-keycloak` | test | Apache-2.0 |
 | `com.fasterxml.jackson.core:jackson-databind` | test | Apache-2.0 |
 
+## Utilisateurs de la plateforme
+
+Les clients de ce fournisseur sont les applications du realm `patients` : `patient-web` (navigateur) et l'application Seneya mobile (navigateur du système par `WebAuthenticator`, client `healthy-patient-mobile`, redirection `ci.healthy.seneya.patient://callback`, jeton hors ligne de 90 jours glissants). Lecture du code en développement et révocation d'une session : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md), section « Identité ».
+
 ## Image
 
 `docker/keycloak/Dockerfile` (contexte : racine du dépôt) construit le JAR avec le wrapper puis l'ajoute à l'image Keycloak (`/opt/keycloak/providers`, `kc.sh build`). `docker-compose.yml` l'utilise et importe les deux realms ; le simulateur y est actif (`KC_SPI_SMS_SENDER_PROVIDER=simulator`).
