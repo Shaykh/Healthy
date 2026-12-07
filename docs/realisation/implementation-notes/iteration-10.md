@@ -688,3 +688,17 @@ Les autres erreurs signalées en même temps (`Cannot find module '@angular/core
 - **Vert** : code 0 après le correctif.
 - Builds de production des trois applications : verts ; `dist/<app>/browser/assets/logos/seneya-icone-app.svg` est présent, `favicon.ico` absent.
 - Aucune référence restante à `favicon` dans `Healthy.Web/projects`, l'E2E ni la configuration nginx.
+
+## Correction : test lié au temps instable dans `Healthy.Shared` (job `backend` de la PR, 07/12/2026)
+
+**Constat** : le job `backend` échoue sur `Given_HostStoppedDuringRequeueDelay_When_Forwarding_Then_DelayInterruptedAndNoStoppedConsumerCriticalLog` (`RabbitMQIntegrationEventConsumerHostTests`), avec `stopwatch.Elapsed should be less than 00:00:00.7 but was 00:00:00.768`. Aucun fichier de `Healthy.Shared` n'a changé dans l'itération 10 : il s'agit d'un test instable.
+
+**Cause** : le test mesure la durée totale (pause de 100 ms, puis `StopAsync`, puis fin du transfert) et exige moins de 700 ms. Avec la collecte de couverture, le runner a pris 768 ms, alors que l'attente avait bien été interrompue.
+
+**Correctif** : le seuil passe à 900 ms, avec un commentaire dans le test. **Justification de l'assouplissement** (règle 5 de `CLAUDE.md`) : sans interruption, l'attente seule dure `RequeueDelayOnCopyFailure` (1 s), donc le total dépasse 1000 ms ; le seuil de 900 ms détecte toujours une attente non interrompue. Rendre le test déterministe demanderait d'injecter un `TimeProvider` dans le code de production de `Healthy.Shared`, ce qui sort du périmètre de l'itération.
+
+**Preuves** :
+- **Mutation** : `Task.Delay(RequeueDelayOnCopyFailure)` sans le jeton d'arrêt fait échouer le test, à 1043 ms ; le code de production a ensuite été rétabli sans écart.
+- La classe de tests passe 5 fois de suite (19 tests à chaque passage).
+- `Healthy.Shared` hors intégration : 513 tests verts.
+- `dotnet format --verify-no-changes` : code 0.

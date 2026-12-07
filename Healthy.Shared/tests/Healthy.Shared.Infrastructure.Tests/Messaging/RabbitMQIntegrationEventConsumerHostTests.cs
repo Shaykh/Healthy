@@ -226,7 +226,10 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
         await forwarding;
         stopwatch.Stop();
 
-        stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromMilliseconds(700));
+        // Sans interruption, l'attente seule dure RequeueDelayOnCopyFailure (1 s) : le total dépasse alors 1000 ms. Le seuil de 900 ms garde
+        // ce pouvoir de discrimination tout en laissant 800 ms à StopAsync sur un runner chargé (collecte de couverture : 768 ms constatées
+        // en CI avec l'ancien seuil de 700 ms, attente pourtant interrompue).
+        stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromMilliseconds(900));
         channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
         logger.Entries.Count(e => e.Level == LogLevel.Critical && e.Message.Contains("consumer of")).ShouldBe(0);
         logger.Entries.Count(e => e.Level == LogLevel.Information && e.Message.Contains("host is stopping")).ShouldBe(1);
