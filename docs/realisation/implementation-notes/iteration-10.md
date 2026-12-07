@@ -551,7 +551,7 @@ Cahier `docs/realisation/recette/iteration-10.md` mis à jour : statuts, pas-à-
 
 ## Limites restantes
 
-1. **Mesure sur appareil réel** (CT-10-011) : démarrage à froid (< 4 s), mémoire (< 200 Mo) et installation sur un Android d'entrée de gamme non faits ; seule la taille d'APK est mesurée (31,0 Mo). Le démarrage de 3,2 s sur l'émulateur n'est pas représentatif.
+1. **Mesure sur appareil réel** (CT-10-011) : faite le 07/12/2026 et budgets tenus (détail dans la section « Recette » en fin de note), mais sur un appareil de **milieu de gamme** (Xiaomi Poco X3 NFC, 2020, 5,5 Gio de mémoire vive), seul disponible. Les valeurs sont probablement optimistes par rapport à la cible d'entrée de gamme : la mesure est à refaire sur un appareil de 2 à 3 Go de mémoire vive avant l'itération 19, où le budget devient bloquant. Script : `Healthy.Mobile/scripts/measure-android.ps1`.
 2. **Premier déclenchement du job iOS** (CT-10-012) : `mobile-ios.yml` n'a jamais tourné (pas de Mac). Après la décision de l'utilisateur du 04/12/2026, l'ensemble iOS est **10.0.401** (.NET for iOS 26.5.10318, Xcode 26.6 présent sur `macos-26`) et non 10.0.404 (Xcode 27.2, absent des images) ; compatibilité avec `Microsoft.Maui.Controls` 10.0.110 établie par les paquets (minimum 10.0.0), **mais association jamais construite** : à constater au premier déclenchement. Les ensembles iOS et Android diffèrent jusqu'à ce qu'une image porte Xcode 27.2 (README de `Healthy.Mobile`). Les fichiers de `Platforms/iOS` (gabarit du SDK) et l'absence de signature restent à vérifier ; `maui-ios` pourrait exiger l'installation du manifeste Android pour la restauration si `HealthyMobileAndroid=false` ne suffit pas.
 3. **Job `mobile` non vérifié sur Ubuntu** : installation de la charge de travail épinglée (`--version 10.0.404`), JDK 21 de l'image, cible `InstallAndroidDependencies` (plateforme 36 et build-tools) : à constater sur la PR ; une échéance de 45 minutes est prévue (construction de deux APK en environ 3 minutes chacune sur le poste).
 4. **Captures « avant » du back-office** (CT-10-002) : les captures de référence « avant » le thème Vitalité n'ont pas été prises avant la migration (limite des points d'arrêt 1 et 2) ; la comparaison visuelle se fait sur les captures « après ».
@@ -702,3 +702,23 @@ Les autres erreurs signalées en même temps (`Cannot find module '@angular/core
 - La classe de tests passe 5 fois de suite (19 tests à chaque passage).
 - `Healthy.Shared` hors intégration : 513 tests verts.
 - `dotnet format --verify-no-changes` : code 0.
+
+## Recette : CT-10-010 et CT-10-011 sur appareil réel (07/12/2026)
+
+**Appareil** : Xiaomi M2007J20CG (`surya`, commercialisé sous le nom Poco X3 NFC, 2020), Android 12 (API 31), `MemTotal` de 5 765 072 ko, soit 5,5 Gio. C'est un appareil de **milieu de gamme**, pas d'entrée de gamme (voir la limite 1). Les applications ont été installées en Release et signées avec la clé de débogage.
+
+**CT-10-010** : OK (joué par l'utilisateur). Les deux APK s'installent par `adb install -r` et affichent la charte. `adb` n'étant pas dans le PATH, le cahier indique désormais un alias de session (`Set-Alias adb "$env:ANDROID_HOME\platform-tools\adb.exe"`), sans rien modifier sur le poste.
+
+**CT-10-011** : nouveau script `Healthy.Mobile/scripts/measure-android.ps1`, car les commandes manuelles du cahier étaient jugées confuses en recette. Il lit `adb` dans `ANDROID_HOME`, vérifie que l'écran est allumé et déverrouillé, puis pour chaque application :
+- taille de l'APK ;
+- 5 démarrages à froid (`am start -W -S`, `TotalTime`) ;
+- `TOTAL PSS` de `dumpsys meminfo`.
+
+Il ne fait jamais échouer un budget. Premier essai écran verrouillé : `LaunchState: UNKNOWN` sans `TotalTime`, d'où la vérification de l'écran ajoutée au script.
+
+| Application | APK | Démarrage à froid, moyenne (min. à max.) | PSS | Budgets (40 Mo, 4 s, 200 Mo) |
+| --- | --- | --- | --- | --- |
+| Patient | 29,6 Mio | 1011 ms (983 à 1087) | 135,0 Mio | Tenus |
+| Pro | 29,6 Mio | 1459 ms (994 à 3032) | 132,4 Mio | Tenus |
+
+Les cinq mesures de Pro valent 1179, 1027, 994, 3032 et 1065 ms. La valeur de 3032 ms est isolée ; sans elle, la moyenne serait de 1066 ms. Les tailles en Mio correspondent aux 31,0 Mo (décimaux) constatés en local, environ 31 millions d'octets.
