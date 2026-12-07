@@ -1,0 +1,78 @@
+# Cahier de recette - Iteration 11 : Identité
+
+Périmètre : realms Keycloak `patients` et `professionals`, authenticator OTP SMS et simulateur, claims et audience, validation des jetons par les services et la Gateway, politiques POL-1xx et `IAccessGuard`, connexion des applications web (`patient-web`, `pro-portal`, back-office) et de l'application Patient mobile, sélecteur d'établissement. Plan : [planning/iteration-11-identite.md](../../../planning/iteration-11-identite.md) ; note : [implementation-notes/iteration-11.md](../implementation-notes/iteration-11.md) ; matrice : [matrice-tracabilite.md](matrice-tracabilite.md).
+
+Statut de la campagne : **en cours de rédaction** (point d'arrêt 1 : volets automatiques de CT-11-001 à 004, 009, 014 et 015 constatés ; les autres cas sont rédigés et seront joués aux points d'arrêt suivants).
+
+## Principe
+
+- Les cas **manuels** (volets navigateur et appareil de CT-11-001, 003, 005, 006, 008, 014, 015, 016) sont joués par l'utilisateur ; les autres sont **automatisés** : leur résultat est constaté par la CI de la PR (jobs `keycloak`, `backend`, `web`, `mobile`, `e2e`, `mobile-ios`).
+- Chaque cas cite l'exigence (critère du plan, décision `D<n>`, US, règle de gestion) et la tâche qui le livre.
+- Statuts : À jouer, OK, KO, Non joué (avec justification).
+- Les **essais par mutation** (CT-11-013) consistent à introduire volontairement l'écart que le contrôle doit détecter, constater l'échec, puis retirer la mutation ; la commande, la sortie résumée et le retrait sont consignés dans la note de réalisation.
+- **Aucun code OTP n'est écrit dans un journal**, simulateur compris : le code est lu par la ressource du simulateur (voir plus bas).
+
+## Prérequis de l'environnement de recette
+
+Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points propres à cette itération.
+
+1. **JDK 21** et wrapper Maven versionné (`Healthy.Keycloak/healthy-keycloak-sms-otp/mvnw`) : aucune installation de Maven. Tests unitaires : `cd Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B test`.
+2. **Docker, donc sous WSL** (pas de Docker sous Windows sur ce poste), depuis une copie du dépôt hors de `/mnt/c` sans sorties de build :
+
+   ```bash
+   rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude /Healthy.Web/dist --exclude .angular --exclude coverage --exclude target /mnt/c/Cheick/healthy/ ~/hs-it11/
+   cd ~/hs-it11/Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B verify      # test d'intégration (Testcontainers)
+   cd ~/hs-it11 && docker compose -p hy-it11 -f docker-compose.yml -f docker-compose.full.yml up -d --build
+   ```
+
+   Le projet compose `hy-it11` évite de toucher aux conteneurs existants ; arrêt : `docker compose -p hy-it11 -f docker-compose.yml -f docker-compose.full.yml down -v`. Si un port est déjà pris (Redis `6379`), publier Redis ailleurs : `REDIS_PORT=6390`.
+3. **Lire le code du simulateur** (cas manuels d'inscription) : après avoir saisi le numéro, `curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000000"` renvoie les derniers messages du numéro (le plus récent en dernier) ; le code à 6 chiffres est dans le texte. La ressource n'existe que si le simulateur est actif (`KC_SPI_SMS_SENDER_PROVIDER=simulator`, valeur de `docker-compose.yml`).
+4. **Utilisateurs de développement** (mots de passe de développement, jamais ceux d'un environnement réel) : voir `docker/keycloak/realm-professionals.json` et `realm-patients.json`.
+5. **Mobile** (CT-11-005, 006, 016) : émulateur Android avec un verrouillage d'écran (biométrie ou code), de l'itération 10.
+
+## Cas de test
+
+| CT | Cas | Exigence | Tâche | Type | Test automatisé ou procédure | Statut |
+| --- | --- | --- | --- | --- | --- | --- |
+| CT-11-001 | Un numéro valide jamais inscrit reçoit un code ; saisi dans les 5 minutes, il crée le compte (rôle `patient`) et ouvre la session | US-001 c1, RG-001, RG-002 | 3 | Auto (JUnit, intégration Keycloak) + Manuel (`patient-web`, application Patient) | `SmsOtpFlowIT` (inscription complète par le flux `browser`) ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 34 unitaires et 14 d'intégration verts) ; volet manuel à jouer |
+| CT-11-002 | Trois codes erronés : un nouveau code est exigé ; un code de plus de 5 minutes est refusé | US-001 c2, RG-002 | 3 | Auto (JUnit) | `OtpServiceTest`, `SmsOtpFlowIT` | Automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` verts) |
+| CT-11-003 | Sixième envoi dans l'heure refusé, avec l'heure de nouvel essai | US-001 c3, RG-002 | 3 | Auto (JUnit) + Manuel | `OtpServiceTest`, `SmsOtpFlowIT` ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 34 unitaires et 14 d'intégration verts) ; volet manuel à jouer |
+| CT-11-004 | Numéro hors format refusé ; un numéro déjà inscrit se connecte sans créer de second compte ; aucun code dans les journaux | RG-001, guide A.11 | 3 | Auto (JUnit, recherche dans les journaux du conteneur) | `PhoneNumberTest`, `OtpServiceTest`, `NoOtpInLogsTest`, `SmsOtpFlowIT` | Automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` verts) |
+| CT-11-005 | Application Patient : appareil connecté depuis moins de 90 jours, déverrouillage par biométrie ou code de l'appareil, sans OTP | US-002 c1 | 10 | Auto (règle de décision dans Core) + Manuel (appareil) | Tests de `Healthy.Mobile.Core.Tests/Authentication` ; pas-à-pas à la Task 10 | À jouer |
+| CT-11-006 | Session révoquée dans la console Keycloak, ou jeton de plus de 90 jours : un nouvel OTP est exigé | US-002 c2 | 10 | Auto (Core) + Manuel | Idem ; révocation selon `docs/RUNBOOKS.md` | À jouer |
+| CT-11-007 | Une requête désignant un établissement dont le professionnel n'est pas membre est refusée (`403 establishment.not_member`), avec un vrai jeton du realm `professionals` | US-017 c1 | 9 | Auto (Gateway, E2E) | Cas E2E de la Task 9 | À jouer |
+| CT-11-008 | `pro-portal` : le sélecteur liste les établissements du claim ; la bascule change l'établissement actif et l'en-tête transmis | US-017 c2 (partiel, D11) | 8 | Auto (Vitest) + Manuel | Specs de `shared/establishment` et `pro-portal` | À jouer |
+| CT-11-009 | Les jetons portent `patient_id`, `establishments`, `professional_id`, `platform_roles` et l'audience `healthy-api` ; l'utilisateur ne peut pas modifier ces attributs (console de compte, API de compte) | D2, D5 | 4 | Auto (intégration Keycloak) | `RealmClaimsIT` | Automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` verts) |
+| CT-11-010 | Les services et la Gateway acceptent les jetons des deux realms et refusent un autre émetteur ou une autre audience | D7 | 5 | Auto (Shared, Gateway) | Tests de la Task 5 | À jouer |
+| CT-11-011 | Politiques POL-1xx : matrice rôles × établissement actif (accordé, `403`, `401`) | D8, sécurité § 6 et § 10 | 6 | Auto (Shared) | Tests de la Task 6 | À jouer |
+| CT-11-012 | `IAccessGuard` : `self`, `self-or-guardian` (aucune délégation), `active-establishment` | D9 | 6 | Auto (Shared) | Tests de la Task 6 | À jouer |
+| CT-11-013 | Une route dont la politique diffère de son `x-policy` fait échouer la CI | D10 | 7 | Auto (essai par mutation consigné) | `ContractCoverage` de la Task 7 | À jouer |
+| CT-11-014 | Le back-office fonctionne avec le realm `professionals` (connexion, parcours existants) ; les tests E2E existants passent | D1 | 4 et 9 | Auto (E2E) + Manuel (pile complète) | `dotnet test Healthy.E2E/Healthy.E2E.slnx` ; connexion de `e2e-admin` au back-office (`http://localhost:4300`) | Volet E2E constaté le 07/12/2026 (23 tests verts sous WSL avec le realm `professionals`) ; volet manuel (navigateur) à jouer |
+| CT-11-015 | TOTP exigé pour `establishment_admin`, `platform_admin`, `verifier`, proposé aux autres | D6 | 4 | Auto (intégration Keycloak) + Manuel | `RealmClaimsIT` (flux de connexion) ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 34 unitaires et 14 d'intégration verts) ; volet manuel à jouer |
+| CT-11-016 | Application Patient en Debug : `GET /health` de la Gateway de développement réussit depuis l'émulateur ; l'APK Release n'autorise aucun trafic en clair | REV-10-013, D14 | 10 | Auto (contrôle de l'APK en CI) + Manuel | Task 10 | À jouer |
+| CT-11-017 | Les deux applications compilent pour iOS (repris de CT-10-012) | D15, H8 | 11 | Auto (`mobile-ios.yml`, déclenchement manuel) | Déclenchement par l'utilisateur après la poussée de la branche | À jouer |
+
+## Pas-à-pas des cas manuels
+
+### CT-11-001 et CT-11-003 : inscription et limite d'envois (`patient-web`, application Patient)
+
+Prérequis : pile démarrée (prérequis 2), un numéro fictif jamais utilisé, par exemple `+2250700000001`. Les volets `patient-web` et application Patient s'ajoutent aux Tasks 8 et 10 ; au point d'arrêt 1, le flux se joue sur la page de connexion du realm `patients` (`http://localhost:8080/realms/patients/account`).
+
+1. Ouvrir l'URL ci-dessus et se connecter : le formulaire demande le numéro de téléphone.
+2. Saisir un numéro hors format (`0700000001`, `+22507000`) : message d'erreur de format, aucun code envoyé (RG-001).
+3. Saisir `+2250700000001` : le formulaire du code s'affiche.
+4. Lire le code (prérequis 3), le saisir dans les 5 minutes : le compte est créé (nom d'utilisateur `+2250700000001`, rôle `patient`) et la session s'ouvre.
+5. Se déconnecter puis recommencer avec le même numéro : connexion sans second compte (console d'administration, realm `patients`, un seul utilisateur pour ce numéro).
+6. Limite d'envois : demander cinq codes (« renvoyer le code ») puis un sixième : refus, message indiquant l'heure de nouvel essai.
+
+### CT-11-015 : TOTP des rôles à privilèges
+
+Prérequis : pile démarrée. Realm `professionals`, utilisateurs de développement de `realm-professionals.json` (un `establishment_admin`, un `platform_admin`, un `verifier` et un utilisateur ordinaire).
+
+1. Se connecter en tant que `platform_admin` (mot de passe de développement) : Keycloak impose la configuration d'un authentificateur TOTP.
+2. Idem pour `verifier` et pour `establishment_admin` (porteur du rôle technique `mfa_required`).
+3. Se connecter avec l'utilisateur ordinaire : aucune configuration TOTP imposée ; l'enregistrement d'un TOTP reste possible depuis la console de compte.
+
+## Synthèse de la campagne
+
+À renseigner à la clôture de l'itération (point d'arrêt 4).

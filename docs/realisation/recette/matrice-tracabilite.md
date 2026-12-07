@@ -56,3 +56,25 @@ Identifiant du plan de travail, cas de recette, test automatisé. Statuts rensei
 | REV-08-011 | Page d'accueil : santé dégradée (503) affichée avec le détail par service ; erreurs HTTP traduites | CT-08-006 | `gateway-health.service.spec.ts` : `Given_DegradedBackends_When_GetHealthReturns503WithHealthBody_Then_ReturnsBodyWithLatency` ; `admin-dashboard.component.spec.ts` : `Given_HttpError_When_RequestFails_Then_TranslatedStatusMessageIsShown` | Corrigé le 01/12/2026, tests verts ; CT-08-006 OK (01/12/2026) |
 | AN-08-01 | Formulaires Patient et Personnel : longueurs maximales alignées sur l'API, message de longueur traduit (au lieu de « Obligatoire ») | CT-08-007 | `patient-form.component.spec.ts` et `staff-form.component.spec.ts` : `Given_<champ>_AboveApiLimit_When_Blurred_Then_MaxLengthMessageShownAndSubmitDisabled`, `Given_Email_AboveApiLimit_…`, `…_AtApiLimit_When_Rendered_Then_SubmitEnabled` | Corrigé le 01/12/2026, tests verts ; CT-08-007 OK (01/12/2026) |
 | D12 | Descriptions des commentaires XML dans le document Swagger | CT-08-005 | `ApiSwaggerDocumentationTests.Given_DevelopmentApi_When_GetSwaggerDocument_Then_ContainsControllerActionSummary` | Mécanisme livré, test vert ; CT-08-005 OK (01/12/2026) |
+
+## Iteration 11 - Identité
+
+US-001 critère 4 (âge minimal, RG-003), profil, consentement initial et `patient.registered` : **itération 13** (D17).
+
+| Identifiant | Exigence | CT | Test automatisé | Statut |
+| --- | --- | --- | --- | --- |
+| US-001 c1 | Numéro valide jamais inscrit : code reçu, compte créé à la vérification (rôle `patient`), session ouverte (RG-001, RG-002) | CT-11-001, CT-11-004 | `PhoneNumberTest`, `OtpServiceTest`, `SmsOtpFlowIT` ; manuel : `patient-web`, application Patient | Authenticator livré (Task 3), test vert ; volets web et mobile aux Tasks 8 et 10 |
+| US-001 c2 | Trois codes erronés : nouveau code exigé ; code de plus de 5 minutes refusé (RG-002) | CT-11-002 | `OtpServiceTest`, `SmsOtpFlowIT` | Livré (Task 3), test vert |
+| US-001 c3 | Sixième envoi dans l'heure refusé avec l'heure de nouvel essai (RG-002) | CT-11-003 | `OtpServiceTest`, `SmsOtpFlowIT` ; manuel | Livré (Task 3), test vert |
+| US-002 c1 | Appareil connecté depuis moins de 90 jours : déverrouillage biométrique, sans OTP | CT-11-005 | Tests de `Healthy.Mobile.Core.Tests/Authentication` ; manuel (appareil) | Task 10 |
+| US-002 c2 | Session révoquée ou jeton de plus de 90 jours : nouvel OTP | CT-11-006 | Idem ; manuel | Task 10 |
+| US-017 c1 | Établissement dont le professionnel n'est pas membre : `403 establishment.not_member` | CT-11-007 | Gateway ; cas E2E avec un vrai jeton `professionals` | Task 9 |
+| US-017 c2 | Sélecteur d'établissement, agenda filtré (partiel, D11 : l'agenda arrive à l'itération 15) | CT-11-008 | Specs Vitest ; manuel | Task 8 |
+| D2, D5 | Claims `patient_id`, `establishments`, `professional_id`, `platform_roles`, audience `healthy-api` ; attributs en lecture seule | CT-11-009 | `RealmClaimsIT` | Task 4 |
+| D6 | TOTP exigé pour `establishment_admin`, `platform_admin`, `verifier` | CT-11-015 | `RealmClaimsIT` ; manuel | Task 4 |
+| D7 | Jetons des deux realms acceptés, autre émetteur ou audience refusés | CT-11-010 | Tests de `Healthy.Shared.Infrastructure.Tests` et `Healthy.Gateway.Tests` | Task 5 |
+| D8, D9 | Politiques POL-1xx et `IAccessGuard` | CT-11-011, CT-11-012 | Tests de `Healthy.Shared` | Task 6 |
+| D10 | Politique d'une route égale à son `x-policy` | CT-11-013 | `ContractCoverage` (essai par mutation) | Task 7 |
+| D1 | Back-office et E2E sur le realm `professionals` | CT-11-014 | `Healthy.E2E` | Task 4 (realm) et Task 9 |
+| REV-10-013, D14 | Trafic en clair limité au Debug | CT-11-016 | Contrôle de l'APK en CI | Task 10 |
+| CT-10-012 (repris) | Compilation iOS | CT-11-017 | `mobile-ios.yml` (manuel) | Task 11 |

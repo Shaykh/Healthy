@@ -100,3 +100,17 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+
+  # Keycloak authenticator (Iteration 11, D15): Maven dependencies of the provider. keycloak.version (pom.xml) follows the Keycloak
+  # image of docker/keycloak/Dockerfile and docker-compose.yml: it goes up with the image, never alone.
+  - package-ecosystem: maven
+    directory: /Healthy.Keycloak/healthy-keycloak-sms-otp
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "org.keycloak:*"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

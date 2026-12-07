@@ -60,7 +60,11 @@ services:
       retries: 5
 
   keycloak:
-    image: quay.io/keycloak/keycloak:25.0@sha256:82c5b7a110456dbd42b86ea572e728878549954cc8bd03cd65410d75328095d2
+    # Keycloak 25.0 with the SMS one-time-password authenticator (D15): docker/keycloak/Dockerfile builds it with the Maven wrapper.
+    build:
+      context: .
+      dockerfile: docker/keycloak/Dockerfile
+    image: healthy/keycloak:dev
     container_name: healthy-keycloak
     command: start-dev --import-realm
     environment:
@@ -69,20 +73,24 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_HOSTNAME_STRICT: "false"
       # Single issuer seen from the host and from the containers (D24): a token obtained on http://localhost:8080
-      # carries iss=http://localhost:8080/realms/healthy, while containers read metadata and keys through the internal network.
+      # carries iss=http://localhost:8080/realms/<realm> (patients or professionals), while containers read metadata and keys through the internal network.
       KC_HOSTNAME: http://localhost:8080
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # SMS simulator (D4): keeps the messages in memory and serves them on /realms/patients/sms-simulator/messages?phone=...
+      # (development, CI and acceptance only; a real aggregator adapter replaces it by configuration).
+      KC_SPI_SMS_SENDER_PROVIDER: simulator
     ports:
       - "8080:8080"
     volumes:
-      - ./docker/keycloak/realm-healthy.json:/opt/keycloak/data/import/realm-healthy.json:ro
+      - ./docker/keycloak/realm-patients.json:/opt/keycloak/data/import/realm-patients.json:ro
+      - ./docker/keycloak/realm-professionals.json:/opt/keycloak/data/import/realm-professionals.json:ro
     healthcheck:
       # The Keycloak image has neither curl nor wget: raw HTTP request on the realm endpoint through bash.
       test:
         - CMD-SHELL
         - >-
           exec 3<>/dev/tcp/127.0.0.1/8080 &&
-          printf 'GET /realms/healthy HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          printf 'GET /realms/professionals HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
           grep -q '200 OK' <&3
       interval: 10s
       timeout: 5s

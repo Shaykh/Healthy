@@ -3,13 +3,14 @@
 #   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 #
 # Authentication modes (D25), selected by HEALTHY_AUTH_AUTHORITY:
-#   - Keycloak (default)        : Authority = internal Keycloak URL; tokens come from http://localhost:8080 (single issuer, D24);
+#   - Keycloak (default)        : Authority = internal URL of the realm "professionals"; tokens come from http://localhost:8080 (single host, D24).
+#                                 Iteration 11, Task 4: the services still validate one issuer; Task 5 adds the realm "patients" (D7);
 #   - Development (HEALTHY_AUTH_AUTHORITY= empty): development identity scheme (role admin), no token needed.
 # Host ports follow the HTTP ports of launchSettings.json (D28); containers listen on 8080 in plain HTTP.
 
 x-auth-environment: &auth-environment
   ASPNETCORE_ENVIRONMENT: Development
-  Authentication__Authority: ${HEALTHY_AUTH_AUTHORITY-http://keycloak:8080/realms/healthy}
+  Authentication__Authority: ${HEALTHY_AUTH_AUTHORITY-http://keycloak:8080/realms/professionals}
   Authentication__RequireHttpsMetadata: "false"
   Authentication__Audience: healthy-api
 
@@ -163,8 +164,8 @@ services:
       DASHBOARD_GATEWAY_URL: http://localhost:5160
       DASHBOARD_KEYCLOAK_ENABLED: ${DASHBOARD_KEYCLOAK_ENABLED:-true}
       DASHBOARD_KEYCLOAK_URL: http://localhost:8080
-      DASHBOARD_KEYCLOAK_REALM: healthy
-      DASHBOARD_KEYCLOAK_CLIENT_ID: healthy-api
+      DASHBOARD_KEYCLOAK_REALM: professionals
+      DASHBOARD_KEYCLOAK_CLIENT_ID: healthy-backoffice
     ports:
       - "4300:8080"
     depends_on:

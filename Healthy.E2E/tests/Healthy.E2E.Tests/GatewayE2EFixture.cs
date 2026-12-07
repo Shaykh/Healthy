@@ -119,11 +119,11 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
     /// <summary>Obtient un jeton d'accès par <i>password grant</i> sur l'utilisateur de test du realm de développement (AN-08).</summary>
     private async Task<string> RequestTokenAsync()
     {
-        var tokenUrl = Setting("KeycloakTokenUrl", "http://localhost:8080/realms/healthy/protocol/openid-connect/token");
+        var tokenUrl = Setting("KeycloakTokenUrl", "http://localhost:8080/realms/professionals/protocol/openid-connect/token");
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["grant_type"] = "password",
-            ["client_id"] = Setting("KeycloakClientId", "healthy-api"),
+            ["client_id"] = Setting("KeycloakClientId", "healthy-e2e"),
             ["username"] = Setting("KeycloakUsername", "e2e-admin"),
             ["password"] = Setting("KeycloakPassword", "e2e-dev-password")
         });
