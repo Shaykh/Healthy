@@ -622,3 +622,16 @@ Revue : `docs/realisation/revues/iteration-10-fin-revue-1.md` (REV-10-001 à REV
 | `git grep` des actions non épinglées par SHA dans `.github/workflows` | Vide |
 
 **Pile complète sous WSL** : non nécessaire : rien du back-end, du compose ni de `openapi.yaml` n'a changé. **Non vérifiables localement** : les jobs `mobile`, `mobile-ios` et le contrôle Dependabot (constat sur la PR). **Observation** : l'APK Patient mesure 30 705 411 octets (31 011 485 à la revue), soit 306 ko de moins, sans cause identifiée dans ce lot (la couleur de l'icône est inchangée) ; le budget de 40 Mo est tenu.
+
+## Correction : tests d'architecture mobile sous Linux (CI de la PR, 07/12/2026)
+
+**Constat** : au premier passage du job `mobile`, l'étape « Architecture tests » échoue sur 3 des 11 tests (`Given_UiProject_When_ReadingItsReferences_Then_OnlyCore` et les deux cas de `Given_ApplicationProject_When_ReadingItsReferences_Then_OnlyCoreAndUi`). Les noms lus valent `..\Healthy.Mobile.Core\Healthy.Mobile.Core` au lieu de `Healthy.Mobile.Core`. **Cause** : les `.csproj` écrivent les `ProjectReference` avec le séparateur Windows `\`, et sous Linux `Path.GetFileNameWithoutExtension` ne le reconnaît pas comme séparateur. Le défaut n'était pas visible sur le poste Windows. Effet de bord : sous Linux, `Given_ApplicationProject_When_ReadingItsReferences_Then_ItDoesNotReferenceTheOtherApplication` passait sans rien vérifier.
+
+**Correctif** : nouvelle méthode `ProjectName`, qui normalise `\` en `/` avant d'extraire le nom. Nouveau test `Given_ProjectReferenceWithEitherSeparator_When_ExtractingTheName_Then_OnlyTheProjectName`, en deux cas : séparateur Windows et séparateur `/`.
+
+**Preuves** :
+- sous Linux (WSL, copie du dépôt), avec l'ancienne extraction : 4 échecs, les 3 de la CI et le nouveau test ;
+- avec le correctif : 13 tests verts sous Linux et 13 sous Windows ;
+- `dotnet format --verify-no-changes` : code 0.
+
+Aucun test supprimé ni affaibli.

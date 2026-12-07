@@ -31,8 +31,23 @@ public class MobileArchitectureTests
     /// <summary>Noms des projets référencés (<c>ProjectReference</c>) par un .csproj de la solution.</summary>
     internal static IReadOnlyList<string> ProjectReferences(string csprojPath) =>
         XDocument.Load(csprojPath).Descendants("ProjectReference")
-            .Select(e => Path.GetFileNameWithoutExtension((string?)e.Attribute("Include") ?? string.Empty))
+            .Select(e => ProjectName((string?)e.Attribute("Include") ?? string.Empty))
             .ToList();
+
+    /// <summary>
+    /// Nom d'un projet à partir de l'attribut <c>Include</c> d'une <c>ProjectReference</c>. Les .csproj utilisent le séparateur Windows (<c>\</c>),
+    /// que <see cref="Path"/> ne reconnaît pas sous Linux (CI) : il est normalisé avant l'extraction du nom.
+    /// </summary>
+    internal static string ProjectName(string include) =>
+        Path.GetFileNameWithoutExtension(include.Replace('\\', '/'));
+
+    [Theory]
+    [InlineData(@"..\Healthy.Mobile.Core\Healthy.Mobile.Core.csproj")]
+    [InlineData("../Healthy.Mobile.Core/Healthy.Mobile.Core.csproj")]
+    public void Given_ProjectReferenceWithEitherSeparator_When_ExtractingTheName_Then_OnlyTheProjectName(string include)
+    {
+        ProjectName(include).ShouldBe("Healthy.Mobile.Core");
+    }
 
     [Fact]
     public void Given_CoreAssembly_When_CheckingDependencies_Then_NoMauiNoApplicationProjectNoHealthyShared()
