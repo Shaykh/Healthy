@@ -635,3 +635,20 @@ Revue : `docs/realisation/revues/iteration-10-fin-revue-1.md` (REV-10-001 à REV
 - `dotnet format --verify-no-changes` : code 0.
 
 Aucun test supprimé ni affaibli.
+
+## Correction : course au démarrage de PostgreSQL (job `e2e` de la PR, 07/12/2026)
+
+**Constat** : sur la PR, le job `e2e` échoue à l'étape `docker compose … up -d --build`, avec `service "migrations" didn't complete successfully: exit 1`. Les images se construisent, et PostgreSQL est déclaré `Healthy` dès son premier sondage.
+
+**Cause** : le healthcheck `pg_isready -U postgres` interroge le socket Unix. Pendant `init.sh` (deux rôles, puis sept bases), l'image fait tourner un serveur temporaire qui n'écoute que sur ce socket. Le conteneur peut donc être déclaré sain avant que le vrai serveur accepte les connexions TCP. Compose lance alors `migrations`, qui se connecte à `postgres:5432` et échoue. La course existe depuis l'itération 09, quand `init.sh` s'est allongé ; aucun fichier de l'itération 10 ne touche `migrations` ni les scripts PostgreSQL.
+
+**Preuve** : un conteneur jetable, `hs-pgrace-test`, a été lancé sous WSL avec la même image (même empreinte) et les mêmes scripts, sans port publié, sans volume nommé ni pile de l'utilisateur. Il a été sondé toutes les 0,2 s :
+- d'abord `socket=up tcp=down` : c'est le serveur temporaire (`listening on Unix socket` seul) ;
+- puis tout est indisponible pendant le redémarrage ;
+- enfin `socket=up tcp=up`, environ 3 s plus tard, après `listening on IPv4 address "0.0.0.0"`.
+
+**Correctif** (`docker-compose.yml`) :
+- sondage TCP `pg_isready -h 127.0.0.1 -U …`, qui reste négatif pendant tout le serveur temporaire ;
+- `start_period: 60s`, pour que les échecs pendant l'initialisation sur un runner lent ne rendent pas le conteneur `unhealthy`.
+
+`docker compose -f docker-compose.yml -f docker-compose.full.yml config --quiet` : valide. La pile complète n'a pas été relancée localement, parce que les noms de conteneurs fixes (`healthy-postgres`…) entreraient en conflit avec la pile du poste. La preuve finale sera le job `e2e` de la PR.
