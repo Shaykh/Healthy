@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fichier généré par Healthy.DesignSystem/build.mjs depuis tokens/ : ne pas modifier à la main. -->
+<!-- Couleur de marque (jeton color.primary.default, thème clair), importée par Healthy.Mobile/build/Maui.props :
+     Color="$(HyBrandPrimary)" sur MauiIcon et MauiSplashScreen. -->
+<Project>
+  <PropertyGroup>
+    <HyBrandPrimary>#1E5C3A</HyBrandPrimary>
+  </PropertyGroup>
+</Project>

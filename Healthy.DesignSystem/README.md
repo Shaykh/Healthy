@@ -1,6 +1,6 @@
 # Healthy.DesignSystem – charte graphique « Vitalité »
 
-Source unique de la charte graphique de toutes les applications Healthy : backoffice web (`Healthy.Dashboard`), web grand public, applications mobiles .NET MAUI professionnelles et grand public. La vitrine navigable (principes, couleurs, typographie, composants avec aperçus, règles par plateforme) est le Design System « Healthy · Charte Vitalité » ; **en cas d'écart, ce dossier fait foi**. Décision et alternatives : [ADR 0003](../docs/adr/0003-charte-graphique-et-jetons-de-design.md).
+Source unique de la charte graphique de toutes les applications Healthy : backoffice web (`Healthy.Web/projects/backoffice`, ex-Dashboard), web grand public, applications mobiles .NET MAUI professionnelles et grand public. La vitrine navigable (principes, couleurs, typographie, composants avec aperçus, règles par plateforme) est le Design System « Healthy · Charte Vitalité » ; **en cas d'écart, ce dossier fait foi**. Décision et alternatives : [ADR 0003](../docs/adr/0003-charte-graphique-et-jetons-de-design.md).
 
 ## Contenu
 
@@ -73,29 +73,30 @@ npm run check   # régénère dist/ et échoue si un contraste passe sous son se
 | `dist/scss/_material.scss` | Angular Material 3 | Mixin `theme($density)` : `mat.theme` puis variables `--mat-sys-*` redirigées vers les rôles `--hy-color-*` |
 | `dist/scss/_tokens.scss` | SCSS | Variables statiques `$hy-*` (thème clair) |
 | `dist/maui/HealthyColors.xaml` | .NET MAUI | Palette (`HyForest700`) et rôles par thème (`HyPrimaryDefaultLight` / `…Dark`) |
+| `dist/maui/HealthyBrand.props` | MSBuild (.NET MAUI) | Propriété `HyBrandPrimary` (valeur de `color.primary.default`, thème clair), importée par `Healthy.Mobile/build/Maui.props` : `Color="$(HyBrandPrimary)"` sur `MauiIcon` et `MauiSplashScreen` (un attribut de projet ne peut pas lire une ressource XAML) |
 | `dist/maui/HealthyTokens.xaml` | .NET MAUI | Espacements, rayons, tailles de police, densités, alias de polices |
 | `dist/maui/HealthyStyles.xaml` | .NET MAUI | Styles implicites (page, `Label`, `Button`, `Entry`) et nommés (`HyH1`…`HyCaption`, `HySecondaryButton`, `HyDangerButton`, `HyCard`), avec `AppThemeBinding` |
 | `dist/json/` | Outils | Jetons résolus à plat |
 
 ## Intégration dans Angular
 
-1. `angular.json` : ajouter `../Healthy.DesignSystem/dist/css/healthy-tokens.css` aux `styles`, et copier `../Healthy.DesignSystem/fonts/web` vers `fonts/` dans les `assets` (cibles `build` et `test`). Si la CLI refuse une entrée hors de l'espace de travail du Dashboard, copier les polices par un script `prebuild` ; l'image Docker du Dashboard (contexte : racine du dépôt) doit aussi copier `Healthy.DesignSystem/` avant `ng build`.
+1. `angular.json` : ajouter `../Healthy.DesignSystem/dist/css/healthy-tokens.css` aux `styles`, et publier les polices et les logos en `assets`. La CLI refuse une entrée hors de l'espace de travail `Healthy.Web` : le script `Healthy.Web/scripts/copy-design-system.mjs`, lancé par `postinstall` (donc par `npm ci`) et avant `build`, `start` et `test`, copie `fonts/web` et `assets/logos` dans `Healthy.Web/.design-system/`, que les `assets` lisent. L'image Docker du back-office (contexte : racine du dépôt) copie `Healthy.DesignSystem/` avant `npm ci`.
 2. `styles.scss` : remplacer le bloc `mat.theme(...)` par
 
    ```scss
-   @use '../../Healthy.DesignSystem/dist/scss/fonts' with ($font-path: '/fonts');
-   @use '../../Healthy.DesignSystem/dist/scss/material' as hy;
+   @use '../../../../Healthy.DesignSystem/dist/scss/fonts' with ($font-path: '/fonts');   // chemins relatifs à projects/<application>/src/
+   @use '../../../../Healthy.DesignSystem/dist/scss/material' as hy;
    @include hy.theme($density: -1); // backoffice ; 0 pour le grand public
    ```
 
-3. Backoffice : `<html data-density="compact">`. Les variables `--hd-*` du Dashboard deviennent des alias des `--hy-*`, puis disparaissent.
+3. Backoffice et portail professionnel : `<html data-density="compact">`. Les anciennes variables `--hd-*` du Dashboard sont supprimées, sans étape d'alias : les feuilles de style utilisent directement les `--hy-*`.
 4. Icônes : passer de `@material-symbols/font-400/outlined.css` à `rounded.css` (même paquet) et de `material-symbols-outlined` à `material-symbols-rounded` dans `MAT_ICON_DEFAULT_OPTIONS`.
 
-La compilation du thème a été vérifiée avec `sass` et `@angular/material` 22.3 (hors dépôt) ; l'intégration réelle dans le Dashboard reste à faire (voir l'ADR, « Suite »).
+La compilation du thème a été vérifiée avec `sass` et `@angular/material` 22.3 (hors dépôt) ; l'intégration réelle est faite dans le back-office (`Healthy.Web`, itération 10) : la CLI refusant une entrée `assets` hors de l'espace de travail, `Healthy.Web/scripts/copy-design-system.mjs` copie `fonts/web` et `assets/logos` dans `Healthy.Web/.design-system/` (`postinstall`, `build`, `start`, `test`) ; les feuilles de style `dist/css` et `dist/scss` sont lues en place (`stylePreprocessorOptions.includePaths` : `node_modules`).
 
 ## Intégration dans .NET MAUI
 
-1. Copier `fonts/maui/*.ttf` dans `Resources/Fonts/` et `dist/maui/*.xaml` dans `Resources/Styles/`.
+1. Lier (ou copier, pour une application hors de ce dépôt) `fonts/maui/*.ttf` et `dist/maui/*.xaml`. Dans ce dépôt, `Healthy.Mobile/src/Healthy.Mobile.UI` les **lie** par des éléments `MauiFont` et `MauiXaml` avec `Link`, sans copie.
 2. `MauiProgram.cs` :
 
    ```csharp
@@ -111,14 +112,14 @@ La compilation du thème a été vérifiée avec `sass` et `@angular/material` 2
    });
    ```
 
-3. `App.xaml` : fusionner `HealthyColors.xaml`, `HealthyTokens.xaml`, puis `HealthyStyles.xaml`, dans cet ordre (les styles référencent les deux premiers).
-4. Icônes : ajouter la police Material Symbols Rounded en TTF (le paquet npm ne fournit que du woff2) ; à décider à la création du premier projet MAUI.
+3. `App.xaml` : fusionner `HealthyColors.xaml`, `HealthyTokens.xaml`, puis `HealthyStyles.xaml`, dans cet ordre (les styles référencent les deux premiers), **directement dans les ressources de l'application** : une fusion dans un dictionnaire intermédiaire n'est pas résolue par MAUI au lancement (`StaticResource not found`, constaté à l'itération 10 ; voir `HealthyApplication.xaml`).
+4. Icônes : la police **Material Symbols Rounded** (TTF, licence Apache-2.0) est fournie dans `fonts/maui/MaterialSymbolsRounded.ttf` (le paquet npm ne fournit que du woff2), sous la forme d'une **instance statique** (environ 1,8 Mo) de la police variable officielle (15,2 Mo), aux réglages par défaut de la charte : `FILL` 0, `wght` 400, `GRAD` 0, `opsz` 24. Pour la régénérer : `python -m venv <dossier>`, `pip install -r scripts/requirements.txt` (fonttools épinglé), puis `python -I scripts/material-symbols-instance.py <police-variable-source.ttf> <sortie.ttf>` (le script vérifie la somme SHA-256 de la source). Elle est livrée avec sa licence `fonts/maui/LICENSE-MaterialSymbols.txt` ; la source, le commit et la somme SHA-256 sont consignés dans la note de réalisation de l'itération 10 (Task 3). Elle s'enregistre comme les autres, par exemple `fonts.AddFont("MaterialSymbolsRounded.ttf", "MaterialSymbolsRounded")` (c'est l'alias des `FontFamily` du dépôt) ; les projets MAUI la lient depuis ce dossier (D8 de l'itération 10).
 
-Les XAML générés sont validés comme XML ; ils n'ont pas encore été compilés dans un projet MAUI (aucun n'existe dans le dépôt).
+Les XAML générés sont validés comme XML **et compilés** dans les applications MAUI du dépôt (`Healthy.Mobile`, itération 10, Android) sans modification ; les polices (dont `MaterialSymbolsRounded`) sont embarquées dans l'APK.
 
 ## Limites connues
 
 - Les TTF MAUI ne contiennent que le sous-ensemble latin (français, anglais, €) ; ni Lexend ni Atkinson ne couvrent ɛ et ɔ (langues ivoiriennes) : le système bascule alors sur la police de l'appareil.
 - Le logo Seneya (piste « Rosée », retenue le 02/12/2026) doit encore être affiné par un graphiste, et le nom comme le logo doivent être vérifiés auprès de l'OAPI avant toute communication externe.
 - Le code, les fichiers générés (`HealthyColors.xaml`, préfixe `--hy-*`) et les projets gardent le nom de code `Healthy` : seule la marque visible des utilisateurs s'appelle Seneya.
-- `dist/` est versionné pour que les équipes MAUI n'aient pas besoin de Node ; toute modification de `tokens/` doit être suivie de `npm run check` et du commit de `dist/` (contrôle CI à ajouter, voir l'ADR).
+- `dist/` est versionné pour que les équipes MAUI n'aient pas besoin de Node ; toute modification de `tokens/` doit être suivie de `npm run check` et du commit de `dist/` (contrôle CI : job `design-system` de `.github/workflows/ci.yml`, voir l'ADR).

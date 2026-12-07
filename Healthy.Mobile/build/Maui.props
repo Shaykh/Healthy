@@ -1,0 +1,31 @@
+<Project>
+
+  <!-- Couleur de marque générée par la charte (HyBrandPrimary = color.primary.default) : icône et écran de démarrage, sans couleur en dur (REV-10-004). -->
+  <Import Project="$(MSBuildThisFileDirectory)..\..\Healthy.DesignSystem\dist\maui\HealthyBrand.props" />
+
+  <!--
+    Cibles des projets MAUI (D7, D12) : Android, plus iOS sur macOS (la charge de travail iOS n'existe pas sous Windows ni sous Linux) ou si
+    HealthyMobileIos=true. HealthyMobileAndroid=false retire Android (job mobile-ios : la restauration d'une cible Android exigerait sa charge de travail).
+    `dotnet build healthy.slnx` n'inclut pas Healthy.Mobile : il n'exige donc pas la charge de travail MAUI.
+    Le Directory.Build.props racine fixe TargetFramework : il est vidé ici pour que TargetFrameworks soit pris en compte.
+  -->
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks Condition="'$(HealthyMobileAndroid)' != 'false'">net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX')) Or '$(HealthyMobileIos)' == 'true'">$(TargetFrameworks.Trim(';'));net10.0-ios</TargetFrameworks>
+    <TargetFrameworks>$(TargetFrameworks.Trim(';'))</TargetFrameworks>
+    <UseMaui>true</UseMaui>
+    <!-- Ressources de la charte (liées, jamais copiées). -->
+    <DesignSystemDir>$(MSBuildThisFileDirectory)..\..\Healthy.DesignSystem\</DesignSystemDir>
+    <SingleProject>true</SingleProject>
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-android'))">26.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-ios'))">15.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+
+  <!-- Référence explicite (le SDK MAUI n'en ajoute pas) ; la version vient de Directory.Packages.props (CPM). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- Propriétés communes de la solution mobile : celles du dépôt (Directory.Build.props racine), puis les ajustements propres à MAUI. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!--
+    Le code généré par Kiota (Core/Api/Generated) n'est ni documenté ni analysé : CS1591 reste ignoré (déjà le cas au niveau du dépôt)
+    et les analyseurs sont désactivés pour ce dossier par Healthy.Mobile/.editorconfig.
+  -->
+  <PropertyGroup>
+    <!-- Le code des applications n'est pas empaquetable. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,180 @@
+.hd-section {
+  margin-bottom: 2rem;
+
+  &--compact {
+    margin-bottom: 0;
+  }
+}
+
+.hd-section__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--hy-color-text-primary);
+}
+
+.hd-section__intro {
+  margin: 0 0 1rem;
+  max-width: 48rem;
+  line-height: 1.55;
+  color: var(--hy-color-text-secondary);
+}
+
+.hd-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  color: var(--hy-color-text-secondary);
+}
+
+/* Reset UA styles on <output> (used instead of div+role="status" for a11y / Sonar S6819). */
+output.hd-loading {
+  margin: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  width: 100%;
+}
+
+.hd-error {
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+  color: var(--hy-color-danger-text);
+}
+
+.hd-retry {
+  margin-top: 0.25rem;
+}
+
+.hd-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  &--placeholder {
+    margin-bottom: 0;
+  }
+}
+
+.hd-stat-card__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hy-color-text-secondary);
+}
+
+.hd-stat-card__value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--hy-color-text-primary);
+}
+
+.hd-stat-card__hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--hy-color-text-secondary);
+}
+
+.hd-table-card {
+  margin-bottom: 0.75rem;
+}
+
+/* Titre des cartes (équivalent du titre d'en-tête de p-card). */
+.hd-card-title {
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--hy-color-text-primary);
+}
+
+/* Tableau des sondes en taille réduite (équivalent de p-datatable-sm) et pleine largeur. */
+.hd-backend-table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 40px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
+
+  width: 100%;
+}
+
+/* Pastille d'état (équivalent de p-tag) : fond clair et texte foncé pour un meilleur contraste. */
+.hd-tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--hy-color-surface-sunken);
+  color: var(--hy-color-text-secondary);
+
+  &[data-severity='success'] {
+    background: var(--hy-color-success-container);
+    color: var(--hy-color-success-text);
+  }
+
+  &[data-severity='warn'] {
+    background: var(--hy-color-warning-container);
+    color: var(--hy-color-warning-text);
+  }
+
+  &[data-severity='danger'] {
+    background: var(--hy-color-danger-container);
+    color: var(--hy-color-danger-text);
+  }
+}
+
+.hd-col-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-code-cell {
+  font-size: 0.8125rem;
+}
+
+.hd-metric-card__title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.hd-metric-placeholder {
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--hy-color-text-secondary);
+  line-height: 1.2;
+}
+
+.hd-metric-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--hy-color-text-secondary);
+  line-height: 1.45;
+}
+
+.hd-lead {
+  margin: 0 0 1rem;
+  line-height: 1.55;
+  color: var(--hy-color-text-secondary);
+}
+
+.hd-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+  color: var(--hy-color-text-secondary);
+}
+
+code {
+  font-size: 0.85em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--hy-color-surface-sunken);
+  color: var(--hy-color-text-primary);
+}

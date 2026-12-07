@@ -1,9 +1,12 @@
-# Build context = repository root (Dockerfiles of the APIs, the Gateway, the migrations job and the Dashboard).
+# Build context = repository root (Dockerfiles of the APIs, the Gateway, the migrations job and the back-office).
 **/bin
 **/obj
 **/node_modules
 **/.angular
+**/.design-system
 **/dist
+# The charter build output is versioned and read by the back-office image (stylesheets of Healthy.Web).
+!Healthy.DesignSystem/dist
 **/tests
 .git
 .github

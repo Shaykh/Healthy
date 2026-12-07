@@ -1,0 +1,35 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { startWith } from 'rxjs';
+
+import { TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
+
+/** Coque de pro-portal : en-tête (logo Seneya, sélecteur de langue), contenu de la route, pied de page. */
+@Component({
+  selector: 'hy-shell',
+  imports: [RouterOutlet, RouterLink, TranslocoPipe],
+  templateUrl: './shell.component.html',
+  styleUrl: './shell.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ShellComponent {
+  private readonly transloco = inject(TranslocoService);
+
+  readonly activeLang = toSignal(
+    this.transloco.langChanges$.pipe(startWith(this.transloco.getActiveLang())),
+    { initialValue: this.transloco.getActiveLang() },
+  );
+
+  readonly year = new Date().getFullYear();
+
+  onLangChange(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value === 'en' || value === 'fr') {
+      localStorage.setItem(TRANSLATION_STORAGE_LANG_KEY, value);
+      this.transloco.setActiveLang(value);
+      document.documentElement.lang = value;
+    }
+  }
+}

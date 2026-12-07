@@ -1,0 +1,60 @@
+name: mobile-ios
+
+# iOS compilation check (Iteration 10, D12, hypothesis H8): unsigned build of both MAUI applications for the simulator.
+# Deliberately NOT part of ci.yml and not a required check: macOS minutes are billed ten times on a private repository, so the job runs
+# on demand (workflow_dispatch) and once a week. The triggers of ci.yml apply to the whole file, hence a separate workflow.
+# Signing and the Apple Developer account remain to be decided before iteration 20.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays 05:00 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-ios:
+    name: mobile-ios
+    # Named image (REV-10-006): macos-latest moves without notice. macos-26 is the newest named arm64 image (default Xcode 26.6; 26.0.1 to 26.6 installed).
+    # The iOS workload set differs from the Android one (ci.yml, 10.0.404): 10.0.404 carries .NET for iOS 27.2.10000, which requires
+    # Xcode 27.2, absent from every GitHub image. 10.0.401 carries .NET for iOS 26.5.10318 (Xcode 26.6) and the MAUI manifest 10.0.20, which
+    # satisfies the minimum workload version (10.0.0) of Microsoft.Maui.Controls 10.0.110. Align both jobs again when an image carries the
+    # Xcode required by the Android set (see Healthy.Mobile/README.md, "Raising the MAUI versions").
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      # Workload set 10.0.401 (Microsoft.NET.Workloads.10.0.400 10.401.0): .NET for iOS 26.5.10318, which requires Xcode 26.6.
+      - name: Install the MAUI iOS workload
+        run: dotnet workload install maui-ios --version 10.0.401
+      # Explicit selection: the workload refuses an Xcode other than the one it requires (26.6 is also the image default).
+      - name: Select Xcode 26.6
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+      # Effective versions, for diagnosis.
+      - name: Show the Xcode and workload versions
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          dotnet workload list
+      # HealthyMobileAndroid=false: only the iOS target is restored, so the Android workload is not required (Healthy.Mobile/build/Maui.props).
+      - name: Build Patient for the iOS simulator (unsigned)
+        run: >
+          dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-ios
+          -p:HealthyMobileAndroid=false -p:HealthyMobileIos=true
+          -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false
+      - name: Build Pro for the iOS simulator (unsigned)
+        run: >
+          dotnet build Healthy.Mobile/src/Healthy.Mobile.Pro -f net10.0-ios
+          -p:HealthyMobileAndroid=false -p:HealthyMobileIos=true
+          -p:RuntimeIdentifier=iossimulator-arm64 -p:EnableCodeSigning=false

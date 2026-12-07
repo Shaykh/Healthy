@@ -39,7 +39,7 @@ Chaque politique est une constante de `Healthy.Shared.Infrastructure.Authorizati
 Remarques :
 
 - `POL-004` s'appelle « ReceptionistOrAbove » mais **exclut** `billing_staff`.
-- `POL-001` et `POL-002` ne sont utilisées par aucun contrôleur ; elles sont conservées (miroir dans `Healthy.Dashboard/src/app/core/auth/policies.ts`). `POL-002` n'inclut pas `admin`.
+- `POL-001` et `POL-002` ne sont utilisées par aucun contrôleur ; elles sont conservées (miroir dans `Healthy.Web/projects/backoffice/src/app/core/auth/policies.ts`). `POL-002` n'inclut pas `admin`.
 - **Politique de repli** (`FallbackPolicy` = `RequireAuthenticatedUser`) : tout endpoint sans metadata d'autorisation exige un utilisateur authentifié. Seuls `/health` des API (et celui de la Gateway, depuis la Task 4, Step 5) y échappent (§ 4) ; Swagger des API, servi par un middleware placé avant l'authentification, n'est pas concerné non plus (§ 4).
 - Le Dashboard reflète ces politiques dans `policies.ts` ; `POL-006` y est reflétée depuis la Task 4 de l'itération 03.
 

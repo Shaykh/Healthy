@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Ressources de la charte Vitalité, fusionnées dans l'ordre exigé par le README de Healthy.DesignSystem : les styles référencent les couleurs et les jetons.
+  Elles sont fusionnées ici, au niveau de l'application, et non dans un dictionnaire intermédiaire : MAUI ne résout pas les StaticResource d'un dictionnaire
+  fusionné dans un dictionnaire lui-même pas encore rattaché à l'application (constaté au lancement sur émulateur, voir la note de l'itération 10).
+-->
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Healthy.Mobile.UI.HealthyApplication">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Styles/HealthyColors.xaml" />
+                <ResourceDictionary Source="Resources/Styles/HealthyTokens.xaml" />
+                <ResourceDictionary Source="Resources/Styles/HealthyStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

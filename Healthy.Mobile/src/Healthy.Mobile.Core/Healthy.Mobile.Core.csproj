@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cœur de la solution mobile (D7) : client d'API généré (Kiota), lecture des erreurs problem+json, gestionnaire HTTP, localisation, ViewModels.
+    Aucune dépendance à MAUI, à un projet d'application ni à Healthy.Shared (règles d'architecture).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Healthy.Mobile.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Kiota.Bundle" />
+  </ItemGroup>
+
+  <!-- Les ressources neutres (.resx sans suffixe) sont en français ; l'anglais est dans les satellites .en.resx. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Resources.NeutralResourcesLanguage">
+      <_Parameter1>fr</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Healthy.Mobile.Core.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Healthy.Mobile.Core/Healthy.Mobile.Core.csproj" />
+    <Project Path="src/Healthy.Mobile.Patient/Healthy.Mobile.Patient.csproj" />
+    <Project Path="src/Healthy.Mobile.Pro/Healthy.Mobile.Pro.csproj" />
+    <Project Path="src/Healthy.Mobile.UI/Healthy.Mobile.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Healthy.Mobile.ArchitectureTests/Healthy.Mobile.ArchitectureTests.csproj" />
+    <Project Path="tests/Healthy.Mobile.Core.Tests/Healthy.Mobile.Core.Tests.csproj" />
+  </Folder>
+</Solution>

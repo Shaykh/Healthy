@@ -289,6 +289,22 @@ ${colors.join('\n')}
 `,
 );
 
+// Couleur de marque pour MSBuild : l'icône et l'écran de démarrage MAUI (MauiIcon, MauiSplashScreen) prennent leur couleur dans un
+// attribut de projet, qui ne peut pas lire une ressource XAML. Cette propriété garde ces deux éléments liés au jeton (REV-10-004).
+await writeFile(
+  `${DIST}/maui/HealthyBrand.props`,
+  `<?xml version="1.0" encoding="utf-8"?>
+<!-- ${HEADER} -->
+<!-- Couleur de marque (jeton color.primary.default, thème clair), importée par Healthy.Mobile/build/Maui.props :
+     Color="$(HyBrandPrimary)" sur MauiIcon et MauiSplashScreen. -->
+<Project>
+  <PropertyGroup>
+    <HyBrandPrimary>${L['color.primary.default'].$value}</HyBrandPrimary>
+  </PropertyGroup>
+</Project>
+`,
+);
+
 const dims = [];
 const C = byPath(compact);
 for (const t of light.filter((x) => ['space', 'radius', 'border-width', 'icon'].includes(x.path[0])))

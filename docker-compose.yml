@@ -1,6 +1,6 @@
 # Development infrastructure: PostgreSQL, RabbitMQ, Redis, Keycloak.
 # Run APIs and Gateway on the host (dotnet run / F5); they connect to these services.
-# Full stack (APIs, Gateway, Dashboard in containers):
+# Full stack (APIs, Gateway, back-office in containers):
 #   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 
 services:
@@ -25,10 +25,13 @@ services:
       - ./docker/postgres/init.sql:/opt/healthy/postgres/init.sql:ro
       - ./docker/postgres/init-database.sql:/opt/healthy/postgres/init-database.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      # TCP probe (-h 127.0.0.1): during init.sh, the image runs a temporary server listening on the Unix socket only;
+      # a socket probe would report the container healthy before the real server accepts TCP connections (migrations job).
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-postgres}"]
       interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 60s
 
   rabbitmq:
     image: rabbitmq:3-management-alpine@sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281

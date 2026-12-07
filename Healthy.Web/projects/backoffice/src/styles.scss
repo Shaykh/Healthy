@@ -1,0 +1,66 @@
+/* Global styles — Seneya Admin dashboard */
+
+/*
+ * Charte Vitalité (Healthy.DesignSystem, ADR 0003) : polices auto-hébergées (publiées sous /fonts par `angular.json`),
+ * thème Angular Material 3 aux couleurs de la charte, densité compacte (back-office). Les rôles `--hy-color-*` viennent de
+ * `healthy-tokens.css` (angular.json, « styles ») : thème clair par défaut, thème sombre selon la préférence du système
+ * (`prefers-color-scheme`), sans bascule manuelle (D3).
+ */
+@use '../../../../Healthy.DesignSystem/dist/scss/fonts' with ($font-path: '/fonts');
+@use '../../../../Healthy.DesignSystem/dist/scss/material' as hy;
+
+@include hy.theme($density: -1);
+
+html {
+  /* Champs de formulaire : contour et coins de la charte. */
+  --mat-form-field-outlined-outline-color: var(--hy-color-border-control);
+  --mat-form-field-outlined-hover-outline-color: var(--hy-color-text-secondary);
+  --mat-form-field-outlined-container-shape: var(--hy-radius-sm);
+
+  /* Pagination : fond des surfaces, comme les tableaux. */
+  --mat-paginator-container-background-color: var(--hy-color-surface-default);
+
+  /* Cartes : contour fin et fond des surfaces. */
+  --mat-card-outlined-container-color: var(--hy-color-surface-default);
+  --mat-card-outlined-outline-color: var(--hy-color-border-default);
+  --mat-card-outlined-container-shape: var(--hy-radius-md);
+}
+
+/* Notifications (NotificationService) : une couleur de fond par gravité. */
+.hd-snack--success {
+  --mat-snack-bar-container-color: var(--hy-color-success-solid);
+  --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+  --mat-snack-bar-button-color: var(--hy-color-text-inverse);
+}
+
+.hd-snack--info {
+  --mat-snack-bar-container-color: var(--hy-color-info-solid);
+  --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+  --mat-snack-bar-button-color: var(--hy-color-text-inverse);
+}
+
+.hd-snack--warn {
+  --mat-snack-bar-container-color: var(--hy-color-warning-solid);
+  --mat-snack-bar-supporting-text-color: var(--hy-color-warning-on-solid);
+  --mat-snack-bar-button-color: var(--hy-color-warning-on-solid);
+}
+
+.hd-snack--error {
+  --mat-snack-bar-container-color: var(--hy-color-danger-solid);
+  --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+  --mat-snack-bar-button-color: var(--hy-color-text-inverse);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}

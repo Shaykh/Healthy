@@ -1,0 +1,30 @@
+/* Styles globaux de pro-portal */
+
+/*
+ * Charte Vitalité (Healthy.DesignSystem, ADR 0003) : polices auto-hébergées (publiées sous /fonts par `angular.json`),
+ * thème Angular Material 3 aux couleurs de la charte, densité compacte (professionnels).
+ * Les rôles `--hy-color-*` viennent de `healthy-tokens.css` (angular.json, « styles ») : thème clair par défaut, thème sombre
+ * selon la préférence du système (`prefers-color-scheme`), sans bascule manuelle (D3).
+ */
+@use '../../../../Healthy.DesignSystem/dist/scss/fonts' with ($font-path: '/fonts');
+@use '../../../../Healthy.DesignSystem/dist/scss/material' as hy;
+
+@include hy.theme($density: -1);
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--hy-color-surface-canvas);
+  color: var(--hy-color-text-primary);
+  font: var(--hy-density-text-body);
+}

@@ -3,7 +3,7 @@
 - **Statut** : proposé le 02/12/2026 (à accepter par l'utilisateur après relecture)
 - **Date** : 02/12/2026
 - **Décideurs** : l'utilisateur (choix de la direction « Vitalité » le 02/12/2026), sur proposition de Claude
-- **Périmètre** : toutes les interfaces Healthy : backoffice web (`Healthy.Dashboard`), web grand public, applications mobiles .NET MAUI professionnelles et grand public (ces trois dernières n'existent pas encore)
+- **Périmètre** : toutes les interfaces Healthy : backoffice web (`Healthy.Web/projects/backoffice`, ex-Dashboard), web grand public, applications mobiles .NET MAUI professionnelles et grand public (ces trois dernières n'existent pas encore)
 
 ## Contexte
 
@@ -91,9 +91,9 @@ Le mixin `theme()` de `dist/scss/_material.scss` appelle `mat.theme` (typographi
 ## Suite proposée
 
 1. Relecture et acceptation de cette ADR, de la charte et du logo Seneya.
-2. Ajout d'une étape à la CI (`.github/workflows/ci.yml`) : `npm ci && npm run check` dans `Healthy.DesignSystem`, puis `git diff --exit-code Healthy.DesignSystem/dist` (sorties à jour, contrastes conformes).
-3. Itération de migration du Dashboard : thème, variables, icônes `rounded`, mode sombre, nouvelles captures de recette.
-4. Création des projets MAUI à partir des dictionnaires générés.
+2. Ajout d'une étape à la CI (`.github/workflows/ci.yml`) : `npm ci && npm run check` dans `Healthy.DesignSystem`, puis `git diff --exit-code Healthy.DesignSystem/dist` (sorties à jour, contrastes conformes). **Fait à l'itération 10 (Task 3)** : job `design-system`.
+3. Itération de migration du Dashboard : thème, variables, icônes `rounded`, mode sombre, nouvelles captures de recette. **Fait à l'itération 10 (Task 6)** : back-office dans `Healthy.Web/projects/backoffice`, thème `hy.theme(-1)`, jeu `material-symbols-rounded`, mode sombre selon le système, aucune couleur en dur (contrôle CI `check-hardcoded-colors.sh`).
+4. Création des projets MAUI à partir des dictionnaires générés. **Fait à l'itération 10 (Task 9)** : `Healthy.Mobile.UI` **lie** (sans copie) les trois XAML de `dist/maui/` et les polices de `fonts/maui/` ; les dictionnaires compilent et s'affichent dans les applications Patient et Pro (émulateur Android, thèmes clair et sombre) ; la police d'icônes est Material Symbols Rounded (instance statique).
 5. Composants propres aux parcours du cahier des besoins, ajoutés à la vitrine le 02/12/2026 : sélecteur de créneaux, agenda professionnel, fiche de résultat d'annuaire (profil vérifié, CMU, tarif, avis encadrés et mention « Sponsorisé », hypothèse H4), écran de téléconsultation, règles de rédaction des SMS et règles pour la tablette. Le gabarit d'ordonnance PDF et la recherche sur carte suivront le cadrage.
 
 ## Annexe : sources (02/12/2026)

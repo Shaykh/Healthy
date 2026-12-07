@@ -1,0 +1,3 @@
+# Exceptions au contrôle des couleurs en dur (.github/scripts/check-hardcoded-colors.sh, D4).
+# Une ligne « chemin:motif » : le chemin (suffixe du fichier relevé) et un texte contenu dans la ligne concernée.
+# Chaque exception est précédée d'un commentaire qui la justifie. Liste vide au départ : toute couleur passe par les rôles --hy-color-*.

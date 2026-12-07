@@ -1,0 +1,22 @@
+.patient-form__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.25rem 1.25rem;
+}
+
+.patient-form__field {
+  width: 100%;
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.patient-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--hy-color-border-default);
+}

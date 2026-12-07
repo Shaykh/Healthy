@@ -9,7 +9,7 @@ Contexte du dépôt : GitHub, dépôt **privé sans GitHub Advanced Security** (
 ```mermaid
 flowchart LR
   subgraph PR["Pull request vers develop ou main"]
-    ci["ci.yml : backend (x9), integration, frontend, quality, audit, e2e"]
+    ci["ci.yml : backend (x9), integration, web, design-system, mobile, quality, audit, e2e"]
     cs["code-security.yml : semgrep, gitleaks"]
     imgpr["images.yml : scan (x9), sans publication"]
   end
@@ -35,10 +35,11 @@ flowchart LR
 | Workflow | Déclencheurs | Rôle |
 | --- | --- | --- |
 | `ci.yml` | PR vers `develop` et `main` ; `push` sur `develop` ; `workflow_dispatch` | Build, tests, qualité, audit, E2E |
+| `mobile-ios.yml` | `workflow_dispatch` ; chaque lundi 05:00 UTC (`schedule`) ; **jamais sur les PR** | Compilation iOS non signée des deux applications MAUI (D12) |
 | `code-security.yml` | PR vers `develop` et `main` ; chaque lundi 05:00 UTC ; `workflow_dispatch` | Analyse statique (Semgrep CE) et recherche de secrets (gitleaks) |
 | `images.yml` | PR vers `develop` et `main` touchant le code ou les Dockerfiles ; `push` sur `develop` ; `workflow_call` | Construction, scan Trivy, publication des 9 images |
 | `release.yml` | `push` d'un tag `v*.*.*` | Vérifications, images versionnées, GitHub Release |
-| Dependabot (`.github/dependabot.yml`) | Hebdomadaire | PR de mises à jour (NuGet, npm, GitHub Actions, Docker, docker-compose) |
+| Dependabot (`.github/dependabot.yml`) | Hebdomadaire | PR de mises à jour (NuGet, npm dont `Healthy.DesignSystem`, pip pour le script de police, GitHub Actions, Docker, docker-compose) ; `Microsoft.Maui.Controls` est ignoré (monté à la main avec l'ensemble de charges de travail et Xcode : [README de Healthy.Mobile](../Healthy.Mobile/README.md)) |
 
 Tous les workflows ont `permissions: contents: read` au niveau racine et déclarent leurs permissions **par job** (D14) ; aucun n'utilise `pull_request_target` ni n'expose de secret aux PR. Toutes les actions sont épinglées par **SHA de commit complet** (version en commentaire) et suivies par Dependabot.
 
@@ -48,24 +49,28 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | --- | --- | --- | --- |
 | `backend (<solution>)` x9 | `ci.yml` | `dotnet test` hors intégration, couverture de lignes, seuil par solution | Oui |
 | `integration` | `ci.yml` | Tests d'intégration Testcontainers (8 solutions), couverture publiée dans le résumé | Oui (tests) ; couverture non bloquante |
-| `frontend` | `ci.yml` | `ng build` et `ng test` du Dashboard | Oui |
+| `web` (ex-`frontend`, itération 10) | `ci.yml` | Workspace `Healthy.Web` : contrôle du client Angular généré, `ng build` et `ng test` des quatre projets (`shared`, `backoffice`, `patient-web`, `pro-portal`) avec seuils de couverture, `ng lint`, script des couleurs en dur | Oui |
+| `design-system` (itération 10) | `ci.yml` | `npm ci`, `npm run check` (58 paires de contraste) puis `git diff --exit-code -- dist` dans `Healthy.DesignSystem` : `dist/` à jour | Oui |
+| `mobile` (itération 10) | `ci.yml` (Ubuntu) | Charge de travail `maui-android` (ensemble 10.0.404), dépendances Android, **audit NuGet de la solution**, script des couleurs en dur sur `Healthy.Mobile/src`, contrôle du client .NET généré (Kiota : régénération puis `git diff --exit-code` et `git status --porcelain`), tests de `Healthy.Mobile.Core` avec seuil de couverture (`Mobile.Core`), tests d'architecture, `dotnet format --verify-no-changes`, construction Release des deux APK ; **taille des APK dans le résumé du job, avertissement au-delà de 40 Mo (non bloquant jusqu'à l'itération 19)** ; APK en artefacts (7 jours) | Oui |
+| `mobile-ios` (itération 10, D12) | `mobile-ios.yml` (macOS) | Construction **non signée** des deux applications pour le simulateur iOS (`maui-ios` ensemble **10.0.401** = .NET for iOS 26.5.10318, Xcode **26.6** sélectionné sur l'image nommée `macos-26` ; l'ensemble Android reste 10.0.404, dont le .NET for iOS exige Xcode 27.2, absent des images ; versions de Xcode et des charges de travail affichées ; premier déclenchement à constater) ; déclenchement manuel (`workflow_dispatch`) et hebdomadaire (`schedule`, lundi 05:00 UTC) ; fichier séparé de `ci.yml` car ses déclencheurs s'appliquent à tout le fichier | **Non** (minutes macOS facturées dix fois sur un dépôt privé ; signature à décider avant l'itération 20) |
 | `quality` | `ci.yml` | `dotnet format --verify-no-changes` (10 solutions) et `ng lint` | Oui |
-| `audit` | `ci.yml` | Vulnérabilités NuGet et npm de niveau High ou Critical, hors exceptions datées | Oui |
+| `audit` | `ci.yml` | Vulnérabilités NuGet et npm de niveau High ou Critical, hors exceptions datées. Les dépendances de `Healthy.Mobile` (Kiota, CommunityToolkit.Mvvm, MAUI) sont auditées **dans le job `mobile`** (rapport `nuget-Mobile.json`, même script `check-audit.sh`), car leur restauration exige la charge de travail MAUI | Oui |
 | `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32) puis `Healthy.E2E` | Oui |
 | `semgrep` | `code-security.yml` | Image `semgrep/semgrep` épinglée par digest, règles `p/default`, échec sur `ERROR` ; SARIF en artefact | Oui |
 | `gitleaks` | `code-security.yml` | Binaire à version fixe et somme SHA-256 vérifiée, historique complet, `.gitleaks.toml` | Oui |
 | `scan (<composant>)` x9 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : empêche la publication |
 | `publish (<composant>)` x9 | `images.yml` | Publication GHCR avec provenance et SBOM, vérifiées par le job | Oui |
 
-**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `backend`, `integration`, `frontend`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`. Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
+**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` (les nouveaux checks `web`, `design-system` et `mobile` sont à déclarer par le propriétaire du dépôt après la fusion de l'itération 10). Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
 
-Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj`), npm et couches Docker (`type=gha`, une portée par composant).
+Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj` ; clé propre `nuget-mobile-…` pour le job `mobile`, dont les paquets MAUI et Android sont volumineux), npm et couches Docker (`type=gha`, une portée par composant).
 
 ## Seuils de couverture et règle du cliquet
 
 - Seuils dans `.github/coverage-thresholds.json` : un entier par solution, égal à la valeur mesurée arrondie à l'entier inférieur (D7, D31). Le seuil porte sur la couverture de lignes **des tests unitaires** dans le job `backend`.
 - **Cliquet** : un seuil ne baisse jamais. Une itération qui améliore la couverture relève le seuil de la solution concernée dans la même PR. Une baisse demande une justification écrite dans la note de l'itération.
-- **Dashboard (itération 07, D14)** : seuils de couverture (lignes et branches) dans `Healthy.Dashboard/angular.json` (cible `test`, `coverageThresholds`), égaux à la couverture mesurée sous Vitest (v8) arrondie à l'entier inférieur, hors `src/app/testing/**`, `src/environments/**` et `*.spec.ts` ; le job `frontend` exécute `npx ng test --watch=false --coverage`, qui échoue sous le seuil. Même règle du cliquet ; ces seuils ne sont pas dans `coverage-thresholds.json` (lu uniquement par `check-coverage.sh`, propre au backend).
+- **Web (itération 07, D14 ; étendu à l'itération 10)** : seuils de couverture (lignes et branches) dans `Healthy.Web/angular.json` (cible `test`, `coverageThresholds` de chaque projet), égaux à la couverture mesurée sous Vitest (v8) arrondie à l'entier inférieur : `backoffice` 87 / 75, `shared` 93 / 90, `patient-web` 91 / 100, `pro-portal` 91 / 100 (hors `testing/**`, `environments/**` et `*.spec.ts`) ; le job `web` exécute `npx ng test <projet> --watch=false --coverage` pour les quatre projets, qui échoue sous le seuil. Même règle du cliquet ; ces seuils ne sont pas dans `coverage-thresholds.json` (lu uniquement par `check-coverage.sh`, propre au backend).
+- **Mobile (itération 10, D14)** : `Healthy.Mobile.Core` est dans `coverage-thresholds.json` sous la clé `Mobile.Core` (le préfixe d'assemblies `Healthy.Mobile.Core` se déduit du nom) ; le client Kiota (`Api/Generated`) est exclu de la mesure par la variable `COVERAGE_FILE_FILTERS` de `check-coverage.sh`, fixée dans le seul job `mobile` (par défaut, le script n'exclut que les migrations : les solutions back-end gardent tous leurs fichiers). Seuil initial : 96 %, mesuré à 96,7 % (187 lignes mesurables).
 - Le script `.github/scripts/check-coverage.sh` publie le résumé dans le résumé du job. La couverture du job `integration` est publiée mais non bloquante.
 - Point de vigilance : Shared est à son seuil exact (60 %).
 
@@ -89,7 +94,7 @@ Aucune exception npm n'est active au 27/11/2026 : les 81 exceptions de l'itérat
 
 ## Images
 
-Neuf composants publiés : `appointment-api`, `billing-api`, `dashboard`, `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
+Neuf composants publiés : `appointment-api`, `backoffice` (ex-`dashboard`, itération 10), `billing-api`, `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
 
 | Contexte | Tags |
 | --- | --- |
@@ -105,7 +110,7 @@ Chaîne de confiance (D35, D37) :
 
 Garantie : l'image poussée est celle que le job `publish` vient de scanner (même builder, le second build réutilise le cache local), que le cache GHA ait été trouvé ou non. Le job `scan` reste une première barrière (échec rapide, SARIF conservé) ; il peut différer de `publish` pour les paquets tirés à la date de construction (`apt-get`, `apk upgrade`), c'est pourquoi `publish` scanne à nouveau avant de pousser. Le manifeste (date de création, provenance, SBOM) est propre à la construction finale.
 
-Limite connue : l'image du Dashboard exécute `apk upgrade` à la construction (la base `nginx-unprivileged` épinglée est en retard sur les correctifs Alpine), donc son contenu dépend de la date de construction.
+Limite connue : l'image du back-office exécute `apk upgrade` à la construction (la base `nginx-unprivileged` épinglée est en retard sur les correctifs Alpine), donc son contenu dépend de la date de construction.
 
 Les attestations d'artefacts GitHub (`actions/attest-build-provenance`, `gh attestation verify`) et la signature Sigstore publique ne sont **pas** utilisées : indisponibles sur un dépôt privé hors GitHub Enterprise Cloud, et la signature publique exposerait le nom du dépôt dans un journal de transparence public (D35).
 

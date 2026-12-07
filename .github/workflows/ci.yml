@@ -147,15 +147,16 @@ jobs:
           path: ${{ runner.temp }}/results/*.trx
           if-no-files-found: warn
 
-  frontend:
-    name: frontend
+  # Healthy.DesignSystem (Iteration 10, D11): the generated outputs (dist/) must be up to date and the contrast checks must pass.
+  design-system:
+    name: design-system
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     defaults:
       run:
-        working-directory: Healthy.Dashboard
+        working-directory: Healthy.DesignSystem
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -164,11 +165,159 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: Healthy.Dashboard/package-lock.json
+          cache-dependency-path: Healthy.DesignSystem/package-lock.json
       - run: npm ci
-      - run: npx ng build
+      # Regenerates dist/ and fails when a contrast ratio falls under its threshold.
+      - run: npm run check
+      # A token changed without regenerating dist/ shows up as a difference in the working tree.
+      - run: git diff --exit-code -- dist
+
+  # Angular workspace (Iteration 10, D1, D11): the back-office (former Dashboard) lives in Healthy.Web/projects/backoffice.
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: Healthy.Web
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Healthy.Web/package-lock.json
+      - run: npm ci
+      # Generated Angular API client (D5): regenerate from docs/api-reference/openapi.yaml, then fail on any difference
+      # (modified file) or any untracked file in the generated folder.
+      - name: Check generated API client
+        run: |
+          npm run generate:api
+          git diff --exit-code -- projects/shared/api/src/generated
+          test -z "$(git status --porcelain -- projects/shared/api/src/generated)"
+      - run: npx ng build backoffice
+      - run: npx ng build patient-web
+      - run: npx ng build pro-portal
+      # The development configuration (ng serve) swaps the environment files: build it too, so a broken swap fails here.
+      - name: Development builds
+        run: |
+          npx ng build backoffice --configuration development
+          npx ng build patient-web --configuration development
+          npx ng build pro-portal --configuration development
       # Vitest (jsdom, no browser); the coverage thresholds of angular.json (lines, branches) are blocking (D14).
-      - run: npx ng test --watch=false --coverage
+      - run: npx ng test shared --watch=false --coverage
+      - run: npx ng test backoffice --watch=false --coverage
+      - run: npx ng test patient-web --watch=false --coverage
+      - run: npx ng test pro-portal --watch=false --coverage
+      - run: npx ng lint
+      # No hardcoded color in the application stylesheets: only the --hy-color-* roles of the charter (D4).
+      - name: Check hardcoded colors
+        working-directory: .
+        run: bash .github/scripts/check-hardcoded-colors.sh Healthy.Web/projects
+      # Every web application declares the Seneya icon of the design system as favicon (iteration 10 acceptance).
+      - name: Check the Seneya favicon
+        working-directory: .
+        run: bash .github/scripts/check-web-favicon.sh Healthy.Web
+
+  # MAUI solution (Iteration 10, D6, D7, D11, D14): Android only on this runner; the iOS build is in mobile-ios.yml (D12).
+  mobile:
+    name: mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.nuget/packages
+          # Own key (REV-10-007): the MAUI and Android packages are several hundred MB and the shared key is saved by the shorter jobs first.
+          key: nuget-mobile-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Healthy.Mobile/**/*.csproj', 'Healthy.Mobile/build/*.props') }}
+          restore-keys: |
+            nuget-mobile-${{ runner.os }}-
+      # JDK 21 is preinstalled on the runner image (same major version as the development machine): no extra action needed.
+      - name: Use the preinstalled JDK 21
+        run: echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "${GITHUB_ENV}"
+      # Workload set pinned to the version of the development machine (Microsoft.NET.Workloads.10.0.400 10.404.0, maui-android 10.0.110).
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android --version 10.0.404
+      # Android SDK platform and build tools required by the .NET MAUI version, installed under ANDROID_HOME.
+      # (before dotnet format, which loads the Android projects: REV-10-007).
+      - name: Install Android SDK dependencies
+        run: >
+          dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android
+          -t:InstallAndroidDependencies -p:AndroidSdkDirectory="${ANDROID_HOME}" -p:AcceptAndroidSDKLicenses=True
+      # NuGet audit of the MAUI solution (REV-10-001, D9 and D34): Kiota, CommunityToolkit.Mvvm and MAUI ship in the installed apps.
+      - name: NuGet audit (Healthy.Mobile)
+        run: |
+          mkdir -p "${{ runner.temp }}/audit"
+          dotnet restore Healthy.Mobile/Healthy.Mobile.slnx > /dev/null
+          dotnet list Healthy.Mobile/Healthy.Mobile.slnx package --vulnerable --include-transitive --no-restore --format json > "${{ runner.temp }}/audit/nuget-Mobile.json"
+          bash .github/scripts/check-audit.sh .github/audit-exceptions.md "${{ runner.temp }}/audit/nuget-Mobile.json"
+      # No hardcoded color in the XAML and project files (D4, REV-10-003).
+      - name: Check hardcoded colors
+        run: bash .github/scripts/check-hardcoded-colors.sh Healthy.Mobile/src
+      # Generated .NET API client (D6): regenerate from docs/api-reference/openapi.yaml, then fail on any difference
+      # (modified file) or any untracked file in the generated folder.
+      - name: Check generated API client
+        run: |
+          bash Healthy.Mobile/scripts/generate-api.sh
+          git diff --exit-code -- Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated
+          test -z "$(git status --porcelain -- Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated)"
+      - name: Test Core (with coverage)
+        run: >
+          dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests
+          --collect:"XPlat Code Coverage"
+          --results-directory "${{ runner.temp }}/results"
+      # Blocking threshold on the line coverage of Healthy.Mobile.Core (D14); the generated client is excluded from the measure.
+      - name: Coverage threshold
+        env:
+          COVERAGE_FILE_FILTERS: "-*Migrations*;-*Healthy.Mobile.Core*Api*Generated*"
+        run: bash .github/scripts/check-coverage.sh "Mobile.Core" "${{ runner.temp }}/results" "${{ runner.temp }}/coverage"
+      - name: Architecture tests
+        run: dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests
+      - name: dotnet format (verify)
+        run: dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes
+      - name: Build Release APK (Patient)
+        run: dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release
+      - name: Build Release APK (Pro)
+        run: dotnet build Healthy.Mobile/src/Healthy.Mobile.Pro -f net10.0-android -c Release
+      # Budget (guide C.2, DAT 15): APK under 40 MB (1 MB = 1,000,000 bytes); warning only at this iteration (D11), blocking at iteration 19.
+      - name: APK size
+        run: |
+          limit=40000000
+          {
+            echo "### APK size (budget 40 MB)"
+            echo
+            echo "| APK | Bytes | MB |"
+            echo "| --- | ---: | ---: |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          for apk in Healthy.Mobile/src/Healthy.Mobile.Patient/bin/Release/net10.0-android/*-Signed.apk Healthy.Mobile/src/Healthy.Mobile.Pro/bin/Release/net10.0-android/*-Signed.apk; do
+            size=$(stat -c %s "${apk}")
+            mb=$(awk -v s="${size}" 'BEGIN { printf "%.1f", s / 1000000 }')
+            echo "| $(basename "${apk}") | ${size} | ${mb} |" >> "${GITHUB_STEP_SUMMARY}"
+            if [ "${size}" -gt "${limit}" ]; then
+              echo "::warning::$(basename "${apk}") is ${mb} MB, above the 40 MB budget"
+            fi
+          done
+      - name: Upload APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-release
+          path: |
+            Healthy.Mobile/src/Healthy.Mobile.Patient/bin/Release/net10.0-android/*-Signed.apk
+            Healthy.Mobile/src/Healthy.Mobile.Pro/bin/Release/net10.0-android/*-Signed.apk
+          retention-days: 7
+          if-no-files-found: error
 
   # Formatting (D8): `dotnet format --verify-no-changes` on every solution, and Angular lint.
   quality:
@@ -203,9 +352,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: Healthy.Dashboard/package-lock.json
+          cache-dependency-path: Healthy.Web/package-lock.json
       - name: ng lint
-        working-directory: Healthy.Dashboard
+        working-directory: Healthy.Web
         run: |
           npm ci
           npx ng lint
@@ -234,7 +383,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: Healthy.Dashboard/package-lock.json
+          cache-dependency-path: Healthy.Web/package-lock.json
       - name: NuGet audit (every solution)
         run: |
           mkdir -p "${{ runner.temp }}/audit"
@@ -243,7 +392,7 @@ jobs:
             dotnet list "Healthy.${solution}/Healthy.${solution}.slnx" package --vulnerable --include-transitive --no-restore --format json > "${{ runner.temp }}/audit/nuget-${solution}.json"
           done
       - name: npm audit
-        working-directory: Healthy.Dashboard
+        working-directory: Healthy.Web
         run: |
           npm ci
           npm audit --json > "${{ runner.temp }}/audit/npm.json" || true

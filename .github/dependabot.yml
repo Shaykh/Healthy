@@ -7,12 +7,51 @@ updates:
       interval: weekly
     commit-message:
       prefix: "chore(deps)"
+    # Microsoft.Maui.Controls goes up together with the workload set and Xcode: manual procedure in Healthy.Mobile/README.md (REV-10-009).
+    ignore:
+      - dependency-name: "Microsoft.Maui.Controls"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # MAUI solution (Iteration 10): the versions live in the root Directory.Packages.props, covered by the entry above, which also reads
+  # .config/dotnet-tools.json (Kiota, reportgenerator); this entry watches the project files of Healthy.Mobile.
+  - package-ecosystem: nuget
+    directory: /Healthy.Mobile
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    # Microsoft.Maui.Controls goes up together with the workload set and Xcode: manual procedure in Healthy.Mobile/README.md (REV-10-009).
+    ignore:
+      - dependency-name: "Microsoft.Maui.Controls"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
 
   - package-ecosystem: npm
-    directory: /Healthy.Dashboard
+    directory: /Healthy.Web
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # Design system (Iteration 10): Style Dictionary (job design-system) and fonttools (script of the Material Symbols instance).
+  - package-ecosystem: npm
+    directory: /Healthy.DesignSystem
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /Healthy.DesignSystem/scripts
     schedule:
       interval: weekly
     commit-message:
@@ -35,7 +74,7 @@ updates:
     directories:
       - /Healthy.Appointment/src/Healthy.Appointment.Api
       - /Healthy.Billing/src/Healthy.Billing.Api
-      - /Healthy.Dashboard
+      - /Healthy.Web/projects/backoffice
       - /Healthy.Gateway/src/Healthy.Gateway
       - /Healthy.Inventory/src/Healthy.Inventory.Api
       - /Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api

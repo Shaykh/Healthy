@@ -1,0 +1,24 @@
+.home {
+  max-inline-size: 48rem;
+  margin: 0 auto;
+}
+
+.home__title {
+  margin: 0 0 var(--hy-space-16);
+  font-family: var(--hy-font-family-brand);
+  font-weight: var(--hy-font-weight-bold);
+  font-size: 2rem;
+  color: var(--hy-color-text-primary);
+}
+
+.home__lead {
+  margin: 0 0 var(--hy-space-16);
+}
+
+.home__soon {
+  margin: 0;
+  padding: var(--hy-space-16);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-info-container);
+  color: var(--hy-color-info-text);
+}
