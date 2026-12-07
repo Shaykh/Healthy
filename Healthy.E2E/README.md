@@ -20,7 +20,7 @@ dotnet test Healthy.E2E/Healthy.E2E.slnx                      # mode Keycloak (p
 Attendre que `http://localhost:5160/health` réponde 200 avant de lancer les tests (la CI l'attend jusqu'à 450 s). Pour le mode Development (aucun jeton) : redémarrer la pile avec une autorité vide, puis lancer les tests dans ce mode.
 
 ```bash
-HEALTHY_AUTH_AUTHORITY= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d
+HEALTHY_AUTH_AUTHORITY= HEALTHY_AUTH_AUTHORITY_PATIENTS= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d
 E2E__AuthMode=Development dotnet test Healthy.E2E/Healthy.E2E.slnx
 ```
 

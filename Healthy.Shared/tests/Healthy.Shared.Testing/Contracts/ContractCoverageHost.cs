@@ -30,7 +30,7 @@ public sealed class ContractCoverageHost<TProgram>(bool withProbeRoute = false) 
         builder.UseSetting("ConnectionStrings:RabbitMQ", "amqp://guest:guest@localhost:5672/");
         builder.UseSetting("RabbitMQ:ExchangeName", "unit-test-exchange");
         builder.UseSetting("RateLimiting:Disabled", "true");
-        builder.UseSetting("Authentication:Authority", string.Empty);
+        builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
 
         builder.ConfigureTestServices(services =>
         {
@@ -45,16 +45,21 @@ public sealed class ContractCoverageHost<TProgram>(bool withProbeRoute = false) 
 
     /// <summary>
     /// Compare les routes réellement exposées par l'hôte au contrat (<c>x-service</c> = <paramref name="service"/>) et à la liste figée
-    /// <c>Contract/legacy-endpoints.txt</c> copiée dans le dossier de sortie du projet de tests.
+    /// <c>Contract/legacy-endpoints.txt</c> copiée dans le dossier de sortie du projet de tests. Vérifie aussi que la politique de chaque route du contrat est égale à son <c>x-policy</c> (D10).
     /// </summary>
     /// <param name="service">Valeur de <c>x-service</c> du service dans <c>openapi.yaml</c>.</param>
     /// <param name="legacyCeiling">Plafond de la liste figée du service (voir <see cref="OpenApiContractCoverage.Verify"/>).</param>
-    public ContractCoverageResult Verify(string service, int legacyCeiling)
+    /// <param name="legacyPoliciesCeiling">Plafond de <c>Contract/legacy-policies.txt</c> (routes au contrat servies par l'implémentation héritée, exemptées de l'égalité de politique) ; 0 sans fichier. Ne se relève jamais.</param>
+    public ContractCoverageResult Verify(string service, int legacyCeiling, int legacyPoliciesCeiling = 0)
     {
         var exposed = OpenApiContractCoverage.ExposedRoutes([Services.GetRequiredService<EndpointDataSource>()]);
         var contract = OpenApiContractCoverage.ContractRoutes(OpenApiContractCoverage.FindOpenApiPath(), service);
         var legacy = OpenApiContractCoverage.ReadLegacyEndpoints(Path.Combine(AppContext.BaseDirectory, "Contract", "legacy-endpoints.txt"));
-        return OpenApiContractCoverage.Verify(exposed, contract, legacy, legacyCeiling);
+        var result = OpenApiContractCoverage.Verify(exposed, contract, legacy, legacyCeiling);
+        var legacyPoliciesPath = Path.Combine(AppContext.BaseDirectory, "Contract", "legacy-policies.txt");
+        var legacyPolicies = File.Exists(legacyPoliciesPath) ? OpenApiContractCoverage.ReadLegacyEndpoints(legacyPoliciesPath) : [];
+        var policyFailures = OpenApiContractCoverage.VerifyPolicies([Services.GetRequiredService<EndpointDataSource>()], OpenApiContractCoverage.FindOpenApiPath(), service, legacy, legacyPolicies, legacyPoliciesCeiling);
+        return result.WithFailures(policyFailures);
     }
 
     /// <summary>Ajoute une route factice, hors contrat et hors liste figée, à l'hôte réel.</summary>

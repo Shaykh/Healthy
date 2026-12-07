@@ -8,7 +8,7 @@ using Shouldly;
 namespace Healthy.Shared.Web.Tests.ApiDefaults;
 
 /// <remarks>
-/// Les tests fixent <c>Authentication:Authority</c> : hors Development, l'absence d'Authority fait échouer le démarrage (REV-02-003).
+/// Les tests fixent <c>Authentication:Realms:*:Authority</c> : hors Development, l'absence d'Authority fait échouer le démarrage (REV-02-003).
 /// </remarks>
 public sealed class ApiDefaultsExtensionsTests
 {
@@ -19,7 +19,7 @@ public sealed class ApiDefaultsExtensionsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Cors:AllowAnyOrigin"] = "true" });
 
         Should.Throw<InvalidOperationException>(() => builder.AddSharedApiDefaults("Test API"))
-            .Message.ShouldContain("Authentication:Authority is required outside Development");
+            .Message.ShouldContain("At least one token issuer is required outside Development");
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class ApiDefaultsExtensionsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Cors:AllowAnyOrigin"] = "true",
-            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy",
+            ["Authentication:Realms:Professionals:Authority"] = "https://keycloak.test/realms/healthy",
             ["Authentication:Audience"] = "healthy-api"
         });
 
@@ -54,7 +54,7 @@ public sealed class ApiDefaultsExtensionsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Cors:AllowAnyOrigin"] = "true",
-            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy",
+            ["Authentication:Realms:Professionals:Authority"] = "https://keycloak.test/realms/healthy",
             ["Authentication:Audience"] = "healthy-api"
         });
         builder.AddSharedApiDefaults("Test API");
@@ -72,7 +72,7 @@ public sealed class ApiDefaultsExtensionsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Cors:AllowAnyOrigin"] = "true",
-            ["Authentication:Authority"] = "https://keycloak.test/realms/healthy",
+            ["Authentication:Realms:Professionals:Authority"] = "https://keycloak.test/realms/healthy",
             ["Authentication:Audience"] = "healthy-api"
         });
         builder.AddSharedApiDefaults("Test API");

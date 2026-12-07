@@ -167,7 +167,7 @@ public sealed class EstablishmentHeaderMiddlewareTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("RateLimiting:Disabled", "true");
-            builder.UseSetting("Authentication:Authority", string.Empty);
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
             builder.UseSetting("Authentication:Development:Establishments", EstablishmentA.ToString());
         });
 

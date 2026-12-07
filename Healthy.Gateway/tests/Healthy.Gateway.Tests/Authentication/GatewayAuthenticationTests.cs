@@ -20,12 +20,12 @@ public class GatewayAuthenticationTests
             if (authority is not null)
             {
                 // URL factice : aucune métadonnée OIDC n'est chargée pour un appel anonyme sur un endpoint anonyme.
-                builder.UseSetting("Authentication:Authority", authority);
+                builder.UseSetting("Authentication:Realms:Professionals:Authority", authority);
                 builder.UseSetting("Authentication:RequireHttpsMetadata", "false");
             }
             else
             {
-                builder.UseSetting("Authentication:Authority", string.Empty);
+                builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
             }
         });
 
@@ -61,6 +61,6 @@ public class GatewayAuthenticationTests
 
         var exception = Should.Throw<InvalidOperationException>(() => factory.CreateClient());
 
-        exception.Message.ShouldContain("Authentication:Authority");
+        exception.Message.ShouldContain("Authentication:Realms:Professionals:Authority");
     }
 }

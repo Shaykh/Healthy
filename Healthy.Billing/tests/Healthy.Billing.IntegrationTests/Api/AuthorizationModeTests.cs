@@ -10,7 +10,7 @@ namespace Healthy.Billing.IntegrationTests.Api;
 
 /// <summary>
 /// Mode d'authentification de développement (itération 03, tâche 3) : l'API Billing démarre en <c>Development</c> sans
-/// <c>Authentication:Authority</c>, sur une base PostgreSQL neuve et migrée avant le démarrage de l'hôte.
+/// <c>Authentication:Realms:*:Authority</c>, sur une base PostgreSQL neuve et migrée avant le démarrage de l'hôte.
 /// Le schéma de test (<c>TestAuthenticationHandler</c>) n'est volontairement pas utilisé (<see cref="BillingRealAuthenticationApiFactory"/>,
 /// <c>UseTestAuthentication</c> à <c>false</c>) : on exerce la configuration réelle de l'API.
 /// </summary>
@@ -50,7 +50,7 @@ public sealed class AuthorizationModeTests(PostgreSqlFixture postgres, RabbitMqF
 
         var exception = Should.Throw<InvalidOperationException>(() => factory.CreateClient());
 
-        exception.Message.ShouldContain("Authentication:Authority");
+        exception.Message.ShouldContain("Authentication:Realms:Professionals:Authority");
     }
 
     /// <summary>Crée une base migrée et un exchange unique, puis démarre l'API ; <paramref name="roles"/> alimente <c>Authentication:Development:Roles</c> quand il est renseigné.</summary>

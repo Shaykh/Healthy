@@ -20,7 +20,7 @@ public sealed class StatusCodeProblemDetailsTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("RateLimiting:Disabled", "true");
-            builder.UseSetting("Authentication:Authority", authority ?? string.Empty);
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", authority ?? string.Empty);
             if (authority is not null)
                 builder.UseSetting("Authentication:RequireHttpsMetadata", "false");
             if (upstreamAddress is not null)

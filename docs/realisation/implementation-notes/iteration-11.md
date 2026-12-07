@@ -63,6 +63,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 2 : cahier de recette | Step 1 fait : CT-11-001 à 017 rédigés dans [recette/iteration-11.md](../recette/iteration-11.md) |
 | Task 3 : authenticator OTP SMS et simulateur | Steps 1 à 5 faits (voir « Avancement Task 3 » et « Corrections du point d'arrêt 1 ») |
 | Task 4 : realms, image Keycloak, migration du realm `healthy` | Steps 1 à 4 faits (voir « Avancement Task 4 ») ; **point d'arrêt 1 soumis à l'utilisateur** |
+| Task 5 : jetons des deux realms, identité de développement | Steps 1 à 3 faits (voir « Avancement Task 5 ») |
+| Task 6 : politiques POL-1xx et `IAccessGuard` | Steps 1 à 3 faits (voir « Avancement Task 6 ») |
+| Task 7 : égalité politique de route et `x-policy` | Steps 1 à 3 faits (voir « Avancement Task 7 ») ; **point d'arrêt 2 soumis à l'utilisateur** |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 11
 
@@ -171,3 +174,91 @@ Pile arrêtée ensuite (`down -v`, projet `hy-it11` seulement) ; conteneurs de l
 2. **Client `healthy-e2e`** (public, `directAccessGrantsEnabled`, standard flow désactivé, mapper d'audience `healthy-api`) : seul client autorisé au flux par mot de passe. `healthy-backoffice` n'a plus que le code d'autorisation avec PKCE. `Healthy.E2E` (fixture, `appsettings.E2E.json`, README) et `RealmClaimsIT` (jetons par mot de passe) utilisent `healthy-e2e` ; nouveau test `Given_BackOfficeClient_When_PasswordGrantAttempted_Then_Refused`. CT-11-009 et CT-11-014 : cahier inchangé sur le fond (le CT-11-014 reste « E2E + navigateur »).
 
 **Revalidation après corrections** (07/12/2026) : `./mvnw -B test` (Windows) 31 tests verts ; `./mvnw -B clean verify` (WSL, copie resynchronisée) BUILD SUCCESS, 31 unitaires + 15 d'intégration (`RealmClaimsIT` 9, `SmsOtpFlowIT` 6) ; pile complète `hy-it11` puis `dotnet test Healthy.E2E/Healthy.E2E.slnx` : 23 tests verts avec `healthy-e2e` ; pile arrêtée (`down -v`, projet `hy-it11`), conteneurs de l'utilisateur intacts. Deux incidents de revalidation : (a) la copie WSL gardait un `target/` périmé (rsync exclut `target`, `--delete` ne le nettoie pas) avec l'enregistrement du mapper retiré : Keycloak sortait en code 1 au `ServiceLoader` ; **utiliser `./mvnw -B clean verify` sous WSL** ; (b) `healthy-e2e` doit porter les mêmes mappers de claims que les autres clients `professionals` (premier essai : claims absents).
+
+## Avancement Task 5 : validation des jetons des deux realms, identité de développement (D7, D16)
+
+Livré (tests rouges d'abord : les tests de `Healthy.Shared.Infrastructure.Tests/Authentication/` ne compilaient pas puis échouaient avant le code) :
+
+- **Deux schémas JWT Bearer** (`AuthenticationServiceExtensions.AddKeycloakJwtAuthentication`, signature inchangée) : `Patients` et `Professionals`, un par émetteur configuré (`Authentication:Realms:Patients:Authority`, `Authentication:Realms:Professionals:Authority`), audience commune `Authentication:Audience` (obligatoire dès qu'un émetteur est renseigné, AN-07-09), derrière un schéma de politique nommé `Bearer` dont le `ForwardDefaultSelector` lit `iss` du jeton (sans validation) et choisit le schéma de l'émetteur correspondant ; jeton absent, illisible ou d'un émetteur inconnu : confié au premier schéma configuré, qui le refuse. Un seul émetteur configuré : un seul schéma. Garde d'environnement inchangée : hors `Development`, aucun émetteur fait échouer le démarrage (message : « At least one token issuer is required outside Development… ») ; sans émetteur en `Development`, schéma `Development`.
+- **`ICurrentUser`** (`Healthy.Shared.Application.Identity`) et **`CurrentUser`** (Infrastructure, `IHttpContextAccessor` + `IEstablishmentContext`) : `IsAuthenticated`, `Subject` (`sub` ou `NameIdentifier`), `PatientId`, `ProfessionalId`, `RealmRoles`, `PlatformRoles` (filtré), `ActiveEstablishmentRoles`. Enregistré par `AddHealthyAuthorizationPolicies` (donc par les 7 API et la Gateway).
+- **`KeycloakRoleClaimsTransformation`** : lecture des rôles inchangée ; ne retient dans `platform_roles` que `platform_admin`, `verifier`, `support`, `moderator` (D5 : le claim porte tous les rôles du realm, aucun mapper Java) et ajoute ces rôles retenus aux claims de rôle ; idempotente. `patient_id`, `professional_id` et `establishments` sont lus tels quels depuis le jeton (`EstablishmentClaims.GetProfessionalId`, `GetRoles`, `ParseMemberships`).
+- **Identité de développement (D16)** : `Authentication:Development:PatientId`, `ProfessionalId` (UUID, démarrage en échec sinon) et `Establishments` au format JSON du claim (`[{"id":"…","roles":["secretary"]}]`) ou à l'ancien format (UUID séparés par des virgules, sans rôle) ; `ParseEstablishments` renvoie maintenant des `EstablishmentMembership` (identifiant et rôles).
+- **Constantes de rôles** (`Roles`) : `Patient`, `Professional`, `PlatformAdmin`, `Verifier`, `Support`, `Moderator`, `Practitioner`, `Replacement`, `Secretary`, `Reception`, `EstablishmentBilling`, `EstablishmentAdmin` et l'ensemble `PlatformRoles`.
+- **Configuration** : `appsettings.json` des 7 API et de la Gateway (clés `Authentication:Realms:*:Authority` vides à la place de `Authentication:Authority`) ; `docker-compose.full.yml` : les services valident les **deux** émetteurs (`HEALTHY_AUTH_AUTHORITY` pour `professionals`, nouvelle variable `HEALTHY_AUTH_AUTHORITY_PATIENTS` pour `patients`). `Healthy.E2E/README.md` : le mode Development exige maintenant les deux variables vides.
+- **Tests** : `MultiRealmAuthenticationTests` (jeton signé par chaque émetteur accepté avec des clés RSA locales sans réseau ; émetteur inconnu, autre audience, jeton forgé avec un émetteur annoncé mais la clé de l'autre realm, jeton illisible : refusés ; hors `Development` sans émetteur : exception ; `platform_roles` filtré), `CurrentUserTests`, `KeycloakRoleClaimsTransformationTests`, `DevelopmentIdentityTests`, `Healthy.Gateway.Tests/Authentication/GatewayTwoRealmsTests` (CT-11-010 côté Gateway).
+
+**Adaptations de tests existants** (aucun supprimé ni affaibli ; la clé de configuration et le message changent, les assertions de fond sont conservées) :
+
+1. `AuthenticationServiceExtensionsTests` : clé `Authentication:Authority` → `Authentication:Realms:Professionals:Authority` ; messages attendus « At least one token issuer is required outside Development » et « Authentication:Audience is required when a token issuer is set » ; le test de validation du jeton (REV-08-001) lit les options du schéma `Professionals` (le schéma `Bearer` est désormais un schéma de politique sans options JWT). Mêmes assertions (audience, émetteur, durée de vie validés).
+2. `EstablishmentClaimsTests` (`Given_CommaSeparatedUuids_When_ParsingEstablishments_Then_ReturnsThem`) : `ParseEstablishments` renvoie des appartenances ; l'assertion compare les `Id` et ajoute que les rôles sont vides.
+3. Tests de la Gateway (`GatewayAuthenticationTests`, `ContractCoverageTests`, `EstablishmentHeaderMiddlewareTests`, `GatewayHealthEndpointsTests`, `CorrelationIdForwardingTests`, `StatusCodeProblemDetailsTests`), de `Healthy.Shared.Web.Tests` (`ApiDefaultsExtensionsTests`, `StatusCodeProblemDetailsTests`), `ContractCoverageHost` (Shared.Testing) et de Billing (`AuthorizationModeTests`, `TestAuthenticationKitTests`, tests d'intégration non rejoués ici) : clé de configuration renommée, message de démarrage adapté. Aucune assertion modifiée sur le fond.
+
+Écarts et points d'attention (Task 5) :
+
+1. **Clé `Authentication:Authority` supprimée** (pas d'alias) : D7 nomme les deux clés `Realms:*`. Toute surcharge d'environnement ou de déploiement de l'ancienne clé est ignorée ; à repasser dans `docs/RUNBOOKS.md`, `README.md` et `docs/SECURITE.md` (Task 11, qui mentionnent encore `Authentication:Authority`).
+2. **Sélection par `iss` : égalité exacte avec l'`Authority` configurée** (barre finale ignorée, casse ignorée). Un Keycloak dont l'émetteur annoncé diffère de l'`Authority` (nom d'hôte interne contre public) serait refusé comme il l'était déjà par la validation de l'émetteur (D24 : hôte unique).
+3. **`healthy.slnx` ne contient que les API** : `dotnet test healthy.slnx --filter …` (commande du plan) ne lance aucun test. Les tests sont exécutés par solution de service (voir « Validations » plus bas).
+
+## Avancement Task 6 : politiques POL-1xx et `IAccessGuard` (D8, D9)
+
+Livré (tests rouges d'abord : `PolicyCatalogueTests` et `AccessGuardTests` ne compilaient pas avant le code) :
+
+- **`Policies`** : une constante par politique du catalogue (sécurité § 4), **valeur = identifiant** (`Policies.PatientSelf = "POL-120"`), à côté des six politiques héritées, inchangées. Les 25 `x-policy` de `openapi.yaml` ont tous une constante (test `Given_RealContract_When_ReadingPolicies_…` : aucun `x-policy` absent du catalogue, aucune opération sans `x-policy`).
+- **`Roles`** : rôles des deux realms et rôles d'établissement (voir Task 5).
+- **Exigences** : `EstablishmentRoleRequirement(params string[] roles)` + `EstablishmentRoleHandler` (rôle lu dans le claim `establishments` pour l'établissement actif de `IEstablishmentContext`) ; `AnyOfRequirement` + `AnyOfHandler` pour POL-150, 151, 152 et 161 (alternatives limitées aux rôles de realm et aux rôles d'établissement, vérifié à la construction). POL-100 et POL-101 acceptent l'anonyme (assertion vraie ; le filtre de signature de POL-101 arrive à l'itération 17) ; POL-102 : utilisateur authentifié ; POL-110, 120, 140, 160, 190 à 193 : rôles de realm (`RequireRole`).
+- **Enregistrement** : dans `AddHealthyAuthorizationPolicies` (tous les modes d'authentification), avec `ICurrentUser`, `IAccessGuard` (scoped) et `IGuardianshipReader` (`NoGuardianshipReader` par défaut, aucune délégation jusqu'à l'itération 13).
+- **`IAccessGuard`** (`Healthy.Shared.Application.Identity`) : `IsSelf`, `IsSelfProfessional`, `IsSelfOrGuardianAsync`, `IsActiveEstablishment`, chacune renvoyant un `Result` ; l'échec est `AccessGuardErrors.OutOfScope` (`access.out_of_scope`, catégorie `NotFound` : le handler répond 404). Un utilisateur anonyme n'a aucune portée.
+- **Règle d'architecture 11.A.1** (`AuthorizationRules.AccessGuardIsUsedOnlyByApplicationHandlers`, Shared.Testing) : `IAccessGuard` n'est utilisé que par des types `*Handler` de la couche Application (constructeurs, champs, propriétés, signatures, par réflexion). Prouvée par des types fautifs (`Healthy.Shared.ArchitectureTests`, `AuthorizationRulesTests`), appliquée à Shared et ajoutée à l'`ArchitectureTests` des 7 services (un test chacun).
+- **Tests** : matrice rôles de realm et rôles d'établissement pour chacune des 25 politiques (accordé ; rôle détenu dans un autre établissement seulement : refusé ; sans établissement actif : refusé ; anonyme : `Challenge` (401) sauf POL-100 et 101 ; utilisateur sans rôle : `Forbid` (403) sauf POL-102) via `IPolicyEvaluator` ; `IAccessGuard` : chaque condition accordée et refusée (CT-11-011, CT-11-012).
+
+Écarts et points d'attention (Task 6) :
+
+1. **`IsSelfOrGuardianAsync`** (suffixe `Async`) : D9 nomme `IsSelfOrGuardian(patientId)` ; la délégation étant lue par un port potentiellement distant (service Patient), la méthode est asynchrone ; les trois autres restent synchrones.
+2. **Conditions `care-relationship` et `own-agenda`** : non livrées (itérations 15 et 16, D9). Les politiques POL-141, 153, 154, 156 ne portent que leur exigence de rôle d'établissement ; l'ABAC `own-agenda` sera appelé dans les handlers.
+3. **POL-130, POL-151 (ABAC)** : « patient lié à l'établissement par un rendez-vous » est une condition de ressource (`care-relationship` / rendez-vous), hors de la politique.
+4. Aucune politique du catalogue ne s'est révélée intraduisible en exigence : toutes les colonnes « Rôles acceptés » sont réalisées.
+
+## Avancement Task 7 : égalité entre la politique d'une route et son `x-policy` (D10)
+
+Livré (tests rouges d'abord : `PolicyCoverageTests` ne compilait pas, puis les cas échouaient) :
+
+- **`OpenApiContractCoverage.VerifyPolicies`** (Shared.Testing) : pour chaque route exposée du service présente au contrat (`x-service`) et hors `legacy-endpoints.txt`, la politique de l'action (`IAuthorizeData`, contrôleur et action confondus, API minimale comprise) doit être **exactement** son `x-policy` ; sinon l'écart nomme la route, la politique trouvée et la politique attendue. POL-100 et POL-101 exigent en plus `[AllowAnonymous]` ; toute autre politique refuse `[AllowAnonymous]` (il contournerait la politique). Les routes d'une API de test sont prouvées par une fixture (contrôleurs de premier niveau, car ASP.NET Core ne découvre pas un contrôleur imbriqué, et API minimale) : politique égale, autre politique, absente, `[Authorize]` sans politique, politique héritée, POL-100 sans `[AllowAnonymous]`, `[AllowAnonymous]` sans politique, `[AllowAnonymous]` sur route protégée, route du `legacy-endpoints.txt`, route d'un autre service.
+- **Interprétation de D10** : « POL-100 : `[AllowAnonymous]` et politique `POL-100` » est lu comme : `[AllowAnonymous]` obligatoire (POL-100 et POL-101) et, si l'action déclare une politique, elle doit être `POL-100` (resp. `POL-101`) ; l'attribut `[Authorize(Policy = …)]` y est facultatif car l'analyseur ASP0026 signale un `[Authorize]` neutralisé par `[AllowAnonymous]` (variante littérale essayée puis écartée pour cette raison). À confirmer par l'utilisateur.
+- **Branchement** : `ContractCoverageHost.Verify(service, legacyCeiling, legacyPoliciesCeiling = 0)` ajoute les écarts de politique à ceux de la couverture, donc les `ContractCoverageTests` des 7 services en bénéficient sans autre changement ; `Healthy.Gateway.Tests` appelle `VerifyPolicies` (routes du proxy YARP exclues).
+- **Décision de l'utilisateur du 07/12/2026 : `Contract/legacy-policies.txt`.** Premier passage : la vérification stricte a fait échouer 4 projets (Patient, Appointment, Billing, Notification) : 11 routes sont **au contrat** (donc ne sont pas dans `legacy-endpoints.txt`) mais encore servies par les contrôleurs hérités sous une politique héritée. Elles sont inscrites dans une seconde liste figée par projet, `Contract/legacy-policies.txt` (même syntaxe que `legacy-endpoints.txt`, en-tête en français) : la route reste soumise à la couverture du contrat mais échappe à l'égalité de politique jusqu'à sa migration. La liste ne fait que décroître : plafond écrit en constante dans le test du service (`LegacyPoliciesCeiling`, comme `LegacyEndpointCeiling`) ; liste triée sans doublon ; **une entrée qui ne correspond plus à une route exposée et présente au contrat fait échouer le test** (entrée morte). Le fichier est copié dans le dossier de sortie du projet de tests (`csproj`) ; absent, la liste est vide (Staff, Inventory, MedicalRecords, Gateway : aucune route en écart).
+
+| Service | Route | `operationId` | `x-policy` | Politique héritée appliquée |
+| --- | --- | --- | --- | --- |
+| Patient | `GET /api/patients` | `searchEstablishmentPatients` | POL-130 | `RequireReceptionistOrAbove` |
+| Patient | `GET /api/patients/{}` | `getEstablishmentPatient` | POL-130 | `RequireReceptionistOrAbove` |
+| Patient | `POST /api/patients` | `registerPatientForEstablishment` | POL-131 | `RequireReceptionistOrAbove` |
+| Appointment | `GET /api/appointments/{}` | `getAppointment` | POL-151 | `RequireReceptionistOrAbove` |
+| Appointment | `POST /api/appointments` | `bookAppointment` | POL-150 | `RequireReceptionistOrAbove` |
+| Appointment | `POST /api/appointments/{}/cancel` | `cancelAppointment` | POL-152 | `RequireReceptionistOrAbove` |
+| Appointment | `POST /api/appointments/{}/complete` | `completeAppointment` | POL-156 | `RequireReceptionistOrAbove` |
+| Appointment | `POST /api/appointments/{}/no-show` | `markNoShow` | POL-156 | `RequireReceptionistOrAbove` |
+| Billing | `GET /api/invoices` | `listInvoices` | POL-170 | `RequireBillingStaff` |
+| Notification | `GET /api/notifications` | `listMyNotifications` | POL-102 | `RequireStaffMember` |
+| Notification | `PATCH /api/notifications/{}/read` | `markNotificationRead` | POL-102 | `RequireStaffMember` |
+
+Plafonds : Patient 3, Appointment 5, Billing 1, Notification 2.
+
+- **Mutation (CT-11-013)** : voir « Mutation » ci-dessous.
+
+Écarts et points d'attention (Task 7) :
+
+1. La commande du plan `dotnet test healthy.slnx --filter "FullyQualifiedName~ContractCoverage"` **ne lance aucun test** : `healthy.slnx` ne référence que les projets d'API. La vérification a été faite par solution de service (`Healthy.<Service>.slnx`).
+2. Le plafond de `legacy-policies.txt` est un paramètre de `ContractCoverageHost.Verify` (valeur par défaut 0).
+3. `legacy-policies.txt` est lu avec `ReadLegacyEndpoints` (mêmes commentaires `#`).
+
+### Mutation de CT-11-013 (07/12/2026)
+
+Dans la fixture (`PolicyFixtureControllers.cs`, `GoodController.PatientSelf`), `Policies.PatientSelf` (POL-120, égal au `x-policy`) a été remplacé par `Policies.ManageEstablishment` (POL-111) : `PolicyCoverageTests` passe de 20 verts à **3 rouges** (`Given_ActionsWithThePolicyOfTheContract_When_Verified_Then_NoFailure` et deux cas d'entrée de `legacy-policies.txt` qui s'appuient sur la même route). Mutation retirée (fichier restauré) : 20 verts.
+
+### Correctif : sélection du schéma par le chemin de l'émetteur (pile Docker, D24)
+
+**Constat** (passe E2E du point d'arrêt 2 : 17 échecs sur 23) : dans `docker-compose.full.yml`, `Authority` est l'URL interne (`http://keycloak:8080/realms/professionals`) alors que les jetons portent `iss = http://localhost:8080/realms/professionals` (`KC_HOSTNAME`, D24 de l'itération 10). Le `JwtBearer` valide l'émetteur d'après les métadonnées de découverte (qui annoncent `localhost:8080`), donc cela fonctionnait ; mon sélecteur comparait `iss` à la chaîne `Authority`, ne trouvait rien et confiait le jeton au premier schéma, qui le refusait. Les tests unitaires ne le voyaient pas : ils utilisaient `Authority == iss` (point d'attention 2 de la Task 5, qui l'avait pressenti sans le tester).
+
+**Correction** (test rouge d'abord : `PublicIssuerAuthenticationTests`, cas professionals rouge) : le sélecteur compare le **chemin** de `iss` à celui de l'`Authority` (`/realms/<nom>`, barre finale et casse ignorées), sans tenir compte de l'hôte ni du port. Il ne fait que router ; la validation reste stricte dans le schéma choisi (émetteur issu des métadonnées, signature par les clés du realm, audience, durée). `iss` inconnu, non URL ou illisible : comportement inchangé (premier schéma, qui refuse). Tests : jeton `professionals` et jeton `patients` à émetteur public acceptés par leur schéma (`Ticket.AuthenticationScheme`) ; chemin de `patients` signé par une autre clé : refusé ; chemin connu mais hôte inattendu (`evil.test`) : refusé par la validation d'émetteur des métadonnées ; chemin inconnu : refusé.
+
+**Raison du choix** plutôt qu'une clé `Issuer` supplémentaire : aucune configuration ajoutée (une clé de plus par realm et par déploiement, à tenir synchrone avec Keycloak), l'émetteur reste validé par les métadonnées comme avant ; le routage par chemin ne peut pas accorder d'accès, il ne choisit que les clés de vérification. Pas de test supplémentaire côté Gateway : elle utilise le même code (`GatewayTwoRealmsTests` couvre l'égalité `Authority == iss`).

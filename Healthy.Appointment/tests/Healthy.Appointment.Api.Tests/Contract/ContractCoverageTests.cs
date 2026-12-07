@@ -17,12 +17,15 @@ public class ContractCoverageTests
     /// <summary>Plafond de la liste figée : ne jamais le relever (D9, REV-09-003) ; le baisser à chaque ligne retirée.</summary>
     private const int LegacyEndpointCeiling = 9;
 
+    /// <summary>Plafond de <c>legacy-policies.txt</c> (routes au contrat servies par l'implémentation héritée, D10) : ne jamais le relever ; le baisser à chaque route migrée.</summary>
+    private const int LegacyPoliciesCeiling = 5;
+
     [Fact]
     public void Given_ExposedRoutes_When_ComparedToContractAndLegacyList_Then_EveryRouteIsCoveredAndTheListStaysCurrent()
     {
         using var host = new ContractCoverageHost<Program>();
 
-        host.Verify(Service, LegacyEndpointCeiling).ThrowIfFailed();
+        host.Verify(Service, LegacyEndpointCeiling, LegacyPoliciesCeiling).ThrowIfFailed();
     }
 
     [Fact]
@@ -30,7 +33,7 @@ public class ContractCoverageTests
     {
         using var host = new ContractCoverageHost<Program>(withProbeRoute: true);
 
-        var result = host.Verify(Service, LegacyEndpointCeiling);
+        var result = host.Verify(Service, LegacyEndpointCeiling, LegacyPoliciesCeiling);
 
         result.Failures.ShouldContain(failure => failure.Contains("GET /api/__contract-probe"));
         Should.Throw<XunitException>(result.ThrowIfFailed);

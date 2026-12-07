@@ -86,4 +86,11 @@ public sealed class ArchitectureTests
     {
         MessagingRules.IntegrationEventsAreClassified([Service.Domain, Service.Application, Service.Infrastructure, Service.Api]).ThrowIfFailed();
     }
+
+    // Règle 11.A.1 (itération 11, D9) : IAccessGuard n'est utilisé que par des gestionnaires de la couche Application.
+    [Fact]
+    public void Given_ServiceAssemblies_When_CheckingAccessGuardUsage_Then_OnlyApplicationHandlersUseIt()
+    {
+        AuthorizationRules.AccessGuardIsUsedOnlyByApplicationHandlers([Service.Domain, Service.Application, Service.Infrastructure, Service.Api], Service.ApplicationNamespace).ThrowIfFailed();
+    }
 }

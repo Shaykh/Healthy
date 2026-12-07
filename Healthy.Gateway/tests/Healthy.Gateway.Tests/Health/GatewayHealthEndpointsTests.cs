@@ -18,7 +18,7 @@ public class GatewayHealthEndpointsTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("RateLimiting:Disabled", "true");
-            builder.UseSetting("Authentication:Authority", string.Empty);
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
         });
 
     [Fact]
@@ -57,7 +57,7 @@ public class GatewayHealthEndpointsTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("RateLimiting:Disabled", "true");
-            builder.UseSetting("Authentication:Authority", "http://keycloak.invalid/realms/healthy");
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", "http://keycloak.invalid/realms/healthy");
             builder.UseSetting("Authentication:RequireHttpsMetadata", "false");
         });
         using var client = factory.CreateClient();

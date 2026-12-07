@@ -37,7 +37,7 @@ public class CorrelationIdForwardingTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("RateLimiting:Disabled", "true");
-            builder.UseSetting("Authentication:Authority", string.Empty);
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
             builder.UseSetting("ReverseProxy:Clusters:patient-api:Destinations:default:Address", backendAddress);
         });
 

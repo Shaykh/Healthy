@@ -17,7 +17,7 @@ namespace Healthy.Shared.Infrastructure.Tests.Authentication;
 
 /// <summary>
 /// Enregistrement de l'authentification JWT : les politiques nommées existent toujours (les contrôleurs les référencent), mais le mode
-/// permissif sans <c>Authentication:Authority</c> est réservé à l'environnement Development (REV-02-003).
+/// permissif sans émetteur (<c>Authentication:Realms:*:Authority</c>) est réservé à l'environnement Development (REV-02-003).
 /// </summary>
 public class AuthenticationServiceExtensionsTests
 {
@@ -40,7 +40,7 @@ public class AuthenticationServiceExtensionsTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Authentication:Authority"] = authority,
+                ["Authentication:Realms:Professionals:Authority"] = authority,
                 ["Authentication:Audience"] = audience
             })
             .Build();
@@ -83,7 +83,7 @@ public class AuthenticationServiceExtensionsTests
     {
         var exception = Should.Throw<InvalidOperationException>(() => BuildProvider(authority, environmentName));
 
-        exception.Message.ShouldContain("Authentication:Authority is required outside Development");
+        exception.Message.ShouldContain("At least one token issuer is required outside Development");
     }
 
     [Theory]
@@ -107,7 +107,7 @@ public class AuthenticationServiceExtensionsTests
         var exception = Should.Throw<InvalidOperationException>(
             () => BuildProvider("https://keycloak.test/realms/healthy", environmentName, audience));
 
-        exception.Message.ShouldContain("Authentication:Audience is required when Authentication:Authority is set");
+        exception.Message.ShouldContain("Authentication:Audience is required when a token issuer is set");
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ public class AuthenticationServiceExtensionsTests
     {
         using var provider = BuildProvider("https://keycloak.test/realms/healthy", Environments.Production, " healthy-api ");
 
-        var options = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+        var options = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(AuthenticationServiceExtensions.ProfessionalsScheme);
 
         options.Audience.ShouldBe("healthy-api");
         options.TokenValidationParameters.ValidateAudience.ShouldBeTrue();
@@ -142,7 +142,7 @@ public class AuthenticationServiceExtensionsTests
 
     private static ServiceProvider BuildDevelopmentProvider(string? roles, bool keyPresent = true)
     {
-        var settings = new Dictionary<string, string?> { ["Authentication:Authority"] = null };
+        var settings = new Dictionary<string, string?> { ["Authentication:Realms:Professionals:Authority"] = null };
         if (keyPresent)
             settings["Authentication:Development:Roles"] = roles;
 

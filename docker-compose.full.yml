@@ -2,15 +2,15 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 #
-# Authentication modes (D25), selected by HEALTHY_AUTH_AUTHORITY:
-#   - Keycloak (default)        : Authority = internal URL of the realm "professionals"; tokens come from http://localhost:8080 (single host, D24).
-#                                 Iteration 11, Task 4: the services still validate one issuer; Task 5 adds the realm "patients" (D7);
-#   - Development (HEALTHY_AUTH_AUTHORITY= empty): development identity scheme (role admin), no token needed.
+# Authentication modes (D25), selected by HEALTHY_AUTH_AUTHORITY (realm "professionals") and HEALTHY_AUTH_AUTHORITY_PATIENTS (realm "patients"):
+#   - Keycloak (default)        : the services and the Gateway validate the tokens of both realms (two issuers, one audience "healthy-api", D7); tokens come from http://localhost:8080 (single host, D24);
+#   - Development (HEALTHY_AUTH_AUTHORITY= and HEALTHY_AUTH_AUTHORITY_PATIENTS= both empty): development identity scheme (role admin), no token needed.
 # Host ports follow the HTTP ports of launchSettings.json (D28); containers listen on 8080 in plain HTTP.
 
 x-auth-environment: &auth-environment
   ASPNETCORE_ENVIRONMENT: Development
-  Authentication__Authority: ${HEALTHY_AUTH_AUTHORITY-http://keycloak:8080/realms/professionals}
+  Authentication__Realms__Professionals__Authority: ${HEALTHY_AUTH_AUTHORITY-http://keycloak:8080/realms/professionals}
+  Authentication__Realms__Patients__Authority: ${HEALTHY_AUTH_AUTHORITY_PATIENTS-http://keycloak:8080/realms/patients}
   Authentication__RequireHttpsMetadata: "false"
   Authentication__Audience: healthy-api
 

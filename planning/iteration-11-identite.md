@@ -37,7 +37,7 @@ Livrer l'identité de la plateforme : deux realms configurés comme le DAT, l'au
 | D7 | **Services et Gateway** : deux schémas JWT Bearer, un par émetteur (`Authentication:Realms:Patients:Authority`, `Authentication:Realms:Professionals:Authority`, audience commune `healthy-api`), derrière un schéma de sélection qui lit `iss` du jeton (`ForwardDefaultSelector`). Garde d'environnement inchangée : hors `Development`, au moins un émetteur est exigé ; sans émetteur en `Development`, le schéma de développement s'applique. `KeycloakRoleClaimsTransformation` conserve la lecture des rôles et ajoute `patient_id`, `professional_id`, `platform_roles` ; **seuls les rôles de plateforme connus (`platform_admin`, `verifier`, `support`, `moderator`) sont retenus de `platform_roles`**, toute autre valeur est ignorée (D5). Un `ICurrentUser` (Application) expose `sub`, `patient_id`, `professional_id`, les rôles du realm et les rôles de l'établissement actif. | DAT § 4 (« deux schémas JWT Bearer, un par émetteur, même audience »). |
 | D8 | **Politiques POL-100 à POL-193** dans `Healthy.Shared.Infrastructure.Authorization` : une constante par politique du catalogue (sécurité § 4), **dont la valeur est l'identifiant** (`Policies.PatientSelf = "POL-120"`), à côté des politiques héritées inchangées. Exigences : `EstablishmentRoleRequirement(params string[] roles)` (rôle détenu dans l'établissement actif, lu dans le claim `establishments` et le contexte d'établissement), `AnyOfRequirement` (POL-150, 151, 152, 161). POL-100 accepte l'anonyme ; POL-101 est déclarée (signature à l'itération 17). Rôles du realm `patients` et `professionals` dans `Roles`. | Sécurité § 5 ; valeur = identifiant : la comparaison avec `x-policy` devient une égalité. |
 | D9 | **`IAccessGuard`** (`Healthy.Shared.Application`) et son implémentation (`Healthy.Shared.Infrastructure`) : `IsSelf(patientId)`, `IsSelfProfessional(professionalId)`, `IsSelfOrGuardian(patientId)`, `IsActiveEstablishment(establishmentId)`, chacune renvoyant un `Result` (échec = `404` par le handler, sécurité § 1, point 4). Les délégations viennent d'un port `IGuardianshipReader` dont l'implémentation par défaut **ne connaît aucune délégation** jusqu'à l'itération 13 (service Patient). `care-relationship` et `own-agenda` arrivent avec Appointment (itérations 15 et 16). | Guide A.4 et A.7 ; un port évite que Shared dépende du service Patient. |
-| D10 | **Contrôle `x-policy`** : `OpenApiContractCoverage` (Shared.Testing) vérifie, pour chaque route exposée présente au contrat, que la politique de l'action est égale à son `x-policy` (POL-100 : `[AllowAnonymous]` et politique `POL-100`) ; les routes de `legacy-endpoints.txt` sont exclues. Prouvé sur une API de test (fixture) : une politique différente fait échouer le test. Les `ContractCoverageTests` des 7 services et de la Gateway l'appliquent dès maintenant (vide tant qu'aucune route du contrat n'est exposée). | Sécurité § 10 ; limite 8 de l'itération 09. |
+| D10 | **Contrôle `x-policy`** : `OpenApiContractCoverage` (Shared.Testing) vérifie, pour chaque route exposée présente au contrat, que la politique de l'action est égale à son `x-policy` (POL-100 : `[AllowAnonymous]` et politique `POL-100`) ; les routes de `legacy-endpoints.txt` sont exclues ; une route **présente au contrat mais encore servie par l'implémentation héritée** (ex. `GET /api/patients`, politique `RequireReceptionistOrAbove` au lieu de POL-130) est inscrite dans une seconde liste figée par projet, **`Contract/legacy-policies.txt`**, qui l'exempte de l'égalité de politique (pas de la couverture) jusqu'à sa migration et **ne fait que décroître** (décision du 07/12/2026). Prouvé sur une API de test (fixture) : une politique différente fait échouer le test. Les `ContractCoverageTests` des 7 services et de la Gateway l'appliquent dès maintenant (vide tant qu'aucune route du contrat n'est exposée). | Sécurité § 10 ; limite 8 de l'itération 09. |
 | D11 | **Web** : `shared/auth` configuré par application (URL, realm, client) ; `patient-web` → `patients` / `healthy-patient-web` (connexion par OTP, état connecté, déconnexion) ; `pro-portal` → `professionals` / `healthy-pro-web`, avec **sélecteur d'établissement** dans la coque, alimenté par le claim `establishments` (choix mémorisé par `ActiveEstablishmentService`, aucun choix si le compte n'a pas d'établissement, choix automatique s'il n'en a qu'un) ; message traduit pour `403 establishment.not_member` ; back-office → `professionals` / `healthy-backoffice`, ses politiques héritées inchangées. US-017 critère 2 (agenda filtré) se vérifie ici sur l'en-tête transmis : l'agenda arrive à l'itération 15. | Guide B.2 (« le sélecteur dans la coque arrive à l'itération 11 »). |
 | D12 | **Mobile Patient** : connexion OIDC avec PKCE par `WebAuthenticator`, via une bibliothèque cliente OIDC sous licence libre (**`Duende.IdentityModel.OidcClient`**, Apache-2.0, licence vérifiée au Step 1 de la Task 10), derrière une interface de Core (`IAuthenticationService`) ; jeton de rafraîchissement hors ligne dans `SecureStorage`. **Déverrouillage** (US-002) : si l'appareil a un jeton de rafraîchissement de moins de 90 jours, l'application exige la biométrie ou le code de l'appareil puis rafraîchit le jeton, sans OTP ; un jeton refusé (session révoquée) ou expiré renvoie vers la connexion par OTP. Biométrie par une bibliothèque MIT (**`Plugin.Maui.Biometric`**, licence vérifiée au Step 1 ; repli : `AndroidX.Biometric` et `LocalAuthentication` dans des implémentations de plateforme). Règle de décision (connexion, déverrouillage, OTP) dans Core, testée sans MAUI. | Guide C.2 (`WebAuthenticator` + PKCE, `SecureStorage`, biométrie) ; DAT § 4 (90 jours glissants, révocable). |
 | D13 | **Application Pro mobile** (validée le 07/12/2026) : sa connexion est **reportée à l'itération 15** (agenda, premier écran mobile du professionnel) ; le client `healthy-pro-mobile` est créé ici. | US-017 se joue sur le portail web ; une connexion sans écran derrière ne serait pas recettable. Alternative : connexion Pro mobile dès maintenant (+1 j/h environ). |
@@ -139,9 +139,9 @@ Expected: vert ; 23 tests E2E (ou plus) verts avec le realm `professionals` ; au
 - Create: `ICurrentUser` (Application) et son implémentation
 - Test: `Healthy.Shared/tests/Healthy.Shared.Infrastructure.Tests/Authentication/`, `Healthy.Gateway/tests/`
 
-- [ ] **Step 1:** tests rouges d'abord : jeton signé par chaque émetteur accepté (clés de test locales) ; émetteur inconnu ou autre audience refusés ; hors `Development` sans émetteur : exception ; claims `patient_id`, `professional_id`, `platform_roles` exposés par `ICurrentUser`, un rôle de realm hors des quatre rôles de plateforme présent dans `platform_roles` n'étant pas retenu (D5) ; identité de développement avec `PatientId`, `ProfessionalId` et `Establishments` au format JSON et à l'ancien format (CT-11-010).
-- [ ] **Step 2:** implémenter ; tests existants d'authentification adaptés sans affaiblissement (justification écrite pour chaque adaptation).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : jeton signé par chaque émetteur accepté (clés de test locales) ; émetteur inconnu ou autre audience refusés ; hors `Development` sans émetteur : exception ; claims `patient_id`, `professional_id`, `platform_roles` exposés par `ICurrentUser`, un rôle de realm hors des quatre rôles de plateforme présent dans `platform_roles` n'étant pas retenu (D5) ; identité de développement avec `PatientId`, `ProfessionalId` et `Establishments` au format JSON et à l'ancien format (CT-11-010).
+- [x] **Step 2:** implémenter ; tests existants d'authentification adaptés sans affaiblissement (justification écrite pour chaque adaptation).
+- [x] **Step 3: Vérifier**
 ```
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
 dotnet test Healthy.Gateway/Healthy.Gateway.slnx --filter "Category!=Integration"
@@ -157,9 +157,9 @@ Expected: vert.
 - Modify: `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/` (règle : `IAccessGuard` n'est utilisé que par des gestionnaires de la couche Application, si la règle est exprimable ; sinon consigné)
 - Test: `Healthy.Shared/tests/Healthy.Shared.Infrastructure.Tests/Authorization/`, `Healthy.Shared.Application.Tests`
 
-- [ ] **Step 1:** tests rouges d'abord : pour chaque politique POL-100 à POL-193, matrice rôles × établissement actif (rôle détenu dans l'établissement actif : accordé ; détenu dans un autre établissement seulement : refusé ; sans établissement actif : refusé ; anonyme : `401` sauf POL-100) (CT-11-011) ; `IAccessGuard` : chaque condition, cas accordé et refusé (CT-11-012) ; un test vérifie que chaque `POL-1xx` de `openapi.yaml` a une constante dans `Policies`.
-- [ ] **Step 2:** implémenter ; enregistrer les politiques avec les politiques héritées (inchangées).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : pour chaque politique POL-100 à POL-193, matrice rôles × établissement actif (rôle détenu dans l'établissement actif : accordé ; détenu dans un autre établissement seulement : refusé ; sans établissement actif : refusé ; anonyme : `401` sauf POL-100) (CT-11-011) ; `IAccessGuard` : chaque condition, cas accordé et refusé (CT-11-012) ; un test vérifie que chaque `POL-1xx` de `openapi.yaml` a une constante dans `Policies`.
+- [x] **Step 2:** implémenter ; enregistrer les politiques avec les politiques héritées (inchangées).
+- [x] **Step 3: Vérifier**
 ```
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "FullyQualifiedName~ArchitectureTests"
@@ -172,11 +172,11 @@ Expected: vert.
 - Modify: `Healthy.Shared/tests/Healthy.Shared.Testing/Contract/` (`OpenApiContractCoverage`), les `ContractCoverageTests` des 7 services et `Healthy.Gateway.Tests`
 - Test: fixture d'API de test dans `Healthy.Shared/tests/…`
 
-- [ ] **Step 1:** test rouge sur la fixture : une route au contrat avec `x-policy: POL-120` et une action `[Authorize(Policy = Policies.PatientSelf)]` passe ; la même avec une autre politique ou sans politique échoue en nommant la route ; POL-100 exige `[AllowAnonymous]`.
-- [ ] **Step 2:** implémenter ; brancher dans les `ContractCoverageTests` existants.
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** test rouge sur la fixture : une route au contrat avec `x-policy: POL-120` et une action `[Authorize(Policy = Policies.PatientSelf)]` passe ; la même avec une autre politique ou sans politique échoue en nommant la route ; POL-100 exige `[AllowAnonymous]`.
+- [x] **Step 2:** implémenter ; brancher dans les `ContractCoverageTests` existants.
+- [x] **Step 3: Vérifier**
 ```
-dotnet test healthy.slnx --filter "FullyQualifiedName~ContractCoverage"
+dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ContractCoverage"   # par solution (7 services, Gateway, Shared) : healthy.slnx ne contient que les API
 ```
 Expected: vert ; mutation (CT-11-013) : politique de la fixture changée → rouge ; mutation retirée et consignée.
 
@@ -267,7 +267,7 @@ cd Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B verify
 dotnet build healthy.slnx
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
 dotnet test Healthy.Gateway/Healthy.Gateway.slnx --filter "Category!=Integration"
-dotnet test healthy.slnx --filter "FullyQualifiedName~ContractCoverage|FullyQualifiedName~ArchitectureTests"
+dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ContractCoverage|FullyQualifiedName~ArchitectureTests"   # par solution : healthy.slnx ne contient que les API
 dotnet format Healthy.Shared/Healthy.Shared.slnx --verify-no-changes   # et chaque solution touchée
 cd Healthy.Web && npm ci && npx ng lint && npx ng test <projet> --watch=false --coverage && npx ng build <projet>
 dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests && dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests
@@ -311,3 +311,4 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), avec un point d'avancement 
 | 07/12/2026 | Plan rédigé (D1 à D18) ; points ouverts 1 à 4 (D1, D17, D13, D4) soumis à l'utilisateur |
 | 07/12/2026 | Points ouverts 1 à 4 validés par l'utilisateur selon les recommandations (D1 : suppression du realm `healthy` ; D17 : US-001 critères 1 à 3 ; D13 : Pro mobile à l'itération 15 ; D4 : simulateur seul) ; **plan validé** |
 | 07/12/2026 | Point d'arrêt 1 : `platform_roles` porté par le mapper standard et filtré par les services (D5, D7, Task 5) au lieu d'un mapper Java ; client `healthy-e2e` dédié au flux par mot de passe des E2E, `healthy-backoffice` en code d'autorisation seulement (D2) |
+| 07/12/2026 | Point d'arrêt 2 : routes héritées présentes au contrat avec une politique héritée inscrites dans `Contract/legacy-policies.txt`, liste figée décroissante (D10) |
