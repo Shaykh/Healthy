@@ -2,7 +2,7 @@
 
 Périmètre : realms Keycloak `patients` et `professionals`, authenticator OTP SMS et simulateur, claims et audience, validation des jetons par les services et la Gateway, politiques POL-1xx et `IAccessGuard`, connexion des applications web (`patient-web`, `pro-portal`, back-office) et de l'application Patient mobile, sélecteur d'établissement. Plan : [planning/iteration-11-identite.md](../../../planning/iteration-11-identite.md) ; note : [implementation-notes/iteration-11.md](../implementation-notes/iteration-11.md) ; matrice : [matrice-tracabilite.md](matrice-tracabilite.md).
 
-Statut de la campagne : **en cours de rédaction** (point d'arrêt 1 : volets automatiques de CT-11-001 à 004, 009, 014 et 015 constatés ; les autres cas sont rédigés et seront joués aux points d'arrêt suivants).
+Statut de la campagne : **en cours de rédaction** (point d'arrêt 1 : volets automatiques de CT-11-001 à 004, 009, 014 et 015 constatés ; les autres cas sont rédigés et seront joués aux points d'arrêt suivants). Point d'arrêt 3 : volets automatiques de CT-11-007 (E2E), CT-11-008 (Vitest) et CT-11-014 (E2E, 26 tests) constatés ; **volets navigateur à jouer par l'utilisateur** (voir « CT-11-008 et CT-11-014 : connexion web »).
 
 ## Principe
 
@@ -40,14 +40,14 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 | CT-11-004 | Numéro hors format refusé ; un numéro déjà inscrit se connecte sans créer de second compte ; aucun code dans les journaux | RG-001, guide A.11 | 3 | Auto (JUnit, recherche dans les journaux du conteneur) | `PhoneNumberTest`, `OtpServiceTest`, `NoOtpInLogsTest`, `SmsOtpFlowIT` | Automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` verts) |
 | CT-11-005 | Application Patient : appareil connecté depuis moins de 90 jours, déverrouillage par biométrie ou code de l'appareil, sans OTP | US-002 c1 | 10 | Auto (règle de décision dans Core) + Manuel (appareil) | Tests de `Healthy.Mobile.Core.Tests/Authentication` ; pas-à-pas à la Task 10 | À jouer |
 | CT-11-006 | Session révoquée dans la console Keycloak, ou jeton de plus de 90 jours : un nouvel OTP est exigé | US-002 c2 | 10 | Auto (Core) + Manuel | Idem ; révocation selon `docs/RUNBOOKS.md` | À jouer |
-| CT-11-007 | Une requête désignant un établissement dont le professionnel n'est pas membre est refusée (`403 establishment.not_member`), avec un vrai jeton du realm `professionals` | US-017 c1 | 9 | Auto (Gateway, E2E) | Cas E2E de la Task 9 | À jouer |
-| CT-11-008 | `pro-portal` : le sélecteur liste les établissements du claim ; la bascule change l'établissement actif et l'en-tête transmis | US-017 c2 (partiel, D11) | 8 | Auto (Vitest) + Manuel | Specs de `shared/establishment` et `pro-portal` | À jouer |
+| CT-11-007 | Une requête désignant un établissement dont le professionnel n'est pas membre est refusée (`403 establishment.not_member`), avec un vrai jeton du realm `professionals` | US-017 c1 | 9 | Auto (Gateway, E2E) | `IdentityE2ETests` (jeton réel `pro-multi`, établissement hors du claim) | Automatique constaté le 07/12/2026 (WSL, 26 tests E2E verts) |
+| CT-11-008 | `pro-portal` : le sélecteur liste les établissements du claim ; la bascule change l'établissement actif et l'en-tête transmis | US-017 c2 (partiel, D11) | 8 | Auto (Vitest) + Manuel | Specs de `shared/establishment` (`establishment-selector.component.spec.ts`) et `pro-portal` | Volet automatique constaté le 07/12/2026 (Vitest) ; volet manuel (pas-à-pas C) à jouer |
 | CT-11-009 | Les jetons portent `patient_id`, `establishments`, `professional_id`, `platform_roles` et l'audience `healthy-api` ; l'utilisateur ne peut pas modifier ces attributs (console de compte, API de compte) | D2, D5 | 4 | Auto (intégration Keycloak) | `RealmClaimsIT` | Automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` verts) |
 | CT-11-010 | Les services et la Gateway acceptent les jetons des deux realms et refusent un autre émetteur ou une autre audience | D7 | 5 | Auto (Shared, Gateway) | Tests de la Task 5 | À jouer |
 | CT-11-011 | Politiques POL-1xx : matrice rôles × établissement actif (accordé, `403`, `401`) | D8, sécurité § 6 et § 10 | 6 | Auto (Shared) | Tests de la Task 6 | À jouer |
 | CT-11-012 | `IAccessGuard` : `self`, `self-or-guardian` (aucune délégation), `active-establishment` | D9 | 6 | Auto (Shared) | Tests de la Task 6 | À jouer |
 | CT-11-013 | Une route dont la politique diffère de son `x-policy` fait échouer la CI | D10 | 7 | Auto (essai par mutation consigné) | `PolicyCoverageTests` (fixture), `ContractCoverageTests` des 7 services et de la Gateway ; routes héritées tolérées : `Contract/legacy-policies.txt` (liste décroissante) | À jouer |
-| CT-11-014 | Le back-office fonctionne avec le realm `professionals` (connexion, parcours existants) ; les tests E2E existants passent | D1 | 4 et 9 | Auto (E2E) + Manuel (pile complète) | `dotnet test Healthy.E2E/Healthy.E2E.slnx` ; connexion de `e2e-admin` au back-office (`http://localhost:4300`) | Volet E2E constaté le 07/12/2026 (23 tests verts sous WSL avec le realm `professionals`) ; volet manuel (navigateur) à jouer |
+| CT-11-014 | Le back-office fonctionne avec le realm `professionals` (connexion, parcours existants) ; les tests E2E existants passent | D1 | 4 et 9 | Auto (E2E) + Manuel (pile complète) | `dotnet test Healthy.E2E/Healthy.E2E.slnx` ; connexion de `e2e-admin` au back-office (`http://localhost:4300`) | Volet E2E constaté le 07/12/2026 (point d'arrêt 3 : 26 tests verts sous WSL, realm `professionals`) ; volet manuel (navigateur, pas-à-pas A) à jouer |
 | CT-11-015 | TOTP exigé pour `establishment_admin`, `platform_admin`, `verifier`, proposé aux autres | D6 | 4 | Auto (intégration Keycloak) + Manuel | `RealmClaimsIT` (flux de connexion) ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 34 unitaires et 14 d'intégration verts) ; volet manuel à jouer |
 | CT-11-016 | Application Patient en Debug : `GET /health` de la Gateway de développement réussit depuis l'émulateur ; l'APK Release n'autorise aucun trafic en clair | REV-10-013, D14 | 10 | Auto (contrôle de l'APK en CI) + Manuel | Task 10 | À jouer |
 | CT-11-017 | Les deux applications compilent pour iOS (repris de CT-10-012) | D15, H8 | 11 | Auto (`mobile-ios.yml`, déclenchement manuel) | Déclenchement par l'utilisateur après la poussée de la branche | À jouer |
@@ -64,6 +64,42 @@ Prérequis : pile démarrée (prérequis 2), un numéro fictif jamais utilisé, 
 4. Lire le code (prérequis 3), le saisir dans les 5 minutes : le compte est créé (nom d'utilisateur `+2250700000001`, rôle `patient`) et la session s'ouvre.
 5. Se déconnecter puis recommencer avec le même numéro : connexion sans second compte (console d'administration, realm `patients`, un seul utilisateur pour ce numéro).
 6. Limite d'envois : demander cinq codes (« renvoyer le code ») puis un sixième : refus, message indiquant l'heure de nouvel essai.
+
+### CT-11-008 et CT-11-014 : connexion web (back-office, `patient-web`, `pro-portal`)
+
+Constat **à faire par l'utilisateur** dans un navigateur (point d'arrêt 3 : non joué par l'agent, qui n'a pas de navigateur). Les trois applications sont lancées en mode développement : leur configuration `environment.development.ts` active Keycloak (`http://localhost:8080`) et vise la Gateway `http://localhost:5160`.
+
+Prérequis communs :
+
+1. Pile complète démarrée (prérequis 2 ci-dessus ; sous WSL, ports publiés sur `localhost` côté Windows) : Keycloak `http://localhost:8080`, Gateway `http://localhost:5160/health` (réponse 200).
+2. Dépendances web installées une fois : `cd Healthy.Web; npm ci`.
+3. Un terminal par application, depuis `Healthy.Web` (la commande copie d'abord la charte graphique puis lance `ng serve`).
+
+**A. Back-office (D1, CT-11-014)**
+
+1. Lancer `npm start` (équivalent : `npm run copy:design-system && ng serve backoffice`) ; ouvrir `http://localhost:4200`.
+2. L'application redirige vers Keycloak (realm `professionals`, client `healthy-backoffice`). Se connecter avec `e2e-admin` / `e2e-dev-password` (rôle `admin`).
+3. Attendu : retour sur le back-office, nom `e2e-admin` et bouton de déconnexion dans la coque, listes (patients, personnel, factures) chargées sans erreur 401. Se déconnecter : retour à la page de connexion Keycloak.
+4. Variante : l'image Docker du back-office est servie sur `http://localhost:4300` (même client, URI de redirection `http://localhost:4300/*`).
+
+**B. `patient-web` (inscription et connexion par code SMS, CT-11-001 et CT-11-003, D17)**
+
+1. Lancer `npm run start:patient-web` ; ouvrir `http://localhost:4201`.
+2. L'application redirige vers la connexion du realm `patients` (client `healthy-patient-web`) : le formulaire demande le numéro de téléphone.
+3. Saisir un numéro fictif jamais utilisé, par exemple `+2250700000301` (ou le patient de démonstration `+2250700000000`).
+4. Lire le code envoyé par le simulateur : `curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000301"` (le code à 6 chiffres est dans le texte du dernier message) ; le saisir dans les 5 minutes.
+5. Attendu : retour sur `http://localhost:4201`, la coque affiche « Connecté : +2250700000301 » et « Se déconnecter », et la page d'accueil affiche le bloc **« Compte créé, profil à compléter »** (D17). Le compte existe dans la console d'administration (realm `patients`, rôle `patient`).
+6. Se déconnecter puis se reconnecter avec le même numéro : connexion sans second compte. Un code erroné trois fois impose un nouveau code ; le sixième envoi dans l'heure est refusé avec l'heure de nouvel essai (voir CT-11-001 à 003).
+
+**C. `pro-portal` (sélecteur d'établissement, CT-11-008)**
+
+1. Lancer `npm run start:pro-portal` ; ouvrir `http://localhost:4202`.
+2. Connexion Keycloak (realm `professionals`, client `healthy-pro-web`) avec `pro-multi` / `pro-dev-password` : compte membre de deux établissements (`11111111-1111-4111-8111-111111111111` praticien, `22222222-2222-4222-8222-222222222222` secrétaire).
+3. Attendu : la coque affiche le sélecteur « Établissement » avec un choix vide (« Choisir un établissement ») et les deux établissements, chacun suivi de ses rôles.
+4. Ouvrir les outils de développement (onglet Réseau) ; choisir `1111…` : les requêtes vers la Gateway (par exemple `http://localhost:5160/...`) portent `X-Establishment-Id: 11111111-1111-4111-8111-111111111111`. Choisir `2222…` : l'en-tête passe à `22222222-2222-4222-8222-222222222222`. Recharger la page : le choix est conservé (mémorisé pour l'onglet).
+5. Se déconnecter, puis se connecter avec `pro-estab-admin` / `pro-dev-password` (un seul établissement, `1111…`, rôle `establishment_admin`) : Keycloak impose d'abord la configuration d'un TOTP (CT-11-015) ; une fois fait, la coque affiche « Établissement : 11111111-… » **sans choix** et l'en-tête est transmis automatiquement.
+6. Avec `recette-user` / `recette-dev-password` (aucun établissement) : aucun sélecteur, aucun en-tête `X-Establishment-Id`.
+7. Message d'erreur (CT-11-007, volet visuel) : depuis la console du navigateur, avec `pro-multi` connecté, un appel manuel avec un établissement hors du claim reçoit `403` et le code `establishment.not_member` (message affiché par les écrans : « Vous n'êtes pas membre de l'établissement sélectionné. ») ; le volet automatique est l'E2E `IdentityE2ETests`.
 
 ### CT-11-015 : TOTP des rôles à privilèges
 

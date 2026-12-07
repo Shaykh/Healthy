@@ -66,6 +66,8 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 5 : jetons des deux realms, identité de développement | Steps 1 à 3 faits (voir « Avancement Task 5 ») |
 | Task 6 : politiques POL-1xx et `IAccessGuard` | Steps 1 à 3 faits (voir « Avancement Task 6 ») |
 | Task 7 : égalité politique de route et `x-policy` | Steps 1 à 3 faits (voir « Avancement Task 7 ») ; **point d'arrêt 2 soumis à l'utilisateur** |
+| Task 8 : applications web et sélecteur d'établissement | Steps 1 à 3 faits (voir « Avancement Task 8 ») |
+| Task 9 : pile complète avec les nouveaux realms | Steps 1 et 2 faits côté automatique (voir « Avancement Task 9 ») ; **constat navigateur à faire par l'utilisateur** ; **point d'arrêt 3 à soumettre** |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 11
 
@@ -262,3 +264,55 @@ Dans la fixture (`PolicyFixtureControllers.cs`, `GoodController.PatientSelf`), `
 **Correction** (test rouge d'abord : `PublicIssuerAuthenticationTests`, cas professionals rouge) : le sélecteur compare le **chemin** de `iss` à celui de l'`Authority` (`/realms/<nom>`, barre finale et casse ignorées), sans tenir compte de l'hôte ni du port. Il ne fait que router ; la validation reste stricte dans le schéma choisi (émetteur issu des métadonnées, signature par les clés du realm, audience, durée). `iss` inconnu, non URL ou illisible : comportement inchangé (premier schéma, qui refuse). Tests : jeton `professionals` et jeton `patients` à émetteur public acceptés par leur schéma (`Ticket.AuthenticationScheme`) ; chemin de `patients` signé par une autre clé : refusé ; chemin connu mais hôte inattendu (`evil.test`) : refusé par la validation d'émetteur des métadonnées ; chemin inconnu : refusé.
 
 **Raison du choix** plutôt qu'une clé `Issuer` supplémentaire : aucune configuration ajoutée (une clé de plus par realm et par déploiement, à tenir synchrone avec Keycloak), l'émetteur reste validé par les métadonnées comme avant ; le routage par chemin ne peut pas accorder d'accès, il ne choisit que les clés de vérification. Pas de test supplémentaire côté Gateway : elle utilise le même code (`GatewayTwoRealmsTests` couvre l'égalité `Authority == iss`).
+
+## Avancement Task 8 : connexion des applications web et sélecteur d'établissement (D11)
+
+Livré (tests rouges d'abord : les specs ne compilaient pas avant le code) :
+
+- **`AuthService`** (`shared/auth`) : signal `establishments` (claim `establishments` du jeton, forme D5 `[{"id","roles"}]`, tableau ou chaîne JSON ; entrées sans identifiant et doublons ignorés), lu à l'initialisation et au rafraîchissement du jeton ; création du client Keycloak isolée dans `createKeycloak(config)` (remplaçable en test : le constructeur réel redirige le navigateur). `parseEstablishmentsClaim` exportée. Configuration par application : `AUTH_CONFIG` fourni par `environment.keycloak` (`patient-web` : realm `patients`, client `healthy-patient-web` ; `pro-portal` : `professionals`, `healthy-pro-web` ; back-office : `professionals`, `healthy-backoffice`, déjà en place). `environment.development.ts` active Keycloak (`http://localhost:8080`) ; `environment.ts` (production) le désactive par défaut et lit `window.__env.keycloak` (comme le back-office).
+- **`AccountMenuComponent`** (`app-account-menu`, `shared/auth`) : nom de l'utilisateur et déconnexion, ou bouton de connexion ; rien quand Keycloak est désactivé.
+- **Sélecteur** (`EstablishmentSelectorComponent`, `app-establishment-selector`, `shared/establishment`) : rien sans établissement, établissement affiché sans choix s'il est seul, liste (avec choix vide et rôles de chaque établissement) sinon ; le choix passe par `ActiveEstablishmentService.set`, d'où l'en-tête `X-Establishment-Id` (CT-11-008 : test de bascule de bout en bout avec `establishmentInterceptor`). `ActiveEstablishmentService.reconcile` : aucun établissement, aucun choix ; un seul, choisi automatiquement ; plusieurs, choix mémorisé conservé s'il en fait partie, sinon effacé. `initEstablishmentContext(auth, active)` l'applique après `initKeycloak()` (initialiseur de `pro-portal`) ; sans Keycloak, l'établissement préchoisi est conservé.
+- **`patient-web`** : initialisation Keycloak, intercepteur Bearer (`authBearerInterceptor`, pas d'`establishmentInterceptor`, D10), garde `authGuard` sur la coque, menu de compte dans l'en-tête, bloc « Compte créé, profil à compléter » (D17) sur l'accueil quand une session est ouverte (clés `home.pendingTitle` et `home.pendingText`, `fr` et `en`). **`pro-portal`** : idem, plus le sélecteur dans la coque et le contexte d'établissement.
+- **Messages** : `errors.establishment.not_member` existait déjà dans le dictionnaire partagé et dans les ressources du mobile (itération 10) ; tests ajoutés (traduction `fr` et `en` dans `shared-translations.spec.ts`). Nouvelles clés partagées `auth.*` et `establishmentSelector.*` (`fr` et `en`, test de parité) ; aucune clé `errors.*` ajoutée, donc aucune modification de `Healthy.Mobile.Core`.
+
+Validations (Windows, 07/12/2026) :
+
+| Commande | Résultat |
+| --- | --- |
+| `npx ng test shared --watch=false --coverage` | 23 fichiers, 182 tests verts ; lignes 99,24 %, branches 93,37 % |
+| `npx ng test backoffice --watch=false --coverage` | 17 fichiers, 176 tests verts ; lignes 87,7 %, branches 75,36 % |
+| `npx ng test patient-web --watch=false --coverage` | 6 fichiers, 16 tests verts ; lignes 92,3 %, branches 100 % |
+| `npx ng test pro-portal --watch=false --coverage` | 5 fichiers, 15 tests verts ; lignes 92,85 %, branches 100 % |
+| `npx ng lint` | vert (quatre projets) |
+| `npx ng build` (production puis `--configuration development`) des trois applications | vert |
+| `check-hardcoded-colors.sh`, `check-web-favicon.sh` | verts |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` | 41 verts |
+
+**Seuils de couverture** (`Healthy.Web/angular.json`, cliquet) : `patient-web` et `pro-portal` lignes 91 → **92** (branches 100 inchangé) ; `shared` lignes 93 → **99**, branches 90 → **93** ; back-office inchangé (87 / 75). Les seuils web sont dans `angular.json` et non dans `.github/coverage-thresholds.json` (réservé au backend et à Mobile.Core).
+
+Écarts et points d'attention (Task 8) :
+
+1. **Préfixe `app-`** des sélecteurs de composants de `shared` (règle ESLint de la bibliothèque) : `app-account-menu` et `app-establishment-selector` (et non `hy-`).
+2. **Libellé du sélecteur** : le claim ne porte que l'identifiant et les rôles de l'établissement (pas de nom) ; la liste affiche donc l'identifiant suivi des rôles. Un libellé lisible viendra avec l'annuaire des établissements (itération 12).
+3. **Aucun établissement choisi avec plusieurs appartenances** tant que l'utilisateur n'a pas choisi : pas de choix par défaut (D11 ne le prévoit pas) ; les appels partent sans `X-Establishment-Id`.
+4. **Page « profil à compléter »** : bloc de l'accueil de `patient-web` (visible une fois connecté) et non route dédiée : la page définitive est l'écran de l'itération 13 (D17).
+5. **Les specs existantes** des coques et des routes de `patient-web` et `pro-portal` fournissent désormais `AUTH_CONFIG` (Keycloak désactivé) : seule la mise en place change, aucune assertion n'est modifiée ni supprimée.
+6. Le jeton rafraîchi ne relance pas `initEstablishmentContext` : un changement d'appartenance en cours de session n'est pris en compte qu'au rechargement (les appartenances seront alimentées par Staff à l'itération 12).
+
+## Avancement Task 9 : pile complète avec les nouveaux realms (D1, D7, D11)
+
+Livré (`Healthy.E2E/`) :
+
+- **`IdentityE2ETests`** (3 cas, mode Keycloak exigé) : (1) **CT-11-007** : `GET /api/patients` avec un vrai jeton `professionals` de `pro-multi` (client `healthy-e2e`, claim `establishments` de deux établissements) et `X-Establishment-Id` hors du claim : `403` problem+json de code `establishment.not_member` ; (2) même jeton avec un établissement du claim : ni `401`, ni `400`, ni `establishment.not_member` ; (3) **jeton patient par le flux OTP** : `PatientOtpLogin` joue par HTTP le flux d'autorisation du realm `patients` (client `healthy-patient-web`, PKCE, numéro fictif aléatoire `+225` et 10 chiffres, code lu par `GET /realms/patients/sms-simulator/messages?phone=…`, échange du code), même mécanique que `SmsOtpFlowIT` ; le jeton obtenu est accepté par la Gateway (`403` : authentifié, mais la route héritée exige un rôle de personnel ; le même jeton altéré donne `401`).
+- **`GatewayE2EFixture`** : `RequestProfessionalTokenAsync(username, password)` (le jeton de `e2e-admin` en dépend) et `KeycloakBaseUrl` (`E2E:KeycloakBaseUrl`).
+- Aucun test E2E existant modifié.
+
+Passe sous WSL (07/12/2026, copie `~/hs-it11`, projet compose `hy-it11`, `POSTGRES_PORT=5442`, `REDIS_PORT=6390`, SDK `~/.dotnet`) : `docker compose -p hy-it11 -f docker-compose.yml -f docker-compose.full.yml up -d --build --wait` (Gateway `/health` 200) puis `dotnet test Healthy.E2E/Healthy.E2E.slnx` : **26 tests verts sur 26** (23 existants + 3 nouveaux, 1 min 1 s). Pile arrêtée (`down -v`, projet `hy-it11` seulement) ; les conteneurs étrangers (`docker-my-rock-db-1`, `oceean_db`, `redis-extranet`, `OranoDb`) n'ont pas été touchés.
+
+**Constat navigateur : à faire par l'utilisateur.** L'agent n'a pas de navigateur : la connexion au back-office, à `patient-web` (code lu par le simulateur) et à `pro-portal` (bascule d'établissement) n'est pas constatée. Pas-à-pas dans [recette/iteration-11.md](../recette/iteration-11.md) (« CT-11-008 et CT-11-014 : connexion web »).
+
+Écarts et points d'attention (Task 9) :
+
+1. Le cas patient attend `403` sur `/api/patients` : aucune route du contrat n'est encore servie sous une politique de patient (POL-120 arrive avec les routes de l'itération 13) ; la preuve est la distinction `401` (jeton refusé) / `403` (jeton accepté, rôle insuffisant).
+2. Les cas d'identité lèvent une exception en mode `Development` (pas de jeton Keycloak) : la CI et la passe sous WSL utilisent le mode Keycloak.
+3. Chaque exécution crée un compte `patients` (numéro aléatoire) : sans effet sur une pile éphémère ; sur une pile de développement durable, les comptes s'accumulent (limite de 5 envois par heure par numéro, donc pas de collision).

@@ -24,6 +24,16 @@
       "upstream_timeout": "Le service a mis trop de temps à répondre. Réessayez plus tard."
     }
   },
+  "auth": {
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "signedInAs": "Connecté : {{name}}"
+  },
+  "establishmentSelector": {
+    "label": "Établissement",
+    "placeholder": "Choisir un établissement",
+    "single": "Établissement : {{name}}"
+  },
   "httpError": {
     "network": "Erreur réseau : la passerelle est-elle démarrée et l’URL gatewayUrl correcte (CORS compris) ?",
     "validation": "Les données envoyées sont invalides.",

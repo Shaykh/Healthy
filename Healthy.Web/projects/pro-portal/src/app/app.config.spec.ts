@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { ActiveEstablishmentService, ESTABLISHMENT_HEADER } from '@healthy/shared/establishment';
 import { GATEWAY_CONFIG } from '@healthy/shared/http';
 
@@ -43,6 +44,24 @@ describe('appConfig (pro-portal)', () => {
     const gatewayUrl = TestBed.inject(GATEWAY_CONFIG).gatewayUrl;
     const request = controller.expectOne(`${gatewayUrl}/api/v1/directory/search`);
     expect(request.request.headers.has(ESTABLISHMENT_HEADER)).toBe(false);
+    request.flush({});
+  });
+
+  it('Given_TheApplication_When_Started_Then_TheKeycloakClientOfThisApplicationIsConfigured', () => {
+    const config = TestBed.inject(AUTH_CONFIG);
+
+    expect(config.realm).toBe('professionals');
+    expect(config.clientId).toBe('healthy-pro-web');
+  });
+
+  it('Given_ASession_When_AGatewayCallIsMade_Then_TheBearerTokenIsSent', () => {
+    vi.spyOn(TestBed.inject(AuthService), 'getAccessToken').mockReturnValue('jwt-1');
+
+    http.get('/api/v1/directory/search').subscribe();
+
+    const gatewayUrl = TestBed.inject(GATEWAY_CONFIG).gatewayUrl;
+    const request = controller.expectOne(`${gatewayUrl}/api/v1/directory/search`);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-1');
     request.flush({});
   });
 

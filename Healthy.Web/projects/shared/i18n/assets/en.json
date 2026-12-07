@@ -24,6 +24,16 @@
       "upstream_timeout": "The service took too long to respond. Try again later."
     }
   },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {{name}}"
+  },
+  "establishmentSelector": {
+    "label": "Establishment",
+    "placeholder": "Choose an establishment",
+    "single": "Establishment: {{name}}"
+  },
   "httpError": {
     "network": "Network error: is the Gateway running and is gatewayUrl correct (CORS included)?",
     "validation": "The submitted data is invalid.",

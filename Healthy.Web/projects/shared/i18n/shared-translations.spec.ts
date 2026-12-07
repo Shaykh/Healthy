@@ -20,6 +20,19 @@ describe('shared translations (assets)', () => {
     expect(leafKeys(fr).sort()).toEqual(leafKeys(en).sort());
   });
 
+  it.each([
+    'errors.establishment.not_member',
+    'auth.signIn',
+    'auth.signOut',
+    'auth.signedInAs',
+    'establishmentSelector.label',
+    'establishmentSelector.placeholder',
+    'establishmentSelector.single',
+  ])('Given_SharedKey_When_Looked_Up_Then_PresentInBothLanguages (%s)', (key) => {
+    expect(leafKeys(fr)).toContain(key);
+    expect(leafKeys(en)).toContain(key);
+  });
+
   it.each(['errors.gateway.upstream_unavailable', 'errors.gateway.upstream_timeout'])(
     'Given_GatewayErrorCode_When_Looked_Up_Then_TranslatedInBothLanguages (%s)',
     (key) => {
@@ -55,6 +68,15 @@ describe('shared translations (assets)', () => {
       expect(httpErrorDetail(problem('gateway.upstream_timeout', 504), transloco)).toBe(
         en.errors.gateway.upstream_timeout,
       );
+    });
+
+    it.each(['fr', 'en'] as const)('Given_NotMemberProblem_When_FormattedIn_%s_Then_TranslatedMessage', async (lang) => {
+      const transloco = await setup(lang);
+
+      const message = httpErrorDetail(problem('establishment.not_member', 403), transloco);
+
+      expect(message).toBe((lang === 'fr' ? fr : en).errors.establishment.not_member);
+      expect(message).not.toBe((lang === 'fr' ? fr : en).httpError.forbidden);
     });
 
     it('Given_UnknownCode_When_Formatted_Then_FallsBackToStatusMessage', async () => {

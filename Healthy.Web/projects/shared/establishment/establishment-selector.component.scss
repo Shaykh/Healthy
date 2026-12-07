@@ -1,0 +1,20 @@
+.establishment-selector {
+  display: flex;
+  align-items: center;
+  gap: var(--hy-space-8);
+}
+
+.establishment-selector__label,
+.establishment-selector__single {
+  color: var(--hy-color-text-secondary);
+}
+
+.establishment-selector__select {
+  min-block-size: var(--hy-density-touch-target);
+  padding: 0 var(--hy-space-12);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+}

@@ -187,9 +187,9 @@ Expected: vert ; mutation (CT-11-013) : politique de la fixture changée → rou
 - Modify: `Healthy.Mobile/src/Healthy.Mobile.Core/Resources/` (clés `errors.*` ajoutées au web, pour `ErrorCatalogSyncTests`)
 - Test: specs Vitest des projets concernés
 
-- [ ] **Step 1:** tests rouges d'abord : `AuthService` initialisé avec la configuration de chaque application ; sélecteur : liste issue du claim, choix automatique avec un seul établissement, aucun avec zéro, bascule qui change l'en-tête (CT-11-008) ; message traduit de `establishment.not_member` ; garde de route de `patient-web` et `pro-portal`.
-- [ ] **Step 2:** implémenter ; réajuster les seuils de couverture de `patient-web` et `pro-portal` au plancher des nouvelles mesures (cliquet, jamais à la baisse).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : `AuthService` initialisé avec la configuration de chaque application ; sélecteur : liste issue du claim, choix automatique avec un seul établissement, aucun avec zéro, bascule qui change l'en-tête (CT-11-008) ; message traduit de `establishment.not_member` ; garde de route de `patient-web` et `pro-portal`.
+- [x] **Step 2:** implémenter ; réajuster les seuils de couverture de `patient-web` et `pro-portal` au plancher des nouvelles mesures (cliquet, jamais à la baisse).
+- [x] **Step 3: Vérifier**
 ```
 cd Healthy.Web && npx ng test <projet> --watch=false --coverage   # shared, backoffice, patient-web, pro-portal
 cd Healthy.Web && npx ng lint && npx ng build backoffice && npx ng build patient-web && npx ng build pro-portal
@@ -203,8 +203,8 @@ Expected: vert.
 
 **Files:** Modify: `Healthy.E2E/` (cas `establishment.not_member` avec un vrai jeton `professionals` : CT-11-007 ; jeton patient obtenu par le flux OTP et le simulateur, accepté par la Gateway)
 
-- [ ] **Step 1:** ajouter les deux cas E2E ; vérifier que les tests E2E existants passent sans affaiblissement.
-- [ ] **Step 2: Vérifier** (sous WSL, une passe pour le point d'arrêt)
+- [x] **Step 1:** ajouter les deux cas E2E ; vérifier que les tests E2E existants passent sans affaiblissement.
+- [x] **Step 2: Vérifier** (sous WSL, une passe pour le point d'arrêt)
 ```
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build && dotnet test Healthy.E2E/Healthy.E2E.slnx
 ```

@@ -116,16 +116,26 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
         ?? _config[$"E2E:{name}"]
         ?? defaultValue;
 
+    /// <summary>URL de base de Keycloak (<c>E2E:KeycloakBaseUrl</c>, <c>http://localhost:8080</c> par défaut).</summary>
+    public string KeycloakBaseUrl => Setting("KeycloakBaseUrl", "http://localhost:8080").TrimEnd('/');
+
     /// <summary>Obtient un jeton d'accès par <i>password grant</i> sur l'utilisateur de test du realm de développement (AN-08).</summary>
-    private async Task<string> RequestTokenAsync()
+    private Task<string> RequestTokenAsync() =>
+        RequestProfessionalTokenAsync(Setting("KeycloakUsername", "e2e-admin"), Setting("KeycloakPassword", "e2e-dev-password"));
+
+    /// <summary>
+    /// Obtient un jeton d'accès du realm <c>professionals</c> pour un utilisateur de développement, par <i>password grant</i> du
+    /// client <c>healthy-e2e</c> (seul client autorisé à ce flux). Le jeton porte les claims du realm (<c>establishments</c>, etc.).
+    /// </summary>
+    public async Task<string> RequestProfessionalTokenAsync(string username, string password)
     {
         var tokenUrl = Setting("KeycloakTokenUrl", "http://localhost:8080/realms/professionals/protocol/openid-connect/token");
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["grant_type"] = "password",
             ["client_id"] = Setting("KeycloakClientId", "healthy-e2e"),
-            ["username"] = Setting("KeycloakUsername", "e2e-admin"),
-            ["password"] = Setting("KeycloakPassword", "e2e-dev-password")
+            ["username"] = username,
+            ["password"] = password
         });
 
         using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };

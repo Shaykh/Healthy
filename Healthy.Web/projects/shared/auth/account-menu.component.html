@@ -1,0 +1,16 @@
+@if (auth.isKeycloakEnabled()) {
+  <div class="account-menu">
+    @if (auth.authenticated()) {
+      @if (auth.preferredUsername(); as name) {
+        <span class="account-menu__user">{{ 'auth.signedInAs' | transloco: { name } }}</span>
+      }
+      <button type="button" class="account-menu__button account-menu__sign-out" (click)="auth.logout()">
+        {{ 'auth.signOut' | transloco }}
+      </button>
+    } @else {
+      <button type="button" class="account-menu__button account-menu__sign-in" (click)="auth.login()">
+        {{ 'auth.signIn' | transloco }}
+      </button>
+    }
+  </div>
+}

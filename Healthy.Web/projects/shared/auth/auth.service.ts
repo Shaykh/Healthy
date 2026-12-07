@@ -2,7 +2,45 @@ import { inject, Injectable, signal } from '@angular/core';
 import Keycloak from 'keycloak-js';
 
 
-import { AUTH_CONFIG, AUTH_POLICY_ROLES } from './auth.config';
+import { AUTH_CONFIG, AUTH_POLICY_ROLES, AuthConfig } from './auth.config';
+
+/** Appartenance de l'utilisateur à un établissement : identifiant et rôles dans cet établissement (claim `establishments`, D5). */
+export interface EstablishmentMembership {
+  id: string;
+  roles: string[];
+}
+
+/**
+ * Lit le claim `establishments` du jeton (forme `[{"id":"<uuid>","roles":["practitioner"]}]`, D5). Le mapper Keycloak de type JSON
+ * renvoie un tableau ; une chaîne JSON est aussi acceptée. Toute valeur inexploitable donne une liste vide ; les entrées sans
+ * identifiant sont ignorées, les doublons d'identifiant aussi (la première occurrence est conservée).
+ */
+export function parseEstablishmentsClaim(raw: unknown): EstablishmentMembership[] {
+  let value = raw;
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const memberships = new Map<string, EstablishmentMembership>();
+  for (const entry of value as unknown[]) {
+    const item = entry as { id?: unknown; roles?: unknown } | null;
+    const id = typeof item?.id === 'string' ? item.id.trim() : '';
+    if (!id || memberships.has(id)) {
+      continue;
+    }
+    const roles = Array.isArray(item?.roles)
+      ? (item.roles as unknown[]).filter((r): r is string => typeof r === 'string' && r !== '')
+      : [];
+    memberships.set(id, { id, roles });
+  }
+  return [...memberships.values()];
+}
 
 /**
  * Keycloak OIDC (Authorization Code + PKCE) via keycloak-js.
@@ -25,6 +63,8 @@ export class AuthService {
   readonly preferredUsername = signal<string | null>(null);
   /** Realm + client (`resource_access[clientId].roles`) roles from the JWT. */
   readonly effectiveRoles = signal<string[]>([]);
+  /** Établissements du claim `establishments` du jeton (realm `professionals`) ; vide sans session ou sans claim. */
+  readonly establishments = signal<EstablishmentMembership[]>([]);
 
   async initKeycloak(): Promise<void> {
     this.initError.set(null);
@@ -33,12 +73,7 @@ export class AuthService {
       return;
     }
 
-    const kc = this.config;
-    this.keycloak = new Keycloak({
-      url: kc.url,
-      realm: kc.realm,
-      clientId: kc.clientId,
-    });
+    this.keycloak = this.createKeycloak(this.config);
 
     try {
       const ok = await this.keycloak.init({
@@ -61,7 +96,13 @@ export class AuthService {
       this.authenticated.set(false);
       this.preferredUsername.set(null);
       this.effectiveRoles.set([]);
+      this.establishments.set([]);
     }
+  }
+
+  /** Instancie le client Keycloak du realm et du client de l'application (isolé pour être remplacé dans les tests). */
+  private createKeycloak(config: AuthConfig): Keycloak {
+    return new Keycloak({ url: config.url, realm: config.realm, clientId: config.clientId });
   }
 
   private syncProfileFromToken(): void {
@@ -82,6 +123,7 @@ export class AuthService {
       if (r) merged.add(r);
     }
     this.effectiveRoles.set([...merged]);
+    this.establishments.set(parseEstablishmentsClaim(parsed?.['establishments']));
   }
 
   /** True when Keycloak should be used (enabled + url configured). */
