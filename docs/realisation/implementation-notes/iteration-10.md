@@ -652,3 +652,22 @@ Aucun test supprimé ni affaibli.
 - `start_period: 60s`, pour que les échecs pendant l'initialisation sur un runner lent ne rendent pas le conteneur `unhealthy`.
 
 `docker compose -f docker-compose.yml -f docker-compose.full.yml config --quiet` : valide. La pile complète n'a pas été relancée localement, parce que les noms de conteneurs fixes (`healthy-postgres`…) entreraient en conflit avec la pile du poste. La preuve finale sera le job `e2e` de la PR.
+
+## Correction : configuration `development` de `patient-web` et `pro-portal` (constat de l'utilisateur, 07/12/2026)
+
+**Constat** : `ng serve patient-web` (et `pro-portal`) échoue avec `TS2724: '"./environment"' has no exported member named 'AppEnvironment'`. **Cause** : `environment.development.ts` importait ses types depuis `./environment`. Or la configuration `development` remplace `environment.ts` par `environment.development.ts` (`fileReplacements`) : le fichier s'importait donc lui-même. Le back-office évitait déjà ce piège grâce à un `environment.model.ts`. Le défaut était passé inaperçu parce que la CI ne construit que la configuration de production.
+
+**Correctif** :
+- dans les deux applications, les types (`AppEnvironment`, `RuntimeEnvironment`) passent dans `environment.model.ts`, comme pour le back-office ;
+- `environment.ts` et `environment.development.ts` importent leurs types depuis ce fichier ;
+- le job `web` construit aussi la configuration `development` des trois applications (étape « Development builds »), pour qu'un remplacement cassé échoue en CI.
+
+Les autres erreurs signalées en même temps (`Cannot find module '@angular/core'`, `Cannot find name 'Set'`…) venaient d'un `node_modules` local incomplet, et non du code.
+
+**Validations** (après `npm ci`) :
+- `ng build --configuration development` : les trois applications passent.
+- **Mutation** : l'ancien import a été rétabli dans `patient-web/…/environment.development.ts` ; `TS2724` réapparaît. L'import a ensuite été rétabli dans sa forme corrigée.
+- Builds de production des trois applications : verts.
+- `ng test patient-web` : 10 tests verts, avec couverture ; `ng test pro-portal` : 11 tests verts, avec couverture ; seuils tenus.
+- `ng lint` : propre.
+- `check-hardcoded-colors.sh projects` : code 0.

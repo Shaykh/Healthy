@@ -1,13 +1,4 @@
-/** Configuration de l'application (le squelette n'appelle aucune API : seule l'URL de la Gateway est exposée). */
-export interface AppEnvironment {
-  production: boolean;
-  gatewayUrl: string;
-}
-
-/** Valeurs d'exécution optionnelles lues dans `window.__env` (fichier `env.js`, chargé par index.html). */
-export interface RuntimeEnvironment {
-  gatewayUrl?: string;
-}
+import type { AppEnvironment, RuntimeEnvironment } from './environment.model';
 
 const runtime: RuntimeEnvironment = (globalThis as { __env?: RuntimeEnvironment }).__env ?? {};
 

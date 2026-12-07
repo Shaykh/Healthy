@@ -202,6 +202,12 @@ jobs:
       - run: npx ng build backoffice
       - run: npx ng build patient-web
       - run: npx ng build pro-portal
+      # The development configuration (ng serve) swaps the environment files: build it too, so a broken swap fails here.
+      - name: Development builds
+        run: |
+          npx ng build backoffice --configuration development
+          npx ng build patient-web --configuration development
+          npx ng build pro-portal --configuration development
       # Vitest (jsdom, no browser); the coverage thresholds of angular.json (lines, branches) are blocking (D14).
       - run: npx ng test shared --watch=false --coverage
       - run: npx ng test backoffice --watch=false --coverage
