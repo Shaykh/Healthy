@@ -218,6 +218,10 @@ jobs:
       - name: Check hardcoded colors
         working-directory: .
         run: bash .github/scripts/check-hardcoded-colors.sh Healthy.Web/projects
+      # Every web application declares the Seneya icon of the design system as favicon (iteration 10 acceptance).
+      - name: Check the Seneya favicon
+        working-directory: .
+        run: bash .github/scripts/check-web-favicon.sh Healthy.Web
 
   # MAUI solution (Iteration 10, D6, D7, D11, D14): Android only on this runner; the iOS build is in mobile-ios.yml (D12).
   mobile:

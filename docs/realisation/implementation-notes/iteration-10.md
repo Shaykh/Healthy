@@ -671,3 +671,20 @@ Les autres erreurs signalées en même temps (`Cannot find module '@angular/core
 - `ng test patient-web` : 10 tests verts, avec couverture ; `ng test pro-portal` : 11 tests verts, avec couverture ; seuils tenus.
 - `ng lint` : propre.
 - `check-hardcoded-colors.sh projects` : code 0.
+
+## Correction : icône Seneya des applications web (ANO-10-001, recette du 07/12/2026)
+
+**Constat de recette** : le back-office, le portail pro et le portail patient n'affichent pas l'icône Seneya dans l'onglet du navigateur.
+
+**Cause** : les trois `public/favicon.ico` sont l'icône Angular par défaut (empreinte SHA-256 identique `f9102be8…815f`, créée avec le Dashboard en mars 2026 puis copiée dans les deux squelettes). La charte prévoit pourtant `seneya-icone-app.svg` pour le favicon.
+
+**Correctif** :
+- chaque `index.html` déclare `seneya-icone-app.svg` (type `image/svg+xml`), publié en `assets/logos` par la copie `.design-system` existante ;
+- les trois `favicon.ico` sont supprimés ;
+- nouveau script `.github/scripts/check-web-favicon.sh` (étape « Check the Seneya favicon » du job `web`).
+
+**Preuves** :
+- **Rouge** : le script, lancé sur l'état d'avant, signale 6 erreurs (déclaration absente et `favicon.ico` présent, pour chaque application) et rend le code 1.
+- **Vert** : code 0 après le correctif.
+- Builds de production des trois applications : verts ; `dist/<app>/browser/assets/logos/seneya-icone-app.svg` est présent, `favicon.ico` absent.
+- Aucune référence restante à `favicon` dans `Healthy.Web/projects`, l'E2E ni la configuration nginx.

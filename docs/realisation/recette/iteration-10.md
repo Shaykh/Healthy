@@ -152,3 +152,9 @@ Déclencher une première fois le job `mobile-ios` par `workflow_dispatch` ; **a
 | CT-10-012 | Auto (CI) | À jouer | Premier déclenchement manuel de `mobile-ios.yml` |
 
 Critère 8 du plan (aucun test supprimé ou affaibli, couverture au-dessus du cliquet, CI verte) : constat de fin d'itération, en attente de la CI de la PR.
+
+## Anomalies de recette
+
+| N° | Constat (recette de l'utilisateur, 07/12/2026) | Cas | Correction | Statut |
+| --- | --- | --- | --- | --- |
+| ANO-10-001 | Aucune icône Seneya n'apparaît dans l'onglet du navigateur pour le back-office, le portail pro et le portail patient. Les trois applications servaient le `favicon.ico` par défaut d'Angular, hérité du Dashboard. | CT-10-002, CT-10-005 | Chaque `index.html` déclare `<link rel="icon" type="image/svg+xml" href="assets/logos/seneya-icone-app.svg">`, l'icône de la charte prévue pour le favicon (README de la charte), déjà publiée en `assets/logos`. Les trois `public/favicon.ico` sont retirés. Le script `.github/scripts/check-web-favicon.sh`, appelé par le job `web`, fait échouer la CI si une application ne déclare plus l'icône. | Corrigé ; à revérifier dans le navigateur |
