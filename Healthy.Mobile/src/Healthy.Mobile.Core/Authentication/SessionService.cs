@@ -103,13 +103,24 @@ public sealed class SessionService : IAccessTokenSource
         }
     }
 
-    /// <summary>Déconnexion : révocation du jeton de rafraîchissement, effacement de la session et du jeton d'accès.</summary>
+    /// <summary>
+    /// Déconnexion : effacement de la session locale et du jeton d'accès, puis révocation au mieux du jeton de rafraîchissement.
+    /// Le jeton de 90 jours ne reste jamais dans le stockage sécurisé, quelle que soit l'erreur de la révocation (REV-11-007) ;
+    /// seule l'annulation demandée par l'appelant est propagée.
+    /// </summary>
     public async Task SignOutAsync(CancellationToken cancellationToken = default)
     {
         var session = await _store.LoadAsync(cancellationToken);
         AccessToken = null;
-        await _authentication.SignOutAsync(session?.RefreshToken, cancellationToken);
         await _store.ClearAsync(cancellationToken);
+        try
+        {
+            await _authentication.SignOutAsync(session?.RefreshToken, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Révocation au mieux : le serveur expirera la session seul.
+        }
     }
 
     private async Task Adopt(AuthTokens tokens, CancellationToken cancellationToken)

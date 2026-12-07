@@ -83,9 +83,9 @@ internal sealed class OidcAuthenticationService : IAuthenticationService
             var client = _httpClientFactory.CreateClient(HttpClientName);
             using var response = await client.PostAsync($"{_options.Authority.TrimEnd('/')}/protocol/openid-connect/logout", content, cancellationToken);
         }
-        catch (HttpRequestException)
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            // Au mieux : la session locale est effacée par l'appelant, le serveur expirera la session seul.
+            // Au mieux : la session locale est effacée par l'appelant, le serveur expirera la session seul (délai dépassé compris).
         }
     }
 }

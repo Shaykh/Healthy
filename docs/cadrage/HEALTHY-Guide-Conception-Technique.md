@@ -209,7 +209,7 @@ Healthy.Web/                      # workspace Angular (remplace l'ancien Dashboa
 - Client API **généré depuis `openapi.yaml`** par `ng-openapi-gen` dans `shared/api/src/generated/` (`npm run generate:api`), **versionné** et contrôlé par la CI ; aucun type d'API écrit à la main.
 - État serveur : services par domaine exposant des signaux ; pas de bibliothèque de gestion d'état globale au MVP.
 - Formulaires réactifs typés ; messages d'erreur à partir du `code` stable de problem+json (clé de traduction `errors.<code>`).
-- Établissement actif : `ActiveEstablishmentService` et `establishmentInterceptor` (`shared/establishment`, branchés dans `pro-portal`) ajoutent `X-Establishment-Id` ; le sélecteur dans la coque arrive à l'itération 11.
+- Établissement actif : `ActiveEstablishmentService` et `establishmentInterceptor` (`shared/establishment`, branchés dans `pro-portal`) ajoutent `X-Establishment-Id` ; le sélecteur dans la coque est réalisé à l'itération 11 (`EstablishmentSelectorComponent`).
 - Accessibilité : règles `angular-eslint` actives (existant), cibles de 48 px pour le web patient, focus visible de la charte.
 
 ### B.3 Tests

@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Conteneur Keycloak partagé par les tests d'intégration : image épinglée (propriété {@code keycloak.image} de la POM),
- * fournisseur chargé depuis {@code target/classes}, realms du dépôt importés, simulateur SMS actif.
+ * fournisseur chargé depuis {@code target/classes}, realms du dépôt importés, simulateur SMS activé explicitement.
  */
 final class KeycloakFixture {
 
@@ -24,7 +24,8 @@ final class KeycloakFixture {
                 .withRealmImportFiles("/realm-patients.json", "/realm-professionals.json")
                 .withEnv("KEYCLOAK_ADMIN", "admin")
                 .withEnv("KEYCLOAK_ADMIN_PASSWORD", "admin")
-                .withEnv("KC_SPI_SMS_SENDER_PROVIDER", "simulator");
+                .withEnv("KC_SPI_SMS_SENDER_PROVIDER", "simulator")
+                .withEnv("KC_SPI_SMS_SENDER_SIMULATOR_ENABLED", "true");
         KEYCLOAK.start();
     }
 

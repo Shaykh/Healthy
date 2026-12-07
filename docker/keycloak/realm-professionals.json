@@ -18,6 +18,14 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 43200,
   "ssoSessionMaxLifespan": 43200,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "minimumQuickLoginWaitSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "quickLoginCheckMilliSeconds": 1000,
   "browserFlow": "pro-browser",
   "roles": {
     "realm": [
@@ -93,7 +101,6 @@
     "composite": true,
     "composites": {
       "realm": [
-        "offline_access",
         "uma_authorization",
         "professional"
       ],
@@ -137,7 +144,6 @@
         "email"
       ],
       "optionalClientScopes": [
-        "offline_access",
         "address",
         "phone",
         "microprofile-jwt"
@@ -233,7 +239,6 @@
         "email"
       ],
       "optionalClientScopes": [
-        "offline_access",
         "address",
         "phone",
         "microprofile-jwt"
@@ -325,7 +330,6 @@
         "email"
       ],
       "optionalClientScopes": [
-        "offline_access",
         "address",
         "phone",
         "microprofile-jwt"
@@ -419,7 +423,6 @@
         "email"
       ],
       "optionalClientScopes": [
-        "offline_access",
         "address",
         "phone",
         "microprofile-jwt"

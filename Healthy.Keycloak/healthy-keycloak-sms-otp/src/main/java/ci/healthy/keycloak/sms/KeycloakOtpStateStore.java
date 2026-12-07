@@ -33,4 +33,10 @@ public final class KeycloakOtpStateStore implements OtpStateStore {
     public void remove(String key) {
         singleUseObjects.remove(key);
     }
+
+    @Override
+    public Optional<Map<String, String>> take(String key) {
+        // SingleUseObjectProvider.remove renvoie atomiquement la valeur retirée, null si l'entrée est absente ou déjà prise.
+        return Optional.ofNullable(singleUseObjects.remove(key));
+    }
 }

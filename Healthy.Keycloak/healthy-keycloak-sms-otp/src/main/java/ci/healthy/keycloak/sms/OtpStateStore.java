@@ -15,4 +15,10 @@ public interface OtpStateStore {
 
     /** Supprime l'entrée. */
     void remove(String key);
+
+    /**
+     * Retire l'entrée et la renvoie, de façon atomique : une seule requête concurrente obtient la valeur, les autres
+     * reçoivent un résultat vide (consommation exclusive, REV-11-003).
+     */
+    Optional<Map<String, String>> take(String key);
 }

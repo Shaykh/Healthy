@@ -82,7 +82,10 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       # SMS simulator (D4): keeps the messages in memory and serves them on /realms/patients/sms-simulator/messages?phone=...
       # (development, CI and acceptance only; a real aggregator adapter replaces it by configuration).
+      # The simulator is registered only when explicitly enabled (REV-11-001): without the "enabled" option no sms-sender provider exists
+      # and the sms-simulator resource answers 404.
       KC_SPI_SMS_SENDER_PROVIDER: simulator
+      KC_SPI_SMS_SENDER_SIMULATOR_ENABLED: "true"
     ports:
       - "8080:8080"
     volumes:

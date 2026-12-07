@@ -154,4 +154,20 @@ public class SessionServiceTests
         _store.Session.ShouldBeNull();
         service.AccessToken.ShouldBeNull();
     }
+
+    /// <summary>REV-11-007 : un échec de la révocation (délai dépassé, autre erreur) n'empêche pas l'effacement de la session locale.</summary>
+    [Theory]
+    [InlineData(typeof(TaskCanceledException))]
+    [InlineData(typeof(UriFormatException))]
+    public async Task Given_RevocationThrows_When_SigningOut_Then_StoreClearedAndAccessTokenForgotten(Type exceptionType)
+    {
+        var service = CreateService();
+        await service.SignInAsync();
+        _auth.SignOutException = (Exception)Activator.CreateInstance(exceptionType)!;
+
+        await service.SignOutAsync();
+
+        _store.Session.ShouldBeNull();
+        service.AccessToken.ShouldBeNull();
+    }
 }

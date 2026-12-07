@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/** Stockage en mémoire qui respecte les durées de vie selon l'horloge de test. */
+/** Stockage en mémoire, synchronisé, qui respecte les durées de vie selon l'horloge de test. */
 final class InMemoryOtpStateStore implements OtpStateStore {
 
     private record Entry(Instant expiresAt, Map<String, String> value) {
@@ -21,7 +21,7 @@ final class InMemoryOtpStateStore implements OtpStateStore {
     }
 
     @Override
-    public Optional<Map<String, String>> get(String key) {
+    public synchronized Optional<Map<String, String>> get(String key) {
         var entry = entries.get(key);
         if (entry == null || !clock.instant().isBefore(entry.expiresAt())) {
             entries.remove(key);
@@ -31,12 +31,19 @@ final class InMemoryOtpStateStore implements OtpStateStore {
     }
 
     @Override
-    public void put(String key, Duration timeToLive, Map<String, String> value) {
+    public synchronized void put(String key, Duration timeToLive, Map<String, String> value) {
         entries.put(key, new Entry(clock.instant().plus(timeToLive), new HashMap<>(value)));
     }
 
     @Override
-    public void remove(String key) {
+    public synchronized void remove(String key) {
         entries.remove(key);
+    }
+
+    @Override
+    public synchronized Optional<Map<String, String>> take(String key) {
+        var value = get(key);
+        entries.remove(key);
+        return value;
     }
 }

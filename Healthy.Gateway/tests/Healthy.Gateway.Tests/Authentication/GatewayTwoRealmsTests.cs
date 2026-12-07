@@ -101,6 +101,26 @@ public sealed class GatewayTwoRealmsTests : IDisposable
         (await AuthenticatesAsync(factory, Token(_professionalsKey, "Professionals", ProfessionalsAuthority, "healthy-backoffice"))).ShouldBeFalse();
     }
 
+    /// <summary>REV-11-002 : un jeton d'apparence JWS mais illisible donne 401 et non 500.</summary>
+    [Theory]
+    [InlineData("aaa.bbb.ccc")]
+    [InlineData("eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOjF9.c2ln")]
+    [InlineData("eyJhbGciOiJSUzI1NiJ9.bm90LWpzb24.c2ln")]
+    public async Task Given_UnreadableJwsLookingToken_When_CallingGateway_Then_Unauthorized(string token)
+    {
+        await using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/patients/me");
+        request.Headers.Authorization = new("Bearer", token);
+        var response = await client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        using var problem = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        problem.RootElement.GetProperty("code").GetString().ShouldBe("auth.unauthenticated");
+    }
+
     [Fact]
     public async Task Given_ProfessionalsTokenSignedWithPatientsKey_When_CallingGateway_Then_Unauthorized()
     {

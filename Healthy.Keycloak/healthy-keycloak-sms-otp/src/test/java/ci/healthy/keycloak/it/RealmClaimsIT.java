@@ -8,7 +8,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.keycloak.representations.idm.CredentialRepresentation;
+import org.keycloak.representations.idm.UserRepresentation;
 
 /** Claims, audience, attributs en lecture seule et TOTP des deux realms importés : CT-11-009 et CT-11-015. */
 class RealmClaimsIT {
@@ -50,7 +54,7 @@ class RealmClaimsIT {
     void Given_PlatformAdministrator_When_TokenIssued_Then_PlatformRolesClaimContainsPlatformAdmin() throws Exception {
         var claims = proClaims("platform-admin", "pro-dev-password");
 
-        // Le claim porte tous les r�les du realm (mapper standard) : le filtrage sur les r�les de plateforme est fait par les services.
+        // Le claim porte tous les rôles du realm (mapper standard) : le filtrage sur les rôles de plateforme est fait par les services.
         assertThat(claims.get("platform_roles").toString()).contains("platform_admin");
     }
 
@@ -110,6 +114,54 @@ class RealmClaimsIT {
         var page = signInWithPassword("pro-multi");
 
         assertThat(page.redirectsTo(PRO_REDIRECT)).isTrue();
+    }
+
+    @Test
+    void Given_ProfessionalClient_When_OfflineAccessRequested_Then_NoOfflineToken() throws Exception {
+        var response = OidcBrowser.passwordGrant("professionals", "healthy-e2e", "pro-multi", "pro-dev-password", "openid offline_access");
+
+        if (response.statusCode() == 200) {
+            // Un jeton de rafraîchissement hors ligne (typ Offline) survivrait à la session de 12 h : interdit (REV-11-004).
+            var refresh = OidcBrowser.claims(JSON.readTree(response.body()).get("refresh_token").asText());
+            assertThat(refresh.get("typ").asText()).isEqualTo("Refresh");
+        } else {
+            assertThat(response.statusCode()).isEqualTo(400);
+            assertThat(JSON.readTree(response.body()).get("error").asText()).isEqualTo("invalid_scope");
+        }
+    }
+
+    @Test
+    void Given_RepeatedWrongPasswords_When_SigningIn_Then_TemporarilyLocked() throws Exception {
+        var username = "lock-" + UUID.randomUUID();
+        var user = new UserRepresentation();
+        user.setUsername(username);
+        user.setEmail(username + "@example.test");
+        user.setFirstName("Lock");
+        user.setLastName("Test");
+        user.setEnabled(true);
+        var credential = new CredentialRepresentation();
+        credential.setType(CredentialRepresentation.PASSWORD);
+        credential.setValue("pro-dev-password");
+        credential.setTemporary(false);
+        user.setCredentials(List.of(credential));
+        try (var created = KeycloakFixture.KEYCLOAK.getKeycloakAdminClient().realm("professionals").users().create(user)) {
+            assertThat(created.getStatus()).isEqualTo(201);
+        }
+        assertThat(OidcBrowser.passwordGrant("professionals", "healthy-e2e", username, "pro-dev-password", null).statusCode())
+                .isEqualTo(200);
+
+        for (int i = 0; i < 6; i++) {
+            OidcBrowser.passwordGrant("professionals", "healthy-e2e", username, "wrong-password", null);
+        }
+
+        // Le bon mot de passe est lui aussi refusé pendant le verrouillage temporaire (REV-11-009).
+        var locked = OidcBrowser.passwordGrant("professionals", "healthy-e2e", username, "pro-dev-password", null);
+        assertThat(locked.statusCode()).isNotEqualTo(200);
+        assertThat(JSON.readTree(locked.body()).get("error").asText()).isEqualTo("invalid_grant");
+        // L'état de force brute du compte, côté administration, confirme un verrouillage temporaire (et non un simple refus).
+        var realm = KeycloakFixture.KEYCLOAK.getKeycloakAdminClient().realm("professionals");
+        var id = realm.users().searchByUsername(username, true).get(0).getId();
+        assertThat(realm.attackDetection().bruteForceUserStatus(id).get("disabled")).isEqualTo(true);
     }
 
     private static OidcBrowser.Page signInWithPassword(String username) throws Exception {

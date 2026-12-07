@@ -14,8 +14,16 @@ import org.jboss.logging.Logger;
 /**
  * Envoi et vérification des codes à usage unique (RG-002), sans dépendance à Keycloak.
  *
- * <p>Les compteurs d'envois et les codes (empreinte SHA-256 du numéro et du code, jamais le code en clair) vivent dans un
- * {@link OtpStateStore} à durée de vie bornée. Aucun code n'est écrit dans un journal.</p>
+ * <p>Les compteurs d'envois et les codes vivent dans un {@link OtpStateStore} à durée de vie bornée (5 minutes pour un
+ * code). Le code n'y est pas stocké en clair, mais seulement son empreinte SHA-256 avec le numéro. <strong>Cette empreinte
+ * n'est pas une protection</strong> : le numéro est connu et l'espace des codes ne compte que 10^6 valeurs, donc quiconque
+ * lit l'entrée retrouve le code en une fraction de seconde (REV-11-010). La protection réelle est la durée de vie
+ * bornée et le caractère interne du stockage (cache de Keycloak, sans accès externe). Aucun code n'est écrit dans un
+ * journal.</p>
+ *
+ * <p>La vérification consomme l'entrée de façon exclusive ({@link OtpStateStore#take(String)}) : la limite de 3 essais
+ * tient même avec des vérifications simultanées, une requête qui trouve l'entrée déjà prise reçoit {@link Expired}
+ * (REV-11-003).</p>
  */
 public final class OtpService {
 
@@ -118,9 +126,9 @@ public final class OtpService {
     public VerifyResult verify(String phone, String code) {
         var now = clock.instant();
         var key = CODE_PREFIX + phone;
-        var entry = store.get(key).orElse(null);
+        // Consommation exclusive : une seule requête concurrente évalue le code ; l'entrée n'est réécrite que si un essai reste.
+        var entry = store.take(key).orElse(null);
         if (entry == null || !now.isBefore(Instant.ofEpochSecond(Long.parseLong(entry.get("expiresAt"))))) {
-            store.remove(key);
             return new Expired();
         }
 
@@ -128,13 +136,11 @@ public final class OtpService {
                 entry.get("hash").getBytes(StandardCharsets.US_ASCII),
                 hash(phone, code == null ? "" : code.trim()).getBytes(StandardCharsets.US_ASCII));
         if (matches) {
-            store.remove(key);
             return new Valid();
         }
 
         int attempts = Integer.parseInt(entry.get("attempts")) + 1;
         if (attempts >= policy.maxAttempts()) {
-            store.remove(key);
             LOG.infof("SMS OTP attempts exhausted for %s", PhoneNumber.mask(phone));
             return new TooManyAttempts();
         }

@@ -109,6 +109,16 @@ final class OidcBrowser {
         return JSON.readTree(response.body()).get("access_token").asText();
     }
 
+    /** Flux par mot de passe brut : renvoie la réponse du point de terminaison de jeton, quel que soit son statut. */
+    static HttpResponse<String> passwordGrant(String realm, String clientId, String username, String password, String scope)
+            throws IOException, InterruptedException {
+        var form = "grant_type=password&client_id=" + enc(clientId) + "&username=" + enc(username) + "&password=" + enc(password)
+                + (scope == null ? "" : "&scope=" + enc(scope));
+        var request = HttpRequest.newBuilder(URI.create(tokenEndpoint(realm))).header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form)).build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpResponse<String> send(HttpRequest request) throws IOException, InterruptedException {
         return http.send(request, HttpResponse.BodyHandlers.ofString());
     }

@@ -143,6 +143,20 @@ public sealed class MultiRealmAuthenticationTests : IDisposable
         (await AuthenticateAsync(provider, "not-a-jwt")).Succeeded.ShouldBeFalse();
     }
 
+    /// <summary>REV-11-002 : un jeton d'apparence JWS (trois segments) mais dont l'en-tête, la charge utile ou <c>iss</c> est illisible ne fait pas lever d'exception au sélecteur.</summary>
+    [Theory]
+    [InlineData("aaa.bbb.ccc")]
+    [InlineData("eyJhbGciOiJSUzI1NiJ9.bm90LWpzb24.c2ln")]
+    [InlineData("eyJhbGciOiJSUzI1NiJ9.eyJpc3MiOjF9.c2ln")]
+    public async Task Given_TokenWithUnreadablePayloadOrNonStringIssuer_When_Authenticating_Then_RefusedWithoutException(string token)
+    {
+        using var provider = BuildProvider();
+
+        var result = await AuthenticateAsync(provider, token);
+
+        result.Succeeded.ShouldBeFalse();
+    }
+
     [Theory]
     [InlineData("Production")]
     [InlineData("Staging")]

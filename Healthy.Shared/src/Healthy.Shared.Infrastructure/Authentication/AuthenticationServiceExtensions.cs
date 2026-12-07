@@ -25,6 +25,9 @@ public static class AuthenticationServiceExtensions
     /// </summary>
     public const string ConfigurationSectionName = "Authentication";
 
+    /// <summary>Ancienne clé d'émetteur unique (realm <c>healthy</c>), supprimée à l'itération 11 : son renseignement fait échouer le démarrage (REV-11-006).</summary>
+    public const string ObsoleteAuthorityKey = "Authentication:Authority";
+
     /// <summary>Clé de configuration de l'émetteur du realm des patients (<c>Authentication:Realms:Patients:Authority</c>).</summary>
     public const string PatientsAuthorityKey = "Authentication:Realms:Patients:Authority";
 
@@ -48,7 +51,7 @@ public static class AuthenticationServiceExtensions
     /// <param name="services">Collection de services.</param>
     /// <param name="configuration">Configuration (section <c>Authentication</c>).</param>
     /// <param name="environment">Environnement d'hébergement : sans émetteur, le schéma de développement (D2) n'est enregistré qu'en Development ; ailleurs le démarrage échoue (D3).</param>
-    /// <exception cref="InvalidOperationException">Aucun émetteur n'est renseigné hors Development, ou <c>Authentication:Audience</c> est absent ou vide alors qu'un émetteur est renseigné (AN-07-09).</exception>
+    /// <exception cref="InvalidOperationException">L'ancienne clé <c>Authentication:Authority</c> est renseignée (REV-11-006), aucun émetteur n'est renseigné hors Development, ou <c>Authentication:Audience</c> est absent ou vide alors qu'un émetteur est renseigné (AN-07-09).</exception>
     public static IServiceCollection AddKeycloakJwtAuthentication(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -56,6 +59,13 @@ public static class AuthenticationServiceExtensions
     {
         var section = configuration.GetSection(ConfigurationSectionName);
         var audience = section["Audience"];
+
+        // Sans ce refus, une surcharge de l'ancienne clé serait ignorée en silence et, en Development, les services basculeraient sur
+        // l'identité de développement : un cas « Keycloak » serait joué sans Keycloak, avec un faux positif (REV-11-006).
+        if (!string.IsNullOrWhiteSpace(configuration[ObsoleteAuthorityKey]))
+            throw new InvalidOperationException(
+                $"The configuration key '{ObsoleteAuthorityKey}' is obsolete and no longer read. Use {PatientsAuthorityKey} and {ProfessionalsAuthorityKey} instead.");
+
         var issuers = new List<(string Scheme, string Authority)>();
         AddIfConfigured(issuers, PatientsScheme, configuration[PatientsAuthorityKey]);
         AddIfConfigured(issuers, ProfessionalsScheme, configuration[ProfessionalsAuthorityKey]);
@@ -153,7 +163,19 @@ public static class AuthenticationServiceExtensions
         if (!handler.CanReadToken(token))
             return fallback;
 
-        var issuerPath = PathOf(handler.ReadJsonWebToken(token).Issuer);
+        string? issuer;
+        try
+        {
+            issuer = handler.ReadJsonWebToken(token).Issuer;
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException)
+        {
+            // Trois segments base64url mais en-tête ou charge utile illisible, ou « iss » qui n'est pas une chaîne (REV-11-002) :
+            // le schéma de repli refuse le jeton (401), sans exception dans le sélecteur.
+            return fallback;
+        }
+
+        var issuerPath = PathOf(issuer);
         foreach (var (scheme, authority) in issuers)
         {
             if (issuerPath is not null && string.Equals(issuerPath, PathOf(authority), StringComparison.OrdinalIgnoreCase))

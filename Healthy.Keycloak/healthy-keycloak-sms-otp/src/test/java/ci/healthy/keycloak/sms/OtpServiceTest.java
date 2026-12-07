@@ -11,6 +11,12 @@ import ci.healthy.keycloak.sms.OtpService.Wrong;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -150,6 +156,91 @@ class OtpServiceTest {
         clock.advance(Duration.ofHours(1));
 
         assertThat(service.requestCode(PHONE)).isInstanceOf(Sent.class);
+    }
+
+    /**
+     * Magasin dont les lectures et retraits attendent que toutes les vérifications soient lancées (course forcée).
+     * Le rendez-vous n'est actif qu'après {@link #arm()} : la préparation (émission du code) passe sans attendre.
+     * Une barrière rompue ou expirée fait échouer le test (REV-11-013).
+     */
+    private static final class RendezVousStore implements OtpStateStore {
+        private final OtpStateStore inner;
+        private final CyclicBarrier barrier;
+        private volatile boolean armed;
+
+        RendezVousStore(OtpStateStore inner, int parties) {
+            this.inner = inner;
+            this.barrier = new CyclicBarrier(parties);
+        }
+
+        void arm() {
+            armed = true;
+        }
+
+        private void rendezVous() {
+            if (!armed) {
+                return;
+            }
+            try {
+                barrier.await(5, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new IllegalStateException("The rendezvous barrier was broken or timed out: the race is not forced", e);
+            }
+        }
+
+        @Override
+        public Optional<Map<String, String>> get(String key) {
+            rendezVous();
+            return inner.get(key);
+        }
+
+        @Override
+        public void put(String key, Duration timeToLive, Map<String, String> value) {
+            inner.put(key, timeToLive, value);
+        }
+
+        @Override
+        public void remove(String key) {
+            inner.remove(key);
+        }
+
+        @Override
+        public Optional<Map<String, String>> take(String key) {
+            rendezVous();
+            return inner.take(key);
+        }
+    }
+
+    @Test
+    void Given_ConcurrentVerifications_When_AllWrong_Then_AtMostThreeAttemptsAreEvaluated() throws Exception {
+        int parallel = 12;
+        var store = new RendezVousStore(new InMemoryOtpStateStore(clock), parallel);
+        var concurrent = new OtpService(OtpPolicy.defaults(), store, sender, clock, () -> "123456");
+        concurrent.requestCode(PHONE);
+        store.arm();
+        var pool = Executors.newFixedThreadPool(parallel);
+        try {
+            var futures = new ArrayList<java.util.concurrent.Future<OtpService.VerifyResult>>();
+            for (int i = 0; i < parallel; i++) {
+                futures.add(pool.submit(() -> concurrent.verify(PHONE, "000000")));
+            }
+            long evaluated = 0;
+            long expired = 0;
+            for (var future : futures) {
+                var result = future.get(10, TimeUnit.SECONDS);
+                if (result instanceof Expired) {
+                    expired++;
+                } else {
+                    assertThat(result).isInstanceOfAny(Wrong.class, TooManyAttempts.class);
+                    evaluated++;
+                }
+            }
+
+            assertThat(evaluated).isLessThanOrEqualTo(3);
+            assertThat(expired).isEqualTo(parallel - evaluated);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test

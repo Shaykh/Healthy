@@ -55,6 +55,45 @@ public class AuthenticationServiceExtensionsTests
     private static ClaimsPrincipal User(params string[] roles) =>
         new(new ClaimsIdentity(roles.Select(role => new Claim(ClaimTypes.Role, role)), authenticationType: "test"));
 
+    /// <summary>REV-11-006 : l'ancienne clé <c>Authentication:Authority</c> (realm unique) est refusée au démarrage, dans tous les environnements.</summary>
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Development")]
+    public void Given_ObsoleteAuthorityKey_When_Registering_Then_Throws(string environmentName)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Authentication:Authority"] = "https://keycloak.test/realms/healthy",
+                ["Authentication:Audience"] = "healthy-api"
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        var exception = Should.Throw<InvalidOperationException>(
+            () => services.AddKeycloakJwtAuthentication(configuration, Environment(environmentName)));
+
+        exception.Message.ShouldContain("Authentication:Authority");
+        exception.Message.ShouldContain("Authentication:Realms:Patients:Authority");
+        exception.Message.ShouldContain("Authentication:Realms:Professionals:Authority");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Given_EmptyObsoleteAuthorityKey_When_RegisteringInDevelopment_Then_DoesNotThrow(string? obsolete)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Authentication:Authority"] = obsolete })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        Should.NotThrow(() => services.AddKeycloakJwtAuthentication(configuration, Environment(Environments.Development)));
+    }
+
     public static IEnumerable<object?[]> AuthorityInDevelopment() =>
     [
         [null],

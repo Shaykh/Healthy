@@ -352,13 +352,13 @@ Deux realms, importés au premier démarrage de la pile : `patients` (connexion 
 
 ### Lire un code SMS avec le simulateur
 
-Le fournisseur « OTP SMS » n'envoie aucun SMS en développement : le simulateur (`KC_SPI_SMS_SENDER_PROVIDER=simulator`, valeur de `docker-compose.yml`) garde les derniers messages par numéro en mémoire. Après avoir saisi le numéro sur la page de connexion :
+Le fournisseur « OTP SMS » n'envoie aucun SMS en développement : le simulateur (activé explicitement par `KC_SPI_SMS_SENDER_PROVIDER=simulator` et `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true`, valeurs de `docker-compose.yml`) garde les derniers messages par numéro en mémoire. Après avoir saisi le numéro sur la page de connexion :
 
 ```bash
 curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000000"
 ```
 
-Le code à 6 chiffres est dans le texte du dernier message (le plus récent est en dernier) ; il vaut 5 minutes et accepte 3 essais. La ressource répond `404` si le simulateur n'est pas le fournisseur actif (production) et le code n'est écrit dans aucun journal. Depuis l'émulateur Android, l'hôte est `10.0.2.2` pour l'application, mais la commande ci-dessus s'exécute sur le poste.
+Le code à 6 chiffres est dans le texte du dernier message (le plus récent est en dernier) ; il vaut 5 minutes et accepte 3 essais. Sans l'option `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true` (faux par défaut, y compris pour l'image construite), le simulateur et la ressource ne sont pas enregistrés : la route répond `404` et un fournisseur `sms-sender` doit être configuré (production). Le code n'est écrit dans aucun journal. Depuis l'émulateur Android, l'hôte est `10.0.2.2` pour l'application, mais la commande ci-dessus s'exécute sur le poste.
 
 ### Révoquer une session (CT-11-006)
 

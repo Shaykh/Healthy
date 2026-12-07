@@ -101,7 +101,7 @@ Tests écrits avant le code, contre des squelettes qui lèvent `UnsupportedOpera
 
 ### Step 3 : implémentation
 
-- `ci.healthy.keycloak.sms` : `PhoneNumber`, `OtpPolicy` (valeurs de RG-002), `OtpService` (sans dépendance à Keycloak : les codes sont stockés sous forme d'**empreinte SHA-256** du numéro et du code, comparée en temps constant), `OtpStateStore` et `KeycloakOtpStateStore` (`SingleUseObjectProvider`), `SecureRandomCodeGenerator`, `SmsOtpAuthenticator` et `SmsOtpAuthenticatorFactory` (id `healthy-sms-otp`), SPI `sms-sender` (`SmsSender`, `SmsSenderProvider`, `SmsSenderProviderFactory`, `SmsSenderSpi`), `SimulatorSmsSender` (+ fabrique, id `simulator`, + `SimulatorMessageBox`), `SmsSimulatorResource` et sa fabrique (ressource de realm `sms-simulator`).
+- `ci.healthy.keycloak.sms` : `PhoneNumber`, `OtpPolicy` (valeurs de RG-002), `OtpService` (sans dépendance à Keycloak : les codes sont stockés sous forme d'**empreinte SHA-256** du numéro et du code, comparée en temps constant ; cette empreinte n'est **pas** une protection, voir REV-11-010), `OtpStateStore` et `KeycloakOtpStateStore` (`SingleUseObjectProvider`), `SecureRandomCodeGenerator`, `SmsOtpAuthenticator` et `SmsOtpAuthenticatorFactory` (id `healthy-sms-otp`), SPI `sms-sender` (`SmsSender`, `SmsSenderProvider`, `SmsSenderProviderFactory`, `SmsSenderSpi`), `SimulatorSmsSender` (+ fabrique, id `simulator`, + `SimulatorMessageBox`), `SmsSimulatorResource` et sa fabrique (ressource de realm `sms-simulator`).
 - Thème `seneya` (`theme/seneya/login/` : `theme.properties`, `sms-phone.ftl`, `sms-code.ftl`, `messages_fr.properties`, `messages_en.properties`) enregistré par `META-INF/keycloak-themes.json` ; services déclarés dans `META-INF/services/`.
 - Comportement : numéro invalide : message, aucun envoi ; trois codes erronés : nouveau code exigé (l'ancien est refusé) ; « Renvoyer le code » compte dans la limite de 5 envois par heure ; au sixième envoi, retour au formulaire du numéro avec « Réessayez à partir de HH:mm UTC le jj/mm/aaaa » ; « Changer de numéro » ; le compte est créé **après** la vérification (nom d'utilisateur = numéro E.164, attribut `phone_number`, rôle `patient`), un numéro connu est connecté sans second compte, un compte désactivé est refusé.
 
@@ -119,9 +119,9 @@ Tests écrits avant le code, contre des squelettes qui lèvent `UnsupportedOpera
 ### Écarts et points d'attention (Task 3)
 
 1. ~~Mapper `platform_roles` en Java~~ : **retiré** (décision de l'utilisateur du 07/12/2026, voir « Corrections du point d'arrêt 1 »).
-2. **La ressource du simulateur « n'existe que si le simulateur est actif »** : une `RealmResourceProviderFactory` ne peut pas être enregistrée conditionnellement ; la ressource est publiée mais répond `404` sans corps quand le fournisseur configuré n'est pas le simulateur (testé indirectement : le simulateur est actif dans les tests ; le cas inactif n'a pas de test d'intégration, **limite**).
+2. ~~La ressource du simulateur publiée mais répondant `404` quand le fournisseur n'est pas le simulateur~~ : **corrigé après la revue (REV-11-001)**. Le simulateur et sa ressource sont `EnvironmentDependentProviderFactory` et ne sont enregistrés que si `spi-sms-sender-simulator-enabled=true` (faux par défaut) ; sans l'option, la route n'existe pas (`404`) et l'authenticator échoue par « No sms-sender provider is configured ». Cas inactif prouvé par `SimulatorDisabledIT`. Voir « Corrections d'alignement post-revue ».
 3. **Option SPI** : « option SPI `sms-sender` » est réalisée comme un vrai SPI Keycloak : `--spi-sms-sender-provider=simulator` (variable `KC_SPI_SMS_SENDER_PROVIDER`).
-4. **Concurrence** : `SingleUseObjectProvider` n'offre pas d'incrément atomique ; deux demandes strictement simultanées pour un même numéro peuvent dépasser la limite d'une unité (lecture puis écriture). Compteurs partagés entre nœuds, mais sans verrou : risque jugé acceptable pour un SMS (le coût est borné) ; à renforcer si l'agrégateur facture.
+4. **Concurrence** : `SingleUseObjectProvider` n'offre pas d'incrément atomique ; deux demandes strictement simultanées pour un même numéro peuvent dépasser la limite d'**envois** d'une unité (lecture puis écriture) : course acceptée sur ce compteur, sans impact sur la sécurité du compte. Le compteur d'**essais** de vérification, lui, est atomique depuis la revue (REV-11-003, consommation exclusive par `take`). Le coût d'envoi n'est borné que par numéro, pas globalement : voir REV-11-011 en « Limites restantes ».
 5. **JDK** : sous WSL le JDK du poste est 25 (Ubuntu) ; la compilation vise `release` 21 ; la CI utilise le JDK 21 de l'image `ubuntu-latest` (`JAVA_HOME_21_X64`).
 6. **Ordre des tâches** : l'étape 4 de la Task 3 importe les realms de la Task 4 (Step 1), générés avant ; pas de realm de test distinct.
 7. Au démarrage, Keycloak avertit (KC-SERVICES0047) que les SPI `authenticator`, `protocol-mapper` et `realm-restapi-extension` sont « internes » : information, sans effet (dépendance à la version exacte, voir le risque du plan).
@@ -195,13 +195,13 @@ Livré (tests rouges d'abord : les tests de `Healthy.Shared.Infrastructure.Tests
 
 1. `AuthenticationServiceExtensionsTests` : clé `Authentication:Authority` → `Authentication:Realms:Professionals:Authority` ; messages attendus « At least one token issuer is required outside Development » et « Authentication:Audience is required when a token issuer is set » ; le test de validation du jeton (REV-08-001) lit les options du schéma `Professionals` (le schéma `Bearer` est désormais un schéma de politique sans options JWT). Mêmes assertions (audience, émetteur, durée de vie validés).
 2. `EstablishmentClaimsTests` (`Given_CommaSeparatedUuids_When_ParsingEstablishments_Then_ReturnsThem`) : `ParseEstablishments` renvoie des appartenances ; l'assertion compare les `Id` et ajoute que les rôles sont vides.
-3. Tests de la Gateway (`GatewayAuthenticationTests`, `ContractCoverageTests`, `EstablishmentHeaderMiddlewareTests`, `GatewayHealthEndpointsTests`, `CorrelationIdForwardingTests`, `StatusCodeProblemDetailsTests`), de `Healthy.Shared.Web.Tests` (`ApiDefaultsExtensionsTests`, `StatusCodeProblemDetailsTests`), `ContractCoverageHost` (Shared.Testing) et de Billing (`AuthorizationModeTests`, `TestAuthenticationKitTests`, tests d'intégration non rejoués ici) : clé de configuration renommée, message de démarrage adapté. Aucune assertion modifiée sur le fond.
+3. Tests de la Gateway (`GatewayAuthenticationTests`, `ContractCoverageTests`, `EstablishmentHeaderMiddlewareTests`, `GatewayHealthEndpointsTests`, `CorrelationIdForwardingTests`, `StatusCodeProblemDetailsTests`), de `Healthy.Shared.Web.Tests` (`ApiDefaultsExtensionsTests`, `StatusCodeProblemDetailsTests`), `ContractCoverageHost` (Shared.Testing) et de Billing (`AuthorizationModeTests`, `TestAuthenticationKitTests`, tests d'intégration rejoués au point d'arrêt 2, voir « Validations du point d'arrêt 2 » ci-dessous) : clé de configuration renommée, message de démarrage adapté. Aucune assertion modifiée sur le fond.
 
 Écarts et points d'attention (Task 5) :
 
 1. **Clé `Authentication:Authority` supprimée** (pas d'alias) : D7 nomme les deux clés `Realms:*`. Toute surcharge d'environnement ou de déploiement de l'ancienne clé est ignorée ; à repasser dans `docs/RUNBOOKS.md`, `README.md` et `docs/SECURITE.md` (Task 11, qui mentionnent encore `Authentication:Authority`).
 2. **Sélection par `iss` : égalité exacte avec l'`Authority` configurée** (barre finale ignorée, casse ignorée). Un Keycloak dont l'émetteur annoncé diffère de l'`Authority` (nom d'hôte interne contre public) serait refusé comme il l'était déjà par la validation de l'émetteur (D24 : hôte unique).
-3. **`healthy.slnx` ne contient que les API** : `dotnet test healthy.slnx --filter …` (commande du plan) ne lance aucun test. Les tests sont exécutés par solution de service (voir « Validations » plus bas).
+3. **`healthy.slnx` ne contient que les API** : `dotnet test healthy.slnx --filter …` (commande du plan) ne lance aucun test. Les tests sont exécutés par solution de service (voir « Validations du point d'arrêt 2 » après le correctif de la Task 7).
 
 ## Avancement Task 6 : politiques POL-1xx et `IAccessGuard` (D8, D9)
 
@@ -266,6 +266,23 @@ Dans la fixture (`PolicyFixtureControllers.cs`, `GoodController.PatientSelf`), `
 **Correction** (test rouge d'abord : `PublicIssuerAuthenticationTests`, cas professionals rouge) : le sélecteur compare le **chemin** de `iss` à celui de l'`Authority` (`/realms/<nom>`, barre finale et casse ignorées), sans tenir compte de l'hôte ni du port. Il ne fait que router ; la validation reste stricte dans le schéma choisi (émetteur issu des métadonnées, signature par les clés du realm, audience, durée). `iss` inconnu, non URL ou illisible : comportement inchangé (premier schéma, qui refuse). Tests : jeton `professionals` et jeton `patients` à émetteur public acceptés par leur schéma (`Ticket.AuthenticationScheme`) ; chemin de `patients` signé par une autre clé : refusé ; chemin connu mais hôte inattendu (`evil.test`) : refusé par la validation d'émetteur des métadonnées ; chemin inconnu : refusé.
 
 **Raison du choix** plutôt qu'une clé `Issuer` supplémentaire : aucune configuration ajoutée (une clé de plus par realm et par déploiement, à tenir synchrone avec Keycloak), l'émetteur reste validé par les métadonnées comme avant ; le routage par chemin ne peut pas accorder d'accès, il ne choisit que les clés de vérification. Pas de test supplémentaire côté Gateway : elle utilise le même code (`GatewayTwoRealmsTests` couvre l'égalité `Authority == iss`).
+
+### Validations du point d'arrêt 2
+
+Passes de l'orchestrateur du 07/12/2026 ; décomptes de la revue de fin d'itération (relecteur, Windows, sans Docker) en témoin. Renseigné par REV-11-005.
+
+| Commande | Où | Date | Résultat |
+| --- | --- | --- | --- |
+| `dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"` | Windows | 07/12/2026 | **747 verts** (Domain 60, Application 61, ArchitectureTests 67, Web 116, Infrastructure 443) |
+| `dotnet test Healthy.Gateway/Healthy.Gateway.slnx --filter "Category!=Integration"` | Windows | 07/12/2026 | **41 verts** |
+| `ContractCoverage`, `ArchitectureTests`, `FromServices` des 7 services | Windows | 07/12/2026 | 11 + 3 verts par service (77 + 21) |
+| `dotnet format … --verify-no-changes` (Shared, Gateway, Billing, Patient) | Windows | 07/12/2026 | Aucun écart |
+| Tests d'intégration (`--filter "Category=Integration"`), WSL, **jouée après les corrections post-revue du tour 1** | WSL | 07/12/2026 | Shared.Infrastructure **70**, Billing **50** (dont `AuthorizationModeTests` et `TestAuthenticationKitTests`, modifiées à la Task 5), Patient **26**, Staff **30**, Inventory **24**, Appointment **34**, MedicalRecords **27**, Notification **33** : **294 verts** |
+| Pile complète `hy-it11` puis `Healthy.E2E`, première passe | WSL | 07/12/2026 | **17 échecs sur 23** : la sélection du schéma par l'`iss` exact refusait l'émetteur public (D24) |
+| Même pile après le correctif (sélection par le chemin de l'émetteur, voir ci-dessus) | WSL | 07/12/2026 | **23 verts sur 23** |
+| Point d'arrêt 3 : pile complète et `Healthy.E2E` | WSL | 07/12/2026 | **26 verts sur 26** |
+
+Les deux classes d'intégration de Billing modifiées à la Task 5 figurent donc dans la passe d'intégration (Billing 50 verts).
 
 ## Avancement Task 8 : connexion des applications web et sélecteur d'établissement (D11)
 
@@ -409,7 +426,63 @@ Non vérifiable ici (aucune poussée). Checks attendus verts : `backend` (matric
 | 7. REV-10-013, iOS | Clair limité au Debug : prouvé par `aapt2` en local et par tests d'architecture ; `HttpClient` de la fabrique ; **iOS non joué** (CT-11-017) |
 | 8. Pas de test affaibli, couverture, CI | Aucun test supprimé ; adaptations justifiées (Task 5) ; `Mobile.Core` 97,1 % (seuil 97) ; CI de la PR **à constater** |
 
+## Corrections d'alignement post-revue
+
+Revue de fin d'itération du 07/12/2026 (`docs/realisation/revues/iteration-11-fin-revue-1.md`). Chaque correctif a commencé par un test rouge constaté. Résultats d'ensemble (07/12/2026) : `./mvnw -B test` Windows **32 verts** ; `./mvnw -B clean verify` WSL (copie `~/hs-it11` resynchronisée) **BUILD SUCCESS**, 32 unitaires + 18 d'intégration (`RealmClaimsIT` 11, `SmsOtpFlowIT` 6, `SimulatorDisabledIT` 1). Passes jouées par l'orchestrateur le 07/12/2026, après les corrections du tour 1 : tests d'intégration .NET sous WSL, 294 verts (Shared 70, Billing 50, Patient 26, Staff 30, Inventory 24, Appointment 34, MedicalRecords 27, Notification 33) ; pile complète (Gateway `/health` en 200) puis `Healthy.E2E` : 26 verts sur 26 ; build Android Release de l'application Patient : réussi.
+
+**REV-11-001 : simulateur actif par défaut.**
+- Constat : avec une seule fabrique `sms-sender`, Keycloak la retient sans configuration ; la ressource `sms-simulator` (anonyme) servait les codes de tout numéro.
+- Correction : `SimulatorSmsSenderProviderFactory` et `SmsSimulatorResourceProviderFactory` implémentent `EnvironmentDependentProviderFactory` ; ils ne sont enregistrés qu'avec `spi-sms-sender-simulator-enabled=true` (`KC_SPI_SMS_SENDER_SIMULATOR_ENABLED`), faux par défaut. `docker-compose.yml` et la fixture des tests activent l'option ; `docs/RUNBOOKS.md`, `Healthy.Keycloak/README.md`, cahier (`CT-11-001`, étape du simulateur), écart 2 de la Task 3 corrigés. Le Dockerfile n'est pas modifié (l'option se lit au démarrage, `start-dev` de la pile).
+- Test : `SimulatorDisabledIT.Given_SimulatorNotExplicitlyEnabled_When_ReadingMessages_Then_ResourceAnswersNotFound` (conteneur sans l'option). **Rouge** constaté sous WSL (attendu 404, obtenu 200), **vert** ensuite.
+
+**REV-11-002 : jeton illisible, 500 au lieu de 401.**
+- Correction : `SelectScheme` encadre `ReadJsonWebToken` (`ArgumentException`, `FormatException`) et renvoie le schéma de repli, qui refuse le jeton.
+- Tests : `MultiRealmAuthenticationTests.Given_TokenWithUnreadablePayloadOrNonStringIssuer_When_Authenticating_Then_RefusedWithoutException` (3 jetons : `aaa.bbb.ccc`, charge utile non JSON, `iss` numérique) ; `GatewayTwoRealmsTests.Given_UnreadableJwsLookingToken_When_CallingGateway_Then_Unauthorized` (401 sur une route protégée). **Rouge** : 3 cas en exception avant la correction ; vert ensuite (Shared 755, Gateway 43).
+
+**REV-11-003 : limite de 3 essais non atomique.**
+- Correction : `OtpStateStore.take(key)` (retrait atomique : `SingleUseObjectProvider.remove` renvoie la valeur retirée ; `InMemoryOtpStateStore` synchronisé) ; `OtpService.verify` consomme l'entrée par `take`, la réécrit avec `attempts + 1` seulement si un essai reste ; une requête concurrente trouvant l'entrée prise reçoit `Expired`. Course sur le compteur d'**envois** laissée acceptée (écart 4 de la Task 3), sans `putIfAbsent`.
+- Test : `OtpServiceTest.Given_ConcurrentVerifications_When_AllWrong_Then_AtMostThreeAttemptsAreEvaluated` (12 vérifications parallèles, magasin à rendez-vous qui force la course ; sans conteneur). Le rendez-vous n'est armé qu'après l'émission du code et une barrière rompue ou expirée fait échouer le test (REV-11-013). **Rouge** avant la bascule sur `take` (plus de 3 évaluées), vert après ; essai par mutation consigné au tour 2.
+
+**REV-11-004 : jetons hors ligne de 30 jours dans `professionals`.**
+- Correction : `offline_access` retiré des rôles par défaut du realm `professionals` et des portées optionnelles de ses 4 clients (le client `healthy-pro-mobile` en décidera à l'itération 15, avec une durée bornée) ; décision consignée pour D2 (session de 12 h). `patients` inchangé (90 jours voulus, NFR-014).
+- Test : `RealmClaimsIT.Given_ProfessionalClient_When_OfflineAccessRequested_Then_NoOfflineToken`. **Rouge** sous WSL (`typ` = `Offline`), **vert** ensuite.
+
+**REV-11-005 : validations du point d'arrêt 2.** Sous-section « Validations du point d'arrêt 2 » ajoutée après la Task 7 (décomptes Windows et passes WSL d'intégration, dont les deux classes de Billing) ; renvoi de la Task 5 corrigé. Aucun test à écrire.
+
+**REV-11-006 : guide de recette et ancienne clé.**
+- Correction : `docs/realisation/recette/environnement-recette-locale.md` aligné (clés `Authentication__Realms__*__Authority`, realm `professionals`, client `healthy-e2e`, utilisateurs du realm) ; `AddKeycloakJwtAuthentication` lève `InvalidOperationException` si `Authentication:Authority` est renseignée, dans tous les environnements (message en anglais, nomme les deux nouvelles clés).
+- Tests : `AuthenticationServiceExtensionsTests.Given_ObsoleteAuthorityKey_When_Registering_Then_Throws` (Production et Development) et `Given_EmptyObsoleteAuthorityKey_When_RegisteringInDevelopment_Then_DoesNotThrow`. **Rouge** : en Production le message ne citait pas l'ancienne clé, en Development aucune exception ; vert ensuite. `git grep -nE "Authentication__Authority|realms/healthy"` sur le guide : vide. Les documents des itérations 01 à 08 restent historiques (non modifiés).
+
+**REV-11-007 : déconnexion mobile.**
+- Correction : `SessionService.SignOutAsync` efface le jeton d'accès et le magasin **avant** la révocation, puis tente la révocation en absorbant toute erreur sauf l'annulation de l'appelant ; `OidcAuthenticationService.SignOutAsync` intercepte aussi `TaskCanceledException` hors annulation de l'appelant.
+- Test : `SessionServiceTests.Given_RevocationThrows_When_SigningOut_Then_StoreClearedAndAccessTokenForgotten` (`TaskCanceledException`, `UriFormatException`). **Rouge** (2 échecs), vert ensuite (Core 97, ArchitectureTests 19). La classe `OidcAuthenticationService` (projet MAUI) n'est pas compilée par ce poste hors Android : correction minimale ; constaté : build Android Release de l'application Patient réussi le 07/12/2026 (WSL/poste de l'orchestrateur), qui compile cette modification.
+
+**REV-11-008 et 011 : consignés** en « Limites restantes » (point 0), avec leur correction planifiée.
+
+**REV-11-009 : realm `professionals`.**
+- Correction : protection contre la force brute activée (`bruteForceProtected`, `failureFactor` 5, `permanentLockout` false, attente croissante de 60 s à 900 s). Le contournement du TOTP par `healthy-e2e` est consigné en limite propre aux realms de développement (« Limites restantes », `docs/SECURITE.md`, `Healthy.Keycloak/README.md`). `Healthy.E2E` ne joue aucun mot de passe erroné : `e2e-admin` ne risque pas d'être verrouillé.
+- Test : `RealmClaimsIT.Given_RepeatedWrongPasswords_When_SigningIn_Then_TemporarilyLocked` (utilisateur créé pour le test ; témoin : le bon mot de passe est accepté avant le seuil ; après 6 échecs, le bon mot de passe est refusé et l'API d'administration (`attackDetection`) indique le compte désactivé). **Rouge** (200 après les échecs), **vert** ensuite. Code observé : **HTTP 401** `{"error":"invalid_grant","error_description":"Invalid user credentials"}` (Keycloak 25 masque la cause du verrouillage dans la description ; c'est l'état d'administration qui le prouve).
+
+**REV-11-010 : empreinte du code.** Javadoc de `OtpService`, README Keycloak et Task 3 Step 3 reformulés : l'empreinte SHA-256 sans sel d'un code à 6 chiffres n'est pas une protection ; seules la durée de 5 minutes et le stockage interne protègent. Aucun changement de mécanisme (décision de l'orchestrateur).
+
+**REV-11-012 : documentation et trace.** `docs/SECURITE.md` (rôles composites `platform_admin` et `verifier`), guide B.2 (sélecteur réalisé à l'itération 11), cahier (31 unitaires et 15 d'intégration aux trois lignes), `docs/RUNBOOKS.md` (selon REV-11-001), `RealmClaimsIT.java` réencodé en UTF-8 (un seul octet ISO-8859-1 converti ; fins de ligne inchangées).
+
+### Contre-revue (tour 2)
+
+Contre-revue du 07/12/2026 (`docs/realisation/revues/iteration-11-fin-revue-2.md`) : verdict Conforme, quatre points mineurs (REV-11-013 à 016) corrigés à la demande de l'utilisateur.
+
+- **REV-11-013, test de concurrence de l'OTP** : le magasin à rendez-vous n'est plus sollicité par `requestCode` (la barrière de 12 parties était rompue par le délai de 2 s, et le test ne synchronisait donc pas les vérifications). Il n'est armé (`arm()`) qu'après l'émission du code ; une barrière rompue ou expirée lève maintenant une exception qui fait échouer le test (délai porté à 5 s). `OtpServiceTest` passe de 2,126 s à 0,1 à 0,3 s. **Essai par mutation** : `store.take(key)` remplacé temporairement par `store.get(key)` dans `OtpService.verify` : 5 exécutions successives de `OtpServiceTest`, rouges à chaque fois (3 échecs : `Given_ConcurrentVerifications_When_AllWrong_Then_AtMostThreeAttemptsAreEvaluated`, `Given_ValidatedCode_When_VerifiedAgain_Then_Expired`, `Given_WrongCodes_When_VerifiedThreeTimes_Then_NewCodeRequiredAndOldCodeRefused`). Mutation retirée, `OtpService.java` restauré à l'identique, 14 tests verts.
+- **REV-11-014, test Gateway de REV-11-002** : `GatewayTwoRealmsTests.Given_UnreadableJwsLookingToken_When_CallingGateway_Then_Unauthorized` vérifie le type `application/problem+json` et le code `auth.unauthenticated` (code émis par la Gateway, déjà asserté par `StatusCodeProblemDetailsTests`) ; troisième cas ajouté (charge utile non JSON, `eyJhbGciOiJSUzI1NiJ9.bm90LWpzb24.c2ln`). 3 cas verts.
+- **REV-11-015, trace** : passes post-corrections consignées (Maven WSL 32 unitaires et 18 d'intégration ; intégration .NET 294 ; pile complète et E2E 26 sur 26 ; build Android Release de Patient) ; deux mentions périmées (passes restant à rejouer, constat de l'APK) remplacées par les résultats ; cahier de recette (CT-11-001, 003, 015) complété.
+- **REV-11-016** : `System.out.println` retiré de `RealmClaimsIT.java` (UTF-8 et fins de ligne CRLF préservés).
+- Validations (Windows) : `./mvnw -B test` 32 verts ; Gateway sans intégration 44 verts ; `dotnet format` Gateway sans écart. Intégration Maven sous WSL à rejouer par l'orchestrateur.
+
 ## Limites restantes
+
+0. **Reportées par la revue de fin d'itération (décision de l'utilisateur du 07/12/2026)** :
+   - **REV-11-008, jeton d'accès mobile (5 min) jamais renouvelé hors déverrouillage** : `SessionService` fixe le jeton à la connexion et au déverrouillage, `BearerTokenHandler` le joint tel quel sans traiter l'expiration ni le `401`. Sans effet à cette itération (seul `GET /health`, anonyme, est appelé). Correction planifiée avec les premiers écrans métier mobiles (itération 13) : rafraîchissement par `RefreshAsync` avant expiration, ou sur `401` une seule fois, dans un `DelegatingHandler` de Core, avec le test `BearerTokenHandlerTests.Given_ExpiredAccessToken_When_Sending_Then_RefreshedOnceAndRetried`.
+   - **REV-11-011, limite d'envois SMS par numéro seulement** : un client anonyme peut demander un code pour une suite de numéros différents (5 par heure chacun), sans borne par adresse IP ni globale. Avec le simulateur, aucun coût ; avec l'agrégateur réel, vecteur de « SMS pumping ». Le coût n'est donc borné **que par numéro** (la phrase « le coût est borné » est retirée de l'écart 4 de la Task 3). Correction planifiée **avant la mise en service de l'adaptateur HTTP** (itération 13) : limite par appareil ou adresse IP et plafond global, côté fournisseur ou en amont (proxy, WAF).
+   - **REV-11-009, contournement du TOTP par `healthy-e2e`** : le flux « direct grant » par défaut ne demande un OTP qu'à un utilisateur qui en a déjà configuré un ; `platform-admin` et `platform-verifier` obtiennent donc un jeton par `healthy-e2e` avec leur seul mot de passe. Limite propre aux realms de **développement** exportés : `healthy-e2e` ne doit exister dans aucun realm hors développement (documenté dans `docs/SECURITE.md` et `Healthy.Keycloak/README.md`).
 
 1. **Aucune constatation sur appareil ni dans un navigateur** : connexion mobile (OTP, redirection `ci.healthy.seneya.patient://callback`), invite biométrique, `GET /health` depuis l'émulateur, mesure de démarrage et de mémoire (`measure-android.ps1`), connexions `patient-web`, `pro-portal` et back-office : pas-à-pas du cahier, à jouer par l'utilisateur. Le comportement exact de `Plugin.Maui.Biometric` 0.1.2 (version 0.x), du code de l'appareil sur API 26 à 29 et de la reconnexion après déconnexion (cookie SSO) n'est pas constaté.
 2. **CT-11-017 (iOS) non joué** ; la cible `net10.0-ios` de Patient (biométrie, OIDC, `Info.plist`) n'est pas compilée à ce jour.

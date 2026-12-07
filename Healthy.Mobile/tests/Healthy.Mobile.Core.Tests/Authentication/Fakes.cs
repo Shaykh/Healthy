@@ -55,6 +55,9 @@ internal sealed class FakeAuthenticationService : IAuthenticationService
 
     public bool SignedOut { get; private set; }
 
+    /// <summary>Exception levée par la révocation (déconnexion), le cas échéant.</summary>
+    public Exception? SignOutException { get; set; }
+
     public Task<SignInResult> SignInAsync(CancellationToken cancellationToken = default)
     {
         SignInCalls++;
@@ -71,7 +74,7 @@ internal sealed class FakeAuthenticationService : IAuthenticationService
     {
         SignedOut = true;
         SignedOutWith = refreshToken;
-        return Task.CompletedTask;
+        return SignOutException is null ? Task.CompletedTask : Task.FromException(SignOutException);
     }
 }
 
