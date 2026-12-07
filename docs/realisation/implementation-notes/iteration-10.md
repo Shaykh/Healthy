@@ -581,7 +581,7 @@ Corrections apportées pendant la CI de la PR (voir les sections « Correction :
 - configuration `development` des squelettes web ;
 - test lié au temps de `Healthy.Shared`.
 
-**Seule condition restante pour la clôture** : la CI de la PR verte (condition 2, Step 4 de la Task 11).
+**Clôture (07/12/2026)** : la CI de la PR est verte, constatée par l'utilisateur (condition 2, Step 4 de la Task 11 coché). **L'itération 10 est close.** Reprises à l'itération 11 : REV-10-013 (HTTP en clair sur Android, limite 12) et le premier déclenchement de `mobile-ios.yml` (CT-10-012, limite 2). Avant l'itération 19 : mesure CT-10-011 à refaire sur un appareil d'entrée de gamme (limite 1).
 
 ## Validations du point d'arrêt 4
 

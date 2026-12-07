@@ -232,7 +232,7 @@ Expected: vide ; jobs `web`, `design-system` et `mobile` verts sur la PR (consta
 - [x] **Step 1:** documentation alignée sur le réalisé.
 - [x] **Step 2:** campagne : cas manuels CT-10-001, 002, 005, 006, 010 et 011 joués par l'utilisateur (appareil Android d'entrée de gamme pour CT-10-011, modèle et version d'Android consignés) ; cas automatisés constatés en CI.
 - [x] **Step 3:** compléter « État constaté », « Limites restantes », « Décision de sortie » de la note.
-- [ ] **Step 4: Vérifier** : CI de la PR verte (`backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
+- [x] **Step 4: Vérifier** : CI de la PR verte (`backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
 
 ## Dépendances
 
@@ -308,3 +308,4 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), validations unitaires des s
 | 04/12/2026 | Points ouverts tranchés par l'utilisateur : D12 (job iOS sur macOS, manuel et hebdomadaire, non obligatoire), D5 et D6 (code généré versionné et contrôlé en CI), D11 (taille de l'APK en avertissement, bloquante à l'itération 19), prérequis MAUI installés et appareil Android d'entrée de gamme fourni par l'utilisateur |
 | 04/12/2026 | D8 : police Material Symbols Rounded livrée en instance statique (FILL 0, wght 400, GRAD 0, opsz 24), produite par un script reproductible, au lieu de la police variable de 15,2 Mo (décision de l'utilisateur) |
 | 07/12/2026 | Recette prononcée OK par l'utilisateur. Anomalie ANO-10-001 (icône d'onglet) corrigée. CT-10-012 (premier déclenchement de `mobile-ios.yml`) reporté par l'utilisateur et repris au plan de l'itération 11. Step 4 de la Task 11 (CI de la PR verte) en attente |
+| 07/12/2026 | CI de la PR verte, constatée par l'utilisateur : Step 4 de la Task 11 coché. **Itération close** |

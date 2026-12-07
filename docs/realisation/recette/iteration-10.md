@@ -157,7 +157,7 @@ Déclencher une première fois le job `mobile-ios` par `workflow_dispatch` ; **a
 | CT-10-011 | Manuel | OK le 07/12/2026, budgets tenus, sur un **milieu de gamme** (Poco X3 NFC) | Refaire la mesure sur un vrai entrée de gamme avant l'itération 19 |
 | CT-10-012 | Auto (CI) | Non joué : reporté le 07/12/2026 | Premier déclenchement manuel de `mobile-ios.yml`, repris au plan de l'itération 11 |
 
-Critère 8 du plan (aucun test supprimé ou affaibli, couverture au-dessus du cliquet, CI verte) : constat de fin d'itération, en attente de la CI de la PR.
+Critère 8 du plan (aucun test supprimé ou affaibli, couverture au-dessus du cliquet, CI verte) : **rempli le 07/12/2026** : CI de la PR verte, constatée par l'utilisateur. Aucun test supprimé. Un seul test a été assoupli, avec justification écrite et preuve par mutation (seuil de temps de `Healthy.Shared`, voir la note). Aucun seuil de couverture n'a été baissé.
 
 ## Anomalies de recette
 
