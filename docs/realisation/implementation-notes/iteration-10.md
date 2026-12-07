@@ -552,7 +552,7 @@ Cahier `docs/realisation/recette/iteration-10.md` mis à jour : statuts, pas-à-
 ## Limites restantes
 
 1. **Mesure sur appareil réel** (CT-10-011) : faite le 07/12/2026 et budgets tenus (détail dans la section « Recette » en fin de note), mais sur un appareil de **milieu de gamme** (Xiaomi Poco X3 NFC, 2020, 5,5 Gio de mémoire vive), seul disponible. Les valeurs sont probablement optimistes par rapport à la cible d'entrée de gamme : la mesure est à refaire sur un appareil de 2 à 3 Go de mémoire vive avant l'itération 19, où le budget devient bloquant. Script : `Healthy.Mobile/scripts/measure-android.ps1`.
-2. **Premier déclenchement du job iOS** (CT-10-012) : `mobile-ios.yml` n'a jamais tourné (pas de Mac). Après la décision de l'utilisateur du 04/12/2026, l'ensemble iOS est **10.0.401** (.NET for iOS 26.5.10318, Xcode 26.6 présent sur `macos-26`) et non 10.0.404 (Xcode 27.2, absent des images) ; compatibilité avec `Microsoft.Maui.Controls` 10.0.110 établie par les paquets (minimum 10.0.0), **mais association jamais construite** : à constater au premier déclenchement. Les ensembles iOS et Android diffèrent jusqu'à ce qu'une image porte Xcode 27.2 (README de `Healthy.Mobile`). Les fichiers de `Platforms/iOS` (gabarit du SDK) et l'absence de signature restent à vérifier ; `maui-ios` pourrait exiger l'installation du manifeste Android pour la restauration si `HealthyMobileAndroid=false` ne suffit pas.
+2. **Premier déclenchement du job iOS** (CT-10-012, **non joué : reporté par l'utilisateur le 07/12/2026**, repris au plan de l'itération 11) : `mobile-ios.yml` n'a jamais tourné (pas de Mac). Après la décision de l'utilisateur du 04/12/2026, l'ensemble iOS est **10.0.401** (.NET for iOS 26.5.10318, Xcode 26.6 présent sur `macos-26`) et non 10.0.404 (Xcode 27.2, absent des images) ; compatibilité avec `Microsoft.Maui.Controls` 10.0.110 établie par les paquets (minimum 10.0.0), **mais association jamais construite** : à constater au premier déclenchement. Les ensembles iOS et Android diffèrent jusqu'à ce qu'une image porte Xcode 27.2 (README de `Healthy.Mobile`). Les fichiers de `Platforms/iOS` (gabarit du SDK) et l'absence de signature restent à vérifier ; `maui-ios` pourrait exiger l'installation du manifeste Android pour la restauration si `HealthyMobileAndroid=false` ne suffit pas.
 3. **Job `mobile` non vérifié sur Ubuntu** : installation de la charge de travail épinglée (`--version 10.0.404`), JDK 21 de l'image, cible `InstallAndroidDependencies` (plateforme 36 et build-tools) : à constater sur la PR ; une échéance de 45 minutes est prévue (construction de deux APK en environ 3 minutes chacune sur le poste).
 4. **Captures « avant » du back-office** (CT-10-002) : les captures de référence « avant » le thème Vitalité n'ont pas été prises avant la migration (limite des points d'arrêt 1 et 2) ; la comparaison visuelle se fait sur les captures « après ».
 5. **Barre latérale claire en mode sombre** du back-office : limite constatée à la Task 6, non traitée.
@@ -568,6 +568,20 @@ Cahier `docs/realisation/recette/iteration-10.md` mis à jour : statuts, pas-à-
 ## Décision de sortie (proposée, à valider par l'utilisateur)
 
 **Proposition** : l'itération 10 peut être close quand (1) l'utilisateur a joué les cas manuels de la campagne (CT-10-001, 002, 005, 006, 010, 011, 012), CT-10-011 étant consigné même si le budget est dépassé, (2) la CI de la PR est verte (`backend`, `integration`, `web`, `design-system`, `mobile`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`), (3) le job `mobile-ios` a réussi à son premier déclenchement manuel, ou son échec est consigné comme limite avec une correction planifiée. Les critères d'acceptation 1 à 8 du plan sont remplis en local ; les critères 4 (CI), 5 (iOS) et 8 (CI verte) attendent ces constats. **Step 4 de la Task 11 (CI de la PR verte) : non coché**, il revient à l'utilisateur après la PR. L'itération 11 (identité) pourra alors démarrer : elle s'appuiera sur `shared/auth`, `shared/establishment`, les squelettes web et mobiles et les clients générés. Cette décision reste **à valider par l'utilisateur** ; aucune clôture n'est déclarée ici. **Après la revue de fin d'itération** : les points REV-10-001 à 012 et 014 sont corrigés (voir « Corrections de la revue de fin d'itération ») ; la condition (3) tient compte de la limite 2 (ensemble iOS abaissé à 10.0.401 : Xcode 27.2, exigé par 10.0.404, est absent des images `macos-26`), et le report de REV-10-013 à l'itération 11 est la limite 12.
+
+**Recette du 07/12/2026** (ajout après la décision proposée ci-dessus) :
+- l'utilisateur a joué les cas manuels et **prononcé la recette OK** : CT-10-001, 002, 005, 006, 010 et 011 sont OK ;
+- l'anomalie ANO-10-001 (icône Seneya absente des onglets) a été corrigée puis vérifiée ;
+- CT-10-011 a été mesuré sur un appareil de milieu de gamme (limite 1) ;
+- CT-10-012 n'a **pas été joué** : le premier déclenchement de `mobile-ios.yml` est reporté par l'utilisateur et repris au plan de l'itération 11. Le job n'est pas obligatoire (D12) : la condition (3) est donc traitée comme une limite planifiée (limite 2).
+
+Corrections apportées pendant la CI de la PR (voir les sections « Correction : … » plus bas) :
+- tests d'architecture mobile sous Linux ;
+- course au démarrage de PostgreSQL (`e2e`) ;
+- configuration `development` des squelettes web ;
+- test lié au temps de `Healthy.Shared`.
+
+**Seule condition restante pour la clôture** : la CI de la PR verte (condition 2, Step 4 de la Task 11).
 
 ## Validations du point d'arrêt 4
 
