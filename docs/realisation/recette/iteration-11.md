@@ -247,7 +247,7 @@ Point d'arrêt 4 (07/12/2026), proposition de l'agent avant la campagne de l'uti
 | --- | --- | --- |
 | Automatique constaté | CT-11-001 à 004, 009, 015 (authenticator, `./mvnw -B verify`, WSL) ; CT-11-007 (E2E, 26 tests) ; CT-11-010 à 013 (Shared, Gateway, point d'arrêt 2) ; CT-11-008 et 014 (volets Vitest et E2E) ; volets automatiques de CT-11-005, 006, 016 (Core 95 tests, architecture 19 tests, APK Release sans trafic en clair) | OK, **CI de la PR à constater** |
 | Manuel, joué par l'utilisateur | CT-11-001 (volet `patient-web`), CT-11-003, CT-11-008 (pas-à-pas C), CT-11-014 (back-office), CT-11-015 : **OK** (08/12/2026) ; pas-à-pas web A, B et C : **OK** (08/12/2026) ; volets appareil de CT-11-001 (application Patient), 005, 006, 016 : **OK** (émulateur Android, 08/12/2026) | OK |
-| Manuel, à jouer par l'utilisateur | Mesure du budget de démarrage sur appareil réel (`measure-android.ps1`, reprise de CT-10-011, pas-à-pas Android étape F) | À jouer (facultatif pour l'itération 11) |
+| Manuel, non joué | Mesure du budget de démarrage sur appareil réel (`measure-android.ps1`, reprise de CT-10-011, pas-à-pas Android étape F) | **Non joué, réserve acceptée** par l'utilisateur le 08/12/2026 : aucun appareil réel disponible ; l'émulateur ne mesure pas le budget. Les APK Release (Patient 33 026 131 octets, Pro 31 183 913 octets, 07/12/2026) restent sous le budget de taille de 40 Mo ; le temps de démarrage sur appareil réel reste à mesurer |
 | Automatique, à déclencher par l'utilisateur | CT-11-017 (`mobile-ios.yml`) | À jouer |
 
 Décision de recette : à prononcer par l'utilisateur après les volets manuels et la CI de la PR (voir la « Décision de sortie proposée » de la note).
