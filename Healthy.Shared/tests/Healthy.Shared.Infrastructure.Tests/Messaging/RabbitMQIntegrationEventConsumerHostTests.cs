@@ -53,17 +53,25 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
     }
 
     private static RabbitMQIntegrationEventConsumerHost CreateHost(
-        IntegrationEventConsumerOptions options, ILogger<RabbitMQIntegrationEventConsumerHost>? logger = null, IProcessedMessageStore? store = null)
+        IntegrationEventConsumerOptions options, ILogger<RabbitMQIntegrationEventConsumerHost>? logger = null, IProcessedMessageStore? store = null,
+        TimeSpan? requeueDelay = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:RabbitMQ"] = "amqp://guest:guest@localhost:5672" })
             .Build();
-        return new RabbitMQIntegrationEventConsumerHost(
+        var host = new RabbitMQIntegrationEventConsumerHost(
             configuration,
             Mock.Of<IServiceProvider>(),
             logger ?? NullLogger<RabbitMQIntegrationEventConsumerHost>.Instance,
             options,
             store ?? Mock.Of<IProcessedMessageStore>());
+        // Sans délai fourni, le délai de production (1 s) reste celui de l'hôte.
+        if (requeueDelay is { } delay)
+        {
+            host.RequeueDelayOnCopyFailure = delay;
+        }
+
+        return host;
     }
 
     /// <summary>
@@ -208,7 +216,10 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
     public async Task Given_HostStoppedDuringRequeueDelay_When_Forwarding_Then_DelayInterruptedAndNoStoppedConsumerCriticalLog()
     {
         var logger = new CapturingLogger<RabbitMQIntegrationEventConsumerHost>();
-        using var host = CreateHost(new IntegrationEventConsumerOptions(), logger);
+        // Attente portée à 60 s pour ce test : non interrompue, elle dépasserait largement la borne de 15 s ci-dessous. L'écart (45 s) rend
+        // le test indépendant de la charge du runner, contrairement à l'ancienne borne de 900 ms pour une attente de 1 s (échecs en CI,
+        // 1 262 ms constatées le 08/12/2026 sous collecte de couverture).
+        using var host = CreateHost(new IntegrationEventConsumerOptions(), logger, requeueDelay: TimeSpan.FromSeconds(60));
 
         var channel = new Mock<IChannel>();
         channel
@@ -219,17 +230,13 @@ public sealed class RabbitMQIntegrationEventConsumerHostTests
             .Throws(new AlreadyClosedException(new ShutdownEventArgs(ShutdownInitiator.Application, 200, "host stopping")));
         var ea = new BasicDeliverEventArgs("tag", 7, false, string.Empty, "q", new BasicProperties(), new byte[] { 1 }, CancellationToken.None);
 
-        var stopwatch = Stopwatch.StartNew();
         var forwarding = host.ForwardAsync(ea, channel.Object, "q.retry", 1, new InvalidOperationException("boom"), () => Task.CompletedTask);
         await Task.Delay(100);
         await host.StopAsync(CancellationToken.None);
-        await forwarding;
-        stopwatch.Stop();
+        var completed = await Task.WhenAny(forwarding, Task.Delay(TimeSpan.FromSeconds(15)));
 
-        // Sans interruption, l'attente seule dure RequeueDelayOnCopyFailure (1 s) : le total dépasse alors 1000 ms. Le seuil de 900 ms garde
-        // ce pouvoir de discrimination tout en laissant 800 ms à StopAsync sur un runner chargé (collecte de couverture : 768 ms constatées
-        // en CI avec l'ancien seuil de 700 ms, attente pourtant interrompue).
-        stopwatch.Elapsed.ShouldBeLessThan(TimeSpan.FromMilliseconds(900));
+        completed.ShouldBeSameAs(forwarding, "the requeue delay was not interrupted by StopAsync");
+        await forwarding;
         channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
         logger.Entries.Count(e => e.Level == LogLevel.Critical && e.Message.Contains("consumer of")).ShouldBe(0);
         logger.Entries.Count(e => e.Level == LogLevel.Information && e.Message.Contains("host is stopping")).ShouldBe(1);
