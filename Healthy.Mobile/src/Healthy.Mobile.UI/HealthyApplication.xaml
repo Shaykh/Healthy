@@ -10,9 +10,9 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Resources/Styles/HealthyColors.xaml" />
-                <ResourceDictionary Source="Resources/Styles/HealthyTokens.xaml" />
-                <ResourceDictionary Source="Resources/Styles/HealthyStyles.xaml" />
+                <ResourceDictionary Source="/Resources/Styles/HealthyColors.xaml;assembly=Healthy.Mobile.UI" />
+                <ResourceDictionary Source="/Resources/Styles/HealthyTokens.xaml;assembly=Healthy.Mobile.UI" />
+                <ResourceDictionary Source="/Resources/Styles/HealthyStyles.xaml;assembly=Healthy.Mobile.UI" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

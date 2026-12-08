@@ -27,13 +27,13 @@
         <!-- Non connecté : connexion par numéro de téléphone et code SMS dans le navigateur du système. -->
         <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsSignedOut}">
             <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.signedout.intro}" HorizontalTextAlignment="Center" />
-            <Button Style="{StaticResource HyButton}" Text="{loc:Translate account.signin}" Command="{Binding SignInCommand}" AutomationId="SignInButton" />
+            <Button Text="{loc:Translate account.signin}" Command="{Binding SignInCommand}" AutomationId="SignInButton" />
         </VerticalStackLayout>
 
         <!-- Session de moins de 90 jours : biométrie ou code de l'appareil, sans OTP. -->
         <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsLocked}">
             <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.locked.intro}" HorizontalTextAlignment="Center" />
-            <Button Style="{StaticResource HyButton}" Text="{loc:Translate account.unlock}" Command="{Binding UnlockCommand}" AutomationId="UnlockButton" />
+            <Button Text="{loc:Translate account.unlock}" Command="{Binding UnlockCommand}" AutomationId="UnlockButton" />
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.signin_other}" Command="{Binding SignInCommand}" AutomationId="SignInOtherButton" />
         </VerticalStackLayout>
 

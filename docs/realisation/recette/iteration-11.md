@@ -34,22 +34,22 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 
 | CT | Cas | Exigence | Tâche | Type | Test automatisé ou procédure | Statut |
 | --- | --- | --- | --- | --- | --- | --- |
-| CT-11-001 | Un numéro valide jamais inscrit reçoit un code ; saisi dans les 5 minutes, il crée le compte (rôle `patient`) et ouvre la session | US-001 c1, RG-001, RG-002 | 3 | Auto (JUnit, intégration Keycloak) + Manuel (`patient-web`, application Patient) | `SmsOtpFlowIT` (inscription complète par le flux `browser`) ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 31 unitaires et 15 d'intégration verts ; après la revue : 32 unitaires et 18 d'intégration verts (07/12/2026)) ; volet manuel à jouer |
+| CT-11-001 | Un numéro valide jamais inscrit reçoit un code ; saisi dans les 5 minutes, il crée le compte (rôle `patient`) et ouvre la session | US-001 c1, RG-001, RG-002 | 3 | Auto (JUnit, intégration Keycloak) + Manuel (`patient-web`, application Patient) | `SmsOtpFlowIT` (inscription complète par le flux `browser`) ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 31 unitaires et 15 d'intégration verts ; après la revue : 32 unitaires et 18 d'intégration verts (07/12/2026)) ; **volet manuel `patient-web` OK** (joué par l'utilisateur le 08/12/2026) ; volet application Patient à jouer (avec CT-11-016) |
 | CT-11-002 | Trois codes erronés : un nouveau code est exigé ; un code de plus de 5 minutes est refusé | US-001 c2, RG-002 | 3 | Auto (JUnit) | `OtpServiceTest`, `SmsOtpFlowIT` | Automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` verts) |
-| CT-11-003 | Sixième envoi dans l'heure refusé, avec l'heure de nouvel essai | US-001 c3, RG-002 | 3 | Auto (JUnit) + Manuel | `OtpServiceTest`, `SmsOtpFlowIT` ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 31 unitaires et 15 d'intégration verts ; après la revue : 32 unitaires et 18 d'intégration verts (07/12/2026)) ; volet manuel à jouer |
+| CT-11-003 | Sixième envoi dans l'heure refusé, avec l'heure de nouvel essai | US-001 c3, RG-002 | 3 | Auto (JUnit) + Manuel | `OtpServiceTest`, `SmsOtpFlowIT` ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 31 unitaires et 15 d'intégration verts ; après la revue : 32 unitaires et 18 d'intégration verts (07/12/2026)) ; **volet manuel OK** (joué par l'utilisateur le 08/12/2026) |
 | CT-11-004 | Numéro hors format refusé ; un numéro déjà inscrit se connecte sans créer de second compte ; aucun code dans les journaux | RG-001, guide A.11 | 3 | Auto (JUnit, recherche dans les journaux du conteneur) | `PhoneNumberTest`, `OtpServiceTest`, `NoOtpInLogsTest`, `SmsOtpFlowIT` | Automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` verts) |
-| CT-11-005 | Application Patient : appareil connecté depuis moins de 90 jours, déverrouillage par biométrie ou code de l'appareil, sans OTP | US-002 c1 | 10 | Auto (règle de décision dans Core) + Manuel (appareil) | `SessionPolicyTests`, `SessionServiceTests`, `AccountViewModelTests` (`Healthy.Mobile.Core.Tests/Authentication`) ; pas-à-pas « Application Patient (Android) » ci-dessous | Volet automatique constaté le 07/12/2026 (Core : 95 tests verts) ; **volet appareil à jouer** |
+| CT-11-005 | Application Patient : appareil connecté depuis moins de 90 jours, déverrouillage par biométrie ou code de l'appareil, sans OTP | US-002 c1 | 10 | Auto (règle de décision dans Core) + Manuel (appareil) | `SessionPolicyTests`, `SessionServiceTests`, `AccountViewModelTests` (`Healthy.Mobile.Core.Tests/Authentication`) ; pas-à-pas « Application Patient (Android) » ci-dessous (émulateur, appareil réel ou sans appareil) | Volet automatique constaté le 07/12/2026 (Core : 95 tests verts) ; **volet appareil à jouer** |
 | CT-11-006 | Session révoquée dans la console Keycloak, ou jeton de plus de 90 jours : un nouvel OTP est exigé | US-002 c2 | 10 | Auto (Core) + Manuel | Idem (refus du rafraîchissement ; 89 jours puis 90 jours) ; révocation selon `docs/RUNBOOKS.md` | Volet automatique constaté le 07/12/2026 ; **volet appareil à jouer** |
 | CT-11-007 | Une requête désignant un établissement dont le professionnel n'est pas membre est refusée (`403 establishment.not_member`), avec un vrai jeton du realm `professionals` | US-017 c1 | 9 | Auto (Gateway, E2E) | `IdentityE2ETests` (jeton réel `pro-multi`, établissement hors du claim) | Automatique constaté le 07/12/2026 (WSL, 26 tests E2E verts) |
-| CT-11-008 | `pro-portal` : le sélecteur liste les établissements du claim ; la bascule change l'établissement actif et l'en-tête transmis | US-017 c2 (partiel, D11) | 8 | Auto (Vitest) + Manuel | Specs de `shared/establishment` (`establishment-selector.component.spec.ts`) et `pro-portal` | Volet automatique constaté le 07/12/2026 (Vitest) ; volet manuel (pas-à-pas C) à jouer |
+| CT-11-008 | `pro-portal` : le sélecteur liste les établissements du claim ; la bascule change l'établissement actif et l'en-tête transmis | US-017 c2 (partiel, D11) | 8 | Auto (Vitest) + Manuel | Specs de `shared/establishment` (`establishment-selector.component.spec.ts`) et `pro-portal` | Volet automatique constaté le 07/12/2026 (Vitest) ; **volet manuel OK** (pas-à-pas C révisé, joué par l'utilisateur le 08/12/2026 : établissement actif constaté par le stockage de session ; en-tête dans l'onglet Réseau reporté à l'itération 15) |
 | CT-11-009 | Les jetons portent `patient_id`, `establishments`, `professional_id`, `platform_roles` et l'audience `healthy-api` ; l'utilisateur ne peut pas modifier ces attributs (console de compte, API de compte) | D2, D5 | 4 | Auto (intégration Keycloak) | `RealmClaimsIT` | Automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` verts) |
 | CT-11-010 | Les services et la Gateway acceptent les jetons des deux realms et refusent un autre émetteur ou une autre audience | D7 | 5 | Auto (Shared, Gateway) | `MultiRealmAuthenticationTests`, `PublicIssuerAuthenticationTests`, `GatewayTwoRealmsTests` (note, Tasks 5 et 7) | Automatique constaté au point d'arrêt 2 (note) ; CI de la PR à constater |
 | CT-11-011 | Politiques POL-1xx : matrice rôles × établissement actif (accordé, `403`, `401`) | D8, sécurité § 6 et § 10 | 6 | Auto (Shared) | Matrice des 25 politiques, `PolicyCatalogueTests` (note, Task 6) | Automatique constaté au point d'arrêt 2 (note) ; CI de la PR à constater |
 | CT-11-012 | `IAccessGuard` : `self`, `self-or-guardian` (aucune délégation), `active-establishment` | D9 | 6 | Auto (Shared) | `AccessGuardTests` (note, Task 6) | Automatique constaté au point d'arrêt 2 (note) ; CI de la PR à constater |
 | CT-11-013 | Une route dont la politique diffère de son `x-policy` fait échouer la CI | D10 | 7 | Auto (essai par mutation consigné) | `PolicyCoverageTests` (fixture), `ContractCoverageTests` des 7 services et de la Gateway ; routes héritées tolérées : `Contract/legacy-policies.txt` (liste décroissante) | Automatique constaté au point d'arrêt 2 ; mutation jouée le 07/12/2026 (3 rouges puis mutation retirée, 20 verts, note « Mutation de CT-11-013 ») ; CI de la PR à constater |
-| CT-11-014 | Le back-office fonctionne avec le realm `professionals` (connexion, parcours existants) ; les tests E2E existants passent | D1 | 4 et 9 | Auto (E2E) + Manuel (pile complète) | `dotnet test Healthy.E2E/Healthy.E2E.slnx` ; connexion de `e2e-admin` au back-office (`http://localhost:4300`) | Volet E2E constaté le 07/12/2026 (point d'arrêt 3 : 26 tests verts sous WSL, realm `professionals`) ; volet manuel (navigateur, pas-à-pas A) à jouer |
-| CT-11-015 | TOTP exigé pour `establishment_admin`, `platform_admin`, `verifier`, proposé aux autres | D6 | 4 | Auto (intégration Keycloak) + Manuel | `RealmClaimsIT` (flux de connexion) ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 31 unitaires et 15 d'intégration verts ; après la revue : 32 unitaires et 18 d'intégration verts (07/12/2026)) ; volet manuel à jouer |
-| CT-11-016 | Application Patient en Debug : `GET /health` de la Gateway de développement réussit depuis l'émulateur ; l'APK Release n'autorise aucun trafic en clair | REV-10-013, D14 | 10 | Auto (contrôle de l'APK en CI) + Manuel | Étape « Release APKs forbid cleartext traffic » du job `mobile` ; tests d'architecture (`MobileArchitectureTests`) ; pas-à-pas « Application Patient (Android) » ci-dessous | Volet automatique constaté le 07/12/2026 en local (`aapt2` : APK Release des deux applications sans configuration réseau, APK Debug avec) ; étape CI à constater sur la PR ; **volet émulateur à jouer** |
+| CT-11-014 | Le back-office fonctionne avec le realm `professionals` (connexion, parcours existants) ; les tests E2E existants passent | D1 | 4 et 9 | Auto (E2E) + Manuel (pile complète) | `dotnet test Healthy.E2E/Healthy.E2E.slnx` ; connexion de `e2e-admin` au back-office (`http://localhost:4300`) | Volet E2E constaté le 07/12/2026 (point d'arrêt 3 : 26 tests verts sous WSL, realm `professionals`) ; **volet manuel OK** (pas-à-pas A, joué par l'utilisateur le 08/12/2026) |
+| CT-11-015 | TOTP exigé pour `establishment_admin`, `platform_admin`, `verifier`, proposé aux autres | D6 | 4 | Auto (intégration Keycloak) + Manuel | `RealmClaimsIT` (flux de connexion) ; pas-à-pas ci-dessous | Volet automatique constaté le 07/12/2026 (WSL, `./mvnw -B verify` : 31 unitaires et 15 d'intégration verts ; après la revue : 32 unitaires et 18 d'intégration verts (07/12/2026)) ; **volet manuel OK** (joué par l'utilisateur le 08/12/2026 : TOTP exigé pour `platform-admin`, `platform-verifier`, `pro-estab-admin`, proposé à `pro-multi` et `platform-support`) |
+| CT-11-016 | Application Patient en Debug : `GET /health` de la Gateway de développement réussit depuis l'émulateur ; l'APK Release n'autorise aucun trafic en clair | REV-10-013, D14 | 10 | Auto (contrôle de l'APK en CI) + Manuel | Étape « Release APKs forbid cleartext traffic » du job `mobile` ; tests d'architecture (`MobileArchitectureTests`) ; pas-à-pas « Application Patient (Android) » ci-dessous (émulateur, appareil réel ou sans appareil) | Volet automatique constaté le 07/12/2026 en local (`aapt2` : APK Release des deux applications sans configuration réseau, APK Debug avec) ; étape CI à constater sur la PR ; **volet émulateur à jouer** |
 | CT-11-017 | Les deux applications compilent pour iOS (repris de CT-10-012) | D15, H8 | 11 | Auto (`mobile-ios.yml`, déclenchement manuel) | Déclenchement par l'utilisateur après la poussée de la branche (voir « CT-11-017 : compilation iOS ») | À jouer par l'utilisateur (non joué : pas de macOS, pas de poussée) |
 
 ## Pas-à-pas des cas manuels
@@ -93,60 +93,144 @@ Prérequis communs :
 
 **C. `pro-portal` (sélecteur d'établissement, CT-11-008)**
 
+> À ce stade, **`pro-portal` n'appelle pas encore la Gateway** : l'en-tête `X-Establishment-Id` n'apparaît dans aucune requête de l'onglet Réseau. Les premiers appels arrivent avec l'agenda (itération 15, US-017 critère 2, D11). Le constat manuel porte donc sur l'**établissement actif**, que l'intercepteur `establishmentInterceptor` lit pour poser l'en-tête. L'ajout de l'en-tête aux seules requêtes vers la Gateway est prouvé par Vitest (`establishment.interceptor.spec.ts`, `establishment-selector.component.spec.ts`), et son traitement par la Gateway avec un vrai jeton `professionals` par l'E2E (`IdentityE2ETests`, CT-11-007).
+
 1. Lancer `npm run start:pro-portal` ; ouvrir `http://localhost:4202`.
 2. Connexion Keycloak (realm `professionals`, client `healthy-pro-web`) avec `pro-multi` / `pro-dev-password` : compte membre de deux établissements (`11111111-1111-4111-8111-111111111111` praticien, `22222222-2222-4222-8222-222222222222` secrétaire).
 3. Attendu : la coque affiche le sélecteur « Établissement » avec un choix vide (« Choisir un établissement ») et les deux établissements, chacun suivi de ses rôles.
-4. Ouvrir les outils de développement (onglet Réseau) ; choisir `1111…` : les requêtes vers la Gateway (par exemple `http://localhost:5160/...`) portent `X-Establishment-Id: 11111111-1111-4111-8111-111111111111`. Choisir `2222…` : l'en-tête passe à `22222222-2222-4222-8222-222222222222`. Recharger la page : le choix est conservé (mémorisé pour l'onglet).
-5. Se déconnecter, puis se connecter avec `pro-estab-admin` / `pro-dev-password` (un seul établissement, `1111…`, rôle `establishment_admin`) : Keycloak impose d'abord la configuration d'un TOTP (CT-11-015) ; une fois fait, la coque affiche « Établissement : 11111111-… » **sans choix** et l'en-tête est transmis automatiquement.
-6. Avec `recette-user` / `recette-dev-password` (aucun établissement) : aucun sélecteur, aucun en-tête `X-Establishment-Id`.
-7. Message d'erreur (CT-11-007, volet visuel) : depuis la console du navigateur, avec `pro-multi` connecté, un appel manuel avec un établissement hors du claim reçoit `403` et le code `establishment.not_member` (message affiché par les écrans : « Vous n'êtes pas membre de l'établissement sélectionné. ») ; le volet automatique est l'E2E `IdentityE2ETests`.
+4. Ouvrir les outils de développement (F12), onglet **Application** > **Stockage de session** (Session Storage) > `http://localhost:4202`. Avant tout choix : la clé `healthy.activeEstablishment` est absente.
+5. Choisir `1111…` : la clé `healthy.activeEstablishment` vaut `11111111-1111-4111-8111-111111111111`. Choisir `2222…` : elle passe à `22222222-2222-4222-8222-222222222222` (rafraîchir l'affichage du stockage si besoin).
+6. Recharger la page (F5) : le sélecteur affiche toujours `2222…` et la clé est inchangée (choix mémorisé pour l'onglet). Ouvrir un nouvel onglet sur `http://localhost:4202` : aucun choix (le stockage de session est propre à l'onglet).
+7. Se déconnecter, puis se connecter avec `pro-estab-admin` / `pro-dev-password` (un seul établissement, `1111…`, rôle `establishment_admin`) : Keycloak impose d'abord la configuration d'un TOTP (CT-11-015) ; une fois fait, la coque affiche « Établissement : 11111111-… » **sans liste de choix**, et la clé `healthy.activeEstablishment` vaut `11111111-1111-4111-8111-111111111111` sans action de l'utilisateur.
+8. Se déconnecter, puis se connecter avec `recette-user` / `recette-dev-password` (aucun établissement) : aucun sélecteur, et la clé `healthy.activeEstablishment` est absente.
+
+Le constat de l'en-tête dans l'onglet Réseau est reporté au premier appel de l'agenda (itération 15) ; voir « Limites restantes » de la note.
 
 ### CT-11-015 : TOTP des rôles à privilèges
 
-Prérequis : pile démarrée. Realm `professionals`, utilisateurs de développement de `realm-professionals.json` (un `establishment_admin`, un `platform_admin`, un `verifier` et un utilisateur ordinaire).
-
-1. Se connecter en tant que `platform_admin` (mot de passe de développement) : Keycloak impose la configuration d'un authentificateur TOTP.
-2. Idem pour `verifier` et pour `establishment_admin` (porteur du rôle technique `mfa_required`).
-3. Se connecter avec l'utilisateur ordinaire : aucune configuration TOTP imposée ; l'enregistrement d'un TOTP reste possible depuis la console de compte.
-
-### Application Patient (Android) : CT-11-005, CT-11-006 et CT-11-016
-
-Constat **à faire par l'utilisateur** sur un émulateur ou un appareil Android (point d'arrêt 4 : non joué par l'agent, qui n'avait ni appareil ni émulateur démarré ; l'AVD `Medium_Phone_API_37.0` existe sur le poste). La biométrie ne se rejoue qu'avec un verrouillage d'écran configuré.
-
 Prérequis :
 
-1. **Pile complète** démarrée avec l'émetteur vu depuis l'émulateur (sous WSL, depuis la copie du dépôt, projet `hy-it11`) :
+- pile démarrée **sans** `HEALTHY_KC_HOSTNAME` (émetteur `localhost`, comme pour les pas-à-pas web) ;
+- une application d'authentification TOTP sur un téléphone (FreeOTP, Google Authenticator, Microsoft Authenticator…). À défaut, sur la page de configuration, cliquer « Impossible de scanner ? » pour afficher la clé, puis générer les codes avec un outil TOTP du poste (par exemple `oathtool --totp -b <clé>` sous WSL).
+
+Comptes de développement du realm `professionals` (`docker/keycloak/realm-professionals.json` ; mots de passe **de développement uniquement**). Attention : les **noms d'utilisateur** diffèrent des noms de rôles.
+
+| Utilisateur | Mot de passe | Rôle | TOTP attendu |
+| --- | --- | --- | --- |
+| `platform-admin` | `pro-dev-password` | `platform_admin` (composite, inclut `mfa_required`) | **Exigé** |
+| `platform-verifier` | `pro-dev-password` | `verifier` (composite, inclut `mfa_required`) | **Exigé** |
+| `pro-estab-admin` | `pro-dev-password` | `establishment_admin` dans l'établissement `1111…`, rôle technique `mfa_required` | **Exigé** |
+| `platform-support` | `pro-dev-password` | `support` | Proposé seulement |
+| `pro-multi` | `pro-dev-password` | `doctor`, praticien et secrétaire dans deux établissements | Proposé seulement |
+
+Point d'entrée : la console de compte du realm, `http://localhost:8080/realms/professionals/account` (ou `pro-portal`, `http://localhost:4202`). Ouvrir une **fenêtre de navigation privée** pour chaque utilisateur, afin de ne pas réutiliser la session du précédent.
+
+1. **`platform-admin` / `pro-dev-password`** : après le mot de passe, Keycloak affiche la page **« Configurer l'authentification mobile »** (QR code) et refuse d'aller plus loin sans elle. Scanner le QR code, saisir le code à 6 chiffres affiché par l'application et un nom d'appareil, valider : la session s'ouvre.
+2. Se déconnecter puis se reconnecter avec `platform-admin` : Keycloak demande cette fois le **code à usage unique** après le mot de passe (et non plus la configuration). Un code erroné est refusé.
+3. Refaire l'étape 1 avec **`platform-verifier`**, puis avec **`pro-estab-admin`**. Si le TOTP de `pro-estab-admin` a déjà été configuré au pas-à-pas C, Keycloak demande directement le code : c'est aussi un résultat conforme.
+4. **`pro-multi` / `pro-dev-password`**, puis **`platform-support`** : la session s'ouvre **sans** page TOTP.
+5. Avec `pro-multi` connecté, console de compte > **Sécurité du compte** > **Connexion** > « Authentification à deux facteurs » : un authentificateur TOTP **peut être ajouté** (proposé). Une fois ajouté, la connexion suivante de `pro-multi` demande le code.
+
+Pour rejouer le cas : console d'administration `http://localhost:8080/admin` (`admin` / `admin` par défaut, variables `KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD`), realm `professionals`, **Users**, utilisateur, onglet **Credentials**, supprimer la ligne `otp`. Ne pas enchaîner plus de 5 mots de passe erronés : la protection contre la force brute (REV-11-009) verrouille temporairement le compte ; le déverrouiller, si besoin, depuis **Users** > utilisateur > « Unlock » (ou attendre la fin du verrouillage).
+
+### Application Patient (Android) : CT-11-001 (volet mobile), CT-11-005, CT-11-006 et CT-11-016
+
+Constat **à faire par l'utilisateur**. Choisir d'abord la configuration disponible, puis suivre les étapes dans l'ordre : chaque cas s'appuie sur le précédent (CT-11-016 crée la session que CT-11-005 déverrouille et que CT-11-006 révoque).
+
+| Configuration | Ce qui peut être joué | Ce qui ne peut pas l'être |
+| --- | --- | --- |
+| **1. Émulateur Android** (recommandée ; AVD `Medium_Phone_API_37.0` présent sur le poste) | Tout : CT-11-016, CT-11-001 (volet mobile), CT-11-005, CT-11-006, contrôle de l'APK Release | La mesure du budget de démarrage (`measure-android.ps1` vise un appareil réel) |
+| **2. Appareil Android réel**, branché en USB | Installation de l'APK Release et mesure du budget (`measure-android.ps1`) ; contrôle que l'application démarre et affiche l'écran Compte | La connexion et le déverrouillage : en Debug, l'application vise la pile de développement par `10.0.2.2` (adresse de l'hôte **vue depuis l'émulateur**), injoignable depuis un appareil réel, et le trafic en clair n'est autorisé que vers cette adresse (D14) |
+| **3. Sans émulateur ni appareil** | Le contrôle de l'APK Release (étape E ci-dessous) ; les volets automatiques (Core, architecture, CI) | Tous les volets appareil : ils restent « À jouer » ou deviennent une **réserve** acceptée explicitement dans la synthèse |
+
+#### A. Préparer la pile (configuration 1)
+
+1. Sous WSL, depuis la copie du dépôt (resynchronisée si besoin : `rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude target --exclude /Healthy.Web/dist --exclude .angular /mnt/c/Cheick/healthy/ ~/hs-it11/`) :
 
    ```bash
    cd ~/hs-it11
    HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080 POSTGRES_PORT=5442 REDIS_PORT=6390 docker compose -p hy-it11 -f docker-compose.yml -f docker-compose.full.yml up -d --build --wait
    ```
 
-   Les ports 8080 (Keycloak) et 5160 (Gateway) doivent être joignables par `localhost` côté Windows (transfert de ports de WSL) : l'émulateur les atteint par `10.0.2.2`. La console d'administration reste sur `http://localhost:8080`.
-2. **Émulateur** : `& "$env:ANDROID_HOME\emulator\emulator.exe" -avd Medium_Phone_API_37.0`. Configurer un verrouillage d'écran (Réglages > Sécurité > Verrouillage de l'écran : code `1234`) et, pour la biométrie, enregistrer une empreinte (Réglages > Sécurité > Empreinte digitale ; « toucher » le capteur par `& "$env:ANDROID_HOME\platform-tools\adb.exe" -e emu finger touch 1`, ou Extended controls > Fingerprint). Le code de l'appareil suffit si aucune empreinte n'est enregistrée (D12).
-3. **Installer l'application en Debug** (l'émulateur doit être démarré) : `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Debug -t:Install`, puis ouvrir **Seneya**. Journal utile : `adb logcat -s mono-stdout DOTNET`.
+   `HEALTHY_KC_HOSTNAME` fait annoncer à Keycloak l'émetteur `http://10.0.2.2:8080/...`, joignable depuis l'émulateur. **Pendant cette séance**, les applications web du poste (`localhost:4200` à `4202`) ne peuvent plus se connecter : relancer la pile sans cette variable pour revenir aux pas-à-pas A à C.
+2. Vérifier depuis Windows (PowerShell) :
+   - `curl.exe -s -o NUL -w "%{http_code}" http://localhost:5160/health` : `200` ;
+   - `curl.exe -s http://localhost:8080/realms/patients/.well-known/openid-configuration` : le champ `issuer` vaut `http://10.0.2.2:8080/realms/patients`.
 
-**CT-11-016 : première connexion et `GET /health`**
+   Si l'une des deux commandes échoue, le transfert de ports de WSL vers Windows n'est pas actif : redémarrer WSL (`wsl --shutdown`) puis la pile.
+3. En fin de séance : `docker compose -p hy-it11 -f docker-compose.yml -f docker-compose.full.yml down -v` (projet `hy-it11` seulement).
 
-1. Onglet **Compte** : « Connectez-vous avec votre numéro de téléphone… » et le bouton « Se connecter par SMS ».
-2. Toucher le bouton : l'onglet Chrome s'ouvre sur Keycloak (`http://10.0.2.2:8080/realms/patients/…`). Saisir un numéro fictif jamais utilisé, par exemple `+2250700000401`.
-3. Sur le poste, lire le code : `curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000401"` ; le saisir dans les 5 minutes.
-4. Attendu : retour automatique dans l'application (redirection `ci.healthy.seneya.patient://callback`) ; l'écran affiche **« Compte créé, profil à compléter »** et **« Serveur joignable. »** (`GET /health` de la Gateway par `http://10.0.2.2:5160`, trafic en clair autorisé par la configuration de sécurité réseau Debug). Aucune erreur « cleartext » dans le journal.
-5. **APK Release** : `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` puis `& "$env:ANDROID_HOME\build-tools\36.0.0\aapt2.exe" dump xmltree --file AndroidManifest.xml <apk> | Select-String networkSecurityConfig` : aucune ligne ; `tar -tf <apk> | Select-String network_security_config` : aucune ligne (le contrôle est aussi fait par la CI). Un Release installé ne joint pas `http://10.0.2.2:5160` (trafic en clair refusé) : comportement attendu.
+#### B. Préparer l'émulateur (configuration 1)
+
+1. Démarrer l'émulateur (PowerShell) : `& "$env:ANDROID_HOME\emulator\emulator.exe" -avd Medium_Phone_API_37.0`. Attendre l'écran d'accueil ; `& "$env:ANDROID_HOME\platform-tools\adb.exe" devices` doit lister `emulator-5554  device`.
+2. Dans l'émulateur, **Réglages > Sécurité et confidentialité > Verrouillage de l'écran** : choisir **Code** et saisir `1234`. Sans verrouillage d'écran, le déverrouillage (CT-11-005) est impossible : l'application l'indique.
+3. Pour la biométrie (facultatif, le code `1234` suffit à CT-11-005) : **Réglages > Sécurité > Empreinte digitale** (ou « Déverrouillage par empreinte ») ; à chaque demande de « toucher le capteur », exécuter `& "$env:ANDROID_HOME\platform-tools\adb.exe" -e emu finger touch 1` (ou le panneau « ... » de l'émulateur > **Fingerprint** > « Touch the sensor »), jusqu'à l'enregistrement.
+4. Vérifier que l'émulateur joint la pile : ouvrir Chrome dans l'émulateur sur `http://10.0.2.2:5160/health` : la page répond (état `Healthy`).
+
+#### C. Installer l'application Patient en Debug (configuration 1)
+
+1. Depuis la racine du dépôt, l'émulateur démarré : `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Debug -t:Install`.
+2. Ouvrir **Seneya** dans le tiroir d'applications.
+3. Journal utile pendant les essais (autre fenêtre) : `& "$env:ANDROID_HOME\platform-tools\adb.exe" logcat -s mono-stdout DOTNET`.
+
+#### D. Dérouler les cas (configuration 1)
+
+**CT-11-016 et CT-11-001 (volet mobile) : première connexion par SMS et `GET /health`**
+
+1. Onglet **Compte** : le texte « Connectez-vous avec votre numéro de téléphone… » et le bouton **« Se connecter par SMS »**.
+2. Toucher le bouton : un onglet Chrome s'ouvre sur la page Keycloak `http://10.0.2.2:8080/realms/patients/…`. Saisir un numéro fictif **jamais utilisé**, par exemple `+2250700000401`, puis valider.
+3. Sur le poste, lire le code : `curl.exe -s "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000401"` ; le saisir dans les 5 minutes.
+4. Attendu :
+   - retour automatique dans l'application (redirection `ci.healthy.seneya.patient://callback`) ;
+   - l'écran affiche **« Compte créé, profil à compléter »** (CT-11-001, volet mobile ; D17) ;
+   - puis **« Serveur joignable. »** (`GET /health` de la Gateway par `http://10.0.2.2:5160`, trafic en clair autorisé par la configuration réseau Debug : CT-11-016) ;
+   - aucune ligne `Cleartext HTTP traffic … not permitted` dans le journal.
+5. Facultatif : dans la console Keycloak (`http://localhost:8080/admin`, realm `patients`, **Users**), l'utilisateur `+2250700000401` existe avec le rôle `patient`.
 
 **CT-11-005 : déverrouillage sans OTP (US-002 critère 1)**
 
-1. Après CT-11-016, noter le nombre de messages du simulateur pour le numéro (`curl` ci-dessus).
-2. Fermer l'application (la retirer de la liste des applications récentes) puis la rouvrir.
-3. Attendu : onglet **Compte** en état « Déverrouillez l'application… » et invite biométrique du système (« Déverrouiller Seneya ») ; accepter par l'empreinte (`adb -e emu finger touch 1`) ou le code de l'appareil.
-4. Attendu : l'écran passe à « Compte créé, profil à compléter » **sans passer par le navigateur ni saisir de code** ; le nombre de messages du simulateur est inchangé. Refuser ou annuler l'invite : message « Déverrouillage refusé. », l'application reste verrouillée, la session est conservée. Sur un appareil sans verrouillage d'écran : message invitant à en configurer un.
+1. Noter le nombre de messages du simulateur pour le numéro (commande de l'étape 3 ci-dessus).
+2. Fermer l'application : bouton « Applications récentes » de l'émulateur, puis balayer Seneya vers le haut.
+3. Rouvrir **Seneya**, onglet **Compte** : état « Déverrouillez l'application… » et invite système **« Déverrouiller Seneya »**.
+4. Accepter par l'empreinte (`adb -e emu finger touch 1`) ou par le code `1234`.
+5. Attendu : l'écran passe à « Compte créé, profil à compléter » **sans ouvrir Chrome ni saisir de code** ; le nombre de messages du simulateur est **inchangé**.
+6. Fermer et rouvrir, puis **annuler** l'invite : message « Déverrouillage refusé. » ; l'application reste verrouillée ; une nouvelle ouverture redemande le déverrouillage (la session est conservée).
 
 **CT-11-006 : session révoquée ou de plus de 90 jours (US-002 critère 2)**
 
-1. *Révocation* : application fermée, révoquer la session du numéro (console, realm `patients`, Users, utilisateur, **Sessions** puis « Sign out », ou la commande de [docs/RUNBOOKS.md](../../RUNBOOKS.md), « Révoquer une session »). Rouvrir l'application et déverrouiller : le rafraîchissement est refusé, l'écran revient à la connexion avec le message **« Votre session a expiré ou a été fermée : connectez-vous de nouveau avec un code SMS. »** ; une nouvelle connexion par code SMS rétablit l'accès.
-2. *Plus de 90 jours* : se reconnecter, fermer l'application, avancer l'horloge de l'émulateur de 91 jours (Réglages > Système > Date et heure, désactiver l'heure automatique) puis rouvrir : message de session expirée **sans invite biométrique** (la règle est locale). Remettre l'heure automatique. La limite (89 jours : déverrouillage, 90 jours : OTP) est prouvée par `SessionPolicyTests`.
+1. *Révocation* :
+   1. fermer l'application ;
+   2. révoquer la session : console Keycloak `http://localhost:8080/admin`, realm `patients`, **Users**, utilisateur `+2250700000401`, onglet **Sessions**, **Sign out** (ou la commande de [docs/RUNBOOKS.md](../../RUNBOOKS.md), « Révoquer une session ») ;
+   3. rouvrir l'application et déverrouiller ;
+   4. attendu : le rafraîchissement est refusé et l'écran revient à la connexion avec **« Votre session a expiré ou a été fermée : connectez-vous de nouveau avec un code SMS. »** ; une nouvelle connexion par code SMS (étapes 2 à 4 de CT-11-016) rétablit l'accès, et le simulateur reçoit **un nouveau** message.
+2. *Plus de 90 jours* :
+   1. fermer l'application ;
+   2. **Réglages > Système > Date et heure** : désactiver « Régler l'heure automatiquement », puis avancer la date de **91 jours** ;
+   3. rouvrir l'application ;
+   4. attendu : message de session expirée **sans invite de déverrouillage** (la règle des 90 jours est locale) ;
+   5. réactiver l'heure automatique.
 
-**Mesure du budget (CT-10-011, reprise)** : avec un appareil branché (`adb devices` liste l'appareil à l'état `device`, écran déverrouillé), `pwsh Healthy.Mobile/scripts/measure-android.ps1` ; à consigner dans la note. APK Release constatés le 07/12/2026 : Patient 33 026 131 octets, Pro 31 183 913 octets (budget 40 Mo).
+   La frontière exacte (89 jours : déverrouillage ; 90 jours : OTP) est prouvée par `SessionPolicyTests`.
+
+#### E. Contrôler l'APK Release (toutes configurations)
+
+1. `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` ; l'APK signé est dans `Healthy.Mobile/src/Healthy.Mobile.Patient/bin/Release/net10.0-android/` (`ci.healthy.seneya.patient-Signed.apk`).
+2. `& "$env:ANDROID_HOME\build-tools\36.0.0\aapt2.exe" dump xmltree --file AndroidManifest.xml <apk> | Select-String "networkSecurityConfig|usesCleartextTraffic"` : **aucune ligne**.
+3. `tar -tf <apk> | Select-String network_security_config` : **aucune ligne**.
+4. Même contrôle sur l'APK Debug (`bin/Debug/net10.0-android/`), à titre de témoin : les deux commandes renvoient une ligne.
+
+Ce contrôle est aussi fait par la CI (étape « Release APKs forbid cleartext traffic » du job `mobile`).
+
+#### F. Appareil réel (configuration 2)
+
+1. Sur l'appareil : activer les **Options pour les développeurs** (Réglages > À propos > appuyer 7 fois sur « Numéro de build ») puis le **Débogage USB** ; brancher l'appareil et accepter l'empreinte RSA du poste.
+2. `& "$env:ANDROID_HOME\platform-tools\adb.exe" devices` : l'appareil est listé à l'état `device`.
+3. Installer l'APK Release de l'étape E : `adb -d install -r <apk>` ; ouvrir **Seneya** : l'application démarre et l'onglet **Compte** affiche le bouton de connexion (la connexion elle-même n'est pas jouable sur un appareil réel à cette itération, voir le tableau).
+4. Mesure du budget (CT-10-011, reprise) : le script exige **un seul** appareil branché (émulateur arrêté) et **les deux applications installées** ; construire et installer aussi l'APK Release de Pro (`dotnet build Healthy.Mobile/src/Healthy.Mobile.Pro -f net10.0-android -c Release`, puis `adb -d install -r Healthy.Mobile/src/Healthy.Mobile.Pro/bin/Release/net10.0-android/<apk signé>`). Écran déverrouillé : `pwsh Healthy.Mobile/scripts/measure-android.ps1` ; consigner la taille et le temps de démarrage dans la note. APK Release constatés le 07/12/2026 : Patient 33 026 131 octets, Pro 31 183 913 octets (budget 40 Mo).
+
+#### G. Consigner
+
+Relever pour chaque cas : statut (OK, KO avec anomalie `ANO-11-NNN`), configuration utilisée (émulateur ou appareil), date. Sans émulateur ni appareil (configuration 3), indiquer pour CT-11-005, 006, 016 et le volet mobile de CT-11-001 : « non joué, réserve » et le motif ; la décision de recette dira si la réserve est acceptée.
 
 ### CT-11-017 : compilation iOS (`mobile-ios.yml`)
 
@@ -162,7 +246,14 @@ Point d'arrêt 4 (07/12/2026), proposition de l'agent avant la campagne de l'uti
 | Catégorie | Cas | Statut |
 | --- | --- | --- |
 | Automatique constaté | CT-11-001 à 004, 009, 015 (authenticator, `./mvnw -B verify`, WSL) ; CT-11-007 (E2E, 26 tests) ; CT-11-010 à 013 (Shared, Gateway, point d'arrêt 2) ; CT-11-008 et 014 (volets Vitest et E2E) ; volets automatiques de CT-11-005, 006, 016 (Core 95 tests, architecture 19 tests, APK Release sans trafic en clair) | OK, **CI de la PR à constater** |
-| Manuel, à jouer par l'utilisateur | Volets navigateur de CT-11-001, 003, 008, 014, 015 (pas-à-pas A, B, C) ; volets appareil de CT-11-005, 006, 016 (pas-à-pas Android ci-dessus) | À jouer |
+| Manuel, joué par l'utilisateur | CT-11-001 (volet `patient-web`), CT-11-003, CT-11-008 (pas-à-pas C), CT-11-014 (back-office), CT-11-015 : **OK** (08/12/2026) ; pas-à-pas web A, B et C : **OK** (08/12/2026) | OK |
+| Manuel, à jouer par l'utilisateur | Volets appareil de CT-11-001 (application Patient), 005, 006, 016 (pas-à-pas Android : émulateur, appareil réel ou sans appareil) | À jouer |
 | Automatique, à déclencher par l'utilisateur | CT-11-017 (`mobile-ios.yml`) | À jouer |
 
 Décision de recette : à prononcer par l'utilisateur après les volets manuels et la CI de la PR (voir la « Décision de sortie proposée » de la note).
+
+## Anomalies
+
+| Id | Gravité | Cas touchés | Description | Correction | Statut |
+| --- | --- | --- | --- | --- | --- |
+| ANO-11-001 | Bloquante pour les volets mobiles | CT-11-001 (volet mobile), 005, 006, 016 | L'application Patient compilée en **Debug** plante au démarrage sur l'émulateur (`FATAL EXCEPTION` : `XamlParseException` puis `InvalidCastException` dans `AccountPage.InitializeComponent`) ; le Release démarre. En Debug, MAUI interprète le XAML à l'exécution. | `HealthyApplication.xaml` : `Source` des dictionnaires suffixées par `;assembly=Healthy.Mobile.UI` ; `AccountPage.xaml` : le style `HyButton` (style de `Label`) n'est plus appliqué à deux `Button` (style implicite de la charte). Tests d'architecture `MauiXamlRuntimeTests` (rouges puis verts). Patient et Pro vérifiés en Debug sur l'émulateur. | Corrigée, à rejouer par l'utilisateur |
