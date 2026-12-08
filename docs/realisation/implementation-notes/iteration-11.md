@@ -497,6 +497,23 @@ Contre-revue du 07/12/2026 (`docs/realisation/revues/iteration-11-fin-revue-2.md
 
 **Proposition** : fermer l'itération 11 **sous réserve** de (1) la CI de la PR verte (checks listés au Step 4 de la Task 11), (2) la campagne manuelle de l'utilisateur sans anomalie bloquante sur CT-11-001, 003, 005, 006, 008, 014, 015 et 016, (3) CT-11-017 joué (ou son échec consigné comme limite avec une correction planifiée, critère 7), (4) la confirmation de l'écart 1 de la Task 10 (variables `HEALTHY_KC_HOSTNAME`). Les itérations 12 (professionnels et établissements) et 13 (comptes patients) peuvent alors démarrer sur les politiques POL-1xx, `IAccessGuard`, `ICurrentUser` et le contrôle `x-policy`. La décision appartient à l'utilisateur ; une revue en contexte vierge (relecteur) reste à lancer une fois, en fin d'itération.
 
+## Décision de sortie (08/12/2026)
+
+Conditions de la décision proposée :
+
+1. **CI de la PR verte** le 08/12/2026, après trois correctifs consignés plus bas (`mvnw` exécutable, test de temps de Shared, `USER` de l'image Keycloak).
+2. **Campagne manuelle sans anomalie ouverte** : CT-11-001, 003, 005, 006, 008, 014, 015 et 016 OK ; ANO-11-001 corrigée et vérifiée.
+3. **CT-11-017 non joué** : reporté par décision de l'utilisateur, à jouer au plus tard à la recette de l'itération 13.
+4. **Écart 1 de la Task 10 confirmé** (`HEALTHY_KC_HOSTNAME`, accord de l'utilisateur au point d'arrêt 4).
+
+La mesure de démarrage sur appareil réel est acceptée comme réserve (limite restante 1).
+
+**Itération 11 close le 08/12/2026, recette OK avec réserves.**
+
+- Les itérations 12 et 13 peuvent démarrer.
+- Le plan de l'itération 13 reprend les deux réserves, ainsi que REV-11-008 et REV-11-011 (limites restantes, point 0).
+- Reste à l'utilisateur : fusionner la PR dans `develop`, puis ajouter `keycloak` aux checks obligatoires de `develop`.
+
 ## Anomalie de recette ANO-11-001 : l'application Patient plante au démarrage en Debug
 
 - **Constat (rouge)** : `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Debug -t:Install`, puis `am start -W -n ci.healthy.seneya.patient/crc64965eeff0a983ab1c.MainActivity` : `Status: ok` mais `logcat` donne `FATAL EXCEPTION: main`, `System.InvalidCastException: Specified cast is not valid` dans `ApplyPropertiesVisitor.SetPropertyValue`, lors de `AccountPage.InitializeComponent` ; avant cela, `XamlParseException: Resource 'Resources/Styles/HealthyColors.xaml' not found` dans `HealthyApplication.InitializeComponent`. Le Release (XamlC) démarrait : les itérations 10 et 11 n'avaient lancé que lui.

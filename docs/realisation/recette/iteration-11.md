@@ -2,7 +2,7 @@
 
 Périmètre : realms Keycloak `patients` et `professionals`, authenticator OTP SMS et simulateur, claims et audience, validation des jetons par les services et la Gateway, politiques POL-1xx et `IAccessGuard`, connexion des applications web (`patient-web`, `pro-portal`, back-office) et de l'application Patient mobile, sélecteur d'établissement. Plan : [planning/iteration-11-identite.md](../../../planning/iteration-11-identite.md) ; note : [implementation-notes/iteration-11.md](../implementation-notes/iteration-11.md) ; matrice : [matrice-tracabilite.md](matrice-tracabilite.md).
 
-Statut de la campagne : **volets manuels joués et OK (08/12/2026) ; reste la CI de la PR, à constater après la poussée de la branche ; CT-11-017 (iOS) reporté et mesure sur appareil réel en réserve (décisions de l'utilisateur du 08/12/2026)**. Avant la recette utilisateur : cahier complet, volets manuels à jouer (point d'arrêt 4 : volets automatiques constatés ; l'agent n'avait ni appareil Android ni navigateur ; voir « Synthèse de la campagne »). Historique : en cours de rédaction au point d'arrêt 1 (point d'arrêt 1 : volets automatiques de CT-11-001 à 004, 009, 014 et 015 constatés ; les autres cas sont rédigés et seront joués aux points d'arrêt suivants). Point d'arrêt 3 : volets automatiques de CT-11-007 (E2E), CT-11-008 (Vitest) et CT-11-014 (E2E, 26 tests) constatés ; **volets navigateur à jouer par l'utilisateur** (voir « CT-11-008 et CT-11-014 : connexion web »).
+Statut de la campagne : **jouée le 08/12/2026, OK avec réserves** : volets manuels joués et OK, une anomalie (ANO-11-001, démarrage des applications en Debug) corrigée puis vérifiée, CI de la PR verte (après trois correctifs : `mvnw` exécutable, test de temps de Shared, utilisateur de l'image Keycloak) ; CT-11-017 (iOS) reporté et mesure sur appareil réel en réserve, décisions de l'utilisateur du 08/12/2026, à lever au plus tard à la recette de l'itération 13 (voir la synthèse en fin de document). Avant la recette utilisateur : cahier complet, volets manuels à jouer (point d'arrêt 4 : volets automatiques constatés ; l'agent n'avait ni appareil Android ni navigateur ; voir « Synthèse de la campagne »). Historique : en cours de rédaction au point d'arrêt 1 (point d'arrêt 1 : volets automatiques de CT-11-001 à 004, 009, 014 et 015 constatés ; les autres cas sont rédigés et seront joués aux points d'arrêt suivants). Point d'arrêt 3 : volets automatiques de CT-11-007 (E2E), CT-11-008 (Vitest) et CT-11-014 (E2E, 26 tests) constatés ; **volets navigateur à jouer par l'utilisateur** (voir « CT-11-008 et CT-11-014 : connexion web »).
 
 ## Principe
 
@@ -252,7 +252,18 @@ Point d'arrêt 4 (07/12/2026), proposition de l'agent avant la campagne de l'uti
 | Manuel, non joué | Mesure du budget de démarrage sur appareil réel (`measure-android.ps1`, reprise de CT-10-011, pas-à-pas Android étape F) | **Non joué, réserve acceptée** par l'utilisateur le 08/12/2026 : aucun appareil réel disponible ; l'émulateur ne mesure pas le budget. Les APK Release (Patient 33 026 131 octets, Pro 31 183 913 octets, 07/12/2026) restent sous le budget de taille de 40 Mo ; le temps de démarrage sur appareil réel reste à mesurer |
 | Automatique, reporté | CT-11-017 (`mobile-ios.yml`) | **Non joué, reporté** par décision de l'utilisateur le 08/12/2026 ; à jouer au plus tard à la recette de l'itération 13 (exécution manuelle ou hebdomadaire de `mobile-ios.yml` après la fusion) |
 
-Décision de recette : à prononcer par l'utilisateur après les volets manuels et la CI de la PR (voir la « Décision de sortie proposée » de la note).
+Campagne du 08/12/2026 :
+
+| Catégorie | Cas | Statut |
+| --- | --- | --- |
+| Automatique | Tous les volets automatiques (CT-11-001 à 004, 007 à 016) | **OK** : CI de la PR verte (08/12/2026), y compris `keycloak`, `e2e`, `mobile` (APK Release sans trafic en clair), `semgrep` et `gitleaks` |
+| Manuel | CT-11-001 (`patient-web` et application Patient), 003, 005, 006, 008, 014, 015, 016 | **OK** (navigateur et émulateur Android) |
+| Réserve | Mesure de démarrage sur appareil réel (`measure-android.ps1`) | Non jouée, réserve acceptée |
+| Reporté | CT-11-017 (`mobile-ios.yml`) | Non joué, reporté |
+
+Anomalie : ANO-11-001, corrigée et vérifiée (cas rejoués OK). Correctifs de CI pendant la campagne : voir la note de l'itération.
+
+**Décision de recette (08/12/2026) : OK avec réserves.** Réserves, à lever au plus tard à la recette de l'itération 13 : CT-11-017 (compilation iOS) et la mesure de démarrage sur appareil réel.
 
 ## Anomalies
 
