@@ -3,8 +3,18 @@
 
 export interface Membership {
   establishmentId?: string;
+
+  /**
+   * Expiration de l'invitation (7 jours après l'envoi, RG-017)
+   */
+  expiresAt?: string;
   id?: string;
+
+  /**
+   * E-mail de l'invité (invitation non encore acceptée comprise)
+   */
+  professionalEmail?: string;
   professionalId?: string;
   roles?: Array<string>;
-  status?: 'invited' | 'active' | 'revoked';
+  status?: 'invited' | 'active' | 'revoked' | 'expired';
 }

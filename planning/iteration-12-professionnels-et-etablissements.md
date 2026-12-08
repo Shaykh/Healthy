@@ -73,15 +73,15 @@ Livrer le parcours « le Dr Kouassi rejoint la plateforme » (chapeau § 3.2) de
 - Create: `docs/realisation/implementation-notes/iteration-12.md`
 - Modify: `docs/realisation/README.md` (section « Iteration 12 - Professionnels, établissements, vérification » : contrats ci-dessus ; statut), `docs/realisation/recette/matrice-tracabilite.md`
 
-- [ ] **Step 1:** créer la branche `iteration/12_professionnels` depuis `develop` à jour (après la fusion de l'itération 11) ; consigner la référence de base (`git rev-parse HEAD`).
-- [ ] **Step 2:** créer la note (décisions D1 à D18, validations attendues, prérequis : Docker sous WSL pour l'intégration et la pile complète).
-- [ ] **Step 3:** compléter la matrice (D18) : une ligne par critère d'US de l'itération, critères reportés avec leur itération de vérification ; US-016 en deux lignes (comptes professionnels ici, comptes patients à l'itération 13).
+- [x] **Step 1:** créer la branche `iteration/12_professionnels` depuis `develop` à jour (après la fusion de l'itération 11) ; consigner la référence de base (`git rev-parse HEAD`).
+- [x] **Step 2:** créer la note (décisions D1 à D18, validations attendues, prérequis : Docker sous WSL pour l'intégration et la pile complète).
+- [x] **Step 3:** compléter la matrice (D18) : une ligne par critère d'US de l'itération, critères reportés avec leur itération de vérification ; US-016 en deux lignes (comptes professionnels ici, comptes patients à l'itération 13).
 
 ### Task 2: Rédiger le cahier de recette
 
 **Files:** Create: `docs/realisation/recette/iteration-12.md`
 
-- [ ] **Step 1:** cas de test dérivés des critères d'acceptation (pas-à-pas des cas manuels, e-mails lus dans Mailpit, justificatifs de test fournis dans `Healthy.E2E/TestData/`) :
+- [x] **Step 1:** cas de test dérivés des critères d'acceptation (pas-à-pas des cas manuels, e-mails lus dans Mailpit, justificatifs de test fournis dans `Healthy.E2E/TestData/`) :
 
 | CT | Objet | Couvre | Type |
 | --- | --- | --- | --- |
@@ -117,12 +117,13 @@ Livrer le parcours « le Dr Kouassi rejoint la plateforme » (chapeau § 3.2) de
 - Modify: `docs/api-reference/openapi.yaml`, `docs/events/catalogue-evenements.md`, `docs/cadrage/HEALTHY-Securite.md` (§ 4 : nouvelles opérations dans les colonnes des politiques), `docs/cadrage/HEALTHY-Architecture-Technique.md` (§ 7 : écart de D6 ; § 3 : vue de D3)
 - Regenerate: `Healthy.Web/projects/shared/api/src/generated/`, `Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/`
 
-- [ ] **Step 1:** routes et schémas de D2 (avec `operationId`, `x-service`, `x-policy`, `x-abac`, `IdempotencyKey` sur `acceptInvitation`, codes d'erreur `<domaine>.<raison>` documentés : `staff.missing_document`, `staff.practitioner_requires_verification`, `staff.last_establishment_admin`, `staff.invitation_expired`, `staff.act_duration_invalid`, `directory.missing_authorisation`, `directory.setting_out_of_bounds`, `compliance.unsupported_file_type`, `compliance.file_too_large`, `verification.reason_required`) ; `listPendingVerifications` retirée.
-- [ ] **Step 2:** catalogue § 6 : nouvelles lignes `staff.professional-registered`, `staff.professional-rejected`, `staff.member-invited`, `staff.admin-action-recorded`, `directory.establishment-created`, `directory.establishment-rejected`, `directory.referential-changed`, `directory.admin-action-recorded`, `compliance.verification-document-added` (`DocumentId`, `SubjectKind`, `SubjectId`, `Kind` ; consommé par Staff et Directory pour RG-010 et RG-012) ; `CancelUpcomingAppointments` dans les deux événements de suspension ; consommateurs corrigés (D9) ; règle 6.3 précisée (D8) ; fiche § 4 de chaque événement publié à cette itération, statut « Réalisé (itération 12) » posé à la Task 13.
-- [ ] **Step 3:** régénérer les deux clients ; `ContractCoverageTests` des services touchés toujours verts (les routes ajoutées ne sont pas encore servies : le test vérifie la couverture des routes **exposées**).
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** routes et schémas de D2 (avec `operationId`, `x-service`, `x-policy`, `x-abac`, `IdempotencyKey` sur `acceptInvitation`, codes d'erreur `<domaine>.<raison>` documentés : `staff.missing_document`, `staff.practitioner_requires_verification`, `staff.last_establishment_admin`, `staff.invitation_expired`, `staff.act_duration_invalid`, `directory.missing_authorisation`, `directory.setting_out_of_bounds`, `compliance.unsupported_file_type`, `compliance.file_too_large`, `verification.reason_required`) ; `listPendingVerifications` retirée.
+- [x] **Step 2:** catalogue § 6 : nouvelles lignes `staff.professional-registered`, `staff.professional-rejected`, `staff.member-invited`, `staff.admin-action-recorded`, `directory.establishment-created`, `directory.establishment-rejected`, `directory.referential-changed`, `directory.admin-action-recorded`, `compliance.verification-document-added` (`DocumentId`, `SubjectKind`, `SubjectId`, `Kind` ; consommé par Staff et Directory pour RG-010 et RG-012) ; `CancelUpcomingAppointments` dans les deux événements de suspension ; consommateurs corrigés (D9) ; règle 6.3 précisée (D8) ; fiche § 4 de chaque événement publié à cette itération, statut « Réalisé (itération 12) » posé à la Task 13.
+- [x] **Step 3:** régénérer les deux clients ; `ContractCoverageTests` des services touchés toujours verts (les routes ajoutées ne sont pas encore servies : le test vérifie la couverture des routes **exposées**).
+- [x] **Step 4: Vérifier**
 ```
 cd Healthy.Web && npm run generate:api && git status --porcelain projects/shared/api
+npx ng build pro-portal && npx ng build backoffice
 pwsh Healthy.Mobile/scripts/generate-api.ps1
 dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "FullyQualifiedName~ContractCoverage"
 ```
@@ -345,3 +346,4 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), avec un point d'avancement 
 | --- | --- |
 | 08/12/2026 | Plan rédigé (D1 à D18) ; points ouverts 1 et 2 (D1, D8) soumis à l'utilisateur |
 | 08/12/2026 | Points ouverts tranchés par l'utilisateur : D1, **US-016 partielle** ici (comptes professionnels, `supportSearchProfessionals`, écran Support, CT-12-025 ; comptes patients à l'itération 13) ; D8, e-mails envoyés par Notification seule (recommandation) ; charge ≈ 11,5 j/h |
+| 08/12/2026 | Décisions de l'utilisateur au point d'arrêt 1 : (1) événement `directory.establishment-submitted` ; (2) `Name` dans `directory.establishment-verified`, `-rejected`, `-suspended` ; (3) code `directory.missing_site` ; (4) route `revokeMembership` (`DELETE /api/v1/memberships/{membershipId}`, POL-111) ; (5) jeton d'invitation conservé dans `staff.member-invited` (risque consigné) ; (6) référentiels validés, `infirmier` sans Ordre exigé ; commande `ng build shared` de la Task 3 corrigée |

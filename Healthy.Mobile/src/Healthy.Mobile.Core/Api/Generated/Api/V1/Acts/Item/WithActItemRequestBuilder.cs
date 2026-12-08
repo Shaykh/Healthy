@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Acts.Item
         {
         }
         /// <summary>
-        /// Modifier un acte
+        /// Refus `400` `staff.act_duration_invalid` si la durée n&apos;est pas un multiple de 5 entre 5 et 240 minutes (RG-018).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Act"/></returns>
         /// <param name="body">The request body</param>
@@ -65,7 +65,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Acts.Item
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Act>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Act.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Modifier un acte
+        /// Refus `400` `staff.act_duration_invalid` si la durée n&apos;est pas un multiple de 5 entre 5 et 240 minutes (RG-018).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

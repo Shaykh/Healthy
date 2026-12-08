@@ -73,7 +73,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Acts
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// Créer un acte
+        /// Refus `400` `staff.act_duration_invalid` si la durée n&apos;est pas un multiple de 5 entre 5 et 240 minutes (RG-018).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Act"/></returns>
         /// <param name="body">The request body</param>
@@ -121,7 +121,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Acts
             return requestInfo;
         }
         /// <summary>
-        /// Créer un acte
+        /// Refus `400` `staff.act_duration_invalid` si la durée n&apos;est pas un multiple de 5 entre 5 et 240 minutes (RG-018).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

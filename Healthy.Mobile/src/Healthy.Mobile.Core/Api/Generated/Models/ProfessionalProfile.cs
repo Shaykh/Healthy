@@ -14,6 +14,22 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>The bio property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Bio { get; set; }
+#nullable restore
+#else
+        public string Bio { get; set; }
+#endif
+        /// <summary>Justificatifs déposés (projection des événements `compliance.verification-document-added` ; contenu et lien par `getVerificationDocument`)</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.DocumentRef>? Documents { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.DocumentRef> Documents { get; set; }
+#endif
         /// <summary>The firstName property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -21,6 +37,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #nullable restore
 #else
         public string FirstName { get; set; }
+#endif
+        /// <summary>The gender property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Gender { get; set; }
+#nullable restore
+#else
+        public string Gender { get; set; }
 #endif
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
@@ -32,6 +56,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string LastName { get; set; }
 #endif
+        /// <summary>The orderNumber property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? OrderNumber { get; set; }
+#nullable restore
+#else
+        public string OrderNumber { get; set; }
+#endif
         /// <summary>The profession property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -39,6 +71,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #nullable restore
 #else
         public string Profession { get; set; }
+#endif
+        /// <summary>Motif du refus, présent quand le statut est `rejected` (RG-014)</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? RejectionReason { get; set; }
+#nullable restore
+#else
+        public string RejectionReason { get; set; }
 #endif
         /// <summary>The specialtyCodes property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -75,10 +115,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "bio", n => { Bio = n.GetStringValue(); } },
+                { "documents", n => { Documents = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.DocumentRef>(global::Healthy.Mobile.Core.Api.Generated.Models.DocumentRef.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "firstName", n => { FirstName = n.GetStringValue(); } },
+                { "gender", n => { Gender = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "lastName", n => { LastName = n.GetStringValue(); } },
+                { "orderNumber", n => { OrderNumber = n.GetStringValue(); } },
                 { "profession", n => { Profession = n.GetStringValue(); } },
+                { "rejectionReason", n => { RejectionReason = n.GetStringValue(); } },
                 { "specialtyCodes", n => { SpecialtyCodes = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "verificationStatus", n => { VerificationStatus = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile_verificationStatus>(); } },
             };
@@ -90,10 +135,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteStringValue("bio", Bio);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.DocumentRef>("documents", Documents);
             writer.WriteStringValue("firstName", FirstName);
+            writer.WriteStringValue("gender", Gender);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("lastName", LastName);
+            writer.WriteStringValue("orderNumber", OrderNumber);
             writer.WriteStringValue("profession", Profession);
+            writer.WriteStringValue("rejectionReason", RejectionReason);
             writer.WriteCollectionOfPrimitiveValues<string>("specialtyCodes", SpecialtyCodes);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile_verificationStatus>("verificationStatus", VerificationStatus);
             writer.WriteAdditionalData(AdditionalData);

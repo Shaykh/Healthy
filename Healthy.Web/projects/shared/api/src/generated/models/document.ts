@@ -6,5 +6,7 @@ export interface Document {
   id?: string;
   kind?: string;
   sizeBytes?: number;
+  subjectId?: string;
+  subjectKind?: 'professional' | 'establishment';
   uploadedAt?: string;
 }

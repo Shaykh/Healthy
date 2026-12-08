@@ -110,7 +110,7 @@ CREATE POLICY establishment_isolation ON appointments
 - Le filtre global EF Core lit l'établissement et le patient actifs sur l'instance du `DbContext` (le modèle est mis en cache par type de contexte : un filtre lisant un objet extérieur figerait les valeurs de la première requête).
 
 - Le rôle de base de données de l'application **n'est pas propriétaire** des tables (sinon la RLS est contournée) ; les migrations s'exécutent avec un rôle distinct.
-- **Tâches techniques** (consommateurs d'événements, tâches planifiées) : elles positionnent explicitement l'établissement de l'événement traité ; un rôle de base « système » contournant la RLS n'est autorisé que pour les projections transverses de Directory, et il est signalé par un test d'architecture.
+- **Tâches techniques** (consommateurs d'événements, tâches planifiées) : elles positionnent explicitement l'établissement de l'événement traité ; un rôle de base « système » contournant la RLS n'est autorisé que pour les projections transverses de Directory, et il est signalé par un test d'architecture. **Itération 12 (D3)** : Directory l'utilise pour une seule vue en lecture seule, `pending_establishment_verifications` (file de vérification du back-office, sans donnée personnelle) ; les actions du back-office sur un établissement positionnent explicitement le contexte d'établissement de la cible avant d'écrire.
 
 ## 4. Identité et authentification
 
@@ -198,10 +198,12 @@ Règles communes : migrations EF Core versionnées et appliquées par l'image de
 
 | Table | Colonnes principales | Index et contraintes |
 | --- | --- | --- |
-| `establishments` | `id`, `name`, `kind` (cabinet, clinique, centre, hôpital), `status` (draft, pending_verification, published, suspended), `legal_id`, `phone`, `created_at` | unique `legal_id` |
+| `establishments` | `id`, `name`, `kind` (cabinet, clinique, centre, hôpital), `status` (draft, pending_verification, verified, published, rejected, suspended), `rejection_reason`, `legal_id`, `phone`, `created_at` | unique `legal_id` |
 | `sites` | `id`, `establishment_id`, `name`, `commune_id`, `neighbourhood_id`, `address_line`, `landmark` (point de repère, GEO-002), `location geography(Point)`, `opening_hours jsonb`, `accessibility jsonb` | GiST `location` |
 | `care_services` | `id`, `establishment_id`, `site_id`, `name`, `specialty_id` | – |
-| `specialties`, `communes`, `neighbourhoods` | référentiels | unique `code` |
+| `specialties`, `professions` (`requires_order_registration`), `communes`, `neighbourhoods` | référentiels transverses (hors RLS), `active` pour la désactivation | unique `code` |
+| `establishment_settings` | versions des paramètres d'un établissement (valeurs, `effective_from`, auteur ; itération 12, D11) | RLS ; unique `(establishment_id, version)` |
+| `establishment_practitioners` | projection (`establishment_id`, `professional_id`, `verified`, `active` ; itération 12, D10) alimentée par `staff.membership-changed`, `staff.professional-verified` et `staff.professional-suspended` | RLS |
 | `search_entries` | projection : `id`, `kind` (professional, establishment), `display_name`, `specialty_ids uuid[]`, `site_id`, `location`, `fee_min_xof`, `accepts_cmu`, `modes` (présentiel, téléconsultation, domicile), `gender`, `next_available_at`, `search_vector tsvector`, `sponsored_until` | GIN `search_vector`, GiST `location`, btree `next_available_at` |
 
 ### Appointment
@@ -229,9 +231,11 @@ Règles communes : migrations EF Core versionnées et appliquées par l'image de
 | `patients` (étendue) | Patient | + `phone_e164` (unique), `gender`, `address`, `commune_id`, `keycloak_user_id`, `status` |
 | `dependencies` | Patient | `guardian_patient_id`, `dependent_patient_id`, `relationship`, `legal_representative` |
 | `coverages` | Patient | `patient_id`, `kind` (cmu, insurance), `number`, `insurer_code`, `valid_to` (déclaratif) |
-| `professionals` (étendue de `Staff`) | Staff | + `verification_status`, `order_number`, `gender`, `bio`, `keycloak_user_id` |
-| `memberships` | Staff | `professional_id`, `establishment_id`, `roles text[]`, `active` |
+| `professionals` (étendue de `Staff`) | Staff | + `verification_status`, `order_number`, `gender`, `bio`, `keycloak_user_id`. **Écart (itération 12, D6)** : `professionals` est une **nouvelle table** à côté de l'agrégat hérité `Staff`, qui est conservé tel quel (ses routes `/api/staff` sont figées) ; le modèle récent fait foi pour la plateforme |
+| `memberships` | Staff | `professional_id` (nul tant que l'invitation n'est pas acceptée), `establishment_id`, `roles text[]`, `status` (invited, active, revoked, expired), empreinte SHA-256 du jeton d'invitation, `expires_at` (itération 12) |
 | `acts` | Staff | `establishment_id`, `professional_id`, `label`, `duration_minutes`, `fee_xof`, `deposit_xof`, `cmu_covered` |
+| `verification_documents` | Compliance | `subject_kind`, `subject_id`, `kind`, `file_name`, `content_type`, `size_bytes`, `object_key` (aléatoire), `uploaded_by`, `uploaded_at` (itération 12, D4) |
+| `admin_audit_log` | Compliance | `actor_id`, `actor_roles`, `action`, `subject_kind`, `subject_id`, `reason`, `occurred_at` (ajout seul : pas de `UPDATE` ni de `DELETE` pour le rôle applicatif ; itération 12, D14) |
 | `consents` | Compliance | `patient_id`, `kind`, `version`, `granted_at`, `revoked_at` |
 | `health_data_access_log` | Compliance | `patient_id`, `actor_id`, `actor_kind`, `establishment_id`, `resource`, `action`, `reason`, `occurred_at` (ajout seul) |
 | `coverage_catalog` | Compliance | prestations couvertes par la CMU, établissements conventionnés (référentiel importé) |

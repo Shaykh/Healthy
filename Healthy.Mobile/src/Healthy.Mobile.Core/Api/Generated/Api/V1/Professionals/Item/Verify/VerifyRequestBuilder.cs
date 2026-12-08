@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Professionals.Item.Verify
         {
         }
         /// <summary>
-        /// Valider un professionnel (back-office)
+        /// Valider un professionnel (back-office) ; sur un professionnel suspendu, lève la suspension
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -63,7 +63,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Professionals.Item.Verify
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Valider un professionnel (back-office)
+        /// Valider un professionnel (back-office) ; sur un professionnel suspendu, lève la suspension
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

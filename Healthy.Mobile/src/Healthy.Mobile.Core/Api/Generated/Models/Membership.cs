@@ -16,8 +16,18 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>The establishmentId property</summary>
         public Guid? EstablishmentId { get; set; }
+        /// <summary>Expiration de l&apos;invitation (7 jours après l&apos;envoi, RG-017)</summary>
+        public DateTimeOffset? ExpiresAt { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
+        /// <summary>E-mail de l&apos;invité (invitation non encore acceptée comprise)</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ProfessionalEmail { get; set; }
+#nullable restore
+#else
+        public string ProfessionalEmail { get; set; }
+#endif
         /// <summary>The professionalId property</summary>
         public Guid? ProfessionalId { get; set; }
         /// <summary>The roles property</summary>
@@ -56,7 +66,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "establishmentId", n => { EstablishmentId = n.GetGuidValue(); } },
+                { "expiresAt", n => { ExpiresAt = n.GetDateTimeOffsetValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "professionalEmail", n => { ProfessionalEmail = n.GetStringValue(); } },
                 { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
                 { "roles", n => { Roles = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Membership_status>(); } },
@@ -70,7 +82,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteGuidValue("establishmentId", EstablishmentId);
+            writer.WriteDateTimeOffsetValue("expiresAt", ExpiresAt);
             writer.WriteGuidValue("id", Id);
+            writer.WriteStringValue("professionalEmail", ProfessionalEmail);
             writer.WriteGuidValue("professionalId", ProfessionalId);
             writer.WriteCollectionOfPrimitiveValues<string>("roles", Roles);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Membership_status>("status", Status);

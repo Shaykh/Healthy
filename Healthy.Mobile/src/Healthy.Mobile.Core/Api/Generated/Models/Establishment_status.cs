@@ -16,6 +16,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         #pragma warning disable CS1591
         Pending_verification,
         #pragma warning restore CS1591
+        [EnumMember(Value = "verified")]
+        #pragma warning disable CS1591
+        Verified,
+        #pragma warning restore CS1591
         [EnumMember(Value = "published")]
         #pragma warning disable CS1591
         Published,

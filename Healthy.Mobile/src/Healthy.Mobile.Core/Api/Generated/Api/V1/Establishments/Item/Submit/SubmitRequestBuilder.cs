@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.Item.Submit
         {
         }
         /// <summary>
-        /// Soumettre l&apos;établissement à la vérification
+        /// Refus `400` `directory.missing_site` si aucun site complet n&apos;est renseigné (commune, adresse ou point de repère, horaires ; position ou commune seule), et `400` `directory.missing_authorisation` si aucune autorisation d&apos;ouverture ou d&apos;exercice n&apos;est déposée (RG-012, US-009). Publie `directory.establishment-submitted`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Establishment"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -63,7 +63,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.Item.Submit
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Establishment.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Soumettre l&apos;établissement à la vérification
+        /// Refus `400` `directory.missing_site` si aucun site complet n&apos;est renseigné (commune, adresse ou point de repère, horaires ; position ou commune seule), et `400` `directory.missing_authorisation` si aucune autorisation d&apos;ouverture ou d&apos;exercice n&apos;est déposée (RG-012, US-009). Publie `directory.establishment-submitted`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

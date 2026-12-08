@@ -12,6 +12,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     public partial class ReferentialItem : IAdditionalDataHolder, IParsable
     #pragma warning restore CS1591
     {
+        /// <summary>Une entrée désactivée n&apos;est plus proposée mais reste lisible par les profils qui la portent</summary>
+        public bool? Active { get; set; }
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>The code property</summary>
@@ -38,12 +40,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string ParentCode { get; set; }
 #endif
+        /// <summary>Professions seulement ; vrai si la profession est inscrite à un Ordre (pièce exigée par RG-010)</summary>
+        public bool? RequiresOrderRegistration { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem"/> and sets the default values.
         /// </summary>
         public ReferentialItem()
         {
             AdditionalData = new Dictionary<string, object>();
+            Active = true;
         }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -63,9 +68,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "active", n => { Active = n.GetBoolValue(); } },
                 { "code", n => { Code = n.GetStringValue(); } },
                 { "label", n => { Label = n.GetStringValue(); } },
                 { "parentCode", n => { ParentCode = n.GetStringValue(); } },
+                { "requiresOrderRegistration", n => { RequiresOrderRegistration = n.GetBoolValue(); } },
             };
         }
         /// <summary>
@@ -75,9 +82,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteBoolValue("active", Active);
             writer.WriteStringValue("code", Code);
             writer.WriteStringValue("label", Label);
             writer.WriteStringValue("parentCode", ParentCode);
+            writer.WriteBoolValue("requiresOrderRegistration", RequiresOrderRegistration);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

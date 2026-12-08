@@ -47,7 +47,33 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Memberships
         {
         }
         /// <summary>
-        /// Inviter un professionnel dans l&apos;établissement actif
+        /// Lister les membres et invitations de l&apos;établissement actif
+        /// </summary>
+        /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.Membership&gt;</returns>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.Membership>?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.Membership>> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            var requestInfo = ToGetRequestInformation(requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            var collectionResult = await RequestAdapter.SendCollectionAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Membership>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Membership.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+            return collectionResult?.AsList();
+        }
+        /// <summary>
+        /// Invitation envoyée par e-mail, valable 7 jours (RG-017). Refus `400` `staff.practitioner_requires_verification` pour le rôle `practitioner` d&apos;un professionnel non vérifié (RG-011).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Membership"/></returns>
         /// <param name="body">The request body</param>
@@ -76,7 +102,26 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Memberships
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Membership>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Membership.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Inviter un professionnel dans l&apos;établissement actif
+        /// Lister les membres et invitations de l&apos;établissement actif
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            return requestInfo;
+        }
+        /// <summary>
+        /// Invitation envoyée par e-mail, valable 7 jours (RG-017). Refus `400` `staff.practitioner_requires_verification` pour le rôle `practitioner` d&apos;un professionnel non vérifié (RG-011).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

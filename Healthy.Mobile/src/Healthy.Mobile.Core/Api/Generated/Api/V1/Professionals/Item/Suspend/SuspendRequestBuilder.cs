@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Professionals.Item.Suspend
         {
         }
         /// <summary>
-        /// Suspendre un professionnel (back-office)
+        /// Refus `400` `verification.reason_required` sans motif ; `cancelUpcomingAppointments` est transmis dans l&apos;événement `staff.professional-suspended` (US-014, RG-015).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile"/></returns>
         /// <param name="body">The request body</param>
@@ -65,7 +65,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Professionals.Item.Suspend
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Suspendre un professionnel (back-office)
+        /// Refus `400` `verification.reason_required` sans motif ; `cancelUpcomingAppointments` est transmis dans l&apos;événement `staff.professional-suspended` (US-014, RG-015).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

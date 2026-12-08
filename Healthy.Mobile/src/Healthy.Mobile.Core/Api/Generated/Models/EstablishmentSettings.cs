@@ -18,6 +18,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public int? BookingHorizonDays { get; set; }
         /// <summary>The depositPercent property</summary>
         public int? DepositPercent { get; set; }
+        /// <summary>Instant d&apos;enregistrement de la version ; elle ne s&apos;applique pas aux rendez-vous déjà pris (RG-083)</summary>
+        public DateTimeOffset? EffectiveFrom { get; private set; }
         /// <summary>The freeCancellationHours property</summary>
         public int? FreeCancellationHours { get; set; }
         /// <summary>The minimumNoticeHours property</summary>
@@ -32,6 +34,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public List<string> Reminders { get; set; }
 #endif
+        /// <summary>Numéro de la version en vigueur (chaque modification en crée une)</summary>
+        public int? Version { get; private set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentSettings"/> and sets the default values.
         /// </summary>
@@ -59,10 +63,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             {
                 { "bookingHorizonDays", n => { BookingHorizonDays = n.GetIntValue(); } },
                 { "depositPercent", n => { DepositPercent = n.GetIntValue(); } },
+                { "effectiveFrom", n => { EffectiveFrom = n.GetDateTimeOffsetValue(); } },
                 { "freeCancellationHours", n => { FreeCancellationHours = n.GetIntValue(); } },
                 { "minimumNoticeHours", n => { MinimumNoticeHours = n.GetIntValue(); } },
                 { "onSitePaymentAllowed", n => { OnSitePaymentAllowed = n.GetBoolValue(); } },
                 { "reminders", n => { Reminders = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "version", n => { Version = n.GetIntValue(); } },
             };
         }
         /// <summary>

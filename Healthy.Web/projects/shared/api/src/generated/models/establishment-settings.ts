@@ -4,8 +4,18 @@
 export interface EstablishmentSettings {
   bookingHorizonDays?: number;
   depositPercent?: number;
+
+  /**
+   * Instant d'enregistrement de la version ; elle ne s'applique pas aux rendez-vous déjà pris (RG-083)
+   */
+  effectiveFrom?: string;
   freeCancellationHours?: number;
   minimumNoticeHours?: number;
   onSitePaymentAllowed?: boolean;
   reminders?: Array<string>;
+
+  /**
+   * Numéro de la version en vigueur (chaque modification en crée une)
+   */
+  version?: number;
 }

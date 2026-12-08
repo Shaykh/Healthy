@@ -7,5 +7,15 @@ export interface Establishment {
   legalId?: string;
   name?: string;
   phone?: string;
-  status?: 'draft' | 'pending_verification' | 'published' | 'rejected' | 'suspended';
+
+  /**
+   * Raisons pour lesquelles un établissement `verified` n'est pas `published` (RG-013, US-009)
+   */
+  publicationBlockers?: Array<'no_verified_practitioner'>;
+
+  /**
+   * Motif du refus, présent quand le statut est `rejected` (RG-014)
+   */
+  rejectionReason?: string;
+  status?: 'draft' | 'pending_verification' | 'verified' | 'published' | 'rejected' | 'suspended';
 }

@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentia
         {
         }
         /// <summary>
-        /// Créer ou modifier une entrée de référentiel
+        /// Créer ou modifier une entrée de référentiel (y compris son activation ou sa désactivation)
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem"/></returns>
         /// <param name="body">The request body</param>
@@ -65,7 +65,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentia
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Créer ou modifier une entrée de référentiel
+        /// Créer ou modifier une entrée de référentiel (y compris son activation ou sa désactivation)
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

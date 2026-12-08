@@ -85,12 +85,12 @@ Chaque politique est une constante de `Policies` (Shared) et un identifiant `POL
 | POL-100 | `Public` | Anonyme autorisé | `none` | `searchDirectory`, `getProfessionalPublicProfile`, `getEstablishmentPublicProfile`, `listReferentials`, `listAvailableSlots`, `getCoverageCatalog` |
 | POL-101 | `ProviderWebhook` | Anonyme, signature obligatoire | `verified-signature` | `receivePaymentWebhook` |
 | POL-102 | `AuthenticatedSelf` | Tout utilisateur authentifié | `self` | `listMyNotifications`, `markNotificationRead` |
-| POL-110 | `CreateEstablishment` | `professional` | – | `createEstablishment` |
-| POL-111 | `ManageEstablishment` | Établissement : `establishment_admin` | `active-establishment` | `updateEstablishment`, `submitEstablishmentForVerification`, `addSite`, `inviteMember`, `updateMemberRoles`, `getEstablishmentSettings`, `updateEstablishmentSettings` |
+| POL-110 | `CreateEstablishment` | `professional` | – | `createEstablishment`, `getMyEstablishments` |
+| POL-111 | `ManageEstablishment` | Établissement : `establishment_admin` | `active-establishment` | `getEstablishment`, `updateEstablishment`, `submitEstablishmentForVerification`, `listSites`, `addSite`, `listMembers`, `inviteMember`, `updateMemberRoles`, `revokeMembership`, `getEstablishmentSettings`, `updateEstablishmentSettings` |
 | POL-120 | `PatientSelf` | `patient` | `self-or-guardian` | `getMyPatientProfile`, `updateMyPatientProfile`, `listMyDependents`, `addDependent`, `listMyAppointments`, `listMyInvoices`, `getInvoiceReceipt`, `listMyFavorites`, `addFavorite`, `removeFavorite`, `requestAccountDeletion`, `listMyConsents`, `grantConsent`, `revokeConsent`, `getMyAccessLog`, `updateMyNotificationPreferences` |
 | POL-130 | `ReadEstablishmentPatients` | Établissement : `practitioner`, `replacement`, `secretary`, `reception` | `active-establishment` ; patient lié à l'établissement par un rendez-vous | `searchEstablishmentPatients`, `getEstablishmentPatient` |
 | POL-131 | `RegisterEstablishmentPatient` | Établissement : `secretary`, `reception` | `active-establishment` | `registerPatientForEstablishment` (RDV-022) |
-| POL-140 | `ProfessionalSelf` | `professional` | `self` | `getMyProfessionalProfile`, `updateMyProfessionalProfile`, `submitProfessionalForVerification`, `uploadVerificationDocument` |
+| POL-140 | `ProfessionalSelf` | `professional` | `self` | `getMyProfessionalProfile`, `updateMyProfessionalProfile`, `submitProfessionalForVerification`, `uploadVerificationDocument`, `getInvitation`, `acceptInvitation` (`self` : l'e-mail du compte est celui de l'invitation) |
 | POL-141 | `ManageActs` | Établissement : `practitioner` (ses actes), `establishment_admin` | `active-establishment`, `own-agenda` pour le praticien | `listActs`, `createAct`, `updateAct` |
 | POL-150 | `BookAppointment` | `patient` ; établissement : `secretary`, `reception` | `self-or-guardian` (patient) ; `active-establishment` (secrétariat) | `bookAppointment`, `joinWaitlist` |
 | POL-151 | `ReadAppointment` | `patient` ; établissement : `practitioner`, `replacement`, `secretary`, `reception`, `establishment_admin` | `self-or-guardian` ou `active-establishment` | `getAppointment` |
@@ -103,10 +103,10 @@ Chaque politique est une constante de `Policies` (Shared) et un identifiant `POL
 | POL-161 | `ReadPayment` | `patient` ; établissement : `establishment_billing`, `establishment_admin` | `self-or-guardian` ou `active-establishment` | `getPayment` |
 | POL-162 | `ManagePayments` | Établissement : `establishment_billing`, `establishment_admin` | `active-establishment` | `listEstablishmentPayments`, `refundPayment` |
 | POL-170 | `ManageBilling` | Établissement : `establishment_billing`, `reception`, `establishment_admin` | `active-establishment` | `listInvoices`, `recordOnSiteSettlement`, `getDailyClosing` |
-| POL-190 | `VerifyAccounts` | `verifier`, `platform_admin` | – | `listPendingVerifications`, `verifyProfessional`, `rejectProfessional`, `verifyEstablishment`, `rejectEstablishment` |
-| POL-191 | `ReadVerificationDocument` | `verifier`, `platform_admin` ; `professional` | `self` pour le professionnel | `getVerificationDocument` |
+| POL-190 | `VerifyAccounts` | `verifier`, `platform_admin` | – | `listPendingProfessionalVerifications`, `listPendingEstablishmentVerifications`, `getProfessionalForVerification`, `getEstablishmentForVerification`, `verifyProfessional`, `rejectProfessional`, `verifyEstablishment`, `rejectEstablishment` |
+| POL-191 | `ReadVerificationDocument` | `verifier`, `platform_admin` ; `professional` | `self` pour le professionnel (ou l'administrateur de l'établissement propriétaire) | `getVerificationDocument`, `listVerificationDocuments` |
 | POL-192 | `AdministerPlatform` | `platform_admin` | – | `suspendProfessional`, `suspendEstablishment`, `upsertReferential`, `listPlatformPayments`, `getPlatformSettings`, `updatePlatformSettings` |
-| POL-193 | `SupportAccounts` | `support`, `platform_admin` | Données administratives seulement | `supportSearchAccounts`, `supportChangePatientPhone` |
+| POL-193 | `SupportAccounts` | `support`, `platform_admin` | Données administratives seulement | `supportSearchAccounts`, `supportSearchProfessionals`, `supportChangePatientPhone` |
 
 **Politique de repli** inchangée : tout endpoint sans politique exige un utilisateur authentifié ; un test vérifie qu'aucune route de `openapi.yaml` n'est dépourvue de `x-policy`.
 
@@ -149,7 +149,7 @@ Chaque politique est une constante de `Policies` (Shared) et un identifiant `POL
 | Événement | Où | Conservation |
 | --- | --- | --- |
 | Accès aux données de santé (lecture, écriture) | Compliance `health_data_access_log`, ajout seul | Durée de conservation du dossier (à fixer avec le juridique) |
-| Actions administratives sensibles (vérification, suspension, référentiels, rôles ; ADM-020) | Journal d'audit de chaque service, publié vers Compliance | 5 ans (hypothèse, à confirmer) |
+| Actions administratives sensibles (vérification, suspension, référentiels, rôles ; ADM-020) | Journal d'audit de chaque service, publié vers Compliance (`staff.admin-action-recorded`, `directory.admin-action-recorded`, table `admin_audit_log` à ajout seul ; lectures de justificatifs et consultations du support comprises ; itération 12) | 5 ans (hypothèse, à confirmer) |
 | Authentification (succès, échecs, OTP, MFA) | Événements Keycloak exportés vers la supervision | 1 an |
 | Transitions de paiement | Payment `payment_events` | 10 ans (obligations comptables, à confirmer) |
 

@@ -12,6 +12,7 @@ using Healthy.Mobile.Core.Api.Generated.Api.V1.Coverage;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Documents;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments;
+using Healthy.Mobile.Core.Api.Generated.Api.V1.Invitations;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Memberships;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.NotificationPreferences;
@@ -97,6 +98,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.EstablishmentsRequestBuilder Establishments
         {
             get => new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.EstablishmentsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The invitations property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Invitations.InvitationsRequestBuilder Invitations
+        {
+            get => new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Invitations.InvitationsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The invoices property</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.InvoicesRequestBuilder Invoices
