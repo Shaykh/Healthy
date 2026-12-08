@@ -39,9 +39,9 @@ flowchart LR
 | `code-security.yml` | PR vers `develop` et `main` ; chaque lundi 05:00 UTC ; `workflow_dispatch` | Analyse statique (Semgrep CE) et recherche de secrets (gitleaks) |
 | `images.yml` | PR vers `develop` et `main` touchant le code ou les Dockerfiles ; `push` sur `develop` ; `workflow_call` | Construction, scan Trivy, publication des 9 images |
 | `release.yml` | `push` d'un tag `v*.*.*` | Vérifications, images versionnées, GitHub Release |
-| Dependabot (`.github/dependabot.yml`) | Hebdomadaire | PR de mises à jour (NuGet, npm dont `Healthy.DesignSystem`, pip pour le script de police, GitHub Actions, Docker, docker-compose) ; `Microsoft.Maui.Controls` est ignoré (monté à la main avec l'ensemble de charges de travail et Xcode : [README de Healthy.Mobile](../Healthy.Mobile/README.md)) |
+| Dependabot (`.github/dependabot.yml`) | Hebdomadaire | **Mises à jour de version suspendues depuis le 08/12/2026** (`open-pull-requests-limit: 0` sur chaque entrée) : seules les PR de sécurité sont ouvertes. Entrées conservées : PR de mises à jour (NuGet, npm dont `Healthy.DesignSystem`, pip pour le script de police, GitHub Actions, Docker, docker-compose) ; `Microsoft.Maui.Controls` est ignoré (monté à la main avec l'ensemble de charges de travail et Xcode : [README de Healthy.Mobile](../Healthy.Mobile/README.md)) |
 
-Tous les workflows ont `permissions: contents: read` au niveau racine et déclarent leurs permissions **par job** (D14) ; aucun n'utilise `pull_request_target` ni n'expose de secret aux PR. Toutes les actions sont épinglées par **SHA de commit complet** (version en commentaire) et suivies par Dependabot.
+Tous les workflows ont `permissions: contents: read` au niveau racine et déclarent leurs permissions **par job** (D14) ; aucun n'utilise `pull_request_target` ni n'expose de secret aux PR. Toutes les actions sont épinglées par **SHA de commit complet** (version en commentaire) et suivies par Dependabot (mises à jour de version suspendues : voir [Pull requests Dependabot](#pull-requests-dependabot)).
 
 ## Jobs et checks
 
@@ -87,6 +87,7 @@ Aucune exception npm n'est active au 27/11/2026 : les 81 exceptions de l'itérat
 
 ## Pull requests Dependabot
 
+- **Suspension (08/12/2026)** : chaque entrée de `.github/dependabot.yml` porte `open-pull-requests-limit: 0`. Dependabot n'ouvre plus de PR de **version** ; les PR de **sécurité** (si les *Dependabot security updates* sont activées dans *Settings → Code security*) ne sont pas concernées par cette limite. Tant que la suspension dure, actions épinglées par SHA, digests d'images et dépendances se mettent à jour à la main. **Reprise** : retirer la ligne de chaque entrée.
 - Mises à jour hebdomadaires, groupées par écosystème (`minor-and-patch`), préfixe de commit `chore(deps)` (regroupées dans une section « Dépendances » du changelog).
 - Une PR Dependabot passe par les mêmes checks que les autres. **Fusion** : checks verts, lecture du résumé des changements, puis fusion. Les mises à jour **majeures** sont traitées une par une, avec leur propre PR ou leur propre itération (Angular : itération 07).
 - Le groupe npm peut être volumineux tant qu'Angular n'est pas migré : ne pas fusionner s'il contient une montée majeure d'un framework.

@@ -522,3 +522,10 @@ Contre-revue du 07/12/2026 (`docs/realisation/revues/iteration-11-fin-revue-2.md
 - **Constat** (CI de la PR, rouge) : `dockerfile.security.missing-user-entrypoint` (bloquant) sur `docker/keycloak/Dockerfile` : aucune instruction `USER` avant `ENTRYPOINT`. L'image de base tourne déjà sous l'utilisateur non root `1000` (`keycloak`), mais le Dockerfile ne le déclarait pas.
 - **Correction** : `USER 1000` explicite avant `ENTRYPOINT`, comme `USER $APP_UID` des services et `USER 101` du back-office.
 - **Vérification** (WSL, 08/12/2026) : image construite avec `mvnw` volontairement non exécutable (contrôle du `COPY --chmod=0755` du correctif précédent) ; `Config.User` = `1000`, `id` dans le conteneur : `uid=1000(keycloak)` ; Semgrep, même image épinglée et mêmes options que `code-security.yml` (`p/default`, `--severity ERROR`) : 0 constat.
+
+## Suspension des mises à jour de version Dependabot (décision de l'utilisateur, 08/12/2026)
+
+- **Décision** : plus de PR de mises à jour de version. Choix de `open-pull-requests-limit: 0` sur les 9 entrées de `.github/dependabot.yml` plutôt que la suppression du fichier : la configuration (groupes, `ignore`, préfixes) est conservée, la reprise consiste à retirer une ligne par entrée, et la limite ne s'applique pas aux PR de sécurité.
+- **Conséquence** : les actions épinglées par SHA, les digests d'images (Dockerfiles, compose) et les dépendances NuGet, npm, pip et Maven ne sont plus proposés automatiquement ; leur mise à jour se fait à la main, comme déjà pour Semgrep, Trivy, gitleaks et git-cliff. Les PR de version déjà ouvertes, s'il y en a, se ferment à la main.
+- **Hors dépôt** : alertes et mises à jour de sécurité se règlent dans *Settings → Code security* (inchangées).
+- **Documentation** : [CHAINE_CI_CD.md](../../CHAINE_CI_CD.md) (tableau des workflows et section « Pull requests Dependabot »).

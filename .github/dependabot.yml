@@ -1,10 +1,12 @@
 # Weekly dependency updates, grouped (minor and patch), Conventional Commits prefix (Iteration 06, Task 9).
+# Version updates suspended on 08/12/2026 (open-pull-requests-limit: 0): only security updates open pull requests; remove the line to resume.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     # Microsoft.Maui.Controls goes up together with the workload set and Xcode: manual procedure in Healthy.Mobile/README.md (REV-10-009).
@@ -20,6 +22,7 @@ updates:
     directory: /Healthy.Mobile
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     # Microsoft.Maui.Controls goes up together with the workload set and Xcode: manual procedure in Healthy.Mobile/README.md (REV-10-009).
@@ -33,6 +36,7 @@ updates:
     directory: /Healthy.Web
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -44,6 +48,7 @@ updates:
     directory: /Healthy.DesignSystem
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -54,6 +59,7 @@ updates:
     directory: /Healthy.DesignSystem/scripts
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -64,6 +70,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -84,6 +91,7 @@ updates:
       - /docker/migrations
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -95,6 +103,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -107,6 +116,7 @@ updates:
     directory: /Healthy.Keycloak/healthy-keycloak-sms-otp
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
     ignore:
