@@ -7,7 +7,9 @@
 FROM eclipse-temurin:21-jdk@sha256:c861c938f5ca89b5f2c22ac53d1dc270a1b029bace4fbccb6aa7966d569656d0 AS build
 WORKDIR /src
 COPY Healthy.Keycloak/healthy-keycloak-sms-otp/.mvn .mvn
-COPY Healthy.Keycloak/healthy-keycloak-sms-otp/mvnw Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml ./
+# The wrapper is copied with an explicit mode: a checkout that lost the executable bit (commit from Windows) must not break the build.
+COPY --chmod=0755 Healthy.Keycloak/healthy-keycloak-sms-otp/mvnw ./
+COPY Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml ./
 # Unit tests run in the "keycloak" CI job; the integration tests need Docker and are not part of the image build.
 RUN ./mvnw -B -q dependency:go-offline -DskipTests || true
 COPY Healthy.Keycloak/healthy-keycloak-sms-otp/src src
