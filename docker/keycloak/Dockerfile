@@ -19,4 +19,6 @@ FROM quay.io/keycloak/keycloak:25.0@sha256:82c5b7a110456dbd42b86ea572e7288785499
 COPY --from=build /src/target/healthy-keycloak-sms-otp.jar /opt/keycloak/providers/
 # Build-time options: the SPI is registered here, the realms are imported at start (docker-compose).
 RUN /opt/keycloak/bin/kc.sh build
+# Non-root user of the base image (uid 1000, "keycloak"), stated explicitly: the image never runs as root (semgrep missing-user-entrypoint).
+USER 1000
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
