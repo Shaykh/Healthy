@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Détermine les jobs de ci.yml concernés par les fichiers modifiés d'une pull request.
+#
+# Usage :
+#   git diff --name-only HEAD^1 HEAD | bash .github/scripts/detect-changes.sh   # pull request : fichiers sur l'entrée standard
+#   bash .github/scripts/detect-changes.sh --all                                # push, workflow_dispatch : tous les jobs
+#
+# Sorties (dans $GITHUB_OUTPUT, sinon sur la sortie standard) :
+#   backend        liste JSON des solutions à tester (job backend, en matrice, et étapes du job integration) ;
+#   integration    true si une solution dotée de tests d'intégration est concernée ;
+#   format         solutions à vérifier par dotnet format (job quality), séparées par des espaces ;
+#   web, design_system, mobile, keycloak, e2e, audit : true ou false.
+#
+# Règle de prudence : un fichier qui ne relève d'aucune règle et n'est pas déclaré sans effet (documentation, planning…)
+# déclenche tous les jobs. Toute modification de ce script, de son test ou de ci.yml déclenche aussi tous les jobs.
+set -euo pipefail
+
+SOLUTIONS=(Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff)
+# Solutions dotées d'un projet de tests d'intégration (job integration).
+INTEGRATION_SOLUTIONS=(Shared Billing Patient Staff Inventory Appointment MedicalRecords Notification)
+
+declare -A backend=()
+all=false web=false design_system=false mobile=false keycloak=false e2e=false audit=false format_e2e=false
+unknown=()
+
+all_backend() { local s; for s in "${SOLUTIONS[@]}"; do backend[$s]=1; done; }
+
+classify() {
+  local f="$1"
+
+  # Audit des dépendances : manifestes NuGet et npm, exceptions datées et script d'analyse (indépendant des règles suivantes).
+  case "$f" in
+    *.csproj | Directory.Packages.props | global.json | Healthy.Web/package.json | Healthy.Web/package-lock.json | \
+      .github/audit-exceptions.md | .github/scripts/check-audit.sh)
+      audit=true ;;
+  esac
+
+  case "$f" in
+    .github/workflows/ci.yml | .github/scripts/detect-changes.sh | .github/scripts/test-detect-changes.sh)
+      all=true ;;
+    # Fichiers .NET racine : SDK, versions centralisées, propriétés communes (Healthy.Mobile les importe), outils locaux, style.
+    Directory.Build.props | Directory.Packages.props | global.json | .config/dotnet-tools.json | .editorconfig)
+      all_backend; mobile=true; e2e=true; format_e2e=true ;;
+    .github/coverage-thresholds.json | .github/scripts/check-coverage.sh)
+      all_backend; mobile=true ;;
+    .github/audit-exceptions.md | .github/scripts/check-audit.sh)
+      mobile=true ;;
+    .github/scripts/check-hardcoded-colors.sh | .github/hardcoded-colors-allowlist.txt)
+      web=true; mobile=true ;;
+    .github/scripts/check-web-favicon.sh)
+      web=true ;;
+    # Contrat REST : ContractCoverageTests de chaque API et de la Gateway, clients générés Angular et Kiota.
+    docs/api-reference/openapi.yaml)
+      all_backend; web=true; mobile=true ;;
+    # Catalogue des événements : lu par les tests des gestionnaires d'événements de domaine.
+    docs/events/catalogue-evenements.md)
+      all_backend ;;
+    # Toutes les solutions référencent Healthy.Shared (ProjectReference).
+    Healthy.Shared/*)
+      all_backend; e2e=true ;;
+    Healthy.Gateway/* | Healthy.Appointment/* | Healthy.Billing/* | Healthy.Inventory/* | Healthy.MedicalRecords/* | \
+      Healthy.Notification/* | Healthy.Patient/* | Healthy.Staff/*)
+      local solution="${f%%/*}"
+      backend[${solution#Healthy.}]=1; e2e=true ;;
+    Healthy.E2E/*)
+      e2e=true; format_e2e=true ;;
+    # Le back-office est une image de la pile complète (e2e).
+    Healthy.Web/*)
+      web=true; e2e=true ;;
+    # dist/ est lu par les trois applications web, l'image du back-office et les applications MAUI.
+    Healthy.DesignSystem/*)
+      design_system=true; web=true; mobile=true; e2e=true ;;
+    Healthy.Mobile/*)
+      mobile=true ;;
+    # Le test d'intégration de l'authenticator importe les realms de docker/keycloak.
+    Healthy.Keycloak/* | docker/keycloak/*)
+      keycloak=true; e2e=true ;;
+    docker/* | docker-compose.yml | docker-compose.full.yml | .dockerignore | .env.example)
+      e2e=true ;;
+    # Sans effet sur ci.yml : documentation, planning, autres workflows (déclencheurs propres), outils hors CI.
+    docs/* | planning/* | *.md | .claude/* | Healthy.Tools/* | .github/workflows/* | .github/dependabot.yml | \
+      .gitignore | .gitleaks.toml | cliff.toml | healthy.slnx)
+      ;;
+    *)
+      unknown+=("$f"); all=true ;;
+  esac
+}
+
+if [[ "${1:-}" == "--all" ]]; then
+  all=true
+else
+  while IFS= read -r file || [[ -n "$file" ]]; do
+    file="${file%$'\r'}"
+    [[ -z "$file" ]] && continue
+    classify "$file"
+  done
+fi
+
+if [[ "$all" == true ]]; then
+  all_backend
+  web=true design_system=true mobile=true keycloak=true e2e=true audit=true format_e2e=true
+fi
+
+backend_json="" format="" integration=false
+for s in "${SOLUTIONS[@]}"; do
+  if [[ -n "${backend[$s]:-}" ]]; then
+    backend_json+="${backend_json:+,}\"$s\""
+    format+="${format:+ }$s"
+  fi
+done
+for s in "${INTEGRATION_SOLUTIONS[@]}"; do
+  [[ -n "${backend[$s]:-}" ]] && integration=true
+done
+[[ "$format_e2e" == true ]] && format+="${format:+ }E2E"
+
+{
+  echo "backend=[${backend_json}]"
+  echo "integration=${integration}"
+  echo "format=${format}"
+  echo "web=${web}"
+  echo "design_system=${design_system}"
+  echo "mobile=${mobile}"
+  echo "keycloak=${keycloak}"
+  echo "e2e=${e2e}"
+  echo "audit=${audit}"
+} >> "${GITHUB_OUTPUT:-/dev/stdout}"
+
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  {
+    echo "### Jobs concernés"
+    echo
+    echo "| Sortie | Valeur |"
+    echo "| --- | --- |"
+    echo "| backend | \`[${backend_json}]\` |"
+    echo "| integration | ${integration} |"
+    echo "| format | ${format:-(aucune)} |"
+    echo "| web | ${web} |"
+    echo "| design-system | ${design_system} |"
+    echo "| mobile | ${mobile} |"
+    echo "| keycloak | ${keycloak} |"
+    echo "| e2e | ${e2e} |"
+    echo "| audit | ${audit} |"
+    if [[ ${#unknown[@]} -gt 0 ]]; then
+      echo
+      echo "Fichiers sans règle (tous les jobs lancés) : ${unknown[*]}"
+    fi
+  } >> "${GITHUB_STEP_SUMMARY}"
+fi

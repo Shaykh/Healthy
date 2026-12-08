@@ -15,30 +15,82 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Change detection (pull requests): every job below runs only when the files it depends on change; push on develop and
+  # workflow_dispatch run every job. Rules and their test: .github/scripts/detect-changes.sh, test-detect-changes.sh.
+  # A skipped job reports success to the required checks; this job is required too, so that a detection failure blocks the merge.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      integration: ${{ steps.detect.outputs.integration }}
+      format: ${{ steps.detect.outputs.format }}
+      web: ${{ steps.detect.outputs.web }}
+      design_system: ${{ steps.detect.outputs.design_system }}
+      mobile: ${{ steps.detect.outputs.mobile }}
+      keycloak: ${{ steps.detect.outputs.keycloak }}
+      e2e: ${{ steps.detect.outputs.e2e }}
+      audit: ${{ steps.detect.outputs.audit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          # Merge commit of the pull request and its first parent (tip of the base branch): their difference is the pull request.
+          fetch-depth: 2
+      - name: Test the change detection
+        run: bash .github/scripts/test-detect-changes.sh
+      - name: Detect the changed areas
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            git diff --name-only HEAD^1 HEAD > "${RUNNER_TEMP}/changed-files.txt"
+            bash .github/scripts/detect-changes.sh < "${RUNNER_TEMP}/changed-files.txt"
+          else
+            bash .github/scripts/detect-changes.sh --all
+          fi
+
+  # The matrix always runs (a matrix job skipped as a whole reports an unexpanded check name, which never satisfies the required
+  # checks backend (<solution>)): the steps of a solution without change are skipped.
   backend:
     name: backend (${{ matrix.solution }})
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
+    env:
+      RUN_SOLUTION: ${{ contains(fromJSON(needs.changes.outputs.backend), matrix.solution) }}
     strategy:
       fail-fast: false
       matrix:
         solution: [Shared, Gateway, Appointment, Billing, Inventory, MedicalRecords, Notification, Patient, Staff]
     steps:
+      - name: No change for this solution
+        if: env.RUN_SOLUTION != 'true'
+        run: echo "::notice::No change affects Healthy.${{ matrix.solution }}, tests skipped"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        if: env.RUN_SOLUTION == 'true'
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+      - if: env.RUN_SOLUTION == 'true'
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      - if: env.RUN_SOLUTION == 'true'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
           restore-keys: |
             nuget-${{ runner.os }}-
       - name: Test (without integration tests)
+        if: env.RUN_SOLUTION == 'true'
         run: >
           dotnet test Healthy.${{ matrix.solution }}/Healthy.${{ matrix.solution }}.slnx
           --filter "Category!=Integration"
@@ -47,17 +99,21 @@ jobs:
           --results-directory "${{ runner.temp }}/results"
       # Blocking threshold on unit-test line coverage (D31); thresholds in .github/coverage-thresholds.json.
       - name: Coverage threshold
+        if: env.RUN_SOLUTION == 'true'
         run: bash .github/scripts/check-coverage.sh "${{ matrix.solution }}" "${{ runner.temp }}/results" "${{ runner.temp }}/coverage"
       - name: Upload test results
-        if: always()
+        if: always() && env.RUN_SOLUTION == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trx-backend-${{ matrix.solution }}
           path: ${{ runner.temp }}/results/*.trx
           if-no-files-found: warn
 
+  # Each step runs only when its solution is affected (same list as the backend matrix).
   integration:
     name: integration
+    needs: changes
+    if: needs.changes.outputs.integration == 'true'
     runs-on: ubuntu-latest # Docker is available (Testcontainers)
     timeout-minutes: 30
     permissions:
@@ -76,6 +132,7 @@ jobs:
           restore-keys: |
             nuget-${{ runner.os }}-
       - name: Test Healthy.Shared integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Shared')
         run: >
           dotnet test Healthy.Shared/tests/Healthy.Shared.Infrastructure.IntegrationTests
           --filter "Category=Integration"
@@ -83,6 +140,7 @@ jobs:
           --logger "trx;LogFileName=Shared.Infrastructure.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       - name: Test Healthy.Billing integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Billing')
         run: >
           dotnet test Healthy.Billing/tests/Healthy.Billing.IntegrationTests
           --filter "Category=Integration"
@@ -90,6 +148,7 @@ jobs:
           --logger "trx;LogFileName=Billing.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       - name: Test Healthy.Patient integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Patient')
         run: >
           dotnet test Healthy.Patient/tests/Healthy.Patient.IntegrationTests
           --filter "Category=Integration"
@@ -97,6 +156,7 @@ jobs:
           --logger "trx;LogFileName=Patient.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       - name: Test Healthy.Staff integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Staff')
         run: >
           dotnet test Healthy.Staff/tests/Healthy.Staff.IntegrationTests
           --filter "Category=Integration"
@@ -104,6 +164,7 @@ jobs:
           --logger "trx;LogFileName=Staff.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       - name: Test Healthy.Inventory integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Inventory')
         run: >
           dotnet test Healthy.Inventory/tests/Healthy.Inventory.IntegrationTests
           --filter "Category=Integration"
@@ -111,6 +172,7 @@ jobs:
           --logger "trx;LogFileName=Inventory.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       - name: Test Healthy.Appointment integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Appointment')
         run: >
           dotnet test Healthy.Appointment/tests/Healthy.Appointment.IntegrationTests
           --filter "Category=Integration"
@@ -118,6 +180,7 @@ jobs:
           --logger "trx;LogFileName=Appointment.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       - name: Test Healthy.MedicalRecords integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'MedicalRecords')
         run: >
           dotnet test Healthy.MedicalRecords/tests/Healthy.MedicalRecords.IntegrationTests
           --filter "Category=Integration"
@@ -125,6 +188,7 @@ jobs:
           --logger "trx;LogFileName=MedicalRecords.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       - name: Test Healthy.Notification integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Notification')
         run: >
           dotnet test Healthy.Notification/tests/Healthy.Notification.IntegrationTests
           --filter "Category=Integration"
@@ -150,6 +214,8 @@ jobs:
   # Healthy.DesignSystem (Iteration 10, D11): the generated outputs (dist/) must be up to date and the contrast checks must pass.
   design-system:
     name: design-system
+    needs: changes
+    if: needs.changes.outputs.design_system == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -175,6 +241,8 @@ jobs:
   # Angular workspace (Iteration 10, D1, D11): the back-office (former Dashboard) lives in Healthy.Web/projects/backoffice.
   web:
     name: web
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -226,6 +294,8 @@ jobs:
   # MAUI solution (Iteration 10, D6, D7, D11, D14): Android only on this runner; the iOS build is in mobile-ios.yml (D12).
   mobile:
     name: mobile
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -346,9 +416,11 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # Formatting (D8): `dotnet format --verify-no-changes` on every solution, and Angular lint.
+  # Formatting (D8): `dotnet format --verify-no-changes` on the affected solutions, and Angular lint when Healthy.Web changes.
   quality:
     name: quality
+    needs: changes
+    if: needs.changes.outputs.format != '' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -357,30 +429,37 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+      - if: needs.changes.outputs.format != ''
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      - if: needs.changes.outputs.format != ''
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
           restore-keys: |
             nuget-${{ runner.os }}-
-      - name: dotnet format (verify, every solution)
+      - name: dotnet format (verify, affected solutions)
+        if: needs.changes.outputs.format != ''
+        env:
+          FORMAT_SOLUTIONS: ${{ needs.changes.outputs.format }}
         run: |
           failed=0
-          for solution in Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff E2E; do
+          for solution in ${FORMAT_SOLUTIONS}; do
             echo "::group::dotnet format ${solution}"
             dotnet format "Healthy.${solution}/Healthy.${solution}.slnx" --verify-no-changes || { echo "::error::Healthy.${solution} is not formatted (run dotnet format)"; failed=1; }
             echo "::endgroup::"
           done
           exit "${failed}"
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - if: needs.changes.outputs.web == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: Healthy.Web/package-lock.json
       - name: ng lint
+        if: needs.changes.outputs.web == 'true'
         working-directory: Healthy.Web
         run: |
           npm ci
@@ -389,6 +468,8 @@ jobs:
   # Dependency audit (D9, D34): NuGet and npm, blocking on High or Critical unless listed in .github/audit-exceptions.md.
   audit:
     name: audit
+    needs: changes
+    if: needs.changes.outputs.audit == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -430,6 +511,8 @@ jobs:
   # with the provider loaded and the realms of docker/keycloak imported. Java 21 is preinstalled on the runner image.
   keycloak:
     name: keycloak
+    needs: changes
+    if: needs.changes.outputs.keycloak == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -465,6 +548,8 @@ jobs:
   # "professionals" imported, D1), Keycloak authentication mode.
   e2e:
     name: e2e
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

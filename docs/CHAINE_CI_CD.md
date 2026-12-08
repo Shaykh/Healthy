@@ -47,6 +47,7 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 
 | Check | Workflow | Contrôle | Bloquant |
 | --- | --- | --- | --- |
+| `changes` | `ci.yml` | Détection des jobs concernés par les fichiers modifiés de la PR (`.github/scripts/detect-changes.sh`, précédé de son test `test-detect-changes.sh`) ; tous les jobs sur `push` et `workflow_dispatch` | Oui |
 | `backend (<solution>)` x9 | `ci.yml` | `dotnet test` hors intégration, couverture de lignes, seuil par solution | Oui |
 | `integration` | `ci.yml` | Tests d'intégration Testcontainers (8 solutions), couverture publiée dans le résumé | Oui (tests) ; couverture non bloquante |
 | `web` (ex-`frontend`, itération 10) | `ci.yml` | Workspace `Healthy.Web` : contrôle du client Angular généré, `ng build` et `ng test` des quatre projets (`shared`, `backoffice`, `patient-web`, `pro-portal`) avec seuils de couverture, `ng lint`, script des couleurs en dur | Oui |
@@ -54,7 +55,7 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | `keycloak` (itération 11, D15) | `ci.yml` (Ubuntu) | Authenticator « OTP SMS » de `Healthy.Keycloak/healthy-keycloak-sms-otp` : JDK 21, cache `~/.m2`, `./mvnw -B verify` (tests JUnit et test d'intégration Testcontainers avec l'image Keycloak épinglée et le fournisseur chargé : inscription par OTP, essais, limite d'envois, absence de code dans les journaux, claims et audience, TOTP) ; rapports en artefact. Entrée Dependabot `maven` (les artefacts `org.keycloak:*` sont ignorés : leur version suit celle de l'image) | Oui (à déclarer par le propriétaire après la fusion de l'itération 11) |
 | `mobile` (itération 10) | `ci.yml` (Ubuntu) | Charge de travail `maui-android` (ensemble 10.0.404), dépendances Android, **audit NuGet de la solution**, script des couleurs en dur sur `Healthy.Mobile/src`, contrôle du client .NET généré (Kiota : régénération puis `git diff --exit-code` et `git status --porcelain`), tests de `Healthy.Mobile.Core` avec seuil de couverture (`Mobile.Core`), tests d'architecture, `dotnet format --verify-no-changes`, construction Release des deux APK, **contrôle du trafic en clair (itération 11, D14 : aucun APK Release ne contient `network_security_config` ni ne référence `networkSecurityConfig` ou `usesCleartextTraffic`, lus par `aapt2`)** ; **taille des APK dans le résumé du job, avertissement au-delà de 40 Mo (non bloquant jusqu'à l'itération 19)** ; APK en artefacts (7 jours) | Oui |
 | `mobile-ios` (itération 10, D12) | `mobile-ios.yml` (macOS) | Construction **non signée** des deux applications pour le simulateur iOS (`maui-ios` ensemble **10.0.401** = .NET for iOS 26.5.10318, Xcode **26.6** sélectionné sur l'image nommée `macos-26` ; l'ensemble Android reste 10.0.404, dont le .NET for iOS exige Xcode 27.2, absent des images ; versions de Xcode et des charges de travail affichées ; premier déclenchement à constater) ; déclenchement manuel (`workflow_dispatch`) et hebdomadaire (`schedule`, lundi 05:00 UTC) ; fichier séparé de `ci.yml` car ses déclencheurs s'appliquent à tout le fichier | **Non** (minutes macOS facturées dix fois sur un dépôt privé ; signature à décider avant l'itération 20) |
-| `quality` | `ci.yml` | `dotnet format --verify-no-changes` (10 solutions) et `ng lint` | Oui |
+| `quality` | `ci.yml` | `dotnet format --verify-no-changes` (solutions concernées, parmi 10) et `ng lint` (si `Healthy.Web` est concerné) | Oui |
 | `audit` | `ci.yml` | Vulnérabilités NuGet et npm de niveau High ou Critical, hors exceptions datées. Les dépendances de `Healthy.Mobile` (Kiota, CommunityToolkit.Mvvm, MAUI) sont auditées **dans le job `mobile`** (rapport `nuget-Mobile.json`, même script `check-audit.sh`), car leur restauration exige la charge de travail MAUI | Oui |
 | `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32 ; image Keycloak construite avec le fournisseur, **deux realms** `patients` et `professionals` importés) puis `Healthy.E2E` | Oui |
 | `semgrep` | `code-security.yml` | Image `semgrep/semgrep` épinglée par digest, règles `p/default`, échec sur `ERROR` ; SARIF en artefact | Oui |
@@ -62,7 +63,33 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | `scan (<composant>)` x9 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : empêche la publication |
 | `publish (<composant>)` x9 | `images.yml` | Publication GHCR avec provenance et SBOM, vérifiées par le job | Oui |
 
-**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `backend`, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` (les checks `web`, `design-system` et `mobile` ont été à déclarer après l'itération 10 ; le nouveau check **`keycloak`** est à déclarer par le propriétaire du dépôt après la fusion de l'itération 11). Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
+**Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `changes` (à déclarer par le propriétaire du dépôt : sans lui, un échec de la détection laisserait passer la PR, les jobs sautés comptant comme réussis), `backend`, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` (les checks `web`, `design-system` et `mobile` ont été à déclarer après l'itération 10 ; le nouveau check **`keycloak`** est à déclarer par le propriétaire du dépôt après la fusion de l'itération 11). Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
+
+### Déclenchement selon les fichiers modifiés
+
+Sur une pull request, le job `changes` compare le commit de fusion à son premier parent (`git diff --name-only HEAD^1 HEAD`), puis `detect-changes.sh` décide quels jobs lancer. Sur `push` (develop) et `workflow_dispatch`, tous les jobs sont lancés. Il n'y a pas d'action tierce de filtrage par chemins : seules les actions `actions/*` et `docker/*` sont admises.
+
+| Fichiers modifiés | Jobs lancés |
+| --- | --- |
+| `Healthy.<Service>/**`, `Healthy.Gateway/**` | `backend (<solution>)`, étape d'intégration de la solution, `dotnet format` de la solution, `e2e` |
+| `Healthy.Shared/**` | les 9 `backend`, `integration` complet, `e2e` (toutes les solutions référencent Shared) |
+| `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.config/dotnet-tools.json`, `.editorconfig` | tout le .NET (`backend`, `integration`, `quality`, `mobile`, `e2e`) ; `audit` pour les versions et le SDK |
+| `docs/api-reference/openapi.yaml` | les 9 `backend` (`ContractCoverageTests`), `web` et `mobile` (clients générés) |
+| `docs/events/catalogue-evenements.md` | les 9 `backend` (tests des gestionnaires d'événements) |
+| `Healthy.Web/**` | `web`, `ng lint` de `quality`, `e2e` (image du back-office) ; `audit` si `package.json` ou `package-lock.json` |
+| `Healthy.DesignSystem/**` | `design-system`, `web`, `mobile`, `e2e` |
+| `Healthy.Mobile/**` | `mobile` |
+| `Healthy.Keycloak/**`, `docker/keycloak/**` | `keycloak`, `e2e` |
+| `Healthy.E2E/**`, `docker/**`, `docker-compose*.yml`, `.dockerignore`, `.env.example` | `e2e` (et `dotnet format` de `Healthy.E2E`) |
+| `*.csproj`, `.github/audit-exceptions.md`, `check-audit.sh` | `audit` (et `mobile`, qui audite Healthy.Mobile) |
+| `.github/coverage-thresholds.json`, `check-coverage.sh`, scripts et liste des couleurs en dur, `check-web-favicon.sh` | les jobs qui les utilisent |
+| `docs/**`, `planning/**`, `*.md`, autres workflows, `dependabot.yml`, `Healthy.Tools/**` | aucun (seul `changes` tourne) |
+| `ci.yml`, `detect-changes.sh`, `test-detect-changes.sh`, **tout fichier sans règle** | tous les jobs (règle de prudence) |
+
+- **Checks obligatoires** : un job sauté par sa condition rend le statut « réussi » au check obligatoire. Exception : un job en **matrice** sauté en entier publierait un check au nom non développé (`backend (${{ matrix.solution }})`) et les checks `backend (<solution>)` resteraient en attente. La matrice `backend` tourne donc toujours, et les étapes d'une solution non concernée sont sautées, avec une notice « No change affects… ».
+- **Audit** : une PR qui ne touche pas aux dépendances ne relance pas `audit`. Une vulnérabilité publiée entre-temps sur une dépendance inchangée est détectée au `push` suivant sur `develop`, où tout tourne.
+- **Ajouter une dépendance entre dossiers** (un test qui lit un fichier d'un autre dossier, un nouveau projet référencé) : ajouter la règle dans `detect-changes.sh` et le cas dans `test-detect-changes.sh`, dans le même lot.
+- Les workflows `code-security.yml` (Semgrep, gitleaks) et `mobile-ios.yml` ne sont pas concernés ; `images.yml` garde son filtre `paths`.
 
 Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj` ; clé propre `nuget-mobile-…` pour le job `mobile`, dont les paquets MAUI et Android sont volumineux), npm et couches Docker (`type=gha`, une portée par composant).
 
