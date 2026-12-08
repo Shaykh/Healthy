@@ -1,0 +1,21 @@
+.account-menu {
+  display: flex;
+  align-items: center;
+  gap: var(--hy-space-12);
+}
+
+.account-menu__user {
+  color: var(--hy-color-text-secondary);
+}
+
+/* Cible d'interaction : hauteur tactile de la densité de l'application (48 px confortable, 44 px compact). */
+.account-menu__button {
+  min-block-size: var(--hy-density-touch-target);
+  padding: 0 var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}

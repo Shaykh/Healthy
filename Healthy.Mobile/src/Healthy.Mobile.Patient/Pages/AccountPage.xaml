@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             x:DataType="vm:AccountViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.AccountPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate tab.account}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+    </ContentPage.Resources>
+    <VerticalStackLayout Spacing="{StaticResource HySpace16}" Padding="24" VerticalOptions="Center">
+        <Image Source="{AppThemeBinding Light=seneya_logo.png, Dark=seneya_logo_inverse.png}"
+               HeightRequest="72"
+               HorizontalOptions="Center"
+               SemanticProperties.Description="Seneya" />
+        <Label Style="{StaticResource HyH2}" Text="{loc:Translate account.title}" HorizontalTextAlignment="Center" />
+
+        <Label Style="{StaticResource HyBody}"
+               Text="{Binding MessageKey, Converter={StaticResource TranslateKey}}"
+               IsVisible="{Binding HasMessage}"
+               HorizontalTextAlignment="Center"
+               AutomationId="AccountMessage" />
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+        <!-- Non connecté : connexion par numéro de téléphone et code SMS dans le navigateur du système. -->
+        <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsSignedOut}">
+            <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.signedout.intro}" HorizontalTextAlignment="Center" />
+            <Button Text="{loc:Translate account.signin}" Command="{Binding SignInCommand}" AutomationId="SignInButton" />
+        </VerticalStackLayout>
+
+        <!-- Session de moins de 90 jours : biométrie ou code de l'appareil, sans OTP. -->
+        <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsLocked}">
+            <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.locked.intro}" HorizontalTextAlignment="Center" />
+            <Button Text="{loc:Translate account.unlock}" Command="{Binding UnlockCommand}" AutomationId="UnlockButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.signin_other}" Command="{Binding SignInCommand}" AutomationId="SignInOtherButton" />
+        </VerticalStackLayout>
+
+        <!-- Connecté : compte créé, profil à compléter (écran de l'itération 13, D17) ; première réponse de la Gateway (CT-11-016). -->
+        <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsSignedIn}">
+            <Label Style="{StaticResource HyH3}" Text="{loc:Translate account.profile.title}" HorizontalTextAlignment="Center" AutomationId="ProfileToComplete" />
+            <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.profile.body}" HorizontalTextAlignment="Center" />
+            <Label Style="{StaticResource HyCaption}"
+                   Text="{Binding GatewayStatusKey, Converter={StaticResource TranslateKey}}"
+                   HorizontalTextAlignment="Center"
+                   AutomationId="GatewayStatus" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.signout}" Command="{Binding SignOutCommand}" AutomationId="SignOutButton" />
+        </VerticalStackLayout>
+    </VerticalStackLayout>
+</ContentPage>

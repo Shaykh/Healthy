@@ -419,3 +419,6 @@ appsettings.Local.json
 *.db
 *.sqlite
 *.sqlite3
+
+# Authenticator Keycloak (Maven, iteration 11) : sorties de build
+Healthy.Keycloak/**/target/

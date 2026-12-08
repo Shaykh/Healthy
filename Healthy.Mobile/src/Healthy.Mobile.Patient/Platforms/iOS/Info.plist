@@ -43,6 +43,17 @@
 			</array>
 		</dict>
 	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>ci.healthy.seneya.patient</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ci.healthy.seneya.patient</string>
+			</array>
+		</dict>
+	</array>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon.appiconset</string>
 </dict>

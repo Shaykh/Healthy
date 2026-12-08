@@ -11,7 +11,9 @@
   "home": {
     "title": "Welcome to Seneya",
     "lead": "Your health, made simple: find a professional, book an appointment and follow your care in one place.",
-    "soon": "Services are coming soon. This page is the starting point of your patient space."
+    "soon": "Services are coming soon. This page is the starting point of your patient space.",
+    "pendingTitle": "Account created, profile to complete",
+    "pendingText": "Your account is ready. You will be able to complete your patient profile very soon."
   },
   "notFound": {
     "title": "Page not found",

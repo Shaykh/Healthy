@@ -83,7 +83,8 @@ public sealed class EstablishmentClaimsTests
     {
         var result = DevelopmentAuthenticationHandler.ParseEstablishments($" {EstablishmentA} , {EstablishmentB},");
 
-        result.ShouldBe([EstablishmentA, EstablishmentB]);
+        result.Select(m => m.Id).ShouldBe([EstablishmentA, EstablishmentB]);
+        result.ShouldAllBe(m => m.Roles.Count == 0);
     }
 
     [Fact]

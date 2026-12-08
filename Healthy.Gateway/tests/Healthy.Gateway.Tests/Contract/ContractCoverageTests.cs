@@ -28,7 +28,7 @@ public class ContractCoverageTests
         {
             builder.UseEnvironment("Development");
             builder.UseSetting("RateLimiting:Disabled", "true");
-            builder.UseSetting("Authentication:Authority", string.Empty);
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
             if (withProbeRoute)
                 builder.ConfigureServices(services => services.AddTransient<IStartupFilter, ProbeRouteStartupFilter>());
         });
@@ -39,7 +39,8 @@ public class ContractCoverageTests
         var exposed = OpenApiContractCoverage.ExposedRoutes([sources], endpoint => endpoint.Metadata.GetMetadata<RouteModel>() is not null);
         var contract = OpenApiContractCoverage.ContractRoutes(OpenApiContractCoverage.FindOpenApiPath(), Service);
         var legacy = OpenApiContractCoverage.ReadLegacyEndpoints(Path.Combine(AppContext.BaseDirectory, "Contract", "legacy-endpoints.txt"));
-        return OpenApiContractCoverage.Verify(exposed, contract, legacy, LegacyEndpointCeiling);
+        var policyFailures = OpenApiContractCoverage.VerifyPolicies([sources], OpenApiContractCoverage.FindOpenApiPath(), Service, legacy, exclude: endpoint => endpoint.Metadata.GetMetadata<RouteModel>() is not null);
+        return OpenApiContractCoverage.Verify(exposed, contract, legacy, LegacyEndpointCeiling).WithFailures(policyFailures);
     }
 
     [Fact]

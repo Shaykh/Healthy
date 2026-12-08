@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Test de detect-changes.sh : chaque cas donne une liste de fichiers modifiés et les sorties attendues.
+# Lancé par le job changes de ci.yml avant la détection ; en local : bash .github/scripts/test-detect-changes.sh
+set -uo pipefail
+
+script="$(dirname "$0")/detect-changes.sh"
+failures=0
+
+# expect <nom du cas> <fichiers séparés par des espaces ou --all> <sortie=valeur>...
+expect() {
+  local name="$1" files="$2"; shift 2
+  local actual
+  if [[ "$files" == "--all" ]]; then
+    actual="$(GITHUB_OUTPUT=/dev/stdout GITHUB_STEP_SUMMARY='' bash "$script" --all)"
+  else
+    actual="$(tr ' ' '\n' <<< "$files" | GITHUB_OUTPUT=/dev/stdout GITHUB_STEP_SUMMARY='' bash "$script")"
+  fi
+  local pair
+  for pair in "$@"; do
+    if ! grep -qxF -- "$pair" <<< "$actual"; then
+      echo "FAIL [$name] expected '$pair', got:"
+      sed 's/^/    /' <<< "$actual"
+      failures=$((failures + 1))
+    fi
+  done
+}
+
+ALL_BACKEND='backend=["Shared","Gateway","Appointment","Billing","Inventory","MedicalRecords","Notification","Patient","Staff"]'
+NONE=(backend=[] integration=false format= web=false design_system=false mobile=false keycloak=false e2e=false audit=false)
+
+expect "documentation only" "docs/CHAINE_CI_CD.md planning/iteration-12.md README.md" "${NONE[@]}"
+expect "other workflow" ".github/workflows/images.yml .github/dependabot.yml" "${NONE[@]}"
+expect "push or dispatch" "--all" "$ALL_BACKEND" integration=true "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff E2E" \
+  web=true design_system=true mobile=true keycloak=true e2e=true audit=true
+expect "ci.yml itself" ".github/workflows/ci.yml" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true audit=true
+expect "unknown root file" ".gitattributes" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true
+expect "one service" "Healthy.Billing/src/Healthy.Billing.Domain/Invoice.cs" 'backend=["Billing"]' integration=true format=Billing \
+  e2e=true web=false mobile=false keycloak=false audit=false
+expect "gateway only" "Healthy.Gateway/src/Healthy.Gateway/Program.cs" 'backend=["Gateway"]' integration=false format=Gateway e2e=true
+expect "shared" "Healthy.Shared/src/Healthy.Shared.Web/Foo.cs" "$ALL_BACKEND" integration=true e2e=true web=false mobile=false
+expect "service csproj" "Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj" 'backend=["Staff"]' audit=true
+expect "central packages" "Directory.Packages.props" "$ALL_BACKEND" mobile=true audit=true e2e=true \
+  "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff E2E"
+expect "contract" "docs/api-reference/openapi.yaml" "$ALL_BACKEND" web=true mobile=true e2e=false keycloak=false
+expect "event catalogue" "docs/events/catalogue-evenements.md" "$ALL_BACKEND" web=false mobile=false
+expect "web" "Healthy.Web/projects/patient-web/src/app/app.ts" backend=[] web=true e2e=true mobile=false audit=false format=
+expect "web dependencies" "Healthy.Web/package-lock.json" web=true audit=true
+expect "design system" "Healthy.DesignSystem/tokens/color.json" design_system=true web=true mobile=true e2e=true backend=[]
+expect "mobile" "Healthy.Mobile/src/Healthy.Mobile.Core/Foo.cs" mobile=true backend=[] web=false e2e=false format=
+expect "keycloak provider" "Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml" keycloak=true e2e=true backend=[]
+expect "keycloak realms" "docker/keycloak/realm-patients.json" keycloak=true e2e=true
+expect "compose" "docker-compose.full.yml" e2e=true keycloak=false backend=[]
+expect "e2e project" "Healthy.E2E/tests/Healthy.E2E.Tests/FooTests.cs" e2e=true format=E2E backend=[]
+expect "audit exceptions" ".github/audit-exceptions.md" audit=true mobile=true backend=[]
+expect "coverage thresholds" ".github/coverage-thresholds.json" "$ALL_BACKEND" mobile=true web=false
+expect "hardcoded colors" ".github/hardcoded-colors-allowlist.txt" web=true mobile=true backend=[]
+expect "crlf input" $'Healthy.Patient/src/Foo.cs\r' 'backend=["Patient"]'
+
+if [[ "$failures" -gt 0 ]]; then
+  echo "${failures} assertion(s) failed"
+  exit 1
+fi
+echo "detect-changes.sh: all cases pass"

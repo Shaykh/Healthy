@@ -1,4 +1,4 @@
-/** Keycloak OIDC (public client + PKCE). See docker/keycloak/realm-healthy.json */
+/** Keycloak OIDC (public client + PKCE). See docker/keycloak/realm-professionals.json */
 export interface KeycloakEnvironmentConfig {
   /** When false, no Keycloak init; API calls work without Bearer (if backends allow). */
   enabled: boolean;

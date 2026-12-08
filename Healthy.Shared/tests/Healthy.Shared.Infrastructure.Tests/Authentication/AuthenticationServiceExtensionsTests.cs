@@ -17,7 +17,7 @@ namespace Healthy.Shared.Infrastructure.Tests.Authentication;
 
 /// <summary>
 /// Enregistrement de l'authentification JWT : les politiques nommées existent toujours (les contrôleurs les référencent), mais le mode
-/// permissif sans <c>Authentication:Authority</c> est réservé à l'environnement Development (REV-02-003).
+/// permissif sans émetteur (<c>Authentication:Realms:*:Authority</c>) est réservé à l'environnement Development (REV-02-003).
 /// </summary>
 public class AuthenticationServiceExtensionsTests
 {
@@ -40,7 +40,7 @@ public class AuthenticationServiceExtensionsTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Authentication:Authority"] = authority,
+                ["Authentication:Realms:Professionals:Authority"] = authority,
                 ["Authentication:Audience"] = audience
             })
             .Build();
@@ -54,6 +54,45 @@ public class AuthenticationServiceExtensionsTests
 
     private static ClaimsPrincipal User(params string[] roles) =>
         new(new ClaimsIdentity(roles.Select(role => new Claim(ClaimTypes.Role, role)), authenticationType: "test"));
+
+    /// <summary>REV-11-006 : l'ancienne clé <c>Authentication:Authority</c> (realm unique) est refusée au démarrage, dans tous les environnements.</summary>
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Development")]
+    public void Given_ObsoleteAuthorityKey_When_Registering_Then_Throws(string environmentName)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Authentication:Authority"] = "https://keycloak.test/realms/healthy",
+                ["Authentication:Audience"] = "healthy-api"
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        var exception = Should.Throw<InvalidOperationException>(
+            () => services.AddKeycloakJwtAuthentication(configuration, Environment(environmentName)));
+
+        exception.Message.ShouldContain("Authentication:Authority");
+        exception.Message.ShouldContain("Authentication:Realms:Patients:Authority");
+        exception.Message.ShouldContain("Authentication:Realms:Professionals:Authority");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Given_EmptyObsoleteAuthorityKey_When_RegisteringInDevelopment_Then_DoesNotThrow(string? obsolete)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Authentication:Authority"] = obsolete })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+
+        Should.NotThrow(() => services.AddKeycloakJwtAuthentication(configuration, Environment(Environments.Development)));
+    }
 
     public static IEnumerable<object?[]> AuthorityInDevelopment() =>
     [
@@ -83,7 +122,7 @@ public class AuthenticationServiceExtensionsTests
     {
         var exception = Should.Throw<InvalidOperationException>(() => BuildProvider(authority, environmentName));
 
-        exception.Message.ShouldContain("Authentication:Authority is required outside Development");
+        exception.Message.ShouldContain("At least one token issuer is required outside Development");
     }
 
     [Theory]
@@ -107,7 +146,7 @@ public class AuthenticationServiceExtensionsTests
         var exception = Should.Throw<InvalidOperationException>(
             () => BuildProvider("https://keycloak.test/realms/healthy", environmentName, audience));
 
-        exception.Message.ShouldContain("Authentication:Audience is required when Authentication:Authority is set");
+        exception.Message.ShouldContain("Authentication:Audience is required when a token issuer is set");
     }
 
     /// <summary>
@@ -119,7 +158,7 @@ public class AuthenticationServiceExtensionsTests
     {
         using var provider = BuildProvider("https://keycloak.test/realms/healthy", Environments.Production, " healthy-api ");
 
-        var options = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+        var options = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(AuthenticationServiceExtensions.ProfessionalsScheme);
 
         options.Audience.ShouldBe("healthy-api");
         options.TokenValidationParameters.ValidateAudience.ShouldBeTrue();
@@ -142,7 +181,7 @@ public class AuthenticationServiceExtensionsTests
 
     private static ServiceProvider BuildDevelopmentProvider(string? roles, bool keyPresent = true)
     {
-        var settings = new Dictionary<string, string?> { ["Authentication:Authority"] = null };
+        var settings = new Dictionary<string, string?> { ["Authentication:Realms:Professionals:Authority"] = null };
         if (keyPresent)
             settings["Authentication:Development:Roles"] = roles;
 

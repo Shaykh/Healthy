@@ -9,8 +9,8 @@ window.__env = {
   keycloak: {
     enabled: ${DASHBOARD_KEYCLOAK_ENABLED:-false},
     url: "${DASHBOARD_KEYCLOAK_URL:-}",
-    realm: "${DASHBOARD_KEYCLOAK_REALM:-healthy}",
-    clientId: "${DASHBOARD_KEYCLOAK_CLIENT_ID:-healthy-api}"
+    realm: "${DASHBOARD_KEYCLOAK_REALM:-professionals}",
+    clientId: "${DASHBOARD_KEYCLOAK_CLIENT_ID:-healthy-backoffice}"
   }
 };
 JS

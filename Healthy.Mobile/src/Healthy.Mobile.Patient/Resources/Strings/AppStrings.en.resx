@@ -6,4 +6,25 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="home.title" xml:space="preserve"><value>Welcome to Seneya</value></data>
   <data name="home.welcome" xml:space="preserve"><value>Your health, made simple: soon, your appointments and your loved ones in one place.</value></data>
+  <data name="tab.account" xml:space="preserve"><value>Account</value></data>
+  <data name="account.title" xml:space="preserve"><value>Your Seneya account</value></data>
+  <data name="account.signedout.intro" xml:space="preserve"><value>Sign in with your phone number: a code is sent to you by SMS.</value></data>
+  <data name="account.signin" xml:space="preserve"><value>Sign in by SMS</value></data>
+  <data name="account.locked.intro" xml:space="preserve"><value>Unlock the app with your fingerprint, your face or your device code.</value></data>
+  <data name="account.unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="account.signin_other" xml:space="preserve"><value>Use another number</value></data>
+  <data name="account.profile.title" xml:space="preserve"><value>Account created, profile to complete</value></data>
+  <data name="account.profile.body" xml:space="preserve"><value>Your account is ready. Entering your profile will be available in a later version.</value></data>
+  <data name="account.gateway.pending" xml:space="preserve"><value>Checking the server…</value></data>
+  <data name="account.gateway.ok" xml:space="preserve"><value>Server reachable.</value></data>
+  <data name="account.gateway.ko" xml:space="preserve"><value>Server unreachable.</value></data>
+  <data name="account.signout" xml:space="preserve"><value>Sign out</value></data>
+  <data name="account.message.session_expired" xml:space="preserve"><value>Your session has expired or was closed: sign in again with an SMS code.</value></data>
+  <data name="account.message.signin_failed" xml:space="preserve"><value>Sign-in failed. Please try again.</value></data>
+  <data name="account.message.unlock_denied" xml:space="preserve"><value>Unlock refused.</value></data>
+  <data name="account.message.no_device_lock" xml:space="preserve"><value>Set up a screen lock (code, fingerprint or face) on this device, or sign in by SMS.</value></data>
+  <data name="account.message.unavailable" xml:space="preserve"><value>Server unreachable. Check your connection and try again.</value></data>
+  <data name="account.unlock.prompt.title" xml:space="preserve"><value>Unlock Seneya</value></data>
+  <data name="account.unlock.prompt.description" xml:space="preserve"><value>Confirm your identity to access your account.</value></data>
+  <data name="account.unlock.prompt.cancel" xml:space="preserve"><value>Cancel</value></data>
 </root>

@@ -28,7 +28,7 @@ public sealed class StatusCodeProblemDetailsTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Cors:AllowAnyOrigin"] = "true",
-            ["Authentication:Authority"] = fakeAuthority ? "http://keycloak.invalid/realms/healthy" : string.Empty,
+            ["Authentication:Realms:Professionals:Authority"] = fakeAuthority ? "http://keycloak.invalid/realms/healthy" : string.Empty,
             ["Authentication:Audience"] = "healthy-api",
             ["Authentication:RequireHttpsMetadata"] = "false",
             ["RateLimiting:Disabled"] = "true"

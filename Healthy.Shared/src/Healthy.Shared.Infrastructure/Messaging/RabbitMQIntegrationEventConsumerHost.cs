@@ -28,8 +28,11 @@ public sealed class RabbitMQIntegrationEventConsumerHost : IHostedService, IDisp
     private const string LastErrorHeader = "x-last-error";
     private const int MaxLastErrorLength = 1000;
 
-    /// <summary>Attente avant de remettre en file un original dont la copie n'a pu être confirmée même après redéclaration (REV-01-015).</summary>
-    private static readonly TimeSpan RequeueDelayOnCopyFailure = TimeSpan.FromSeconds(1);
+    /// <summary>
+    /// Attente avant de remettre en file un original dont la copie n'a pu être confirmée même après redéclaration (REV-01-015) ; 1 s.
+    /// Modifiable par les seuls tests (interne), pour prouver l'interruption de l'attente sans dépendre de la charge de la machine.
+    /// </summary>
+    internal TimeSpan RequeueDelayOnCopyFailure { get; set; } = TimeSpan.FromSeconds(1);
 
     /// <summary>Attente avant la première tentative de recréation du canal d'un consommateur (D18).</summary>
     private static readonly TimeSpan RecoveryInitialDelay = TimeSpan.FromSeconds(1);

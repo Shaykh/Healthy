@@ -11,7 +11,9 @@
   "home": {
     "title": "Bienvenue sur Seneya",
     "lead": "Votre santé, simplement : trouvez un professionnel, prenez rendez-vous et suivez vos soins au même endroit.",
-    "soon": "Les services arrivent bientôt. Cette page est le point de départ de votre espace patient."
+    "soon": "Les services arrivent bientôt. Cette page est le point de départ de votre espace patient.",
+    "pendingTitle": "Compte créé, profil à compléter",
+    "pendingText": "Votre compte est prêt. Vous pourrez compléter votre profil patient très prochainement."
   },
   "notFound": {
     "title": "Page introuvable",

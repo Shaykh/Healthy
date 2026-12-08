@@ -1,6 +1,6 @@
 # Healthy.Mobile
 
-Applications mobiles **.NET MAUI** de la plateforme Seneya : **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`). Socle de l'itération 10 : coque à deux onglets (Accueil, Paramètres), charte Vitalité, client d'API généré ; aucune authentification, aucun appel d'API et aucune donnée personnelle stockée à ce stade (connexion : itération 11).
+Applications mobiles **.NET MAUI** de la plateforme Seneya : **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`). Socle de l'itération 10 (coque, charte Vitalité, client d'API généré) ; **itération 11 : Seneya (patient) se connecte** par numéro de téléphone et code SMS, se déverrouille par la biométrie, et appelle `GET /health` de la Gateway (voir « Connexion de l'application Patient »). **Seneya Pro ne se connecte pas** avant l'itération 15 (D13). Seul le jeton de rafraîchissement est stocké (`SecureStorage`), aucune autre donnée personnelle.
 
 La solution est **hors de `healthy.slnx`** : `dotnet build healthy.slnx` n'exige pas la charge de travail MAUI.
 
@@ -8,9 +8,9 @@ La solution est **hors de `healthy.slnx`** : `dotnet build healthy.slnx` n'exige
 
 | Projet | Cible | Rôle |
 | --- | --- | --- |
-| `src/Healthy.Mobile.Core` | `net10.0` | Client d'API généré (Kiota, `Api/Generated/`), `ApiProblem` (problem+json, décision sur le `code` stable), gestionnaire HTTP `CorrelationIdHandler` (`X-Correlation-ID`), `HealthyApiOptions` (URL de la Gateway), localisation (`.resx` français neutre et anglais, messages `errors.<code>`), ViewModels. **Aucune dépendance à MAUI**, à un projet d'application ni à `Healthy.Shared`. |
+| `src/Healthy.Mobile.Core` | `net10.0` | Client d'API généré (Kiota, `Api/Generated/`) bâti sur `IHttpClientFactory` (`AddHealthyApiClient`, REV-10-013), `ApiProblem` (problem+json, décision sur le `code` stable), gestionnaires HTTP `CorrelationIdHandler` (`X-Correlation-ID`) et `BearerTokenHandler`, `HealthyApiOptions` (URL de la Gateway), `GatewayHealthChecker` (`GET /health`), **`Authentication/`** (`SessionPolicy` : règle de décision connexion / déverrouillage / OTP ; `SessionService` ; interfaces `IAuthenticationService`, `ISecureTokenStore`, `IDeviceUnlock`, implémentées par l'application), `AccountViewModel`, localisation (`.resx` français neutre et anglais, messages `errors.<code>`), ViewModels. **Aucune dépendance à MAUI**, à un projet d'application ni à `Healthy.Shared`. |
 | `src/Healthy.Mobile.UI` | `net10.0-android` (+ `net10.0-ios`) | Ressources de la charte **liées** depuis `Healthy.DesignSystem` (3 XAML de `dist/maui/`, 8 polices de `fonts/maui/`), `HealthyApplication` (fusion des ressources dans l'ordre exigé), `UseHealthyDesignSystem()` (polices et alias), pages Accueil et Paramètres. |
-| `src/Healthy.Mobile.Patient`, `src/Healthy.Mobile.Pro` | `net10.0-android` (+ `net10.0-ios`) | Applications : `MauiProgram`, `AppShell`, `.resx` propres (titre, accueil), icône et écran de démarrage Seneya liés depuis `Healthy.DesignSystem/assets/logos/`. Elles ne se référencent pas. |
+| `src/Healthy.Mobile.Patient`, `src/Healthy.Mobile.Pro` | `net10.0-android` (+ `net10.0-ios`) | Applications : `MauiProgram`, `AppShell`, `.resx` propres (titre, accueil), icône et écran de démarrage Seneya liés depuis `Healthy.DesignSystem/assets/logos/`. Elles ne se référencent pas. **Patient** ajoute `Authentication/` (client OIDC `Duende.IdentityModel.OidcClient` sur `WebAuthenticator`, `SecureStorage`, biométrie `Plugin.Maui.Biometric`) et `Pages/AccountPage` ; **Pro** n'embarque aucune de ces bibliothèques (règle d'architecture). |
 | `tests/Healthy.Mobile.Core.Tests` | `net10.0` | xUnit, Shouldly. |
 | `tests/Healthy.Mobile.ArchitectureTests` | `net10.0` | NetArchTest sur Core ; lecture des `.csproj` et des sources pour les projets MAUI (non chargeables par un projet `net10.0`). |
 
@@ -58,7 +58,29 @@ dotnet build Healthy.Mobile/src/Healthy.Mobile.Pro -f net10.0-android -c Release
 dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes
 ```
 
-Installer sur un émulateur ou un appareil branché : `adb install -r <apk>` ou `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -t:Install`. Depuis l'émulateur Android, la Gateway de développement est `http://10.0.2.2:5160` (valeur par défaut de `HealthyApiOptions` en Debug) ; en Release, la valeur par défaut est le premier serveur du contrat, à surcharger par la section `HealthyApi` de la configuration.
+Installer sur un émulateur ou un appareil branché (Debug : l'URL de la Gateway et de Keycloak vue depuis l'émulateur est `10.0.2.2`, voir la section suivante) : `adb install -r <apk>` ou `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -t:Install`. La Gateway de développement vue depuis l'émulateur Android est `http://10.0.2.2:5160` (valeur par défaut de `HealthyApiOptions` en Debug) ; en Release, la valeur par défaut est le premier serveur du contrat, à surcharger par la section `HealthyApi` de la configuration.
+
+## Connexion de l'application Patient (itération 11)
+
+Parcours (US-001, US-002, D12, D17) : au démarrage, `SessionPolicy` décide d'après le jeton de rafraîchissement mémorisé (`SecureStorage`) : **aucun jeton** → connexion par SMS ; **moins de 90 jours** → déverrouillage par la biométrie ou le code de l'appareil (`BiometricPrompt`, biométrie faible ou code de l'appareil), puis rafraîchissement du jeton **sans OTP** (la fenêtre de 90 jours est glissante) ; **jeton refusé par Keycloak** (session révoquée) **ou de 90 jours ou plus** → nouvelle connexion par OTP avec un message. Sans verrouillage d'écran sur l'appareil, le déverrouillage est impossible : l'application le dit et propose la connexion par SMS. Après connexion, l'écran Compte affiche « Compte créé, profil à compléter » (le profil est l'écran de l'itération 13) et le résultat de `GET /health` de la Gateway. Le client OIDC est `healthy-patient-mobile` (public, PKCE S256, portée `openid offline_access`, redirection `ci.healthy.seneya.patient://callback`) ; l'adresse du realm se règle par la section `HealthyAuth` de la configuration (`HealthyAuthOptions` : `Authority`, `ClientId`, `RedirectUri`, `Scope`), celle de la Gateway par `HealthyApi`.
+
+**Pile de développement pour l'émulateur** (sous WSL ou ailleurs ; Docker) : l'émulateur joint le poste par `10.0.2.2` et doit ouvrir l'émetteur annoncé par Keycloak, donc :
+
+```bash
+HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
+```
+
+Les services valident l'émetteur `http://10.0.2.2:8080/realms/patients` (schéma choisi par le chemin `/realms/patients` ; voir `HEALTHY_AUTH_AUTHORITY_PATIENTS` dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md)) ; la console d'administration reste sur `http://localhost:8080`. Le code SMS se lit sur le poste par le simulateur : `curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000000"`.
+
+**Trafic en clair (REV-10-013, D14)** : en **Debug seulement**, `Platforms/Android/DebugOnly/Resources/xml/network_security_config.xml` autorise le clair vers `10.0.2.2` (rien d'autre ; pas de `base-config`), référencé par `MainApplication` sous `#if DEBUG` ; le manifeste commun n'autorise rien. L'APK **Release** n'embarque ni le fichier ni la référence : le job `mobile` de `ci.yml` le vérifie avec `aapt2` (étape « Release APKs forbid cleartext traffic »), et des tests d'architecture contrôlent les sources. Contrôle local :
+
+```powershell
+& "$env:ANDROID_HOME\build-tools\36.0.0\aapt2.exe" dump xmltree --file AndroidManifest.xml <apk> | Select-String networkSecurityConfig   # Release : aucune ligne
+```
+
+En Release, la valeur par défaut des deux adresses est celle du contrat OpenAPI (`https://api.healthy.ci`, `https://auth.healthy.ci/realms/patients`) à surcharger par la configuration.
+
+**Bibliothèques** (versions dans `Directory.Packages.props`, licences vérifiées le 07/12/2026) : `Duende.IdentityModel.OidcClient` 7.1.1 (Apache-2.0, cible `net10.0`), `Plugin.Maui.Biometric` 0.1.2 (MIT ; dépend de `FreakyKit.Utils`, MIT, et des liaisons `Xamarin.AndroidX.Biometric`, cible `net10.0-android36.0`). Le plugin biométrique tire des liaisons AndroidX dont les versions diffèrent de celles résolues par MAUI : des avertissements `NU1608` sont émis à la restauration, sans effet constaté sur la compilation. Révoquer une session pour jouer CT-11-006 : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md). Pas-à-pas de la recette : [docs/realisation/recette/iteration-11.md](../docs/realisation/recette/iteration-11.md).
 
 ## Client d'API généré (Kiota)
 

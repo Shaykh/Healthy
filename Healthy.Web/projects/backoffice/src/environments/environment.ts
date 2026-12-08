@@ -13,7 +13,7 @@ export const environment: AppEnvironment = {
   keycloak: {
     enabled: runtime.keycloak?.enabled ?? false,
     url: runtime.keycloak?.url ?? '',
-    realm: runtime.keycloak?.realm ?? 'healthy',
-    clientId: runtime.keycloak?.clientId ?? 'healthy-api',
+    realm: runtime.keycloak?.realm ?? 'professionals',
+    clientId: runtime.keycloak?.clientId ?? 'healthy-backoffice',
   },
 };

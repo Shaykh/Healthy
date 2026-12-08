@@ -20,7 +20,7 @@ dotnet test Healthy.E2E/Healthy.E2E.slnx                      # mode Keycloak (p
 Attendre que `http://localhost:5160/health` réponde 200 avant de lancer les tests (la CI l'attend jusqu'à 450 s). Pour le mode Development (aucun jeton) : redémarrer la pile avec une autorité vide, puis lancer les tests dans ce mode.
 
 ```bash
-HEALTHY_AUTH_AUTHORITY= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d
+HEALTHY_AUTH_AUTHORITY= HEALTHY_AUTH_AUTHORITY_PATIENTS= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d
 E2E__AuthMode=Development dotnet test Healthy.E2E/Healthy.E2E.slnx
 ```
 
@@ -34,7 +34,7 @@ Les réglages se lisent, par ordre de priorité : variable d'environnement `E2E_
 
 - **URL de la Gateway** (`E2E:GatewayBaseUrl` ou `E2E__GatewayBaseUrl`) : `http://localhost:5160` par défaut ; `https://localhost:7011` est possible pour une Gateway lancée hors conteneur (les certificats auto-signés sont acceptés).
 - **Mode d'authentification** (`E2E:AuthMode` ou `E2E__AuthMode`) : `Keycloak` (par défaut) ou `Development`. Il doit correspondre à la pile (`HEALTHY_AUTH_AUTHORITY`) ; chaque test attend **un** statut selon le mode.
-  - `Keycloak` : le jeton est obtenu **par le processus de test** (la fixture), par *password grant* sur le realm `healthy`, avec l'utilisateur de développement `e2e-admin` (mot de passe dans `docker/keycloak/realm-healthy.json`) ; il est envoyé en `Authorization: Bearer`. Une requête sans jeton valide reçoit 401. Réglages : `E2E:KeycloakTokenUrl`, `E2E:KeycloakClientId`, `E2E:KeycloakUsername`, `E2E:KeycloakPassword` ; `E2E:BearerToken` (ou `E2E__BearerToken`) impose un jeton déjà obtenu.
+  - `Keycloak` : le jeton est obtenu **par le processus de test** (la fixture), par *password grant* sur le realm `professionals` (client `healthy-e2e`, seul client autorisé au flux par mot de passe), avec l'utilisateur de développement `e2e-admin` (mot de passe dans `docker/keycloak/realm-professionals.json`) ; il est envoyé en `Authorization: Bearer`. Une requête sans jeton valide reçoit 401. Réglages : `E2E:KeycloakTokenUrl`, `E2E:KeycloakClientId`, `E2E:KeycloakUsername`, `E2E:KeycloakPassword` ; `E2E:BearerToken` (ou `E2E__BearerToken`) impose un jeton déjà obtenu.
   - `Development` : aucun jeton n'est nécessaire (identité de développement de rôle `admin`) ; une requête sans jeton reçoit 200.
 - **Scénarios pilotés par Docker** : les tests de résilience exécutent `docker compose stop|pause|start|unpause billing-api` depuis la racine du dépôt (fichiers `docker-compose.yml` et `docker-compose.full.yml`). `E2E__ComposeProject` fixe le nom du projet Compose s'il diffère du nom du dossier.
 

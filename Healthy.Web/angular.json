@@ -165,8 +165,8 @@
               "text-summary"
             ],
             "coverageThresholds": {
-              "lines": 93,
-              "branches": 90
+              "lines": 99,
+              "branches": 93
             }
           }
         },
@@ -296,7 +296,7 @@
               "text-summary"
             ],
             "coverageThresholds": {
-              "lines": 91,
+              "lines": 92,
               "branches": 100
             }
           }
@@ -427,7 +427,7 @@
               "text-summary"
             ],
             "coverageThresholds": {
-              "lines": 91,
+              "lines": 92,
               "branches": 100
             }
           }

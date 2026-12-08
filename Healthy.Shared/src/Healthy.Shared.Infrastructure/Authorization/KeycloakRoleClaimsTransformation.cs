@@ -15,6 +15,7 @@ public sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
 {
     private const string RealmAccessClaim = "realm_access";
     private const string ResourceAccessClaim = "resource_access";
+    private const string PlatformRolesClaim = "platform_roles";
 
     private readonly IConfiguration _configuration;
     private readonly ILogger<KeycloakRoleClaimsTransformation> _logger;
@@ -29,8 +30,9 @@ public sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
     }
 
     /// <summary>
-    /// Ajoute les claims <c>ClaimTypes.Role</c> déduits des claims Keycloak <c>realm_access</c> et <c>resource_access</c>.
-    /// Ne fait rien si l'utilisateur n'est pas authentifié ou porte déjà un claim de rôle.
+    /// Ne retient dans <c>platform_roles</c> que les rôles de plateforme connus (D5, D7 : le claim porte tous les rôles du realm), puis ajoute les claims
+    /// <c>ClaimTypes.Role</c> déduits des claims Keycloak <c>realm_access</c>, <c>resource_access</c> et des rôles de plateforme retenus.
+    /// Ne fait rien si l'utilisateur n'est pas authentifié ; l'ajout des rôles est ignoré si l'identité porte déjà un claim de rôle. Idempotente.
     /// </summary>
     public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
@@ -38,6 +40,8 @@ public sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
             return Task.FromResult(principal);
 
         var identity = (ClaimsIdentity)principal.Identity;
+        var platformRoles = RetainPlatformRoles(identity);
+
         if (identity.HasClaim(c => c.Type == ClaimTypes.Role))
             return Task.FromResult(principal);
 
@@ -45,11 +49,21 @@ public sealed class KeycloakRoleClaimsTransformation : IClaimsTransformation
 
         AddRealmRoles(identity, roles);
         AddResourceRoles(identity, roles);
+        roles.UnionWith(platformRoles);
 
         foreach (var role in roles)
             identity.AddClaim(new Claim(ClaimTypes.Role, role));
 
         return Task.FromResult(principal);
+    }
+
+    /// <summary>Retire les valeurs de <c>platform_roles</c> qui ne sont pas des rôles de plateforme et renvoie celles qui restent.</summary>
+    private static List<string> RetainPlatformRoles(ClaimsIdentity identity)
+    {
+        foreach (var claim in identity.FindAll(PlatformRolesClaim).Where(c => !Roles.PlatformRoles.Contains(c.Value)).ToList())
+            identity.RemoveClaim(claim);
+
+        return identity.FindAll(PlatformRolesClaim).Select(c => c.Value).Distinct(StringComparer.Ordinal).ToList();
     }
 
     private void AddRealmRoles(ClaimsIdentity identity, HashSet<string> roles)

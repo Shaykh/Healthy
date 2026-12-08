@@ -6,12 +6,12 @@ export const environment: AppEnvironment = {
   gatewayUrl: 'http://localhost:5160',
   /**
    * Set `enabled: false` if Keycloak is not running (`docker compose up -d`).
-   * Realm/client: docker/keycloak/realm-healthy.json — client `healthy-api` (public, PKCE).
+   * Realm/client: docker/keycloak/realm-professionals.json — client `healthy-backoffice` (public, PKCE).
    */
   keycloak: {
     enabled: true,
     url: 'http://localhost:8080',
-    realm: 'healthy',
-    clientId: 'healthy-api',
+    realm: 'professionals',
+    clientId: 'healthy-backoffice',
   },
 };

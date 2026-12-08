@@ -155,6 +155,22 @@ Décisions D1 à D14 du plan : déplacement du Dashboard par `git mv` en `Health
 
 Note : [implementation-notes/iteration-10.md](implementation-notes/iteration-10.md) ; cahier de recette : [recette/iteration-10.md](recette/iteration-10.md).
 
+## Iteration 11 - Identité
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [docs/cadrage/HEALTHY-Architecture-Technique.md](../cadrage/HEALTHY-Architecture-Technique.md) § 3 et 4 : deux realms, authenticator OTP SMS, claims spécifiques, deux schémas JWT Bearer ;
+- [docs/cadrage/HEALTHY-Securite.md](../cadrage/HEALTHY-Securite.md) § 2 à 5 et 9 à 10 : rôles, attributs contextuels, catalogue POL-1xx, implémentation, tests de la couche d'autorisation ;
+- [docs/cadrage/HEALTHY-Guide-Conception-Technique.md](../cadrage/HEALTHY-Guide-Conception-Technique.md) A.4, A.7, A.11, A.13, B.2, C.2 : `IAccessGuard`, tests, authenticator Keycloak (Java), sélecteur d'établissement, mobile ;
+- [docs/cadrage/HEALTHY-Specifications-Fonctionnelles-Comptes.md](../cadrage/HEALTHY-Specifications-Fonctionnelles-Comptes.md) : US-001 (critères 1 à 3), US-002, US-017, RG-001 à RG-003 ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) : `securitySchemes`, `x-policy`, `x-abac` (aucune route ajoutée par cette itération) ;
+- [docs/SECURITE.md](../SECURITE.md) : politiques actuelles POL-001 à POL-006 ;
+- [CLAUDE.md](../../CLAUDE.md) : conventions, langue.
+
+Décisions D1 à D18 du plan : deux realms `patients` et `professionals` (realm `healthy` supprimé, D1), clients publics PKCE et durées (D2), authenticator OTP SMS en Java (D3), SMS derrière un port avec simulateur seul (D4), claims et attributs en lecture seule (D5), TOTP conditionnel (D6), deux schémas JWT (D7), politiques POL-100 à POL-193 (D8), `IAccessGuard` (D9), contrôle `x-policy` (D10), connexion web et sélecteur d'établissement (D11), connexion mobile Patient et biométrie (D12), Pro mobile reporté à l'itération 15 (D13), REV-10-013 (D14), CI (D15), identité de développement (D16), découpage de US-001 (D17), matrice de traçabilité (D18).
+
+Note : [implementation-notes/iteration-11.md](implementation-notes/iteration-11.md) ; cahier de recette : [recette/iteration-11.md](recette/iteration-11.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -170,3 +186,4 @@ Note : [implementation-notes/iteration-10.md](implementation-notes/iteration-10.
 | 08 | Documentation et commentaires XML en français | ✅ Close le 01/12/2026 : Tasks 1 à 15 réalisées (glossaire validé le 30/11/2026, revues de fin d'itération traitées, CI de la PR verte) ; recette jouée OK (CT-08-001 à 007, anomalies REV-08-011 et AN-08-01 corrigées pendant la séance ; rattrapage CT-03-006 OK) ; constats D15 consolidés, bilan final des 9 chantiers dans `docs/PLAN_DE_TRAVAIL.md` | [iteration-08](implementation-notes/iteration-08.md) |
 | 09 | Socle back-end de la plateforme | ✅ Close le 04/12/2026 : tâches 1 à 12 réalisées, revue de fin d'itération traitée, recette jouée et acceptée (CT-09-001 à 011), CI de la PR verte ; PR #52 fusionnée dans `develop` (`bf3785b`) | [iteration-09](implementation-notes/iteration-09.md) |
 | 10 | Socle front et mobile | ✅ Close le 07/12/2026 : tâches 1 à 11 réalisées, revue de fin d'itération traitée, recette jouée et prononcée OK (anomalie ANO-10-001 corrigée ; CT-10-012 iOS reporté à l'itération 11), CI de la PR verte ; branche `iteration/10_socle_front_mobile` (base du diff `f228580`) | [iteration-10](implementation-notes/iteration-10.md) |
+| 11 | Identité | 🟡 En cours : point d'arrêt 4 atteint (tâches 1 à 11 réalisées ; à constater par l'utilisateur : volets navigateur et appareil, iOS, CI de la PR) ; branche `iteration/11_identite` (base du diff `cc663bd`) | [iteration-11](implementation-notes/iteration-11.md) |

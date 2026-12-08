@@ -11,13 +11,17 @@
         />
       </picture>
     </a>
-    <label class="shell__lang">
-      <span class="shell__lang-label">{{ 'shell.language' | transloco }}</span>
-      <select class="shell__lang-select" [value]="activeLang()" (change)="onLangChange($event)">
-        <option value="fr">{{ 'lang.fr' | transloco }}</option>
-        <option value="en">{{ 'lang.en' | transloco }}</option>
-      </select>
-    </label>
+    <div class="shell__tools">
+      <app-establishment-selector />
+      <app-account-menu />
+      <label class="shell__lang">
+        <span class="shell__lang-label">{{ 'shell.language' | transloco }}</span>
+        <select class="shell__lang-select" [value]="activeLang()" (change)="onLangChange($event)">
+          <option value="fr">{{ 'lang.fr' | transloco }}</option>
+          <option value="en">{{ 'lang.en' | transloco }}</option>
+        </select>
+      </label>
+    </div>
   </header>
   <main class="shell__content">
     <router-outlet />

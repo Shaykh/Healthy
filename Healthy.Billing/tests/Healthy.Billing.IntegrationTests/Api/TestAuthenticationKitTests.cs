@@ -119,7 +119,7 @@ public sealed class TestAuthenticationKitTests(PostgreSqlFixture postgres, Rabbi
         // Authority factice : aucune métadonnée OIDC n'est chargée tant que le schéma Test traite la requête.
         await using var factory = baseFactory.WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Authentication:Authority", "http://keycloak.invalid/realms/healthy");
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", "http://keycloak.invalid/realms/healthy");
             builder.UseSetting("Authentication:RequireHttpsMetadata", "false");
         });
 

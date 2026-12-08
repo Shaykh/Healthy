@@ -6,8 +6,8 @@ export const ACTIVE_ESTABLISHMENT_STORAGE_KEY = 'healthy.activeEstablishment';
 /**
  * Établissement actif de l'utilisateur (contexte d'établissement de la plateforme, D10).
  * L'identifiant est un signal, conservé en `sessionStorage` : il survit à un rechargement de la page mais pas à la
- * fermeture de l'onglet. Le sélecteur d'établissement (alimenté par le claim `establishments`) arrive à l'itération 11 ;
- * ce service et `establishmentInterceptor` en sont le mécanisme.
+ * fermeture de l'onglet. Le sélecteur d'établissement (`EstablishmentSelectorComponent`, alimenté par le claim `establishments`)
+ * et `establishmentInterceptor` s'appuient sur ce service.
  */
 @Injectable({ providedIn: 'root' })
 export class ActiveEstablishmentService {
@@ -28,6 +28,21 @@ export class ActiveEstablishmentService {
       }
     } catch {
       // Stockage indisponible (mode privé, quota) : l'établissement reste actif pour la durée de la session de l'application.
+    }
+  }
+
+  /**
+   * Aligne l'établissement actif sur les établissements du compte (claim `establishments`, D11) : aucun établissement, aucun
+   * choix ; un seul, choisi automatiquement ; plusieurs, le choix mémorisé est conservé s'il en fait partie, sinon effacé
+   * (l'utilisateur choisit dans le sélecteur).
+   */
+  reconcile(memberIds: readonly string[]): void {
+    if (memberIds.length === 0) {
+      this.clear();
+    } else if (memberIds.length === 1) {
+      this.set(memberIds[0]);
+    } else if (!memberIds.includes(this.current() ?? '')) {
+      this.clear();
     }
   }
 

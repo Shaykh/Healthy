@@ -9,7 +9,13 @@ import {
 import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 
-import { correlationIdInterceptor, GATEWAY_CONFIG, gatewayBaseUrlInterceptor } from '@healthy/shared/http';
+import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
+import {
+  authBearerInterceptor,
+  correlationIdInterceptor,
+  GATEWAY_CONFIG,
+  gatewayBaseUrlInterceptor,
+} from '@healthy/shared/http';
 import { provideAppTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 
 import { environment } from '../environments/environment';
@@ -19,6 +25,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: GATEWAY_CONFIG, useFactory: () => environment },
+    // Connexion Keycloak de l'application (D11) : l'objet `environment` est relu à chaque appel.
+    { provide: AUTH_CONFIG, useFactory: () => environment.keycloak },
     provideAppTransloco(),
     provideAppInitializer(() => {
       const transloco = inject(TranslocoService);
@@ -29,9 +37,10 @@ export const appConfig: ApplicationConfig = {
       document.documentElement.lang = transloco.getActiveLang();
       return Promise.resolve();
     }),
+    provideAppInitializer(() => inject(AuthService).initKeycloak()),
     provideZonelessChangeDetection(),
     provideRouter(routes),
     // Pas d'établissement actif côté patient : `establishmentInterceptor` n'est pas enregistré (D10).
-    provideHttpClient(withXhr(), withInterceptors([gatewayBaseUrlInterceptor, correlationIdInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([gatewayBaseUrlInterceptor, authBearerInterceptor, correlationIdInterceptor])),
   ],
 };

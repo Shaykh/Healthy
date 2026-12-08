@@ -209,7 +209,7 @@ Healthy.Web/                      # workspace Angular (remplace l'ancien Dashboa
 - Client API **généré depuis `openapi.yaml`** par `ng-openapi-gen` dans `shared/api/src/generated/` (`npm run generate:api`), **versionné** et contrôlé par la CI ; aucun type d'API écrit à la main.
 - État serveur : services par domaine exposant des signaux ; pas de bibliothèque de gestion d'état globale au MVP.
 - Formulaires réactifs typés ; messages d'erreur à partir du `code` stable de problem+json (clé de traduction `errors.<code>`).
-- Établissement actif : `ActiveEstablishmentService` et `establishmentInterceptor` (`shared/establishment`, branchés dans `pro-portal`) ajoutent `X-Establishment-Id` ; le sélecteur dans la coque arrive à l'itération 11.
+- Établissement actif : `ActiveEstablishmentService` et `establishmentInterceptor` (`shared/establishment`, branchés dans `pro-portal`) ajoutent `X-Establishment-Id` ; le sélecteur dans la coque est réalisé à l'itération 11 (`EstablishmentSelectorComponent`).
 - Accessibilité : règles `angular-eslint` actives (existant), cibles de 48 px pour le web patient, focus visible de la charte.
 
 ### B.3 Tests
@@ -238,7 +238,7 @@ Healthy.Mobile/                   # hors de healthy.slnx (Healthy.Mobile.slnx)
 - **MVVM** avec CommunityToolkit.Mvvm (MIT) ; injection de dépendances de MAUI ; navigation par Shell.
 - **Ressources de la charte** : `HealthyColors.xaml`, `HealthyTokens.xaml`, `HealthyStyles.xaml` et les polices **liés** (éléments `MauiXaml` et `MauiFont` avec `Link`, pas de copie) depuis `Healthy.DesignSystem` par `Healthy.Mobile.UI`, fusionnés dans l'ordre par `HealthyApplication.xaml` ; polices enregistrées par `UseHealthyDesignSystem()`. Les ViewModels (dérivés d'`ObservableObject`) vivent dans Core, testables sans MAUI.
 - **Client API** généré depuis `openapi.yaml` par **Kiota** (outil local à version exacte, code **versionné** et contrôlé par la CI) ; erreurs lues en `ApiProblem` et décidées sur le `code` stable ; en-tête `X-Correlation-ID` ajouté par un `DelegatingHandler`.
-- **Authentification** : `WebAuthenticator` + PKCE vers Keycloak ; jetons dans `SecureStorage` ; déverrouillage biométrique pour réutiliser le jeton de rafraîchissement.
+- **Authentification** : `WebAuthenticator` + PKCE vers Keycloak ; jetons dans `SecureStorage` ; déverrouillage biométrique pour réutiliser le jeton de rafraîchissement. **Réalisé à l'itération 11 (application Patient)** : client OIDC `Duende.IdentityModel.OidcClient` (Apache-2.0) derrière `IAuthenticationService` de Core, biométrie `Plugin.Maui.Biometric` (MIT) derrière `IDeviceUnlock`, règle de décision connexion / déverrouillage / OTP (`SessionPolicy`) dans Core, testée sans MAUI ; seul le jeton de rafraîchissement hors ligne est stocké ; `HttpClient` fourni par `IHttpClientFactory` ; trafic en clair vers `10.0.2.2` limité au Debug (REV-10-013).
 - **Stockage local** : SQLite chiffrée (SQLCipher) via `sqlite-net` ; file de synchronisation selon le DAT § 11.
 - **Sobriété** : images redimensionnées côté serveur, pagination, `fields=` ; mode « données réduites » (pas d'images d'annuaire) activable.
 - **Budget Android d'entrée de gamme** (à mesurer dès la première itération mobile) : démarrage à froid < 4 s, APK < 40 Mo, mémoire < 200 Mo.

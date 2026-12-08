@@ -70,7 +70,7 @@ npm install
 npx ng serve backoffice
 ```
 
-Ouvrir `http://localhost:4200/`. La configuration de développement (`projects/backoffice/src/environments/environment.development.ts`) vise la Gateway sur `http://localhost:5160` et Keycloak sur `http://localhost:8080` (realm `healthy`, client public `healthy-api`, voir `docker/keycloak/realm-healthy.json`). Mettre `keycloak.enabled` à `false` pour travailler sans fournisseur d'identité (les API doivent alors tourner en mode Development, voir [docs/SECURITE.md](../docs/SECURITE.md), § 5). Langues de l'interface : anglais et français (traductions dans `projects/backoffice/public/i18n/`).
+Ouvrir `http://localhost:4200/`. La configuration de développement (`projects/backoffice/src/environments/environment.development.ts`) vise la Gateway sur `http://localhost:5160` et Keycloak sur `http://localhost:8080` (realm `professionals`, client public `healthy-backoffice`, voir `docker/keycloak/realm-professionals.json` ; `patient-web` : realm `patients`, client `healthy-patient-web`, connexion par code SMS lu par le simulateur, voir [docs/RUNBOOKS.md](../docs/RUNBOOKS.md)). Mettre `keycloak.enabled` à `false` pour travailler sans fournisseur d'identité (les API doivent alors tourner en mode Development, voir [docs/SECURITE.md](../docs/SECURITE.md), § 5). Langues de l'interface : anglais et français (traductions dans `projects/backoffice/public/i18n/`).
 
 ### Build, tests et analyse
 

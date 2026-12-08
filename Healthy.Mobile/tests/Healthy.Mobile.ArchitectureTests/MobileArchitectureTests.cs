@@ -117,4 +117,70 @@ public class MobileArchitectureTests
 
         violations.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Given_CoreAssembly_When_CheckingDependencies_Then_NoOidcClientNoBiometricLibrary()
+    {
+        var result = Types.InAssembly(Core)
+            .ShouldNot()
+            .HaveDependencyOnAny("Duende", "Plugin.Maui")
+            .GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    [Fact]
+    public void Given_ProProject_When_ReadingItsPackages_Then_NoAuthenticationLibrary()
+    {
+        // D13 : la connexion de l'application Pro mobile est reportée à l'itération 15 ; ni client OIDC ni biométrie dans son APK.
+        var packages = XDocument.Load(ProjectFile("Healthy.Mobile.Pro")).Descendants("PackageReference")
+            .Select(e => (string?)e.Attribute("Include") ?? string.Empty)
+            .ToList();
+
+        packages.ShouldNotContain(p => p.StartsWith("Duende", StringComparison.Ordinal) || p.StartsWith("Plugin.Maui", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("Healthy.Mobile.Patient")]
+    [InlineData("Healthy.Mobile.Pro")]
+    public void Given_AndroidManifest_When_Read_Then_NoCleartextTrafficNorNetworkSecurityConfig(string application)
+    {
+        // REV-10-013, D14 : le manifeste commun à Debug et à Release n'autorise rien en clair.
+        var manifest = File.ReadAllText(Path.Combine(MobileRoot(), "src", application, "Platforms", "Android", "AndroidManifest.xml"));
+
+        manifest.ShouldNotContain("usesCleartextTraffic");
+        manifest.ShouldNotContain("networkSecurityConfig");
+    }
+
+    [Fact]
+    public void Given_PatientApplicationClass_When_Read_Then_NetworkSecurityConfigOnlyUnderDebug()
+    {
+        var source = File.ReadAllText(Path.Combine(MobileRoot(), "src", "Healthy.Mobile.Patient", "Platforms", "Android", "MainApplication.cs"));
+        var lines = source.Split('\n').Select(l => l.Trim()).ToList();
+        var debugStart = lines.IndexOf("#if DEBUG");
+        var otherwise = lines.IndexOf("#else");
+        var end = lines.IndexOf("#endif");
+
+        debugStart.ShouldBeGreaterThanOrEqualTo(0, "MainApplication must guard the attribute with #if DEBUG");
+        (debugStart < otherwise && otherwise < end).ShouldBeTrue("the Application attribute must have a Debug branch and a Release branch");
+        lines.Where(l => l.Contains("NetworkSecurityConfig", StringComparison.Ordinal) && !l.StartsWith("///", StringComparison.Ordinal))
+            .ShouldAllBe(l => lines.IndexOf(l) > debugStart && lines.IndexOf(l) < otherwise);
+        lines.Where(l => l.Contains("NetworkSecurityConfig", StringComparison.Ordinal) && !l.StartsWith("///", StringComparison.Ordinal)).ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public void Given_PatientProject_When_Read_Then_NetworkSecurityConfigIsADebugOnlyResourceLimitedToTheEmulatorHost()
+    {
+        var project = XDocument.Load(ProjectFile("Healthy.Mobile.Patient"));
+        var resourceGroups = project.Descendants("ItemGroup")
+            .Where(g => g.Elements("AndroidResource").Any(r => ((string?)r.Attribute("Include"))?.Contains("network_security_config", StringComparison.Ordinal) == true))
+            .ToList();
+
+        resourceGroups.Count.ShouldBe(1);
+        ((string?)resourceGroups[0].Attribute("Condition")).ShouldNotBeNull().ShouldContain("'$(Configuration)' == 'Debug'");
+
+        var config = XDocument.Load(Path.Combine(MobileRoot(), "src", "Healthy.Mobile.Patient", "Platforms", "Android", "DebugOnly", "Resources", "xml", "network_security_config.xml"));
+        config.Descendants("base-config").ShouldBeEmpty("cleartext must never be allowed by default");
+        config.Descendants("domain").Select(d => d.Value).ShouldBe(["10.0.2.2"]);
+    }
 }

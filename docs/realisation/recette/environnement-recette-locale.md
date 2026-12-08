@@ -7,7 +7,7 @@ Chaque cas manuel indique les étapes de ce document à faire au préalable et l
 ## Ce qu'il faut savoir avant de commencer
 
 - **Deux modes d'authentification.** Sans réglage particulier, les services tournent en **mode développement** : chaque requête est authentifiée comme un utilisateur fictif `admin`, sans Keycloak ni jeton. Le **mode Keycloak** n'est utile que pour les cas qui testent les droits avec un vrai jeton (par exemple CT-03-006). Sauf mention contraire, un cas manuel se joue en mode développement.
-- **Les variables d'environnement restent actives dans le terminal.** Une variable définie par `$env:...` dans un terminal PowerShell s'applique à tout ce qu'on y lance ensuite, jusqu'à sa fermeture. Un service lancé dans un terminal où traîne `Authentication__Authority` est en mode Keycloak et répond 401 à toute requête sans jeton. Utiliser des terminaux neufs, et les fermer à la fin.
+- **Les variables d'environnement restent actives dans le terminal.** Une variable définie par `$env:...` dans un terminal PowerShell s'applique à tout ce qu'on y lance ensuite, jusqu'à sa fermeture. Un service lancé dans un terminal où traînent `Authentication__Realms__Professionals__Authority` ou `Authentication__Realms__Patients__Authority` est en mode Keycloak et répond 401 à toute requête sans jeton (l'ancienne clé d'émetteur unique est supprimée : un service la trouvant renseignée refuse de démarrer). Utiliser des terminaux neufs, et les fermer à la fin.
 - **Où taper les commandes.** Les commandes `docker` et `psql` se tapent dans un **terminal WSL** (Ubuntu), car Docker n'est disponible que sous WSL sur ce poste. Les commandes `dotnet` et `npm` se tapent dans **PowerShell 7**, à la racine du dépôt (`C:\Cheick\healthy`).
 - **La Gateway n'a pas de page d'accueil.** `http://localhost:5160/` répond 404 (ou 401 en mode Keycloak). Les adresses utiles sont `/health`, `/swagger` et `/api/...`. Pour les cas manuels, on utilise plutôt le Swagger de chaque service.
 
@@ -91,24 +91,26 @@ Si le terminal affiche `address already in use`, une instance précédente tourn
 
 ## Étape 5 (mode Keycloak uniquement) : utilisateur de recette et jeton
 
-1. Console Keycloak, choisir le realm **healthy** (en haut à gauche, pas **master**).
-2. **Users**, puis **Create new user** : renseigner **Username**, **Email** (avec **Email verified** activé), **First name** et **Last name**, puis **Create**. Sans ces champs, Keycloak demande de compléter le profil à la première connexion.
-3. Onglet **Credentials**, **Set password** : désactiver **Temporary**, puis **Save**.
-4. Onglet **Role mapping**, **Assign role**, filtre **Filter by realm roles** : cocher le ou les rôles demandés par le cas, puis **Assign**.
-5. Démarrer les services comme à l'étape 4, en ajoutant d'abord dans chaque terminal :
+Deux realms sont importés par `docker compose up -d` : **patients** (connexion par code SMS) et **professionals** (professionnels, back-office). Les cas de ce document utilisent le realm **professionals**.
+
+1. Console Keycloak, choisir le realm **professionals** (en haut à gauche, pas **master**).
+2. Utiliser un utilisateur de développement du realm : `e2e-admin` (mot de passe `e2e-dev-password`, rôle `admin`), `pro-multi` (`pro-dev-password`, rôle `doctor`, deux établissements), `pro-estab-admin`, `platform-admin`, `platform-verifier`, `platform-support` (`pro-dev-password`) ou `recette-user` (`recette-dev-password`, aucun rôle métier, cas « accès refusé »). Liste complète : [docs/SECURITE.md](../../SECURITE.md).
+3. Pour un autre utilisateur : **Users**, puis **Create new user** (**Username**, **Email** avec **Email verified** activé, **First name**, **Last name**), onglet **Credentials**, **Set password** (**Temporary** désactivé), onglet **Role mapping**, **Assign role** : cocher le ou les rôles demandés par le cas.
+4. Démarrer les services comme à l'étape 4, en ajoutant d'abord dans chaque terminal (et dans celui de la Gateway) :
 
    ```powershell
-   $env:Authentication__Authority = 'http://localhost:8080/realms/healthy'
+   $env:Authentication__Realms__Professionals__Authority = 'http://localhost:8080/realms/professionals'
+   $env:Authentication__Realms__Patients__Authority = 'http://localhost:8080/realms/patients'
    $env:Authentication__RequireHttpsMetadata = 'false'
    ```
 
-   L'audience `healthy-api` vient désormais de la section `Authentication` du fichier `appsettings.json` de chaque API (et de la Gateway) : aucune variable `Authentication__Audience` n'est à définir (AN-07-09, itération 08). Un service dont l'`Authority` est renseignée sans audience refuse de démarrer.
+   L'audience `healthy-api` vient de la section `Authentication` du fichier `appsettings.json` de chaque API (et de la Gateway) : aucune variable `Authentication__Audience` n'est à définir (AN-07-09, itération 08). Un service dont un émetteur est renseigné sans audience refuse de démarrer, de même qu'un service où l'ancienne clé d'émetteur unique est renseignée.
 
-6. Pour obtenir un jeton et appeler une API :
+5. Pour obtenir un jeton et appeler une API (client `healthy-e2e`, réservé au développement, seul client du flux par mot de passe) :
 
    ```powershell
-   $token = (Invoke-RestMethod -Method Post http://localhost:8080/realms/healthy/protocol/openid-connect/token -Body @{
-     client_id = 'healthy-api'; grant_type = 'password'; username = '<utilisateur>'; password = '<mot de passe>'
+   $token = (Invoke-RestMethod -Method Post http://localhost:8080/realms/professionals/protocol/openid-connect/token -Body @{
+     client_id = 'healthy-e2e'; grant_type = 'password'; username = '<utilisateur>'; password = '<mot de passe>'
    }).access_token
    (Invoke-WebRequest http://localhost:5160/api/patients -Headers @{ Authorization = "Bearer $token" } -SkipHttpErrorCheck).StatusCode
    ```

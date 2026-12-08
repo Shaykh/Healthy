@@ -9,3 +9,7 @@ Healthy.Web/projects/shared/api/src/generated/** text eol=lf
 # kiota-lock.json est calculé sur les octets du contrat : sans LF forcé, il diffèrerait entre un poste Windows (CRLF) et la CI (LF).
 Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/** text eol=lf
 docs/api-reference/openapi.yaml text eol=lf
+
+# Maven wrapper de l'authenticator Keycloak (iteration 11) : mvnw est lancé sous Linux (CI, Dockerfile, WSL), mvnw.cmd sous Windows.
+Healthy.Keycloak/**/mvnw text eol=lf
+Healthy.Keycloak/**/mvnw.cmd text eol=crlf

@@ -18,9 +18,45 @@ public static class EstablishmentClaims
     /// <summary>Type du claim portant l'identifiant patient d'un patient authentifié.</summary>
     public const string PatientClaimType = "patient_id";
 
-    /// <summary>Sérialise une liste d'établissements au format du claim (rôles vides ; les rôles d'établissement arrivent à l'itération 11).</summary>
+    /// <summary>Type du claim portant l'identifiant professionnel d'un professionnel authentifié.</summary>
+    public const string ProfessionalClaimType = "professional_id";
+
+    /// <summary>Sérialise une liste d'établissements au format du claim, sans rôle.</summary>
     public static string Serialize(IEnumerable<Guid> establishmentIds) =>
-        JsonSerializer.Serialize(establishmentIds.Select(id => new { id, roles = Array.Empty<string>() }));
+        Serialize(establishmentIds.Select(id => new EstablishmentMembership(id, [])));
+
+    /// <summary>Sérialise des appartenances (identifiant et rôles) au format JSON du claim.</summary>
+    public static string Serialize(IEnumerable<EstablishmentMembership> memberships) =>
+        JsonSerializer.Serialize(memberships.Select(m => new { id = m.Id, roles = m.Roles }));
+
+    /// <summary>Lit des appartenances au format JSON du claim (<c>[{"id":"&lt;uuid&gt;","roles":["…"]}]</c>).</summary>
+    /// <param name="json">Tableau JSON.</param>
+    /// <exception cref="JsonException">La valeur n'est pas un tableau JSON d'objets à <c>id</c> UUID.</exception>
+    public static IReadOnlyList<EstablishmentMembership> ParseMemberships(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+            throw new JsonException("The establishments value must be a JSON array.");
+
+        return document.RootElement.EnumerateArray()
+            .Select(element => ReadMembership(element) ?? throw new JsonException("Each establishment must be an object with a UUID 'id'."))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Rôles que l'utilisateur détient dans <paramref name="establishmentId"/> d'après le claim <c>establishments</c> ; vide hors appartenance ou si le claim est illisible.
+    /// </summary>
+    public static IReadOnlySet<string> GetRoles(ClaimsPrincipal user, Guid establishmentId)
+    {
+        var roles = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var claim in user.FindAll(ClaimType))
+        {
+            foreach (var membership in ReadMemberships(claim.Value).Where(m => m.Id == establishmentId))
+                roles.UnionWith(membership.Roles);
+        }
+
+        return roles;
+    }
 
     /// <summary>
     /// Indique si <paramref name="establishmentId"/> figure dans les claims <c>establishments</c> de l'utilisateur. Tolère les deux formes que produit
@@ -41,28 +77,43 @@ public static class EstablishmentClaims
     public static Guid? GetPatientId(ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirst(PatientClaimType)?.Value, out var id) ? id : null;
 
-    private static bool ContainsEstablishment(string json, Guid establishmentId)
+    /// <summary>Lit le claim <c>professional_id</c> ; <see langword="null"/> s'il est absent ou n'est pas un UUID.</summary>
+    public static Guid? GetProfessionalId(ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirst(ProfessionalClaimType)?.Value, out var id) ? id : null;
+
+    private static bool ContainsEstablishment(string json, Guid establishmentId) =>
+        ReadMemberships(json).Any(m => m.Id == establishmentId);
+
+    // Tolère un claim portant le tableau JSON ou un claim par objet ; une valeur illisible ne donne aucune appartenance.
+    private static List<EstablishmentMembership> ReadMemberships(string json)
     {
         try
         {
             using var document = JsonDocument.Parse(json);
             return document.RootElement.ValueKind switch
             {
-                JsonValueKind.Array => document.RootElement.EnumerateArray().Any(element => IsEstablishment(element, establishmentId)),
-                JsonValueKind.Object => IsEstablishment(document.RootElement, establishmentId),
-                _ => false
+                JsonValueKind.Array => document.RootElement.EnumerateArray().Select(ReadMembership).OfType<EstablishmentMembership>().ToList(),
+                JsonValueKind.Object => ReadMembership(document.RootElement) is { } single ? [single] : [],
+                _ => []
             };
         }
         catch (JsonException)
         {
-            return false;
+            return [];
         }
     }
 
-    private static bool IsEstablishment(JsonElement element, Guid establishmentId) =>
-        element.ValueKind == JsonValueKind.Object
-        && element.TryGetProperty("id", out var id)
-        && id.ValueKind == JsonValueKind.String
-        && Guid.TryParse(id.GetString(), out var parsed)
-        && parsed == establishmentId;
+    private static EstablishmentMembership? ReadMembership(JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object
+            || !element.TryGetProperty("id", out var id)
+            || id.ValueKind != JsonValueKind.String
+            || !Guid.TryParse(id.GetString(), out var parsed))
+            return null;
+
+        var roles = element.TryGetProperty("roles", out var rolesElement) && rolesElement.ValueKind == JsonValueKind.Array
+            ? rolesElement.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.String).Select(r => r.GetString()!).ToList()
+            : [];
+        return new EstablishmentMembership(parsed, roles);
+    }
 }

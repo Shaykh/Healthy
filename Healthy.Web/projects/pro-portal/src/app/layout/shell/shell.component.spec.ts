@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
+import { AUTH_CONFIG } from '@healthy/shared/auth';
 import { provideTestTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 import { ShellComponent } from './shell.component';
 
@@ -21,7 +22,11 @@ describe('ShellComponent', () => {
 
   const create = async (): Promise<HTMLElement> => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideTestTransloco({ en: EN, fr: FR })],
+      providers: [
+        provideRouter([]),
+        provideTestTransloco({ en: EN, fr: FR }),
+        { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
+      ],
     });
     transloco = TestBed.inject(TranslocoService);
     await firstValueFrom(transloco.load('en'));
@@ -50,6 +55,8 @@ describe('ShellComponent', () => {
     expect(el.querySelectorAll('select.shell__lang-select option').length).toBe(2);
     expect(el.querySelector('footer')?.textContent).toContain(`© ${new Date().getFullYear()} Seneya. All rights reserved.`);
     expect(el.querySelector('main')).not.toBeNull();
+    expect(el.querySelector('header app-account-menu')).not.toBeNull();
+    expect(el.querySelector('header app-establishment-selector')).not.toBeNull();
   });
 
   it('Given_FrenchSelected_When_LanguageChanges_Then_TextsAreTranslatedAndPreferenceIsStored', async () => {

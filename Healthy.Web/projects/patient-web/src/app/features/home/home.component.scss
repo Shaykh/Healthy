@@ -22,3 +22,22 @@
   background: var(--hy-color-info-container);
   color: var(--hy-color-info-text);
 }
+
+.home__pending {
+  margin-top: var(--hy-space-24);
+  padding: var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface-default);
+}
+
+.home__pending-title {
+  margin: 0 0 var(--hy-space-8);
+  font-size: 1.25rem;
+  color: var(--hy-color-text-primary);
+}
+
+.home__pending-text {
+  margin: 0;
+  color: var(--hy-color-text-secondary);
+}
