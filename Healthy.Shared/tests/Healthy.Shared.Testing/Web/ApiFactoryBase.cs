@@ -50,9 +50,7 @@ public abstract class ApiFactoryBase<TProgram, TDbContext>(
     // Garde évaluée à la construction : un courtier sans exchange unique ferait publier et consommer l'API sur l'exchange partagé des appsettings.
     private readonly string? _exchange = ValidateExchange(rabbitConnectionString, exchange);
 
-    private readonly Lazy<Task> _migration = new(() => PostgreSqlFixture.MigrateAsync<TDbContext>(
-        postgresConnectionString,
-        options => (TDbContext)Activator.CreateInstance(typeof(TDbContext), options)!));
+    private Lazy<Task>? _migration;
 
     /// <summary>
     /// <c>true</c> (défaut) : le schéma de test pilote l'authentification (rôles dans <c>X-Test-Roles</c>). <c>false</c> : le schéma n'est pas remplacé et
@@ -74,7 +72,16 @@ public abstract class ApiFactoryBase<TProgram, TDbContext>(
     }
 
     /// <summary>Applique les migrations EF Core réelles sur la base de test (idempotent, une seule exécution par fabrique).</summary>
-    public Task MigrateDatabaseAsync() => _migration.Value;
+    public Task MigrateDatabaseAsync() => (_migration ??= new Lazy<Task>(() => PostgreSqlFixture.MigrateAsync<TDbContext>(
+        MigrationConnectionString,
+        options => (TDbContext)Activator.CreateInstance(typeof(TDbContext), options)!,
+        ConfigureNpgsql))).Value;
+
+    /// <summary>Chaîne de connexion utilisée pour migrer la base : celle de l'API par défaut ; à surcharger pour migrer sous le rôle propriétaire (<c>healthy_migrator</c>) quand l'API tourne sous <c>healthy_app</c>.</summary>
+    protected virtual string MigrationConnectionString => postgresConnectionString;
+
+    /// <summary>Configuration du fournisseur Npgsql utilisée pour migrer la base de test (par exemple <c>UseNetTopologySuite()</c>) ; aucune par défaut.</summary>
+    protected virtual Action<Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure.NpgsqlDbContextOptionsBuilder>? ConfigureNpgsql => null;
 
     /// <inheritdoc />
     protected override IHost CreateHost(IHostBuilder builder)

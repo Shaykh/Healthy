@@ -38,13 +38,14 @@ public sealed class EventClassificationRulesTests
     }
 
     [Fact]
-    public void Given_SharedIntegrationEvents_When_CheckingRule_Then_AllSixteenEventsAreClassified()
+    public void Given_SharedIntegrationEvents_When_CheckingRule_Then_AllEventsAreClassified()
     {
         var assembly = typeof(IntegrationEvent).Assembly;
 
         MessagingRules.IntegrationEventsAreClassified([assembly], requireAtLeastOneEvent: true).ThrowIfFailed();
 
-        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(16);
+        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; ceux de Staff publiés à la Task 7 s'ajoutent à ce total).
+        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(29);
     }
 
     [Theory]

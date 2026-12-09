@@ -6,3 +6,8 @@
 --                    il n'a que les droits de lecture et d'écriture accordés dans init-database.sql.
 CREATE ROLE healthy_migrator LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'migrator_password';
 CREATE ROLE healthy_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'app_password';
+-- healthy_directory_system (itération 12, D3) : rôle de lecture « système » réservé à Directory, circonscrit à la vue
+-- pending_establishment_verifications (file des établissements à vérifier, sans donnée personnelle) ; sans SUPERUSER ni BYPASSRLS.
+-- Ses droits sont accordés par la migration de Directory ; sa connexion est la seule exception à l'isolation par établissement
+-- (test d'architecture de Directory).
+CREATE ROLE healthy_directory_system LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'directory_system_password';

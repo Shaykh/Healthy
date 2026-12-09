@@ -325,7 +325,7 @@ Le contenu du dossier (`Content`) **ne figure pas** dans l'événement.
 | | | `Until` | `DateTime?` | T |
 | | | `CancelUpcomingAppointments` | `bool` | T |
 | `EstablishmentSettingsChangedIntegrationEvent` (`directory.establishment-settings-changed`) | `internal` | `EstablishmentId` | `Guid` | T |
-| | | `Settings` | objet : `BookingHorizonDays`, `MinimumNoticeHours`, `FreeCancellationHours` (`int`), `OnSitePaymentAllowed` (`bool`), `DepositPercent` (`int`), `Reminders` (liste de durées ISO 8601) : valeurs **effectives** | T |
+| | | `Settings` | objet : `BookingHorizonDays`, `MinimumNoticeHours`, `FreeCancellationHours` (`int`), `OnSitePaymentAllowed` (`bool`), `DepositPercent` (`int`), `Reminders` (liste : `PT<n>H` ou `PT<n>M` avant le rendez-vous, ou `D-1@HH:MM` la veille à l'heure locale de l'établissement, fuseau `Africa/Abidjan` ; défaut `["D-1@18:00","PT2H"]`) : valeurs **effectives** | T |
 | | | `Version` | `int` | T |
 | | | `EffectiveFrom` | `DateTime` | T |
 | `ReferentialChangedIntegrationEvent` (`directory.referential-changed`) | `public` | `Kind` | `string` (`specialties`, `professions`, `communes`, `neighbourhoods`) | T |
@@ -360,7 +360,12 @@ Le nom, le type MIME et l'emplacement du fichier ne figurent pas dans l'événem
 | `Reason` | `string?` (motif saisi ; jamais d'information de santé) | T |
 | `OccurredAt` | `DateTime` | T |
 
-Les lectures de justificatifs par un rôle de plateforme sont écrites **directement** dans `admin_audit_log` par Compliance (sans événement).
+Les lectures de justificatifs par un rôle de plateforme sont écrites **directement** dans `admin_audit_log` par Compliance (sans événement, D4), dans la même transaction que la lecture ; deux actions s'ajoutent à la liste ci-dessus :
+
+| Action | Écrite par | `SubjectKind` | `SubjectId` |
+| --- | --- | --- | --- |
+| `read-document` | `getVerificationDocument` (émission d'un lien signé de 5 minutes) | `document` | identifiant du justificatif |
+| `read-documents` | `listVerificationDocuments` (liste des justificatifs d'un sujet) | `professional` ou `establishment` (`unknown` si le sujet n'a aucun justificatif) | identifiant du professionnel ou de l'établissement |
 
 ## 5. Garanties de livraison
 

@@ -1,0 +1,317 @@
+[
+  {
+    "kind": "communes",
+    "code": "abobo",
+    "label": "Abobo",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "adjame",
+    "label": "Adjamé",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "anyama",
+    "label": "Anyama",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "attecoube",
+    "label": "Attécoubé",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "bingerville",
+    "label": "Bingerville",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "cocody",
+    "label": "Cocody",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "koumassi",
+    "label": "Koumassi",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "marcory",
+    "label": "Marcory",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "plateau",
+    "label": "Plateau",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "port-bouet",
+    "label": "Port-Bouët",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "songon",
+    "label": "Songon",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "treichville",
+    "label": "Treichville",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "communes",
+    "code": "yopougon",
+    "label": "Yopougon",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "professions",
+    "code": "medecin",
+    "label": "Médecin",
+    "parentCode": null,
+    "requiresOrderRegistration": true
+  },
+  {
+    "kind": "professions",
+    "code": "chirurgien-dentiste",
+    "label": "Chirurgien-dentiste",
+    "parentCode": null,
+    "requiresOrderRegistration": true
+  },
+  {
+    "kind": "professions",
+    "code": "pharmacien",
+    "label": "Pharmacien",
+    "parentCode": null,
+    "requiresOrderRegistration": true
+  },
+  {
+    "kind": "professions",
+    "code": "sage-femme",
+    "label": "Sage-femme",
+    "parentCode": null,
+    "requiresOrderRegistration": true
+  },
+  {
+    "kind": "professions",
+    "code": "infirmier",
+    "label": "Infirmier",
+    "parentCode": null,
+    "requiresOrderRegistration": false
+  },
+  {
+    "kind": "professions",
+    "code": "kinesitherapeute",
+    "label": "Kinésithérapeute",
+    "parentCode": null,
+    "requiresOrderRegistration": false
+  },
+  {
+    "kind": "professions",
+    "code": "psychologue",
+    "label": "Psychologue",
+    "parentCode": null,
+    "requiresOrderRegistration": false
+  },
+  {
+    "kind": "professions",
+    "code": "orthophoniste",
+    "label": "Orthophoniste",
+    "parentCode": null,
+    "requiresOrderRegistration": false
+  },
+  {
+    "kind": "professions",
+    "code": "dieteticien",
+    "label": "Diététicien-nutritionniste",
+    "parentCode": null,
+    "requiresOrderRegistration": false
+  },
+  {
+    "kind": "professions",
+    "code": "technicien-laboratoire",
+    "label": "Technicien de laboratoire",
+    "parentCode": null,
+    "requiresOrderRegistration": false
+  },
+  {
+    "kind": "specialties",
+    "code": "medecine-generale",
+    "label": "Médecine générale",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "medecine-interne",
+    "label": "Médecine interne",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "pediatrie",
+    "label": "Pédiatrie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "gynecologie-obstetrique",
+    "label": "Gynécologie-obstétrique",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "cardiologie",
+    "label": "Cardiologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "dermatologie",
+    "label": "Dermatologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "ophtalmologie",
+    "label": "Ophtalmologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "orl",
+    "label": "ORL",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "gastro-enterologie",
+    "label": "Gastro-entérologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "neurologie",
+    "label": "Neurologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "psychiatrie",
+    "label": "Psychiatrie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "rhumatologie",
+    "label": "Rhumatologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "endocrinologie-diabetologie",
+    "label": "Endocrinologie-diabétologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "pneumologie",
+    "label": "Pneumologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "nephrologie",
+    "label": "Néphrologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "urologie",
+    "label": "Urologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "infectiologie",
+    "label": "Infectiologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "chirurgie-generale",
+    "label": "Chirurgie générale",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "traumatologie-orthopedie",
+    "label": "Traumatologie-orthopédie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "radiologie",
+    "label": "Radiologie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "odontologie-generale",
+    "label": "Odontologie générale",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "specialties",
+    "code": "orthodontie",
+    "label": "Orthodontie",
+    "parentCode": null,
+    "requiresOrderRegistration": null
+  }
+]

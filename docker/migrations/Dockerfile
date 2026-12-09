@@ -18,8 +18,10 @@ COPY Healthy.Inventory/src Healthy.Inventory/src
 COPY Healthy.MedicalRecords/src Healthy.MedicalRecords/src
 COPY Healthy.Appointment/src Healthy.Appointment/src
 COPY Healthy.Notification/src Healthy.Notification/src
+COPY Healthy.Directory/src Healthy.Directory/src
+COPY Healthy.Compliance/src Healthy.Compliance/src
 RUN set -e; \
-    for s in Patient Staff Billing Inventory MedicalRecords Appointment Notification; do \
+    for s in Patient Staff Billing Inventory MedicalRecords Appointment Notification Directory Compliance; do \
       dotnet restore Healthy.$s/src/Healthy.$s.Api/Healthy.$s.Api.csproj; \
       dotnet ef migrations bundle \
         --project Healthy.$s/src/Healthy.$s.Infrastructure/Healthy.$s.Infrastructure.csproj \

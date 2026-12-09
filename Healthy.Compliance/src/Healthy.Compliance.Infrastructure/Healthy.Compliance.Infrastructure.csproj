@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Healthy.Compliance.Domain\Healthy.Compliance.Domain.csproj" />
+    <ProjectReference Include="..\Healthy.Compliance.Application\Healthy.Compliance.Application.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Application\Healthy.Shared.Application.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Domain\Healthy.Shared.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Healthy.Compliance.Infrastructure.Tests" />
+    <InternalsVisibleTo Include="Healthy.Compliance.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="RabbitMQ.Client" />
+  </ItemGroup>
+
+</Project>

@@ -1,4 +1,4 @@
-# Full stack: 7 APIs, Gateway, back-office and migration job, on top of the infrastructure of docker-compose.yml.
+# Full stack: 9 APIs, Gateway, back-office and migration job, on top of the infrastructure of docker-compose.yml.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 #
@@ -118,6 +118,48 @@ services:
     ports:
       - "5168:8080"
     depends_on: *backend-depends-on
+
+  directory-api:
+    build:
+      context: .
+      dockerfile: Healthy.Directory/src/Healthy.Directory.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyDirectory;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      # Read-only system role (D3): pending establishment verifications view only.
+      ConnectionStrings__DirectorySystem: Host=postgres;Port=5432;Database=HealthyDirectory;Username=healthy_directory_system;Password=${HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD:-healthy_directory_system_dev}
+      Redis__ConnectionString: redis:6379
+    ports:
+      - "5172:8080"
+    depends_on:
+      <<: *backend-depends-on
+      redis:
+        condition: service_healthy
+
+  compliance-api:
+    build:
+      context: .
+      dockerfile: Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyCompliance;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      Redis__ConnectionString: redis:6379
+      # Object storage (D5): internal URL for the API, public URL (seen from the browser) for the signed links of 5 minutes.
+      DocumentStore__Provider: S3
+      DocumentStore__ServiceUrl: http://minio:9000
+      DocumentStore__PublicEndpoint: http://localhost:${MINIO_PORT:-9000}
+      DocumentStore__AccessKey: ${MINIO_ROOT_USER:-healthy-minio}
+      DocumentStore__SecretKey: ${MINIO_ROOT_PASSWORD:-healthy-minio-dev}
+      DocumentStore__BucketName: healthy-verification-documents
+      DocumentStore__ServerSideEncryptionKeyId: ${MINIO_KMS_KEY_NAME:-healthy-dev-key}
+    ports:
+      - "5173:8080"
+    depends_on:
+      <<: *backend-depends-on
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
 
   gateway:
     build:

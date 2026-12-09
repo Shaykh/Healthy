@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Healthy.Directory.Api/Healthy.Directory.Api.csproj" />
+    <Project Path="src/Healthy.Directory.Application/Healthy.Directory.Application.csproj" />
+    <Project Path="src/Healthy.Directory.Domain/Healthy.Directory.Domain.csproj" />
+    <Project Path="src/Healthy.Directory.Infrastructure/Healthy.Directory.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Healthy.Directory.Api.Tests/Healthy.Directory.Api.Tests.csproj" />
+    <Project Path="tests/Healthy.Directory.Application.Tests/Healthy.Directory.Application.Tests.csproj" />
+    <Project Path="tests/Healthy.Directory.ArchitectureTests/Healthy.Directory.ArchitectureTests.csproj" />
+    <Project Path="tests/Healthy.Directory.Domain.Tests/Healthy.Directory.Domain.Tests.csproj" />
+    <Project Path="tests/Healthy.Directory.Infrastructure.Tests/Healthy.Directory.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Healthy.Directory.IntegrationTests/Healthy.Directory.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

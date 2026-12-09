@@ -26,7 +26,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public int? MinimumNoticeHours { get; set; }
         /// <summary>The onSitePaymentAllowed property</summary>
         public bool? OnSitePaymentAllowed { get; set; }
-        /// <summary>The reminders property</summary>
+        /// <summary>Rappels envoyés au patient (RG-039). Chaque valeur est soit une durée ISO 8601 avant le rendez-vous (`PT&lt;n&gt;H` ou `PT&lt;n&gt;M`, `n` de 1 à 999),soit `D-1@HH:MM`, la veille à l&apos;heure locale de l&apos;établissement (fuseau `Africa/Abidjan`). Défaut : `[&quot;D-1@18:00&quot;, &quot;PT2H&quot;]`.Une valeur hors de ce format est refusée avec `directory.setting_out_of_bounds`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? Reminders { get; set; }

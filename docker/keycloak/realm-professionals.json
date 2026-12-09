@@ -9,7 +9,18 @@
     "en"
   ],
   "defaultLocale": "fr",
-  "registrationAllowed": false,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@healthy.local",
+    "fromDisplayName": "Seneya",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "registrationAllowed": true,
+  "verifyEmail": true,
+  "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "editUsernameAllowed": false,
@@ -488,6 +499,25 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "healthy-staff-admin",
+      "name": "Seneya Staff identity synchronisation",
+      "description": "Confidential client of the Staff service (iteration 12, D7): sets the professional_id and establishments attributes and the mfa_required role through the administration API. Development secret only.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "healthy-staff-admin-dev-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "components": {
@@ -787,6 +817,20 @@
         "default-roles-professionals",
         "support"
       ]
+    },
+    {
+      "username": "service-account-healthy-staff-admin",
+      "enabled": true,
+      "serviceAccountClientId": "healthy-staff-admin",
+      "realmRoles": [
+        "default-roles-professionals"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users"
+        ]
+      }
     }
   ]
 }

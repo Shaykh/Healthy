@@ -132,10 +132,13 @@ class RealmClaimsIT {
 
     @Test
     void Given_RepeatedWrongPasswords_When_SigningIn_Then_TemporarilyLocked() throws Exception {
-        var username = "lock-" + UUID.randomUUID();
+        // Le realm utilise l'e-mail comme nom d'utilisateur (inscription, itération 12) : le nom d'utilisateur est donc l'adresse.
+        var username = "lock-" + UUID.randomUUID() + "@example.test";
         var user = new UserRepresentation();
         user.setUsername(username);
-        user.setEmail(username + "@example.test");
+        user.setEmail(username);
+        // verifyEmail est actif dans le realm : une adresse non vérifiée bloquerait la connexion par mot de passe.
+        user.setEmailVerified(true);
         user.setFirstName("Lock");
         user.setLastName("Test");
         user.setEnabled(true);

@@ -8,5 +8,7 @@
   "MedicalRecords": 90,
   "Notification": 83,
   "Patient": 88,
-  "Staff": 88
+  "Staff": 88,
+  "Compliance": 88,
+  "Directory": 77
 }

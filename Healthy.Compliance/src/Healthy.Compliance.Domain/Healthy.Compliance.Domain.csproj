@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Healthy.Compliance.Domain.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Domain\Healthy.Shared.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

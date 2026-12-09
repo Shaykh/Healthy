@@ -44,6 +44,13 @@ public static class EstablishmentClaims
     }
 
     /// <summary>
+    /// Appartenances (établissement et rôles) de l'utilisateur d'après ses claims <c>establishments</c>, quelle que soit la forme du claim (tableau JSON ou
+    /// un claim par objet) ; une valeur illisible est ignorée. Sert à lister « mes établissements » (itération 12).
+    /// </summary>
+    public static IReadOnlyList<EstablishmentMembership> GetMemberships(ClaimsPrincipal user) =>
+        user.FindAll(ClaimType).SelectMany(claim => ReadMemberships(claim.Value)).ToList();
+
+    /// <summary>
     /// Rôles que l'utilisateur détient dans <paramref name="establishmentId"/> d'après le claim <c>establishments</c> ; vide hors appartenance ou si le claim est illisible.
     /// </summary>
     public static IReadOnlySet<string> GetRoles(ClaimsPrincipal user, Guid establishmentId)

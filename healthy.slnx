@@ -8,6 +8,8 @@
     <Project Path="Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Healthy.MedicalRecords.Api.csproj" />
     <Project Path="Healthy.Appointment/src/Healthy.Appointment.Api/Healthy.Appointment.Api.csproj" />
     <Project Path="Healthy.Notification/src/Healthy.Notification.Api/Healthy.Notification.Api.csproj" />
+    <Project Path="Healthy.Compliance/src/Healthy.Compliance.Api/Healthy.Compliance.Api.csproj" />
+    <Project Path="Healthy.Directory/src/Healthy.Directory.Api/Healthy.Directory.Api.csproj" />
   </Folder>
   <Folder Name="/shared/">
     <Project Path="Healthy.Shared/src/Healthy.Shared.Web/Healthy.Shared.Web.csproj" />

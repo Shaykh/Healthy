@@ -8,14 +8,15 @@ namespace Healthy.Shared.Testing.Containers;
 
 /// <summary>
 /// Fixture xUnit qui démarre un conteneur PostgreSQL partagé par toute une collection de tests.
-/// L'image est identique à celle du <c>docker-compose.yml</c> (parité développement / test).
+/// L'image est identique à celle du <c>docker-compose.yml</c> (parité développement / test) : PostgreSQL 19 avec PostGIS (itération 12, D17),
+/// qui rétablit la parité rompue depuis la montée du compose en version 19 (REV-08-009).
 /// </summary>
-public sealed class PostgreSqlFixture : IAsyncLifetime
+public class PostgreSqlFixture : IAsyncLifetime
 {
-    /// <summary>Image épinglée, identique au docker-compose.yml du dépôt.</summary>
-    public const string Image = "postgres:16-alpine";
+    /// <summary>Image épinglée par digest, identique au docker-compose.yml du dépôt (image officielle <c>postgis/postgis</c>, PostgreSQL 19, PostGIS 3.7).</summary>
+    public const string Image = "postgis/postgis:19-3.7-alpine@sha256:e26b52b9482e07093cd79d8d302f5615bf452fd9d8584e2673762fd3394a1db4";
 
-    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image).Build();
+    private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image).WithCommand("-c", "max_connections=400").Build();
 
     /// <summary>Chaîne de connexion vers la base par défaut du conteneur (disponible après le démarrage).</summary>
     public string ConnectionString => _container.GetConnectionString();
@@ -55,7 +56,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     /// <summary>
     /// Démarre le conteneur puis crée les deux rôles de la plateforme (D2 de l'itération 09), sur le modèle de <c>docker/postgres/init.sql</c>.
     /// </summary>
-    public async Task InitializeAsync()
+    public virtual async Task InitializeAsync()
     {
         await _container.StartAsync();
 
@@ -69,7 +70,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     }
 
     /// <inheritdoc />
-    public async Task DisposeAsync() => await _container.DisposeAsync();
+    public virtual async Task DisposeAsync() => await _container.DisposeAsync();
 
     /// <summary>
     /// Crée une base neuve et renvoie sa chaîne de connexion, ce qui isole les classes de test entre elles.
@@ -126,10 +127,14 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     /// <typeparam name="TContext">Type du DbContext à migrer.</typeparam>
     /// <param name="connectionString">Chaîne de connexion de la base cible (voir <see cref="CreateDatabaseAsync"/>).</param>
     /// <param name="factory">Construit le contexte à partir des options Npgsql préparées.</param>
-    public static async Task MigrateAsync<TContext>(string connectionString, Func<DbContextOptions<TContext>, TContext> factory)
+    /// <param name="configureNpgsql">Configuration facultative du fournisseur (par exemple <c>UseNetTopologySuite()</c> pour un modèle géographique).</param>
+    public static async Task MigrateAsync<TContext>(
+        string connectionString,
+        Func<DbContextOptions<TContext>, TContext> factory,
+        Action<Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure.NpgsqlDbContextOptionsBuilder>? configureNpgsql = null)
         where TContext : DbContext
     {
-        var options = new DbContextOptionsBuilder<TContext>().UseNpgsql(connectionString).Options;
+        var options = new DbContextOptionsBuilder<TContext>().UseNpgsql(connectionString, configureNpgsql).Options;
         await using var context = factory(options);
         await context.Database.MigrateAsync();
     }

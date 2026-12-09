@@ -12,6 +12,12 @@ export interface EstablishmentSettings {
   freeCancellationHours?: number;
   minimumNoticeHours?: number;
   onSitePaymentAllowed?: boolean;
+
+  /**
+   * Rappels envoyés au patient (RG-039). Chaque valeur est soit une durée ISO 8601 avant le rendez-vous (`PT<n>H` ou `PT<n>M`, `n` de 1 à 999),
+   * soit `D-1@HH:MM`, la veille à l'heure locale de l'établissement (fuseau `Africa/Abidjan`). Défaut : `["D-1@18:00", "PT2H"]`.
+   * Une valeur hors de ce format est refusée avec `directory.setting_out_of_bounds`.
+   */
   reminders?: Array<string>;
 
   /**

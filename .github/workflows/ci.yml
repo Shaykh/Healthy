@@ -69,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        solution: [Shared, Gateway, Appointment, Billing, Inventory, MedicalRecords, Notification, Patient, Staff]
+        solution: [Shared, Gateway, Appointment, Billing, Inventory, MedicalRecords, Notification, Patient, Staff, Compliance, Directory]
     steps:
       - name: No change for this solution
         if: env.RUN_SOLUTION != 'true'
@@ -194,6 +194,22 @@ jobs:
           --filter "Category=Integration"
           --collect:"XPlat Code Coverage"
           --logger "trx;LogFileName=Notification.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/results"
+      - name: Test Healthy.Compliance integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Compliance')
+        run: >
+          dotnet test Healthy.Compliance/tests/Healthy.Compliance.IntegrationTests
+          --filter "Category=Integration"
+          --collect:"XPlat Code Coverage"
+          --logger "trx;LogFileName=Compliance.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/results"
+      - name: Test Healthy.Directory integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Directory')
+        run: >
+          dotnet test Healthy.Directory/tests/Healthy.Directory.IntegrationTests
+          --filter "Category=Integration"
+          --collect:"XPlat Code Coverage"
+          --logger "trx;LogFileName=Directory.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       # Integration coverage is published in the job summary and is not blocking (D31).
       - name: Coverage summary (not blocking)
@@ -495,7 +511,7 @@ jobs:
       - name: NuGet audit (every solution)
         run: |
           mkdir -p "${{ runner.temp }}/audit"
-          for solution in Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff E2E; do
+          for solution in Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory E2E; do
             dotnet restore "Healthy.${solution}/Healthy.${solution}.slnx" > /dev/null
             dotnet list "Healthy.${solution}/Healthy.${solution}.slnx" package --vulnerable --include-transitive --no-restore --format json > "${{ runner.temp }}/audit/nuget-${solution}.json"
           done
