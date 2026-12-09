@@ -187,9 +187,9 @@ Expected: vert ; le point d'arrêt 2 joue une passe d'intégration unique sous W
 - Modify: `Healthy.Staff/src/…` (agrégats `Professional`, `Membership`, `Act`, commandes, requêtes, contrôleurs, migrations avec RLS), `Healthy.Shared/src/…/Authorization/` (`IsOwnAgenda`, D13), `CqrsConventions` si de nouvelles interfaces apparaissent
 - Test: `Healthy.Staff/tests/…`, `Healthy.Shared/tests/…`
 
-- [ ] **Step 1:** tests rouges d'abord : RG-010 (pièces selon la profession), RG-011, RG-014, RG-016 (D9), RG-017 (expiration à 7 jours, dernier administrateur, acceptation par l'e-mail du jeton), RG-018 ; transitions de vérification et suspension ; `own-agenda` ; `supportSearchProfessionals` (champs exposés, consultation journalisée, CT-12-025) ; tests croisés sur `memberships` et `acts` ; politiques des routes ; contrats de `staff.*` ; consommateurs `directory.establishment-created`, `directory.referential-changed`, `compliance.verification-document-added` idempotents.
-- [ ] **Step 2:** implémenter ; les routes héritées `/api/staff` et leurs tests restent inchangés ; `legacy-endpoints.txt` inchangé (ne fait que décroître).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : RG-010 (pièces selon la profession), RG-011, RG-014, RG-016 (D9), RG-017 (expiration à 7 jours, dernier administrateur, acceptation par l'e-mail du jeton), RG-018 ; transitions de vérification et suspension ; `own-agenda` ; `supportSearchProfessionals` (champs exposés, consultation journalisée, CT-12-025) ; tests croisés sur `memberships` et `acts` ; politiques des routes ; contrats de `staff.*` ; consommateurs `directory.establishment-created`, `directory.referential-changed`, `compliance.verification-document-added` idempotents.
+- [x] **Step 2:** implémenter ; les routes héritées `/api/staff` et leurs tests restent inchangés ; `legacy-endpoints.txt` inchangé (ne fait que décroître).
+- [x] **Step 3: Vérifier**
 ```
 dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "Category!=Integration"
 dotnet test Healthy.Shared/Healthy.Shared.slnx --filter "Category!=Integration"
@@ -203,9 +203,9 @@ Expected: vert.
 - Create: port `IProfessionalIdentityAdmin` (Staff.Application), adaptateur Keycloak et simulateur (Staff.Infrastructure), consommateur `staff.identity-sync`
 - Test: `Healthy.Staff/tests/Healthy.Staff.IntegrationTests/` (conteneur Keycloak de l'image du dépôt, realm `professionals` importé)
 
-- [ ] **Step 1:** tests rouges d'abord : attribut `establishments` recalculé depuis les appartenances actives (ajout, changement de rôles, révocation, expiration) ; `professional_id` posé à l'inscription du profil ; `mfa_required` ajouté puis retiré ; rejeu du même message sans double effet ; Keycloak indisponible : message en reprise puis DLQ (CT-12-021).
-- [ ] **Step 2:** implémenter ; secret du client par configuration (`Keycloak:Admin:ClientSecret`), jamais journalisé.
-- [ ] **Step 3: Vérifier** : `dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "Category=Integration"` (WSL) ; vert.
+- [x] **Step 1:** tests rouges d'abord : attribut `establishments` recalculé depuis les appartenances actives (ajout, changement de rôles, révocation, expiration) ; `professional_id` posé à l'inscription du profil ; `mfa_required` ajouté puis retiré ; rejeu du même message sans double effet ; Keycloak indisponible : message en reprise puis DLQ (CT-12-021).
+- [x] **Step 2:** implémenter ; secret du client par configuration (`Keycloak:Admin:ClientSecret`), jamais journalisé.
+- [x] **Step 3: Vérifier** : `dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "Category=Integration"` (WSL) ; vert.
 
 ### Task 9: Envoyer les e-mails par Notification (D8)
 
@@ -213,9 +213,9 @@ Expected: vert.
 - Modify: `Healthy.Notification/src/…` (`IEmailSender`, adaptateur SMTP, simulateur, gabarits `fr`, consommateurs, projections `professional_contacts` et `establishment_admins`, migrations), `docker-compose.full.yml` (SMTP vers Mailpit)
 - Test: `Healthy.Notification/tests/…`
 
-- [ ] **Step 1:** tests rouges d'abord : un e-mail par événement de D8, destinataire issu de la projection, aucun e-mail en double au rejeu ; gabarits sans donnée hors du besoin ; adresse journalisée masquée ; échec SMTP : reprise puis DLQ.
-- [ ] **Step 2:** implémenter.
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : un e-mail par événement de D8, destinataire issu de la projection, aucun e-mail en double au rejeu ; gabarits sans donnée hors du besoin ; adresse journalisée masquée ; échec SMTP : reprise puis DLQ.
+- [x] **Step 2:** implémenter.
+- [x] **Step 3: Vérifier**
 ```
 dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category!=Integration"
 dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category=Integration"   # WSL
@@ -228,9 +228,9 @@ Expected: vert.
 - Modify: `Healthy.Gateway/src/…/appsettings*.json` (routes `/api/v1/establishments`, `/api/v1/directory`, `/api/v1/professionals`, `/api/v1/verifications/…`, `/api/v1/memberships`, `/api/v1/invitations`, `/api/v1/acts`, `/api/v1/documents` ; clusters `directory-api`, `compliance-api`), `Healthy.Gateway/tests/…` (`ContractCoverageTests`), `docker-compose.full.yml`, `Healthy.E2E/`, `.github/workflows/ci.yml` (job `e2e`), `images.yml`
 - Test: `Healthy.E2E/` (CT-12-022)
 
-- [ ] **Step 1:** test E2E rouge d'abord : parcours 3.2 complet avec un professionnel inscrit par l'API de Keycloak (client `healthy-e2e`), une vérificatrice et un administrateur de plateforme du realm de développement, e-mails lus par l'API de Mailpit ; tests E2E existants inchangés.
-- [ ] **Step 2:** implémenter le routage ; taille maximale des requêtes de dépôt (10 Mo + marge) alignée entre la Gateway et Compliance.
-- [ ] **Step 3: Vérifier** (sous WSL, une passe pour le point d'arrêt)
+- [x] **Step 1:** test E2E rouge d'abord : parcours 3.2 complet avec un professionnel inscrit par l'API de Keycloak (client `healthy-e2e`), une vérificatrice et un administrateur de plateforme du realm de développement, e-mails lus par l'API de Mailpit ; tests E2E existants inchangés.
+- [x] **Step 2:** implémenter le routage ; taille maximale des requêtes de dépôt (10 Mo + marge) alignée entre la Gateway et Compliance.
+- [x] **Step 3: Vérifier** (sous WSL, une passe pour le point d'arrêt)
 ```
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build && dotnet test Healthy.E2E/Healthy.E2E.slnx
 dotnet test Healthy.Gateway/Healthy.Gateway.slnx --filter "Category!=Integration"

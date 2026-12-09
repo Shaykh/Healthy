@@ -9,7 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddSharedApiDefaults("Staff API");
 builder.Services.AddApplicationServices();
 builder.Services.AddStaffJsonOptions();
-builder.Services.AddInfrastructureServices(builder.Configuration);
+builder.Services.AddInfrastructureServices(builder.Configuration, builder.Environment);
 builder.Services.AddApiHealthChecks(builder.Configuration);
 
 var app = builder.Build();

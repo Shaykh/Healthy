@@ -97,6 +97,59 @@ public sealed class IntegrationEventHandlerTests
     }
 
     [Fact]
+    public async Task Given_VerificationWithdrawn_When_Handled_Then_TheStateIsNoLongerVerifiedAndEachEstablishmentFallsBackFromPublished()
+    {
+        var professionalId = Guid.NewGuid();
+        var establishment = Fakes.Verified();
+        establishment.RefreshPublication(1);
+        var state = ProfessionalState.Create(professionalId, ProfessionalState.VerifiedStatus, Fakes.Now.AddDays(-1));
+        var states = new Mock<IProfessionalStateRepository>();
+        states.Setup(s => s.GetAsync(professionalId, It.IsAny<CancellationToken>())).ReturnsAsync(state);
+        var lookup = new Mock<IPractitionerEstablishmentLookup>();
+        lookup.Setup(l => l.GetEstablishmentIdsAsync(professionalId, It.IsAny<CancellationToken>())).ReturnsAsync([establishment.Id]);
+        _fakes.Repository.Setup(r => r.GetAsync(establishment.Id, It.IsAny<CancellationToken>())).ReturnsAsync(establishment);
+        _fakes.Repository.Setup(r => r.CountVerifiedActivePractitionersAsync(establishment.Id, It.IsAny<CancellationToken>())).ReturnsAsync(0);
+
+        await WithdrawnHandler(states, lookup).HandleAsync(new ProfessionalVerificationWithdrawnIntegrationEvent { ProfessionalId = professionalId, OccurredOn = Fakes.Now });
+
+        state.IsVerified.ShouldBeFalse();
+        state.Status.ShouldBe(ProfessionalState.WithdrawnStatus);
+        _fakes.ContextsUsed.ShouldBe([establishment.Id]);
+        establishment.Status.ShouldBe(EstablishmentStatus.Verified);
+    }
+
+    [Fact]
+    public async Task Given_VerificationWithdrawnOlderThanTheState_When_Handled_Then_ItIsIgnored()
+    {
+        var professionalId = Guid.NewGuid();
+        var state = ProfessionalState.Create(professionalId, ProfessionalState.VerifiedStatus, Fakes.Now);
+        var states = new Mock<IProfessionalStateRepository>();
+        states.Setup(s => s.GetAsync(professionalId, It.IsAny<CancellationToken>())).ReturnsAsync(state);
+        var lookup = new Mock<IPractitionerEstablishmentLookup>();
+
+        await WithdrawnHandler(states, lookup).HandleAsync(new ProfessionalVerificationWithdrawnIntegrationEvent { ProfessionalId = professionalId, OccurredOn = Fakes.Now.AddMinutes(-5) });
+
+        state.IsVerified.ShouldBeTrue();
+        _fakes.UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_UnknownProfessional_When_VerificationWithdrawn_Then_AWithdrawnStateIsCreatedSoALaterOlderVerifiedEventIsIgnored()
+    {
+        var professionalId = Guid.NewGuid();
+        var states = new Mock<IProfessionalStateRepository>();
+        var lookup = new Mock<IPractitionerEstablishmentLookup>();
+        lookup.Setup(l => l.GetEstablishmentIdsAsync(professionalId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        await WithdrawnHandler(states, lookup).HandleAsync(new ProfessionalVerificationWithdrawnIntegrationEvent { ProfessionalId = professionalId, OccurredOn = Fakes.Now });
+
+        states.Verify(s => s.AddAsync(It.Is<ProfessionalState>(p => p.ProfessionalId == professionalId && !p.IsVerified), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private ProfessionalVerificationWithdrawnIntegrationEventHandler WithdrawnHandler(Mock<IProfessionalStateRepository> states, Mock<IPractitionerEstablishmentLookup> lookup) =>
+        new(states.Object, lookup.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, NullLogger<ProfessionalVerificationWithdrawnIntegrationEventHandler>.Instance);
+
+    [Fact]
     public async Task Given_UnknownProfessional_When_Verified_Then_TheStateIsCreated()
     {
         var professionalId = Guid.NewGuid();

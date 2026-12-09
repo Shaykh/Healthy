@@ -4,6 +4,7 @@
 # Base images are pinned by digest (D6).
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+# Directory has a second, read-only context (system role, D3): its migrations belong to DirectoryDbContext (--context).
 # dotnet-ef is aligned with the EF Core version of Directory.Packages.props.
 ARG EF_TOOL_VERSION=10.0.6
 RUN dotnet tool install --global dotnet-ef --version ${EF_TOOL_VERSION}
@@ -22,11 +23,12 @@ COPY Healthy.Directory/src Healthy.Directory/src
 COPY Healthy.Compliance/src Healthy.Compliance/src
 RUN set -e; \
     for s in Patient Staff Billing Inventory MedicalRecords Appointment Notification Directory Compliance; do \
+      context=""; if [ "$s" = "Directory" ]; then context="--context DirectoryDbContext"; fi; \
       dotnet restore Healthy.$s/src/Healthy.$s.Api/Healthy.$s.Api.csproj; \
       dotnet ef migrations bundle \
         --project Healthy.$s/src/Healthy.$s.Infrastructure/Healthy.$s.Infrastructure.csproj \
         --startup-project Healthy.$s/src/Healthy.$s.Api/Healthy.$s.Api.csproj \
-        --configuration Release --force --output /bundles/efbundle-$s; \
+        $context --configuration Release --force --output /bundles/efbundle-$s; \
     done
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final

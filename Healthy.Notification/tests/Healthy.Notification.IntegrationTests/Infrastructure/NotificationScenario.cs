@@ -11,7 +11,7 @@ namespace Healthy.Notification.IntegrationTests.Infrastructure;
 /// </summary>
 public sealed class NotificationScenario : IAsyncDisposable
 {
-    /// <summary>Les huit files de consommation du service (noms fixes dans <c>AddSubscription</c>).</summary>
+    /// <summary>Les files de consommation du service (huit historiques et onze e-mails, itération 12) (noms fixes dans <c>AddSubscription</c>).</summary>
     public static readonly string[] ServiceQueues =
     [
         "notification.patient.created",
@@ -21,7 +21,18 @@ public sealed class NotificationScenario : IAsyncDisposable
         "notification.appointment.created",
         "notification.appointment.confirmed",
         "notification.appointment.rescheduled",
-        "notification.appointment.noshow"
+        "notification.appointment.noshow",
+        "notification.staff.professional-registered",
+        "notification.staff.professional-submitted",
+        "notification.staff.professional-verified",
+        "notification.staff.professional-rejected",
+        "notification.staff.professional-suspended",
+        "notification.staff.membership-changed",
+        "notification.staff.member-invited",
+        "notification.directory.establishment-submitted",
+        "notification.directory.establishment-verified",
+        "notification.directory.establishment-rejected",
+        "notification.directory.establishment-suspended"
     ];
 
     private static readonly int[] RetryDelaysMilliseconds = [5000, 30000, 120000];

@@ -23,7 +23,7 @@ public sealed class DocumentsController : ControllerBase
 {
     // Garde-fou du corps de requête (le fichier est tamponné) : bien au-delà des 10 Mo pour que le refus « trop volumineux » soit un 400 au code stable ;
     // un corps plus gros est refusé par le serveur (413).
-    private const long RequestLimitBytes = 32L * 1024 * 1024;
+    private const long RequestLimitBytes = 12L * 1024 * 1024;
 
     /// <summary>Liste les justificatifs d'un dossier (<c>listVerificationDocuments</c>).</summary>
     [HttpGet]

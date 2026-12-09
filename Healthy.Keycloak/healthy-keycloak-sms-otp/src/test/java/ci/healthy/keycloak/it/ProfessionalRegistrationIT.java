@@ -41,6 +41,9 @@ class ProfessionalRegistrationIT {
         // Le rôle « professional » est porté par le rôle par défaut du realm (composite).
         var roles = realm.users().get(users.get(0).getId()).roles().realmLevel().listAll();
         assertThat(roles).extracting(r -> r.getName()).contains("default-roles-professionals");
+        // Les rôles effectifs (composites développés) portent « professional » : sans lui, la politique POL-140 refuse un professionnel qui vient de s'inscrire.
+        var effective = realm.users().get(users.get(0).getId()).roles().realmLevel().listEffective();
+        assertThat(effective).extracting(r -> r.getName()).contains("professional");
     }
 
     /** Interroge l'API de Mailpit jusqu'à 30 s : l'envoi du message est asynchrone. */

@@ -52,6 +52,7 @@ Tous les tests s'exécutent séquentiellement (une seule collection, une fixture
 - CRUD patient : POST, GET par identifiant, PUT, DELETE, puis GET 404.
 - Parcours inter-services : création d'un patient et d'un membre du personnel, puis d'un rendez-vous, puis lecture des rendez-vous du patient.
 - Parcours par événements : rendez-vous confirmé puis terminé, puis facture brouillon visible par la Gateway en 15 secondes au plus.
+- Plateforme (itération 12, CT-12-022) : parcours 3.2 de bout en bout (`PlatformJourneyE2ETests`) : compte créé dans le realm `professionals` par le client `healthy-staff-admin`, profil, claims `professional_id` et `establishments` rafraîchis par la synchronisation de Staff, justificatifs déposés par la Gateway vers Compliance (MinIO), vérification par `platform-verifier`, établissement, site, acte, vérification de l'établissement jusqu'à l'état `published`, e-mails lus par l'API de Mailpit (`E2E:MailpitBaseUrl`, `http://localhost:8025` par défaut ; `E2E:StaffAdminSecret` pour le secret de développement) ; routes de la plateforme sans jeton : 401.
 - Résilience : `docker compose stop billing-api` donne `/health` 503, puis 200 après `start` ; `pause billing-api` (backend lent) donne 504 après le délai d'activité du cluster (30 s), puis la pile est rétablie par `unpause`.
 
 ## Intégration continue

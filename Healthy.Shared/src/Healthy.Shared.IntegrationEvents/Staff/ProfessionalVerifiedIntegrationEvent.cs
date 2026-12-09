@@ -2,7 +2,7 @@ namespace Healthy.Shared.IntegrationEvents.Staff;
 
 /// <summary>
 /// Publié (<c>staff.professional-verified</c>) lorsqu'un professionnel est vérifié, et de nouveau à la levée d'une suspension (<c>suspended</c> vers <c>verified</c>, D10).
-/// Consommé par Directory (projection <c>establishment_practitioners</c>, publication) et Notification. Identifiants et codes de référentiel seulement.
+/// Consommé par Directory (projection <c>establishment_practitioners</c>, publication), Staff (octroi du rôle <c>practitioner</c> au créateur non vérifié d'un cabinet, RG-016, file <c>staff.practitioner-grant</c>) et Notification. Identifiants et codes de référentiel seulement.
 /// </summary>
 [EventClassification(DataClassification.Internal)]
 public sealed record ProfessionalVerifiedIntegrationEvent : IntegrationEvent

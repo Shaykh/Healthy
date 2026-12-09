@@ -38,4 +38,19 @@ public sealed class AccessGuard(ICurrentUser user, IEstablishmentContext establi
         user.IsAuthenticated && establishmentContext.EstablishmentId is { } active && active == establishmentId
             ? Result.Success()
             : Result.Failure(AccessGuardErrors.OutOfScope);
+
+    /// <inheritdoc />
+    public Result IsOwnAgenda(Guid professionalId)
+    {
+        if (!user.IsAuthenticated)
+            return Result.Failure(AccessGuardErrors.OutOfScope);
+
+        var roles = user.ActiveEstablishmentRoles;
+        if (roles.Contains(Roles.EstablishmentAdmin))
+            return Result.Success();
+
+        return roles.Contains(Roles.Practitioner) && user.ProfessionalId is { } own && own == professionalId
+            ? Result.Success()
+            : Result.Failure(AccessGuardErrors.OutOfScope);
+    }
 }

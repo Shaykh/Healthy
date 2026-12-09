@@ -64,6 +64,7 @@ public static class DependencyInjection
             .AddSubscription<MembershipChangedIntegrationEvent>("directory.staff.membership-changed", "staff.membership-changed")
             .AddSubscription<ProfessionalVerifiedIntegrationEvent>("directory.staff.professional-verified", "staff.professional-verified")
             .AddSubscription<ProfessionalSuspendedIntegrationEvent>("directory.staff.professional-suspended", "staff.professional-suspended")
+            .AddSubscription<ProfessionalVerificationWithdrawnIntegrationEvent>("directory.staff.professional-verification-withdrawn", "staff.professional-verification-withdrawn")
             .AddSubscription<VerificationDocumentAddedIntegrationEvent>("directory.compliance.verification-document-added", "compliance.verification-document-added"));
 
         return services;

@@ -5,6 +5,9 @@ using Healthy.Compliance.Application.Ports;
 using Healthy.Compliance.Infrastructure.Storage;
 using Healthy.Compliance.IntegrationTests.Infrastructure;
 using Healthy.Shared.Testing.Containers;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using static Healthy.Compliance.IntegrationTests.Infrastructure.ComplianceTestSupport;
@@ -70,6 +73,30 @@ public sealed class DocumentsApiTests(PostgreSqlFixture postgres)
 
         response.IsSuccessStatusCode.ShouldBeFalse();
         (await response.Content.ReadAsStringAsync()).ShouldContain(code);
+        ((SimulatorDocumentStore)factory.Services.GetRequiredService<IDocumentStore>()).Count.ShouldBe(0);
+    }
+
+    /// <summary>
+    /// Limite de corps du dépôt (D5, décision du point d'arrêt 3) : 12 Mio portés par les métadonnées de la route (le serveur de test en mémoire n'applique pas la limite, Kestrel
+    /// la refuse par 413 en exploitation) ; un corps de 12 Mio + 1 n'écrit rien.
+    /// </summary>
+    [Fact]
+    public async Task Given_RequestBodyOverTwelveMebibytes_When_Posted_Then_TheRouteLimitIsTwelveMebibytesAndNothingIsWritten()
+    {
+        var (factory, _) = await StartAsync();
+        await using var _ = factory;
+        var uploads = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>() is { ActionName: "Upload" })
+            .ToList();
+        uploads.ShouldNotBeEmpty();
+        uploads.ShouldAllBe(endpoint => endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>()!.MaxRequestBodySize == 12L * 1024 * 1024);
+        var professionalId = Guid.NewGuid();
+        var client = factory.CreateClient().AsProfessional(professionalId);
+
+        var response = await client.SendAsync(UploadRequest(UploadForm(new byte[(12 * 1024 * 1024) + 1], "huge.pdf", "application/pdf", "diploma", professionalId)));
+
+        response.IsSuccessStatusCode.ShouldBeFalse();
         ((SimulatorDocumentStore)factory.Services.GetRequiredService<IDocumentStore>()).Count.ShouldBe(0);
     }
 

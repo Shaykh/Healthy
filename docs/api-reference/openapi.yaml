@@ -1383,7 +1383,7 @@ paths:
     post:
       operationId: createAct
       summary: Créer un acte
-      description: 'Refus `400` `staff.act_duration_invalid` si la durée n''est pas un multiple de 5 entre 5 et 240 minutes (RG-018).'
+      description: 'Refus `400` `staff.act_duration_invalid` si la durée n''est pas un multiple de 5 entre 5 et 240 minutes (RG-018). Refus `404` `staff.act_professional_not_practitioner` si `professionalId` n''est pas membre actif avec le rôle `practitioner` de l''établissement actif (hors portée).'
       tags:
       - Professionnels
       x-service: Staff
@@ -1411,11 +1411,13 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /api/v1/acts/{actId}:
     put:
       operationId: updateAct
       summary: Modifier un acte
-      description: 'Refus `400` `staff.act_duration_invalid` si la durée n''est pas un multiple de 5 entre 5 et 240 minutes (RG-018).'
+      description: 'Refus `400` `staff.act_duration_invalid` si la durée n''est pas un multiple de 5 entre 5 et 240 minutes (RG-018). Refus `404` `staff.act_professional_not_practitioner` si `professionalId` n''est pas membre actif avec le rôle `practitioner` de l''établissement actif (hors portée).'
       tags:
       - Professionnels
       x-service: Staff

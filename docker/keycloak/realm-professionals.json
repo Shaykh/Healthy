@@ -103,6 +103,24 @@
       {
         "name": "uma_authorization",
         "description": "${role_uma_authorization}"
+      },
+      {
+        "name": "default-roles-professionals",
+        "description": "${role_default-roles}",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "offline_access",
+            "uma_authorization",
+            "professional"
+          ],
+          "client": {
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
+          }
+        }
       }
     ]
   },
@@ -148,6 +166,7 @@
         "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:4300/*"
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "profile",
@@ -243,6 +262,7 @@
         "post.logout.redirect.uris": "http://localhost:4202/*"
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "profile",
@@ -334,6 +354,7 @@
         "post.logout.redirect.uris": ""
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "profile",
@@ -427,6 +448,7 @@
         "post.logout.redirect.uris": "ci.healthy.seneya.pro://callback"
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "profile",

@@ -1,11 +1,14 @@
 using System.Reflection;
 using FluentValidation;
+using Healthy.Notification.Application.Email;
 using Healthy.Notification.Application.IntegrationEvents;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
+using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Healthy.Notification.Application;
@@ -33,6 +36,20 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<AppointmentConfirmedIntegrationEvent>, AppointmentConfirmedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<AppointmentRescheduledIntegrationEvent>, AppointmentRescheduledIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<AppointmentNoShowIntegrationEvent>, AppointmentNoShowIntegrationEventHandler>();
+
+        // E-mails (D8) : projections, alertes à l'équipe de vérification et envoi dédupliqué
+        services.AddScoped<IEmailDispatcher, EmailDispatcher>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalRegisteredIntegrationEvent>, ProfessionalRegisteredIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<MemberInvitedIntegrationEvent>, MemberInvitedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalVerifiedIntegrationEvent>, ProfessionalVerifiedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalRejectedIntegrationEvent>, ProfessionalRejectedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalSuspendedIntegrationEvent>, ProfessionalSuspendedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalSubmittedIntegrationEvent>, ProfessionalSubmittedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<MembershipChangedIntegrationEvent>, MembershipChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<EstablishmentVerifiedIntegrationEvent>, EstablishmentVerifiedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<EstablishmentRejectedIntegrationEvent>, EstablishmentRejectedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<EstablishmentSuspendedIntegrationEvent>, EstablishmentSuspendedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<EstablishmentSubmittedIntegrationEvent>, EstablishmentSubmittedIntegrationEventHandler>();
 
         return services;
     }

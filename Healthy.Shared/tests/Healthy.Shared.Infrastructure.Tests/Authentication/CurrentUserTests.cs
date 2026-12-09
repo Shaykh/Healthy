@@ -112,4 +112,16 @@ public sealed class CurrentUserTests
     [Fact]
     public void Given_AnonymousRequest_When_Reading_Then_NotAuthenticated() =>
         Build(null, authenticated: false).IsAuthenticated.ShouldBeFalse();
+
+    [Fact]
+    public void Given_EmailClaim_When_Reading_Then_EmailIsExposed() =>
+        Build([new Claim("email", "dr.kouassi@example.org")]).Email.ShouldBe("dr.kouassi@example.org");
+
+    [Fact]
+    public void Given_MappedEmailClaim_When_Reading_Then_EmailIsExposed() =>
+        Build([new Claim(ClaimTypes.Email, "dr.kouassi@example.org")]).Email.ShouldBe("dr.kouassi@example.org");
+
+    [Fact]
+    public void Given_NoEmailClaim_When_Reading_Then_EmailIsNull() =>
+        Build([new Claim("sub", "user-1")]).Email.ShouldBeNull();
 }

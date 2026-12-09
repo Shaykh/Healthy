@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<MembershipChangedIntegrationEvent>, MembershipChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<ProfessionalVerifiedIntegrationEvent>, ProfessionalVerifiedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<ProfessionalSuspendedIntegrationEvent>, ProfessionalSuspendedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalVerificationWithdrawnIntegrationEvent>, ProfessionalVerificationWithdrawnIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<VerificationDocumentAddedIntegrationEvent>, VerificationDocumentAddedIntegrationEventHandler>();
 
         return services;

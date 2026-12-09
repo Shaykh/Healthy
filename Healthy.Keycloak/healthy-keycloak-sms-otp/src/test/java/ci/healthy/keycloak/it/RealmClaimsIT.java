@@ -41,6 +41,8 @@ class RealmClaimsIT {
         assertThat(establishments.get(1).get("id").asText()).isEqualTo(E2);
         assertThat(establishments.get(1).get("roles").get(0).asText()).isEqualTo("secretary");
         assertThat(claims.get("realm_access").get("roles").toString()).contains("professional", "doctor");
+        // Le claim sub (portée basic de Keycloak 25) identifie le professionnel pour Staff : sans lui, ICurrentUser.Subject est vide.
+        assertThat(claims.get("sub").asText()).isNotBlank();
     }
 
     @Test
@@ -72,6 +74,8 @@ class RealmClaimsIT {
         assertThat(claims.get("patient_id").asText()).isEqualTo("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
         assertThat(claims.get("aud").toString()).contains("healthy-api");
         assertThat(claims.has("establishments")).isFalse();
+        // Le claim sub (portée basic de Keycloak 25) doit aussi figurer dans le jeton patient.
+        assertThat(claims.get("sub").asText()).isNotBlank();
     }
 
     @Test

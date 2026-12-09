@@ -11,7 +11,7 @@ namespace Healthy.Directory.IntegrationTests.Api;
 
 /// <summary>
 /// Abonnements réels de Directory au courtier : <c>compliance.verification-document-added</c> alimente les justificatifs d'un établissement, et
-/// <c>staff.membership-changed</c> avec <c>staff.professional-verified</c> publient un établissement vérifié (RG-013). L'exchange est propre au test ; les files du service
+/// <c>staff.membership-changed</c> avec <c>staff.professional-verified</c> publient un établissement vérifié (RG-013), puis <c>staff.professional-verification-withdrawn</c> le ramène à vérifié. L'exchange est propre au test ; les files du service
 /// ont des noms fixes, nettoyés avant le démarrage.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -23,6 +23,7 @@ public sealed class ConsumerRoundTripTests(PostGisFixture postgis, RabbitMqFixtu
         "directory.staff.membership-changed",
         "directory.staff.professional-verified",
         "directory.staff.professional-suspended",
+        "directory.staff.professional-verification-withdrawn",
         "directory.compliance.verification-document-added"
     ];
 
@@ -44,6 +45,7 @@ public sealed class ConsumerRoundTripTests(PostGisFixture postgis, RabbitMqFixtu
         await client.DeclareBoundQueueAsync(names.Exchange, "directory.compliance.verification-document-added", "compliance.verification-document-added", ConsumerQueueArguments("directory.compliance.verification-document-added"));
         await client.DeclareBoundQueueAsync(names.Exchange, "directory.staff.membership-changed", "staff.membership-changed", ConsumerQueueArguments("directory.staff.membership-changed"));
         await client.DeclareBoundQueueAsync(names.Exchange, "directory.staff.professional-verified", "staff.professional-verified", ConsumerQueueArguments("directory.staff.professional-verified"));
+        await client.DeclareBoundQueueAsync(names.Exchange, "directory.staff.professional-verification-withdrawn", "staff.professional-verification-withdrawn", ConsumerQueueArguments("directory.staff.professional-verification-withdrawn"));
 
         await using var factory = new DirectoryApiFactory(database, rabbit.ConnectionString, names.Exchange);
         using var http = factory.CreateClient();
@@ -80,6 +82,15 @@ public sealed class ConsumerRoundTripTests(PostGisFixture postgis, RabbitMqFixtu
         {
             throw new TimeoutException($"documents={documents}, published={published}, practitioners={practitioners}", exception);
         }
+
+        // Décision du point d'arrêt 3 : le retrait de la vérification fait repasser l'établissement de published à verified (plus de praticien vérifié).
+        await client.PublishRawAsync(names.Exchange, "staff.professional-verification-withdrawn", IntegrationEventPayload.Serialize(
+            new ProfessionalVerificationWithdrawnIntegrationEvent { ProfessionalId = professionalId }), messageId: Guid.NewGuid().ToString());
+        await Eventually.AssertAsync(async () =>
+        {
+            await using var connection = await DirectoryDatabase.OpenAsync(database.AdminConnectionString);
+            return await DirectoryDatabase.ScalarAsync(connection, "SELECT count(*) FROM \"Establishments\" WHERE \"Id\" = @id AND \"Status\" = 'verified'", ("id", seeded.EstablishmentId)) == 1;
+        }, TimeSpan.FromSeconds(30));
 
         await client.CleanupAsync(names.Exchange, Queues);
     }
