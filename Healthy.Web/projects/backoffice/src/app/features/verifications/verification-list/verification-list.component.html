@@ -1,0 +1,33 @@
+<h2 class="verification-list__title">{{ 'verifications.title' | transloco }}</h2>
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-hidden="true" />
+}
+@if (!loading() && rows().length === 0) {
+  <p class="verification-list__empty" data-testid="queue-empty">{{ 'verifications.empty' | transloco }}</p>
+} @else {
+  <table mat-table [dataSource]="rows()" class="verification-list__table" [attr.aria-busy]="loading()">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'verifications.columns.name' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.displayName }}</td>
+    </ng-container>
+    <ng-container matColumnDef="kind">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'verifications.columns.kind' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ 'verifications.kind.' + row.subjectKind | transloco }}</td>
+    </ng-container>
+    <ng-container matColumnDef="submittedAt">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'verifications.columns.submittedAt' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">{{ row.submittedAt ? (row.submittedAt | date: 'short') : '—' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'verifications.columns.actions' | transloco }}</th>
+      <td mat-cell *matCellDef="let row">
+        <button mat-stroked-button type="button" data-testid="open-file" (click)="open(row)">
+          <mat-icon aria-hidden="true">folder_open</mat-icon>
+          {{ 'verifications.open' | transloco }}
+        </button>
+      </td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="columns"></tr>
+    <tr mat-row *matRowDef="let row; columns: columns" data-testid="queue-row"></tr>
+  </table>
+}

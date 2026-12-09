@@ -20,7 +20,9 @@ class FakeAuthService {
   isLoggedIn(): boolean {
     return this.loggedIn;
   }
-  login(): void {
+  loginPath: string | undefined;
+  login(path?: string): void {
+    this.loginPath = path;
     this.loginCalls++;
   }
 }
@@ -62,5 +64,15 @@ describe('authGuard', () => {
   it('Given_AnonymousUser_When_Activated_Then_RedirectsToLoginAndBlocks', () => {
     expect(run()).toBe(false);
     expect(auth.loginCalls).toBe(1);
+    expect(auth.loginPath).toBe('/');
+  });
+
+  it('Given_AnonymousUserOnAnInvitationLink_When_Activated_Then_LoginReturnsToTheLink', () => {
+    const result = TestBed.runInInjectionContext(() =>
+      authGuard(new ActivatedRouteSnapshot(), { url: '/invitation/tok' } as RouterStateSnapshot),
+    );
+
+    expect(result).toBe(false);
+    expect(auth.loginPath).toBe('/invitation/tok');
   });
 });

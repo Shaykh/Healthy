@@ -20,4 +20,40 @@
   <data name="errors.gateway.upstream_unavailable" xml:space="preserve"><value>Un service est momentanément indisponible. Réessayez dans quelques instants.</value></data>
   <data name="errors.gateway.upstream_timeout" xml:space="preserve"><value>Le service a mis trop de temps à répondre. Réessayez plus tard.</value></data>
   <data name="errors.common.unknown" xml:space="preserve"><value>Une erreur est survenue. Réessayez plus tard.</value></data>
+  <data name="errors.staff.act_duration_invalid" xml:space="preserve"><value>La durée d’un acte doit être un multiple de 5 minutes entre 5 et 240 minutes.</value></data>
+  <data name="errors.staff.act_invalid" xml:space="preserve"><value>Les informations de l’acte sont invalides.</value></data>
+  <data name="errors.staff.act_not_found" xml:space="preserve"><value>Cet acte est introuvable.</value></data>
+  <data name="errors.staff.act_professional_not_practitioner" xml:space="preserve"><value>Ce professionnel n’est pas praticien de cet établissement.</value></data>
+  <data name="errors.staff.already_member" xml:space="preserve"><value>Cette personne est déjà membre ou invitée dans cet établissement.</value></data>
+  <data name="errors.staff.email_required" xml:space="preserve"><value>L’adresse e-mail est obligatoire.</value></data>
+  <data name="errors.staff.invalid_email" xml:space="preserve"><value>L’adresse e-mail est invalide.</value></data>
+  <data name="errors.staff.invalid_profile" xml:space="preserve"><value>Les informations du profil sont invalides.</value></data>
+  <data name="errors.staff.invalid_referential_code" xml:space="preserve"><value>La profession ou la spécialité choisie n’existe pas ou n’est plus proposée.</value></data>
+  <data name="errors.staff.invalid_roles" xml:space="preserve"><value>Les rôles choisis sont invalides.</value></data>
+  <data name="errors.staff.invalid_transition" xml:space="preserve"><value>Cette opération n’est pas possible dans l’état actuel du dossier.</value></data>
+  <data name="errors.staff.invitation_expired" xml:space="preserve"><value>Cette invitation a expiré. Demandez une nouvelle invitation à l’administrateur de l’établissement.</value></data>
+  <data name="errors.staff.invitation_not_found" xml:space="preserve"><value>Cette invitation est introuvable ou ne vous est pas destinée.</value></data>
+  <data name="errors.staff.invitation_not_pending" xml:space="preserve"><value>Cette invitation a déjà été utilisée ou annulée.</value></data>
+  <data name="errors.staff.last_establishment_admin" xml:space="preserve"><value>Un établissement doit conserver au moins un administrateur actif.</value></data>
+  <data name="errors.staff.membership_not_found" xml:space="preserve"><value>Ce membre est introuvable.</value></data>
+  <data name="errors.staff.missing_document" xml:space="preserve"><value>Une pièce justificative obligatoire est manquante : déposez-la avant de soumettre.</value></data>
+  <data name="errors.staff.missing_order_number" xml:space="preserve"><value>Le numéro d’inscription à l’Ordre est obligatoire pour cette profession.</value></data>
+  <data name="errors.staff.practitioner_requires_verification" xml:space="preserve"><value>Le rôle de praticien nécessite un profil professionnel vérifié.</value></data>
+  <data name="errors.staff.professional_not_found" xml:space="preserve"><value>Ce profil professionnel est introuvable.</value></data>
+  <data name="errors.directory.establishment_not_found" xml:space="preserve"><value>Cet établissement est introuvable.</value></data>
+  <data name="errors.directory.invalid_kind" xml:space="preserve"><value>Le type d’établissement est invalide.</value></data>
+  <data name="errors.directory.invalid_name" xml:space="preserve"><value>Le nom de l’établissement est invalide.</value></data>
+  <data name="errors.directory.invalid_referential_item" xml:space="preserve"><value>L’élément du référentiel est invalide.</value></data>
+  <data name="errors.directory.invalid_site" xml:space="preserve"><value>Les informations du site sont invalides (commune, adresse, horaires ou position).</value></data>
+  <data name="errors.directory.invalid_transition" xml:space="preserve"><value>Cette opération n’est pas possible dans l’état actuel de l’établissement.</value></data>
+  <data name="errors.directory.missing_authorisation" xml:space="preserve"><value>L’autorisation d’exercer est obligatoire : déposez-la avant de soumettre l’établissement.</value></data>
+  <data name="errors.directory.missing_site" xml:space="preserve"><value>Au moins un site complet est obligatoire avant de soumettre l’établissement.</value></data>
+  <data name="errors.directory.referential_kind_not_found" xml:space="preserve"><value>Ce référentiel n’existe pas.</value></data>
+  <data name="errors.directory.setting_out_of_bounds" xml:space="preserve"><value>Une valeur du paramétrage est hors des bornes autorisées.</value></data>
+  <data name="errors.compliance.document_not_found" xml:space="preserve"><value>Ce justificatif est introuvable.</value></data>
+  <data name="errors.compliance.file_required" xml:space="preserve"><value>Aucun fichier n’a été envoyé.</value></data>
+  <data name="errors.compliance.file_too_large" xml:space="preserve"><value>Le fichier dépasse la taille maximale de 10 Mo.</value></data>
+  <data name="errors.compliance.unknown_document_kind" xml:space="preserve"><value>Le type de justificatif est inconnu.</value></data>
+  <data name="errors.compliance.unsupported_file_type" xml:space="preserve"><value>Type de fichier non accepté : PDF, JPEG ou PNG uniquement.</value></data>
+  <data name="errors.verification.reason_required" xml:space="preserve"><value>Un motif est obligatoire.</value></data>
 </root>

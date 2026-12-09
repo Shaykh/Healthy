@@ -25,6 +25,12 @@ const GENERIC_CODES: ReadonlySet<string> = new Set([
   'common.unauthenticated',
 ]);
 
+/**
+ * Codes spécifiques dont le `detail` porte une information utile à l'utilisateur et doit suivre le message traduit :
+ * `staff.missing_document` nomme la pièce manquante (RG-010).
+ */
+const DETAIL_CODES: ReadonlySet<string> = new Set(['staff.missing_document']);
+
 /** Clé Transloco (groupe `httpError`) du message principal, choisie selon le statut HTTP. */
 function statusMessageKey(status: number): string {
   switch (status) {
@@ -82,7 +88,7 @@ export function httpErrorDetail(err: unknown, transloco: Pick<TranslocoService, 
     const { code, detail, errors } = err.error as { code: string; detail?: unknown; errors?: unknown };
     // Les codes génériques des fabriques d'erreurs ne disent rien de la cause : le `detail` métier suit le message traduit.
     const businessDetail =
-      GENERIC_CODES.has(code) && typeof detail === 'string' && detail.length > 0 ? [detail] : [];
+      (GENERIC_CODES.has(code) || DETAIL_CODES.has(code)) && typeof detail === 'string' && detail.length > 0 ? [detail] : [];
     return [byCode, ...businessDetail, ...fieldErrorMessages(errors)].join(' ');
   }
   const key = statusMessageKey(err.status);

@@ -1,0 +1,48 @@
+.settings {
+  max-inline-size: 48rem;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--hy-space-16);
+}
+
+.settings__title {
+  margin: 0;
+  font-family: var(--hy-font-family-brand);
+  font-weight: var(--hy-font-weight-bold);
+  font-size: 2rem;
+}
+
+.settings__form {
+  display: grid;
+  gap: var(--hy-space-16);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  align-items: start;
+}
+
+.settings__reminders,
+.settings__actions,
+.settings__reminders-error {
+  grid-column: 1 / -1;
+}
+
+.settings__error,
+.settings__reminders-error {
+  margin: 0;
+  padding: var(--hy-space-16);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-danger-container);
+  color: var(--hy-color-danger-text);
+}
+
+.settings__saved {
+  margin: 0;
+  padding: var(--hy-space-16);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-success-container);
+  color: var(--hy-color-success-text);
+}
+
+.settings__version {
+  margin: 0;
+  color: var(--hy-color-text-secondary);
+}

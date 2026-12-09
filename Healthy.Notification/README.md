@@ -1,6 +1,6 @@
 # Healthy.Notification
 
-Microservice de notifications du système de gestion hospitalière Seneya (nom de code `Healthy`). Il consomme huit événements d'intégration (patient créé, facture créée et six événements de rendez-vous), crée une notification par événement pour le patient concerné, puis stocke et sert ces notifications par API. Il ne publie aucun événement : il n'utilise pas l'outbox.
+Microservice de notifications du système de gestion hospitalière Seneya (nom de code `Healthy`). Il consomme huit événements d'intégration (patient créé, facture créée et six événements de rendez-vous), crée une notification par événement pour le patient concerné, puis stocke et sert ces notifications par API. Il ne publie aucun événement : il n'utilise pas l'outbox. Depuis l'itération 12 (D8), il est aussi **le seul émetteur d'e-mails** de la plateforme (voir « E-mails »).
 
 Une notification porte : une cible (`TargetId`, `TargetType`, toujours `Patient` aujourd'hui), un titre, un corps, un type (`Type`, par exemple `PatientCreated`), une source (`Source` : `Patient`, `Appointment` ou `Billing`), l'identifiant de l'entité liée (`RelatedEntityId`), la date de l'événement (`OccurredAt`), la date de lecture (`ReadAt`) et l'identifiant de l'événement d'origine (`SourceEventId`). Les titres et les corps générés sont en anglais (le texte des notifications n'est pas traduit).
 
@@ -71,6 +71,14 @@ Routes de `NotificationsController`, disponibles sous `/api/notifications` et `/
 | PATCH | `/api/notifications/{id}/read` | Marque la notification comme lue (204) |
 
 Un `targetId` absent ou vide est rejeté par la validation de la requête (`TargetId` ne peut pas être vide) : il n'existe pas de liste globale des notifications.
+
+## E-mails (itération 12, D8)
+
+Port `IEmailSender` (Application), adaptateur SMTP `SmtpEmailSender` (MailKit) et `SimulatorEmailSender` (mémoire) ; `Email:Provider` = `Smtp` (défaut, `localhost:1025`, Mailpit en développement) ou `Simulator` ; une valeur inconnue fait échouer le démarrage. Gabarits en français, texte brut, versionnés (`EmailTemplates`) : invitation, profil vérifié, profil refusé (motif), professionnel suspendu, établissement vérifié, refusé et suspendu (aux administrateurs actifs), alertes de soumission (à `Notification:VerificationTeamEmail`, ignorées si vide). Un envoi est dédupliqué par la table `EmailDeliveries` (`SourceEventId`, gabarit, destinataire opaque) ; les journaux ne contiennent ni adresse en clair (`k***@domaine`), ni objet, ni corps (donc jamais le lien d'invitation).
+
+Les adresses arrivent par `staff.professional-registered` et `staff.member-invited` (classés `personal`), projetées dans `ProfessionalContacts` (transverse) et `EstablishmentAdmins` (RLS, alimentée par `staff.membership-changed`).
+
+Onze files `notification.<routing key>` supplémentaires : `staff.professional-registered`, `staff.membership-changed`, `staff.member-invited`, `staff.professional-verified`, `staff.professional-rejected`, `staff.professional-suspended`, `staff.professional-submitted`, `directory.establishment-verified`, `-rejected`, `-suspended` et `-submitted`.
 
 ## Événements d'intégration
 

@@ -1,12 +1,25 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
+import {
+  getEstablishment,
+  getEstablishmentSettings,
+  getInvitation,
+  getMyProfessionalProfile,
+  listActs,
+  listMembers,
+  listReferentials,
+  listSites,
+  listVerificationDocuments,
+} from '@healthy/shared/api';
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
+import { ActiveEstablishmentService, EstablishmentNamesService } from '@healthy/shared/establishment';
 import { provideTestTransloco } from '@healthy/shared/i18n';
 import { routes } from './app.routes';
+import { FakeApi, provideFakeApi } from './testing/fake-api';
 
 const EN = {
   lang: { en: 'English', fr: 'Français' },
@@ -81,5 +94,68 @@ describe('routes with Keycloak enabled (D11)', () => {
     expect(login).not.toHaveBeenCalled();
     expect(el.querySelector('hy-shell')).not.toBeNull();
     expect(el.querySelector('h1.home__title')?.textContent).toContain('Welcome');
+  });
+});
+
+describe('routes of the professional screens (D16)', () => {
+  const ID = '11111111-1111-4111-8111-111111111111';
+
+  const navigate = async (url: string, roles: string[]): Promise<{ el: HTMLElement; harness: RouterTestingHarness }> => {
+    sessionStorage.clear();
+    const api = new FakeApi()
+      .on(getMyProfessionalProfile, () => ({ id: 'p1', firstName: 'Awa', lastName: 'T', profession: 'nurse', verificationStatus: 'draft' }))
+      .on(listReferentials, () => [])
+      .on(getEstablishment, () => ({ id: ID, name: 'Clinique', kind: 'clinic', status: 'draft' }))
+      .on(listSites, () => [])
+      .on(listVerificationDocuments, () => [])
+      .on(listMembers, () => [])
+      .on(listActs, () => [])
+      .on(getEstablishmentSettings, () => ({}))
+      .on(getInvitation, () => ({ id: 'm1', roles: ['secretary'], status: 'invited' }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideTestTransloco({ en: EN }),
+        provideFakeApi(api),
+        { provide: EstablishmentNamesService, useValue: { load: () => Promise.resolve(), nameOf: (id: string) => id } },
+        { provide: AUTH_CONFIG, useValue: { enabled: true, url: 'http://kc', realm: 'professionals', clientId: 'healthy-pro-web' } },
+      ],
+    });
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+    const auth = TestBed.inject(AuthService);
+    auth.authenticated.set(true);
+    auth.establishments.set([{ id: ID, roles }]);
+    TestBed.inject(ActiveEstablishmentService).set(ID);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    return { el: harness.fixture.nativeElement as HTMLElement, harness };
+  };
+
+  afterEach(() => sessionStorage.clear());
+
+  it.each([
+    ['/profile', 'hy-profile'],
+    ['/establishment', 'hy-establishment'],
+    ['/invitation/tok', 'hy-invitation'],
+  ])('Given_%s_When_Navigated_Then_TheScreenIsDisplayed', async (url, selector) => {
+    const { el } = await navigate(url, ['secretary']);
+
+    expect(el.querySelector(selector)).not.toBeNull();
+  });
+
+  it.each(['members', 'acts', 'settings'])('Given_AnEstablishmentAdmin_When_%sIsOpened_Then_TheScreenIsDisplayed', async (screen) => {
+    const { el } = await navigate(`/establishment/${screen}`, ['establishment_admin']);
+
+    expect(el.querySelector(`hy-${screen}`)).not.toBeNull();
+  });
+
+  it.each(['members', 'acts', 'settings'])('Given_ASecretary_When_%sIsOpened_Then_RedirectedToMyEstablishment', async (screen) => {
+    const { el, harness } = await navigate(`/establishment/${screen}`, ['secretary']);
+
+    expect(el.querySelector(`hy-${screen}`)).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/establishment');
+    expect(harness).toBeTruthy();
   });
 });

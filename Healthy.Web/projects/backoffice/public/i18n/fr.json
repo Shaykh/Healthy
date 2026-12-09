@@ -16,7 +16,11 @@
     "heading": "Administration système",
     "signOut": "Déconnexion",
     "signIn": "Connexion",
-    "language": "Langue"
+    "language": "Langue",
+    "navVerifications": "Vérifications",
+    "navSuspensions": "Suspensions",
+    "navReferentials": "Référentiels",
+    "navSupport": "Support"
   },
   "breadcrumb": {
     "navAria": "Fil d’Ariane",
@@ -25,7 +29,12 @@
     "accessDenied": "Accès refusé",
     "patientFallback": "Patient {{id}}",
     "staffFallback": "Personnel {{id}}",
-    "home": "Accueil"
+    "home": "Accueil",
+    "verifications": "Vérifications",
+    "verificationFile": "Dossier",
+    "suspensions": "Suspensions",
+    "referentials": "Référentiels",
+    "support": "Support"
   },
   "accessDenied": {
     "title": "Accès refusé",
@@ -227,6 +236,128 @@
       "li1": "Configurer gatewayUrl dans src/environments/",
       "li2": "Intégrer Keycloak / OIDC dans AuthService pour les API protégées",
       "li3": "Utiliser HttpClient avec des chemins du type /api/v1/..."
+    }
+  },
+  "verifications": {
+    "title": "Vérifications",
+    "empty": "Aucune vérification en attente",
+    "kind": {
+      "professional": "Professionnel",
+      "establishment": "Établissement"
+    },
+    "columns": {
+      "name": "Nom",
+      "kind": "Type",
+      "submittedAt": "Soumis le",
+      "actions": "Actions"
+    },
+    "open": "Ouvrir le dossier",
+    "errorTitle": "Vérifications",
+    "back": "Retour à la file",
+    "loadError": "Le dossier n’a pas pu être chargé.",
+    "approve": "Valider",
+    "reject": "Refuser",
+    "approved": "Dossier validé",
+    "rejected": "Dossier refusé",
+    "documents": "Justificatifs",
+    "noDocuments": "Aucun justificatif déposé.",
+    "openDocument": "Ouvrir (lien valable 5 minutes)",
+    "reasonLabel": "Motif du refus",
+    "reasonRequired": "Un motif est obligatoire pour refuser un dossier.",
+    "confirmReject": "Confirmer le refus",
+    "cancel": "Annuler",
+    "fields": {
+      "profession": "Profession",
+      "orderNumber": "Numéro d’Ordre",
+      "kind": "Nature",
+      "legalId": "Identifiant légal",
+      "sites": "Sites"
+    },
+    "status": {
+      "draft": "Brouillon",
+      "pending": "En attente",
+      "pending_verification": "En attente de vérification",
+      "verified": "Vérifié",
+      "published": "Publié",
+      "rejected": "Refusé",
+      "suspended": "Suspendu"
+    }
+  },
+  "suspensions": {
+    "title": "Suspensions",
+    "kindLabel": "Type",
+    "kind": {
+      "professional": "Professionnel",
+      "establishment": "Établissement"
+    },
+    "queryLabel": "Identifiant ou nom",
+    "search": "Rechercher",
+    "noResult": "Aucun résultat",
+    "select": "Choisir",
+    "reasonLabel": "Motif de la suspension",
+    "reasonRequired": "Un motif est obligatoire.",
+    "untilLabel": "Jusqu’au (facultatif)",
+    "cancelAppointments": "Annuler et rembourser intégralement les rendez-vous à venir",
+    "suspend": "Suspendre",
+    "lift": "Lever la suspension",
+    "suspended": "Suspension enregistrée",
+    "lifted": "Suspension levée",
+    "errorTitle": "Suspensions",
+    "cancel": "Annuler"
+  },
+  "referentials": {
+    "title": "Référentiels",
+    "kindLabel": "Référentiel",
+    "kinds": {
+      "specialties": "Spécialités",
+      "professions": "Professions",
+      "communes": "Communes",
+      "neighbourhoods": "Quartiers"
+    },
+    "columns": {
+      "code": "Code",
+      "label": "Libellé",
+      "parentCode": "Parent",
+      "requiresOrder": "Ordre",
+      "active": "Actif",
+      "actions": "Actions"
+    },
+    "empty": "Aucune entrée.",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "edit": "Modifier",
+    "add": "Ajouter une entrée",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saved": "Entrée enregistrée",
+    "required": "Obligatoire",
+    "errorTitle": "Référentiels",
+    "form": {
+      "code": "Code",
+      "label": "Libellé",
+      "parentCode": "Code parent (commune)",
+      "requiresOrder": "Inscrit à un Ordre",
+      "active": "Actif"
+    }
+  },
+  "support": {
+    "title": "Support",
+    "emailLabel": "E-mail",
+    "emailRequired": "L’e-mail est obligatoire.",
+    "emailInvalid": "L’e-mail est invalide.",
+    "search": "Rechercher",
+    "noResult": "Aucun résultat",
+    "errorTitle": "Support",
+    "profession": "Profession",
+    "statusLabel": "Statut de vérification",
+    "memberships": "Établissements et rôles",
+    "noMembership": "Aucun établissement.",
+    "status": {
+      "draft": "Brouillon",
+      "pending": "En attente",
+      "verified": "Vérifié",
+      "rejected": "Refusé",
+      "suspended": "Suspendu"
     }
   }
 }

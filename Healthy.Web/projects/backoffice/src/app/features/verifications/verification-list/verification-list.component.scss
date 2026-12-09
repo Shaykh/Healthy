@@ -1,0 +1,20 @@
+.verification-list__title {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--hy-color-text-primary);
+}
+
+.verification-list__empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--hy-color-text-secondary);
+  background: var(--hy-color-surface-default);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-sm);
+}
+
+.verification-list__table {
+  width: 100%;
+  background: var(--hy-color-surface-default);
+}

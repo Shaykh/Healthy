@@ -7,7 +7,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { startWith } from 'rxjs';
 
 import { AuthService } from '@healthy/shared/auth';
-import { Policies } from '../../core/auth/policies';
+import { Policies, type PolicyName } from '../../core/auth/policies';
 import { TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 import { AppBreadcrumbComponent } from '../../core/navigation/app-breadcrumb.component';
 
@@ -42,6 +42,19 @@ export class AdminShellComponent {
   );
 
   readonly canAccessStaff = computed(() => this.canAccessPatients());
+
+  /** Vérifications : `verifier` ou `platform_admin` (POL-190). */
+  readonly canAccessVerifications = computed(() => this.allows(Policies.RequireVerifier));
+
+  /** Suspensions et référentiels : `platform_admin` (POL-192). */
+  readonly canAccessPlatformAdmin = computed(() => this.allows(Policies.RequirePlatformAdmin));
+
+  /** Support : `support` ou `platform_admin` (POL-193). */
+  readonly canAccessSupport = computed(() => this.allows(Policies.RequireSupport));
+
+  private allows(policy: PolicyName): boolean {
+    return !this.auth.isKeycloakEnabled() || this.auth.satisfiesPolicy(policy);
+  }
 
   onLangChange(event: Event): void {
     const v = (event.target as HTMLSelectElement).value;

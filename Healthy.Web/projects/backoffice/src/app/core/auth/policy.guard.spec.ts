@@ -41,6 +41,21 @@ const POLICY_CASES: { policy: PolicyName; allowed: string[]; denied: string[] }[
     denied: [Roles.Receptionist, Roles.BillingStaff, Roles.User],
   },
   {
+    policy: Policies.RequireVerifier,
+    allowed: [Roles.Verifier, Roles.PlatformAdmin],
+    denied: [Roles.Support, Roles.Admin, Roles.User],
+  },
+  {
+    policy: Policies.RequirePlatformAdmin,
+    allowed: [Roles.PlatformAdmin],
+    denied: [Roles.Verifier, Roles.Support, Roles.Admin],
+  },
+  {
+    policy: Policies.RequireSupport,
+    allowed: [Roles.Support, Roles.PlatformAdmin],
+    denied: [Roles.Verifier, Roles.Admin, Roles.User],
+  },
+  {
     policy: Policies.RequireStaffMember,
     allowed: [Roles.Admin, Roles.Doctor, Roles.Nurse, Roles.Receptionist, Roles.BillingStaff],
     denied: [Roles.User],

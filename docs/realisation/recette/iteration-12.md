@@ -2,7 +2,7 @@
 
 Périmètre : comptes professionnels, profils et justificatifs, établissements, sites, membres et invitations, actes et tarifs, paramètres d'établissement, vérification et suspension en back-office, référentiels, support (comptes professionnels), journal d'audit des actions administratives ; services Directory et Compliance, extension de Staff, synchronisation des claims Keycloak, e-mails par Notification. Plan : [planning/iteration-12-professionnels-et-etablissements.md](../../../planning/iteration-12-professionnels-et-etablissements.md) ; note : [implementation-notes/iteration-12.md](../implementation-notes/iteration-12.md) ; matrice : [matrice-tracabilite.md](matrice-tracabilite.md).
 
-Statut de la campagne : **cahier rédigé (Task 2), à jouer** : les statuts sont posés à la Task 13 (campagne) et à la clôture.
+Statut de la campagne : **préparée (Task 13), à jouer** : cas automatisés verts en local, cas manuels à jouer par l'utilisateur, CI de la PR à constater ; voir la synthèse.
 
 ## Principe
 
@@ -15,7 +15,7 @@ Statut de la campagne : **cahier rédigé (Task 2), à jouer** : les statuts son
 
 ## Prérequis de l'environnement de recette
 
-Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points propres à cette itération (précisés à la Task 13 avec les valeurs réelles).
+Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points propres à cette itération (valeurs réelles, Task 13). Les conteneurs de `docker-compose.yml` ont un **nom fixe** : un projet compose par poste ; un fichier d'override local (`container_name: !reset null`, hors dépôt) permet une seconde pile, voir [RUNBOOKS](../../RUNBOOKS.md).
 
 1. **Docker, donc sous WSL**, depuis une copie du dépôt hors de `/mnt/c` sans sorties de build, avec un projet compose distinct pour ne toucher à aucun conteneur existant :
 
@@ -26,8 +26,8 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 
    Arrêt : `docker compose -p hy-it12 -f docker-compose.yml -f docker-compose.full.yml down -v`.
 2. **Services de la pile** (Task 4 à 6 et 10) : PostGIS, RabbitMQ, Redis, Keycloak (realm `professionals` avec inscription, `verifyEmail` et SMTP vers Mailpit), **MinIO** (seau privé `healthy-verification-documents`), **Mailpit**, `directory-api`, `compliance-api`, `staff-api`, `notification-api`, Gateway.
-3. **Justificatifs de test** : fichiers PDF, JPEG et PNG fournis dans `Healthy.E2E/TestData/` (Task 10), plus un fichier d'une autre nature renommé `.pdf` et un fichier de plus de 10 Mo pour les refus (CT-12-004).
-4. **Utilisateurs de développement** (mots de passe de développement) : un professionnel inscrit par l'API de Keycloak (client `healthy-e2e`), une vérificatrice (`verifier`), un administrateur de plateforme (`platform_admin`), un agent de support (`support`) : voir `docker/keycloak/realm-professionals.json`.
+3. **Justificatifs de test** : fichiers PDF, JPEG et PNG de votre choix (aucun jeu n'est versionné), plus un fichier d'une autre nature renommé `.pdf` et un fichier de plus de 10 Mo pour les refus (CT-12-004).
+4. **Utilisateurs de développement** (mots de passe de développement) : un professionnel inscrit par le formulaire d'inscription de Keycloak (les E2E le créent par le client `healthy-staff-admin`), une vérificatrice (`verifier`), un administrateur de plateforme (`platform_admin`), un agent de support (`support`) : voir `docker/keycloak/realm-professionals.json`.
 5. **Ports et URL** : Gateway `http://localhost:5160`, portail pro et back-office (pas-à-pas de la Task 13), Mailpit `http://localhost:8025`, MinIO (URL publique configurée par `DocumentStore:PublicEndpoint`).
 
 ## Cas de test
@@ -60,22 +60,67 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 | CT-12-024 | Écrans : portail pro et back-office lisibles et utilisables (états vides, erreurs traduites, `fr` et `en`) | Spécifications § 5 | 11, 12 | Manuel | Pas-à-pas ci-dessous | À jouer |
 | CT-12-025 | Support : recherche d'un professionnel par e-mail (identité, statut, établissements, aucun justificatif) ; aucun résultat ; consultation au journal d'audit ; refusée sans `support` ni `platform_admin` | US-016 (comptes professionnels, D1), RG-019, POL-193 | 7, 12 | Auto (API, intégration) + Manuel | Tests API de Staff (`supportSearchProfessionals`), intégration (journal d'audit) ; pas-à-pas « Support » | À jouer |
 
-## Pas-à-pas des cas manuels (ébauche, à compléter à la Task 13)
+## Pas-à-pas des cas manuels
 
-Les écrans, les URL et les identifiants de test sont figés par les Tasks 11 à 13 ; chaque pas-à-pas ci-dessous est complété avec les libellés réels et les captures utiles.
+**Pile et applications** (valeurs réelles, Task 13) :
 
-- **Inscription et profil** (CT-12-001, 002) : s'inscrire dans le portail pro ; lire l'e-mail de vérification dans Mailpit ; renseigner profession, spécialités, numéro d'Ordre ; tenter la soumission sans pièce d'Ordre (message nommant la pièce) ; déposer diplôme, pièce d'Ordre et pièce d'identité ; soumettre ; constater le statut « en attente ».
-- **Vérification d'un professionnel** (CT-12-003, 012, 013) : en vérificatrice, ouvrir la file, ouvrir le dossier, ouvrir un justificatif (lien de 5 minutes, refusé au-delà) ; refuser sans motif (bloqué), refuser avec motif ; côté professionnel, lire le motif, corriger, soumettre à nouveau ; valider ; lire l'e-mail dans Mailpit ; constater le badge « Profil vérifié ».
-- **Établissement** (CT-12-005 à 008, 011, 017) : créer un établissement, constater le rôle `establishment_admin` après rafraîchissement du jeton ; ajouter un site avec commune et point de repère seulement ; soumettre sans autorisation (refus) puis après dépôt ; créer un acte de 25 min à 15 000 XOF, refuser 7 min ; régler les paramètres (100 h refusées) ; constater « vérifié, non publié » puis « publié ».
-- **Invitation** (CT-12-010) : inviter un second professionnel ; lire l'e-mail dans Mailpit ; ouvrir le lien avec un autre compte (refus), puis avec le bon compte ; constater l'établissement dans le sélecteur.
-- **Vérification d'un établissement** (CT-12-014) : valider et refuser avec motif ; e-mail aux administrateurs.
-- **Suspension** (CT-12-015) : suspendre avec et sans l'option d'annulation, lever la suspension.
-- **Référentiels** (CT-12-016) : désactiver une spécialité ; vérifier la liste active et un profil qui la porte.
-- **Support** (CT-12-025) : rechercher par e-mail un compte existant et un inconnu ; constater l'absence de justificatif ; contrôler la ligne du journal d'audit (requête SQL de `docs/RUNBOOKS.md`).
+1. Pile complète sous WSL (voir « Prérequis », point 1) : Gateway `http://localhost:5160/health` répond 200 ; Keycloak `http://localhost:8080` ; Mailpit `http://localhost:8025` ; console MinIO `http://localhost:9001` (identifiants de `.env.example`).
+2. **Back-office** : `http://localhost:4300` (conteneur). **Portail pro** : non conteneurisé ; depuis `Healthy.Web`, `npx ng serve pro-portal` puis `http://localhost:4202` (port déclaré dans `angular.json` et dans les URI de redirection du client `healthy-pro-web`). Les deux applications visent la Gateway `http://localhost:5160`.
+3. **Comptes de développement** (realm `professionals`, `docker/keycloak/realm-professionals.json`) : vérificatrice `platform-verifier`, administrateur de plateforme `platform-admin`, agent de support `platform-support` (mot de passe `pro-dev-password`, TOTP exigé pour les deux premiers : enrôlement à la première connexion) ; le professionnel de la recette s'**inscrit** lui-même (lien « Inscription » de Keycloak, e-mail de vérification lu dans Mailpit).
+4. Pièces à déposer : un PDF, un JPEG et un PNG de moins de 10 Mo, un fichier d'une autre nature renommé `.pdf`, un fichier de plus de 10 Mo (aucun jeu de fichiers n'est versionné ; les tests automatisés fabriquent leurs octets).
+
+Les libellés ci-dessous sont ceux des écrans (français ; bascule `en` par le sélecteur de langue du bandeau).
+
+### Inscription et profil (CT-12-001, 002, 004)
+1. Ouvrir le portail pro, se connecter : sur l'écran Keycloak choisir l'inscription, saisir e-mail, nom, prénom et mot de passe. Ouvrir Mailpit, cliquer le lien de vérification de l'adresse, se reconnecter.
+2. Menu **Mon profil** (« Mon profil professionnel ») : choisir profession et spécialités, saisir le numéro d'Ordre, **Enregistrer** (« Profil enregistré. »). Statut « Brouillon ».
+3. **Soumettre pour vérification** sans pièce : un message nomme la pièce manquante. Dans « Justificatifs », tenter le fichier renommé `.pdf` et le fichier de plus de 10 Mo : refus avant envoi (type et taille). Déposer diplôme, pièce d'Ordre et pièce d'identité, puis soumettre : statut « Vérification en cours ».
+4. Attendu : après l'enregistrement, le jeton suivant porte `professional_id` (le portail rafraîchit tout seul ; au-delà de 30 s un message « création en cours » s'affiche).
+
+### Vérification d'un professionnel (CT-12-003, 012, 013)
+1. Dans le back-office, se connecter en `platform-verifier`. Menu **Vérifications** : le professionnel figure dans la file (plus ancienne soumission d'abord) ; **Ouvrir le dossier**.
+2. **Ouvrir (lien valable 5 minutes)** sur un justificatif : le fichier s'ouvre dans un nouvel onglet ; recopier le lien et le rouvrir après plus de 5 minutes : refus. Vérifier la ligne de lecture dans le journal d'audit (requête SQL de [RUNBOOKS](../../RUNBOOKS.md), action `read-document`).
+3. **Refuser** sans motif : bouton bloqué (« Un motif est obligatoire pour refuser un dossier. »). Saisir un motif puis refuser : « Dossier refusé ».
+4. Côté portail pro (rechargement) : bandeau « Votre profil a été refusé » avec le motif ; corriger, **Soumettre pour vérification** à nouveau. E-mail du refus visible dans Mailpit.
+5. Retour back-office : **Valider** (« Dossier validé »). Mailpit : e-mail « profil vérifié ». Portail pro : statut « Vérifié » et badge « Profil vérifié ».
+
+### Établissement (CT-12-005 à 008, 011, 017)
+1. Menu **Mon établissement** : « Créer l'établissement » (un cabinet) ; l'utilisateur en devient administrateur ; le sélecteur d'établissement du bandeau affiche son **nom** après le rafraîchissement du jeton.
+2. **Sites** : ajouter un site avec commune et point de repère seulement (position vide) : accepté. Essayer aussi « utiliser ma position » ou latitude et longitude.
+3. **Soumettre pour vérification** sans l'**Autorisation d'exercer** : refus nommant la pièce (et `directory.missing_site` sans site) ; déposer l'autorisation puis soumettre : « Vérification en cours ».
+4. Menu **Actes et tarifs** : créer un acte de 25 min à 15 000 XOF (accepté), 7 min (refusé : multiple de 5). Menu **Paramètres de l'établissement** : délai d'annulation de 100 h refusé (borne 72 h), 48 h accepté (« Paramètres enregistrés : une nouvelle version est en vigueur. »).
+5. Back-office : valider l'établissement. Portail pro : statut « Vérifié » avec l'explication « vérifié, non publié » si aucun praticien vérifié n'est membre ; le créateur étant vérifié et `practitioner` du cabinet, constater « Publié ». E-mail « établissement vérifié » dans Mailpit.
+
+### Invitation (CT-12-009, 010)
+1. **Membres et invitations** : inviter un second professionnel par son e-mail (rôle `secretary`) ; essayer `practitioner` pour un professionnel non vérifié (refusé) ; essayer de retirer le rôle du seul administrateur (refusé).
+2. Mailpit : ouvrir l'e-mail d'invitation, suivre le lien `http://localhost:4202/invitation/<jeton>`.
+3. Se connecter avec un **autre** compte que le destinataire : refus (`404`). Se connecter avec le bon compte : **Accepter l'invitation** ; l'établissement apparaît dans le sélecteur après le rafraîchissement du jeton.
+
+### Vérification d'un établissement (CT-12-014)
+Back-office, **Vérifications** : refuser un établissement soumis avec un motif (e-mail aux administrateurs dans Mailpit, bandeau « Votre établissement a été refusé » côté portail), le corriger et le soumettre à nouveau, puis le valider.
+
+### Suspension (CT-12-015)
+Back-office en `platform-admin`, menu **Suspensions** : rechercher un professionnel puis un établissement (identifiant ou nom ; « Aucun résultat » pour un inconnu), **Suspendre** avec un motif (sans motif : refusé), avec puis sans l'option d'annulation des rendez-vous à venir ; le statut passe à « Suspendu », la publication est retirée ; **Lever la suspension** (« Suspension levée »).
+
+### Référentiels (CT-12-016)
+Menu **Référentiels** : choisir « spécialités », désactiver une spécialité ; elle n'est plus proposée dans le profil d'un nouveau professionnel mais reste affichée sur le profil de celui qui la porte. Réactiver.
+
+### Support (CT-12-025)
+En `platform-support` (ou `platform-admin`), menu **Support** : rechercher par e-mail un professionnel existant (identité, statut, établissements et rôles, aucun justificatif ni motif de refus) puis une adresse inconnue (« Aucun résultat ») ; contrôler la ligne `support-view` du journal d'audit (requête SQL de [RUNBOOKS](../../RUNBOOKS.md)). Sans rôle `support` : le menu est absent et l'accès direct est refusé.
+
+### Écrans (CT-12-024) et menus par rôle
+Parcourir chaque écran en `fr` puis `en` : états vides, erreurs traduites (essayer un doublon ou un fichier refusé), aucune couleur incohérente avec la charte. Vérifier que chaque menu du back-office disparaît sans son rôle (`verifier` : Vérifications ; `platform_admin` : Suspensions et Référentiels ; `support` : Support).
 
 ## Synthèse de la campagne
 
-À renseigner à la Task 13 (Step 2).
+Au 09/12/2026 (préparation, Task 13) : **recette non jouée**.
+
+| Volet | Constat |
+| --- | --- |
+| Cas automatisés (CT-12-004, 018 à 023 et volets automatiques des autres) | Verts en local : tests hors intégration des solutions touchées, intégration sous WSL aux points d'arrêt 2 et 3 (Shared 76, Directory 38, Compliance 13, Staff 44, Notification 42, Keycloak 23 tests d'intégration), E2E 28 verts sur la pile complète (parcours 3.2 compris), Vitest `pro-portal` 115, `shared` 202, `backoffice` 264, `Healthy.Mobile.Core.Tests` 97. **Résultat de la CI de la PR : à constater** après le push. |
+| Cas manuels (volets navigateur, Mailpit, MinIO) | **À jouer par l'utilisateur** avec le pas-à-pas ci-dessus ; aucun navigateur n'a été piloté pendant la réalisation. |
+| Décision | Proposée dans la note de réalisation (« Décision de sortie proposée ») ; aucune clôture avant la recette et la CI verte. |
+
 
 ## Anomalies
 

@@ -1,0 +1,55 @@
+<h2 class="support__title">{{ 'support.title' | transloco }}</h2>
+<form class="support__search" (submit)="$event.preventDefault(); search()">
+  <mat-form-field>
+    <mat-label>{{ 'support.emailLabel' | transloco }}</mat-label>
+    <input matInput type="email" autocomplete="off" [formControl]="email" required />
+    <mat-error>
+      @if (email.hasError('email')) {
+        {{ 'support.emailInvalid' | transloco }}
+      } @else {
+        {{ 'support.emailRequired' | transloco }}
+      }
+    </mat-error>
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="busy()">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    {{ 'support.search' | transloco }}
+  </button>
+</form>
+
+@if (searched() && accounts().length === 0) {
+  <p class="support__empty" data-testid="no-result">{{ 'support.noResult' | transloco }}</p>
+}
+@for (account of accounts(); track account.id) {
+  <article class="support__card" data-testid="account">
+    <h3 class="support__name">{{ account.firstName }} {{ account.lastName }}</h3>
+    <dl class="support__dl">
+      <div>
+        <dt>{{ 'support.emailLabel' | transloco }}</dt>
+        <dd>{{ account.email }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'support.profession' | transloco }}</dt>
+        <dd>{{ account.profession ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'support.statusLabel' | transloco }}</dt>
+        <dd>{{ 'support.status.' + account.verificationStatus | transloco }}</dd>
+      </div>
+    </dl>
+    <h4 class="support__subtitle">{{ 'support.memberships' | transloco }}</h4>
+    @if (account.memberships.length === 0) {
+      <p data-testid="no-membership">{{ 'support.noMembership' | transloco }}</p>
+    } @else {
+      <ul class="support__memberships">
+        @for (m of account.memberships; track m.id) {
+          <li>
+            <code>{{ m.establishmentId }}</code>
+            <span>{{ (m.roles ?? []).join(', ') }}</span>
+            <span>{{ m.status }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </article>
+}

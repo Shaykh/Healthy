@@ -1,0 +1,118 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+
+import { Api, inviteMember, listMembers, Membership, MembershipInput, revokeMembership } from '@healthy/shared/api';
+import { ActiveEstablishmentService } from '@healthy/shared/establishment';
+import { httpErrorDetail } from '@healthy/shared/http';
+import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+
+/** Rôles d'appartenance du contrat (`MembershipInput.roles`). */
+export const MEMBER_ROLES: readonly MembershipInput['roles'][number][] = [
+  'practitioner',
+  'replacement',
+  'secretary',
+  'reception',
+  'establishment_billing',
+  'establishment_admin',
+];
+
+/** Membres et invitations d'un établissement (US-010) ; écran réservé à l'`establishment_admin` (garde de route, D16). */
+@Component({
+  selector: 'hy-members',
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe],
+  providers: [FORM_FIELD_DEFAULTS],
+  templateUrl: './members.component.html',
+  styleUrl: './members.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MembersComponent {
+  private readonly api = inject(Api);
+  private readonly fb = inject(FormBuilder);
+  private readonly transloco = inject(TranslocoService);
+  private readonly active = inject(ActiveEstablishmentService);
+
+  protected readonly roles = MEMBER_ROLES;
+  protected readonly members = signal<Membership[]>([]);
+  protected readonly selectedRoles = signal<MembershipInput['roles']>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly invitedEmail = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly submitted = signal(false);
+
+  protected readonly form = this.fb.nonNullable.group({
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+  });
+
+  constructor() {
+    effect(() => {
+      const id = this.active.establishmentId();
+      untracked(() => void this.reload(id));
+    });
+  }
+
+  protected toggleRole(role: MembershipInput['roles'][number], checked: boolean): void {
+    this.selectedRoles.update((current) => (checked ? [...current, role] : current.filter((r) => r !== role)));
+  }
+
+  protected async invite(): Promise<void> {
+    const id = this.active.establishmentId();
+    this.submitted.set(true);
+    if (!id || this.form.invalid || this.selectedRoles().length === 0) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const email = this.form.getRawValue().email.trim();
+    await this.run(async () => {
+      await this.api.invoke(inviteMember, {
+        'X-Establishment-Id': id,
+        'Idempotency-Key': crypto.randomUUID(),
+        body: { professionalEmail: email, roles: this.selectedRoles() },
+      });
+      this.invitedEmail.set(email);
+      this.form.reset();
+      this.selectedRoles.set([]);
+      this.submitted.set(false);
+      await this.fetch(id);
+    });
+  }
+
+  protected async revoke(member: Membership): Promise<void> {
+    // La liste n'est affichée que pour l'établissement actif chargé : l'identifiant et celui du membre existent.
+    const id = this.active.establishmentId() as string;
+    const membershipId = member.id as string;
+    await this.run(async () => {
+      await this.api.invoke(revokeMembership, { membershipId, 'X-Establishment-Id': id });
+      await this.fetch(id);
+    });
+  }
+
+  private async reload(id: string | null): Promise<void> {
+    if (id === null) {
+      this.members.set([]);
+      return;
+    }
+    await this.run(() => this.fetch(id));
+  }
+
+  private async fetch(id: string): Promise<void> {
+    this.members.set(await this.api.invoke(listMembers, { 'X-Establishment-Id': id }));
+  }
+
+  private async run(action: () => Promise<void>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+    } catch (err) {
+      this.error.set(httpErrorDetail(err, this.transloco));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

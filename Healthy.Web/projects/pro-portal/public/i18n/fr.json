@@ -6,7 +6,12 @@
   "shell": {
     "logoAlt": "Seneya Pro, retour à l'accueil",
     "language": "Langue",
-    "footer": "© {{year}} Seneya. Tous droits réservés."
+    "footer": "© {{year}} Seneya. Tous droits réservés.",
+    "navigation": "Navigation principale",
+    "nav": {
+      "profile": "Mon profil",
+      "establishment": "Mon établissement"
+    }
   },
   "home": {
     "title": "Portail professionnel Seneya",
@@ -17,5 +22,213 @@
     "title": "Page introuvable",
     "text": "La page demandée n'existe pas ou a été déplacée.",
     "back": "Retour à l'accueil"
+  },
+  "profile": {
+    "title": "Mon profil professionnel",
+    "statusLabel": "Statut de vérification :",
+    "status": {
+      "draft": "Brouillon",
+      "pending": "Vérification en cours",
+      "verified": "Vérifié",
+      "rejected": "Refusé",
+      "suspended": "Suspendu"
+    },
+    "verifiedBadge": "Profil vérifié",
+    "verifiedHint": "Modifier votre profession ou votre numéro d’Ordre exigera une nouvelle vérification.",
+    "pendingHint": "Votre dossier est en cours de vérification par l’équipe Seneya.",
+    "rejection": {
+      "title": "Votre profil a été refusé",
+      "hint": "Corrigez votre profil ou vos justificatifs, puis soumettez-le de nouveau."
+    },
+    "creationInProgress": "Création du profil en cours : votre compte se met à jour, rechargez la page dans un instant.",
+    "saved": "Profil enregistré.",
+    "save": "Enregistrer",
+    "submit": "Soumettre pour vérification",
+    "fields": {
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "gender": "Genre",
+      "genderUnset": "Non précisé",
+      "profession": "Profession",
+      "professionPlaceholder": "Choisir une profession",
+      "specialties": "Spécialités",
+      "orderNumber": "Numéro d’inscription à l’Ordre",
+      "bio": "Présentation"
+    },
+    "gender": {
+      "female": "Femme",
+      "male": "Homme"
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "orderNumberRequired": "Le numéro d’inscription à l’Ordre est obligatoire pour cette profession.",
+      "orderRequiredHint": "Obligatoire pour cette profession"
+    },
+    "documents": {
+      "title": "Justificatifs",
+      "hint": "PDF, JPEG ou PNG, 10 Mo au plus.",
+      "afterSave": "Enregistrez votre profil pour déposer vos justificatifs.",
+      "done": "Déposé",
+      "kinds": {
+        "diploma": "Diplôme",
+        "order_registration": "Inscription à l’Ordre",
+        "identity": "Pièce d’identité"
+      },
+      "errors": {
+        "type": "Type de fichier non accepté : PDF, JPEG ou PNG uniquement.",
+        "size": "Le fichier dépasse la taille maximale de 10 Mo."
+      }
+    }
+  },
+  "establishment": {
+    "title": "Mon établissement",
+    "createHint": "Vous n’avez pas encore d’établissement : créez-le, vous en deviendrez l’administrateur.",
+    "chooseHint": "Choisissez un établissement dans le sélecteur en haut de page.",
+    "creationInProgress": "Création en cours : votre compte se met à jour, rechargez la page dans un instant.",
+    "create": "Créer l’établissement",
+    "save": "Enregistrer",
+    "submit": "Soumettre pour vérification",
+    "info": "Informations",
+    "adminLinks": "Administration de l’établissement",
+    "statusLabel": "Statut :",
+    "status": {
+      "draft": "Brouillon",
+      "pending_verification": "Vérification en cours",
+      "verified": "Vérifié",
+      "published": "Publié",
+      "rejected": "Refusé",
+      "suspended": "Suspendu"
+    },
+    "pendingHint": "Votre dossier est en cours de vérification par l’équipe Seneya.",
+    "notPublished": "Établissement vérifié mais non publié : il sera publié dès qu’un praticien vérifié en sera membre actif.",
+    "rejection": {
+      "title": "Votre établissement a été refusé"
+    },
+    "fields": {
+      "name": "Nom",
+      "kind": "Type d’établissement",
+      "kindPlaceholder": "Choisir un type",
+      "legalId": "Identifiant légal",
+      "phone": "Téléphone"
+    },
+    "kinds": {
+      "practice": "Cabinet",
+      "clinic": "Clinique",
+      "medical_centre": "Centre médical",
+      "hospital": "Hôpital",
+      "maternity": "Maternité"
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire."
+    },
+    "links": {
+      "members": "Membres et invitations",
+      "acts": "Actes et tarifs",
+      "settings": "Paramètres"
+    },
+    "sites": {
+      "title": "Sites",
+      "empty": "Aucun site pour le moment.",
+      "name": "Nom du site",
+      "commune": "Commune",
+      "communePlaceholder": "Choisir une commune",
+      "address": "Adresse",
+      "landmark": "Point de repère",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "openingHours": "Horaires",
+      "add": "Ajouter le site",
+      "usePosition": "Utiliser ma position",
+      "positionUnavailable": "Position indisponible : saisissez la latitude et la longitude, ou laissez-les vides (la commune suffit).",
+      "positionInvalid": "Renseignez la latitude (-90 à 90) et la longitude (-180 à 180) ensemble, ou laissez-les vides.",
+      "communeOnlyHint": "La position est facultative : la commune seule est acceptée."
+    },
+    "authorisation": {
+      "title": "Autorisation d’exercer",
+      "hint": "PDF, JPEG ou PNG, 10 Mo au plus. Elle est obligatoire pour soumettre l’établissement."
+    }
+  },
+  "members": {
+    "back": "Retour à mon établissement",
+    "title": "Membres et invitations",
+    "empty": "Aucun membre pour le moment.",
+    "status": {
+      "invited": "Invité",
+      "active": "Actif",
+      "revoked": "Retiré",
+      "expired": "Invitation expirée"
+    },
+    "expiresAt": "expire le {{date}}",
+    "revoke": "Retirer",
+    "inviteTitle": "Inviter un membre",
+    "email": "Adresse e-mail du professionnel",
+    "rolesLegend": "Rôles",
+    "invite": "Envoyer l’invitation",
+    "invited": "Invitation envoyée à {{email}}.",
+    "roles": {
+      "practitioner": "Praticien",
+      "replacement": "Remplaçant",
+      "secretary": "Secrétaire",
+      "reception": "Accueil",
+      "establishment_billing": "Facturation",
+      "establishment_admin": "Administrateur"
+    },
+    "errors": {
+      "emailRequired": "L’adresse e-mail est obligatoire.",
+      "emailInvalid": "L’adresse e-mail est invalide.",
+      "roleRequired": "Choisissez au moins un rôle."
+    }
+  },
+  "acts": {
+    "back": "Retour à mon établissement",
+    "title": "Actes et tarifs",
+    "empty": "Aucun acte pour le moment.",
+    "cmu": "CMU",
+    "addTitle": "Ajouter un acte",
+    "add": "Ajouter l’acte",
+    "fields": {
+      "label": "Libellé",
+      "professional": "Praticien",
+      "professionalPlaceholder": "Choisir un praticien",
+      "duration": "Durée (minutes)",
+      "fee": "Tarif (XOF)",
+      "deposit": "Acompte (XOF)",
+      "cmu": "Pris en charge par la CMU",
+      "onlineBooking": "Réservable en ligne"
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "duration": "La durée doit être un multiple de 5 minutes entre 5 et 240.",
+      "amount": "Saisissez un montant entier positif."
+    }
+  },
+  "settings": {
+    "back": "Retour à mon établissement",
+    "title": "Paramètres de l’établissement",
+    "version": "Version en vigueur : {{version}}",
+    "saved": "Paramètres enregistrés : une nouvelle version est en vigueur.",
+    "save": "Enregistrer",
+    "fields": {
+      "bookingHorizonDays": "Horizon de réservation (jours)",
+      "minimumNoticeHours": "Délai minimal avant un rendez-vous (heures)",
+      "freeCancellationHours": "Annulation gratuite jusqu’à (heures avant)",
+      "depositPercent": "Acompte (%)",
+      "onSitePaymentAllowed": "Paiement sur place autorisé",
+      "reminders": "Rappels"
+    },
+    "remindersHint": "Séparés par des virgules : PT2H, PT30M ou D-1@18:00 (la veille à 18 h).",
+    "errors": {
+      "range": "Saisissez un entier entre {{min}} et {{max}}.",
+      "reminders": "Rappels invalides : {{max}} au plus, au format PT2H, PT30M ou D-1@HH:MM."
+    }
+  },
+  "invitation": {
+    "title": "Invitation",
+    "invalidLink": "Ce lien d’invitation est invalide.",
+    "forEmail": "Invitation adressée à {{email}}.",
+    "roles": "Rôles proposés :",
+    "expiresAt": "Valable jusqu’au {{date}}.",
+    "accept": "Accepter l’invitation",
+    "creationInProgress": "Invitation acceptée : mise à jour de votre compte en cours, rechargez la page dans un instant."
   }
 }

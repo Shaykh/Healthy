@@ -1,0 +1,26 @@
+<section class="invitation">
+  <h1 class="invitation__title">{{ 'invitation.title' | transloco }}</h1>
+
+  @if (error(); as message) {
+    <p class="invitation__error" role="alert">{{ message }}</p>
+  }
+  @if (pending()) {
+    <p class="invitation__pending" role="status">{{ 'invitation.creationInProgress' | transloco }}</p>
+  }
+
+  @if (invitation(); as current) {
+    <p class="invitation__email">{{ 'invitation.forEmail' | transloco: { email: current.professionalEmail } }}</p>
+    <p class="invitation__roles">
+      {{ 'invitation.roles' | transloco }}
+      @for (role of current.roles; track role; let last = $last) {
+        {{ 'members.roles.' + role | transloco }}@if (!last) {, }
+      }
+    </p>
+    @if (current.expiresAt) {
+      <p class="invitation__expires">{{ 'invitation.expiresAt' | transloco: { date: (current.expiresAt | date: 'medium') } }}</p>
+    }
+    <button mat-flat-button type="button" class="invitation__accept" [disabled]="busy()" (click)="accept()">
+      {{ 'invitation.accept' | transloco }}
+    </button>
+  }
+</section>

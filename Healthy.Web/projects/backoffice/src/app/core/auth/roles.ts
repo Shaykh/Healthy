@@ -9,4 +9,8 @@ export const Roles = {
   Nurse: 'nurse',
   Receptionist: 'receptionist',
   BillingStaff: 'billing_staff',
+  /** Rôles de plateforme du realm `professionals` (claim `platform_roles`, POL-190 à POL-193). */
+  Verifier: 'verifier',
+  PlatformAdmin: 'platform_admin',
+  Support: 'support',
 } as const;

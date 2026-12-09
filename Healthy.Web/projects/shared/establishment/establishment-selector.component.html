@@ -1,6 +1,6 @@
 @let items = memberships();
 @if (items.length === 1) {
-  <span class="establishment-selector__single">{{ 'establishmentSelector.single' | transloco: { name: items[0].id } }}</span>
+  <span class="establishment-selector__single">{{ 'establishmentSelector.single' | transloco: { name: names.nameOf(items[0].id) } }}</span>
 } @else if (items.length > 1) {
   <label class="establishment-selector">
     <span class="establishment-selector__label">{{ 'establishmentSelector.label' | transloco }}</span>
@@ -8,7 +8,7 @@
       <option value="">{{ 'establishmentSelector.placeholder' | transloco }}</option>
       @for (item of items; track item.id) {
         <option [value]="item.id" [selected]="item.id === active.establishmentId()">
-          {{ item.id }}@if (item.roles.length) { ({{ item.roles.join(', ') }}) }
+          {{ names.nameOf(item.id) }}@if (item.roles.length) { ({{ item.roles.join(', ') }}) }
         </option>
       }
     </select>

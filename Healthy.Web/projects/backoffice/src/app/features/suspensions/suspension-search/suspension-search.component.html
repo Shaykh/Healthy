@@ -1,0 +1,66 @@
+<h2 class="suspensions__title">{{ 'suspensions.title' | transloco }}</h2>
+<form class="suspensions__search" (submit)="$event.preventDefault(); search()">
+  <mat-form-field>
+    <mat-label>{{ 'suspensions.kindLabel' | transloco }}</mat-label>
+    <select matNativeControl [value]="kind()" (change)="setKind($any($event.target).value)">
+      <option value="professional">{{ 'suspensions.kind.professional' | transloco }}</option>
+      <option value="establishment">{{ 'suspensions.kind.establishment' | transloco }}</option>
+    </select>
+  </mat-form-field>
+  <mat-form-field>
+    <mat-label>{{ 'suspensions.queryLabel' | transloco }}</mat-label>
+    <input matInput type="search" [formControl]="query" />
+  </mat-form-field>
+  <button mat-flat-button type="submit" [disabled]="busy()">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    {{ 'suspensions.search' | transloco }}
+  </button>
+</form>
+
+@if (searched() && results().length === 0) {
+  <p class="suspensions__empty" data-testid="no-result">{{ 'suspensions.noResult' | transloco }}</p>
+}
+@if (selected() === null) {
+  <ul class="suspensions__results">
+    @for (target of results(); track target.id) {
+      <li>
+        <span>{{ target.name }}</span>
+        <button mat-stroked-button type="button" data-testid="select-target" (click)="select(target)">
+          {{ 'suspensions.select' | transloco }}
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+@if (selected(); as target) {
+  <section class="suspensions__panel">
+    <h3 class="suspensions__subtitle">{{ target.name }}</h3>
+    @if (target.status === 'suspended') {
+      <button mat-flat-button type="button" data-testid="lift" [disabled]="busy()" (click)="lift()">
+        {{ 'suspensions.lift' | transloco }}
+      </button>
+    } @else {
+      <form class="suspensions__form" data-testid="suspension-form" [formGroup]="form" (ngSubmit)="submitSuspension()">
+        <mat-form-field>
+          <mat-label>{{ 'suspensions.reasonLabel' | transloco }}</mat-label>
+          <textarea matInput rows="3" formControlName="reason" required></textarea>
+          <mat-error>{{ 'suspensions.reasonRequired' | transloco }}</mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'suspensions.untilLabel' | transloco }}</mat-label>
+          <input matInput type="date" formControlName="until" />
+        </mat-form-field>
+        <mat-checkbox formControlName="cancelUpcomingAppointments">
+          {{ 'suspensions.cancelAppointments' | transloco }}
+        </mat-checkbox>
+        <div class="suspensions__actions">
+          <button mat-flat-button type="submit" data-testid="suspend" [disabled]="busy()">
+            {{ 'suspensions.suspend' | transloco }}
+          </button>
+          <button mat-button type="button" (click)="clearSelection()">{{ 'suspensions.cancel' | transloco }}</button>
+        </div>
+      </form>
+    }
+  </section>
+}

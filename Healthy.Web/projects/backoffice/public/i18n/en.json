@@ -16,7 +16,11 @@
     "heading": "System administration",
     "signOut": "Sign out",
     "signIn": "Sign in",
-    "language": "Language"
+    "language": "Language",
+    "navVerifications": "Verifications",
+    "navSuspensions": "Suspensions",
+    "navReferentials": "Referentials",
+    "navSupport": "Support"
   },
   "breadcrumb": {
     "navAria": "Breadcrumb",
@@ -25,7 +29,12 @@
     "accessDenied": "Access denied",
     "patientFallback": "Patient {{id}}",
     "staffFallback": "Staff {{id}}",
-    "home": "Home"
+    "home": "Home",
+    "verifications": "Verifications",
+    "verificationFile": "File",
+    "suspensions": "Suspensions",
+    "referentials": "Referentials",
+    "support": "Support"
   },
   "accessDenied": {
     "title": "Access denied",
@@ -227,6 +236,128 @@
       "li1": "Configure gatewayUrl in src/environments/",
       "li2": "Integrate Keycloak / OIDC in AuthService for protected APIs",
       "li3": "Use HttpClient with paths like /api/v1/..."
+    }
+  },
+  "verifications": {
+    "title": "Verifications",
+    "empty": "No verification pending",
+    "kind": {
+      "professional": "Professional",
+      "establishment": "Establishment"
+    },
+    "columns": {
+      "name": "Name",
+      "kind": "Type",
+      "submittedAt": "Submitted on",
+      "actions": "Actions"
+    },
+    "open": "Open the file",
+    "errorTitle": "Verifications",
+    "back": "Back to the queue",
+    "loadError": "The file could not be loaded.",
+    "approve": "Validate",
+    "reject": "Reject",
+    "approved": "File validated",
+    "rejected": "File rejected",
+    "documents": "Documents",
+    "noDocuments": "No document submitted.",
+    "openDocument": "Open (link valid for 5 minutes)",
+    "reasonLabel": "Reason for the rejection",
+    "reasonRequired": "A reason is required to reject a file.",
+    "confirmReject": "Confirm the rejection",
+    "cancel": "Cancel",
+    "fields": {
+      "profession": "Profession",
+      "orderNumber": "Order number",
+      "kind": "Kind",
+      "legalId": "Legal identifier",
+      "sites": "Sites"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending",
+      "pending_verification": "Pending verification",
+      "verified": "Verified",
+      "published": "Published",
+      "rejected": "Rejected",
+      "suspended": "Suspended"
+    }
+  },
+  "suspensions": {
+    "title": "Suspensions",
+    "kindLabel": "Type",
+    "kind": {
+      "professional": "Professional",
+      "establishment": "Establishment"
+    },
+    "queryLabel": "Identifier or name",
+    "search": "Search",
+    "noResult": "No result",
+    "select": "Select",
+    "reasonLabel": "Reason for the suspension",
+    "reasonRequired": "A reason is required.",
+    "untilLabel": "Until (optional)",
+    "cancelAppointments": "Cancel and fully refund upcoming appointments",
+    "suspend": "Suspend",
+    "lift": "Lift the suspension",
+    "suspended": "Suspension recorded",
+    "lifted": "Suspension lifted",
+    "errorTitle": "Suspensions",
+    "cancel": "Cancel"
+  },
+  "referentials": {
+    "title": "Referentials",
+    "kindLabel": "Referential",
+    "kinds": {
+      "specialties": "Specialties",
+      "professions": "Professions",
+      "communes": "Communes",
+      "neighbourhoods": "Neighbourhoods"
+    },
+    "columns": {
+      "code": "Code",
+      "label": "Label",
+      "parentCode": "Parent",
+      "requiresOrder": "Order",
+      "active": "Active",
+      "actions": "Actions"
+    },
+    "empty": "No entry.",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "edit": "Edit",
+    "add": "Add an entry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Entry saved",
+    "required": "Required",
+    "errorTitle": "Referentials",
+    "form": {
+      "code": "Code",
+      "label": "Label",
+      "parentCode": "Parent code (commune)",
+      "requiresOrder": "Registered with an Order",
+      "active": "Active"
+    }
+  },
+  "support": {
+    "title": "Support",
+    "emailLabel": "E-mail",
+    "emailRequired": "The e-mail is required.",
+    "emailInvalid": "The e-mail is invalid.",
+    "search": "Search",
+    "noResult": "No result",
+    "errorTitle": "Support",
+    "profession": "Profession",
+    "statusLabel": "Verification status",
+    "memberships": "Establishments and roles",
+    "noMembership": "No establishment.",
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending",
+      "verified": "Verified",
+      "rejected": "Rejected",
+      "suspended": "Suspended"
     }
   }
 }

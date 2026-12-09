@@ -40,6 +40,52 @@
           {{ 'shell.navStaff' | transloco }}
         </a>
       }
+      @if (canAccessVerifications()) {
+        <a
+          mat-button
+          class="shell__nav-btn"
+          routerLink="/verifications"
+          routerLinkActive="shell__nav-btn--active"
+          ariaCurrentWhenActive="page"
+        >
+          <mat-icon aria-hidden="true">verified_user</mat-icon>
+          {{ 'shell.navVerifications' | transloco }}
+        </a>
+      }
+      @if (canAccessPlatformAdmin()) {
+        <a
+          mat-button
+          class="shell__nav-btn"
+          routerLink="/suspensions"
+          routerLinkActive="shell__nav-btn--active"
+          ariaCurrentWhenActive="page"
+        >
+          <mat-icon aria-hidden="true">block</mat-icon>
+          {{ 'shell.navSuspensions' | transloco }}
+        </a>
+        <a
+          mat-button
+          class="shell__nav-btn"
+          routerLink="/referentials"
+          routerLinkActive="shell__nav-btn--active"
+          ariaCurrentWhenActive="page"
+        >
+          <mat-icon aria-hidden="true">list_alt</mat-icon>
+          {{ 'shell.navReferentials' | transloco }}
+        </a>
+      }
+      @if (canAccessSupport()) {
+        <a
+          mat-button
+          class="shell__nav-btn"
+          routerLink="/support"
+          routerLinkActive="shell__nav-btn--active"
+          ariaCurrentWhenActive="page"
+        >
+          <mat-icon aria-hidden="true">support_agent</mat-icon>
+          {{ 'shell.navSupport' | transloco }}
+        </a>
+      }
     </nav>
   </aside>
   <div class="shell__main">

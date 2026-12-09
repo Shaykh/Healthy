@@ -1,0 +1,83 @@
+<button mat-button type="button" class="verification-detail__back" (click)="back()">
+  <mat-icon aria-hidden="true">arrow_back</mat-icon>
+  {{ 'verifications.back' | transloco }}
+</button>
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-hidden="true" />
+}
+@if (loadFailed()) {
+  <p class="verification-detail__error" role="alert" data-testid="load-error">
+    {{ 'verifications.loadError' | transloco }}
+  </p>
+}
+@if (file(); as f) {
+  <section class="verification-detail" [attr.aria-busy]="busy()">
+    <header class="verification-detail__header">
+      <h2 class="verification-detail__title">{{ f.title }}</h2>
+      <span class="verification-detail__badge">{{ 'verifications.kind.' + f.kind | transloco }}</span>
+      <span class="verification-detail__badge">{{ 'verifications.status.' + f.status | transloco }}</span>
+    </header>
+    <dl class="verification-detail__dl">
+      @for (field of f.fields; track field.label) {
+        <div>
+          <dt>{{ field.label | transloco }}</dt>
+          <dd>{{ field.value }}</dd>
+        </div>
+      }
+    </dl>
+    @if (f.sites.length > 0) {
+      <h3 class="verification-detail__subtitle">{{ 'verifications.fields.sites' | transloco }}</h3>
+      <ul class="verification-detail__list">
+        @for (site of f.sites; track $index) {
+          <li data-testid="site">{{ site }}</li>
+        }
+      </ul>
+    }
+    <h3 class="verification-detail__subtitle">{{ 'verifications.documents' | transloco }}</h3>
+    @if (f.documents.length === 0) {
+      <p data-testid="no-documents">{{ 'verifications.noDocuments' | transloco }}</p>
+    } @else {
+      <ul class="verification-detail__list">
+        @for (doc of f.documents; track doc.id) {
+          <li data-testid="document">
+            <span>{{ doc.kind }}</span>
+            <button mat-stroked-button type="button" data-testid="open-document" (click)="openDocument(doc.id)">
+              <mat-icon aria-hidden="true">open_in_new</mat-icon>
+              {{ 'verifications.openDocument' | transloco }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (rejecting()) {
+      <form class="verification-detail__reject" data-testid="reject-form" (submit)="$event.preventDefault(); submitReject()">
+        <mat-form-field>
+          <mat-label>{{ 'verifications.reasonLabel' | transloco }}</mat-label>
+          <textarea matInput rows="3" [formControl]="reason" required></textarea>
+          @if (reason.touched && reasonBlank()) {
+            <mat-error>{{ 'verifications.reasonRequired' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <div class="verification-detail__actions">
+          <button mat-flat-button type="submit" data-testid="confirm-reject" [disabled]="busy() || reasonBlank()">
+            {{ 'verifications.confirmReject' | transloco }}
+          </button>
+          <button mat-button type="button" data-testid="cancel-reject" (click)="cancelReject()">
+            {{ 'verifications.cancel' | transloco }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="verification-detail__actions">
+        <button mat-flat-button type="button" data-testid="approve" [disabled]="busy()" (click)="approve()">
+          <mat-icon aria-hidden="true">check</mat-icon>
+          {{ 'verifications.approve' | transloco }}
+        </button>
+        <button mat-stroked-button type="button" data-testid="reject" [disabled]="busy()" (click)="startReject()">
+          <mat-icon aria-hidden="true">close</mat-icon>
+          {{ 'verifications.reject' | transloco }}
+        </button>
+      </div>
+    }
+  </section>
+}

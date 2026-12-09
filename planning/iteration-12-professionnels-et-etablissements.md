@@ -243,9 +243,9 @@ Expected: vert ; nombre de tests E2E consigné.
 - Modify: `Healthy.Web/projects/pro-portal/src/app/` (features `profile`, `establishment`, `invitation`), `shared/establishment/` (noms via `getMyEstablishments`, rafraîchissement du jeton, D7), `shared/i18n/assets/{fr,en}.json` (`errors.staff.*`, `errors.directory.*`, `errors.compliance.*`), `Healthy.Mobile/src/Healthy.Mobile.Core/Resources/` (clés `errors.*`, `ErrorCatalogSyncTests`)
 - Test: specs Vitest
 
-- [ ] **Step 1:** tests rouges d'abord : formulaires (validations locales alignées sur le contrat, erreurs problem+json traduites), statut et motif, explication « vérifié, non publié », dépôt de fichier (type et taille vérifiés avant l'envoi), invitation (acceptation puis apparition dans le sélecteur), garde des écrans réservés à `establishment_admin`.
-- [ ] **Step 2:** implémenter (Angular Material, rôles de la charte, OnPush, zoneless) ; réajuster le seuil de couverture de `pro-portal` (cliquet).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : formulaires (validations locales alignées sur le contrat, erreurs problem+json traduites), statut et motif, explication « vérifié, non publié », dépôt de fichier (type et taille vérifiés avant l'envoi), invitation (acceptation puis apparition dans le sélecteur), garde des écrans réservés à `establishment_admin`.
+- [x] **Step 2:** implémenter (Angular Material, rôles de la charte, OnPush, zoneless) ; réajuster le seuil de couverture de `pro-portal` (cliquet).
+- [x] **Step 3: Vérifier**
 ```
 cd Healthy.Web && npx ng test pro-portal --watch=false --coverage && npx ng test shared --watch=false --coverage
 cd Healthy.Web && npx ng lint && npx ng build pro-portal
@@ -260,9 +260,9 @@ Expected: vert.
 - Modify: `Healthy.Web/projects/backoffice/src/app/features/` (`verifications`, `suspensions`, `referentials`, `support`), navigation selon `platform_roles`, traductions
 - Test: specs Vitest
 
-- [ ] **Step 1:** tests rouges d'abord : file fusionnée et état vide, dossier et ouverture des justificatifs, refus sans motif bloqué, suspension avec option d'annulation, référentiels, support (recherche, fiche, aucun résultat) ; chaque menu masqué sans son rôle de plateforme.
-- [ ] **Step 2:** implémenter ; seuil de couverture du back-office (cliquet).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : file fusionnée et état vide, dossier et ouverture des justificatifs, refus sans motif bloqué, suspension avec option d'annulation, référentiels, support (recherche, fiche, aucun résultat) ; chaque menu masqué sans son rôle de plateforme.
+- [x] **Step 2:** implémenter ; seuil de couverture du back-office (cliquet).
+- [x] **Step 3: Vérifier** *(réalisé : tests, lint et build verts ; le parcours manuel sur la pile complète reste à jouer par l'utilisateur à la recette)*
 ```
 cd Healthy.Web && npx ng test backoffice --watch=false --coverage && npx ng lint && npx ng build backoffice
 ```
@@ -274,9 +274,9 @@ Expected: vert ; parcours manuel du portail pro et du back-office constaté sur 
 - Modify: `README.md`, `CLAUDE.md` (nouveaux services, MinIO, Mailpit, variables `HEALTHY_KC_STAFF_ADMIN_SECRET` et MinIO), `docs/RUNBOOKS.md` (MinIO, Mailpit, rejouer la synchronisation Keycloak, consulter le journal d'audit), `docs/SECURITE.md`, `docs/CHAINE_CI_CD.md`, README des services Directory, Compliance, Staff, Notification, écarts du DAT et du guide, statut des événements au catalogue
 - Modify: note, cahier de recette, matrice
 
-- [ ] **Step 1:** documentation alignée sur le réalisé.
-- [ ] **Step 2:** campagne de recette : pas-à-pas des cas manuels prêts ; état constaté, limites restantes, décision de sortie proposée.
-- [ ] **Step 3: Vérifier** : CI de la PR verte (`changes`, `backend` dont Directory et Compliance, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
+- [x] **Step 1:** documentation alignée sur le réalisé.
+- [x] **Step 2:** campagne de recette : pas-à-pas des cas manuels prêts ; état constaté, limites restantes, décision de sortie proposée.
+- [ ] **Step 3: Vérifier** *(non coché : ne peut être constaté qu'après le push et l'ouverture de la PR par l'utilisateur)* : CI de la PR verte (`changes`, `backend` dont Directory et Compliance, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`).
 
 ## Dépendances
 
@@ -348,3 +348,4 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), avec un point d'avancement 
 | 08/12/2026 | Points ouverts tranchés par l'utilisateur : D1, **US-016 partielle** ici (comptes professionnels, `supportSearchProfessionals`, écran Support, CT-12-025 ; comptes patients à l'itération 13) ; D8, e-mails envoyés par Notification seule (recommandation) ; charge ≈ 11,5 j/h |
 | 08/12/2026 | Décisions de l'utilisateur au point d'arrêt 1 : (1) événement `directory.establishment-submitted` ; (2) `Name` dans `directory.establishment-verified`, `-rejected`, `-suspended` ; (3) code `directory.missing_site` ; (4) route `revokeMembership` (`DELETE /api/v1/memberships/{membershipId}`, POL-111) ; (5) jeton d'invitation conservé dans `staff.member-invited` (risque consigné) ; (6) référentiels validés, `infirmier` sans Ordre exigé ; commande `ng build shared` de la Task 3 corrigée |
 | 09/12/2026 | Décisions de l'utilisateur au point d'arrêt 2 : (PA2) D3 étendu par la vue `practitioner_establishments` (établissements actifs d'un professionnel, identifiants seulement), seconde vue en lecture seule du rôle système de Directory ; DAT § 3 mis à jour ; rappels de D11 : `PT<n>H`, `PT<n>M` ou `D-1@HH:MM`, défaut `["D-1@18:00","PT2H"]` ; MinIO construit depuis les sources (`docker/minio/Dockerfile`, tag `RELEASE.2025-10-15T17-29-55Z`) ; simulateur de stockage refusé en Production ; `registrationEmailAsUsername` conservé ; levée automatique d'une suspension à `until` : limite restante |
+| 09/12/2026 | Point d'arrêt 4 : Tasks 11 et 12 réalisées (portail pro et back-office, tests et builds verts ; parcours manuel à jouer à la recette), Task 13 Steps 1 et 2 (documentation, cahier de recette préparé) ; Step 3 (CI de la PR) en attente du push ; statut « en recette » |

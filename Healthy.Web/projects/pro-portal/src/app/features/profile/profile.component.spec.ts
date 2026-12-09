@@ -1,0 +1,306 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
+
+import {
+  getMyProfessionalProfile,
+  listReferentials,
+  ProfessionalProfile,
+  submitProfessionalForVerification,
+  updateMyProfessionalProfile,
+  uploadVerificationDocument,
+} from '@healthy/shared/api';
+import { TokenRefreshService } from '@healthy/shared/establishment';
+import { provideTestTransloco } from '@healthy/shared/i18n';
+
+import { FakeApi, provideFakeApi } from '../../testing/fake-api';
+import { problem } from '../../testing/problem';
+import { EN, ERR } from '../../testing/translations';
+import { ProfileComponent } from './profile.component';
+
+const PROFESSIONS = [
+  { code: 'doctor', label: 'Médecin', active: true, requiresOrderRegistration: true },
+  { code: 'nurse', label: 'Infirmier', active: true, requiresOrderRegistration: false },
+];
+const SPECIALTIES = [{ code: 'cardiology', label: 'Cardiologie', active: true }];
+
+const profile = (overrides: Partial<ProfessionalProfile> = {}): ProfessionalProfile => ({
+  id: 'p-1',
+  firstName: 'Awa',
+  lastName: 'Traoré',
+  profession: 'doctor',
+  orderNumber: 'CI-123',
+  specialtyCodes: ['cardiology'],
+  verificationStatus: 'draft',
+  documents: [],
+  ...overrides,
+});
+
+describe('ProfileComponent (US-007, D16)', () => {
+  let api: FakeApi;
+  let fixture: ComponentFixture<ProfileComponent>;
+  let el: HTMLElement;
+  let refreshUntil: ReturnType<typeof vi.fn>;
+
+  const create = async (existing: ProfessionalProfile | 'none'): Promise<void> => {
+    api = new FakeApi()
+      .on(getMyProfessionalProfile, () => {
+        if (existing === 'none') {
+          throw problem(404, 'staff.professional_not_found');
+        }
+        return existing;
+      })
+      .on(listReferentials, (p: { kind: string }) => (p.kind === 'professions' ? PROFESSIONS : SPECIALTIES));
+    refreshUntil = vi.fn(() => Promise.resolve(true));
+    TestBed.configureTestingModule({
+      providers: [
+        provideTestTransloco({ en: EN }),
+        provideFakeApi(api),
+        { provide: TokenRefreshService, useValue: { refreshUntil } },
+      ],
+    });
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+    fixture = TestBed.createComponent(ProfileComponent);
+    el = fixture.nativeElement as HTMLElement;
+    await settle();
+  };
+
+  const settle = async (): Promise<void> => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  const type = async (name: string, value: string): Promise<void> => {
+    const input = el.querySelector(`[formControlName="${name}"]`) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await settle();
+  };
+
+  const pick = async (name: string, value: string): Promise<void> => {
+    const select = el.querySelector(`select[formControlName="${name}"]`) as HTMLSelectElement;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    await settle();
+  };
+
+  const submitForm = async (): Promise<void> => {
+    (el.querySelector('form.profile__form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle();
+  };
+
+  const upload = async (kind: string, file: File): Promise<void> => {
+    const input = el.querySelector(`input[type=file][data-kind="${kind}"]`) as HTMLInputElement;
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new Event('change'));
+    await settle();
+  };
+
+  it('Given_NoProfileYet_When_Opened_Then_AnEmptyFormIsShownWithoutSubmitOrDocuments', async () => {
+    await create('none');
+
+    expect((el.querySelector('[formControlName="firstName"]') as HTMLInputElement).value).toBe('');
+    expect(el.querySelector('.profile__submit')).toBeNull();
+    expect(el.querySelector('input[type=file]')).toBeNull();
+    expect(el.querySelector('.profile__error')).toBeNull();
+  });
+
+  it('Given_EmptyForm_When_Saved_Then_RequiredFieldsAreReportedAndNothingIsSent', async () => {
+    await create('none');
+
+    await submitForm();
+
+    expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(0);
+    expect(el.querySelectorAll('mat-error').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('Given_ProfessionWithOrder_When_NumberIsMissing_Then_ItIsRequiredButNotForOtherProfessions', async () => {
+    await create('none');
+    await type('firstName', 'Awa');
+    await type('lastName', 'Traoré');
+    await pick('profession', 'doctor');
+
+    await submitForm();
+    expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(0);
+    expect(el.querySelector('.profile__order-required')).not.toBeNull();
+
+    await pick('profession', 'nurse');
+    api.on(updateMyProfessionalProfile, () => profile({ profession: 'nurse', orderNumber: undefined }));
+    await submitForm();
+    expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(1);
+  });
+
+  it('Given_ValidForm_When_FirstSaved_Then_ProfileIsCreatedAndTheTokenIsRefreshedUntilProfessionalId', async () => {
+    await create('none');
+    api.on(updateMyProfessionalProfile, () => profile());
+    await type('firstName', 'Awa');
+    await type('lastName', 'Traoré');
+    await pick('profession', 'doctor');
+    await type('orderNumber', 'CI-123');
+
+    await submitForm();
+
+    expect(api.paramsOf(updateMyProfessionalProfile)[0]).toMatchObject({
+      body: { firstName: 'Awa', lastName: 'Traoré', profession: 'doctor', orderNumber: 'CI-123' },
+    });
+    expect(refreshUntil).toHaveBeenCalledTimes(1);
+    const isReady = refreshUntil.mock.calls[0][0] as (auth: { professionalId: () => string | null }) => boolean;
+    expect(isReady({ professionalId: () => 'p-1' })).toBe(true);
+    expect(isReady({ professionalId: () => null })).toBe(false);
+    expect(el.querySelector('.profile__saved')).not.toBeNull();
+    expect(el.querySelector('.profile__submit')).not.toBeNull();
+  });
+
+  it('Given_TheClaimNeverAppears_When_FirstSaved_Then_AnExplicitPendingMessageIsShown', async () => {
+    await create('none');
+    refreshUntil.mockResolvedValue(false);
+    api.on(updateMyProfessionalProfile, () => profile());
+    await type('firstName', 'Awa');
+    await type('lastName', 'Traoré');
+    await pick('profession', 'nurse');
+
+    await submitForm();
+
+    expect(el.querySelector('.profile__pending')?.textContent).toContain('in progress');
+  });
+
+  it('Given_AnExistingProfile_When_Saved_Then_NoTokenRefreshIsNeeded', async () => {
+    await create(profile());
+    api.on(updateMyProfessionalProfile, () => profile({ bio: 'x' }));
+
+    await submitForm();
+
+    expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(1);
+    expect(refreshUntil).not.toHaveBeenCalled();
+  });
+
+  it('Given_ARefusedSave_When_ProblemReturned_Then_TheTranslatedMessageByCodeIsShown', async () => {
+    await create(profile());
+    api.on(updateMyProfessionalProfile, () => {
+      throw problem(400, 'staff.invalid_referential_code');
+    });
+
+    await submitForm();
+
+    expect(el.querySelector('.profile__error')?.textContent).toContain(ERR.staff.invalid_referential_code);
+  });
+
+  it('Given_ARejectedProfile_When_Opened_Then_TheReasonIsInADangerBannerAndResubmissionIsPossible', async () => {
+    await create(profile({ verificationStatus: 'rejected', rejectionReason: 'Diplôme illisible' }));
+
+    expect(el.querySelector('.profile__rejection')?.textContent).toContain('Diplôme illisible');
+    api.on(submitProfessionalForVerification, () => profile({ verificationStatus: 'pending' }));
+    (el.querySelector('.profile__submit') as HTMLButtonElement).click();
+    await settle();
+
+    expect(api.paramsOf(submitProfessionalForVerification)).toHaveLength(1);
+    expect(el.querySelector('.profile__status')?.textContent).toContain('Pending');
+    expect(el.querySelector('.profile__rejection')).toBeNull();
+    expect(el.querySelector('.profile__submit')).toBeNull();
+  });
+
+  it('Given_AMissingDocument_When_Submitted_Then_TheServerMessageNamesIt', async () => {
+    await create(profile());
+    api.on(submitProfessionalForVerification, () => {
+      throw problem(400, 'staff.missing_document', 'Missing document: diploma');
+    });
+
+    (el.querySelector('.profile__submit') as HTMLButtonElement).click();
+    await settle();
+
+    const text = el.querySelector('.profile__error')?.textContent ?? '';
+    expect(text).toContain(ERR.staff.missing_document);
+    expect(text).toContain('Missing document: diploma');
+  });
+
+  it('Given_AVerifiedProfile_When_Opened_Then_TheVerifiedBadgeIsShownWithoutSubmit', async () => {
+    await create(profile({ verificationStatus: 'verified' }));
+
+    expect(el.querySelector('.profile__verified-badge')).not.toBeNull();
+    expect(el.querySelector('.profile__submit')).toBeNull();
+  });
+
+  it('Given_ADraftProfile_When_Opened_Then_UploadedKindsAreMarkedAndOrderRowFollowsTheProfession', async () => {
+    await create(profile({ documents: [{ id: 'd1', kind: 'diploma' }] }));
+
+    expect(el.querySelector('[data-kind-row="diploma"] .profile__doc-done')).not.toBeNull();
+    expect(el.querySelector('[data-kind-row="identity"] .profile__doc-done')).toBeNull();
+    expect(el.querySelector('[data-kind-row="order_registration"]')).not.toBeNull();
+
+    await pick('profession', 'nurse');
+    expect(el.querySelector('[data-kind-row="order_registration"]')).toBeNull();
+  });
+
+  it('Given_AWrongFileType_When_Picked_Then_RefusedBeforeSending', async () => {
+    await create(profile());
+
+    await upload('diploma', new File(['x'], 'a.exe', { type: 'application/x-msdownload' }));
+
+    expect(api.paramsOf(uploadVerificationDocument)).toHaveLength(0);
+    expect(el.querySelector('.profile__error')?.textContent).toContain('PDF, JPEG or PNG');
+  });
+
+  it('Given_ATooLargeFile_When_Picked_Then_RefusedBeforeSending', async () => {
+    await create(profile());
+    const big = new File(['x'], 'big.pdf', { type: 'application/pdf' });
+    Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+
+    await upload('diploma', big);
+
+    expect(api.paramsOf(uploadVerificationDocument)).toHaveLength(0);
+    expect(el.querySelector('.profile__error')?.textContent).toContain('10 MB');
+  });
+
+  it('Given_NoFileSelected_When_Changed_Then_NothingHappens', async () => {
+    await create(profile());
+    const input = el.querySelector('input[type=file][data-kind="diploma"]') as HTMLInputElement;
+    input.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(api.paramsOf(uploadVerificationDocument)).toHaveLength(0);
+  });
+
+  it('Given_AValidFile_When_Picked_Then_UploadedWithSubjectKindAndIdempotencyKeyThenListed', async () => {
+    await create(profile());
+    api.on(uploadVerificationDocument, () => ({ id: 'd2', kind: 'diploma' }));
+    let reloaded = false;
+    api.on(getMyProfessionalProfile, () => profile({ documents: reloaded ? [{ id: 'd2', kind: 'diploma' }] : [] }));
+    reloaded = true;
+
+    await upload('diploma', new File(['%PDF'], 'diplome.pdf', { type: 'application/pdf' }));
+
+    const params = api.paramsOf(uploadVerificationDocument)[0] as {
+      'Idempotency-Key': string;
+      body: { subjectId: string; kind: string; file: File };
+    };
+    expect(params['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(params.body).toMatchObject({ subjectId: 'p-1', kind: 'diploma' });
+    expect(params.body.file.name).toBe('diplome.pdf');
+    expect(el.querySelector('[data-kind-row="diploma"] .profile__doc-done')).not.toBeNull();
+  });
+
+  it('Given_AnUploadRefusedByTheServer_When_Picked_Then_TheProblemIsTranslated', async () => {
+    await create(profile());
+    api.on(uploadVerificationDocument, () => {
+      throw problem(400, 'compliance.unsupported_file_type');
+    });
+
+    await upload('identity', new File(['x'], 'id.png', { type: 'image/png' }));
+
+    expect(el.querySelector('.profile__error')?.textContent).toContain(ERR.compliance.unsupported_file_type);
+  });
+
+  it('Given_ProfileLoadFailsWithAnotherError_When_Opened_Then_TheErrorIsShown', async () => {
+    await create('none');
+    api.on(getMyProfessionalProfile, () => {
+      throw problem(500, 'common.internal');
+    });
+    fixture = TestBed.createComponent(ProfileComponent);
+    el = fixture.nativeElement as HTMLElement;
+    await settle();
+
+    expect(el.querySelector('.profile__error')).not.toBeNull();
+  });
+});

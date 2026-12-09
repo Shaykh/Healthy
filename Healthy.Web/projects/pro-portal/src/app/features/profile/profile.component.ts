@@ -1,0 +1,212 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+
+import {
+  Api,
+  getMyProfessionalProfile,
+  listReferentials,
+  ProfessionalProfile,
+  ReferentialItem,
+  submitProfessionalForVerification,
+  updateMyProfessionalProfile,
+  uploadVerificationDocument,
+} from '@healthy/shared/api';
+import { TokenRefreshService } from '@healthy/shared/establishment';
+import { httpErrorDetail } from '@healthy/shared/http';
+import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+
+import { checkDocumentFile } from '../../core/document-file';
+import { orEmpty } from '../../core/text';
+
+/** Types de justificatif d'un professionnel (contrat `DocumentUpload.kind`, RG-010). */
+type ProfessionalDocumentKind = 'diploma' | 'order_registration' | 'identity';
+
+/** Longueurs maximales des champs texte du profil (alignées sur les validateurs de l'API Staff). */
+export const PROFILE_MAX_LENGTHS = { name: 100, orderNumber: 50, bio: 1000 } as const;
+
+/**
+ * Profil professionnel (US-007, D16) : identité, profession, spécialités, numéro d'Ordre, justificatifs (type et taille vérifiés
+ * avant l'envoi), soumission, statut de vérification et motif de refus. Le premier enregistrement crée le profil : le jeton est alors
+ * rafraîchi jusqu'à l'apparition du claim `professional_id` (D7).
+ */
+@Component({
+  selector: 'hy-profile',
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe],
+  providers: [FORM_FIELD_DEFAULTS],
+  templateUrl: './profile.component.html',
+  styleUrl: './profile.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ProfileComponent implements OnInit {
+  private readonly api = inject(Api);
+  private readonly fb = inject(FormBuilder);
+  private readonly transloco = inject(TranslocoService);
+  private readonly tokens = inject(TokenRefreshService);
+
+  protected readonly maxLengths = PROFILE_MAX_LENGTHS;
+  protected readonly profile = signal<ProfessionalProfile | null>(null);
+  protected readonly professions = signal<ReferentialItem[]>([]);
+  protected readonly specialties = signal<ReferentialItem[]>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly saved = signal(false);
+  protected readonly pending = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly submitted = signal(false);
+  /** Type de la profession choisie, relu à chaque changement du formulaire (le numéro d'Ordre en dépend). */
+  private readonly selectedProfession = signal('');
+
+  /** Vrai si la profession choisie exige un numéro d'inscription à l'Ordre (RG-010, référentiel `professions`). */
+  protected readonly orderRequired = computed(
+    () => this.professions().find((p) => p.code === this.selectedProfession())?.requiresOrderRegistration === true,
+  );
+
+  protected readonly form = this.fb.nonNullable.group(
+    {
+      firstName: ['', [Validators.required, Validators.maxLength(PROFILE_MAX_LENGTHS.name)]],
+      lastName: ['', [Validators.required, Validators.maxLength(PROFILE_MAX_LENGTHS.name)]],
+      profession: ['', Validators.required],
+      specialtyCodes: [[] as string[]],
+      orderNumber: ['', Validators.maxLength(PROFILE_MAX_LENGTHS.orderNumber)],
+      gender: [''],
+      bio: ['', Validators.maxLength(PROFILE_MAX_LENGTHS.bio)],
+    },
+    { validators: (group: AbstractControl) => this.orderNumberRequired(group) },
+  );
+
+  /** Statut de vérification courant (`draft` tant qu'aucun profil n'existe). */
+  protected readonly status = computed(() => this.profile()?.verificationStatus ?? 'draft');
+  protected readonly canSubmit = computed(() => this.profile() !== null && ['draft', 'rejected'].includes(this.status()));
+  protected readonly documentKinds = computed<ProfessionalDocumentKind[]>(() =>
+    this.orderRequired() ? ['diploma', 'order_registration', 'identity'] : ['diploma', 'identity'],
+  );
+
+  async ngOnInit(): Promise<void> {
+    this.form.controls.profession.valueChanges.subscribe((value) => this.selectedProfession.set(value));
+    try {
+      const [professions, specialties] = await Promise.all([
+        this.api.invoke(listReferentials, { kind: 'professions' }),
+        this.api.invoke(listReferentials, { kind: 'specialties' }),
+      ]);
+      this.professions.set(professions);
+      this.specialties.set(specialties);
+    } catch (err) {
+      this.error.set(httpErrorDetail(err, this.transloco));
+    }
+    await this.load();
+  }
+
+  protected hasDocument(kind: string): boolean {
+    return (this.profile()?.documents ?? []).some((d) => d.kind === kind);
+  }
+
+  protected async save(): Promise<void> {
+    this.submitted.set(true);
+    this.saved.set(false);
+    this.pending.set(false);
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const raw = this.form.getRawValue();
+    const body = {
+      firstName: raw.firstName.trim(),
+      lastName: raw.lastName.trim(),
+      profession: raw.profession,
+      specialtyCodes: raw.specialtyCodes,
+      orderNumber: raw.orderNumber.trim() || undefined,
+      gender: raw.gender || undefined,
+      bio: raw.bio.trim() || undefined,
+    };
+    const firstSave = this.profile() === null;
+    await this.run(async () => {
+      this.apply(await this.api.invoke(updateMyProfessionalProfile, { body }));
+      this.saved.set(true);
+      if (firstSave) {
+        // Le claim `professional_id` est posé par Staff de façon asynchrone (D7) : attente bornée, message explicite au-delà.
+        const ready = await this.tokens.refreshUntil((auth) => auth.professionalId() !== null);
+        this.pending.set(!ready);
+      }
+    });
+  }
+
+  protected async submit(): Promise<void> {
+    await this.run(async () => this.apply(await this.api.invoke(submitProfessionalForVerification)));
+  }
+
+  protected async onFile(kind: ProfessionalDocumentKind, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const subjectId = this.profile()?.id as string;
+    if (!file) {
+      return;
+    }
+    const problem = checkDocumentFile(file);
+    if (problem !== null) {
+      this.error.set(this.transloco.translate(problem === 'type' ? 'profile.documents.errors.type' : 'profile.documents.errors.size'));
+      input.value = '';
+      return;
+    }
+    await this.run(async () => {
+      await this.api.invoke(uploadVerificationDocument, {
+        'Idempotency-Key': crypto.randomUUID(),
+        body: { file, kind, subjectId },
+      });
+      await this.reloadProfile();
+    });
+    input.value = '';
+  }
+
+  private async load(): Promise<void> {
+    try {
+      await this.reloadProfile();
+    } catch (err) {
+      // Aucun profil encore : le formulaire reste vide (le premier enregistrement le crée).
+      if (!(err instanceof HttpErrorResponse && err.status === 404)) {
+        this.error.set(httpErrorDetail(err, this.transloco));
+      }
+    }
+  }
+
+  private async reloadProfile(): Promise<void> {
+    this.apply(await this.api.invoke(getMyProfessionalProfile));
+  }
+
+  private apply(profile: ProfessionalProfile): void {
+    this.profile.set(profile);
+    this.selectedProfession.set(orEmpty(profile.profession));
+    this.form.patchValue(
+      {
+        firstName: orEmpty(profile.firstName),
+        lastName: orEmpty(profile.lastName),
+        profession: orEmpty(profile.profession),
+        specialtyCodes: profile.specialtyCodes ?? [],
+        orderNumber: orEmpty(profile.orderNumber),
+        gender: orEmpty(profile.gender),
+        bio: orEmpty(profile.bio),
+      },
+      { emitEvent: false },
+    );
+  }
+
+  private async run(action: () => Promise<void>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+    } catch (err) {
+      this.error.set(httpErrorDetail(err, this.transloco));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private orderNumberRequired(group: AbstractControl): ValidationErrors | null {
+    const order = (group.value as { orderNumber: string }).orderNumber.trim();
+    return this.orderRequired() && order === '' ? { orderNumberRequired: true } : null;
+  }
+}

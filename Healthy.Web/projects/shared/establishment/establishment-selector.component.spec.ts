@@ -11,6 +11,7 @@ import { provideTestTransloco } from '@healthy/shared/i18n';
 
 import { ActiveEstablishmentService } from './active-establishment.service';
 import { EstablishmentSelectorComponent } from './establishment-selector.component';
+import { EstablishmentNamesService } from './establishment-names.service';
 import { ESTABLISHMENT_HEADER, establishmentInterceptor } from './establishment.interceptor';
 
 const EN = {
@@ -24,14 +25,18 @@ describe('EstablishmentSelectorComponent (CT-11-008)', () => {
   const memberships = signal<EstablishmentMembership[]>([]);
   let fixture: ComponentFixture<EstablishmentSelectorComponent>;
   let active: ActiveEstablishmentService;
+  const names: Record<string, string> = {};
+  const load = vi.fn(() => Promise.resolve());
 
   const create = async (items: EstablishmentMembership[]): Promise<HTMLElement> => {
     sessionStorage.clear();
+    load.mockClear();
     memberships.set(items);
     TestBed.configureTestingModule({
       providers: [
         provideTestTransloco({ en: EN }),
         { provide: AuthService, useValue: { establishments: memberships } },
+        { provide: EstablishmentNamesService, useValue: { load, nameOf: (id: string) => names[id] ?? id } },
         { provide: GATEWAY_CONFIG, useValue: { gatewayUrl: 'http://gw' } },
         provideHttpClient(withInterceptors([establishmentInterceptor])),
         provideHttpClientTesting(),
@@ -46,9 +51,31 @@ describe('EstablishmentSelectorComponent (CT-11-008)', () => {
 
   afterEach(() => sessionStorage.clear());
 
+  it('Given_ANameFromTheApi_When_Rendered_Then_TheNameReplacesTheIdentifier', async () => {
+    names[A] = 'Clinique du Plateau';
+    const el = await create([
+      { id: A, roles: ['establishment_admin'] },
+      { id: B, roles: [] },
+    ]);
+
+    expect(load).toHaveBeenCalled();
+    expect(el.querySelectorAll('select option')[1].textContent).toContain('Clinique du Plateau');
+    expect(el.querySelectorAll('select option')[2].textContent).toContain(B);
+    delete names[A];
+  });
+
+  it('Given_OneMembershipWithAName_When_Rendered_Then_TheNameIsShown', async () => {
+    names[A] = 'Cabinet Kouassi';
+    const el = await create([{ id: A, roles: [] }]);
+
+    expect(el.querySelector('.establishment-selector__single')?.textContent).toContain('Cabinet Kouassi');
+    delete names[A];
+  });
+
   it('Given_NoMembership_When_Rendered_Then_NothingIsDisplayed', async () => {
     const el = await create([]);
 
+    expect(load).not.toHaveBeenCalled();
     expect(el.querySelector('select')).toBeNull();
     expect(el.querySelector('.establishment-selector__single')).toBeNull();
     expect(el.textContent?.trim()).toBe('');

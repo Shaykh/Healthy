@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { startWith } from 'rxjs';
 
@@ -11,7 +11,7 @@ import { TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 /** Coque de pro-portal : en-tête (logo Seneya, sélecteur d'établissement, compte, sélecteur de langue), contenu de la route, pied de page. */
 @Component({
   selector: 'hy-shell',
-  imports: [RouterOutlet, RouterLink, TranslocoPipe, AccountMenuComponent, EstablishmentSelectorComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, AccountMenuComponent, EstablishmentSelectorComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

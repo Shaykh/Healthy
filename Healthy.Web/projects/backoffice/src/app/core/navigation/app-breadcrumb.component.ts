@@ -48,6 +48,17 @@ function buildModel(
       { label: detailLabel ?? t('breadcrumb.patientFallback', { id }) },
     ];
   }
+  for (const section of ['verifications', 'suspensions', 'referentials', 'support']) {
+    if (u === `/${section}`) {
+      return [{ label: t(`breadcrumb.${section}`) }];
+    }
+  }
+  if (/^\/verifications\/[^/]+\/[^/]+$/.test(u)) {
+    return [
+      { label: t('breadcrumb.verifications'), routerLink: '/verifications' },
+      { label: t('breadcrumb.verificationFile') },
+    ];
+  }
   if (u === '/access-denied') {
     return [{ label: t('breadcrumb.accessDenied') }];
   }

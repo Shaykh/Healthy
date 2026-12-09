@@ -60,6 +60,10 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 1 : trace de réalisation | Steps 1 à 3 faits (voir « Avancement Task 1 ») |
 | Task 2 : cahier de recette | Step 1 fait : CT-12-001 à 025 rédigés dans [recette/iteration-12.md](../recette/iteration-12.md) |
 | Task 3 : contrat | Steps 1 à 4 faits (voir « Avancement Task 3 ») ; **point d'arrêt 1 soumis à l'utilisateur** (contrat, référentiels initiaux, questions ouvertes) |
+| Tasks 4 à 6 : infrastructure, Compliance, Directory | Faites ; point d'arrêt 2 validé le 09/12/2026 |
+| Tasks 7 à 10 : Staff, synchronisation Keycloak, e-mails, Gateway et E2E | Faites ; point d'arrêt 3 validé le 09/12/2026 |
+| Tasks 11 et 12 : portail pro et back-office | Faites (Vitest, lint, build verts) ; parcours manuel à jouer à la recette |
+| Task 13 : documentation et campagne | Steps 1 et 2 faits ; Step 3 (CI de la PR) non constatable avant le push |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 12
 
@@ -481,3 +485,88 @@ Appliquées après la remise des Tasks 7 à 10, tests rouges d'abord, contrat d'
 
 - Windows : `dotnet build healthy.slnx` sans erreur ni avertissement ; tests hors intégration verts : Shared (60, 67, 61, 116, 479), Staff (Domain 85, Application 148, Architecture 15, Api 55, Infrastructure 65), Directory (71, 38, 14, 3, 26), Compliance (39, 30, 11, 6, 14), Gateway 56 ; `dotnet format --verify-no-changes` propre sur Shared, Staff, Directory, Compliance et Gateway.
 - WSL (copie `~/hs-it`, `global.json` supprimé dans la copie pour les tests seulement, projet compose `hy-it12`) : intégration Staff 44, Directory 38 (dont le retour de `published` à `verified` après `staff.professional-verification-withdrawn`), Compliance 13 (après remplacement du test `413`, voir plus haut) ; `./mvnw -B clean verify` vert (23 tests d'intégration, `sub` présent dans le jeton patient) ; pile complète de 17 conteneurs et E2E **28 verts** (parcours 3.2 inclus, `Invitations__BaseUrl` fixé). Première tentative de pile sans effet : `global.json` supprimé avant la construction des images (erreur de script, pas de code).
+
+## Task 12 : écrans du back-office (D12)
+
+**Livré** (`Healthy.Web/projects/backoffice`, tests Vitest écrits avant le code, client d'API généré utilisé tel quel par `Api.invoke`) :
+
+- Accès par rôle de plateforme : politiques locales `RequireVerifier` (POL-190 : `verifier`, `platform_admin`), `RequirePlatformAdmin` (POL-192) et `RequireSupport` (POL-193 : `support`, `platform_admin`) dans `core/auth/policies.ts`, rôles dans `roles.ts` ; routes protégées par `policyGuard` ; menus du `AdminShellComponent` masqués sans le rôle (Keycloak désactivé : tous visibles, comme les menus existants) ; fil d'Ariane étendu.
+- `features/verifications` : `VerificationsService` (deux files fusionnées côté client, plus ancienne soumission d'abord), `VerificationListComponent` (état vide « Aucune vérification en attente »), `VerificationDetailComponent` (dossier professionnel ou établissement, ouverture d'un justificatif par son lien signé dans un nouvel onglet, validation, refus dont le motif est obligatoire : bouton bloqué et aucun appel sans motif).
+- `features/suspensions` : `SuspensionsService` et `SuspensionSearchComponent` (recherche par identifiant, dossier chargé directement, `404` = aucun résultat ; ou par nom dans la file des vérifications), suspension avec motif obligatoire, `until` facultatif et option `cancelUpcomingAppointments` (faux par défaut), levée d'une suspension par `verify*` (D10).
+- `features/referentials` : liste par type (désactivés compris), ajout, modification, activation et désactivation par `upsertReferential` ; `requiresOrderRegistration` seulement pour les professions, `parentCode` seulement pour les quartiers.
+- `features/support` : recherche par e-mail (validation locale), fiche administrative (identité, statut, établissements et rôles), état « Aucun résultat ».
+- Traductions `fr` et `en` dans `backoffice/public/i18n` ; les codes d'erreur `staff.*`, `directory.*`, `compliance.*` viennent de `shared/i18n/assets` (Task 11).
+
+**Écarts et décisions**
+
+1. Les rôles de plateforme se lisent par `AuthService.hasRole` (rôles du realm, qui incluent ceux du claim `platform_roles`) : aucune modification de `shared/`.
+2. La recherche de la page Suspensions par nom ne porte que sur la file des vérifications en attente (aucune route de liste des comptes vérifiés n'existe au contrat) ; un sujet vérifié se retrouve par son identifiant.
+3. Le test de politique `RequireVerifier` et ses voisines, ainsi que les liens de menu, ont été écrits avec le code (modification triviale de tables existantes), les autres écrans tests d'abord.
+
+**Validations** : `npx ng test backoffice --watch=false --coverage` : 264 tests verts, couverture lignes 89,81 % (seuil relevé de 87 à **89**), branches 75,87 % (seuil 75 inchangé) ; `npx ng lint backoffice` et `npx ng build backoffice` sans erreur ; `check-hardcoded-colors.sh` : aucune couleur en dur. **Le parcours manuel du back-office sur la pile complète n'est pas constaté** (aucun navigateur piloté) : il reste à jouer par l'utilisateur pendant la recette (CT-12-013 à 016, 025).
+
+## Task 11 : écrans du portail pro (D16)
+
+**Livré**
+
+- `pro-portal` : écrans `profile` (identité, profession et spécialités du référentiel, numéro d'Ordre exigé selon `requiresOrderRegistration`, justificatifs avec type et taille vérifiés avant l'envoi, soumission, statut, motif de refus en bandeau `danger`, badge « Profil vérifié »), `establishment` (création, informations, sites avec commune seule acceptée, position par géolocalisation ou saisie sans carte, autorisation d'exercer, soumission, explication « vérifié, non publié »), sous-écrans `members`, `acts`, `settings` protégés par `establishmentAdminGuard`, et `invitation/:token`. Chargement différé des routes ; menu de la coque (`Mon profil`, `Mon établissement`) ; client d'API généré branché par `provideHealthyApi()` dans `app.config.ts` (aucun fichier généré modifié).
+- `shared` : `AuthService.refreshToken()` (`updateToken(-1)` puis relecture des claims), signal `professionalId`, `login(path)` ; `authGuard` renvoie à l'adresse demandée après connexion (indispensable au lien d'invitation) ; `TokenRefreshService.refreshUntil` (rafraîchissement forcé, attente bornée à 30 s, D7) ; `EstablishmentNamesService` (`getMyEstablishments`, repli sur l'identifiant) utilisé par le sélecteur ; `establishmentAdminGuard`.
+- Traductions : `errors.staff.*`, `errors.directory.*`, `errors.compliance.*` et `errors.verification.reason_required` (fr et en, `shared/i18n/assets`, couvrant aussi les codes du back-office) ; recopie dans `ErrorMessages.resx` et `ErrorMessages.en.resx` du mobile, `ErrorCatalogSyncTests` vert ; textes des écrans dans `pro-portal/public/i18n/{fr,en}.json`.
+
+**Écarts et décisions**
+
+- `httpErrorDetail` : le `detail` de `staff.missing_document` est ajouté au message traduit (ensemble `DETAIL_CODES`), car le contrat demande de nommer la pièce manquante ; les autres codes spécifiques n'affichent toujours que leur message traduit.
+- `openingHours` (objet JSON libre au contrat) : le portail envoie `{ "text": "<saisie>" }` ; format structuré à fixer avec l'annuaire (itération 14).
+- Les horaires sont facultatifs dans le formulaire (le serveur exige un site complet à la soumission : `directory.missing_site`).
+- Le sélecteur de rôle de l'acte propose les membres actifs ayant le rôle `practitioner` et un `professionalId`.
+- La mise à jour des rôles d'un membre (`updateMemberRoles`) n'a pas d'écran : invitation et retrait seulement (critère 3).
+- Couverture : seuil `pro-portal` relevé à lignes 98 (branches 100, mesurées : lignes 99,3 %, branches 100 %) ; `shared` branches 93 vers 94 ; le dossier `src/app/testing/` (aides de test) est exclu de la couverture de `pro-portal`.
+- TDD : les specs des écrans ont été écrites avant les composants et exécutées ensemble (la première exécution a été rouge sur 44 tests avant correction) ; les specs de `shared` ont été écrites avec leur implémentation.
+- Parcours manuel sur la pile complète non joué par l'implémenteur (aucun navigateur) : à jouer pendant la recette (CT-12-001 à 011).
+
+## Task 13 : documentation et préparation de la campagne
+
+**Livré (Steps 1 et 2)**
+
+- **Documentation alignée sur le réalisé** : `README.md` (structure, pile complète, ports, MinIO, Mailpit, Directory, Compliance, e-mails, nom fixe des conteneurs, variables), `CLAUDE.md` (paragraphe « Professionnels et établissements » : services, MinIO, Mailpit, `HEALTHY_KC_STAFF_ADMIN_SECRET`, variables MinIO, `HEALTHY_INVITATIONS_BASE_URL`, conteneurs à nom fixe, simulateurs refusés en Production), `docs/RUNBOOKS.md` (nouvelle section : conteneurs à nom fixe, MinIO, Mailpit, `HEALTHY_INVITATIONS_BASE_URL`, rejeu de la synchronisation Keycloak depuis la DLQ, requête SQL du journal d'audit ; ports de la pile), `docs/SECURITE.md` (§ 6 : politiques, justificatifs, audit, isolation, données personnelles, synchronisation, MFA), `docs/CHAINE_CI_CD.md` (matrice à onze solutions, images, intégration PostGIS et MinIO, seuils web), READMEs de Directory et Compliance (créés), de Staff et de Notification (mis à jour).
+- **Contrats et cadrage** : statuts « Réalisé (itération 12) » des événements `staff.*`, `directory.*` et `compliance.verification-document-added` au catalogue § 6.2 (et correction de deux lignes `directory.establishment-rejected` et `-submitted` dont la colonne Statut était absente ou doublée) ; DAT : paragraphe « Réalisé à l'itération 12, écarts au présent document » ; guide de conception : section « Écarts constatés à l'itération 12 ».
+- **Campagne** : cahier de recette `recette/iteration-12.md` (pas-à-pas des cas manuels avec les libellés réels des écrans, prérequis réels, colonne Statut : automatisé vert en local ou « volet auto vert, manuel à jouer », synthèse), matrice de traçabilité (statuts des lignes de l'itération 12), plan (cases des Tasks 11 à 13 cochées sauf le Step 3 de la Task 13), `planning/README.md` et `docs/realisation/README.md` : statut « en recette ».
+
+**Écarts et choix**
+
+1. **Step 3 non coché** : la CI de la PR (`changes`, `backend`, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`) n'existe qu'après le push et l'ouverture de la PR par l'utilisateur.
+2. **Parcours manuel non constaté** : le « parcours manuel du portail pro et du back-office sur la pile complète » de la Task 12 n'a pas été joué (aucun navigateur piloté) ; il est décrit pas à pas dans le cahier et reste à jouer par l'utilisateur.
+3. Le journal d'audit se consulte par une requête SQL en `healthy_migrator` (rôle propriétaire, lecture seule par convention) : aucun rôle de lecture dédié n'a été créé (hors périmètre).
+4. Le portail pro n'est pas dans `docker-compose.full.yml` (seul le back-office l'est) : il se lance par `ng serve pro-portal` (port 4202). Le conteneuriser est une évolution à décider.
+5. Le job `web` de la CI et les seuils de couverture des projets Angular sont dans `Healthy.Web/angular.json` ; `.github/coverage-thresholds.json` ne porte que les solutions .NET et n'a pas changé dans cette tâche.
+
+## État constaté (09/12/2026, avant la recette)
+
+| Contrôle | Résultat |
+| --- | --- |
+| `dotnet build healthy.slnx` | 0 erreur, 0 avertissement (point d'arrêt 3) |
+| Tests .NET hors intégration (Windows) | Verts : Shared (Domain 60, Architecture 67, Application 61, Web 116, Infrastructure 479), Staff (Domain 85, Application 148, Architecture 15, Api 55, Infrastructure 65), Directory (71, 38, 14, 3, 26), Compliance (39, 30, 11, 6, 14), Gateway 56 ; `dotnet format --verify-no-changes` propre |
+| Intégration (WSL) | Shared 76, Directory 38, Compliance 13, Staff 44, Notification 42, autres services sur PostGIS verts ; Keycloak `./mvnw -B verify` 23 tests d'intégration |
+| E2E (pile complète, 17 conteneurs) | 28 verts dont le parcours 3.2 (CT-12-022) |
+| Web | `pro-portal` 115 tests (lignes 99,28 %, branches 100 %), `shared` 202 (lignes 99,35 %, branches 94,27 %), `backoffice` 264 (lignes 89,81 %, branches 75,87 %) ; `ng lint`, `ng build pro-portal` et `ng build backoffice` verts ; aucune couleur en dur |
+| Mobile | `Healthy.Mobile.Core.Tests` 97 verts (dont `ErrorCatalogSyncTests`) ; `dotnet format` vérifié |
+| Clients générés | Aucun fichier généré modifié |
+| Recette manuelle, CI de la PR | **Non constatées** (à jouer par l'utilisateur, puis CI après le push) |
+
+## Limites restantes
+
+- **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.
+- **Jeton d'invitation** conservé dans `staff.member-invited` (risque accepté au point d'arrêt 1) ; consommé par Notification seule, jamais journalisé.
+- **Rôle `manage-users`** du client `healthy-staff-admin` : large (permissions fines à l'itération 19) ; trois appels Keycloak par message de synchronisation.
+- **Stockage** : clé de chiffrement statique de développement (OpenBao à l'itération 19) ; pas d'analyse antivirus des justificatifs (décision à l'itération 19).
+- **Portail pro** : pas de carte (itération 14), horaires des sites en texte libre (`{ "text": … }`), pas d'écran de modification des rôles d'un membre (`updateMemberRoles`), non conteneurisé.
+- **Back-office** : la recherche par nom des suspensions ne couvre que la file en attente (pas de route de liste des comptes vérifiés) ; un sujet vérifié se retrouve par son identifiant.
+- **Critères reportés** (D1) : US-011 c1, US-013, US-014 (c1 et c2), US-019 c2 et US-016 pour les comptes patients, vérifiés aux itérations 13, 14, 16 et 17.
+- **Journal d'audit** : pas d'écran (requête SQL documentée).
+- **Un seul projet compose par poste** (conteneurs à nom fixe).
+- **Test sensible au temps** : `Gateway_Timeout_WhenBackendSlow_Returns504` et `ConsumerRetryAndDlqTests…ClaimExpiry` ont échoué une fois à froid ou sous charge puis passé ; à surveiller.
+- **Report de l'itération 11** : compilation iOS (CT-11-017), au plus tard à la recette de l'itération 13.
+
+## Décision de sortie proposée
+
+**Statut proposé : « en recette », non close.** Conditions de clôture (plan, « Décision de sortie ») : critères 1 à 8 remplis, recette jouée et prononcée par l'utilisateur, PR fusionnée avec la CI verte. Restent à faire : (1) l'utilisateur pousse la branche et ouvre la PR, puis constate la CI (Task 13, Step 3) ; (2) l'utilisateur joue les cas manuels du cahier (CT-12-001 à 016, 024, 025, volets navigateur) et renseigne les statuts ; (3) revue en contexte vierge une seule fois en fin d'itération (relecteur Opus), puis traitement de ses points ; (4) clôture documentaire (statuts du plan, de `planning/README.md` et de `docs/realisation/README.md`, matrice). Les critères 1 à 3 et 5 à 6 dépendent du parcours manuel pour leur volet écran ; les critères 4, 7 et 8 sont couverts par des tests automatisés verts en local.

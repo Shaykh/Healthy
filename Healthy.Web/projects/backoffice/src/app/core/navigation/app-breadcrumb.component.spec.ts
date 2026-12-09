@@ -16,6 +16,11 @@ const EN: Translation = {
     accessDenied: 'Access denied',
     patientFallback: 'Patient {{id}}',
     staffFallback: 'Staff {{id}}',
+    verifications: 'Verifications',
+    verificationFile: 'File',
+    suspensions: 'Suspensions',
+    referentials: 'Referentials',
+    support: 'Support',
   },
 };
 
@@ -28,6 +33,11 @@ const FR: Translation = {
     accessDenied: 'Accès refusé',
     patientFallback: 'Patient {{id}}',
     staffFallback: 'Personnel {{id}}',
+    verifications: 'Vérifications',
+    verificationFile: 'Dossier',
+    suspensions: 'Suspensions',
+    referentials: 'Référentiels',
+    support: 'Support',
   },
 };
 
@@ -67,6 +77,11 @@ describe('AppBreadcrumbComponent', () => {
           { path: 'patients/:id', component: BlankPageComponent },
           { path: 'staff/:id', component: BlankPageComponent },
           { path: 'access-denied', component: BlankPageComponent },
+          { path: 'verifications', component: BlankPageComponent },
+          { path: 'verifications/:kind/:id', component: BlankPageComponent },
+          { path: 'suspensions', component: BlankPageComponent },
+          { path: 'referentials', component: BlankPageComponent },
+          { path: 'support', component: BlankPageComponent },
         ]),
         provideTransloco({
           config: { availableLangs: ['en', 'fr'], defaultLang: 'en', reRenderOnLangChange: true },
@@ -109,6 +124,22 @@ describe('AppBreadcrumbComponent', () => {
     await deliver('en', EN);
 
     expect(currentLabel()).toBe('Access denied');
+  });
+
+  it.each([
+    ['/verifications', 'Verifications'],
+    ['/verifications/professional/p1', 'File'],
+    ['/suspensions', 'Suspensions'],
+    ['/referentials', 'Referentials'],
+    ['/support', 'Support'],
+  ])('Given_PlatformRoute_When_Navigated_Then_CurrentLabelIsTranslated (%s)', async (url, label) => {
+    setup();
+    await router.navigateByUrl(url);
+    fixture.detectChanges();
+
+    await deliver('en', EN);
+
+    expect(currentLabel()).toBe(label);
   });
 
   it('Given_TranslationsLoadedAfterFirstNavigation_When_DetailFallback_Then_InterpolatedLabelIsTranslated', async () => {

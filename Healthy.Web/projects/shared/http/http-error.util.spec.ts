@@ -26,6 +26,7 @@ const EN = {
       conflict: 'Conflict with the current state (by code).',
       route_not_found: 'Route not found (by code).',
     },
+    staff: { missing_document: 'A required document is missing.' },
     establishment: { not_member: 'You are not a member of this establishment.' },
   },
 };
@@ -188,6 +189,12 @@ describe('httpErrorDetail', () => {
     const err = httpError({ status: 404, error: { code: 'common.route_not_found', detail: 'No route.' } });
 
     expect(httpErrorDetail(err, transloco)).not.toContain('No route.');
+  });
+
+  it('Given_MissingDocumentCode_When_Formatted_Then_TheDetailNamingThePieceFollowsTheMessage', () => {
+    const err = httpError({ status: 400, error: { code: 'staff.missing_document', detail: 'Missing document: diploma' } });
+
+    expect(httpErrorDetail(err, transloco)).toBe('A required document is missing. Missing document: diploma');
   });
 
   it('Given_ProblemWithUnknownCode_When_Formatted_Then_FallsBackToStatusMessageAndApiDetail', () => {

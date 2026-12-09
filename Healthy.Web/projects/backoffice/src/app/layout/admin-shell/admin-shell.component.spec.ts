@@ -18,6 +18,10 @@ const EN = {
     navDashboard: 'Dashboard',
     navPatients: 'Patients',
     navStaff: 'Staff',
+    navVerifications: 'Verifications',
+    navSuspensions: 'Suspensions',
+    navReferentials: 'Referentials',
+    navSupport: 'Support',
     authBannerStrong: 'Sign-in unavailable.',
     authBannerHint: 'Check Keycloak',
     heading: 'System administration',
@@ -33,6 +37,8 @@ const FR = { ...EN, shell: { ...EN.shell, heading: 'Administration du système',
 class FakeAuth {
   enabled = false;
   allowed = true;
+  /** Politiques satisfaites ; `null` : toutes ou aucune selon `allowed`. */
+  policies: string[] | null = null;
   readonly authenticated = signal(false);
   readonly preferredUsername = signal<string | null>(null);
   readonly initError = signal<string | null>(null);
@@ -41,8 +47,8 @@ class FakeAuth {
   isKeycloakEnabled(): boolean {
     return this.enabled;
   }
-  satisfiesPolicy(): boolean {
-    return this.allowed;
+  satisfiesPolicy(policy: string): boolean {
+    return this.policies ? this.policies.includes(policy) : this.allowed;
   }
   login(): void {
     this.loginCalls++;
@@ -87,10 +93,18 @@ describe('AdminShellComponent (zoneless)', () => {
     document.documentElement.lang = 'en';
   });
 
-  it('Given_KeycloakDisabled_When_Rendered_Then_AllThreeNavigationLinks', async () => {
+  it('Given_KeycloakDisabled_When_Rendered_Then_AllNavigationLinks', async () => {
     const el = await create();
 
-    expect(links(el)).toEqual(['/', '/patients', '/staff']);
+    expect(links(el)).toEqual([
+      '/',
+      '/patients',
+      '/staff',
+      '/verifications',
+      '/suspensions',
+      '/referentials',
+      '/support',
+    ]);
     expect(el.querySelector('.shell__auth-btn')).toBeNull();
   });
 
@@ -114,6 +128,20 @@ describe('AdminShellComponent (zoneless)', () => {
     expect(links(el)).toEqual(['/']);
     expect(component.canAccessPatients()).toBe(false);
     expect(component.canAccessStaff()).toBe(false);
+  });
+
+  it.each([
+    [['RequireVerifier'], ['/', '/verifications']],
+    [['RequirePlatformAdmin'], ['/', '/suspensions', '/referentials']],
+    [['RequireSupport'], ['/', '/support']],
+    [['RequireVerifier', 'RequirePlatformAdmin', 'RequireSupport'], ['/', '/verifications', '/suspensions', '/referentials', '/support']],
+  ])('Given_PlatformPolicies_When_Rendered_Then_OnlyTheirMenus', async (policies, expected) => {
+    auth.enabled = true;
+    auth.policies = policies;
+
+    const el = await create();
+
+    expect(links(el)).toEqual(expected);
   });
 
   it('Given_Anonymous_When_SignInClicked_Then_LoginCalled', async () => {

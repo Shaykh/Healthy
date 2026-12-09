@@ -11,6 +11,10 @@
         />
       </picture>
     </a>
+    <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
+      <a routerLink="/profile" routerLinkActive="shell__link--active">{{ 'shell.nav.profile' | transloco }}</a>
+      <a routerLink="/establishment" routerLinkActive="shell__link--active">{{ 'shell.nav.establishment' | transloco }}</a>
+    </nav>
     <div class="shell__tools">
       <app-establishment-selector />
       <app-account-menu />

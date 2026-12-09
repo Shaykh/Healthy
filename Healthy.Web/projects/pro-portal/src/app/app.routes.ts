@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from '@healthy/shared/auth';
+import { establishmentAdminGuard } from '@healthy/shared/establishment';
 
 import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
@@ -14,6 +15,40 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', component: HomeComponent },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent),
+      },
+      {
+        path: 'establishment',
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () => import('./features/establishment/establishment.component').then((m) => m.EstablishmentComponent),
+          },
+          // Écrans réservés à l'`establishment_admin` de l'établissement actif (D16).
+          {
+            path: 'members',
+            canActivate: [establishmentAdminGuard],
+            loadComponent: () => import('./features/establishment/members/members.component').then((m) => m.MembersComponent),
+          },
+          {
+            path: 'acts',
+            canActivate: [establishmentAdminGuard],
+            loadComponent: () => import('./features/establishment/acts/acts.component').then((m) => m.ActsComponent),
+          },
+          {
+            path: 'settings',
+            canActivate: [establishmentAdminGuard],
+            loadComponent: () => import('./features/establishment/settings/settings.component').then((m) => m.SettingsComponent),
+          },
+        ],
+      },
+      {
+        path: 'invitation/:token',
+        loadComponent: () => import('./features/invitation/invitation.component').then((m) => m.InvitationComponent),
+      },
       { path: '**', component: NotFoundComponent },
     ],
   },

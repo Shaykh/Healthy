@@ -270,11 +270,11 @@ Ne jamais accorder `BYPASSRLS` à `healthy_app` ni à `healthy_migrator`, et ne 
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
-curl http://localhost:5160/health        # 200 quand les 7 backends sont sains
+curl http://localhost:5160/health        # 200 quand les 9 backends sont sains
 docker compose -f docker-compose.yml -f docker-compose.full.yml down      # ajouter -v pour supprimer aussi les volumes de la pile
 ```
 
-- **Ports hôte** : Gateway 5160, Appointment 5164, Patient 5165, Inventory 5166, MedicalRecords 5167, Staff 5168, Billing 5170, Notification 5171, Dashboard 4300, Keycloak 8080, RabbitMQ 5672 et 15672, PostgreSQL `POSTGRES_PORT` (5432 par défaut), Redis `REDIS_PORT` (6379 par défaut). Si un de ces ports est déjà pris sur le poste, surcharger `POSTGRES_PORT` et `REDIS_PORT` (les autres sont fixes).
+- **Ports hôte** : Gateway 5160, Appointment 5164, Patient 5165, Inventory 5166, MedicalRecords 5167, Staff 5168, Billing 5170, Notification 5171, Directory 5172, Compliance 5173, Dashboard 4300, MinIO 9000 et 9001, Mailpit 8025 et 1025, Keycloak 8080, RabbitMQ 5672 et 15672, PostgreSQL `POSTGRES_PORT` (5432 par défaut), Redis `REDIS_PORT` (6379 par défaut). Si un de ces ports est déjà pris sur le poste, surcharger `POSTGRES_PORT` et `REDIS_PORT` (les autres sont fixes).
 - **Deux modes d'authentification** (variables `HEALTHY_AUTH_AUTHORITY` pour le realm `professionals` et `HEALTHY_AUTH_AUTHORITY_PATIENTS` pour le realm `patients`) : **Keycloak** par défaut (jetons émis par `http://localhost:8080/realms/professionals` ou `.../realms/patients`, utilisateurs de développement dans [Identité](#identité-realms-keycloak-simulateur-sms-et-sessions-itération-11), uniquement pour le développement et les E2E) ; **Development** avec `HEALTHY_AUTH_AUTHORITY= HEALTHY_AUTH_AUTHORITY_PATIENTS=` (**les deux** vides : identité de développement administrateur, aucun jeton). Une seule des deux renseignée : seul ce realm est accepté. Les conteneurs tournent en `ASPNETCORE_ENVIRONMENT=Development` (pile locale, pas un déploiement).
 - **Émetteur Keycloak unique** : `KC_HOSTNAME=http://localhost:8080` et `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` ; les conteneurs lisent les métadonnées sur `http://keycloak:8080` et acceptent les jetons dont l'émetteur est `http://localhost:8080/realms/professionals` ou `http://localhost:8080/realms/patients` (le schéma est choisi par le chemin `/realms/<nom>` de `iss`). Pour l'application Patient sur émulateur Android : `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080` (émetteur public vu depuis l'émulateur ; la console d'administration reste sur `HEALTHY_KC_HOSTNAME_ADMIN`, `http://localhost:8080` par défaut).
 - **Dashboard** : `http://localhost:4300` ; sa configuration (`DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `DASHBOARD_KEYCLOAK_URL`, `DASHBOARD_KEYCLOAK_REALM`, `DASHBOARD_KEYCLOAK_CLIENT_ID`) est injectée au démarrage du conteneur dans `env.js`.
@@ -387,6 +387,54 @@ cd Healthy.Keycloak/healthy-keycloak-sms-otp
 ```
 
 Détail et versions : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
+
+## Professionnels, établissements et vérification (itération 12)
+
+Services nouveaux : **Directory** (port hôte 5172, base `HealthyDirectory`, PostGIS) et **Compliance** (port 5173, base `HealthyCompliance`) ; Staff (5168) et Notification (5171) sont étendus. Toutes les routes passent par la Gateway (`http://localhost:5160`).
+
+### Conteneurs à nom fixe : un seul projet compose par poste
+
+Les conteneurs de `docker-compose.yml` portent un `container_name` fixe (`healthy-postgres`, `healthy-rabbitmq`, `healthy-redis`, `healthy-keycloak`, `healthy-minio`, `healthy-mailpit`). **Deux projets compose ne peuvent donc pas coexister** (`Conflict. The container name ... is already in use`, y compris avec des conteneurs arrêtés d'un autre projet). Pour une seconde pile (recette sous WSL, par exemple), écrire un fichier d'override local, hors dépôt, qui retire les noms (`container_name: !reset null` pour chaque service) et utiliser un projet distinct (`docker compose -p hy-it12 -f docker-compose.yml -f docker-compose.full.yml -f override.local.yml up -d --build`) ; changer aussi les ports hôte si l'autre pile tourne (`POSTGRES_PORT`, `REDIS_PORT`, `MINIO_PORT`, ...).
+
+### MinIO : stockage des justificatifs
+
+- **Image** : construite depuis les sources (`docker/minio/Dockerfile`, tag `RELEASE.2025-10-15T17-29-55Z`), le dépôt amont étant archivé ; l'image est reconstruite par `docker compose up -d --build`. Un volume `healthy_minio_data` créé par une ancienne révision de la branche peut empêcher le démarrage : `docker compose down -v`.
+- **Accès** : API S3 `http://localhost:9000`, console `http://localhost:9001` ; identifiants `MINIO_ROOT_USER` et `MINIO_ROOT_PASSWORD` (valeurs de développement dans `.env.example`, jamais celles d'un environnement réel). Chiffrement côté serveur par la clé statique `MINIO_KMS_SECRET_KEY` (développement ; OpenBao à l'itération 19).
+- **Seau** `healthy-verification-documents` : privé, créé au démarrage de Compliance. Les fichiers ont pour clé `documents/{identifiant}` (jamais le nom d'origine).
+- **Liens signés de 5 minutes** : Compliance les émet avec `DocumentStore:PublicEndpoint` (`http://localhost:9000` en pile locale), l'adresse que le navigateur sait joindre, distincte de `DocumentStore:ServiceUrl` (`http://minio:9000`, réseau Docker). Un lien qui ne s'ouvre pas depuis le navigateur signale presque toujours un `PublicEndpoint` interne ; un lien expiré répond `403`.
+- **Simulateur** : `DocumentStore:Provider=Simulator` (mémoire) pour les tests ; refusé en `Production`.
+- **Limite** : un dépôt est limité à 12 Mio de corps (10 Mo de fichier plus la marge multipart), à la Gateway et à Compliance ; au-delà de 10 Mo de fichier : `compliance.file_too_large`.
+
+### Mailpit : lire les e-mails de développement
+
+Mailpit reçoit les e-mails de Keycloak (vérification de l'adresse à l'inscription, realm `professionals`) et de Notification (invitation, profil vérifié ou refusé, établissement vérifié, refusé ou suspendu, alerte de soumission). Boîte web `http://localhost:8025`, API `curl "http://localhost:8025/api/v1/messages"`, SMTP `localhost:1025` (`mailpit:1025` dans la pile). Aucun relais SMTP réel avant la recette de l'itération 13 ; l'adresse de l'équipe de vérification est `Notification:VerificationTeamEmail`. Le lien d'invitation est dans le corps du message ; il n'est jamais journalisé.
+
+### Lien d'invitation : `HEALTHY_INVITATIONS_BASE_URL`
+
+Staff construit le lien d'invitation par `Invitations:BaseUrl` (jeton ajouté à la fin). Dans la pile complète : variable `HEALTHY_INVITATIONS_BASE_URL`, par défaut `http://localhost:4202/invitation` (port du portail pro, `ng serve pro-portal`). En déploiement, la renseigner avec l'adresse publique du portail pro, sinon les e-mails portent un lien local.
+
+### Synchronisation Keycloak des professionnels : vérifier et rejouer
+
+Staff recopie `professional_id`, `establishments` et `mfa_required` dans les attributs du compte Keycloak (client `healthy-staff-admin`, secret `HEALTHY_KC_STAFF_ADMIN_SECRET`, valeur de développement dans le realm exporté et `.env.example` seulement ; fournisseur `Keycloak:Admin:Provider` = `Http`, `Simulator` refusé en `Production`). La synchronisation est **déclenchée par les événements** `staff.professional-registered` et `staff.membership-changed` (files `staff.identity-sync.professional-registered` et `staff.identity-sync.membership-changed`) et **recalcule l'attribut complet** depuis la base : elle est insensible à l'ordre et rejouable.
+
+1. Constater : dans la console Keycloak (realm `professionals`, Users, attributs) ou, côté portail, un jeton rafraîchi qui ne porte pas encore le claim attendu (le portail attend 30 s au plus, puis affiche « création en cours »). Jeton d'accès valable 5 minutes.
+2. Diagnostiquer : journaux de `staff-api` (échec d'appel d'administration, secret absent ou erroné, Keycloak indisponible) ; file `staff.identity-sync.<routing key>.dlq` dans la console RabbitMQ.
+3. Rejouer : corriger la cause, puis rejouer les messages de la DLQ selon [Rejouer un message de la DLQ](#rejouer-un-message-de-la-dlq) (la file cible est la file de synchronisation). Le rejeu est sans effet de bord : l'attribut est recalculé en entier, et rejouer un message déjà traité ne change rien.
+4. Équivalent manuel (sans message) : republier un `staff.membership-changed` n'est pas nécessaire ; tout nouvel événement du professionnel (modification d'un rôle, acceptation d'une invitation) recalcule la valeur.
+
+Limite connue : le rôle `manage-users` du client `healthy-staff-admin` est large (permissions fines à l'itération 19).
+
+### Consulter le journal d'audit des actions administratives
+
+Pas d'écran au MVP (D14) : requête SQL en lecture sur la base `HealthyCompliance`, table `admin_audit_log` (ajout seul : le rôle applicatif n'a ni `UPDATE`, ni `DELETE`, ni `TRUNCATE`). Les actions (`verify`, `reject`, `suspend`, `lift-suspension`, `upsert-referential`, `support-view`, `read-document`, `read-documents`) y arrivent par les événements `staff.admin-action-recorded` et `directory.admin-action-recorded` et par les lectures de justificatifs de Compliance.
+
+```bash
+docker exec -e PGPASSWORD=healthy_migrator_dev healthy-postgres \
+  psql -h 127.0.0.1 -U healthy_migrator -d HealthyCompliance \
+  -c "SELECT occurred_at, actor_id, action, subject_kind, subject_id, reason FROM admin_audit_log ORDER BY occurred_at DESC LIMIT 20;"
+```
+
+Colonnes en `snake_case` (voir la migration de Compliance) ; adapter la clause `WHERE` à l'acteur (`actor_id`), à l'action ou au sujet (`subject_kind`, `subject_id`). Le rôle `healthy_migrator` est utilisé ici en lecture seule ; ne jamais modifier la table à la main.
 
 ## Santé et délais d'attente de la Gateway
 

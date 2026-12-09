@@ -95,7 +95,7 @@ Tout autre endpoint exige un utilisateur authentifié (politique de repli), y co
 
 ## 5. Modes d'authentification
 
-`AddKeycloakJwtAuthentication` (appelé par les 7 API et la Gateway) choisit le mode d'après les émetteurs `Authentication:Realms:*:Authority` et l'environnement :
+`AddKeycloakJwtAuthentication` (appelé par les 9 API et la Gateway) choisit le mode d'après les émetteurs `Authentication:Realms:*:Authority` et l'environnement :
 
 | Mode | Condition | Comportement |
 | --- | --- | --- |
@@ -106,3 +106,13 @@ Tout autre endpoint exige un utilisateur authentifié (politique de repli), y co
 **Établissement actif et identité de développement (itération 09).** Le claim `establishments` (JSON `[{"id":"<uuid>","roles":[…]}]`, émis par Keycloak à l'itération 11) liste les établissements du compte ; l'en-tête `X-Establishment-Id` doit en désigner un. La Gateway (`EstablishmentHeaderMiddleware`) applique : en-tête absent → transmis tel quel ; requête anonyme → en-tête supprimé ; valeur non UUID → `400 establishment.invalid_id` ; établissement absent du claim → `403 establishment.not_member`. Les services revérifient (`EstablishmentContextMiddleware`, défense en profondeur). En mode Development, `Authentication:Development:Establishments` ajoute ce claim à l'identité de développement : au format JSON du claim (`[{"id":"<uuid>","roles":["secretary"]}]`) ou à l'ancien format (UUID séparés par des virgules, rôles d'établissement vides), variable `Authentication__Development__Establishments` ; `Authentication:Development:PatientId` et `ProfessionalId` posent `patient_id` et `professional_id` (itération 11, D16) ; une valeur invalide fait échouer le démarrage. Les erreurs de ces contrôles, comme les 401 et 403 d'authentification et d'autorisation, sont des `application/problem+json` à code stable (`auth.unauthenticated`, `auth.forbidden`, `establishment.*`).
 
 Dans les tests d'API, un schéma de test (`TestAuthenticationHandler`, rôles dans l'en-tête `X-Test-Roles`, absence d'en-tête = 401) remplace le schéma par défaut (D4, itération 03, Task 5).
+
+## 6. Vérification des professionnels, justificatifs et audit (itération 12)
+
+- **Politiques** : POL-110 et POL-111 (établissement actif), POL-140 et POL-141 (`self` et `own-agenda`), POL-190 (`verifier`, `platform_admin`), POL-191 (lecture des justificatifs par le propriétaire, `verifier` ou `platform_admin`), POL-192 (`platform_admin`), POL-193 (`support`, `platform_admin`) ; chaque route porte la politique de son `x-policy`. Une ressource hors portée répond `404`.
+- **Justificatifs** : PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la **signature** du contenu ; clé d'objet aléatoire ; seau privé chiffré côté serveur ; lecture **uniquement** par lien signé de 5 minutes vers le stockage (jamais servi par l'application). Analyse antivirus : non faite (décision à l'itération 19).
+- **Journal d'audit** (D14, ADM-020) : `admin_audit_log` (Compliance), ajout seul (le rôle applicatif n'a pas `UPDATE`, `DELETE`, `TRUNCATE`) ; y figurent vérifications, refus, suspensions, levées, modifications de référentiels, consultations par le support et lectures de justificatifs par un rôle de plateforme. Consultation : requête SQL de [RUNBOOKS](RUNBOOKS.md).
+- **Isolation** : RLS forcée sur les tables d'établissement de Directory et de Staff ; rôle système de Directory limité à deux vues en lecture seule, identifiants seulement ; `MembershipLinks` (Staff) lue hors RLS par trois lecteurs déclarés (test d'architecture).
+- **Données personnelles** : l'e-mail d'un professionnel n'apparaît que dans `staff.professional-registered` et `staff.member-invited` (classés `personal`, consommés par Notification seule, règle 6.3) ; jamais dans un journal (adresse masquée), jamais le lien d'invitation dans un journal.
+- **Synchronisation d'identité** : client confidentiel `healthy-staff-admin` (secret hors dépôt hors développement) ; son rôle `manage-users` est large (permissions fines à l'itération 19). Le `Simulator` du stockage et de l'administration Keycloak est refusé en `Production`.
+- **MFA** : l'attribut `mfa_required` suit la présence d'un rôle `establishment_admin` actif.
