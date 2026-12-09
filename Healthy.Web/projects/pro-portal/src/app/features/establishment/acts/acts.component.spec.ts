@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
+import { AuthService, EstablishmentMembership } from '@healthy/shared/auth';
 import { createAct, listActs, listMembers } from '@healthy/shared/api';
 import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { provideTestTransloco } from '@healthy/shared/i18n';
@@ -30,7 +32,15 @@ describe('ActsComponent (US-011, RG-018)', () => {
         { id: 'm3', professionalEmail: 'invite@example.ci', roles: ['practitioner'], status: 'invited' },
         { id: 'm4', professionalId: 'p4', professionalEmail: 'norole@example.ci', status: 'active' },
       ]);
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ en: EN }), provideFakeApi(api)] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideTestTransloco({ en: EN }),
+        provideFakeApi(api),
+        // Sans Keycloak (développement) : mode administrateur, tous les praticiens proposés.
+        { provide: AuthService, useValue: { isKeycloakEnabled: () => false, establishments: signal([]), professionalId: signal(null) } },
+      ],
+    });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     TestBed.inject(ActiveEstablishmentService).set(ID);
     fixture = TestBed.createComponent(ActsComponent);
@@ -110,5 +120,96 @@ describe('ActsComponent (US-011, RG-018)', () => {
 
     expect(api.calls.length).toBe(calls);
     expect(ui.el.querySelectorAll('.acts__row')).toHaveLength(0);
+  });
+});
+
+describe('ActsComponent en mode praticien (REV-12-002, US-011, POL-141 own-agenda)', () => {
+  const memberships = signal<EstablishmentMembership[]>([]);
+  const professionalId = signal<string | null>('p-me');
+  let api: FakeApi;
+  let fixture: ComponentFixture<ActsComponent>;
+  let ui: ScreenHarness;
+
+  const open = async (roles: string[]): Promise<void> => {
+    sessionStorage.clear();
+    memberships.set([{ id: ID, roles }]);
+    api = new FakeApi()
+      .on(listActs, () => [
+        { id: 'a1', label: 'Mine', professionalId: 'p-me', durationMinutes: 30, feeXof: 1000, depositXof: 0 },
+        { id: 'a2', label: 'Other', professionalId: 'p-other', durationMinutes: 30, feeXof: 2000, depositXof: 0 },
+      ])
+      .on(listMembers, () => {
+        throw problem(403, 'authorization.forbidden');
+      })
+      .on(createAct, () => ({ id: 'a3' }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideTestTransloco({ en: EN }),
+        provideFakeApi(api),
+        { provide: AuthService, useValue: { isKeycloakEnabled: () => true, establishments: memberships, professionalId } },
+      ],
+    });
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+    TestBed.inject(ActiveEstablishmentService).set(ID);
+    fixture = TestBed.createComponent(ActsComponent);
+    ui = new ScreenHarness(fixture);
+    await ui.settle();
+  };
+
+  afterEach(() => sessionStorage.clear());
+
+  it('Given_APractitionerWhoIsNotAdmin_When_Opened_Then_ListMembersIsNotCalledAndActsAreListed', async () => {
+    await open(['practitioner']);
+
+    expect(api.paramsOf(listMembers)).toHaveLength(0);
+    expect(api.paramsOf(listActs)).toHaveLength(1);
+    expect(ui.el.querySelectorAll('.acts__row')).toHaveLength(2);
+    expect(ui.el.querySelector('.acts__error')).toBeNull();
+    expect(ui.el.querySelector('select[formControlName="professionalId"]')).toBeNull();
+  });
+
+  it('Given_APractitionerWhoIsNotAdmin_When_ActCreated_Then_ProfessionalIdIsTheOneOfTheToken', async () => {
+    await open(['practitioner']);
+    await ui.fill('form.acts__form [formControlName="label"]', 'Soin', 'input');
+    await ui.fill('form.acts__form [formControlName="durationMinutes"]', '45', 'input');
+    await ui.fill('form.acts__form [formControlName="feeXof"]', '5000', 'input');
+
+    await ui.submit('form.acts__form');
+
+    const params = api.paramsOf(createAct)[0] as { body: { professionalId: string } };
+    expect(params.body.professionalId).toBe('p-me');
+  });
+
+  it('Given_APractitionerWithoutProfessionalIdInTheToken_When_ActCreated_Then_NothingIsSentAndAMessageIsShown', async () => {
+    await open(['practitioner']);
+    professionalId.set(null);
+    await ui.fill('form.acts__form [formControlName="label"]', 'Soin', 'input');
+    await ui.fill('form.acts__form [formControlName="feeXof"]', '5000', 'input');
+
+    await ui.submit('form.acts__form');
+
+    expect(api.paramsOf(createAct)).toHaveLength(0);
+    // REV-12-006 : le champ « praticien » est masqué, le message doit apparaître dans la zone d'erreur.
+    expect(ui.text('.acts__error')).toContain('Your professional profile is not linked to this session yet');
+    professionalId.set('p-me');
+  });
+
+  it('Given_APractitionerWhoIsNotAdmin_When_Opened_Then_NoModificationControlIsOfferedOnOtherPractitionersActs', async () => {
+    await open(['practitioner']);
+
+    const rows = Array.from(ui.el.querySelectorAll('.acts__row'));
+    const other = rows.find((row) => row.textContent?.includes('Other'));
+    expect(other?.querySelector('button, a')).toBeNull();
+  });
+
+  it('Given_AnAdmin_When_Opened_Then_MembersAreLoadedAsBefore', async () => {
+    await open(['establishment_admin']);
+    api.on(listMembers, () => []);
+    TestBed.inject(ActiveEstablishmentService).set(null);
+    TestBed.inject(ActiveEstablishmentService).set(ID);
+    await ui.settle();
+
+    expect(api.paramsOf(listMembers).length).toBeGreaterThan(0);
   });
 });

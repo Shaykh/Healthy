@@ -151,6 +151,19 @@ describe('routes of the professional screens (D16)', () => {
     expect(el.querySelector(`hy-${screen}`)).not.toBeNull();
   });
 
+  it('Given_APractitionerWhoIsNotAdmin_When_ActsIsOpened_Then_TheScreenIsDisplayed', async () => {
+    const { el } = await navigate('/establishment/acts', ['practitioner']);
+
+    expect(el.querySelector('hy-acts')).not.toBeNull();
+  });
+
+  it.each(['members', 'settings'])('Given_APractitionerWhoIsNotAdmin_When_%sIsOpened_Then_RedirectedToMyEstablishment', async (screen) => {
+    const { el } = await navigate(`/establishment/${screen}`, ['practitioner']);
+
+    expect(el.querySelector(`hy-${screen}`)).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/establishment');
+  });
+
   it.each(['members', 'acts', 'settings'])('Given_ASecretary_When_%sIsOpened_Then_RedirectedToMyEstablishment', async (screen) => {
     const { el, harness } = await navigate(`/establishment/${screen}`, ['secretary']);
 

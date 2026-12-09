@@ -1,0 +1,97 @@
+using System.Reflection;
+using Healthy.Shared.IntegrationEvents;
+using Shouldly;
+
+namespace Healthy.Shared.ArchitectureTests;
+
+/// <summary>
+/// Contrat des 19 événements de la plateforme (itération 12, critère d'acceptation 7, CT-12-023, REV-12-003) : pour chacun, l'ensemble <b>exact</b> des
+/// propriétés publiques propres à l'événement (hors enveloppe <see cref="IntegrationEvent"/>) et la classification de la fiche du § 4 du catalogue
+/// (<c>docs/events/catalogue-evenements.md</c>, « Plateforme (itération 12) »). Un champ ajouté, retiré ou renommé, ou une classification modifiée, fait échouer le test :
+/// la fiche du catalogue doit alors être corrigée d'abord. <c>EstablishmentId</c> appartient à l'enveloppe. La routing key de chaque événement est vérifiée
+/// dans les tests d'application de son service producteur, à partir du faux <c>IOutboxWriter</c>.
+/// </summary>
+public sealed class PlatformEventContractTests
+{
+    private static readonly Assembly EventsAssembly = typeof(IntegrationEvent).Assembly;
+
+    private static readonly string[] AuditFields = ["ActorId", "ActorRoles", "Action", "SubjectKind", "SubjectId", "Reason", "OccurredAt"];
+
+    /// <summary>Fiches : type, classification, champs propres (ordre alphabétique).</summary>
+    private static readonly (string Type, DataClassification Classification, string[] Fields)[] Contract =
+    [
+        ("Staff.ProfessionalRegisteredIntegrationEvent", DataClassification.Personal, ["Email", "FirstName", "LastName", "ProfessionalId"]),
+        ("Staff.ProfessionalSubmittedIntegrationEvent", DataClassification.Internal, ["ProfessionalId", "SubmittedAt"]),
+        ("Staff.ProfessionalVerifiedIntegrationEvent", DataClassification.Internal, ["Profession", "ProfessionalId", "SpecialtyCodes", "VerifiedAt", "VerifiedBy"]),
+        ("Staff.ProfessionalRejectedIntegrationEvent", DataClassification.Internal, ["ProfessionalId", "Reason", "RejectedAt"]),
+        ("Staff.ProfessionalSuspendedIntegrationEvent", DataClassification.Internal, ["CancelUpcomingAppointments", "ProfessionalId", "Reason", "Until"]),
+        ("Staff.ProfessionalVerificationWithdrawnIntegrationEvent", DataClassification.Internal, ["ProfessionalId"]),
+        ("Staff.MembershipChangedIntegrationEvent", DataClassification.Internal, ["MembershipId", "ProfessionalId", "Roles", "Status"]),
+        ("Staff.MemberInvitedIntegrationEvent", DataClassification.Personal, ["Email", "ExpiresAt", "InvitationLink", "MembershipId", "Roles"]),
+        ("Staff.ActChangedIntegrationEvent", DataClassification.Internal, ["ActId", "CmuCovered", "Deleted", "DepositXof", "DurationMinutes", "FeeXof", "Label", "OnlineBooking", "ProfessionalId"]),
+        ("Staff.StaffAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
+        ("Directory.EstablishmentCreatedIntegrationEvent", DataClassification.Internal, ["CreatedByKeycloakUserId", "Kind"]),
+        ("Directory.EstablishmentSubmittedIntegrationEvent", DataClassification.Internal, ["SubmittedAt"]),
+        ("Directory.EstablishmentVerifiedIntegrationEvent", DataClassification.Internal, ["Name", "VerifiedAt"]),
+        ("Directory.EstablishmentRejectedIntegrationEvent", DataClassification.Internal, ["Name", "Reason", "RejectedAt"]),
+        ("Directory.EstablishmentSuspendedIntegrationEvent", DataClassification.Internal, ["CancelUpcomingAppointments", "Name", "Reason", "Until"]),
+        ("Directory.EstablishmentSettingsChangedIntegrationEvent", DataClassification.Internal, ["EffectiveFrom", "Settings", "Version"]),
+        ("Directory.ReferentialChangedIntegrationEvent", DataClassification.Public, ["Active", "Code", "Kind", "Label", "ParentCode", "RequiresOrderRegistration"]),
+        ("Directory.DirectoryAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
+        ("Compliance.VerificationDocumentAddedIntegrationEvent", DataClassification.Internal, ["DocumentId", "Kind", "SubjectId", "SubjectKind"]),
+    ];
+
+    public static TheoryData<string> EventTypes()
+    {
+        var data = new TheoryData<string>();
+        foreach (var (type, _, _) in Contract)
+            data.Add(type);
+        return data;
+    }
+
+    private static Type Resolve(string type) =>
+        EventsAssembly.GetType($"Healthy.Shared.IntegrationEvents.{type}", throwOnError: true)!;
+
+    private static string[] OwnProperties(Type type) =>
+        type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
+
+    [Fact]
+    public void Given_PlatformEvents_When_Counting_Then_ThereAreNineteenAndTheyAreExactlyTheOnesOfTheNamespaces()
+    {
+        Contract.Length.ShouldBe(19);
+        var platform = EventsAssembly.GetTypes()
+            .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t))
+            .Where(t => t.Namespace is "Healthy.Shared.IntegrationEvents.Directory" or "Healthy.Shared.IntegrationEvents.Compliance"
+                        || (t.Namespace == "Healthy.Shared.IntegrationEvents.Staff" && t.Name is not ("StaffCreatedIntegrationEvent" or "StaffUpdatedIntegrationEvent")))
+            .Select(t => $"{t.Namespace!["Healthy.Shared.IntegrationEvents.".Length..]}.{t.Name}")
+            .Order(StringComparer.Ordinal);
+
+        platform.ShouldBe(Contract.Select(c => c.Type).Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(EventTypes))]
+    public void Given_PlatformEvent_When_ReadingPublicProperties_Then_TheyAreExactlyTheFieldsOfTheCatalogueCard(string type)
+    {
+        var expected = Contract.Single(c => c.Type == type).Fields.Order(StringComparer.Ordinal).ToArray();
+
+        OwnProperties(Resolve(type)).ShouldBe(expected, type);
+    }
+
+    [Theory]
+    [MemberData(nameof(EventTypes))]
+    public void Given_PlatformEvent_When_ReadingClassification_Then_ItIsTheOneOfTheCatalogueCard(string type)
+    {
+        var attribute = (EventClassificationAttribute?)Attribute.GetCustomAttribute(Resolve(type), typeof(EventClassificationAttribute));
+
+        attribute.ShouldNotBeNull(type);
+        attribute.Classification.ShouldBe(Contract.Single(c => c.Type == type).Classification, type);
+    }
+
+    [Fact]
+    public void Given_SettingsChangedEvent_When_ReadingThePayload_Then_ItCarriesTheEffectiveSettingsOfTheCatalogueCard()
+    {
+        OwnProperties(typeof(Healthy.Shared.IntegrationEvents.Directory.EstablishmentSettingsPayload)).ShouldBe(
+            ["BookingHorizonDays", "DepositPercent", "FreeCancellationHours", "MinimumNoticeHours", "OnSitePaymentAllowed", "Reminders"]);
+    }
+}

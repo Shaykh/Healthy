@@ -144,11 +144,13 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
-    public void Given_RealServicePrefix_When_ListingOtherServices_Then_ItExcludesItselfAndKeepsSix()
+    public void Given_RealServicePrefix_When_ListingOtherServices_Then_ItExcludesItselfAndKeepsEight()
     {
         var service = new ServiceAssemblies("Healthy.Patient", TestAssembly, TestAssembly, TestAssembly, TestAssembly);
 
-        service.OtherServicePrefixes.Count.ShouldBe(6);
+        service.OtherServicePrefixes.Count.ShouldBe(8);
+        service.OtherServicePrefixes.ShouldContain("Healthy.Directory");
+        service.OtherServicePrefixes.ShouldContain("Healthy.Compliance");
         service.OtherServicePrefixes.ShouldNotContain("Healthy.Patient");
     }
 

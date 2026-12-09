@@ -105,7 +105,9 @@ public sealed class SiteSettingsAndReferentialCommandTests
         result.Value.DepositPercent.ShouldBe(30);
         result.Value.BookingHorizonDays.ShouldBe(60);
         result.Value.Version.ShouldBe(2);
-        var changed = _fakes.Enqueued.ShouldHaveSingleItem().Event.ShouldBeOfType<EstablishmentSettingsChangedIntegrationEvent>();
+        var enqueued = _fakes.Enqueued.ShouldHaveSingleItem();
+        enqueued.RoutingKey.ShouldBe("directory.establishment-settings-changed");
+        var changed = enqueued.Event.ShouldBeOfType<EstablishmentSettingsChangedIntegrationEvent>();
         changed.Version.ShouldBe(2);
         changed.Settings.DepositPercent.ShouldBe(30);
     }

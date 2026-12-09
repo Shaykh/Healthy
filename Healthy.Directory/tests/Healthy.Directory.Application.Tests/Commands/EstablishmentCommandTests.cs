@@ -101,7 +101,9 @@ public sealed class EstablishmentCommandTests
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Status.ShouldBe("pending_verification");
-        _fakes.Enqueued.ShouldHaveSingleItem().Event.ShouldBeOfType<EstablishmentSubmittedIntegrationEvent>().EstablishmentId.ShouldBe(draft.Id);
+        var submitted = _fakes.Enqueued.ShouldHaveSingleItem();
+        submitted.RoutingKey.ShouldBe("directory.establishment-submitted");
+        submitted.Event.ShouldBeOfType<EstablishmentSubmittedIntegrationEvent>().EstablishmentId.ShouldBe(draft.Id);
     }
 
     [Fact]
@@ -161,7 +163,12 @@ public sealed class EstablishmentCommandTests
         var result = await RejectHandler().HandleAsync(new RejectEstablishmentCommand(pending.Id, "Autorisation illisible"), CancellationToken.None);
 
         result.Value.Status.ShouldBe("rejected");
-        _fakes.Enqueued[0].Event.ShouldBeOfType<EstablishmentRejectedIntegrationEvent>().Reason.ShouldBe("Autorisation illisible");
+        _fakes.Enqueued[0].RoutingKey.ShouldBe("directory.establishment-rejected");
+        var rejected = _fakes.Enqueued[0].Event.ShouldBeOfType<EstablishmentRejectedIntegrationEvent>();
+        rejected.Reason.ShouldBe("Autorisation illisible");
+        rejected.Name.ShouldBe(pending.Name);
+        rejected.EstablishmentId.ShouldBe(pending.Id);
+        rejected.RejectedAt.ShouldNotBe(default);
     }
 
     [Fact]
@@ -173,6 +180,7 @@ public sealed class EstablishmentCommandTests
         var result = await SuspendHandler().HandleAsync(new SuspendEstablishmentCommand(verified.Id, "Controle sanitaire", null, CancelUpcomingAppointments: true), CancellationToken.None);
 
         result.Value.Status.ShouldBe("suspended");
+        _fakes.Enqueued[0].RoutingKey.ShouldBe("directory.establishment-suspended");
         var suspended = _fakes.Enqueued[0].Event.ShouldBeOfType<EstablishmentSuspendedIntegrationEvent>();
         suspended.CancelUpcomingAppointments.ShouldBeTrue();
         suspended.Reason.ShouldBe("Controle sanitaire");

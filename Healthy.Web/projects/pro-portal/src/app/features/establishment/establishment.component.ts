@@ -27,6 +27,8 @@ import { AuthService } from '@healthy/shared/auth';
 import {
   ActiveEstablishmentService,
   ESTABLISHMENT_ADMIN_ROLE,
+  ESTABLISHMENT_PRACTITIONER_ROLE,
+  hasEstablishmentRole,
   EstablishmentNamesService,
   TokenRefreshService,
 } from '@healthy/shared/establishment';
@@ -103,6 +105,12 @@ export class EstablishmentComponent {
     const activeId = this.active.establishmentId();
     return this.auth.establishments().some((m) => m.id === activeId && m.roles.includes(ESTABLISHMENT_ADMIN_ROLE));
   });
+  /** Lien « Actes » : administrateur ou praticien de l'établissement actif (REV-12-002). */
+  protected readonly canManageActs = computed(
+    () =>
+      this.isAdmin() ||
+      hasEstablishmentRole(this.auth.establishments(), this.active.establishmentId(), [ESTABLISHMENT_PRACTITIONER_ROLE]),
+  );
   protected readonly status = computed(() => orEmpty(this.establishment()?.status));
   /** Identifiant de l'établissement affiché : les actions ne sont atteignables que lorsqu'il est chargé. */
   private get currentId(): string {

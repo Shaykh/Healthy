@@ -458,6 +458,13 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       expect(el.querySelector('.establishment__admin-links')).not.toBeNull();
     });
 
+    it('Given_APractitionerWhoIsNotAdmin_When_Opened_Then_OnlyTheActsLinkIsShown', async () => {
+      await create({ roles: ['practitioner'] });
+
+      const links = Array.from(el.querySelectorAll('.establishment__admin-links a')).map((a) => a.getAttribute('href'));
+      expect(links).toEqual(['/establishment/acts']);
+    });
+
     it('Given_ASecretary_When_Opened_Then_AdminLinksAreHidden', async () => {
       await create({ roles: ['secretary'] });
 

@@ -287,7 +287,7 @@ Aucun test d'intégration ni Docker à ce point d'arrêt (aucun code de service)
 3. **Tests écrits après le code** pour les projets unitaires (le plan demandait des tests rouges d'abord) ; les tests d'intégration couvrent les mêmes scénarios.
 4. **Pas de RLS d'établissement** : `verification_documents` et `admin_audit_log` ne sont pas multi-établissements (le sujet d'un justificatif est un professionnel ou un établissement ; le journal est un registre de plateforme) ; l'ABAC est porté par `IAccessGuard` dans les handlers. Pas de test croisé d'établissements pour cette raison. Pour un justificatif d'établissement, l'`EstablishmentId` de l'enveloppe de l'événement est le `SubjectId`.
 5. **Taille de requête** : limite de corps de 12 Mio (413 au-delà, ramenée de 32 Mio au point d'arrêt 3) ; au-delà de 10 Mo et jusqu'à 12 Mio, le fichier est refusé par `compliance.file_too_large`.
-6. **`AllServicePrefixes`** de Shared (préfixes de services) non étendu à Compliance ni Directory : hors périmètre de cette tâche.
+6. **`AllServicePrefixes`** de Shared (préfixes de services) non étendu à Compliance ni Directory : hors périmètre de cette tâche. **Corrigé à la revue (REV-12-004)** : les deux préfixes sont ajoutés.
 7. **Secrets de développement** dans `appsettings.json` (compte MinIO de dev, clé SSE de dev), surchargés par la configuration du déploiement ; `Simulator` est refusé en Production (garde ajoutée au point d'arrêt 2).
 8. **Image MinIO** : construite depuis les sources (voir Task 4), fixture `MinioFixture` sur le même `Dockerfile`.
 
@@ -311,7 +311,7 @@ Aucun test d'intégration ni Docker à ce point d'arrêt (aucun code de service)
 - **Routes servies (16)** : `listReferentials` (public), `upsertReferential` (POL-192), `createEstablishment` et `getMyEstablishments` (POL-110, la création en `[Idempotent]`), `getEstablishment`, `updateEstablishment`, `submitEstablishmentForVerification`, `listSites`, `addSite` (`[Idempotent]`), `getEstablishmentSettings`, `updateEstablishmentSettings` (POL-111, `active-establishment` contrôlé dans le handler par `IAccessGuard`, `404` hors portée), `verifyEstablishment`, `rejectEstablishment`, `listPendingEstablishmentVerifications`, `getEstablishmentForVerification` (POL-190), `suspendEstablishment` (POL-192).
 - **Événements publiés** (outbox, dans la transaction métier) : les sept ci-dessus et `directory.admin-action-recorded` (audit D14 : `verify`, `lift-suspension`, `reject`, `suspend`, `upsert-referential`). **Consommés** (files `directory.<routing key>`, idempotents) : `staff.membership-changed`, `staff.professional-verified`, `staff.professional-suspended`, `compliance.verification-document-added` (sujet `establishment` seulement).
 - **Cycle de vie** : brouillon ou refusé, puis `pending_verification` (RG-012 : site complet puis autorisation, codes `directory.missing_site` et `directory.missing_authorisation`), puis `verified` ou `rejected` (motif obligatoire, `verification.reason_required`) ; `verified` devient `published` dès qu'un praticien vérifié est membre actif (RG-013) et redevient `verified` quand il n'en reste aucun ; `verified` ou `published` devient `suspended` ; `verifyEstablishment` lève la suspension. Transition interdite : `directory.invalid_transition`.
-- **Paramètres versionnés (D11)** : chaque `PUT` crée une version (valeurs absentes conservées) ; défauts 60 jours, 2 h, 24 h, paiement sur place oui, acompte 0 %, rappels `P1D` et `PT2H` ; bornes 7 à 180, 0 à 72, 0 à 72, 0 à 100 ; hors bornes : `directory.setting_out_of_bounds`.
+- **Paramètres versionnés (D11)** : chaque `PUT` crée une version (valeurs absentes conservées) ; défauts 60 jours, 2 h, 24 h, paiement sur place oui, acompte 0 %, rappels `D-1@18:00` et `PT2H` ; bornes 7 à 180, 0 à 72, 0 à 72, 0 à 100 ; hors bornes : `directory.setting_out_of_bounds`.
 - **Isolation (D3)** : la RLS (`establishment_isolation`, forcée) protège `Establishments` (colonne `Id`), `Sites`, `EstablishmentSettings`, `EstablishmentDocuments` et `EstablishmentPractitioners` ; `ReferentialEntries` et `ProfessionalStates` sont transverses. **Rôle système** `healthy_directory_system` (chaîne `ConnectionStrings:DirectorySystem`, `DirectorySystemDbContext` seul) : deux vues `security_invoker` (`pending_establishment_verifications` et `practitioner_establishments`), des `GRANT SELECT` par colonne d'identifiants et de libellés et trois politiques `FOR SELECT` dédiées ; aucun contact, site ni paramètre lisible. Les `GRANT` et politiques du rôle sont dans un bloc `IF EXISTS (pg_roles)`.
 - **Géographie (D17)** : `Sites.Location` en `geography(Point,4326)` (index GiST), écrite par le dépôt à partir de la latitude et de la longitude (conservées aussi en colonnes lisibles) ; position facultative.
 - **Données initiales (D15)** : migration `SeedReferentials` lue dans la ressource embarquée `Seed/referentials.json` : 13 communes, 10 professions (Ordre exigé pour médecin, chirurgien-dentiste, pharmacien, sage-femme ; **non pour infirmier**), 22 spécialités.
@@ -327,7 +327,7 @@ Aucun test d'intégration ni Docker à ce point d'arrêt (aucun code de service)
 7. **Site « complet »** (RG-012) : commune, adresse ou point de repère, horaires ; la position n'est pas exigée.
 8. **`legacy-endpoints.txt`** : le plan le veut vide, mais `ContractCoverageTests` échoue sur les trois routes `/health` (non déclarées au contrat) ; les trois lignes `ANY /health…` y figurent (plafond 3) ; `legacy-policies.txt` est vide (plafond 0). Même choix que Compliance.
 9. **Tests écrits après le code** pour les projets unitaires (le plan demandait des tests rouges d'abord) ; les tests d'intégration couvrent les mêmes scénarios sur base réelle.
-10. **`ServiceAssemblies.AllServicePrefixes`** de Shared non étendu à Directory (hors périmètre).
+10. **`ServiceAssemblies.AllServicePrefixes`** de Shared non étendu à Directory (hors périmètre). **Corrigé à la revue (REV-12-004)**.
 11. **Colonnes en PascalCase** (comme Staff) : la RLS est donc créée avec `establishmentColumn: "EstablishmentId"` (ou `"Id"`), pas le défaut `establishment_id`.
 12. **`PostGisFixture`** : l'initialisation crée aussi le rôle `healthy_directory_system` (mot de passe de test) et accorde `CONNECT` et `USAGE` sur la base créée, comme `docker/postgres/init-directory.sql`.
 
@@ -553,10 +553,55 @@ Appliquées après la remise des Tasks 7 à 10, tests rouges d'abord, contrat d'
 | Clients générés | Aucun fichier généré modifié |
 | Recette manuelle, CI de la PR | **Non constatées** (à jouer par l'utilisateur, puis CI après le push) |
 
+## Corrections post-revue (REV-12-001 à 005)
+
+Revue : `docs/realisation/revues/iteration-12-fin-revue-1.md` (non modifiée). Les cinq points sont traités ; aucun test existant n'est supprimé ni affaibli.
+
+**REV-12-001 (Majeur) : jeton d'invitation et adresse cherchée dans les journaux de la Gateway.**
+
+- *Correction 1* : `Healthy.Gateway/src/Healthy.Gateway/appsettings.json` : `"Yarp.ReverseProxy.Forwarder": "Warning"` ; `Yarp` reste à `Information` pour le reste. Aucun autre `appsettings.*.json` n'existe pour la Gateway et aucun fichier `docker-compose*.yml` ne surcharge `Logging__LogLevel` : rien ne relève la catégorie.
+- *Correction 3 (retenue)* : `IdempotencyFilter` (Shared) calcule la clé de réservation avec l'empreinte SHA-256 (hexadécimal minuscule) du chemin et de la chaîne de requête : `idem:<sub>:<établissement ou none>:<méthode>:<SHA-256>:<clé>`. Comportement inchangé (la requête est toujours liée à sa clé, son chemin et sa requête). Commentaires XML de `IdempotencyFilter` et de `IIdempotencyStore` et ligne « Magasin » de `docs/RUNBOOKS.md` mis à jour ; les tests d'intégration Redis de Shared construisent leurs propres clés (`idem:test:<guid>`) et ne dépendent pas du format : pas de passe WSL nécessaire pour ce changement. L'historique (note de l'itération 09, REV-09-005) garde l'ancien format, daté.
+- *Tests* : `SensitiveLoggingTests` (Gateway, nouveau) : fournisseur de journaux qui capture tous les messages, backend Kestrel simulé, `GET /api/v1/invitations/<jeton>` et `GET /api/v1/support/professionals?email=a%40b.ci` ; aucun message ne contient le jeton ni l'adresse. **Rouge avant la correction** (message YARP `Proxying to http://…/api/v1/invitations/<jeton> …` capturé), vert après. `IdempotencyFilterTests` (Shared) : `Given_PathAndQuery_When_ReservingKey_Then_StoreKeyHoldsTheirHashAndNeverTheClearText` (rouge avant : le chemin figurait en clair ; deux requêtes qui ne diffèrent que par la requête donnent deux clés distinctes, format `^idem:alice:none:POST:[0-9a-f]{64}:<clé>$`) et `Given_SameKeyBodyAndPath_When_ReservedTwice_Then_StoreKeyIsStable`.
+- *Écart* : aucun. Limites restantes consignées dans « Limites restantes » (jeton d'invitation).
+
+**REV-12-002 (Majeur) : écran des actes réservé à l'administrateur.**
+
+- `shared/establishment` : `establishmentRoleGuard(roles)` (nouveau, `establishment-role.guard.ts`, avec `hasEstablishmentRole` et `ESTABLISHMENT_PRACTITIONER_ROLE`) ; `establishmentAdminGuard` en est le cas particulier `[establishment_admin]` ; `ESTABLISHMENT_ADMIN_ROLE` déplacé dans le même fichier (même export public).
+- Portail pro : la route `acts` est ouverte à `establishment_admin` ou `practitioner` ; `members` et `settings` restent réservées à l'administrateur. `ActsComponent` : mode praticien (`practitionerOnly` : Keycloak actif, rôle `practitioner` sans `establishment_admin` dans l'établissement actif) : pas d'appel à `listMembers`, champ « praticien » absent, `professionalId` pris dans `AuthService.professionalId()` ; en mode administrateur ou sans Keycloak, comportement inchangé. « Mon établissement » : lien « Actes » visible au praticien (seul lien du bloc), « Membres » et « Paramètres » réservés à l'administrateur.
+- *Tests (rouges d'abord)* : `establishment-role.guard.spec.ts` (praticien passe, secrétaire renvoyé vers `/establishment`, autre établissement renvoyé, sans Keycloak passe) ; `acts.component.spec.ts`, mode praticien (aucun appel à `listMembers`, `createAct` avec le `professionalId` du jeton, rien d'envoyé sans `professional_id`, aucun contrôle sur l'acte d'un autre praticien) ; `app.routes.spec.ts` (praticien : `acts` affiché, `members` et `settings` redirigés) ; `establishment.component.spec.ts` (praticien : seul le lien « Actes »). Le spec existant d'`ActsComponent` fournit désormais un `AuthService` sans Keycloak (nouvelle dépendance du composant), sans assertion modifiée.
+- CT-12-011, pas-à-pas des actes du cahier et ligne US-011 c2 de la matrice mis à jour.
+- *Écart* : l'écran n'offre aucune modification d'acte (`updateAct` n'est pas utilisé par le portail, ce qui n'était pas demandé à la Task 11) ; la consigne « modification de ses seuls actes » est donc satisfaite sans objet (aucun bouton sur aucune ligne, vérifié par un spec). Un écran de modification, s'il est voulu, relève d'une évolution : il devra n'offrir le bouton que sur les actes dont `professionalId` est celui du jeton.
+
+**REV-12-003 (Majeur) : conformité des événements à leur fiche.**
+
+- `PlatformEventContractTests` (`Healthy.Shared.ArchitectureTests`, nouveau, 40 cas) : pour les 19 événements de plateforme, ensemble exact des propriétés publiques propres (hors enveloppe `IntegrationEvent`) et classification de la fiche du § 4 du catalogue ; charge utile `EstablishmentSettingsPayload` ; ensemble des 19 types égal au contenu des espaces de noms `Staff` (hors `StaffCreated` et `StaffUpdated`), `Directory` et `Compliance`. Preuve du rouge : une propriété factice `Fake` ajoutée temporairement à `EstablishmentRejectedIntegrationEvent` fait échouer `…ReadingPublicProperties…(type: Directory.EstablishmentRejectedIntegrationEvent)` ; retirée, le test est vert et le fichier est inchangé.
+- Routing keys : vérifiées au moins une fois pour chacun des 19 événements. Staff (10) et Compliance (1) l'étaient déjà (`PlatformFakes.Events(…, "<routing key>")`, `VerificationDocumentAddedEventHandlerTests`). Directory : ajout des assertions manquantes à `EstablishmentCommandTests` (`directory.establishment-submitted`, `-rejected` avec `Name`, `EstablishmentId` et `RejectedAt`, `-suspended`) et à `SiteSettingsAndReferentialCommandTests` (`directory.establishment-settings-changed`) ; assertions ajoutées, aucune retirée.
+- Colonne « Test automatisé » de CT-12-023 mise à jour avec ces tests.
+- *Écart* : la routing key n'est pas dans le test de Shared (elle est calculée par chaque service à l'appel de l'outbox) ; elle l'est dans les tests d'application de chaque service, comme le prévoit la revue.
+
+**REV-12-004 (Majeur) : règle 5.A.3 et services Directory, Compliance.**
+
+- `ServiceAssemblies.AllServicePrefixes` : ajout de `Healthy.Directory` et `Healthy.Compliance` (9 services, 8 autres par service) ; commentaires corrigés (`ServiceAssemblies`, `LayerRules`). Test existant modifié : `Given_RealServicePrefix_When_ListingOtherServices_Then_ItExcludesItselfAndKeepsSix` devient `…KeepsEight` (8 attendus, et présence de Directory et Compliance) : justification, le nombre de services a changé et la règle doit désormais les voir ; l'intention du test (exclure le service lui-même) est conservée.
+- Aucune dépendance interdite n'est apparue : les tests d'architecture des 9 services et de Shared sont verts.
+- Écarts 6 de la Task 5 et 10 de la Task 6 marqués corrigés.
+
+**REV-12-005 (Mineur) : documentation et trace.**
+
+- Note : `P1D` remplacé par `D-1@18:00` (Task 6). Commentaire XML de `EstablishmentSettingsPayload.Reminders` corrigé (`PT<n>H`, `PT<n>M` ou `D-1@HH:MM`, heure locale de l'établissement).
+- Cahier de recette : colonne Statut alignée sur la note et la matrice. Cas entièrement automatisés prouvés verts (CT-12-004, 009, 018 à 023) : « OK » avec la référence du test et la date ; cas mixtes (16) : « Volet auto vert (09/12/2026, local), manuel à jouer » ; CT-12-024 (manuel pur) reste « À jouer ». CT-12-021 et 022 s'appuient sur les passes WSL consignées plus haut (Keycloak, E2E), non rejouées ici.
+
+## Corrections de la contre-revue (REV-12-006 et 007)
+
+Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **Conforme**, REV-12-001 à 005 corrigés ; deux points mineurs nouveaux, corrigés par l'orchestrateur (09/12/2026).
+
+- **REV-12-006** : en mode praticien, sans `professional_id` au jeton, `ActsComponent` affiche `acts.errors.noProfessionalId` (fr, en) dans la zone d'erreur visible au lieu d'échouer en silence sous le champ masqué. Spec `Given_APractitionerWithoutProfessionalIdInTheToken_When_ActCreated_Then_NothingIsSentAndAMessageIsShown`, rouge avant la correction.
+- **REV-12-007** : `docs/RUNBOOKS.md` liste les six actions `[Idempotent]` et la conséquence d'un futur changement de format de clé (clés existantes inopérantes pendant 24 h, risque de double exécution d'un rejeu).
+- Validations : `npx ng test pro-portal --watch=false --coverage` 124 verts, seuils tenus ; `npx ng lint` vert ; `npx ng build pro-portal` vert.
+
 ## Limites restantes
 
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.
-- **Jeton d'invitation** conservé dans `staff.member-invited` (risque accepté au point d'arrêt 1) ; consommé par Notification seule, jamais journalisé.
+- **Jeton d'invitation** conservé dans `staff.member-invited` (risque accepté au point d'arrêt 1) ; consommé par Notification seule. Il n'est plus écrit dans les journaux de la Gateway (REV-12-001 : catégorie `Yarp.ReverseProxy.Forwarder` à `Warning`, test de capture) ni dans la clé Redis d'idempotence (chemin haché). Restent : le corps du message RabbitMQ et la table d'outbox de Staff (en clair, jusqu'à la purge de l'outbox) ; le chemin de l'URL reste visible de tout composant placé devant la Gateway (reverse proxy, journaux d'accès d'un équilibreur) : à traiter en production par la configuration de ces composants.
 - **Rôle `manage-users`** du client `healthy-staff-admin` : large (permissions fines à l'itération 19) ; trois appels Keycloak par message de synchronisation.
 - **Stockage** : clé de chiffrement statique de développement (OpenBao à l'itération 19) ; pas d'analyse antivirus des justificatifs (décision à l'itération 19).
 - **Portail pro** : pas de carte (itération 14), horaires des sites en texte libre (`{ "text": … }`), pas d'écran de modification des rôles d'un membre (`updateMemberRoles`), non conteneurisé.

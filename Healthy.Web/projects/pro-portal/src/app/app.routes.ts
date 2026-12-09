@@ -1,7 +1,12 @@
 import { Routes } from '@angular/router';
 
 import { authGuard } from '@healthy/shared/auth';
-import { establishmentAdminGuard } from '@healthy/shared/establishment';
+import {
+  ESTABLISHMENT_ADMIN_ROLE,
+  ESTABLISHMENT_PRACTITIONER_ROLE,
+  establishmentAdminGuard,
+  establishmentRoleGuard,
+} from '@healthy/shared/establishment';
 
 import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
@@ -27,15 +32,16 @@ export const routes: Routes = [
             pathMatch: 'full',
             loadComponent: () => import('./features/establishment/establishment.component').then((m) => m.EstablishmentComponent),
           },
-          // Écrans réservés à l'`establishment_admin` de l'établissement actif (D16).
+          // Membres et paramètres : réservés à l'`establishment_admin` de l'établissement actif (D16).
           {
             path: 'members',
             canActivate: [establishmentAdminGuard],
             loadComponent: () => import('./features/establishment/members/members.component').then((m) => m.MembersComponent),
           },
           {
+            // Actes : l'administrateur (tous) et le praticien (les siens, POL-141 `own-agenda`, REV-12-002).
             path: 'acts',
-            canActivate: [establishmentAdminGuard],
+            canActivate: [establishmentRoleGuard([ESTABLISHMENT_ADMIN_ROLE, ESTABLISHMENT_PRACTITIONER_ROLE])],
             loadComponent: () => import('./features/establishment/acts/acts.component').then((m) => m.ActsComponent),
           },
           {

@@ -30,18 +30,20 @@
         <mat-error>{{ 'acts.errors.required' | transloco }}</mat-error>
       }
     </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'acts.fields.professional' | transloco }}</mat-label>
-      <select matNativeControl formControlName="professionalId">
-        <option value="">{{ 'acts.fields.professionalPlaceholder' | transloco }}</option>
-        @for (member of practitioners(); track member.id) {
-          <option [value]="member.professionalId">{{ member.professionalEmail }}</option>
+    @if (!practitionerOnly()) {
+      <mat-form-field>
+        <mat-label>{{ 'acts.fields.professional' | transloco }}</mat-label>
+        <select matNativeControl formControlName="professionalId">
+          <option value="">{{ 'acts.fields.professionalPlaceholder' | transloco }}</option>
+          @for (member of practitioners(); track member.id) {
+            <option [value]="member.professionalId">{{ member.professionalEmail }}</option>
+          }
+        </select>
+        @if (form.controls.professionalId.hasError('required')) {
+          <mat-error>{{ 'acts.errors.required' | transloco }}</mat-error>
         }
-      </select>
-      @if (form.controls.professionalId.hasError('required')) {
-        <mat-error>{{ 'acts.errors.required' | transloco }}</mat-error>
-      }
-    </mat-form-field>
+      </mat-form-field>
+    }
     <mat-form-field>
       <mat-label>{{ 'acts.fields.duration' | transloco }}</mat-label>
       <input matInput inputmode="numeric" formControlName="durationMinutes" />

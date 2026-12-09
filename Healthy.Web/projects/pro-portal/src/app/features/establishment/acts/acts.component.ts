@@ -7,7 +7,13 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Act, Api, createAct, listActs, listMembers, Membership } from '@healthy/shared/api';
-import { ActiveEstablishmentService } from '@healthy/shared/establishment';
+import { AuthService } from '@healthy/shared/auth';
+import {
+  ActiveEstablishmentService,
+  ESTABLISHMENT_ADMIN_ROLE,
+  ESTABLISHMENT_PRACTITIONER_ROLE,
+  hasEstablishmentRole,
+} from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 
@@ -17,7 +23,11 @@ function durationValidator(control: AbstractControl): ValidationErrors | null {
   return Number.isInteger(value) && value >= 5 && value <= 240 && value % 5 === 0 ? null : { duration: true };
 }
 
-/** Actes et tarifs d'un établissement (US-011 critère 2) ; écran réservé à l'`establishment_admin` (garde de route, D16). */
+/**
+ * Actes et tarifs d'un établissement (US-011 critère 2) ; écran de l'`establishment_admin` (tous les actes) et du `practitioner` (ses actes,
+ * POL-141 `own-agenda`, REV-12-002) : la garde de route est `establishmentRoleGuard`. Le praticien non administrateur ne charge pas les membres
+ * (POL-111 réservé à l'administrateur) et crée ses actes avec le `professionalId` de son jeton.
+ */
 @Component({
   selector: 'hy-acts',
   imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe],
@@ -31,12 +41,23 @@ export class ActsComponent {
   private readonly fb = inject(FormBuilder);
   private readonly transloco = inject(TranslocoService);
   private readonly active = inject(ActiveEstablishmentService);
+  private readonly auth = inject(AuthService);
 
   protected readonly acts = signal<Act[]>([]);
   protected readonly members = signal<Membership[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
+
+  /** Praticien sans être administrateur de l'établissement actif (avec Keycloak) : mode « mes actes ». */
+  protected readonly practitionerOnly = computed(() => {
+    if (!this.auth.isKeycloakEnabled()) {
+      return false;
+    }
+    const memberships = this.auth.establishments();
+    const id = this.active.establishmentId();
+    return hasEstablishmentRole(memberships, id, [ESTABLISHMENT_PRACTITIONER_ROLE]) && !hasEstablishmentRole(memberships, id, [ESTABLISHMENT_ADMIN_ROLE]);
+  });
 
   /** Praticiens actifs de l'établissement (RG-018 : un acte est rattaché à un praticien). */
   protected readonly practitioners = computed(() =>
@@ -63,6 +84,13 @@ export class ActsComponent {
   protected async create(): Promise<void> {
     const id = this.active.establishmentId();
     this.submitted.set(true);
+    if (this.practitionerOnly()) {
+      // Le champ « praticien » n'est pas affiché : l'identifiant vient du jeton.
+      const professionalId = this.auth.professionalId() ?? '';
+      this.form.controls.professionalId.setValue(professionalId);
+      // REV-12-006 : sans identifiant au jeton, le message va dans la zone d'erreur visible.
+      this.error.set(professionalId ? null : this.transloco.translate('acts.errors.noProfessionalId'));
+    }
     if (!id || this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -97,7 +125,7 @@ export class ActsComponent {
     await this.run(async () => {
       const [acts, members] = await Promise.all([
         this.api.invoke(listActs, { 'X-Establishment-Id': id }),
-        this.api.invoke(listMembers, { 'X-Establishment-Id': id }),
+        this.practitionerOnly() ? Promise.resolve<Membership[]>([]) : this.api.invoke(listMembers, { 'X-Establishment-Id': id }),
       ]);
       this.acts.set(acts);
       this.members.set(members);

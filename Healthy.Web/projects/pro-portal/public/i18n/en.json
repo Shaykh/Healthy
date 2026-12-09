@@ -199,7 +199,8 @@
     "errors": {
       "required": "This field is required.",
       "duration": "The duration must be a multiple of 5 minutes between 5 and 240.",
-      "amount": "Enter a positive whole amount."
+      "amount": "Enter a positive whole amount.",
+      "noProfessionalId": "Your professional profile is not linked to this session yet: sign in again, then retry."
     }
   },
   "settings": {

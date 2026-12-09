@@ -13,7 +13,7 @@ public sealed record EstablishmentSettingsPayload
     public bool OnSitePaymentAllowed { get; init; }
     /// <summary>Acompte en ligne (pourcentage du tarif).</summary>
     public int DepositPercent { get; init; }
-    /// <summary>Rappels (durées ISO 8601 avant le rendez-vous).</summary>
+    /// <summary>Rappels (<c>PT&lt;n&gt;H</c> ou <c>PT&lt;n&gt;M</c> avant le rendez-vous, ou <c>D-1@HH:MM</c> la veille, à l'heure locale de l'établissement).</summary>
     public IReadOnlyList<string> Reminders { get; init; } = [];
 }
 

@@ -199,7 +199,8 @@
     "errors": {
       "required": "Ce champ est obligatoire.",
       "duration": "La durée doit être un multiple de 5 minutes entre 5 et 240.",
-      "amount": "Saisissez un montant entier positif."
+      "amount": "Saisissez un montant entier positif.",
+      "noProfessionalId": "Votre profil professionnel n’est pas encore rattaché à cette session : reconnectez-vous puis réessayez."
     }
   },
   "settings": {

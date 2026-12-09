@@ -63,11 +63,15 @@
       <p class="establishment__info">{{ 'establishment.pendingHint' | transloco }}</p>
     }
 
-    @if (isAdmin()) {
+    @if (canManageActs()) {
       <nav class="establishment__admin-links" [attr.aria-label]="'establishment.adminLinks' | transloco">
-        <a routerLink="/establishment/members">{{ 'establishment.links.members' | transloco }}</a>
+        @if (isAdmin()) {
+          <a routerLink="/establishment/members">{{ 'establishment.links.members' | transloco }}</a>
+        }
         <a routerLink="/establishment/acts">{{ 'establishment.links.acts' | transloco }}</a>
-        <a routerLink="/establishment/settings">{{ 'establishment.links.settings' | transloco }}</a>
+        @if (isAdmin()) {
+          <a routerLink="/establishment/settings">{{ 'establishment.links.settings' | transloco }}</a>
+        }
       </nav>
     }
 
