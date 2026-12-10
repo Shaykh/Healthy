@@ -78,6 +78,7 @@ docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build   
 dotnet format Healthy.<Service>/Healthy.<Service>.slnx --verify-no-changes       # job quality (bloquant)
 git grep -nE "uses: [^@]+@(v[0-9]|main|master)" -- .github/workflows              # attendu : vide (actions épinglées par SHA)
 git-cliff --tag vX.Y.Z --output CHANGELOG.md                                      # avant le tag, sur release/vX.Y.Z puis PR vers develop, puis PR develop vers main
+bash scripts/ci-local/ci-local.sh                                                 # tous les checks de la CI en local, avant toute PR (Git Bash + WSL ; --no-wsl, --no-mobile)
 ```
 
 - Workflows : `ci.yml` (checks `backend`, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`), `code-security.yml` (`semgrep`, `gitleaks`), `images.yml` (scan Trivy puis publication GHCR), `mobile-ios.yml` (compilation iOS non signée, manuel et hebdomadaire, non obligatoire), `release.yml` (tag `vX.Y.Z` posé sur `main`). Outils tiers (Trivy, Semgrep, gitleaks, git-cliff) : image épinglée par digest ou binaire à somme vérifiée, sans action tierce ; seules les actions `actions/*` et `docker/*` sont utilisées, épinglées par SHA.

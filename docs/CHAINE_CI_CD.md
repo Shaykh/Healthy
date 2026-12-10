@@ -93,6 +93,24 @@ Sur une pull request, le job `changes` compare le commit de fusion à son premie
 
 Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj` ; clé propre `nuget-mobile-…` pour le job `mobile`, dont les paquets MAUI et Android sont volumineux), npm et couches Docker (`type=gha`, une portée par composant).
 
+## CI en local avant la PR
+
+`scripts/ci-local/` rejoue sur le poste **tous** les checks de `ci.yml` et `code-security.yml`, avant la création d'une PR, pour éviter les allers-retours de CI (itération 12).
+
+```bash
+bash scripts/ci-local/ci-local.sh               # tout ; --no-wsl (sans Docker), --no-mobile (sans builds Android)
+```
+
+| Fichier | Rôle |
+| --- | --- |
+| `ci-local.sh` (Git Bash, Windows) | `changes` (test du script de détection), `backend` (11 solutions, couverture et seuils), `quality`, `web` (client généré, builds de production et `development`, tests avec couverture, lint, couleurs, favicon), `mobile` (client Kiota, tests et couverture, architecture, format, APK Release, trafic en clair), `audit` ; lance la passe WSL en parallèle |
+| `ci-local-wsl.sh` (WSL, Docker) | `integration` (10 projets), `keycloak` (`./mvnw -B verify`), `e2e` (pile complète, projet compose `hy-ci` sans noms de conteneurs fixes, Redis sur 6390 si 6379 est pris), `gitleaks` (binaire à somme vérifiée) et `semgrep` (image épinglée) |
+| `ci-local-checks.py` | Seuils de couverture et analyse d'audit **sans jq** (absent du poste), mêmes règles que `check-coverage.sh` et `check-audit.sh` |
+
+- **Parallélisme** : audit, gitleaks, Semgrep et la passe WSL dès le départ ; tests unitaires .NET 3 solutions à la fois pendant les builds web ; intégration en deux couloirs (projets lourds ou sensibles au temps, projets légers) ; tests web seuls, jamais en même temps que les tests .NET (délai Vitest de 5 s dépassé sous charge, constaté à l'itération 12).
+- **Sortie** : journaux et `summary.txt` dans `%TEMP%\ci-local-<horodatage>` (option `--out`), puis `RESULT: OK` ou `RESULT: KO`. Le script teste l'arbre de travail : le lancer sur l'état à pousser.
+- **Alignement** : une évolution de `ci.yml` ou `code-security.yml` (job, step, version épinglée, seuil) se reporte dans `scripts/ci-local/` dans la même PR ; les règles de `ci-local-checks.py` suivent celles de `check-coverage.sh` et `check-audit.sh`.
+
 ## Seuils de couverture et règle du cliquet
 
 - Seuils dans `.github/coverage-thresholds.json` : un entier par solution, égal à la valeur mesurée arrondie à l'entier inférieur (D7, D31). Le seuil porte sur la couverture de lignes **des tests unitaires** dans le job `backend`.

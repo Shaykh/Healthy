@@ -598,6 +598,19 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
 - **REV-12-007** : `docs/RUNBOOKS.md` liste les six actions `[Idempotent]` et la conséquence d'un futur changement de format de clé (clés existantes inopérantes pendant 24 h, risque de double exécution d'un rejeu).
 - Validations : `npx ng test pro-portal --watch=false --coverage` 124 verts, seuils tenus ; `npx ng lint` vert ; `npx ng build pro-portal` vert.
 
+## CI rejouée en local avant la PR (10/12/2026)
+
+**Décision de l'utilisateur** : avant chaque PR, tous les checks de `ci.yml` et `code-security.yml` sont rejoués en local, pour éviter les allers-retours de CI. Constat : la passe de fin d'itération n'avait joué ni `audit`, ni `semgrep`, ni `gitleaks`, ni les seuils de couverture .NET, ni les APK Release, ni `patient-web`, ni les builds `development`, et l'intégration et l'E2E dataient du point d'arrêt 3. Les scripts `scripts/ci-local/` (`ci-local.sh`, `ci-local-wsl.sh`, `ci-local-checks.py`) automatisent cette passe ; ils évaluent couverture et audit en Python parce que `jq` est absent du poste (Windows et WSL) ; documentation dans `docs/CHAINE_CI_CD.md`, « CI en local avant la PR », et commande dans `CLAUDE.md`. Ils ne sont pas exécutés par la CI (outil du poste).
+
+**Résultats de la passe complète** (10/12/2026, commit `0ae9a3d`) :
+
+- **Windows** : `test-detect-changes.sh` vert ; tests hors intégration des 11 solutions verts, couverture au-dessus de chaque seuil (Shared 72,6 %, Gateway 89,2 %, Appointment 93,8 %, Billing 90 %, Inventory 89,5 %, MedicalRecords 92,2 %, Notification 88 %, Patient 89,8 %, Staff 88,7 %, Compliance 89,1 %, Directory 79,8 %) ; `dotnet format --verify-no-changes` propre sur les 11 ; web : client Angular régénéré sans écart, builds de production et `development` des trois applications, tests avec couverture de `shared`, `backoffice`, `patient-web` et `pro-portal`, lint, couleurs, favicon ; mobile : client Kiota régénéré sans écart, tests Core (couverture 97,1 % pour un seuil de 97), architecture, format, couleurs, APK Release Patient (33,0 Mo) et Pro (31,2 Mo) sans configuration de trafic en clair ; audit NuGet (13 solutions) et npm : aucun avis High ou Critical (npm : un avis modéré `css-what` et un faible, non bloquants). `git status` vide après la passe.
+- **WSL** : intégration des 10 projets verte (Shared 76, Billing 50, Patient 26, Staff 44, Inventory 24, Appointment 34, MedicalRecords 27, Notification 42, Compliance 13, Directory 38) ; Semgrep : 0 constat ; pile complète et E2E : **28 verts**.
+- **Deux défauts trouvés, et corrigés** :
+  1. **gitleaks** (aurait fait échouer la CI) : la clé KMS statique de MinIO (D5), valeur factice, dans `.env.example` et `MinioFixture.cs` (commit `2fa9c00`, déjà poussé). **Décision de l'utilisateur** : liste d'autorisation dans `.gitleaks.toml`, restreinte à ces deux fichiers ET à la valeur exacte, sous ses deux formes (base64 et décodée, gitleaks analysant aussi le décodage) ; scan de l'historique complet sans fuite, et contre-épreuve : une clé aléatoire au même endroit reste détectée. La clé statique reste une limite (OpenBao à l'itération 19).
+  2. **E2E local** : les tests de résilience lancent `docker compose stop/start` sans `-p` ; avec un projet compose nommé, `COMPOSE_PROJECT_NAME` doit être exporté (2 échecs au premier passage, 28 verts ensuite). Corrigé dans `ci-local-wsl.sh` ; défaut de la passe locale, pas du code.
+- `jq` est absent du poste : couverture et audit évalués en Python (`ci-local-checks.py`) avec les règles des scripts de la CI.
+
 ## Limites restantes
 
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.
