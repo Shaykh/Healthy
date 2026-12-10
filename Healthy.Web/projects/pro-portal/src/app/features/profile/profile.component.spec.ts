@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   getMyProfessionalProfile,
   listReferentials,
+  listVerificationDocuments,
   ProfessionalProfile,
   submitProfessionalForVerification,
   updateMyProfessionalProfile,
@@ -16,7 +17,7 @@ import { provideTestTransloco } from '@healthy/shared/i18n';
 import { FakeApi, provideFakeApi } from '../../testing/fake-api';
 import { problem } from '../../testing/problem';
 import { DOCUMENT_KINDS, EN, ERR } from '../../testing/translations';
-import { ProfileComponent } from './profile.component';
+import { DOCUMENT_PROJECTION_WAIT, ProfileComponent } from './profile.component';
 
 const PROFESSIONS = [
   { code: 'doctor', label: 'Médecin', active: true, requiresOrderRegistration: true },
@@ -50,13 +51,16 @@ describe('ProfileComponent (US-007, D16)', () => {
         }
         return existing;
       })
-      .on(listReferentials, (p: { kind: string }) => (p.kind === 'professions' ? PROFESSIONS : SPECIALTIES));
+      .on(listReferentials, (p: { kind: string }) => (p.kind === 'professions' ? PROFESSIONS : SPECIALTIES))
+      // Justificatifs déposés, lus dans Compliance : par défaut, ceux de la projection de Staff.
+      .on(listVerificationDocuments, () => (existing === 'none' ? [] : (existing.documents ?? [])));
     refreshUntil = vi.fn(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
         { provide: TokenRefreshService, useValue: { refreshUntil } },
+        { provide: DOCUMENT_PROJECTION_WAIT, useValue: { intervalMs: 0, timeoutMs: 1_000 } },
       ],
     });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
@@ -216,6 +220,8 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(text).toContain(ERR.staff.missing_document);
     expect(text).toContain(DOCUMENT_KINDS.diploma);
     expect(text).not.toContain('Missing document');
+    // Pièce absente de Compliance aussi : aucune nouvelle tentative.
+    expect(api.paramsOf(submitProfessionalForVerification)).toHaveLength(1);
   });
 
   it('Given_AVerifiedProfile_When_Opened_Then_TheVerifiedBadgeIsShownWithoutSubmit', async () => {
@@ -306,9 +312,7 @@ describe('ProfileComponent (US-007, D16)', () => {
   it('Given_AValidFile_When_Picked_Then_UploadedWithSubjectKindAndIdempotencyKeyThenListed', async () => {
     await create(profile());
     api.on(uploadVerificationDocument, () => ({ id: 'd2', kind: 'diploma' }));
-    let reloaded = false;
-    api.on(getMyProfessionalProfile, () => profile({ documents: reloaded ? [{ id: 'd2', kind: 'diploma' }] : [] }));
-    reloaded = true;
+    api.on(listVerificationDocuments, () => [{ id: 'd2', kind: 'diploma' }]);
 
     await upload('diploma', new File(['%PDF'], 'diplome.pdf', { type: 'application/pdf' }));
 
@@ -320,6 +324,48 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(params.body).toMatchObject({ subjectId: 'p-1', kind: 'diploma' });
     expect(params.body.file.name).toBe('diplome.pdf');
     expect(el.querySelector('[data-kind-row="diploma"] .profile__doc-done')).not.toBeNull();
+  });
+
+  it('Given_AFileUploaded_When_TheStaffProjectionIsNotYetUpdated_Then_TheKindIsMarkedUploadedAtOnce', async () => {
+    await create(profile());
+    let stored: { id: string; kind: string }[] = [];
+    api.on(uploadVerificationDocument, () => {
+      stored = [{ id: 'd2', kind: 'diploma' }];
+      return stored[0];
+    });
+    api.on(listVerificationDocuments, () => stored);
+    // La projection de Staff (événement compliance.verification-document-added, outbox) n'a pas encore suivi.
+    api.on(getMyProfessionalProfile, () => profile({ documents: [] }));
+
+    await upload('diploma', new File(['%PDF'], 'diplome.pdf', { type: 'application/pdf' }));
+
+    expect(el.querySelector('[data-kind-row="diploma"] .profile__doc-done')).not.toBeNull();
+    expect(api.paramsOf(listVerificationDocuments).at(-1)).toEqual({ subjectId: 'p-1' });
+  });
+
+  it('Given_DocumentsUploadedButNotYetProjected_When_Submitted_Then_TheSubmissionIsRetriedUntilAccepted', async () => {
+    const all = [
+      { id: 'd1', kind: 'diploma' },
+      { id: 'd2', kind: 'order_registration' },
+      { id: 'd3', kind: 'identity' },
+    ];
+    await create(profile());
+    api.on(listVerificationDocuments, () => all);
+    let attempts = 0;
+    api.on(submitProfessionalForVerification, () => {
+      attempts += 1;
+      if (attempts < 3) {
+        throw problem(400, 'staff.missing_document', 'Missing', { missingDocuments: ['diploma'] });
+      }
+      return profile({ verificationStatus: 'pending', documents: all });
+    });
+
+    (el.querySelector('.profile__submit') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(attempts).toBe(3));
+    await settle();
+
+    expect(el.querySelector('.profile__status')?.textContent).toContain('Pending');
+    expect(el.querySelector('.profile__error')).toBeNull();
   });
 
   it('Given_AnUploadRefusedByTheServer_When_Picked_Then_TheProblemIsTranslated', async () => {

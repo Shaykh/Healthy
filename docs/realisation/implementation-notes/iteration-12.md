@@ -644,6 +644,18 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
 - **Établissement** : astérisque dans le titre « Autorisation d’exercer », `aria-required` et suffixe sur le champ fichier.
 - **Tests** (rouges puis verts) : `profile.component.spec.ts` (pièces marquées et légende, numéro d'Ordre selon la profession), `establishment.component.spec.ts` (autorisation marquée).
 
+### RCT-12-04 : justificatif déposé non marqué « Déposé » avant un second dépôt (10/12/2026)
+
+**Constat** : après le dépôt d'un justificatif depuis « Mon profil professionnel », la mention « Déposé » n'apparaissait pas ; elle n'apparaissait qu'après un second dépôt.
+
+**Cause** : l'écran lisait les pièces dans le profil renvoyé par Staff, qui ne les connaît que par sa projection de `compliance.verification-document-added` : Compliance publie l'événement par son outbox (`Outbox:IntervalSeconds`, 5 s par défaut), puis Staff le consomme. Le rechargement du profil, juste après la réponse `201` de Compliance, arrivait avant la projection ; au dépôt suivant, la pièce précédente était projetée et s'affichait. Même cause pour la soumission : juste après un dépôt, elle pouvait être refusée en `staff.missing_document` pour une pièce pourtant déposée. Le test existant du dépôt supposait la projection immédiate, ce qui masquait le défaut. L'écran Établissement n'est pas concerné : il lit déjà ses justificatifs dans Compliance (`listVerificationDocuments`).
+
+**Correction** (portail pro, aucun changement de contrat ni de service) :
+
+- « Déposé » se lit dans Compliance (`listVerificationDocuments`, autorisé au professionnel concerné, POL-191), relu au chargement et après chaque dépôt ; la projection de Staff reste prise en compte.
+- Soumission : un refus `staff.missing_document` dont toutes les pièces de `missingDocuments` sont présentes dans Compliance (relues) est relancé toutes les secondes, au plus 20 s (`DOCUMENT_PROJECTION_WAIT`) ; au-delà, ou pour une pièce réellement absente, le message traduit s'affiche (RCT-12-01).
+- **Tests** : `Given_AFileUploaded_When_TheStaffProjectionIsNotYetUpdated_Then_TheKindIsMarkedUploadedAtOnce` et `Given_DocumentsUploadedButNotYetProjected_When_Submitted_Then_TheSubmissionIsRetriedUntilAccepted` (rouges puis verts) ; le refus d'une pièce réellement absente vérifie l'absence de nouvelle tentative. Test existant modifié, justification : `Given_AValidFile_When_Picked_…` simulait une projection de Staff immédiate (l'hypothèse fausse à l'origine du défaut) ; il lit désormais la pièce dans Compliance, avec les mêmes vérifications.
+
 ## Limites restantes
 
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.

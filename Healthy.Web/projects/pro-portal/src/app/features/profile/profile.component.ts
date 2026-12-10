@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, InjectionToken, OnInit, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,6 +10,7 @@ import {
   Api,
   getMyProfessionalProfile,
   listReferentials,
+  listVerificationDocuments,
   ProfessionalProfile,
   ReferentialItem,
   submitProfessionalForVerification,
@@ -25,6 +26,15 @@ import { orEmpty } from '../../core/text';
 
 /** Types de justificatif d'un professionnel (contrat `DocumentUpload.kind`, RG-010). */
 type ProfessionalDocumentKind = 'diploma' | 'order_registration' | 'practice_authorisation' | 'identity';
+
+/**
+ * Attente de la projection des justificatifs dans Staff : Compliance publie `compliance.verification-document-added` par son
+ * outbox (intervalle de 5 s par défaut), Staff le projette ensuite. Une soumission refusée pour une pièce pourtant déposée
+ * dans Compliance est relancée toutes les `intervalMs`, au plus `timeoutMs`.
+ */
+export const DOCUMENT_PROJECTION_WAIT = new InjectionToken<{ intervalMs: number; timeoutMs: number }>('DOCUMENT_PROJECTION_WAIT', {
+  factory: () => ({ intervalMs: 1_000, timeoutMs: 20_000 }),
+});
 
 /** Longueurs maximales des champs texte du profil (alignées sur les validateurs de l'API Staff). */
 export const PROFILE_MAX_LENGTHS = { name: 100, orderNumber: 50, bio: 1000 } as const;
@@ -47,9 +57,12 @@ export class ProfileComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly transloco = inject(TranslocoService);
   private readonly tokens = inject(TokenRefreshService);
+  private readonly projectionWait = inject(DOCUMENT_PROJECTION_WAIT);
 
   protected readonly maxLengths = PROFILE_MAX_LENGTHS;
   protected readonly profile = signal<ProfessionalProfile | null>(null);
+  /** Types des justificatifs déposés, lus dans Compliance (source du dépôt, à jour dès la réponse de l'envoi). */
+  private readonly uploadedKinds = signal<ReadonlySet<string>>(new Set());
   protected readonly professions = signal<ReferentialItem[]>([]);
   protected readonly specialties = signal<ReferentialItem[]>([]);
   protected readonly error = signal<string | null>(null);
@@ -101,8 +114,9 @@ export class ProfileComponent implements OnInit {
     await this.load();
   }
 
+  /** Vrai si la pièce est déposée : dans Compliance, ou déjà projetée dans le profil par Staff. */
   protected hasDocument(kind: string): boolean {
-    return (this.profile()?.documents ?? []).some((d) => d.kind === kind);
+    return this.uploadedKinds().has(kind) || (this.profile()?.documents ?? []).some((d) => d.kind === kind);
   }
 
   protected async save(): Promise<void> {
@@ -136,7 +150,35 @@ export class ProfileComponent implements OnInit {
   }
 
   protected async submit(): Promise<void> {
-    await this.run(async () => this.apply(await this.api.invoke(submitProfessionalForVerification)));
+    await this.run(async () => {
+      const deadline = Date.now() + this.projectionWait.timeoutMs;
+      for (;;) {
+        try {
+          this.apply(await this.api.invoke(submitProfessionalForVerification));
+          return;
+        } catch (err) {
+          // Pièce refusée mais déjà déposée dans Compliance : la projection de Staff n'a pas encore suivi, nouvelle tentative.
+          if (Date.now() >= deadline || !(await this.awaitingProjection(err))) {
+            throw err;
+          }
+          await new Promise<void>((resolve) => setTimeout(resolve, this.projectionWait.intervalMs));
+        }
+      }
+    });
+  }
+
+  /** Vrai si `err` est un `staff.missing_document` dont toutes les pièces sont déjà déposées dans Compliance (relues). */
+  private async awaitingProjection(err: unknown): Promise<boolean> {
+    if (!(err instanceof HttpErrorResponse)) {
+      return false;
+    }
+    const body = err.error as { code?: unknown; missingDocuments?: unknown } | null;
+    if (body?.code !== 'staff.missing_document' || !Array.isArray(body.missingDocuments) || body.missingDocuments.length === 0) {
+      return false;
+    }
+    await this.reloadDocuments();
+    const uploaded = this.uploadedKinds();
+    return body.missingDocuments.every((kind) => typeof kind === 'string' && uploaded.has(kind));
   }
 
   protected async onFile(kind: ProfessionalDocumentKind, event: Event): Promise<void> {
@@ -157,7 +199,8 @@ export class ProfileComponent implements OnInit {
         'Idempotency-Key': crypto.randomUUID(),
         body: { file, kind, subjectId },
       });
-      await this.reloadProfile();
+      // « Déposé » se lit dans Compliance : la projection de Staff suit de façon asynchrone (outbox).
+      await this.reloadDocuments();
     });
     input.value = '';
   }
@@ -165,6 +208,7 @@ export class ProfileComponent implements OnInit {
   private async load(): Promise<void> {
     try {
       await this.reloadProfile();
+      await this.reloadDocuments();
     } catch (err) {
       // Aucun profil encore : le formulaire reste vide (le premier enregistrement le crée).
       if (!(err instanceof HttpErrorResponse && err.status === 404)) {
@@ -175,6 +219,16 @@ export class ProfileComponent implements OnInit {
 
   private async reloadProfile(): Promise<void> {
     this.apply(await this.api.invoke(getMyProfessionalProfile));
+  }
+
+  /** Relit dans Compliance les justificatifs déposés pour le profil (aucun avant la création du profil). */
+  private async reloadDocuments(): Promise<void> {
+    const subjectId = this.profile()?.id;
+    if (!subjectId) {
+      return;
+    }
+    const documents = await this.api.invoke(listVerificationDocuments, { subjectId });
+    this.uploadedKinds.set(new Set(documents.flatMap((d) => (d.kind ? [d.kind] : []))));
   }
 
   private apply(profile: ProfessionalProfile): void {
