@@ -66,7 +66,7 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) ; points
 
 1. Pile complète sous WSL (voir « Prérequis », point 1) : Gateway `http://localhost:5160/health` répond 200 ; Keycloak `http://localhost:8080` ; Mailpit `http://localhost:8025` ; console MinIO `http://localhost:9001` (identifiants de `.env.example`).
 2. **Back-office** : `http://localhost:4300` (conteneur). **Portail pro** : non conteneurisé ; depuis `Healthy.Web`, `npx ng serve pro-portal` puis `http://localhost:4202` (port déclaré dans `angular.json` et dans les URI de redirection du client `healthy-pro-web`). Les deux applications visent la Gateway `http://localhost:5160`.
-3. **Comptes de développement** (realm `professionals`, `docker/keycloak/realm-professionals.json`) : vérificatrice `platform-verifier`, administrateur de plateforme `platform-admin`, agent de support `platform-support` (mot de passe `pro-dev-password`, TOTP exigé pour les deux premiers : enrôlement à la première connexion) ; le professionnel de la recette s'**inscrit** lui-même (lien « Inscription » de Keycloak, e-mail de vérification lu dans Mailpit).
+3. **Comptes de développement** (realm `professionals`, `docker/keycloak/realm-professionals.json`) : vérificatrice `platform-verifier`, administrateur de plateforme `platform-admin`, agent de support `platform-support` (mot de passe `pro-dev-password`, TOTP exigé pour les deux premiers : à la première connexion, scanner le QR code avec une application d'authentification sur téléphone (FreeOTP, Google Authenticator, Microsoft Authenticator) ; aux connexions suivantes, saisir le code à 6 chiffres qu'elle affiche ; application perdue : voir [RUNBOOKS](../../RUNBOOKS.md), « Code à usage unique (TOTP) ») ; le professionnel de la recette s'**inscrit** lui-même (lien « Inscription » de Keycloak, e-mail de vérification lu dans Mailpit).
 4. Pièces à déposer : un PDF, un JPEG et un PNG de moins de 10 Mo, un fichier d'une autre nature renommé `.pdf`, un fichier de plus de 10 Mo (aucun jeu de fichiers n'est versionné ; les tests automatisés fabriquent leurs octets).
 
 Les libellés ci-dessous sont ceux des écrans (français ; bascule `en` par le sélecteur de langue du bandeau).
@@ -124,10 +124,11 @@ Au 10/12/2026 : **recette en cours** (préparée le 09/12/2026, Task 13).
 
 ## Anomalies
 
-Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-10). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.
+Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-11). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.
 
 À revérifier après reconstruction des images (Directory, portail pro) :
 
 - RCT-12-08 : pour un cabinet, le dépôt de l'autorisation répondait « Élément introuvable » (type de pièce de professionnel envoyé) ; il est désormais accepté.
 - RCT-12-09 : sites enregistrés affichés en carte, en gras, avec toutes les informations saisies ; formulaire d'ajout derrière « Ajouter un site ».
 - RCT-12-10 : soumission refusée faute de site complet, alors que l'écran n'exigeait que le nom et la commune ; le formulaire exige désormais adresse ou point de repère et horaires, et un site incomplet est signalé. Les sites incomplets déjà enregistrés ne peuvent être ni modifiés ni supprimés (aucune route) : ajouter un site complet.
+- RCT-12-11 : à la reconnexion au back-office, la page demandait « Code à usage unique » sans dire d'où vient ce code ; le libellé nomme désormais l'application d'authentification (appliqué à la pile de recette par l'API d'administration, voir RUNBOOKS).

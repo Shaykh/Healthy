@@ -9,6 +9,14 @@
     "en"
   ],
   "defaultLocale": "fr",
+  "localizationTexts": {
+    "fr": {
+      "loginOtpOneTime": "Code à 6 chiffres affiché par votre application d’authentification (FreeOTP, Google Authenticator ou Microsoft Authenticator), configurée lors de votre première connexion"
+    },
+    "en": {
+      "loginOtpOneTime": "6-digit code shown by your authenticator application (FreeOTP, Google Authenticator or Microsoft Authenticator), set up at your first sign-in"
+    }
+  },
   "smtpServer": {
     "host": "mailpit",
     "port": "1025",

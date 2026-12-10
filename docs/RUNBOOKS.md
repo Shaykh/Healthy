@@ -350,6 +350,23 @@ Deux realms, importés au premier démarrage de la pile : `patients` (connexion 
 | `professionals` | `platform-admin`, `platform-verifier`, `platform-support` | `pro-dev-password` | rôles de plateforme (TOTP exigé pour les deux premiers) |
 | `patients` | `+2250700000000` | _(connexion par code SMS)_ | patient de démonstration |
 
+### Code à usage unique (TOTP) des comptes exigeant la double authentification
+
+Les comptes qui portent `mfa_required` doivent saisir, après le mot de passe, un code TOTP : `platform_admin` et `verifier` l'incluent, et Staff le pose pour un `establishment_admin`. La politique OTP est celle par défaut de Keycloak : 6 chiffres renouvelés toutes les 30 secondes.
+
+- **Première connexion** : Keycloak affiche un QR code. On le scanne avec une application d'authentification (FreeOTP, Google Authenticator, Microsoft Authenticator), puis on saisit le code affiché par l'application.
+- **Connexions suivantes** : la page demande le code à 6 chiffres affiché par cette application. Son libellé le précise (surcharge `loginOtpOneTime` dans `localizationTexts` du realm, fr et en ; RCT-12-11).
+- **Application perdue ou changement de téléphone** : console d'administration `http://localhost:8080/admin`, realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp`. L'enrôlement est redemandé à la connexion suivante.
+
+**Realm déjà importé.** `--import-realm` n'importe un realm que s'il n'existe pas : une modification de `realm-professionals.json` ne s'applique pas à une pile déjà démarrée. Il faut soit recréer le conteneur `healthy-keycloak` (`docker compose up -d --force-recreate keycloak` ; les comptes et enrôlements créés à la main sont alors perdus), soit appliquer la modification par l'API d'administration. Exemple pour les libellés de la page du code :
+
+```bash
+docker exec healthy-keycloak bash -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KEYCLOAK_ADMIN" --password "$KEYCLOAK_ADMIN_PASSWORD" --config /tmp/k.config'
+docker exec -i healthy-keycloak /opt/keycloak/bin/kcadm.sh create realms/professionals/localization/fr --config /tmp/k.config -f - <<< '{"loginOtpOneTime":"Code à 6 chiffres affiché par votre application d’authentification (FreeOTP, Google Authenticator ou Microsoft Authenticator), configurée lors de votre première connexion"}'
+docker exec -i healthy-keycloak /opt/keycloak/bin/kcadm.sh create realms/professionals/localization/en --config /tmp/k.config -f - <<< '{"loginOtpOneTime":"6-digit code shown by your authenticator application (FreeOTP, Google Authenticator or Microsoft Authenticator), set up at your first sign-in"}'
+docker exec healthy-keycloak rm -f /tmp/k.config
+```
+
 ### Lire un code SMS avec le simulateur
 
 Le fournisseur « OTP SMS » n'envoie aucun SMS en développement : le simulateur (activé explicitement par `KC_SPI_SMS_SENDER_PROVIDER=simulator` et `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true`, valeurs de `docker-compose.yml`) garde les derniers messages par numéro en mémoire. Après avoir saisi le numéro sur la page de connexion :
