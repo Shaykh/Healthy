@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
@@ -388,6 +389,60 @@ describe('ProfileComponent (US-007, D16)', () => {
     await upload('identity', new File(['x'], 'id.png', { type: 'image/png' }));
 
     expect(el.querySelector('.profile__error')?.textContent).toContain(ERR.compliance.unsupported_file_type);
+  });
+
+  // Erreurs de soumission qui ne sont pas une pièce déposée en attente de projection : aucune nouvelle tentative (RCT-12-04).
+  it.each([
+    ['a non-HTTP error', () => new Error('boom')],
+    ['an HTTP error without a problem body', () => new HttpErrorResponse({ status: 503 })],
+    ['another problem code', () => problem(409, 'common.conflict')],
+    ['a missing document without the list', () => problem(400, 'staff.missing_document')],
+    ['a missing document with an empty list', () => problem(400, 'staff.missing_document', undefined, { missingDocuments: [] })],
+  ])('Given_%s_When_Submitted_Then_TheErrorIsShownWithoutRetry', async (_case: string, error: () => Error) => {
+    await create(profile());
+    api.on(submitProfessionalForVerification, () => {
+      throw error();
+    });
+
+    (el.querySelector('.profile__submit') as HTMLButtonElement).click();
+    await settle();
+
+    expect(el.querySelector('.profile__error')).not.toBeNull();
+    expect(api.paramsOf(submitProfessionalForVerification)).toHaveLength(1);
+  });
+
+  it('Given_ReferentialsFailToLoad_When_Opened_Then_TheErrorIsShownAndTheProfileStillLoads', async () => {
+    await create(profile());
+    api.on(listReferentials, () => {
+      throw problem(500, 'common.internal');
+    });
+    fixture = TestBed.createComponent(ProfileComponent);
+    el = fixture.nativeElement as HTMLElement;
+    await settle();
+
+    expect(el.querySelector('.profile__error')?.textContent).toContain(ERR.common.internal);
+    expect((el.querySelector('[formControlName="firstName"]') as HTMLInputElement).value).toBe('Awa');
+  });
+
+  it('Given_ADocumentWithoutKind_When_Opened_Then_ItIsIgnoredAndTheOthersAreMarked', async () => {
+    await create(profile());
+    api.on(listVerificationDocuments, () => [{ id: 'd0' }, { id: 'd1', kind: 'diploma' }]);
+    fixture = TestBed.createComponent(ProfileComponent);
+    el = fixture.nativeElement as HTMLElement;
+    await vi.waitFor(async () => {
+      await settle();
+      expect(el.querySelector('[data-kind-row="diploma"] .profile__doc-done')).not.toBeNull();
+    });
+
+    expect(el.querySelectorAll('.profile__doc-done')).toHaveLength(1);
+  });
+
+  it('Given_AProfileWithoutIdentifier_When_Opened_Then_NoDocumentsAreRequested', async () => {
+    // `id` est facultatif dans le contrat (`ProfessionalProfile`) : sans lui, aucun dossier à relire dans Compliance.
+    await create(profile({ id: undefined }));
+
+    expect(api.paramsOf(listVerificationDocuments)).toHaveLength(0);
+    expect(el.querySelector('.profile__error')).toBeNull();
   });
 
   it('Given_ProfileLoadFailsWithAnotherError_When_Opened_Then_TheErrorIsShown', async () => {
