@@ -5,9 +5,20 @@ import { GeoPoint } from '../models/geo-point';
 export interface Site {
   addressLine?: string;
   commune?: string;
+
+  /**
+   * Site complet au sens de RG-012 (commune, adresse ou point de repère, horaires), exigé pour soumettre l'établissement
+   */
+  complete: boolean;
   id?: string;
   landmark?: string;
   location?: GeoPoint;
   name?: string;
   neighbourhood?: string;
+
+  /**
+   * Horaires tels que saisis (`SiteInput.openingHours`) ; absent si non renseignés
+   */
+  openingHours?: {
+};
 }

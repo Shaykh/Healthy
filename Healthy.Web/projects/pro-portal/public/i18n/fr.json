@@ -141,12 +141,17 @@
       "latitude": "Latitude",
       "longitude": "Longitude",
       "openingHours": "Horaires",
-      "add": "Ajouter le site",
+      "add": "Enregistrer le site",
       "usePosition": "Utiliser ma position",
       "positionUnavailable": "Position indisponible : saisissez la latitude et la longitude, ou laissez-les vides (la commune suffit).",
       "positionInvalid": "Renseignez la latitude (-90 à 90) et la longitude (-180 à 180) ensemble, ou laissez-les vides.",
-      "communeOnlyHint": "La position est facultative : la commune seule est acceptée.",
-      "added": "Site ajouté."
+      "communeOnlyHint": "Un site complet comporte la commune, une adresse ou un point de repère, et les horaires ; la position est facultative.",
+      "added": "Site ajouté.",
+      "open": "Ajouter un site",
+      "cancel": "Annuler",
+      "position": "Position",
+      "incomplete": "Site incomplet : il lui manque une adresse ou un point de repère, ou les horaires. Ajoutez un site complet pour pouvoir soumettre l’établissement.",
+      "addressOrLandmarkRequired": "Renseignez une adresse ou un point de repère."
     },
     "authorisation": {
       "title": "Autorisation d’exercer",

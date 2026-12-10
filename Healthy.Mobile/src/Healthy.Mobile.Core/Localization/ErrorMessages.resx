@@ -47,7 +47,7 @@
   <data name="errors.directory.invalid_site" xml:space="preserve"><value>Les informations du site sont invalides (commune, adresse, horaires ou position).</value></data>
   <data name="errors.directory.invalid_transition" xml:space="preserve"><value>Cette opération n’est pas possible dans l’état actuel de l’établissement.</value></data>
   <data name="errors.directory.missing_authorisation" xml:space="preserve"><value>L’autorisation d’exercer est obligatoire : déposez-la avant de soumettre l’établissement.</value></data>
-  <data name="errors.directory.missing_site" xml:space="preserve"><value>Au moins un site complet est obligatoire avant de soumettre l’établissement.</value></data>
+  <data name="errors.directory.missing_site" xml:space="preserve"><value>Au moins un site complet (commune, adresse ou point de repère, horaires) est obligatoire avant de soumettre l’établissement.</value></data>
   <data name="errors.directory.referential_kind_not_found" xml:space="preserve"><value>Ce référentiel n’existe pas.</value></data>
   <data name="errors.directory.setting_out_of_bounds" xml:space="preserve"><value>Une valeur du paramétrage est hors des bornes autorisées.</value></data>
   <data name="errors.compliance.document_not_found" xml:space="preserve"><value>Ce justificatif est introuvable.</value></data>

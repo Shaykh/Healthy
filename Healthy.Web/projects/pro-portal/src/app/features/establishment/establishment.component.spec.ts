@@ -267,25 +267,154 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
   });
 
   describe('sites', () => {
+    /** Ouvre le formulaire d'ajout (bouton « Ajouter un site ») s'il est fermé. */
+    const openSiteForm = async (): Promise<void> => {
+      if (!el.querySelector('form.establishment__site')) {
+        (el.querySelector('.establishment__open-site') as HTMLButtonElement).click();
+        await settle();
+      }
+    };
+
     const fillSite = async (values: Record<string, string>): Promise<void> => {
+      await openSiteForm();
       for (const [name, value] of Object.entries(values)) {
         await fill(`form.establishment__site [formControlName="${name}"]`, value, name === 'communeCode' ? 'change' : 'input');
       }
     };
 
-    it('Given_OnlyANameAndACommune_When_SiteAdded_Then_AcceptedWithoutPosition', async () => {
-      await create();
-      api.on(addSite, () => ({ id: 's1', name: 'Siège', commune: 'Cocody' }));
+    /** Champs qui rendent un site complet (RG-012) en plus du nom et de la commune. */
+    const COMPLETE = { landmark: 'Face à la pharmacie', openingHours: 'Lun-Ven 8h-17h' };
 
-      await fillSite({ name: 'Siège', communeCode: 'cocody' });
+    it('Given_AnEstablishment_When_Opened_Then_TheSiteFormIsHiddenUntilAddASiteIsClicked', async () => {
+      // RCT-12-09 : le formulaire n'apparaît qu'à la demande, sous la liste des sites enregistrés.
+      await create();
+
+      expect(el.querySelector('form.establishment__site')).toBeNull();
+      (el.querySelector('.establishment__open-site') as HTMLButtonElement).click();
+      await settle();
+
+      expect(el.querySelector('form.establishment__site')).not.toBeNull();
+      expect(el.querySelector('.establishment__open-site')).toBeNull();
+    });
+
+    it('Given_AnOpenSiteForm_When_Cancelled_Then_ItIsHiddenAndCleared', async () => {
+      await create();
+      await fillSite({ name: 'Siège' });
+
+      (el.querySelector('.establishment__cancel-site') as HTMLButtonElement).click();
+      await settle();
+
+      expect(el.querySelector('form.establishment__site')).toBeNull();
+      await openSiteForm();
+      expect((el.querySelector('form.establishment__site [formControlName="name"]') as HTMLInputElement).value).toBe('');
+    });
+
+    it('Given_ACommuneALandmarkAndHoursWithoutPosition_When_SiteAdded_Then_AcceptedTheFormClosedAndTheListReloaded', async () => {
+      // CT-12-006 : site sans position avec commune et point de repère accepté ; les horaires complètent le site (RG-012, RCT-12-10).
+      await create();
+      api.on(addSite, () => ({ id: 's1', name: 'Siège', commune: 'cocody', complete: true }));
+      api.on(listSites, () => [{ id: 's1', name: 'Siège', commune: 'cocody', landmark: COMPLETE.landmark, complete: true }]);
+
+      await fillSite({ name: 'Siège', communeCode: 'cocody', ...COMPLETE });
       await submitForm('form.establishment__site');
 
       const params = api.paramsOf(addSite)[0] as { establishmentId: string; 'Idempotency-Key': string; body: Record<string, unknown> };
       expect(params.establishmentId).toBe(ID);
       expect(params['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
-      expect(params.body).toMatchObject({ name: 'Siège', communeCode: 'cocody' });
+      expect(params.body).toMatchObject({ name: 'Siège', communeCode: 'cocody', landmark: COMPLETE.landmark });
       expect(params.body['location']).toBeUndefined();
       expect(notifications.summaries('success')).toEqual(['Site added.']);
+      expect(el.querySelector('form.establishment__site')).toBeNull();
+      expect(el.querySelector('.establishment__site-name')?.textContent).toContain('Siège');
+    });
+
+    it('Given_NoAddressNorLandmark_When_SiteAdded_Then_BlockedWithAMessage', async () => {
+      // RCT-12-10 : un site sans adresse ni point de repère ne permettrait pas de soumettre l'établissement.
+      await create();
+
+      await fillSite({ name: 'Siège', communeCode: 'cocody', openingHours: COMPLETE.openingHours });
+      await submitForm('form.establishment__site');
+
+      expect(api.paramsOf(addSite)).toHaveLength(0);
+      expect(el.querySelector('.establishment__site-error')?.textContent).toContain('address or a landmark');
+    });
+
+    it('Given_AnAddressInsteadOfALandmark_When_SiteAdded_Then_Accepted', async () => {
+      await create();
+      api.on(addSite, () => ({ id: 's1', complete: true }));
+
+      await fillSite({ name: 'Siège', communeCode: 'cocody', addressLine: 'Rue des Jardins', openingHours: COMPLETE.openingHours });
+      await submitForm('form.establishment__site');
+
+      expect(api.paramsOf(addSite)[0]).toMatchObject({ body: { addressLine: 'Rue des Jardins' } });
+    });
+
+    it('Given_NoOpeningHours_When_SiteAdded_Then_BlockedAndTheFieldIsRequired', async () => {
+      await create();
+
+      await fillSite({ name: 'Siège', communeCode: 'cocody', landmark: COMPLETE.landmark });
+      await submitForm('form.establishment__site');
+
+      expect(api.paramsOf(addSite)).toHaveLength(0);
+      expect(el.querySelector('[formControlName="openingHours"]')?.hasAttribute('required')).toBe(true);
+    });
+
+    it('Given_OpeningHoursMadeOfSpaces_When_SiteAdded_Then_Blocked', async () => {
+      await create();
+
+      await fillSite({ name: 'Siège', communeCode: 'cocody', landmark: COMPLETE.landmark, openingHours: '   ' });
+      await submitForm('form.establishment__site');
+
+      expect(api.paramsOf(addSite)).toHaveLength(0);
+    });
+
+    it('Given_SavedSites_When_Opened_Then_EachSiteShowsAllItsInformationInBold', async () => {
+      // RCT-12-09 : nom, commune (libellé), adresse, point de repère, position et horaires du site enregistré.
+      await create();
+      api.on(listSites, () => [
+        {
+          id: 's1',
+          name: 'Siège',
+          commune: 'cocody',
+          addressLine: 'Rue des Jardins',
+          landmark: 'Face à la pharmacie',
+          location: { latitude: 5.36, longitude: -4.01 },
+          openingHours: { text: 'Lun-Ven 8h-17h' },
+          complete: true,
+        },
+      ]);
+      TestBed.inject(ActiveEstablishmentService).set(null);
+      TestBed.inject(ActiveEstablishmentService).set(ID);
+      await settle();
+
+      const site = el.querySelector('.establishment__site-item') as HTMLElement;
+      expect(site.querySelector('.establishment__site-name')?.textContent).toContain('Siège');
+      const values = [...site.querySelectorAll('dd')].map((dd) => dd.textContent?.trim());
+      expect(values).toEqual(['Cocody', 'Rue des Jardins', 'Face à la pharmacie', '5.36, -4.01', 'Lun-Ven 8h-17h']);
+      expect(getComputedStyle(site.querySelector('dd') as HTMLElement).fontWeight).toBe(getComputedStyle(site.querySelector('.establishment__site-name') as HTMLElement).fontWeight);
+      expect(site.querySelector('.establishment__site-incomplete')).toBeNull();
+    });
+
+    it('Given_StructuredOpeningHoursAndAnUnknownCommune_When_Opened_Then_TheyAreShownAsIs', async () => {
+      await create();
+      api.on(listSites, () => [{ id: 's1', name: 'Annexe', commune: 'yopougon', openingHours: { lun: '8h-12h', mar: '9h-13h' }, complete: true }]);
+      TestBed.inject(ActiveEstablishmentService).set(null);
+      TestBed.inject(ActiveEstablishmentService).set(ID);
+      await settle();
+
+      const values = [...el.querySelectorAll('.establishment__site-item dd')].map((dd) => dd.textContent?.trim());
+      expect(values).toEqual(['yopougon', 'lun : 8h-12h · mar : 9h-13h']);
+    });
+
+    it('Given_AnIncompleteSavedSite_When_Opened_Then_ItIsFlaggedWithWhatASubmissionNeeds', async () => {
+      // RCT-12-10 : sites enregistrés avant cette correction avec la commune seule.
+      await create();
+      api.on(listSites, () => [{ id: 's1', name: 'Site 2', commune: 'cocody', complete: false }]);
+      TestBed.inject(ActiveEstablishmentService).set(null);
+      TestBed.inject(ActiveEstablishmentService).set(ID);
+      await settle();
+
+      expect(el.querySelector('.establishment__site-incomplete')?.textContent).toContain('Incomplete site');
     });
 
     it('Given_ASiteWithoutCommune_When_Added_Then_Blocked', async () => {
@@ -301,7 +430,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       await create();
       api.on(addSite, () => ({ id: 's1' }));
 
-      await fillSite({ name: 'Siège', communeCode: 'cocody', openingHours: 'Lun-Ven 8h-17h' });
+      await fillSite({ name: 'Siège', communeCode: 'cocody', ...COMPLETE });
       await submitForm('form.establishment__site');
 
       expect(api.paramsOf(addSite)[0]).toMatchObject({ body: { openingHours: { text: 'Lun-Ven 8h-17h' } } });
@@ -311,7 +440,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       await create();
       api.on(addSite, () => ({ id: 's1' }));
 
-      await fillSite({ name: 'Siège', communeCode: 'cocody', latitude: '5.35' });
+      await fillSite({ name: 'Siège', communeCode: 'cocody', ...COMPLETE, latitude: '5.35' });
       await submitForm('form.establishment__site');
       expect(api.paramsOf(addSite)).toHaveLength(0);
       expect(el.querySelector('.establishment__position-error')).not.toBeNull();
@@ -324,7 +453,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
     it('Given_AnOutOfRangeLatitude_When_SiteAdded_Then_Blocked', async () => {
       await create();
 
-      await fillSite({ name: 'Siège', communeCode: 'cocody', latitude: '95', longitude: '-4' });
+      await fillSite({ name: 'Siège', communeCode: 'cocody', ...COMPLETE, latitude: '95', longitude: '-4' });
       await submitForm('form.establishment__site');
 
       expect(api.paramsOf(addSite)).toHaveLength(0);
@@ -332,6 +461,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     it('Given_TheBrowserPosition_When_UseMyPosition_Then_LatitudeAndLongitudeAreFilled', async () => {
       await create();
+      await openSiteForm();
       vi.stubGlobal('navigator', {
         geolocation: {
           getCurrentPosition: (ok: (p: { coords: { latitude: number; longitude: number } }) => void) =>
@@ -349,6 +479,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     it('Given_APositionRefusedByTheBrowser_When_UseMyPosition_Then_AMessageInvitesToTypeCoordinates', async () => {
       await create();
+      await openSiteForm();
       vi.stubGlobal('navigator', {
         geolocation: { getCurrentPosition: (_ok: unknown, fail: () => void) => fail() },
       });
@@ -362,6 +493,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     it('Given_NoGeolocationApi_When_UseMyPosition_Then_AMessageIsShown', async () => {
       await create();
+      await openSiteForm();
       vi.stubGlobal('navigator', {});
 
       (el.querySelector('.establishment__use-position') as HTMLButtonElement).click();
@@ -377,10 +509,12 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
         throw problem(400, 'directory.invalid_site');
       });
 
-      await fillSite({ name: 'Siège', communeCode: 'cocody' });
+      await fillSite({ name: 'Siège', communeCode: 'cocody', ...COMPLETE });
       await submitForm('form.establishment__site');
 
       expect(el.querySelector('.establishment__error')?.textContent).toContain(ERR.directory.invalid_site);
+      // Le formulaire reste ouvert avec la saisie pour la corriger.
+      expect(el.querySelector('form.establishment__site')).not.toBeNull();
     });
   });
 
@@ -443,13 +577,15 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       expect(notifications.summaries('success')).toEqual(['Authorisation uploaded.']);
     });
 
-    it('Given_APractice_When_APdfIsPicked_Then_UploadedAsPracticeAuthorisation', async () => {
+    it('Given_APractice_When_APdfIsPicked_Then_UploadedAsEstablishmentAuthorisation', async () => {
+      // RCT-12-08 : `practice_authorisation` est une pièce de professionnel ; pour un cabinet, Compliance cherchait un professionnel
+      // portant l'identifiant de l'établissement et répondait 404. Seul `establishment_authorisation` désigne un établissement.
       await create({ current: establishment({ kind: 'practice' }) });
-      api.on(uploadVerificationDocument, () => ({ id: 'd1', kind: 'practice_authorisation' }));
+      api.on(uploadVerificationDocument, () => ({ id: 'd1', kind: 'establishment_authorisation' }));
 
       await upload(new File(['%PDF'], 'autorisation.pdf', { type: 'application/pdf' }));
 
-      expect(api.paramsOf(uploadVerificationDocument)[0]).toMatchObject({ body: { kind: 'practice_authorisation' } });
+      expect(api.paramsOf(uploadVerificationDocument)[0]).toMatchObject({ body: { subjectId: ID, kind: 'establishment_authorisation' } });
     });
 
     it('Given_UploadedDocuments_When_Opened_Then_TheyAreListed', async () => {

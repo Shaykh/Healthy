@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Healthy.Directory.Application.DTOs;
 
 /// <summary>Établissement (<c>Establishment</c> du contrat).</summary>
@@ -17,7 +19,10 @@ public sealed record EstablishmentSummaryResponse(Guid Id, string Name, string K
 /// <summary>Position géographique (<c>GeoPoint</c> du contrat).</summary>
 public sealed record GeoPointResponse(double Latitude, double Longitude);
 
-/// <summary>Site (<c>Site</c> du contrat).</summary>
+/// <summary>
+/// Site (<c>Site</c> du contrat) : <paramref name="OpeningHours"/> rend les horaires tels que saisis, <paramref name="Complete"/>
+/// indique si le site est complet au sens de RG-012, condition de la soumission de l'établissement.
+/// </summary>
 public sealed record SiteResponse(
     Guid Id,
     string Name,
@@ -25,7 +30,9 @@ public sealed record SiteResponse(
     string? Neighbourhood,
     string? AddressLine,
     string? Landmark,
-    GeoPointResponse? Location);
+    GeoPointResponse? Location,
+    JsonElement? OpeningHours,
+    bool Complete);
 
 /// <summary>Paramètres d'un établissement (<c>EstablishmentSettings</c> du contrat).</summary>
 public sealed record EstablishmentSettingsResponse(

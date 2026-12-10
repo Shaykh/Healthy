@@ -70,6 +70,36 @@ public sealed class SiteSettingsAndReferentialCommandTests
     }
 
     [Fact]
+    public async Task Given_ALandmarkAndOpeningHours_When_AddingASite_Then_TheResponseCarriesTheHoursAndTheSiteIsComplete()
+    {
+        // Recette it. 12 (RCT-12-09, RCT-12-10) : l'écran affiche les horaires saisis et signale un site incomplet (RG-012).
+        var establishment = GivenADraft();
+        _fakes.Referentials.Setup(r => r.GetAsync(ReferentialKinds.Communes, "cocody", It.IsAny<CancellationToken>())).ReturnsAsync(Entry(ReferentialKinds.Communes, "cocody"));
+
+        var result = await AddSiteHandler().HandleAsync(
+            new AddSiteCommand(establishment.Id, "Site", "cocody", null, null, "Repere", null, null, """{"text":"Lun-Ven 8h-18h"}"""),
+            CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.Complete.ShouldBeTrue();
+        result.Value.OpeningHours.ShouldNotBeNull();
+        result.Value.OpeningHours.Value.GetProperty("text").GetString().ShouldBe("Lun-Ven 8h-18h");
+    }
+
+    [Fact]
+    public async Task Given_NoOpeningHours_When_AddingASite_Then_TheSiteIsAcceptedButIncomplete()
+    {
+        var establishment = GivenADraft();
+        _fakes.Referentials.Setup(r => r.GetAsync(ReferentialKinds.Communes, "cocody", It.IsAny<CancellationToken>())).ReturnsAsync(Entry(ReferentialKinds.Communes, "cocody"));
+
+        var result = await AddSiteHandler().HandleAsync(new AddSiteCommand(establishment.Id, "Site", "cocody", null, null, "Repere", null, null, null), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.Complete.ShouldBeFalse();
+        result.Value.OpeningHours.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Given_NeighbourhoodOfAnotherCommune_When_AddingASite_Then_TheSiteIsRejected()
     {
         var establishment = GivenADraft();

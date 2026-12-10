@@ -53,7 +53,7 @@
       "invalid_site": "Les informations du site sont invalides (commune, adresse, horaires ou position).",
       "invalid_transition": "Cette opération n’est pas possible dans l’état actuel de l’établissement.",
       "missing_authorisation": "L’autorisation d’exercer est obligatoire : déposez-la avant de soumettre l’établissement.",
-      "missing_site": "Au moins un site complet est obligatoire avant de soumettre l’établissement.",
+      "missing_site": "Au moins un site complet (commune, adresse ou point de repère, horaires) est obligatoire avant de soumettre l’établissement.",
       "referential_kind_not_found": "Ce référentiel n’existe pas.",
       "setting_out_of_bounds": "Une valeur du paramétrage est hors des bornes autorisées."
     },

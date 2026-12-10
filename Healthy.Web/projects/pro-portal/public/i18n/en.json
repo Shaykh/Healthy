@@ -141,12 +141,17 @@
       "latitude": "Latitude",
       "longitude": "Longitude",
       "openingHours": "Opening hours",
-      "add": "Add the site",
+      "add": "Save the site",
       "usePosition": "Use my position",
       "positionUnavailable": "Position unavailable: enter the latitude and longitude, or leave them empty (the municipality is enough).",
       "positionInvalid": "Enter the latitude (-90 to 90) and the longitude (-180 to 180) together, or leave them empty.",
-      "communeOnlyHint": "The position is optional: the municipality alone is accepted.",
-      "added": "Site added."
+      "communeOnlyHint": "A complete site has the municipality, an address or a landmark, and the opening hours; the position is optional.",
+      "added": "Site added.",
+      "open": "Add a site",
+      "cancel": "Cancel",
+      "position": "Position",
+      "incomplete": "Incomplete site: it lacks an address or a landmark, or the opening hours. Add a complete site to be able to submit the establishment.",
+      "addressOrLandmarkRequired": "Enter an address or a landmark."
     },
     "authorisation": {
       "title": "Authorisation to practise",

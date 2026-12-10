@@ -86,8 +86,8 @@ Les libellés ci-dessous sont ceux des écrans (français ; bascule `en` par le 
 
 ### Établissement (CT-12-005 à 008, 011, 017)
 1. Menu **Mon établissement** : « Créer l'établissement » (un cabinet) ; l'utilisateur en devient administrateur ; le sélecteur d'établissement du bandeau affiche son **nom** après le rafraîchissement du jeton.
-2. **Sites** : ajouter un site avec commune et point de repère seulement (position vide) : accepté. Essayer aussi « utiliser ma position » ou latitude et longitude.
-3. **Soumettre pour vérification** sans l'**Autorisation d'exercer** : refus nommant la pièce (et `directory.missing_site` sans site) ; déposer l'autorisation puis soumettre : « Vérification en cours ».
+2. **Sites** : le formulaire n'apparaît qu'après **Ajouter un site** (**Annuler** le referme). Sans adresse ni point de repère, ou sans horaires : refusé localement (« Renseignez une adresse ou un point de repère. », horaires obligatoires). Avec commune, point de repère et horaires, position vide : accepté ; le formulaire se referme et le site apparaît en carte, nom et valeurs en gras (commune, point de repère, horaires). Essayer aussi « Utiliser ma position » ou latitude et longitude. Un site enregistré incomplet (avant RCT-12-10) porte la mention « Site incomplet ».
+3. **Soumettre pour vérification** sans l'**Autorisation d'exercer** : refus nommant la pièce (et `directory.missing_site` sans site complet) ; déposer l'autorisation (pour un cabinet aussi : « Autorisation déposée. », RCT-12-08) puis soumettre : « Vérification en cours ».
 4. Menu **Actes et tarifs** (aussi pour un `practitioner` non administrateur, qui n'y voit que le lien « Actes » et crée ses propres actes sans choisir de praticien) : créer un acte de 25 min à 15 000 XOF (accepté), 7 min (refusé : multiple de 5). Menu **Paramètres de l'établissement** : délai d'annulation de 100 h refusé (borne 72 h), 48 h accepté (« Paramètres enregistrés : une nouvelle version est en vigueur. »).
 5. Back-office : valider l'établissement. Portail pro : statut « Vérifié » avec l'explication « vérifié, non publié » si aucun praticien vérifié n'est membre ; le créateur étant vérifié et `practitioner` du cabinet, constater « Publié ». E-mail « établissement vérifié » dans Mailpit.
 
@@ -118,10 +118,16 @@ Au 10/12/2026 : **recette en cours** (préparée le 09/12/2026, Task 13).
 | Volet | Constat |
 | --- | --- |
 | Cas automatisés (CT-12-004, 018 à 023 et volets automatiques des autres) | Verts en local : tests hors intégration des solutions touchées, intégration sous WSL aux points d'arrêt 2 et 3 (Shared 76, Directory 38, Compliance 13, Staff 44, Notification 42, Keycloak 23 tests d'intégration), E2E 28 verts sur la pile complète (parcours 3.2 compris), Vitest `pro-portal` 115, `shared` 202, `backoffice` 264, `Healthy.Mobile.Core.Tests` 97. **Résultat de la CI de la PR : à constater** après le push. |
-| Cas manuels (volets navigateur, Mailpit, MinIO) | Joués OK le 10/12/2026 par l'utilisateur : « Vérification d'un professionnel » (CT-12-003, 012, 013) et « Établissement » (CT-12-005 à 008, 011, 017). **Encore à jouer** : les autres pas-à-pas ci-dessus. Anomalie RCT-12-07 (session présentée comme expirée au bout de quelques minutes) corrigée, à revérifier après reconstruction des images web. |
+| Cas manuels (volets navigateur, Mailpit, MinIO) | Joués OK le 10/12/2026 par l'utilisateur : « Vérification d'un professionnel » (CT-12-003, 012, 013) et « Établissement » (CT-12-005 à 008, 011, 017). **Encore à jouer** : les autres pas-à-pas ci-dessus. Anomalies RCT-12-07 à 10 corrigées (voir « Anomalies »), à revérifier après reconstruction des images ; CT-12-006 et 007, prononcés OK, sont à rejouer avec le nouveau formulaire de site. |
 | Décision | Proposée dans la note de réalisation (« Décision de sortie proposée ») ; aucune clôture avant la recette et la CI verte. |
 
 
 ## Anomalies
 
-Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-07). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.
+Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-10). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.
+
+À revérifier après reconstruction des images (Directory, portail pro) :
+
+- RCT-12-08 : pour un cabinet, le dépôt de l'autorisation répondait « Élément introuvable » (type de pièce de professionnel envoyé) ; il est désormais accepté.
+- RCT-12-09 : sites enregistrés affichés en carte, en gras, avec toutes les informations saisies ; formulaire d'ajout derrière « Ajouter un site ».
+- RCT-12-10 : soumission refusée faute de site complet, alors que l'écran n'exigeait que le nom et la commune ; le formulaire exige désormais adresse ou point de repère et horaires, et un site incomplet est signalé. Les sites incomplets déjà enregistrés ne peuvent être ni modifiés ni supprimés (aucune route) : ajouter un site complet.

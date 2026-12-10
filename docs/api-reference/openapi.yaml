@@ -3113,6 +3113,14 @@ components:
           type: string
         location:
           $ref: '#/components/schemas/GeoPoint'
+        openingHours:
+          type: object
+          description: Horaires tels que saisis (`SiteInput.openingHours`) ; absent si non renseignés
+        complete:
+          type: boolean
+          description: Site complet au sens de RG-012 (commune, adresse ou point de repère, horaires), exigé pour soumettre l'établissement
+      required:
+      - complete
     Sites:
       type: array
       items:

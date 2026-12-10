@@ -61,6 +61,29 @@ function positionValidator(group: AbstractControl): ValidationErrors | null {
   return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? null : { positionRange: true };
 }
 
+/** Adresse ou point de repère : l'un des deux est exigé pour un site complet (RG-012), sans quoi l'établissement ne peut être soumis. */
+function addressOrLandmarkValidator(group: AbstractControl): ValidationErrors | null {
+  const value = group.value as { addressLine: string; landmark: string };
+  return value.addressLine.trim() === '' && value.landmark.trim() === '' ? { addressOrLandmark: true } : null;
+}
+
+/** Texte non vide une fois les espaces retirés (`Validators.required` accepte une saisie faite d'espaces). */
+function notBlankValidator(control: AbstractControl): ValidationErrors | null {
+  return (control.value as string).trim() === '' ? { required: true } : null;
+}
+
+/** Horaires d'un site enregistré, lisibles : le texte saisi (`{ text }`), sinon chaque entrée « clé : valeur ». */
+export function openingHoursText(openingHours: Site['openingHours']): string {
+  if (!openingHours) {
+    return '';
+  }
+  const text = (openingHours as { text?: unknown }).text;
+  if (typeof text === 'string') {
+    return text;
+  }
+  return Object.entries(openingHours as Record<string, unknown>).map(([key, value]) => `${key} : ${String(value)}`).join(' · ');
+}
+
 /**
  * Mon établissement (US-008, US-009, D16) : création (le créateur en devient administrateur, claim attendu par rafraîchissement
  * du jeton, D7), informations, sites (commune seule acceptée, position par géolocalisation ou saisie, sans carte), autorisation d'exercer,
@@ -96,6 +119,9 @@ export class EstablishmentComponent {
   protected readonly busy = signal(false);
   protected readonly createSubmitted = signal(false);
   protected readonly siteSubmitted = signal(false);
+  /** Formulaire d'ajout de site affiché à la demande (bouton « Ajouter un site »), sous la liste des sites enregistrés. */
+  protected readonly siteFormOpen = signal(false);
+  protected readonly openingHoursText = openingHoursText;
 
   /** Aucun établissement ni choix en cours : l'écran propose la création. */
   protected readonly showCreate = computed(() => this.active.establishmentId() === null && this.auth.establishments().length === 0);
@@ -123,9 +149,11 @@ export class EstablishmentComponent {
   protected readonly notPublished = computed(
     () => this.status() === 'verified' && (this.establishment()?.publicationBlockers ?? []).includes('no_verified_practitioner'),
   );
-  protected readonly authorisationKind = computed(() =>
-    this.establishment()?.kind === 'practice' ? 'practice_authorisation' : 'establishment_authorisation',
-  );
+  /**
+   * Type du justificatif d'autorisation, quel que soit le type d'établissement : Compliance ne rattache à un établissement que
+   * `establishment_authorisation` (`practice_authorisation` est une pièce de professionnel, RCT-12-08).
+   */
+  protected readonly authorisationKind = 'establishment_authorisation';
 
   protected readonly createForm = this.newEstablishmentForm();
   protected readonly infoForm = this.newEstablishmentForm();
@@ -137,9 +165,9 @@ export class EstablishmentComponent {
       landmark: ['', Validators.maxLength(ESTABLISHMENT_MAX_LENGTHS.address)],
       latitude: [''],
       longitude: [''],
-      openingHours: [''],
+      openingHours: ['', [Validators.required, notBlankValidator]],
     },
-    { validators: positionValidator },
+    { validators: [positionValidator, addressOrLandmarkValidator] },
   );
 
   constructor() {
@@ -199,6 +227,23 @@ export class EstablishmentComponent {
     });
   }
 
+  /** Libellé d'une commune du référentiel ; le code s'il est inconnu. */
+  protected communeLabel(code: string | undefined): string {
+    return this.communes().find((commune) => commune.code === code)?.label ?? orEmpty(code);
+  }
+
+  protected openSiteForm(): void {
+    this.siteFormOpen.set(true);
+  }
+
+  /** Ferme le formulaire d'ajout de site et efface la saisie. */
+  protected closeSiteForm(): void {
+    this.siteForm.reset();
+    this.siteSubmitted.set(false);
+    this.positionError.set(null);
+    this.siteFormOpen.set(false);
+  }
+
   protected async addSite(): Promise<void> {
     const id = this.currentId;
     this.siteSubmitted.set(true);
@@ -208,10 +253,8 @@ export class EstablishmentComponent {
     }
     const raw = this.siteForm.getRawValue();
     const hasPosition = raw.latitude.trim() !== '';
-    let openingHours: Record<string, string> | undefined;
-    if (raw.openingHours.trim()) {
-      openingHours = { text: raw.openingHours.trim() };
-    }
+    // Horaires exigés par le formulaire (site complet, RG-012) : texte libre transmis comme objet.
+    const openingHours = { text: raw.openingHours.trim() };
     await this.run(async () => {
       await this.api.invoke(addSite, {
         establishmentId: id,
@@ -227,8 +270,7 @@ export class EstablishmentComponent {
         },
       });
       this.feedback.success('establishment.sites.added');
-      this.siteForm.reset();
-      this.siteSubmitted.set(false);
+      this.closeSiteForm();
       this.sites.set(await this.api.invoke(listSites, { establishmentId: id, 'X-Establishment-Id': id }));
     });
   }
@@ -269,7 +311,7 @@ export class EstablishmentComponent {
     await this.run(async () => {
       await this.api.invoke(uploadVerificationDocument, {
         'Idempotency-Key': crypto.randomUUID(),
-        body: { file, kind: this.authorisationKind(), subjectId: id },
+        body: { file, kind: this.authorisationKind, subjectId: id },
       });
       this.feedback.success('establishment.authorisation.uploaded');
       this.documents.set(await this.api.invoke(listVerificationDocuments, { subjectId: id }));

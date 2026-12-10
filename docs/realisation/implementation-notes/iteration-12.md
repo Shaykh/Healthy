@@ -688,8 +688,41 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
 
 **Écart antérieur constaté** : la couverture des branches de `pro-portal` est à 97,96 % pour un seuil de 100 % (`profile.component.ts`, lignes 114, 177, 181 et 235, modifié par RCT-12-03 à 05), à l'identique sans cette correction. Le job `web` de la CI échouera tant que ces branches ne sont pas couvertes ; c'est un lot séparé.
 
+### RCT-12-08 : « Élément introuvable » au dépôt de l'autorisation d'un cabinet (10/12/2026)
+
+**Constat** : « Mon établissement », après le choix du fichier d'autorisation : « Élément introuvable. The resource was not found. »
+
+**Diagnostic** : Compliance répond `404` au `POST /documents` (métriques de `hy-it12-compliance-api-1`), son refus « hors de portée ». Pour un établissement de type `practice`, l'écran envoyait `kind: practice_authorisation`. Or Compliance déduit le type de dossier de `kind` (`DocumentKinds.SubjectKindOf`, décision du contrat consignée ici à la Task 5, point 4) : seul `establishment_authorisation` désigne un établissement, `practice_authorisation` est une pièce de professionnel. Compliance cherchait donc un professionnel connecté dont l'identifiant serait celui de l'établissement, d'où le `404`. Directory, de son côté, n'accepte à la soumission que `establishment_authorisation` (`EstablishmentDocument.AuthorisationKind`) : même déposée, la pièce n'aurait pas débloqué la soumission. Ce défaut remonte à la Task 11 (choix du type selon le type d'établissement). Les E2E ne l'ont pas détecté parce que leur parcours crée une clinique.
+
+**Correction** : `authorisationKind` vaut toujours `establishment_authorisation`. **Test** : `Given_APractice_When_APdfIsPicked_Then_UploadedAsPracticeAuthorisation` attendait le comportement fautif, contraire au contrat. Il est renommé `…Then_UploadedAsEstablishmentAuthorisation` et attend `establishment_authorisation` (rouge avant la correction) : c'est une correction de l'attendu, pas un affaiblissement.
+
+### RCT-12-09 : sites enregistrés peu visibles, formulaire d'ajout toujours affiché (10/12/2026)
+
+**Constat** : les sites enregistrés ne se distinguent pas du formulaire d'ajout. Demande de l'utilisateur : un formulaire qui n'apparaît qu'après un clic sur « Ajouter un site », et des sites enregistrés affichés en gras avec toutes les informations saisies.
+
+**Correction** :
+
+- **Écran** : chaque site est présenté en carte, avec le nom et les valeurs en gras et les libellés en texte secondaire : commune (libellé du référentiel, le code s'il est inconnu), adresse, point de repère, position et horaires (le texte saisi, sinon chaque entrée « clé : valeur »). Le formulaire est masqué derrière **Ajouter un site** et se referme après l'enregistrement ou par **Annuler**, qui efface la saisie. Il reste ouvert, avec la saisie, si le serveur refuse le site. Le bouton d'envoi devient « Enregistrer le site ».
+- **Contrat (écart au plan)** : la réponse `Site` ne rendait pas les horaires. `openapi.yaml` lui ajoute `openingHours` (objet, facultatif) et `complete` (booléen, obligatoire ; voir RCT-12-10). L'ajout est rétrocompatible. Directory : `SiteResponse` et `DirectoryMappings`. Les clients Angular et Kiota sont régénérés (`site.ts`, `Site.cs`, `Site_openingHours.cs`, `kiota-lock.json`).
+
+### RCT-12-10 : soumission refusée malgré un site et une autorisation (10/12/2026)
+
+**Constat** : « Au moins un site complet est obligatoire avant de soumettre l'établissement. »
+
+**Diagnostic** (base `HealthyDirectory`) : les deux sites de « Cabinet Johnson Health » n'ont que la commune ; aucun n'est complet au sens de RG-012 (`Site.IsComplete` : commune, adresse **ou** point de repère, **et** horaires). L'écran ne marquait obligatoires que le nom et la commune et ne disait pas ce qu'est un site complet. Par ailleurs, aucune autorisation n'était enregistrée (`EstablishmentDocuments` vide), conséquence de RCT-12-08. Le contrat n'a ni modification ni suppression de site : un site enregistré incomplet ne peut plus être complété.
+
+**Correction** :
+
+- **Formulaire** : il exige un site complet. Les horaires sont obligatoires (astérisque ; une saisie faite d'espaces est refusée), et l'adresse ou le point de repère est exigé (validateur de groupe, message « Renseignez une adresse ou un point de repère. »). La position reste facultative (CT-12-006). L'indication sous le formulaire décrit un site complet.
+- **Sites existants** : un site renvoyé avec `complete: false` porte la mention « Site incomplet », avec ce qui lui manque et l'invitation à ajouter un site complet.
+- **Message** `directory.missing_site` précisé (fr, en ; web et `.resx` du mobile, synchronisés par `ErrorCatalogSyncTests`) : « Au moins un site complet (commune, adresse ou point de repère, horaires) est obligatoire avant de soumettre l'établissement. »
+- **Tests modifiés, avec justification** : `Given_OnlyANameAndACommune_When_SiteAdded_Then_AcceptedWithoutPosition` devient `Given_ACommuneALandmarkAndHoursWithoutPosition_When_SiteAdded_Then_AcceptedTheFormClosedAndTheListReloaded`. Ce que prouve CT-12-006 (aucune position exigée, commune et point de repère suffisent pour la localisation) est conservé ; seule l'acceptation d'un site sans point de repère ni horaires disparaît, puisqu'elle menait à l'impasse constatée. Les autres tests de sites ajoutent le point de repère et les horaires pour que leur formulaire soit valide, et ouvrent le formulaire avant d'agir, sans autre changement.
+
+**Tests de RCT-12-08 à 10** : Directory, 2 tests d'application (`complete` et `openingHours` dans la réponse d'`addSite`) ; `establishment.component.spec.ts`, 10 nouveaux tests (formulaire à la demande, annulation, adresse ou point de repère, horaires obligatoires ou faits d'espaces, affichage complet en gras, horaires structurés et commune inconnue, site incomplet signalé) et 2 corrigés ; tous rouges avant la correction. **Validations** : Directory hors intégration, 154 verts ; `dotnet format --verify-no-changes` (Directory, Mobile) sans écart ; Vitest `pro-portal` 142 (`establishment.component.ts` à 100 %), `shared` 216, `backoffice` 265, `patient-web` 16 ; `npx ng lint pro-portal` et `npx ng build pro-portal` sans erreur ; `Healthy.Mobile.Core.Tests` 97, `Healthy.Mobile.ArchitectureTests` 21. Les tests d'intégration de Directory ne sont pas rejoués (seul le mapping de la réponse change). Il faut reconstruire les images Directory et portail pro de la pile de recette.
+
 ## Limites restantes
 
+- **Sites** : ni modification ni suppression dans le contrat. Un site incomplet enregistré avant RCT-12-10 reste listé (signalé « incomplet ») ; il faut ajouter un site complet. Routes `updateSite` et `deleteSite` à prévoir dans une itération ultérieure.
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.
 - **Jeton d'invitation** conservé dans `staff.member-invited` (risque accepté au point d'arrêt 1) ; consommé par Notification seule. Il n'est plus écrit dans les journaux de la Gateway (REV-12-001 : catégorie `Yarp.ReverseProxy.Forwarder` à `Warning`, test de capture) ni dans la clé Redis d'idempotence (chemin haché). Restent : le corps du message RabbitMQ et la table d'outbox de Staff (en clair, jusqu'à la purge de l'outbox) ; le chemin de l'URL reste visible de tout composant placé devant la Gateway (reverse proxy, journaux d'accès d'un équilibreur) : à traiter en production par la configuration de ces composants.
 - **Rôle `manage-users`** du client `healthy-staff-admin` : large (permissions fines à l'itération 19) ; trois appels Keycloak par message de synchronisation.

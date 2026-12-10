@@ -53,7 +53,7 @@
       "invalid_site": "The site information is invalid (municipality, address, opening hours or position).",
       "invalid_transition": "This operation is not possible in the current state of the establishment.",
       "missing_authorisation": "The authorisation to practise is required: upload it before submitting the establishment.",
-      "missing_site": "At least one complete site is required before submitting the establishment.",
+      "missing_site": "At least one complete site (municipality, address or landmark, opening hours) is required before submitting the establishment.",
       "referential_kind_not_found": "This referential does not exist.",
       "setting_out_of_bounds": "A setting value is outside the allowed bounds."
     },

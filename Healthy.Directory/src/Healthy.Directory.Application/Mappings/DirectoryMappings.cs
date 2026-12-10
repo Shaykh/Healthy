@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Healthy.Directory.Application.DTOs;
 using Healthy.Directory.Domain;
 
@@ -26,7 +27,18 @@ internal static class DirectoryMappings
         site.NeighbourhoodCode,
         site.AddressLine,
         site.Landmark,
-        site.Latitude is { } latitude && site.Longitude is { } longitude ? new GeoPointResponse(latitude, longitude) : null);
+        site.Latitude is { } latitude && site.Longitude is { } longitude ? new GeoPointResponse(latitude, longitude) : null,
+        OpeningHoursOf(site.OpeningHoursJson),
+        site.IsComplete);
+
+    /// <summary>Horaires stockés en JSON (colonne <c>jsonb</c>) rendus comme objet ; absents si non renseignés.</summary>
+    private static JsonElement? OpeningHoursOf(string? openingHoursJson)
+    {
+        if (string.IsNullOrWhiteSpace(openingHoursJson))
+            return null;
+        using var document = JsonDocument.Parse(openingHoursJson);
+        return document.RootElement.Clone();
+    }
 
     public static EstablishmentSettingsResponse ToResponse(this EstablishmentSettings settings) => new(
         settings.BookingHorizonDays,

@@ -108,64 +108,108 @@
     <h2>{{ 'establishment.sites.title' | transloco }}</h2>
     <ul class="establishment__sites">
       @for (site of sites(); track site.id) {
-        <li>{{ site.name }} · {{ site.commune }}@if (site.addressLine) { · {{ site.addressLine }} }</li>
+        <li class="establishment__site-item">
+          <strong class="establishment__site-name">{{ site.name }}</strong>
+          <dl class="establishment__site-details">
+            <dt>{{ 'establishment.sites.commune' | transloco }}</dt>
+            <dd>{{ communeLabel(site.commune) }}</dd>
+            @if (site.addressLine) {
+              <dt>{{ 'establishment.sites.address' | transloco }}</dt>
+              <dd>{{ site.addressLine }}</dd>
+            }
+            @if (site.landmark) {
+              <dt>{{ 'establishment.sites.landmark' | transloco }}</dt>
+              <dd>{{ site.landmark }}</dd>
+            }
+            @if (site.location; as location) {
+              <dt>{{ 'establishment.sites.position' | transloco }}</dt>
+              <dd>{{ location.latitude }}, {{ location.longitude }}</dd>
+            }
+            @if (openingHoursText(site.openingHours); as hours) {
+              <dt>{{ 'establishment.sites.openingHours' | transloco }}</dt>
+              <dd>{{ hours }}</dd>
+            }
+          </dl>
+          @if (!site.complete) {
+            <p class="establishment__site-incomplete">{{ 'establishment.sites.incomplete' | transloco }}</p>
+          }
+        </li>
       } @empty {
         <li class="establishment__hint">{{ 'establishment.sites.empty' | transloco }}</li>
       }
     </ul>
-    <form class="establishment__site establishment__form" [formGroup]="siteForm" (ngSubmit)="addSite()" novalidate>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.sites.name' | transloco }}</mat-label>
-        <input matInput formControlName="name" [maxLength]="maxLengths.siteName" />
-        @if (siteForm.controls.name.hasError('required')) {
-          <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.sites.commune' | transloco }}</mat-label>
-        <select matNativeControl formControlName="communeCode">
-          <option value="">{{ 'establishment.sites.communePlaceholder' | transloco }}</option>
-          @for (commune of communes(); track commune.code) {
-            <option [value]="commune.code">{{ commune.label }}</option>
-          }
-        </select>
-        @if (siteForm.controls.communeCode.hasError('required')) {
-          <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.sites.address' | transloco }}</mat-label>
-        <input matInput formControlName="addressLine" [maxLength]="maxLengths.address" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.sites.landmark' | transloco }}</mat-label>
-        <input matInput formControlName="landmark" [maxLength]="maxLengths.address" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.sites.latitude' | transloco }}</mat-label>
-        <input matInput inputmode="decimal" formControlName="latitude" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.sites.longitude' | transloco }}</mat-label>
-        <input matInput inputmode="decimal" formControlName="longitude" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.sites.openingHours' | transloco }}</mat-label>
-        <input matInput formControlName="openingHours" />
-      </mat-form-field>
+    @if (!siteFormOpen()) {
       <div class="establishment__actions">
-        <button mat-stroked-button type="button" class="establishment__use-position" (click)="useMyPosition()">
-          {{ 'establishment.sites.usePosition' | transloco }}
+        <button mat-stroked-button type="button" class="establishment__open-site" (click)="openSiteForm()">
+          {{ 'establishment.sites.open' | transloco }}
         </button>
-        <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.sites.add' | transloco }}</button>
       </div>
-      @if (positionError(); as message) {
-        <p class="establishment__position-error" role="alert">{{ message }}</p>
-      } @else if (siteSubmitted() && siteForm.errors) {
-        <p class="establishment__position-error" role="alert">{{ 'establishment.sites.positionInvalid' | transloco }}</p>
-      }
-      <p class="establishment__hint">{{ 'establishment.sites.communeOnlyHint' | transloco }}</p>
-    </form>
+    } @else {
+      <form class="establishment__site establishment__form" [formGroup]="siteForm" (ngSubmit)="addSite()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.sites.name' | transloco }}</mat-label>
+          <input matInput formControlName="name" [maxLength]="maxLengths.siteName" />
+          @if (siteForm.controls.name.hasError('required')) {
+            <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.sites.commune' | transloco }}</mat-label>
+          <select matNativeControl formControlName="communeCode">
+            <option value="">{{ 'establishment.sites.communePlaceholder' | transloco }}</option>
+            @for (commune of communes(); track commune.code) {
+              <option [value]="commune.code">{{ commune.label }}</option>
+            }
+          </select>
+          @if (siteForm.controls.communeCode.hasError('required')) {
+            <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.sites.address' | transloco }}</mat-label>
+          <input matInput formControlName="addressLine" [maxLength]="maxLengths.address" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.sites.landmark' | transloco }}</mat-label>
+          <input matInput formControlName="landmark" [maxLength]="maxLengths.address" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.sites.latitude' | transloco }}</mat-label>
+          <input matInput inputmode="decimal" formControlName="latitude" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.sites.longitude' | transloco }}</mat-label>
+          <input matInput inputmode="decimal" formControlName="longitude" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.sites.openingHours' | transloco }}</mat-label>
+          <input matInput formControlName="openingHours" />
+          @if (siteForm.controls.openingHours.hasError('required')) {
+            <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <div class="establishment__actions">
+          <button mat-stroked-button type="button" class="establishment__use-position" (click)="useMyPosition()">
+            {{ 'establishment.sites.usePosition' | transloco }}
+          </button>
+          <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.sites.add' | transloco }}</button>
+          <button mat-button type="button" class="establishment__cancel-site" (click)="closeSiteForm()">
+            {{ 'establishment.sites.cancel' | transloco }}
+          </button>
+        </div>
+        @if (siteSubmitted() && siteForm.hasError('addressOrLandmark')) {
+          <p class="establishment__position-error establishment__site-error" role="alert">
+            {{ 'establishment.sites.addressOrLandmarkRequired' | transloco }}
+          </p>
+        }
+        @if (positionError(); as message) {
+          <p class="establishment__position-error" role="alert">{{ message }}</p>
+        } @else if (siteSubmitted() && (siteForm.hasError('positionIncomplete') || siteForm.hasError('positionRange'))) {
+          <p class="establishment__position-error" role="alert">{{ 'establishment.sites.positionInvalid' | transloco }}</p>
+        }
+        <p class="establishment__hint">{{ 'establishment.sites.communeOnlyHint' | transloco }}</p>
+      </form>
+    }
 
     <h2 class="establishment__authorisation-title">
       {{ 'establishment.authorisation.title' | transloco }}<span class="hy-required-marker" aria-hidden="true">*</span>

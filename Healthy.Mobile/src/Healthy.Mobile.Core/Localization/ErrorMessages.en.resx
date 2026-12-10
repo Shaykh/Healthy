@@ -47,7 +47,7 @@
   <data name="errors.directory.invalid_site" xml:space="preserve"><value>The site information is invalid (municipality, address, opening hours or position).</value></data>
   <data name="errors.directory.invalid_transition" xml:space="preserve"><value>This operation is not possible in the current state of the establishment.</value></data>
   <data name="errors.directory.missing_authorisation" xml:space="preserve"><value>The authorisation to practise is required: upload it before submitting the establishment.</value></data>
-  <data name="errors.directory.missing_site" xml:space="preserve"><value>At least one complete site is required before submitting the establishment.</value></data>
+  <data name="errors.directory.missing_site" xml:space="preserve"><value>At least one complete site (municipality, address or landmark, opening hours) is required before submitting the establishment.</value></data>
   <data name="errors.directory.referential_kind_not_found" xml:space="preserve"><value>This referential does not exist.</value></data>
   <data name="errors.directory.setting_out_of_bounds" xml:space="preserve"><value>A setting value is outside the allowed bounds.</value></data>
   <data name="errors.compliance.document_not_found" xml:space="preserve"><value>This document was not found.</value></data>

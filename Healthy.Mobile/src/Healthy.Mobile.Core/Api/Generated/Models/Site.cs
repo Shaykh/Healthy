@@ -30,6 +30,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Commune { get; set; }
 #endif
+        /// <summary>Site complet au sens de RG-012 (commune, adresse ou point de repère, horaires), exigé pour soumettre l&apos;établissement</summary>
+        public bool? Complete { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
         /// <summary>The landmark property</summary>
@@ -64,6 +66,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Neighbourhood { get; set; }
 #endif
+        /// <summary>Horaires tels que saisis (`SiteInput.openingHours`) ; absent si non renseignés</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Healthy.Mobile.Core.Api.Generated.Models.Site_openingHours? OpeningHours { get; set; }
+#nullable restore
+#else
+        public global::Healthy.Mobile.Core.Api.Generated.Models.Site_openingHours OpeningHours { get; set; }
+#endif
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Site"/> and sets the default values.
         /// </summary>
@@ -91,11 +101,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             {
                 { "addressLine", n => { AddressLine = n.GetStringValue(); } },
                 { "commune", n => { Commune = n.GetStringValue(); } },
+                { "complete", n => { Complete = n.GetBoolValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "landmark", n => { Landmark = n.GetStringValue(); } },
                 { "location", n => { Location = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.GeoPoint>(global::Healthy.Mobile.Core.Api.Generated.Models.GeoPoint.CreateFromDiscriminatorValue); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "neighbourhood", n => { Neighbourhood = n.GetStringValue(); } },
+                { "openingHours", n => { OpeningHours = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Site_openingHours>(global::Healthy.Mobile.Core.Api.Generated.Models.Site_openingHours.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -107,11 +119,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("addressLine", AddressLine);
             writer.WriteStringValue("commune", Commune);
+            writer.WriteBoolValue("complete", Complete);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("landmark", Landmark);
             writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.GeoPoint>("location", Location);
             writer.WriteStringValue("name", Name);
             writer.WriteStringValue("neighbourhood", Neighbourhood);
+            writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Site_openingHours>("openingHours", OpeningHours);
             writer.WriteAdditionalData(AdditionalData);
         }
     }
