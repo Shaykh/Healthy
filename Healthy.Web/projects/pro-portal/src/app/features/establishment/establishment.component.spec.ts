@@ -381,6 +381,15 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       await settle();
     };
 
+    it('Given_AnEstablishment_When_Opened_Then_TheAuthorisationIsMarkedRequired', async () => {
+      await create();
+
+      const input = el.querySelector('input[type=file].establishment__authorisation') as HTMLInputElement;
+      expect(el.querySelector('.establishment__authorisation-title .hy-required-marker')?.textContent?.trim()).toBe('*');
+      expect(input.getAttribute('aria-required')).toBe('true');
+      expect(input.getAttribute('aria-label')).toContain('(required)');
+    });
+
     it('Given_AWrongType_When_Picked_Then_RefusedBeforeSending', async () => {
       await create();
 

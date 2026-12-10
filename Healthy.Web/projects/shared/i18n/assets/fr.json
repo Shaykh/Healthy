@@ -98,6 +98,7 @@
     "practice_authorisation": "Autorisation d’exercer"
   },
   "ui": {
+    "requiredSuffix": "(obligatoire)",
     "confirm": {
       "accept": "Oui",
       "reject": "Non"

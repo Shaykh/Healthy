@@ -67,6 +67,7 @@
     "documents": {
       "title": "Justificatifs",
       "hint": "PDF, JPEG ou PNG, 10 Mo au plus.",
+      "requiredLegend": "Pièce obligatoire pour soumettre le profil.",
       "afterSave": "Enregistrez votre profil pour déposer vos justificatifs.",
       "done": "Déposé",
       "kinds": {

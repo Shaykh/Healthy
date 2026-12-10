@@ -81,6 +81,18 @@
     font-variant-numeric: tabular-nums;
   }
 
+  // Champ obligatoire : l'astérisque de Material (déduit de Validators.required) et celui des contrôles
+  // hors Material (champ fichier, liste de pièces : classe hy-required-marker, aria-hidden) en rouge de danger.
+  .mat-mdc-form-field-required-marker,
+  .hy-required-marker {
+    color: var(--hy-color-danger-text);
+  }
+
+  .hy-required-marker {
+    margin-inline-start: var(--hy-space-4);
+    font-weight: 600;
+  }
+
   // Focus visible et épais (3 px), contrasté sur tous les fonds.
   :focus-visible {
     outline: var(--hy-border-width-focus) solid var(--hy-color-border-focus);

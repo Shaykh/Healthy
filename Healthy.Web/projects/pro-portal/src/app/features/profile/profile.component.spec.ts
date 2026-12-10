@@ -236,6 +236,31 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(el.querySelector('[data-kind-row="order_registration"]')).toBeNull();
   });
 
+  it('Given_ADraftProfile_When_Opened_Then_EachRequiredDocumentIsMarkedWithAnAsteriskAndALegend', async () => {
+    await create(profile());
+
+    const rows = Array.from(el.querySelectorAll('[data-kind-row]'));
+    expect(rows.map((row) => row.getAttribute('data-kind-row'))).toEqual(['diploma', 'order_registration', 'identity']);
+    for (const row of rows) {
+      expect(row.querySelector('.hy-required-marker')?.textContent?.trim()).toBe('*');
+      const input = row.querySelector('input[type=file]') as HTMLInputElement;
+      expect(input.getAttribute('aria-required')).toBe('true');
+      expect(input.getAttribute('aria-label')).toContain('(required)');
+    }
+    expect(el.querySelector('.profile__doc-legend .hy-required-marker')).not.toBeNull();
+  });
+
+  it('Given_AProfessionWithOrder_When_Selected_Then_TheOrderNumberIsMarkedRequiredOnlyForIt', async () => {
+    await create(profile());
+    const orderField = (): Element | null =>
+      el.querySelector('input[formControlName="orderNumber"]')?.closest('mat-form-field') ?? null;
+
+    expect(orderField()?.querySelector('.mat-mdc-form-field-required-marker')).not.toBeNull();
+
+    await pick('profession', 'nurse');
+    expect(orderField()?.querySelector('.mat-mdc-form-field-required-marker')).toBeNull();
+  });
+
   it('Given_AProfessionWithoutOrder_When_Selected_Then_ThePracticeAuthorisationIsRequestedAndUploadable', async () => {
     await create(profile());
     expect(el.querySelector('[data-kind-row="practice_authorisation"]')).toBeNull();

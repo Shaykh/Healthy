@@ -167,7 +167,9 @@
       <p class="establishment__hint">{{ 'establishment.sites.communeOnlyHint' | transloco }}</p>
     </form>
 
-    <h2>{{ 'establishment.authorisation.title' | transloco }}</h2>
+    <h2 class="establishment__authorisation-title">
+      {{ 'establishment.authorisation.title' | transloco }}<span class="hy-required-marker" aria-hidden="true">*</span>
+    </h2>
     <p class="establishment__hint">{{ 'establishment.authorisation.hint' | transloco }}</p>
     <ul class="establishment__documents">
       @for (document of documents(); track document.id) {
@@ -178,7 +180,8 @@
       type="file"
       class="establishment__authorisation"
       accept="application/pdf,image/jpeg,image/png"
-      [attr.aria-label]="'establishment.authorisation.title' | transloco"
+      aria-required="true"
+      [attr.aria-label]="('establishment.authorisation.title' | transloco) + ' ' + ('ui.requiredSuffix' | transloco)"
       [disabled]="busy()"
       (change)="onAuthorisation($event)"
     />

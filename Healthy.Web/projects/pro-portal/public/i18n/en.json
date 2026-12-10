@@ -67,6 +67,7 @@
     "documents": {
       "title": "Supporting documents",
       "hint": "PDF, JPEG or PNG, 10 MB maximum.",
+      "requiredLegend": "Required to submit the profile.",
       "afterSave": "Save your profile to upload your supporting documents.",
       "done": "Uploaded",
       "kinds": {

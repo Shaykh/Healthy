@@ -77,7 +77,8 @@
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ 'profile.fields.orderNumber' | transloco }}</mat-label>
-      <input matInput formControlName="orderNumber" [maxLength]="maxLengths.orderNumber" />
+      <!-- Obligatoire selon la profession (validateur de groupe) : [required] affiche l'astérisque de Material. -->
+      <input matInput formControlName="orderNumber" [maxLength]="maxLengths.orderNumber" [required]="orderRequired()" />
       @if (orderRequired()) {
         <mat-hint>{{ 'profile.errors.orderRequiredHint' | transloco }}</mat-hint>
       }
@@ -98,10 +99,16 @@
     <section class="profile__documents">
       <h2>{{ 'profile.documents.title' | transloco }}</h2>
       <p class="profile__hint">{{ 'profile.documents.hint' | transloco }}</p>
+      <p class="profile__hint profile__doc-legend">
+        <span class="hy-required-marker" aria-hidden="true">*</span> {{ 'profile.documents.requiredLegend' | transloco }}
+      </p>
       <ul class="profile__doc-list">
+        <!-- Toutes les pièces listées sont obligatoires pour soumettre (RG-010) : astérisque et aria-required sur chacune. -->
         @for (kind of documentKinds(); track kind) {
           <li [attr.data-kind-row]="kind">
-            <span class="profile__doc-kind">{{ 'profile.documents.kinds.' + kind | transloco }}</span>
+            <span class="profile__doc-kind"
+              >{{ 'profile.documents.kinds.' + kind | transloco }}<span class="hy-required-marker" aria-hidden="true">*</span></span
+            >
             @if (hasDocument(kind)) {
               <span class="profile__doc-done">{{ 'profile.documents.done' | transloco }}</span>
             }
@@ -109,7 +116,8 @@
               type="file"
               accept="application/pdf,image/jpeg,image/png"
               [attr.data-kind]="kind"
-              [attr.aria-label]="'profile.documents.kinds.' + kind | transloco"
+              aria-required="true"
+              [attr.aria-label]="('profile.documents.kinds.' + kind | transloco) + ' ' + ('ui.requiredSuffix' | transloco)"
               [disabled]="busy()"
               (change)="onFile(kind, $event)"
             />

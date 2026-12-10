@@ -631,6 +631,19 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
 
 **Correction** : `documentKinds` propose `practice_authorisation` quand la profession n'exige pas d'Ordre ; libellés « Autorisation d’exercer » et « Practice authorisation » dans `pro-portal/public/i18n`. Test rouge puis vert : `Given_AProfessionWithoutOrder_When_Selected_Then_ThePracticeAuthorisationIsRequestedAndUploadable` (`profile.component.spec.ts`).
 
+### RCT-12-03 : champs et justificatifs obligatoires non signalés (10/12/2026)
+
+**Demande** : marquer d'un astérisque, en rouge, les justificatifs obligatoires de « Mon profil professionnel », et traiter les cas semblables des autres formulaires.
+
+**Recensement** (back-office, portail pro, web patient, applications mobiles) : Angular Material 22 affiche déjà l'astérisque des champs `matInput`, `matNativeControl` et `mat-select` portant `Validators.required`, mais dans la couleur du libellé. Trois cas n'étaient pas signalés : les justificatifs du profil (champs fichier hors Material), le **numéro d'Ordre** (obligatoire selon la profession, par un validateur de groupe que Material ne voit pas) et l'**autorisation d'exercer de l'établissement** (champ fichier). Le web patient n'a pas de formulaire ; l'unique formulaire mobile (langue, `SettingsPage`) a toujours une valeur.
+
+**Correction** :
+
+- **Charte** (`Healthy.DesignSystem/build.mjs`, `dist/scss/_material.scss` régénéré, `npm run check` : 58/58 contrastes conformes) : `hy.theme` colore en `--hy-color-danger-text` l'astérisque de Material et la nouvelle classe `hy-required-marker` des contrôles hors Material ; README, « Intégration dans Angular », point 5. Les trois applications en héritent.
+- **Profil** : astérisque et `aria-required` sur chaque pièce, légende « Pièce obligatoire pour soumettre le profil. », suffixe `ui.requiredSuffix` (« (obligatoire) », catalogue partagé) dans l'`aria-label` ; numéro d'Ordre : `[required]="orderRequired()"`, qui affiche l'astérisque pour une profession à Ordre seulement.
+- **Établissement** : astérisque dans le titre « Autorisation d’exercer », `aria-required` et suffixe sur le champ fichier.
+- **Tests** (rouges puis verts) : `profile.component.spec.ts` (pièces marquées et légende, numéro d'Ordre selon la profession), `establishment.component.spec.ts` (autorisation marquée).
+
 ## Limites restantes
 
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.
