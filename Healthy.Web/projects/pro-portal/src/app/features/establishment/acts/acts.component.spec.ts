@@ -14,6 +14,9 @@ import { problem } from '../../../testing/problem';
 import { ScreenHarness } from '../../../testing/screen-harness';
 import { EN, ERR } from '../../../testing/translations';
 import { ActsComponent } from './acts.component';
+import { FakeNotifications, provideFakeNotifications } from '../../../testing/notifications';
+
+let notifications: FakeNotifications;
 
 const ID = '11111111-1111-4111-8111-111111111111';
 
@@ -32,11 +35,13 @@ describe('ActsComponent (US-011, RG-018)', () => {
         { id: 'm3', professionalEmail: 'invite@example.ci', roles: ['practitioner'], status: 'invited' },
         { id: 'm4', professionalId: 'p4', professionalEmail: 'norole@example.ci', status: 'active' },
       ]);
+    notifications = new FakeNotifications();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
+        provideFakeNotifications(notifications),
         // Sans Keycloak (développement) : mode administrateur, tous les praticiens proposés.
         { provide: AuthService, useValue: { isKeycloakEnabled: () => false, establishments: signal([]), professionalId: signal(null) } },
       ],
@@ -100,6 +105,7 @@ describe('ActsComponent (US-011, RG-018)', () => {
       onlineBooking: false,
     });
     expect(api.paramsOf(listActs)).toHaveLength(2);
+    expect(notifications.summaries('success')).toEqual(['Act created.']);
   });
 
   it('Given_AProfessionalWhoIsNotAPractitioner_When_Created_Then_TheCodeIsTranslated', async () => {
@@ -111,6 +117,7 @@ describe('ActsComponent (US-011, RG-018)', () => {
     await ui.submit('form.acts__form');
 
     expect(ui.text('.acts__error')).toContain(ERR.staff.act_professional_not_practitioner);
+    expect(notifications.summaries('error')[0]).toContain(ERR.staff.act_professional_not_practitioner);
   });
 
   it('Given_NoActiveEstablishment_When_Opened_Then_NothingIsLoaded', async () => {
@@ -142,11 +149,13 @@ describe('ActsComponent en mode praticien (REV-12-002, US-011, POL-141 own-agend
         throw problem(403, 'authorization.forbidden');
       })
       .on(createAct, () => ({ id: 'a3' }));
+    notifications = new FakeNotifications();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
+        provideFakeNotifications(notifications),
         { provide: AuthService, useValue: { isKeycloakEnabled: () => true, establishments: memberships, professionalId } },
       ],
     });

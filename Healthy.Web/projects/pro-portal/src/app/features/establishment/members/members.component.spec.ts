@@ -12,6 +12,9 @@ import { problem } from '../../../testing/problem';
 import { ScreenHarness } from '../../../testing/screen-harness';
 import { EN, ERR } from '../../../testing/translations';
 import { MembersComponent } from './members.component';
+import { FakeNotifications, provideFakeNotifications } from '../../../testing/notifications';
+
+let notifications: FakeNotifications;
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const members: Membership[] = [
@@ -27,7 +30,8 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     api = new FakeApi().on(listMembers, () => members);
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ en: EN }), provideFakeApi(api)] });
+    notifications = new FakeNotifications();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ en: EN }), provideFakeApi(api), provideFakeNotifications(notifications)] });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     TestBed.inject(ActiveEstablishmentService).set(ID);
     fixture = TestBed.createComponent(MembersComponent);
@@ -67,6 +71,7 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
     expect(params.body).toEqual({ professionalEmail: 'nouveau@example.ci', roles: ['secretary'] });
     expect(api.paramsOf(listMembers)).toHaveLength(2);
     expect(ui.text('.members__invited')).toContain('nouveau@example.ci');
+    expect(notifications.summaries('success')).toEqual(['Invitation sent to nouveau@example.ci.']);
   });
 
   it('Given_TheRoleCanBeUnchecked_When_Toggled_Then_ItIsRemoved', async () => {
@@ -113,6 +118,7 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
 
     expect(api.paramsOf(revokeMembership)[0]).toEqual({ membershipId: 'm1', 'X-Establishment-Id': ID });
     expect(ui.text('.members__error')).toContain(ERR.staff.last_establishment_admin);
+    expect(notifications.summaries('error')[0]).toContain(ERR.staff.last_establishment_admin);
   });
 
   it('Given_AMember_When_Revoked_Then_TheListIsReloaded', async () => {
@@ -121,6 +127,7 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
     await ui.click('.members__row:nth-child(2) .members__revoke');
 
     expect(api.paramsOf(listMembers)).toHaveLength(2);
+    expect(notifications.summaries('success')).toEqual(['Member removed.']);
   });
 
   it('Given_ARevokedMember_When_Listed_Then_NoRevokeButton', async () => {

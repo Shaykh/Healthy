@@ -11,6 +11,7 @@ import { Api, inviteMember, listMembers, Membership, MembershipInput, revokeMemb
 import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import { ActionFeedback } from '../../../core/action-feedback';
 
 /** Rôles d'appartenance du contrat (`MembershipInput.roles`). */
 export const MEMBER_ROLES: readonly MembershipInput['roles'][number][] = [
@@ -35,6 +36,7 @@ export class MembersComponent {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly transloco = inject(TranslocoService);
+  private readonly feedback = inject(ActionFeedback);
   private readonly active = inject(ActiveEstablishmentService);
 
   protected readonly roles = MEMBER_ROLES;
@@ -75,6 +77,7 @@ export class MembersComponent {
         body: { professionalEmail: email, roles: this.selectedRoles() },
       });
       this.invitedEmail.set(email);
+      this.feedback.success('members.invited', { email });
       this.form.reset();
       this.selectedRoles.set([]);
       this.submitted.set(false);
@@ -88,6 +91,7 @@ export class MembersComponent {
     const membershipId = member.id as string;
     await this.run(async () => {
       await this.api.invoke(revokeMembership, { membershipId, 'X-Establishment-Id': id });
+      this.feedback.success('members.revoked');
       await this.fetch(id);
     });
   }
@@ -110,7 +114,10 @@ export class MembersComponent {
     try {
       await action();
     } catch (err) {
-      this.error.set(httpErrorDetail(err, this.transloco));
+      // Message en haut de l'écran et notification flottante, visible même en bas d'une page longue.
+      const message = httpErrorDetail(err, this.transloco);
+      this.error.set(message);
+      this.feedback.error(message);
     } finally {
       this.busy.set(false);
     }

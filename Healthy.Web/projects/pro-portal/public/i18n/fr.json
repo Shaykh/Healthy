@@ -79,8 +79,10 @@
       "errors": {
         "type": "Type de fichier non accepté : PDF, JPEG ou PNG uniquement.",
         "size": "Le fichier dépasse la taille maximale de 10 Mo."
-      }
-    }
+      },
+      "uploaded": "Justificatif déposé."
+    },
+    "submittedNotice": "Profil soumis pour vérification."
   },
   "establishment": {
     "title": "Mon établissement",
@@ -143,12 +145,17 @@
       "usePosition": "Utiliser ma position",
       "positionUnavailable": "Position indisponible : saisissez la latitude et la longitude, ou laissez-les vides (la commune suffit).",
       "positionInvalid": "Renseignez la latitude (-90 à 90) et la longitude (-180 à 180) ensemble, ou laissez-les vides.",
-      "communeOnlyHint": "La position est facultative : la commune seule est acceptée."
+      "communeOnlyHint": "La position est facultative : la commune seule est acceptée.",
+      "added": "Site ajouté."
     },
     "authorisation": {
       "title": "Autorisation d’exercer",
-      "hint": "PDF, JPEG ou PNG, 10 Mo au plus. Elle est obligatoire pour soumettre l’établissement."
-    }
+      "hint": "PDF, JPEG ou PNG, 10 Mo au plus. Elle est obligatoire pour soumettre l’établissement.",
+      "uploaded": "Autorisation déposée."
+    },
+    "created": "Établissement créé.",
+    "infoSaved": "Informations de l’établissement enregistrées.",
+    "submittedNotice": "Établissement soumis pour vérification."
   },
   "members": {
     "back": "Retour à mon établissement",
@@ -179,7 +186,8 @@
       "emailRequired": "L’adresse e-mail est obligatoire.",
       "emailInvalid": "L’adresse e-mail est invalide.",
       "roleRequired": "Choisissez au moins un rôle."
-    }
+    },
+    "revoked": "Membre retiré."
   },
   "acts": {
     "back": "Retour à mon établissement",
@@ -203,7 +211,8 @@
       "duration": "La durée doit être un multiple de 5 minutes entre 5 et 240.",
       "amount": "Saisissez un montant entier positif.",
       "noProfessionalId": "Votre profil professionnel n’est pas encore rattaché à cette session : reconnectez-vous puis réessayez."
-    }
+    },
+    "created": "Acte créé."
   },
   "settings": {
     "back": "Retour à mon établissement",

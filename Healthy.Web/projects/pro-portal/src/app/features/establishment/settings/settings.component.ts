@@ -10,6 +10,7 @@ import { Api, EstablishmentSettings, getEstablishmentSettings, updateEstablishme
 import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import { ActionFeedback } from '../../../core/action-feedback';
 
 /** Bornes des paramètres d'établissement (contrat `EstablishmentSettings`, D11) ; le serveur les revérifie (`directory.setting_out_of_bounds`). */
 export const SETTINGS_BOUNDS = {
@@ -56,6 +57,7 @@ export class SettingsComponent {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly transloco = inject(TranslocoService);
+  private readonly feedback = inject(ActionFeedback);
   private readonly active = inject(ActiveEstablishmentService);
 
   protected readonly bounds = SETTINGS_BOUNDS;
@@ -106,6 +108,7 @@ export class SettingsComponent {
         }),
       );
       this.saved.set(true);
+      this.feedback.success('settings.saved');
     });
   }
 
@@ -134,7 +137,10 @@ export class SettingsComponent {
     try {
       await action();
     } catch (err) {
-      this.error.set(httpErrorDetail(err, this.transloco));
+      // Message en haut de l'écran et notification flottante, visible même en bas d'une page longue.
+      const message = httpErrorDetail(err, this.transloco);
+      this.error.set(message);
+      this.feedback.error(message);
     } finally {
       this.busy.set(false);
     }

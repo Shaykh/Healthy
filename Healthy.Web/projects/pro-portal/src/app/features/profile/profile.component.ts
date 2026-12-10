@@ -23,6 +23,7 @@ import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 
 import { checkDocumentFile } from '../../core/document-file';
 import { orEmpty } from '../../core/text';
+import { ActionFeedback } from '../../core/action-feedback';
 
 /** Types de justificatif d'un professionnel (contrat `DocumentUpload.kind`, RG-010). */
 type ProfessionalDocumentKind = 'diploma' | 'order_registration' | 'practice_authorisation' | 'identity';
@@ -56,6 +57,7 @@ export class ProfileComponent implements OnInit {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly transloco = inject(TranslocoService);
+  private readonly feedback = inject(ActionFeedback);
   private readonly tokens = inject(TokenRefreshService);
   private readonly projectionWait = inject(DOCUMENT_PROJECTION_WAIT);
 
@@ -141,6 +143,7 @@ export class ProfileComponent implements OnInit {
     await this.run(async () => {
       this.apply(await this.api.invoke(updateMyProfessionalProfile, { body }));
       this.saved.set(true);
+      this.feedback.success('profile.saved');
       if (firstSave) {
         // Le claim `professional_id` est posé par Staff de façon asynchrone (D7) : attente bornée, message explicite au-delà.
         const ready = await this.tokens.refreshUntil((auth) => auth.professionalId() !== null);
@@ -155,6 +158,7 @@ export class ProfileComponent implements OnInit {
       for (;;) {
         try {
           this.apply(await this.api.invoke(submitProfessionalForVerification));
+          this.feedback.success('profile.submittedNotice');
           return;
         } catch (err) {
           // Pièce refusée mais déjà déposée dans Compliance : la projection de Staff n'a pas encore suivi, nouvelle tentative.
@@ -190,7 +194,9 @@ export class ProfileComponent implements OnInit {
     }
     const problem = checkDocumentFile(file);
     if (problem !== null) {
-      this.error.set(this.transloco.translate(problem === 'type' ? 'profile.documents.errors.type' : 'profile.documents.errors.size'));
+      const message = this.transloco.translate(problem === 'type' ? 'profile.documents.errors.type' : 'profile.documents.errors.size');
+      this.error.set(message);
+      this.feedback.error(message);
       input.value = '';
       return;
     }
@@ -201,6 +207,7 @@ export class ProfileComponent implements OnInit {
       });
       // « Déposé » se lit dans Compliance : la projection de Staff suit de façon asynchrone (outbox).
       await this.reloadDocuments();
+      this.feedback.success('profile.documents.uploaded');
     });
     input.value = '';
   }
@@ -254,7 +261,10 @@ export class ProfileComponent implements OnInit {
     try {
       await action();
     } catch (err) {
-      this.error.set(httpErrorDetail(err, this.transloco));
+      // Message en haut de l'écran et notification flottante, visible même en bas d'une page longue.
+      const message = httpErrorDetail(err, this.transloco);
+      this.error.set(message);
+      this.feedback.error(message);
     } finally {
       this.busy.set(false);
     }

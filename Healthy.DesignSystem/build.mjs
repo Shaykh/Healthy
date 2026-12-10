@@ -266,6 +266,31 @@ ${sysLines}
     font-weight: 600;
   }
 
+  // Notifications (NotificationService de Healthy.Web, classes de panneau hd-snack--<gravité>) : une couleur de fond par gravité.
+  .hd-snack--success {
+    --mat-snack-bar-container-color: var(--hy-color-success-solid);
+    --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+    --mat-snack-bar-button-color: var(--hy-color-text-inverse);
+  }
+
+  .hd-snack--info {
+    --mat-snack-bar-container-color: var(--hy-color-info-solid);
+    --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+    --mat-snack-bar-button-color: var(--hy-color-text-inverse);
+  }
+
+  .hd-snack--warn {
+    --mat-snack-bar-container-color: var(--hy-color-warning-solid);
+    --mat-snack-bar-supporting-text-color: var(--hy-color-warning-on-solid);
+    --mat-snack-bar-button-color: var(--hy-color-warning-on-solid);
+  }
+
+  .hd-snack--error {
+    --mat-snack-bar-container-color: var(--hy-color-danger-solid);
+    --mat-snack-bar-supporting-text-color: var(--hy-color-text-inverse);
+    --mat-snack-bar-button-color: var(--hy-color-text-inverse);
+  }
+
   // Focus visible et épais (3 px), contrasté sur tous les fonds.
   :focus-visible {
     outline: var(--hy-border-width-focus) solid var(--hy-color-border-focus);

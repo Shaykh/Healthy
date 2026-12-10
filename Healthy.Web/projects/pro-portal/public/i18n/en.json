@@ -79,8 +79,10 @@
       "errors": {
         "type": "File type not accepted: PDF, JPEG or PNG only.",
         "size": "The file exceeds the maximum size of 10 MB."
-      }
-    }
+      },
+      "uploaded": "Document uploaded."
+    },
+    "submittedNotice": "Profile submitted for verification."
   },
   "establishment": {
     "title": "My establishment",
@@ -143,12 +145,17 @@
       "usePosition": "Use my position",
       "positionUnavailable": "Position unavailable: enter the latitude and longitude, or leave them empty (the municipality is enough).",
       "positionInvalid": "Enter the latitude (-90 to 90) and the longitude (-180 to 180) together, or leave them empty.",
-      "communeOnlyHint": "The position is optional: the municipality alone is accepted."
+      "communeOnlyHint": "The position is optional: the municipality alone is accepted.",
+      "added": "Site added."
     },
     "authorisation": {
       "title": "Authorisation to practise",
-      "hint": "PDF, JPEG or PNG, 10 MB maximum. It is required to submit the establishment."
-    }
+      "hint": "PDF, JPEG or PNG, 10 MB maximum. It is required to submit the establishment.",
+      "uploaded": "Authorisation uploaded."
+    },
+    "created": "Establishment created.",
+    "infoSaved": "Establishment information saved.",
+    "submittedNotice": "Establishment submitted for verification."
   },
   "members": {
     "back": "Back to my establishment",
@@ -179,7 +186,8 @@
       "emailRequired": "The e-mail address is required.",
       "emailInvalid": "The e-mail address is invalid.",
       "roleRequired": "Choose at least one role."
-    }
+    },
+    "revoked": "Member removed."
   },
   "acts": {
     "back": "Back to my establishment",
@@ -203,7 +211,8 @@
       "duration": "The duration must be a multiple of 5 minutes between 5 and 240.",
       "amount": "Enter a positive whole amount.",
       "noProfessionalId": "Your professional profile is not linked to this session yet: sign in again, then retry."
-    }
+    },
+    "created": "Act created."
   },
   "settings": {
     "back": "Back to my establishment",

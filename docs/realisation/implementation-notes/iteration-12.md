@@ -656,6 +656,18 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
 - Soumission : un refus `staff.missing_document` dont toutes les pièces de `missingDocuments` sont présentes dans Compliance (relues) est relancé toutes les secondes, au plus 20 s (`DOCUMENT_PROJECTION_WAIT`) ; au-delà, ou pour une pièce réellement absente, le message traduit s'affiche (RCT-12-01).
 - **Tests** : `Given_AFileUploaded_When_TheStaffProjectionIsNotYetUpdated_Then_TheKindIsMarkedUploadedAtOnce` et `Given_DocumentsUploadedButNotYetProjected_When_Submitted_Then_TheSubmissionIsRetriedUntilAccepted` (rouges puis verts) ; le refus d'une pièce réellement absente vérifie l'absence de nouvelle tentative. Test existant modifié, justification : `Given_AValidFile_When_Picked_…` simulait une projection de Staff immédiate (l'hypothèse fausse à l'origine du défaut) ; il lit désormais la pièce dans Compliance, avec les mêmes vérifications.
 
+### RCT-12-05 : messages de succès et d'erreur invisibles en bas de page (10/12/2026)
+
+**Constat** (CT-12-001, 002 et 004 prononcés OK) : sur « Mon profil professionnel », l'utilisateur qui enregistre ou soumet après avoir fait défiler la page jusqu'en bas ne voit ni le message de succès ni le message d'erreur, affichés en haut de l'écran.
+
+**Recensement** : tous les écrans longs du portail pro affichent leurs messages en haut de page (Profil, Établissement, Membres, Paramètres, Actes) ; le profil et l'établissement n'ont même aucun message de succès pour un dépôt de justificatif ou une soumission (seul le statut change, en haut). Le back-office, lui, notifie ses actions par le `NotificationService` partagé (notification flottante en haut à droite, décision D21). L'écran d'invitation, court, n'est pas concerné.
+
+**Correction** :
+
+- **Portail pro** : service `ActionFeedback` (`core/action-feedback.ts`) au-dessus de `NotificationService` : succès traduit (3 s) et erreur (8 s, message souvent plus long). Chaque action des cinq écrans le notifie : profil (enregistrement, dépôt, soumission), établissement (création, informations, site, autorisation, soumission), membres (invitation, retrait), paramètres (enregistrement), actes (création) ; les erreurs du serveur, du contrôle local d'un fichier et l'absence d'identifiant de praticien aussi. Les messages en haut de l'écran restent : une erreur longue reste lisible après la disparition de la notification. Nouveaux libellés fr et en : `profile.submittedNotice`, `profile.documents.uploaded`, `establishment.created`, `establishment.infoSaved`, `establishment.submittedNotice`, `establishment.sites.added`, `establishment.authorisation.uploaded`, `members.revoked`, `acts.created`.
+- **Charte** : les couleurs des notifications (`hd-snack--*`), jusqu'ici dans `backoffice/src/styles.scss`, passent dans `hy.theme` (`build.mjs`, `dist/scss/_material.scss` régénéré, 58/58 contrastes conformes), pour servir au portail pro ; README, « Intégration dans Angular », point 6.
+- **Tests** : `action-feedback.spec.ts` ; faux service `testing/notifications.ts` dans les cinq specs d'écran, et une vérification de la notification ajoutée à 19 tests d'action existants (rouges avant la correction), sans autre modification de ces tests.
+
 ## Limites restantes
 
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.

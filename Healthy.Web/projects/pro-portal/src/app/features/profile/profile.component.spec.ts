@@ -18,6 +18,9 @@ import { FakeApi, provideFakeApi } from '../../testing/fake-api';
 import { problem } from '../../testing/problem';
 import { DOCUMENT_KINDS, EN, ERR } from '../../testing/translations';
 import { DOCUMENT_PROJECTION_WAIT, ProfileComponent } from './profile.component';
+import { FakeNotifications, provideFakeNotifications } from '../../testing/notifications';
+
+let notifications: FakeNotifications;
 
 const PROFESSIONS = [
   { code: 'doctor', label: 'Médecin', active: true, requiresOrderRegistration: true },
@@ -55,10 +58,12 @@ describe('ProfileComponent (US-007, D16)', () => {
       // Justificatifs déposés, lus dans Compliance : par défaut, ceux de la projection de Staff.
       .on(listVerificationDocuments, () => (existing === 'none' ? [] : (existing.documents ?? [])));
     refreshUntil = vi.fn(() => Promise.resolve(true));
+    notifications = new FakeNotifications();
     TestBed.configureTestingModule({
       providers: [
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
+        provideFakeNotifications(notifications),
         { provide: TokenRefreshService, useValue: { refreshUntil } },
         { provide: DOCUMENT_PROJECTION_WAIT, useValue: { intervalMs: 0, timeoutMs: 1_000 } },
       ],
@@ -178,6 +183,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
     expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(1);
     expect(refreshUntil).not.toHaveBeenCalled();
+    expect(notifications.summaries('success')).toEqual(['Profile saved.']);
   });
 
   it('Given_ARefusedSave_When_ProblemReturned_Then_TheTranslatedMessageByCodeIsShown', async () => {
@@ -222,6 +228,7 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(text).not.toContain('Missing document');
     // Pièce absente de Compliance aussi : aucune nouvelle tentative.
     expect(api.paramsOf(submitProfessionalForVerification)).toHaveLength(1);
+    expect(notifications.summaries('error')[0]).toContain(ERR.staff.missing_document);
   });
 
   it('Given_AVerifiedProfile_When_Opened_Then_TheVerifiedBadgeIsShownWithoutSubmit', async () => {
@@ -287,6 +294,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
     expect(api.paramsOf(uploadVerificationDocument)).toHaveLength(0);
     expect(el.querySelector('.profile__error')?.textContent).toContain('PDF, JPEG or PNG');
+    expect(notifications.summaries('error')).toHaveLength(1);
   });
 
   it('Given_ATooLargeFile_When_Picked_Then_RefusedBeforeSending', async () => {
@@ -324,6 +332,7 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(params.body).toMatchObject({ subjectId: 'p-1', kind: 'diploma' });
     expect(params.body.file.name).toBe('diplome.pdf');
     expect(el.querySelector('[data-kind-row="diploma"] .profile__doc-done')).not.toBeNull();
+    expect(notifications.summaries('success')).toEqual(['Document uploaded.']);
   });
 
   it('Given_AFileUploaded_When_TheStaffProjectionIsNotYetUpdated_Then_TheKindIsMarkedUploadedAtOnce', async () => {
@@ -366,6 +375,8 @@ describe('ProfileComponent (US-007, D16)', () => {
 
     expect(el.querySelector('.profile__status')?.textContent).toContain('Pending');
     expect(el.querySelector('.profile__error')).toBeNull();
+    expect(notifications.summaries('success')).toEqual(['Profile submitted for verification.']);
+    expect(notifications.summaries('error')).toEqual([]);
   });
 
   it('Given_AnUploadRefusedByTheServer_When_Picked_Then_TheProblemIsTranslated', async () => {

@@ -16,6 +16,7 @@ import {
 } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import { ActionFeedback } from '../../../core/action-feedback';
 
 /** Durée d'un acte : multiple de 5 minutes entre 5 et 240 (RG-018, `staff.act_duration_invalid`). */
 function durationValidator(control: AbstractControl): ValidationErrors | null {
@@ -40,6 +41,7 @@ export class ActsComponent {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly transloco = inject(TranslocoService);
+  private readonly feedback = inject(ActionFeedback);
   private readonly active = inject(ActiveEstablishmentService);
   private readonly auth = inject(AuthService);
 
@@ -90,6 +92,9 @@ export class ActsComponent {
       this.form.controls.professionalId.setValue(professionalId);
       // REV-12-006 : sans identifiant au jeton, le message va dans la zone d'erreur visible.
       this.error.set(professionalId ? null : this.transloco.translate('acts.errors.noProfessionalId'));
+      if (!professionalId) {
+        this.feedback.error(this.transloco.translate('acts.errors.noProfessionalId'));
+      }
     }
     if (!id || this.form.invalid) {
       this.form.markAllAsTouched();
@@ -110,6 +115,7 @@ export class ActsComponent {
           onlineBooking: raw.onlineBooking,
         },
       });
+      this.feedback.success('acts.created');
       this.form.reset();
       this.submitted.set(false);
       this.acts.set(await this.api.invoke(listActs, { 'X-Establishment-Id': id }));
@@ -138,7 +144,10 @@ export class ActsComponent {
     try {
       await action();
     } catch (err) {
-      this.error.set(httpErrorDetail(err, this.transloco));
+      // Message en haut de l'écran et notification flottante, visible même en bas d'une page longue.
+      const message = httpErrorDetail(err, this.transloco);
+      this.error.set(message);
+      this.feedback.error(message);
     } finally {
       this.busy.set(false);
     }

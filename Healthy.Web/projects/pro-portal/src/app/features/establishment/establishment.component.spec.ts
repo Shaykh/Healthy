@@ -24,6 +24,9 @@ import { FakeApi, provideFakeApi } from '../../testing/fake-api';
 import { problem } from '../../testing/problem';
 import { EN, ERR } from '../../testing/translations';
 import { EstablishmentComponent } from './establishment.component';
+import { FakeNotifications, provideFakeNotifications } from '../../testing/notifications';
+
+let notifications: FakeNotifications;
 
 const ID = '11111111-1111-4111-8111-111111111111';
 
@@ -68,11 +71,13 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       );
     refreshUntil = vi.fn(() => Promise.resolve(true));
     load = vi.fn(() => Promise.resolve());
+    notifications = new FakeNotifications();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
+        provideFakeNotifications(notifications),
         { provide: TokenRefreshService, useValue: { refreshUntil } },
         { provide: EstablishmentNamesService, useValue: { load, summaries, nameOf: (id: string) => id } },
         { provide: AuthService, useValue: { isKeycloakEnabled: () => keycloakEnabled, establishments: memberships } },
@@ -138,6 +143,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       expect(isReady({ establishments: () => [] })).toBe(false);
       expect(TestBed.inject(ActiveEstablishmentService).establishmentId()).toBe(ID);
       expect(load).toHaveBeenCalled();
+      expect(notifications.summaries('success')).toEqual(['Establishment created.']);
     });
 
     it('Given_TheClaimNeverAppears_When_Created_Then_ACreationInProgressMessageIsShown', async () => {
@@ -164,6 +170,8 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       await submitForm('form.establishment__create');
 
       expect(el.querySelector('.establishment__error')?.textContent).toContain(ERR.directory.invalid_name);
+      expect(notifications.summaries('error')[0]).toContain(ERR.directory.invalid_name);
+      expect(notifications.summaries('success')).toEqual([]);
     });
   });
 
@@ -189,6 +197,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
       expect(el.querySelector('.establishment__status')?.textContent).toContain('Pending');
       expect(el.querySelector('.establishment__submit')).toBeNull();
+      expect(notifications.summaries('success')).toEqual(['Establishment submitted for verification.']);
     });
 
     it('Given_VerifiedWithoutPractitioner_When_Opened_Then_TheNotPublishedExplanationIsShown', async () => {
@@ -232,6 +241,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       await submitForm('form.establishment__info-form');
 
       expect(api.paramsOf(updateEstablishment)[0]).toMatchObject({ establishmentId: ID, body: { name: 'Nouveau nom', kind: 'clinic' } });
+      expect(notifications.summaries('success')).toEqual(['Establishment information saved.']);
     });
 
     it('Given_AnEmptyName_When_InfoSaved_Then_BlockedLocally', async () => {
@@ -275,6 +285,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       expect(params['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
       expect(params.body).toMatchObject({ name: 'Siège', communeCode: 'cocody' });
       expect(params.body['location']).toBeUndefined();
+      expect(notifications.summaries('success')).toEqual(['Site added.']);
     });
 
     it('Given_ASiteWithoutCommune_When_Added_Then_Blocked', async () => {
@@ -397,6 +408,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
       expect(api.paramsOf(uploadVerificationDocument)).toHaveLength(0);
       expect(el.querySelector('.establishment__error')?.textContent).toContain('PDF, JPEG or PNG');
+      expect(notifications.summaries('error')).toHaveLength(1);
     });
 
     it('Given_ATooLargeFile_When_Picked_Then_RefusedBeforeSending', async () => {
@@ -428,6 +440,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       expect(api.paramsOf(uploadVerificationDocument)[0]).toMatchObject({
         body: { subjectId: ID, kind: 'establishment_authorisation' },
       });
+      expect(notifications.summaries('success')).toEqual(['Authorisation uploaded.']);
     });
 
     it('Given_APractice_When_APdfIsPicked_Then_UploadedAsPracticeAuthorisation', async () => {

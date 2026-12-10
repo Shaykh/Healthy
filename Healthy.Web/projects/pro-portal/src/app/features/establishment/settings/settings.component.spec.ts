@@ -12,6 +12,9 @@ import { problem } from '../../../testing/problem';
 import { ScreenHarness } from '../../../testing/screen-harness';
 import { EN, ERR } from '../../../testing/translations';
 import { SettingsComponent } from './settings.component';
+import { FakeNotifications, provideFakeNotifications } from '../../../testing/notifications';
+
+let notifications: FakeNotifications;
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const settings = {
@@ -33,7 +36,8 @@ describe('SettingsComponent (US-019, D11)', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     api = new FakeApi().on(getEstablishmentSettings, () => settings);
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ en: EN }), provideFakeApi(api)] });
+    notifications = new FakeNotifications();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ en: EN }), provideFakeApi(api), provideFakeNotifications(notifications)] });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     TestBed.inject(ActiveEstablishmentService).set(ID);
     fixture = TestBed.createComponent(SettingsComponent);
@@ -106,6 +110,7 @@ describe('SettingsComponent (US-019, D11)', () => {
     });
     expect(ui.text('.settings__version')).toContain('4');
     expect(ui.el.querySelector('.settings__saved')).not.toBeNull();
+    expect(notifications.summaries('success')).toEqual(['Settings saved: a new version is in force.']);
   });
 
   it('Given_AServerRefusal_When_Saved_Then_TheCodeIsTranslated', async () => {
@@ -116,6 +121,7 @@ describe('SettingsComponent (US-019, D11)', () => {
     await ui.submit('form.settings__form');
 
     expect(ui.text('.settings__error')).toContain(ERR.directory.setting_out_of_bounds);
+    expect(notifications.summaries('error')[0]).toContain(ERR.directory.setting_out_of_bounds);
   });
 
   it('Given_NoReminders_When_Saved_Then_AnEmptyListIsSent', async () => {

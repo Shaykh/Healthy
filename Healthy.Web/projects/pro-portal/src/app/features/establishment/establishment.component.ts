@@ -37,6 +37,7 @@ import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 
 import { checkDocumentFile } from '../../core/document-file';
 import { orEmpty } from '../../core/text';
+import { ActionFeedback } from '../../core/action-feedback';
 
 /** Types d'établissement du contrat (`EstablishmentInput.kind`). */
 export const ESTABLISHMENT_KINDS: readonly EstablishmentInput['kind'][] = ['practice', 'clinic', 'medical_centre', 'hospital', 'maternity'];
@@ -77,6 +78,7 @@ export class EstablishmentComponent {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly transloco = inject(TranslocoService);
+  private readonly feedback = inject(ActionFeedback);
   private readonly tokens = inject(TokenRefreshService);
   private readonly auth = inject(AuthService);
   private readonly names = inject(EstablishmentNamesService);
@@ -159,6 +161,7 @@ export class EstablishmentComponent {
         'Idempotency-Key': crypto.randomUUID(),
         body: this.toInput(this.createForm.getRawValue()),
       });
+      this.feedback.success('establishment.created');
       // Staff crée l'appartenance de l'administrateur puis pose le claim de façon asynchrone (D7).
       const ready = await this.tokens.refreshUntil((auth) => auth.establishments().some((m) => m.id === created.id));
       if (!ready || !created.id) {
@@ -183,15 +186,17 @@ export class EstablishmentComponent {
         body: this.toInput(this.infoForm.getRawValue()),
       });
       this.show(updated);
+      this.feedback.success('establishment.infoSaved');
       await this.names.load();
     });
   }
 
   protected async submit(): Promise<void> {
     const id = this.currentId;
-    await this.run(async () =>
-      this.show(await this.api.invoke(submitEstablishmentForVerification, { establishmentId: id, 'X-Establishment-Id': id })),
-    );
+    await this.run(async () => {
+      this.show(await this.api.invoke(submitEstablishmentForVerification, { establishmentId: id, 'X-Establishment-Id': id }));
+      this.feedback.success('establishment.submittedNotice');
+    });
   }
 
   protected async addSite(): Promise<void> {
@@ -221,6 +226,7 @@ export class EstablishmentComponent {
           openingHours,
         },
       });
+      this.feedback.success('establishment.sites.added');
       this.siteForm.reset();
       this.siteSubmitted.set(false);
       this.sites.set(await this.api.invoke(listSites, { establishmentId: id, 'X-Establishment-Id': id }));
@@ -254,7 +260,9 @@ export class EstablishmentComponent {
     }
     const problem = checkDocumentFile(file);
     if (problem !== null) {
-      this.error.set(this.transloco.translate(problem === 'type' ? 'profile.documents.errors.type' : 'profile.documents.errors.size'));
+      const message = this.transloco.translate(problem === 'type' ? 'profile.documents.errors.type' : 'profile.documents.errors.size');
+      this.error.set(message);
+      this.feedback.error(message);
       input.value = '';
       return;
     }
@@ -263,6 +271,7 @@ export class EstablishmentComponent {
         'Idempotency-Key': crypto.randomUUID(),
         body: { file, kind: this.authorisationKind(), subjectId: id },
       });
+      this.feedback.success('establishment.authorisation.uploaded');
       this.documents.set(await this.api.invoke(listVerificationDocuments, { subjectId: id }));
     });
     input.value = '';
@@ -307,7 +316,10 @@ export class EstablishmentComponent {
     try {
       await action();
     } catch (err) {
-      this.error.set(httpErrorDetail(err, this.transloco));
+      // Message en haut de l'écran et notification flottante, visible même en bas d'une page longue.
+      const message = httpErrorDetail(err, this.transloco);
+      this.error.set(message);
+      this.feedback.error(message);
     } finally {
       this.busy.set(false);
     }
