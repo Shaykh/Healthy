@@ -148,6 +148,27 @@ export class AuthService {
     return true;
   }
 
+  /**
+   * Jeton d'accès valable au moins 30 secondes, renouvelé au besoin (`updateToken(30)`) puis relu : à utiliser avant chaque
+   * appel d'API. Le jeton d'accès vit 5 minutes alors que la session Keycloak dure bien plus ; sans ce renouvellement, un jeton
+   * expiré est envoyé et l'API répond 401 (recette de l'itération 12). Si le renouvellement échoue (session réellement expirée,
+   * fournisseur d'identité injoignable), le jeton courant est rendu tel quel et le serveur le refuse. Sans Keycloak actif :
+   * le jeton de développement, ou `null`.
+   */
+  async getValidAccessToken(): Promise<string | null> {
+    if (!this.isKeycloakEnabled() || !this.keycloak) {
+      return this.getAccessToken();
+    }
+    try {
+      if (await this.keycloak.updateToken(30)) {
+        this.syncProfileFromToken();
+      }
+    } catch {
+      // Renouvellement impossible : le serveur refusera le jeton courant et l'interface invitera à se reconnecter.
+    }
+    return this.keycloak.token ?? null;
+  }
+
   /** True when Keycloak should be used (enabled + url configured). */
   isKeycloakEnabled(): boolean {
     const kc = this.config;

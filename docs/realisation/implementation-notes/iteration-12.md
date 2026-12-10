@@ -676,6 +676,18 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
 
 **Correction** : `provideHealthyApi()` dans `backoffice/src/app/app.config.ts`, comme le portail pro. **Tests** : `backoffice/src/app/app.config.spec.ts` (nouveau, rouge avant la correction : la requête partait vers `https://api.healthy.ci`) vérifie qu'un appel du client généré vise `gatewayUrl` avec le jeton ; même garde-fou ajouté à `pro-portal/src/app/app.config.spec.ts`. L'image du back-office de la pile de recette doit être reconstruite.
 
+### RCT-12-07 : session présentée comme expirée au bout de quelques minutes (CT-12-003, 005 à 008, 011 à 013, 017 prononcés OK, 10/12/2026)
+
+**Constat** : après quelques minutes d'utilisation, un appel d'API échoue avec un message d'absence de connexion (« Vous n'êtes pas connecté ou votre session a expiré. Reconnectez-vous. », code `auth.unauthenticated`).
+
+**Diagnostic** (pile `hy-it12`) : les métriques de la Gateway montrent des `401` sur les routes `verifications/*` avec `SecurityTokenExpiredException` (schémas `Professionals` et `Bearer`). Le jeton d'accès du realm vit 5 minutes (`accessTokenLifespan: 300`), la session SSO 12 heures. `authBearerInterceptor` envoyait `AuthService.getAccessToken()`, soit le jeton en mémoire, sans contrôler sa validité ; le seul renouvellement était `onTokenExpired`, un minuteur de keycloak-js déclenché à l'expiration, sans nouvel essai en cas d'échec et retardé par le navigateur dans un onglet en arrière-plan. Au-delà de 5 minutes, un jeton expiré partait donc dans les requêtes. Le `401` porte bien les en-têtes CORS (vérifié par `curl` avec `Origin`) : le message n'était donc pas une « Erreur réseau ». Les trois applications web sont concernées (intercepteur partagé). Ce défaut n'avait pas été détecté parce que les tests d'API et les E2E obtiennent un jeton neuf pour chaque scénario.
+
+**Correction** : `AuthService.getValidAccessToken()` renouvelle le jeton s'il lui reste moins de 30 secondes (`updateToken(30)`, appels concurrents mutualisés par keycloak-js), relit alors ses claims, et rend le jeton courant si le renouvellement échoue (le serveur répond alors `401` et le message invite à se reconnecter, ce qui est juste quand la session est réellement expirée). `authBearerInterceptor` l'attend avant chaque envoi (`from(...)` puis `switchMap`). `onTokenExpired` est conservé.
+
+**Tests** : `auth.service.spec.ts` (6 tests de `getValidAccessToken` : jeton de développement, sans Keycloak, renouvellement avec relecture des claims, jeton encore valable, échec du renouvellement, absence de jeton) et `http-interceptors.spec.ts` (`Given_ExpiredTokenRenewedBeforeRequest_When_Request_Then_SendsRenewedToken`), rouges avant la correction. L'intercepteur étant devenu asynchrone, les tests existants de l'intercepteur et les `app.config.spec.ts` des trois applications attendent la résolution des promesses (`flushPromises`) avant `expectOne`, sans autre modification. **Validations** : Vitest `shared` 216 (branches 94,31 %, seuil 94), `backoffice` 265, `patient-web` 16, `pro-portal` 133 ; `npx ng lint` sans erreur. Les images web de la pile de recette (back-office, portail pro, web patient) doivent être reconstruites.
+
+**Écart antérieur constaté** : la couverture des branches de `pro-portal` est à 97,96 % pour un seuil de 100 % (`profile.component.ts`, lignes 114, 177, 181 et 235, modifié par RCT-12-03 à 05), à l'identique sans cette correction. Le job `web` de la CI échouera tant que ces branches ne sont pas couvertes ; c'est un lot séparé.
+
 ## Limites restantes
 
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.

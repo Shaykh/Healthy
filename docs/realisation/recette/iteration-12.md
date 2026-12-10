@@ -118,10 +118,10 @@ Au 10/12/2026 : **recette en cours** (préparée le 09/12/2026, Task 13).
 | Volet | Constat |
 | --- | --- |
 | Cas automatisés (CT-12-004, 018 à 023 et volets automatiques des autres) | Verts en local : tests hors intégration des solutions touchées, intégration sous WSL aux points d'arrêt 2 et 3 (Shared 76, Directory 38, Compliance 13, Staff 44, Notification 42, Keycloak 23 tests d'intégration), E2E 28 verts sur la pile complète (parcours 3.2 compris), Vitest `pro-portal` 115, `shared` 202, `backoffice` 264, `Healthy.Mobile.Core.Tests` 97. **Résultat de la CI de la PR : à constater** après le push. |
-| Cas manuels (volets navigateur, Mailpit, MinIO) | Joués OK le 10/12/2026 par l'utilisateur : « Vérification d'un professionnel » (CT-12-003, 012, 013) et « Établissement » (CT-12-005 à 008, 011, 017). **Encore à jouer** : les autres pas-à-pas ci-dessus. Aucune anomalie relevée. |
+| Cas manuels (volets navigateur, Mailpit, MinIO) | Joués OK le 10/12/2026 par l'utilisateur : « Vérification d'un professionnel » (CT-12-003, 012, 013) et « Établissement » (CT-12-005 à 008, 011, 017). **Encore à jouer** : les autres pas-à-pas ci-dessus. Anomalie RCT-12-07 (session présentée comme expirée au bout de quelques minutes) corrigée, à revérifier après reconstruction des images web. |
 | Décision | Proposée dans la note de réalisation (« Décision de sortie proposée ») ; aucune clôture avant la recette et la CI verte. |
 
 
 ## Anomalies
 
-Aucune à ce stade.
+Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-07). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.

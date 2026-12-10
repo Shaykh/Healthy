@@ -16,9 +16,11 @@ class FakeKeycloak {
   logoutOptions: unknown;
   updateTokenCalls: number[] = [];
   failUpdate = false;
+  /** Valeur résolue par `updateToken` : `true` si le jeton a été renouvelé, `false` s'il était encore valable. */
+  refreshed = true;
   updateToken(minValidity: number): Promise<boolean> {
     this.updateTokenCalls.push(minValidity);
-    return this.failUpdate ? Promise.reject(new Error('expired')) : Promise.resolve(true);
+    return this.failUpdate ? Promise.reject(new Error('expired')) : Promise.resolve(this.refreshed);
   }
   login(options: unknown): void {
     this.loginOptions = options;
@@ -65,6 +67,12 @@ describe('AuthService', () => {
       service.setDevAccessToken('dev-token');
 
       expect(service.getAccessToken()).toBe('dev-token');
+    });
+
+    it('Given_DevToken_When_GetValidAccessToken_Then_ReturnsOverride', async () => {
+      service.setDevAccessToken('dev-token');
+
+      expect(await service.getValidAccessToken()).toBe('dev-token');
     });
   });
 
@@ -192,6 +200,50 @@ describe('AuthService', () => {
       injectFakeKeycloak(fake);
 
       expect(await service.refreshToken()).toBe(false);
+    });
+
+    it('Given_NoKeycloak_When_GetValidAccessToken_Then_Null', async () => {
+      expect(await service.getValidAccessToken()).toBeNull();
+    });
+
+    it('Given_TokenAboutToExpire_When_GetValidAccessToken_Then_RenewsWith30sMarginAndRereadsClaims', async () => {
+      const fake = new FakeKeycloak();
+      fake.token = 'renewed-token';
+      fake.tokenParsed = { professional_id: 'p-3' };
+      injectFakeKeycloak(fake);
+
+      expect(await service.getValidAccessToken()).toBe('renewed-token');
+
+      expect(fake.updateTokenCalls).toEqual([30]);
+      expect(service.professionalId()).toBe('p-3');
+    });
+
+    it('Given_TokenStillValid_When_GetValidAccessToken_Then_ReturnsItWithoutRereadingClaims', async () => {
+      const fake = new FakeKeycloak();
+      fake.refreshed = false;
+      fake.tokenParsed = { professional_id: 'p-4' };
+      injectFakeKeycloak(fake);
+
+      expect(await service.getValidAccessToken()).toBe('fake-token');
+
+      expect(service.professionalId()).toBeNull();
+    });
+
+    it('Given_RenewalFails_When_GetValidAccessToken_Then_ReturnsCurrentTokenForTheServerToRefuse', async () => {
+      const fake = new FakeKeycloak();
+      fake.failUpdate = true;
+      injectFakeKeycloak(fake);
+
+      expect(await service.getValidAccessToken()).toBe('fake-token');
+    });
+
+    it('Given_KeycloakWithoutToken_When_GetValidAccessToken_Then_Null', async () => {
+      const fake = new FakeKeycloak();
+      fake.failUpdate = true;
+      fake.token = undefined;
+      injectFakeKeycloak(fake);
+
+      expect(await service.getValidAccessToken()).toBeNull();
     });
 
     it('Given_Keycloak_When_Logout_Then_RedirectsToAppRoot', () => {
