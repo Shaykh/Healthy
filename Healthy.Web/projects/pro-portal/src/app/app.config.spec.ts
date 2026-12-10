@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { Api, getMyProfessionalProfile } from '@healthy/shared/api';
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { ActiveEstablishmentService, ESTABLISHMENT_HEADER } from '@healthy/shared/establishment';
 import { GATEWAY_CONFIG } from '@healthy/shared/http';
@@ -63,6 +64,18 @@ describe('appConfig (pro-portal)', () => {
     const request = controller.expectOne(`${gatewayUrl}/api/v1/directory/search`);
     expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-1');
     request.flush({});
+  });
+
+  it('Given_TheGeneratedApiClient_When_ACallIsMade_Then_ItTargetsTheGatewayWithTheBearerToken', async () => {
+    vi.spyOn(TestBed.inject(AuthService), 'getAccessToken').mockReturnValue('jwt-1');
+    const gatewayUrl = TestBed.inject(GATEWAY_CONFIG).gatewayUrl;
+
+    const call = TestBed.inject(Api).invoke(getMyProfessionalProfile);
+
+    const request = controller.expectOne(`${gatewayUrl}/api/v1/professionals/me`);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-1');
+    request.flush({ id: 'p-1' });
+    await expect(call).resolves.toMatchObject({ id: 'p-1' });
   });
 
   it('Given_AGatewayCall_When_Sent_Then_TheCorrelationIdInterceptorIsRegistered', () => {

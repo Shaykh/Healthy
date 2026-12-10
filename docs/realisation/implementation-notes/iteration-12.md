@@ -668,6 +668,14 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
 - **Charte** : les couleurs des notifications (`hd-snack--*`), jusqu'ici dans `backoffice/src/styles.scss`, passent dans `hy.theme` (`build.mjs`, `dist/scss/_material.scss` régénéré, 58/58 contrastes conformes), pour servir au portail pro ; README, « Intégration dans Angular », point 6.
 - **Tests** : `action-feedback.spec.ts` ; faux service `testing/notifications.ts` dans les cinq specs d'écran, et une vérification de la notification ajoutée à 19 tests d'action existants (rouges avant la correction), sans autre modification de ces tests.
 
+### RCT-12-06 : « Erreur réseau » sur le menu Vérifications du back-office (CT-12-003, 012, 013, 10/12/2026)
+
+**Constat** : menu **Vérifications** : « Erreur réseau : la passerelle est-elle démarrée et l’URL gatewayUrl correcte (CORS compris) ? », alors que le tableau de bord indique tous les services sains.
+
+**Diagnostic** (pile de recette `hy-it12`) : les deux files répondent par la Gateway (`200`, `Access-Control-Allow-Origin` présent, pré-vérification CORS `204`, jeton `platform-admin`) ; les métriques de la Gateway ne montrent **aucune** requête du navigateur sur ces routes depuis son démarrage. Cause : le back-office n'enregistrait pas `provideHealthyApi()` ; le client d'API généré (`ng-openapi-gen`) gardait son URL racine par défaut, `https://api.healthy.ci` (serveur de production du contrat), injoignable : statut `0`, donc « Erreur réseau ». Le tableau de bord et les écrans antérieurs passent par des services écrits à la main qui lisent `gatewayUrl`. Écrans touchés : tous ceux du back-office qui utilisent le client généré, soit **Vérifications, Référentiels, Support et Suspensions** (itération 12). Non détecté : les tests d'écran utilisent un faux client et les E2E ne pilotent pas le back-office.
+
+**Correction** : `provideHealthyApi()` dans `backoffice/src/app/app.config.ts`, comme le portail pro. **Tests** : `backoffice/src/app/app.config.spec.ts` (nouveau, rouge avant la correction : la requête partait vers `https://api.healthy.ci`) vérifie qu'un appel du client généré vise `gatewayUrl` avec le jeton ; même garde-fou ajouté à `pro-portal/src/app/app.config.spec.ts`. L'image du back-office de la pile de recette doit être reconstruite.
+
 ## Limites restantes
 
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.
