@@ -15,7 +15,7 @@ import { provideTestTransloco } from '@healthy/shared/i18n';
 
 import { FakeApi, provideFakeApi } from '../../testing/fake-api';
 import { problem } from '../../testing/problem';
-import { EN, ERR } from '../../testing/translations';
+import { DOCUMENT_KINDS, EN, ERR } from '../../testing/translations';
 import { ProfileComponent } from './profile.component';
 
 const PROFESSIONS = [
@@ -201,10 +201,12 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(el.querySelector('.profile__submit')).toBeNull();
   });
 
-  it('Given_AMissingDocument_When_Submitted_Then_TheServerMessageNamesIt', async () => {
+  it('Given_AMissingDocument_When_Submitted_Then_TheTranslatedMessageNamesItWithoutTheServerDetail', async () => {
     await create(profile());
     api.on(submitProfessionalForVerification, () => {
-      throw problem(400, 'staff.missing_document', 'Missing document: diploma');
+      throw problem(400, 'staff.missing_document', 'Missing document(s) for the submission: diploma.', {
+        missingDocuments: ['diploma'],
+      });
     });
 
     (el.querySelector('.profile__submit') as HTMLButtonElement).click();
@@ -212,7 +214,8 @@ describe('ProfileComponent (US-007, D16)', () => {
 
     const text = el.querySelector('.profile__error')?.textContent ?? '';
     expect(text).toContain(ERR.staff.missing_document);
-    expect(text).toContain('Missing document: diploma');
+    expect(text).toContain(DOCUMENT_KINDS.diploma);
+    expect(text).not.toContain('Missing document');
   });
 
   it('Given_AVerifiedProfile_When_Opened_Then_TheVerifiedBadgeIsShownWithoutSubmit', async () => {
@@ -231,6 +234,19 @@ describe('ProfileComponent (US-007, D16)', () => {
 
     await pick('profession', 'nurse');
     expect(el.querySelector('[data-kind-row="order_registration"]')).toBeNull();
+  });
+
+  it('Given_AProfessionWithoutOrder_When_Selected_Then_ThePracticeAuthorisationIsRequestedAndUploadable', async () => {
+    await create(profile());
+    expect(el.querySelector('[data-kind-row="practice_authorisation"]')).toBeNull();
+    api.on(uploadVerificationDocument, () => ({ id: 'd3', kind: 'practice_authorisation' }));
+
+    await pick('profession', 'nurse');
+    const row = el.querySelector('[data-kind-row="practice_authorisation"]');
+    expect(row?.textContent).toContain('Practice authorisation');
+    await upload('practice_authorisation', new File(['%PDF'], 'autorisation.pdf', { type: 'application/pdf' }));
+
+    expect(api.paramsOf(uploadVerificationDocument)[0]).toMatchObject({ body: { kind: 'practice_authorisation' } });
   });
 
   it('Given_AWrongFileType_When_Picked_Then_RefusedBeforeSending', async () => {

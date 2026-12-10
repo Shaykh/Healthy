@@ -611,6 +611,26 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
   2. **E2E local** : les tests de résilience lancent `docker compose stop/start` sans `-p` ; avec un projet compose nommé, `COMPOSE_PROJECT_NAME` doit être exporté (2 échecs au premier passage, 28 verts ensuite). Corrigé dans `ci-local-wsl.sh` ; défaut de la passe locale, pas du code.
 - `jq` est absent du poste : couverture et audit évalués en Python (`ci-local-checks.py`) avec les règles des scripts de la CI.
 
+## Retours de recette
+
+### RCT-12-01 : message de pièce manquante mi-français, mi-anglais (CT-12-002, 10/12/2026)
+
+**Constat** (pas-à-pas « Inscription et profil ») : à la soumission sans pièce, le portail affichait le message traduit suivi du `detail` du serveur, en anglais et avec les codes bruts : « Une pièce justificative obligatoire est manquante : déposez-la avant de soumettre. Missing document(s) for the submission: diploma, identity, order_registration. » Cause : `httpErrorDetail` ajoutait le `detail` de `staff.missing_document` (ensemble `DETAIL_CODES`, Task 11) ; le serveur ne transmettait les pièces que dans ce texte anglais.
+
+**Correction** (contrat d'abord) :
+
+- **Contrat** : le schéma `Problem` porte l'extension `missingDocuments` (codes des pièces manquantes, pour `staff.missing_document` seulement) ; description de `submitProfessionalForVerification` mise à jour ; clients Angular et Kiota régénérés (seuls `Problem` et la description changent).
+- **Shared** : `Error.Extensions` et `Error.WithExtension(name, value)` ; `ToObjectResult` recopie les extensions dans le problem+json, sans jamais remplacer `code`, `category` ni `correlationId`, et aucune pour une erreur interne.
+- **Staff** : `StaffErrors.MissingDocument` porte `missingDocuments` (`StaffErrors.MissingDocumentsExtension`) ; le message anglais reste pour les journaux et les appels directs.
+- **Web** : `httpErrorDetail` traduit `missingDocuments` par `documentKinds.<code>` (catalogue partagé, fr et en, les quatre pièces de RG-010 ; code brut si la clé manque) dans « À déposer : … » et n'affiche plus le `detail` ; `DETAIL_CODES` est supprimé. Résultat en français : « Une pièce justificative obligatoire est manquante : déposez-la avant de soumettre. À déposer : Diplôme, Pièce d’identité, Inscription à l’Ordre. »
+- **Tests** (rouges avant la correction) : `ErrorTests`, `ErrorResultExtensionsTests` (extension présente, membre réservé conservé, rien pour une erreur interne), `ProfessionalTests` (extension), `PlatformApiTests` (intégration : `missingDocuments` dans la réponse), `http-error.util.spec.ts` (fr, en, code inconnu). Deux tests existants modifiés, justification : `http-error.util.spec.ts` et `profile.component.spec.ts` attendaient l'affichage du `detail` anglais, c'est-à-dire le défaut constaté ; ils vérifient désormais la liste traduite et l'absence du `detail`.
+
+### RCT-12-02 : autorisation d'exercer absente du profil d'une profession sans Ordre (constaté en traitant RCT-12-01, corrigé sur accord de l'utilisateur, 10/12/2026)
+
+**Constat** : pour une profession sans Ordre, le domaine exige `practice_authorisation` (ou `order_registration`, RG-010), mais l'écran « Mon profil » ne proposait que diplôme et pièce d'identité (`documentKinds` de `profile.component.ts`) : la soumission y était impossible depuis le portail. Compliance acceptait déjà ce type pour un professionnel ; seul l'écran était en cause.
+
+**Correction** : `documentKinds` propose `practice_authorisation` quand la profession n'exige pas d'Ordre ; libellés « Autorisation d’exercer » et « Practice authorisation » dans `pro-portal/public/i18n`. Test rouge puis vert : `Given_AProfessionWithoutOrder_When_Selected_Then_ThePracticeAuthorisationIsRequestedAndUploadable` (`profile.component.spec.ts`).
+
 ## Limites restantes
 
 - **Levée automatique d'une suspension à `until`** : non faite ; `until` est informatif, la levée passe par `verify*`.

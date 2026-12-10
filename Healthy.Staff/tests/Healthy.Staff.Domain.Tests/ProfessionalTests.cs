@@ -80,6 +80,7 @@ public sealed class ProfessionalTests
         result.IsFailure.ShouldBeTrue();
         result.Error.Code.ShouldBe("staff.missing_document");
         result.Error.Message.ShouldContain(DocumentKinds.OrderRegistration);
+        result.Error.Extensions[StaffErrors.MissingDocumentsExtension].ShouldBe(new[] { DocumentKinds.OrderRegistration });
         professional.Status.ShouldBe(VerificationStatus.Draft);
     }
 
@@ -100,6 +101,7 @@ public sealed class ProfessionalTests
 
         result.Error.Code.ShouldBe("staff.missing_document");
         result.Error.Message.ShouldContain(DocumentKinds.PracticeAuthorisation);
+        result.Error.Extensions[StaffErrors.MissingDocumentsExtension].ShouldBe(new[] { DocumentKinds.PracticeAuthorisation });
     }
 
     [Fact]

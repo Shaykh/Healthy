@@ -969,7 +969,7 @@ paths:
     post:
       operationId: submitProfessionalForVerification
       summary: Soumettre mon profil à la vérification
-      description: 'Refus `400` `staff.missing_document` en nommant la pièce manquante (RG-010, US-007).'
+      description: 'Refus `400` `staff.missing_document` en nommant les pièces manquantes par leurs codes dans l''extension `missingDocuments` (RG-010, US-007).'
       tags:
       - Professionnels
       x-service: Staff
@@ -2834,6 +2834,11 @@ components:
             type: array
             items:
               type: string
+        missingDocuments:
+          type: array
+          description: Pour `staff.missing_document` seulement, codes des pièces manquantes, que le client traduit (`diploma`, `identity`, `order_registration`, `practice_authorisation`).
+          items:
+            type: string
       required:
       - title
       - status

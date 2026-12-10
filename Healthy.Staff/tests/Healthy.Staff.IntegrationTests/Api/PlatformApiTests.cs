@@ -70,7 +70,10 @@ public sealed class PlatformApiTests(PostgreSqlFixture postgres)
         // Soumission sans justificatif : 400 staff.missing_document ; puis avec les justificatifs projetés.
         var incomplete = await http.SendAsAsync(awa, HttpMethod.Post, "/api/v1/professionals/me/submit");
         incomplete.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await incomplete.Content.ReadAsStringAsync()).ShouldContain("staff.missing_document");
+        var incompleteProblem = await ReadAsync(incomplete);
+        incompleteProblem.GetProperty("code").GetString().ShouldBe("staff.missing_document");
+        incompleteProblem.GetProperty("missingDocuments").EnumerateArray().Select(kind => kind.GetString())
+            .ShouldBe(["diploma", "identity", "order_registration"]);
         foreach (var kind in new[] { "diploma", "identity", "order_registration" })
             await AddDocumentAsync(database, professionalId, kind);
         (await http.SendAsAsync(awa, HttpMethod.Post, "/api/v1/professionals/me/submit")).StatusCode.ShouldBe(HttpStatusCode.OK);

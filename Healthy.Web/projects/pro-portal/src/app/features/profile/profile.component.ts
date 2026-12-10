@@ -24,7 +24,7 @@ import { checkDocumentFile } from '../../core/document-file';
 import { orEmpty } from '../../core/text';
 
 /** Types de justificatif d'un professionnel (contrat `DocumentUpload.kind`, RG-010). */
-type ProfessionalDocumentKind = 'diploma' | 'order_registration' | 'identity';
+type ProfessionalDocumentKind = 'diploma' | 'order_registration' | 'practice_authorisation' | 'identity';
 
 /** Longueurs maximales des champs texte du profil (alignées sur les validateurs de l'API Staff). */
 export const PROFILE_MAX_LENGTHS = { name: 100, orderNumber: 50, bio: 1000 } as const;
@@ -82,7 +82,8 @@ export class ProfileComponent implements OnInit {
   protected readonly status = computed(() => this.profile()?.verificationStatus ?? 'draft');
   protected readonly canSubmit = computed(() => this.profile() !== null && ['draft', 'rejected'].includes(this.status()));
   protected readonly documentKinds = computed<ProfessionalDocumentKind[]>(() =>
-    this.orderRequired() ? ['diploma', 'order_registration', 'identity'] : ['diploma', 'identity'],
+    // RG-010 : inscription à l'Ordre pour une profession à Ordre, autorisation d'exercer sinon.
+    this.orderRequired() ? ['diploma', 'order_registration', 'identity'] : ['diploma', 'practice_authorisation', 'identity'],
   );
 
   async ngOnInit(): Promise<void> {

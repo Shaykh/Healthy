@@ -18,7 +18,9 @@ const EN = {
     server: 'Server error: try again later.',
     generic: 'HTTP error {{status}}.',
     unexpected: 'An unexpected error occurred.',
+    missingDocuments: 'To upload: {{documents}}.',
   },
+  documentKinds: { diploma: 'Diploma', identity: 'Identity document' },
   errors: {
     auth: { unauthenticated: 'You are not signed in. Sign in again.' },
     common: {
@@ -43,9 +45,12 @@ const FR = {
     server: 'Erreur du serveur : réessayez plus tard.',
     generic: 'Erreur HTTP {{status}}.',
     unexpected: 'Une erreur inattendue est survenue.',
+    missingDocuments: 'À déposer : {{documents}}.',
   },
+  documentKinds: { diploma: 'Diplôme', identity: 'Pièce d’identité' },
   errors: {
     auth: { unauthenticated: 'Vous n’êtes pas connecté. Reconnectez-vous.' },
+    staff: { missing_document: 'Une pièce justificative obligatoire est manquante.' },
   },
 };
 
@@ -191,10 +196,38 @@ describe('httpErrorDetail', () => {
     expect(httpErrorDetail(err, transloco)).not.toContain('No route.');
   });
 
-  it('Given_MissingDocumentCode_When_Formatted_Then_TheDetailNamingThePieceFollowsTheMessage', () => {
-    const err = httpError({ status: 400, error: { code: 'staff.missing_document', detail: 'Missing document: diploma' } });
+  it('Given_MissingDocumentCode_When_FormattedInFrench_Then_TheMissingPiecesAreTranslatedAndTheEnglishDetailIsDropped', () => {
+    transloco.setActiveLang('fr');
+    const err = httpError({
+      status: 400,
+      error: {
+        code: 'staff.missing_document',
+        detail: 'Missing document(s) for the submission: diploma, identity.',
+        missingDocuments: ['diploma', 'identity'],
+      },
+    });
 
-    expect(httpErrorDetail(err, transloco)).toBe('A required document is missing. Missing document: diploma');
+    expect(httpErrorDetail(err, transloco)).toBe(
+      'Une pièce justificative obligatoire est manquante. À déposer : Diplôme, Pièce d’identité.',
+    );
+  });
+
+  it('Given_MissingDocumentCode_When_FormattedInEnglish_Then_TheMissingPiecesAreTranslated', () => {
+    const err = httpError({
+      status: 400,
+      error: { code: 'staff.missing_document', detail: 'Missing document(s) for the submission: diploma.', missingDocuments: ['diploma'] },
+    });
+
+    expect(httpErrorDetail(err, transloco)).toBe('A required document is missing. To upload: Diploma.');
+  });
+
+  it('Given_AnUnknownMissingDocumentKind_When_Formatted_Then_ItsCodeIsShown', () => {
+    const err = httpError({
+      status: 400,
+      error: { code: 'staff.missing_document', missingDocuments: ['diploma', 'new_kind'] },
+    });
+
+    expect(httpErrorDetail(err, transloco)).toBe('A required document is missing. To upload: Diploma, new_kind.');
   });
 
   it('Given_ProblemWithUnknownCode_When_Formatted_Then_FallsBackToStatusMessageAndApiDetail', () => {

@@ -88,7 +88,14 @@
     "tooManyRequests": "Too many requests: try again shortly.",
     "server": "Server error: try again later.",
     "generic": "HTTP error {{status}}.",
-    "unexpected": "An unexpected error occurred."
+    "unexpected": "An unexpected error occurred.",
+    "missingDocuments": "To upload: {{documents}}."
+  },
+  "documentKinds": {
+    "diploma": "Diploma",
+    "identity": "Identity document",
+    "order_registration": "Order registration",
+    "practice_authorisation": "Practice authorisation"
   },
   "ui": {
     "confirm": {

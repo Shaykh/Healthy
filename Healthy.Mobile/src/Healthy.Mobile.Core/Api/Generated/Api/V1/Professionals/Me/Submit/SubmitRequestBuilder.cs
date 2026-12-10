@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Professionals.Me.Submit
         {
         }
         /// <summary>
-        /// Refus `400` `staff.missing_document` en nommant la pièce manquante (RG-010, US-007).
+        /// Refus `400` `staff.missing_document` en nommant les pièces manquantes par leurs codes dans l&apos;extension `missingDocuments` (RG-010, US-007).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -61,7 +61,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Professionals.Me.Submit
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Refus `400` `staff.missing_document` en nommant la pièce manquante (RG-010, US-007).
+        /// Refus `400` `staff.missing_document` en nommant les pièces manquantes par leurs codes dans l&apos;extension `missingDocuments` (RG-010, US-007).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

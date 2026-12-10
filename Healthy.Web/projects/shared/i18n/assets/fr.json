@@ -88,7 +88,14 @@
     "tooManyRequests": "Trop de requêtes : réessayez dans un instant.",
     "server": "Erreur du serveur : réessayez plus tard.",
     "generic": "Erreur HTTP {{status}}.",
-    "unexpected": "Une erreur inattendue est survenue."
+    "unexpected": "Une erreur inattendue est survenue.",
+    "missingDocuments": "À déposer : {{documents}}."
+  },
+  "documentKinds": {
+    "diploma": "Diplôme",
+    "identity": "Pièce d’identité",
+    "order_registration": "Inscription à l’Ordre",
+    "practice_authorisation": "Autorisation d’exercer"
   },
   "ui": {
     "confirm": {

@@ -26,10 +26,24 @@ const GENERIC_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Codes spécifiques dont le `detail` porte une information utile à l'utilisateur et doit suivre le message traduit :
- * `staff.missing_document` nomme la pièce manquante (RG-010).
+ * Pièces manquantes (RG-010) : l'extension `missingDocuments` d'un `staff.missing_document` porte leurs codes, traduits par
+ * `documentKinds.<code>` (le code brut si la clé manque). Le `detail` anglais du serveur n'est jamais affiché.
+ * Retourne `null` si l'extension est absente ou vide.
  */
-const DETAIL_CODES: ReadonlySet<string> = new Set(['staff.missing_document']);
+function missingDocumentsMessage(body: unknown, transloco: Pick<TranslocoService, 'translate'>): string | null {
+  const { missingDocuments } = body as { missingDocuments?: unknown };
+  if (!Array.isArray(missingDocuments)) {
+    return null;
+  }
+  const labels = missingDocuments
+    .filter((kind): kind is string => typeof kind === 'string' && kind.length > 0)
+    .map((kind) => {
+      const key = `documentKinds.${kind}`;
+      const label = transloco.translate(key);
+      return label && label !== key ? label : kind;
+    });
+  return labels.length > 0 ? transloco.translate('httpError.missingDocuments', { documents: labels.join(', ') }) : null;
+}
 
 /** Clé Transloco (groupe `httpError`) du message principal, choisie selon le statut HTTP. */
 function statusMessageKey(status: number): string {
@@ -87,9 +101,9 @@ export function httpErrorDetail(err: unknown, transloco: Pick<TranslocoService, 
   if (byCode !== null) {
     const { code, detail, errors } = err.error as { code: string; detail?: unknown; errors?: unknown };
     // Les codes génériques des fabriques d'erreurs ne disent rien de la cause : le `detail` métier suit le message traduit.
-    const businessDetail =
-      (GENERIC_CODES.has(code) || DETAIL_CODES.has(code)) && typeof detail === 'string' && detail.length > 0 ? [detail] : [];
-    return [byCode, ...businessDetail, ...fieldErrorMessages(errors)].join(' ');
+    const businessDetail = GENERIC_CODES.has(code) && typeof detail === 'string' && detail.length > 0 ? [detail] : [];
+    const missing = missingDocumentsMessage(err.error, transloco);
+    return [byCode, ...businessDetail, ...(missing ? [missing] : []), ...fieldErrorMessages(errors)].join(' ');
   }
   const key = statusMessageKey(err.status);
   const parts = [transloco.translate(key, { status: err.status })];

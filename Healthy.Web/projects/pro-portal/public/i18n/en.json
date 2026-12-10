@@ -72,6 +72,7 @@
       "kinds": {
         "diploma": "Diploma",
         "order_registration": "Order registration",
+        "practice_authorisation": "Practice authorisation",
         "identity": "Identity document"
       },
       "errors": {

@@ -14,6 +14,18 @@ public class ErrorTests
     }
 
     [Fact]
+    public void GivenAnError_WhenAnExtensionIsAdded_ThenTheCopyCarriesItAndTheOriginalIsUnchanged()
+    {
+        var error = Error.Validation("staff.missing_document", "x");
+
+        var extended = error.WithExtension("missingDocuments", new[] { "diploma" });
+
+        extended.Extensions["missingDocuments"].ShouldBe(new[] { "diploma" });
+        extended.Code.ShouldBe("staff.missing_document");
+        error.Extensions.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void GivenEntityAndId_WhenCreatingNotFoundError_ThenCorrectErrorIsReturned()
     {
         var entity = "Patient";

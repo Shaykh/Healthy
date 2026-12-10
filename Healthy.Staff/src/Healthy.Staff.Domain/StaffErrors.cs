@@ -5,9 +5,19 @@ namespace Healthy.Staff.Domain;
 /// <summary>Erreurs métier de la plateforme dans Staff, avec leurs codes stables <c>&lt;domaine&gt;.&lt;raison&gt;</c> (contrat <c>openapi.yaml</c>).</summary>
 public static class StaffErrors
 {
-    /// <summary>RG-010 : pièce(s) manquante(s), nommée(s) dans le message.</summary>
-    public static Error MissingDocument(IEnumerable<string> kinds) => Error.Validation(
-        "staff.missing_document", $"Missing document(s) for the submission: {string.Join(", ", kinds)}.");
+    /// <summary>Extension du problem+json de <c>staff.missing_document</c> : codes des pièces manquantes (<see cref="DocumentKinds"/>), traduits par le client.</summary>
+    public const string MissingDocumentsExtension = "missingDocuments";
+
+    /// <summary>
+    /// RG-010 : pièce(s) manquante(s). Les codes sont portés par l'extension <see cref="MissingDocumentsExtension"/> pour que le client les
+    /// affiche dans la langue de l'utilisateur ; le message (anglais) ne sert qu'aux journaux et aux appels directs de l'API.
+    /// </summary>
+    public static Error MissingDocument(IEnumerable<string> kinds)
+    {
+        var codes = kinds.ToArray();
+        return Error.Validation("staff.missing_document", $"Missing document(s) for the submission: {string.Join(", ", codes)}.")
+            .WithExtension(MissingDocumentsExtension, codes);
+    }
 
     /// <summary>RG-010 : numéro d'inscription à l'Ordre manquant pour une profession à Ordre.</summary>
     public static readonly Error MissingOrderNumber = Error.Validation(

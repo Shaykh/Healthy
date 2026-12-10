@@ -57,6 +57,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The primary error message.</summary>
         public override string Message { get => base.Message; }
+        /// <summary>Pour `staff.missing_document` seulement, codes des pièces manquantes, que le client traduit (`diploma`, `identity`, `order_registration`, `practice_authorisation`).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? MissingDocuments { get; set; }
+#nullable restore
+#else
+        public List<string> MissingDocuments { get; set; }
+#endif
         /// <summary>The status property</summary>
         public int? Status { get; set; }
         /// <summary>The title property</summary>
@@ -105,6 +113,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "correlationId", n => { CorrelationId = n.GetStringValue(); } },
                 { "detail", n => { Detail = n.GetStringValue(); } },
                 { "errors", n => { Errors = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors>(global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors.CreateFromDiscriminatorValue); } },
+                { "missingDocuments", n => { MissingDocuments = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "status", n => { Status = n.GetIntValue(); } },
                 { "title", n => { Title = n.GetStringValue(); } },
                 { "type", n => { Type = n.GetStringValue(); } },
@@ -122,6 +131,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteStringValue("correlationId", CorrelationId);
             writer.WriteStringValue("detail", Detail);
             writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors>("errors", Errors);
+            writer.WriteCollectionOfPrimitiveValues<string>("missingDocuments", MissingDocuments);
             writer.WriteIntValue("status", Status);
             writer.WriteStringValue("title", Title);
             writer.WriteStringValue("type", Type);

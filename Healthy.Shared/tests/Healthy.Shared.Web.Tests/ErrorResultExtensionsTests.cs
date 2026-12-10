@@ -75,6 +75,38 @@ public sealed class ErrorResultExtensionsTests
     }
 
     [Fact]
+    public void Given_AnErrorWithAnExtension_When_ConvertedToObjectResult_Then_TheProblemCarriesIt()
+    {
+        var error = Error.Validation("staff.missing_document", "Missing document(s): diploma.")
+            .WithExtension("missingDocuments", new[] { "diploma" });
+
+        var problem = error.ToObjectResult().Value.ShouldBeOfType<ProblemDetails>();
+
+        problem.Extensions["missingDocuments"].ShouldBe(new[] { "diploma" });
+        problem.Extensions["code"].ShouldBe("staff.missing_document");
+    }
+
+    [Fact]
+    public void Given_AnExtensionNamedLikeAReservedMember_When_ConvertedToObjectResult_Then_TheReservedMemberIsKept()
+    {
+        var error = Error.Validation("staff.missing_document", "x").WithExtension("code", "forged");
+
+        var problem = error.ToObjectResult().Value.ShouldBeOfType<ProblemDetails>();
+
+        problem.Extensions["code"].ShouldBe("staff.missing_document");
+    }
+
+    [Fact]
+    public void Given_AnInternalErrorWithAnExtension_When_ConvertedToObjectResult_Then_TheExtensionIsNotExposed()
+    {
+        var error = Error.Internal("boom").WithExtension("secret", "value");
+
+        var problem = error.ToObjectResult().Value.ShouldBeOfType<ProblemDetails>();
+
+        problem.Extensions.ContainsKey("secret").ShouldBeFalse();
+    }
+
+    [Fact]
     public void ToObjectResult_ForNotFound_ExposesStableEntityCode()
     {
         var problem = Error.NotFound("Patient", Guid.NewGuid()).ToObjectResult().Value.ShouldBeOfType<ProblemDetails>();

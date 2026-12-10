@@ -72,6 +72,7 @@
       "kinds": {
         "diploma": "Diplôme",
         "order_registration": "Inscription à l’Ordre",
+        "practice_authorisation": "Autorisation d’exercer",
         "identity": "Pièce d’identité"
       },
       "errors": {
