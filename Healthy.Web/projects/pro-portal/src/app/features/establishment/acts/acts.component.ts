@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, signal, untracked } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -17,6 +17,7 @@ import {
 import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 import { ActionFeedback } from '../../../core/action-feedback';
+import { focusAfterRender } from '../../../core/focus';
 
 /** Durée d'un acte : multiple de 5 minutes entre 5 et 240 (RG-018, `staff.act_duration_invalid`). */
 function durationValidator(control: AbstractControl): ValidationErrors | null {
@@ -44,12 +45,16 @@ export class ActsComponent {
   private readonly feedback = inject(ActionFeedback);
   private readonly active = inject(ActiveEstablishmentService);
   private readonly auth = inject(AuthService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly acts = signal<Act[]>([]);
   protected readonly members = signal<Membership[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
+  /** Formulaire d'ajout affiché à la demande (bouton « Ajouter un acte »), sous la liste des actes. */
+  protected readonly formOpen = signal(false);
 
   /** Praticien sans être administrateur de l'établissement actif (avec Keycloak) : mode « mes actes ». */
   protected readonly practitionerOnly = computed(() => {
@@ -81,6 +86,17 @@ export class ActsComponent {
       const id = this.active.establishmentId();
       untracked(() => void this.reload(id));
     });
+  }
+
+  protected openForm(): void {
+    this.formOpen.set(true);
+    focusAfterRender(this.injector, this.host, '.acts__form input');
+  }
+
+  /** Referme le formulaire, efface la saisie (valeurs par défaut rétablies) et rend le focus au bouton d'ouverture. */
+  protected closeForm(): void {
+    this.resetForm();
+    focusAfterRender(this.injector, this.host, '.acts__open-form');
   }
 
   protected async create(): Promise<void> {
@@ -116,10 +132,15 @@ export class ActsComponent {
         },
       });
       this.feedback.success('acts.created');
-      this.form.reset();
-      this.submitted.set(false);
+      this.resetForm();
       this.acts.set(await this.api.invoke(listActs, { 'X-Establishment-Id': id }));
     });
+  }
+
+  private resetForm(): void {
+    this.form.reset();
+    this.submitted.set(false);
+    this.formOpen.set(false);
   }
 
   private async reload(id: string | null): Promise<void> {

@@ -22,51 +22,60 @@
   </ul>
 
   <h2>{{ 'acts.addTitle' | transloco }}</h2>
-  <form class="acts__form" [formGroup]="form" (ngSubmit)="create()" novalidate>
-    <mat-form-field>
-      <mat-label>{{ 'acts.fields.label' | transloco }}</mat-label>
-      <input matInput formControlName="label" maxlength="200" />
-      @if (form.controls.label.hasError('required')) {
-        <mat-error>{{ 'acts.errors.required' | transloco }}</mat-error>
-      }
-    </mat-form-field>
-    @if (!practitionerOnly()) {
+  @if (!formOpen()) {
+    <div class="acts__actions">
+      <button mat-stroked-button type="button" class="acts__open-form" (click)="openForm()">{{ 'acts.open' | transloco }}</button>
+    </div>
+  } @else {
+    <form class="acts__form" [formGroup]="form" (ngSubmit)="create()" novalidate>
       <mat-form-field>
-        <mat-label>{{ 'acts.fields.professional' | transloco }}</mat-label>
-        <select matNativeControl formControlName="professionalId">
-          <option value="">{{ 'acts.fields.professionalPlaceholder' | transloco }}</option>
-          @for (member of practitioners(); track member.id) {
-            <option [value]="member.professionalId">{{ member.professionalEmail }}</option>
-          }
-        </select>
-        @if (form.controls.professionalId.hasError('required')) {
+        <mat-label>{{ 'acts.fields.label' | transloco }}</mat-label>
+        <input matInput formControlName="label" maxlength="200" />
+        @if (form.controls.label.hasError('required')) {
           <mat-error>{{ 'acts.errors.required' | transloco }}</mat-error>
         }
       </mat-form-field>
-    }
-    <mat-form-field>
-      <mat-label>{{ 'acts.fields.duration' | transloco }}</mat-label>
-      <input matInput inputmode="numeric" formControlName="durationMinutes" />
-    </mat-form-field>
-    @if (submitted() && form.controls.durationMinutes.hasError('duration')) {
-      <p class="acts__duration-error" role="alert">{{ 'acts.errors.duration' | transloco }}</p>
-    }
-    <mat-form-field>
-      <mat-label>{{ 'acts.fields.fee' | transloco }}</mat-label>
-      <input matInput inputmode="numeric" formControlName="feeXof" />
-      @if (form.controls.feeXof.invalid) {
-        <mat-error>{{ 'acts.errors.amount' | transloco }}</mat-error>
+      @if (!practitionerOnly()) {
+        <mat-form-field>
+          <mat-label>{{ 'acts.fields.professional' | transloco }}</mat-label>
+          <select matNativeControl formControlName="professionalId">
+            <option value="">{{ 'acts.fields.professionalPlaceholder' | transloco }}</option>
+            @for (member of practitioners(); track member.id) {
+              <option [value]="member.professionalId">{{ member.professionalEmail }}</option>
+            }
+          </select>
+          @if (form.controls.professionalId.hasError('required')) {
+            <mat-error>{{ 'acts.errors.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
       }
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'acts.fields.deposit' | transloco }}</mat-label>
-      <input matInput inputmode="numeric" formControlName="depositXof" />
-      @if (form.controls.depositXof.invalid) {
-        <mat-error>{{ 'acts.errors.amount' | transloco }}</mat-error>
+      <mat-form-field>
+        <mat-label>{{ 'acts.fields.duration' | transloco }}</mat-label>
+        <input matInput inputmode="numeric" formControlName="durationMinutes" />
+      </mat-form-field>
+      @if (submitted() && form.controls.durationMinutes.hasError('duration')) {
+        <p class="acts__duration-error" role="alert">{{ 'acts.errors.duration' | transloco }}</p>
       }
-    </mat-form-field>
-    <label><input type="checkbox" formControlName="cmuCovered" /> {{ 'acts.fields.cmu' | transloco }}</label>
-    <label><input type="checkbox" formControlName="onlineBooking" /> {{ 'acts.fields.onlineBooking' | transloco }}</label>
-    <button mat-flat-button type="submit" [disabled]="busy()">{{ 'acts.add' | transloco }}</button>
-  </form>
+      <mat-form-field>
+        <mat-label>{{ 'acts.fields.fee' | transloco }}</mat-label>
+        <input matInput inputmode="numeric" formControlName="feeXof" />
+        @if (form.controls.feeXof.invalid) {
+          <mat-error>{{ 'acts.errors.amount' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'acts.fields.deposit' | transloco }}</mat-label>
+        <input matInput inputmode="numeric" formControlName="depositXof" />
+        @if (form.controls.depositXof.invalid) {
+          <mat-error>{{ 'acts.errors.amount' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+      <label><input type="checkbox" formControlName="cmuCovered" /> {{ 'acts.fields.cmu' | transloco }}</label>
+      <label><input type="checkbox" formControlName="onlineBooking" /> {{ 'acts.fields.onlineBooking' | transloco }}</label>
+      <div class="acts__actions">
+        <button mat-flat-button type="submit" [disabled]="busy()">{{ 'acts.add' | transloco }}</button>
+        <button mat-button type="button" class="acts__cancel" (click)="closeForm()">{{ 'acts.cancel' | transloco }}</button>
+      </div>
+    </form>
+  }
 </section>

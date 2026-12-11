@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, Injector, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -12,6 +12,7 @@ import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 import { ActionFeedback } from '../../../core/action-feedback';
+import { focusAfterRender } from '../../../core/focus';
 
 /** Rôles d'appartenance du contrat (`MembershipInput.roles`). */
 export const MEMBER_ROLES: readonly MembershipInput['roles'][number][] = [
@@ -38,6 +39,8 @@ export class MembersComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly feedback = inject(ActionFeedback);
   private readonly active = inject(ActiveEstablishmentService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly roles = MEMBER_ROLES;
   protected readonly members = signal<Membership[]>([]);
@@ -46,6 +49,8 @@ export class MembersComponent {
   protected readonly invitedEmail = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
+  /** Formulaire d'invitation affiché à la demande (bouton « Inviter un membre »), sous la liste des membres. */
+  protected readonly inviteFormOpen = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
@@ -56,6 +61,18 @@ export class MembersComponent {
       const id = this.active.establishmentId();
       untracked(() => void this.reload(id));
     });
+  }
+
+  protected openInviteForm(): void {
+    this.invitedEmail.set(null);
+    this.inviteFormOpen.set(true);
+    focusAfterRender(this.injector, this.host, '.members__invite input');
+  }
+
+  /** Referme le formulaire, efface la saisie (e-mail et rôles) et rend le focus au bouton d'ouverture. */
+  protected closeInviteForm(): void {
+    this.resetInviteForm();
+    focusAfterRender(this.injector, this.host, '.members__open-invite');
   }
 
   protected toggleRole(role: MembershipInput['roles'][number], checked: boolean): void {
@@ -78,9 +95,7 @@ export class MembersComponent {
       });
       this.invitedEmail.set(email);
       this.feedback.success('members.invited', { email });
-      this.form.reset();
-      this.selectedRoles.set([]);
-      this.submitted.set(false);
+      this.resetInviteForm();
       await this.fetch(id);
     });
   }
@@ -94,6 +109,13 @@ export class MembersComponent {
       this.feedback.success('members.revoked');
       await this.fetch(id);
     });
+  }
+
+  private resetInviteForm(): void {
+    this.form.reset();
+    this.selectedRoles.set([]);
+    this.submitted.set(false);
+    this.inviteFormOpen.set(false);
   }
 
   private async reload(id: string | null): Promise<void> {

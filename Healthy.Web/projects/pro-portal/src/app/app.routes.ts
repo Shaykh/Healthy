@@ -33,7 +33,8 @@ export const routes: Routes = [
           {
             path: '',
             pathMatch: 'full',
-            loadComponent: () => import('./features/establishment/establishment.component').then((m) => m.EstablishmentComponent),
+            // Vue d'administration ou vue de membre selon le rôle dans l'établissement actif (RCT-12-15).
+            loadComponent: () => import('./features/establishment/member/establishment-page.component').then((m) => m.EstablishmentPageComponent),
           },
           // Membres et paramètres : réservés à l'`establishment_admin` de l'établissement actif (D16).
           {

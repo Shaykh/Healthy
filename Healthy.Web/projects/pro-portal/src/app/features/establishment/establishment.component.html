@@ -10,38 +10,49 @@
 
   @if (showCreate()) {
     <p class="establishment__hint">{{ 'establishment.createHint' | transloco }}</p>
-    <form class="establishment__create establishment__form" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.fields.name' | transloco }}</mat-label>
-        <input matInput formControlName="name" [maxLength]="maxLengths.name" />
-        @if (createForm.controls.name.hasError('required')) {
-          <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.fields.kind' | transloco }}</mat-label>
-        <select matNativeControl formControlName="kind">
-          <option value="">{{ 'establishment.fields.kindPlaceholder' | transloco }}</option>
-          @for (kind of kinds; track kind) {
-            <option [value]="kind">{{ 'establishment.kinds.' + kind | transloco }}</option>
-          }
-        </select>
-        @if (createForm.controls.kind.hasError('required')) {
-          <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.fields.legalId' | transloco }}</mat-label>
-        <input matInput formControlName="legalId" [maxLength]="maxLengths.legalId" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.fields.phone' | transloco }}</mat-label>
-        <input matInput type="tel" formControlName="phone" [maxLength]="maxLengths.phone" />
-      </mat-form-field>
+    @if (!createFormOpen()) {
       <div class="establishment__actions">
-        <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.create' | transloco }}</button>
+        <button mat-flat-button type="button" class="establishment__open-create" (click)="openCreateForm()">
+          {{ 'establishment.openCreate' | transloco }}
+        </button>
       </div>
-    </form>
+    } @else {
+      <form class="establishment__create establishment__form" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.fields.name' | transloco }}</mat-label>
+          <input matInput formControlName="name" [maxLength]="maxLengths.name" />
+          @if (createForm.controls.name.hasError('required')) {
+            <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.fields.kind' | transloco }}</mat-label>
+          <select matNativeControl formControlName="kind">
+            <option value="">{{ 'establishment.fields.kindPlaceholder' | transloco }}</option>
+            @for (kind of kinds; track kind) {
+              <option [value]="kind">{{ 'establishment.kinds.' + kind | transloco }}</option>
+            }
+          </select>
+          @if (createForm.controls.kind.hasError('required')) {
+            <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.fields.legalId' | transloco }}</mat-label>
+          <input matInput formControlName="legalId" [maxLength]="maxLengths.legalId" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.fields.phone' | transloco }}</mat-label>
+          <input matInput type="tel" formControlName="phone" [maxLength]="maxLengths.phone" />
+        </mat-form-field>
+        <div class="establishment__actions">
+          <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.create' | transloco }}</button>
+          <button mat-button type="button" class="establishment__cancel-create" (click)="closeCreateForm()">
+            {{ 'establishment.cancel' | transloco }}
+          </button>
+        </div>
+      </form>
+    }
   } @else if (hasChoice()) {
     <p class="establishment__hint">{{ 'establishment.chooseHint' | transloco }}</p>
   } @else if (establishment(); as current) {
@@ -76,34 +87,55 @@
     }
 
     <h2>{{ 'establishment.info' | transloco }}</h2>
-    <form class="establishment__info-form establishment__form" [formGroup]="infoForm" (ngSubmit)="saveInfo()" novalidate>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.fields.name' | transloco }}</mat-label>
-        <input matInput formControlName="name" [maxLength]="maxLengths.name" />
-        @if (infoForm.controls.name.hasError('required')) {
-          <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.fields.kind' | transloco }}</mat-label>
-        <select matNativeControl formControlName="kind">
-          @for (kind of kinds; track kind) {
-            <option [value]="kind">{{ 'establishment.kinds.' + kind | transloco }}</option>
-          }
-        </select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.fields.legalId' | transloco }}</mat-label>
-        <input matInput formControlName="legalId" [maxLength]="maxLengths.legalId" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'establishment.fields.phone' | transloco }}</mat-label>
-        <input matInput type="tel" formControlName="phone" [maxLength]="maxLengths.phone" />
-      </mat-form-field>
+    @if (!infoFormOpen()) {
+      <dl class="establishment__info-summary">
+        <dt>{{ 'establishment.fields.name' | transloco }}</dt>
+        <dd>{{ current.name }}</dd>
+        <dt>{{ 'establishment.fields.kind' | transloco }}</dt>
+        <dd>{{ 'establishment.kinds.' + current.kind | transloco }}</dd>
+        <dt>{{ 'establishment.fields.legalId' | transloco }}</dt>
+        <dd>{{ current.legalId || ('establishment.notProvided' | transloco) }}</dd>
+        <dt>{{ 'establishment.fields.phone' | transloco }}</dt>
+        <dd>{{ current.phone || ('establishment.notProvided' | transloco) }}</dd>
+      </dl>
       <div class="establishment__actions">
-        <button mat-stroked-button type="submit" [disabled]="busy()">{{ 'establishment.save' | transloco }}</button>
+        <button mat-stroked-button type="button" class="establishment__open-info" (click)="openInfoForm()">
+          {{ 'establishment.editInfo' | transloco }}
+        </button>
       </div>
-    </form>
+    } @else {
+      <form class="establishment__info-form establishment__form" [formGroup]="infoForm" (ngSubmit)="saveInfo()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.fields.name' | transloco }}</mat-label>
+          <input matInput formControlName="name" [maxLength]="maxLengths.name" />
+          @if (infoForm.controls.name.hasError('required')) {
+            <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.fields.kind' | transloco }}</mat-label>
+          <select matNativeControl formControlName="kind">
+            @for (kind of kinds; track kind) {
+              <option [value]="kind">{{ 'establishment.kinds.' + kind | transloco }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.fields.legalId' | transloco }}</mat-label>
+          <input matInput formControlName="legalId" [maxLength]="maxLengths.legalId" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'establishment.fields.phone' | transloco }}</mat-label>
+          <input matInput type="tel" formControlName="phone" [maxLength]="maxLengths.phone" />
+        </mat-form-field>
+        <div class="establishment__actions">
+          <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.save' | transloco }}</button>
+          <button mat-button type="button" class="establishment__cancel-info" (click)="closeInfoForm()">
+            {{ 'establishment.cancel' | transloco }}
+          </button>
+        </div>
+      </form>
+    }
 
     <h2>{{ 'establishment.sites.title' | transloco }}</h2>
     <ul class="establishment__sites">
@@ -193,7 +225,7 @@
             {{ 'establishment.sites.usePosition' | transloco }}
           </button>
           <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.sites.add' | transloco }}</button>
-          <button mat-button type="button" class="establishment__cancel-site" (click)="closeSiteForm()">
+          <button mat-button type="button" class="establishment__cancel-site" (click)="cancelSiteForm()">
             {{ 'establishment.sites.cancel' | transloco }}
           </button>
         </div>
@@ -218,10 +250,16 @@
     <ul class="establishment__documents">
       @for (document of documents(); track document.id) {
         <li>{{ document.fileName }}</li>
+      } @empty {
+        <li class="establishment__hint">{{ 'establishment.authorisation.empty' | transloco }}</li>
       }
     </ul>
+    <!-- Sélecteur de fichier masqué : le bouton « Déposer l'autorisation » le déclenche (RCT-12-14). -->
     <input
+      #authorisationFile
       type="file"
+      hidden
+      tabindex="-1"
       class="establishment__authorisation"
       accept="application/pdf,image/jpeg,image/png"
       aria-required="true"
@@ -229,6 +267,24 @@
       [disabled]="busy()"
       (change)="onAuthorisation($event)"
     />
+    <div class="establishment__actions">
+      <button
+        mat-stroked-button
+        type="button"
+        class="establishment__upload-authorisation"
+        [attr.aria-label]="
+          ('establishment.authorisation.upload' | transloco) +
+          ' (' +
+          ('establishment.authorisation.title' | transloco) +
+          ') ' +
+          ('ui.requiredSuffix' | transloco)
+        "
+        [disabled]="busy()"
+        (click)="authorisationFile.click()"
+      >
+        {{ 'establishment.authorisation.upload' | transloco }}
+      </button>
+    </div>
 
     @if (canSubmit()) {
       <div class="establishment__actions">

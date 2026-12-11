@@ -54,6 +54,11 @@
     "creationInProgress": "Création du profil en cours : votre compte se met à jour, rechargez la page dans un instant.",
     "saved": "Profil enregistré.",
     "save": "Enregistrer",
+    "edit": "Modifier mon profil",
+    "create": "Créer mon profil",
+    "cancel": "Annuler",
+    "empty": "Vous n’avez pas encore créé votre profil.",
+    "notProvided": "Non renseigné",
     "submit": "Soumettre pour vérification",
     "fields": {
       "firstName": "Prénom",
@@ -81,6 +86,8 @@
       "requiredLegend": "Pièce obligatoire pour soumettre le profil.",
       "afterSave": "Enregistrez votre profil pour déposer vos justificatifs.",
       "done": "Déposé",
+      "upload": "Déposer",
+      "replace": "Remplacer",
       "kinds": {
         "diploma": "Diplôme",
         "order_registration": "Inscription à l’Ordre",
@@ -101,6 +108,10 @@
     "chooseHint": "Choisissez un établissement dans le sélecteur en haut de page.",
     "creationInProgress": "Création en cours : votre compte se met à jour, rechargez la page dans un instant.",
     "create": "Créer l’établissement",
+    "openCreate": "Créer un établissement",
+    "cancel": "Annuler",
+    "editInfo": "Modifier les informations",
+    "notProvided": "Non renseigné",
     "save": "Enregistrer",
     "submit": "Soumettre pour vérification",
     "info": "Informations",
@@ -167,11 +178,18 @@
     "authorisation": {
       "title": "Autorisation d’exercer",
       "hint": "PDF, JPEG ou PNG, 10 Mo au plus. Elle est obligatoire pour soumettre l’établissement.",
-      "uploaded": "Autorisation déposée."
+      "upload": "Déposer l’autorisation",
+    "empty": "Aucune pièce déposée pour le moment.",
+    "uploaded": "Autorisation déposée."
     },
     "created": "Établissement créé.",
     "infoSaved": "Informations de l’établissement enregistrées.",
     "submittedNotice": "Établissement soumis pour vérification."
+  },
+  "establishmentMember": {
+    "rolesLabel": "Vos rôles :",
+    "managedByAdmins": "Les informations de l’établissement, ses sites et ses membres sont gérés par ses administrateurs.",
+    "links": "Espace du membre"
   },
   "members": {
     "back": "Retour à mon établissement",
@@ -180,6 +198,8 @@
     "expiresAt": "expire le {{date}}",
     "revoke": "Retirer",
     "inviteTitle": "Inviter un membre",
+    "openInvite": "Inviter un membre",
+    "cancel": "Annuler",
     "email": "Adresse e-mail du professionnel",
     "rolesLegend": "Rôles",
     "invite": "Envoyer l’invitation",
@@ -197,6 +217,8 @@
     "empty": "Aucun acte pour le moment.",
     "cmu": "CMU",
     "addTitle": "Ajouter un acte",
+    "open": "Ajouter un acte",
+    "cancel": "Annuler",
     "add": "Ajouter l’acte",
     "fields": {
       "label": "Libellé",
@@ -222,6 +244,11 @@
     "version": "Version en vigueur : {{version}}",
     "saved": "Paramètres enregistrés : une nouvelle version est en vigueur.",
     "save": "Enregistrer",
+    "edit": "Modifier les paramètres",
+    "cancel": "Annuler",
+    "yes": "Oui",
+    "no": "Non",
+    "noReminders": "Aucun",
     "fields": {
       "bookingHorizonDays": "Horizon de réservation (jours)",
       "minimumNoticeHours": "Délai minimal avant un rendez-vous (heures)",

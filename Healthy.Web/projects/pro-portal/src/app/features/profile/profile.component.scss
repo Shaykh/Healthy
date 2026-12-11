@@ -87,3 +87,19 @@
   margin: 0;
   color: var(--hy-color-text-secondary);
 }
+
+.profile__summary {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--hy-space-4) var(--hy-space-16);
+
+  dt {
+    color: var(--hy-color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: var(--hy-font-weight-bold);
+  }
+}

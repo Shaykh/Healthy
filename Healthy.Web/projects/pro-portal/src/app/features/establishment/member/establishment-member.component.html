@@ -1,0 +1,21 @@
+<section class="establishment-member">
+  <h1 class="establishment-member__title">{{ 'establishment.title' | transloco }}</h1>
+  <p class="establishment-member__name">
+    <strong>{{ name() }}</strong>
+  </p>
+  @if (summary(); as current) {
+    <p class="establishment-member__status">
+      {{ 'establishment.statusLabel' | transloco }} {{ 'establishment.status.' + current.status | transloco }}
+    </p>
+  }
+  <p class="establishment-member__roles">
+    {{ 'establishmentMember.rolesLabel' | transloco }}
+    @for (role of roles(); track role; let last = $last) {{{ 'membership.roles.' + role | transloco }}@if (!last) {, }}
+  </p>
+  <p class="establishment-member__hint">{{ 'establishmentMember.managedByAdmins' | transloco }}</p>
+  @if (isPractitioner()) {
+    <nav class="establishment-member__links" [attr.aria-label]="'establishmentMember.links' | transloco">
+      <a routerLink="/establishment/acts">{{ 'establishment.links.acts' | transloco }}</a>
+    </nav>
+  }
+</section>

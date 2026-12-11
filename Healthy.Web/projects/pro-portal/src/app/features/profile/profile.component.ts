@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, InjectionToken, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, InjectionToken, Injector, OnInit, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -22,6 +22,7 @@ import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 
 import { checkDocumentFile } from '../../core/document-file';
+import { focusAfterRender } from '../../core/focus';
 import { orEmpty } from '../../core/text';
 import { ActionFeedback } from '../../core/action-feedback';
 
@@ -60,6 +61,8 @@ export class ProfileComponent implements OnInit {
   private readonly feedback = inject(ActionFeedback);
   private readonly tokens = inject(TokenRefreshService);
   private readonly projectionWait = inject(DOCUMENT_PROJECTION_WAIT);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly maxLengths = PROFILE_MAX_LENGTHS;
   protected readonly profile = signal<ProfessionalProfile | null>(null);
@@ -72,6 +75,10 @@ export class ProfileComponent implements OnInit {
   protected readonly pending = signal(false);
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
+  /** Vrai une fois la lecture du profil terminée (trouvé ou non) : évite d'annoncer « aucun profil » pendant le chargement. */
+  protected readonly loaded = signal(false);
+  /** Formulaire du profil affiché à la demande (« Modifier mon profil » / « Créer mon profil »), à la place de la lecture. */
+  protected readonly formOpen = signal(false);
   /** Type de la profession choisie, relu à chaque changement du formulaire (le numéro d'Ordre en dépend). */
   private readonly selectedProfession = signal('');
 
@@ -116,6 +123,36 @@ export class ProfileComponent implements OnInit {
     await this.load();
   }
 
+  /** Libellé d'une entrée de référentiel (profession, spécialité) ; le code s'il est inconnu. */
+  protected label(items: ReferentialItem[], code: string | undefined): string {
+    return items.find((item) => item.code === code)?.label ?? orEmpty(code);
+  }
+
+  /** Spécialités du profil lues sous forme de libellés, séparés par une virgule. */
+  protected specialtyLabels(codes: string[] | undefined): string {
+    return (codes ?? []).map((code) => this.label(this.specialties(), code)).join(', ');
+  }
+
+  /** Ouvre le formulaire du profil (pré-rempli pour une modification, vide pour la création) et y place le focus. */
+  protected openForm(): void {
+    this.saved.set(false);
+    this.formOpen.set(true);
+    focusAfterRender(this.injector, this.host, '.profile__form input');
+  }
+
+  /** Referme le formulaire, abandonne la saisie (valeurs courantes rétablies) et rend le focus au bouton d'ouverture. */
+  protected closeForm(): void {
+    const current = this.profile();
+    if (current === null) {
+      this.form.reset();
+    } else {
+      this.apply(current);
+    }
+    this.submitted.set(false);
+    this.formOpen.set(false);
+    focusAfterRender(this.injector, this.host, '.profile__open-form');
+  }
+
   /** Vrai si la pièce est déposée : dans Compliance, ou déjà projetée dans le profil par Staff. */
   protected hasDocument(kind: string): boolean {
     return this.uploadedKinds().has(kind) || (this.profile()?.documents ?? []).some((d) => d.kind === kind);
@@ -142,6 +179,7 @@ export class ProfileComponent implements OnInit {
     const firstSave = this.profile() === null;
     await this.run(async () => {
       this.apply(await this.api.invoke(updateMyProfessionalProfile, { body }));
+      this.formOpen.set(false);
       this.saved.set(true);
       this.feedback.success('profile.saved');
       if (firstSave) {
@@ -221,6 +259,8 @@ export class ProfileComponent implements OnInit {
       if (!(err instanceof HttpErrorResponse && err.status === 404)) {
         this.error.set(httpErrorDetail(err, this.transloco));
       }
+    } finally {
+      this.loaded.set(true);
     }
   }
 
@@ -241,7 +281,7 @@ export class ProfileComponent implements OnInit {
   private apply(profile: ProfessionalProfile): void {
     this.profile.set(profile);
     this.selectedProfession.set(orEmpty(profile.profession));
-    this.form.patchValue(
+    this.form.reset(
       {
         firstName: orEmpty(profile.firstName),
         lastName: orEmpty(profile.lastName),

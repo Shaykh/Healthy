@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, Injector, signal, untracked } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,6 +11,7 @@ import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 import { ActionFeedback } from '../../../core/action-feedback';
+import { focusAfterRender } from '../../../core/focus';
 
 /** Bornes des paramètres d'établissement (contrat `EstablishmentSettings`, D11) ; le serveur les revérifie (`directory.setting_out_of_bounds`). */
 export const SETTINGS_BOUNDS = {
@@ -59,6 +60,8 @@ export class SettingsComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly feedback = inject(ActionFeedback);
   private readonly active = inject(ActiveEstablishmentService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly bounds = SETTINGS_BOUNDS;
   protected readonly version = signal<EstablishmentSettings | null>(null);
@@ -66,6 +69,8 @@ export class SettingsComponent {
   protected readonly saved = signal(false);
   protected readonly busy = signal(false);
   protected readonly submitted = signal(false);
+  /** Formulaire affiché à la demande (bouton « Modifier les paramètres »), à la place de la lecture des valeurs en vigueur. */
+  protected readonly formOpen = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     bookingHorizonDays: ['60', integerIn(SETTINGS_BOUNDS.bookingHorizonDays)],
@@ -81,6 +86,19 @@ export class SettingsComponent {
       const id = this.active.establishmentId();
       untracked(() => void this.load(id));
     });
+  }
+
+  protected openForm(): void {
+    this.saved.set(false);
+    this.formOpen.set(true);
+    focusAfterRender(this.injector, this.host, '.settings__form input');
+  }
+
+  /** Referme le formulaire, rétablit les valeurs en vigueur et rend le focus au bouton d'ouverture. */
+  protected closeForm(): void {
+    this.fillForm(this.version() as EstablishmentSettings);
+    this.formOpen.set(false);
+    focusAfterRender(this.injector, this.host, '.settings__open-form');
   }
 
   protected async save(): Promise<void> {
@@ -107,6 +125,7 @@ export class SettingsComponent {
           },
         }),
       );
+      this.formOpen.set(false);
       this.saved.set(true);
       this.feedback.success('settings.saved');
     });
@@ -121,6 +140,11 @@ export class SettingsComponent {
 
   private show(settings: EstablishmentSettings): void {
     this.version.set(settings);
+    this.fillForm(settings);
+  }
+
+  private fillForm(settings: EstablishmentSettings): void {
+    this.submitted.set(false);
     this.form.reset({
       bookingHorizonDays: String(settings.bookingHorizonDays ?? 60),
       minimumNoticeHours: String(settings.minimumNoticeHours ?? 2),

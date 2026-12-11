@@ -55,6 +55,7 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
   });
 
   it('Given_NoValidEmailOrRole_When_Invited_Then_BlockedLocally', async () => {
+    await ui.click('.members__open-invite');
     await ui.fill('form.members__invite [formControlName="email"]', 'pas-un-email');
     await ui.submit('form.members__invite');
 
@@ -64,6 +65,7 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
 
   it('Given_AnEmailAndARole_When_Invited_Then_InvitationIsSentAndTheListReloaded', async () => {
     api.on(inviteMember, () => ({ id: 'm3', status: 'invited' }));
+    await ui.click('.members__open-invite');
     await ui.fill('form.members__invite [formControlName="email"]', 'nouveau@example.ci');
     await ui.check('form.members__invite input[data-role="secretary"]', true);
 
@@ -80,6 +82,7 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
 
   it('Given_TheRoleCanBeUnchecked_When_Toggled_Then_ItIsRemoved', async () => {
     api.on(inviteMember, () => ({ id: 'm3' }));
+    await ui.click('.members__open-invite');
     await ui.fill('form.members__invite [formControlName="email"]', 'a@b.ci');
     await ui.check('form.members__invite input[data-role="secretary"]', true);
     await ui.check('form.members__invite input[data-role="reception"]', true);
@@ -94,6 +97,7 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
     api.on(inviteMember, () => {
       throw problem(400, 'staff.practitioner_requires_verification');
     });
+    await ui.click('.members__open-invite');
     await ui.fill('form.members__invite [formControlName="email"]', 'a@b.ci');
     await ui.check('form.members__invite input[data-role="practitioner"]', true);
 
@@ -103,6 +107,7 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
   });
 
   it('Given_NoActiveEstablishment_When_Invited_Then_NothingIsSent', async () => {
+    await ui.click('.members__open-invite');
     TestBed.inject(ActiveEstablishmentService).set(null);
     await ui.settle();
     await ui.fill('form.members__invite [formControlName="email"]', 'a@b.ci');
@@ -143,5 +148,90 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
     await ui.settle();
 
     expect(ui.el.querySelector('.members__revoke')).toBeNull();
+  });
+
+  // Formulaire affiché à la demande (RCT-12-14).
+  describe('on-demand invitation form (RCT-12-14)', () => {
+    const emailField = (): HTMLInputElement => ui.el.querySelector('form.members__invite [formControlName="email"]') as HTMLInputElement;
+
+    it('Given_Members_When_Opened_Then_NoFormIsShownAndAnInviteButtonIsOffered', () => {
+      expect(ui.el.querySelector('form.members__invite')).toBeNull();
+      expect(ui.text('.members__open-invite')).toContain('Invite a member');
+    });
+
+    it('Given_TheInviteButton_When_Clicked_Then_TheFormIsShownTheButtonIsHiddenAndTheEmailFocused', async () => {
+      await ui.click('.members__open-invite');
+
+      expect(ui.el.querySelector('form.members__invite')).not.toBeNull();
+      expect(ui.el.querySelector('.members__open-invite')).toBeNull();
+      expect(document.activeElement).toBe(emailField());
+    });
+
+    it('Given_AnOpenForm_When_Cancelled_Then_TheInputIsDiscardedAndTheFocusGoesBackToTheButton', async () => {
+      await ui.click('.members__open-invite');
+      await ui.fill('form.members__invite [formControlName="email"]', 'pas-un-email');
+      await ui.check('form.members__invite input[data-role="secretary"]', true);
+      await ui.submit('form.members__invite');
+      expect(ui.el.querySelector('mat-error')).not.toBeNull();
+
+      await ui.click('.members__cancel');
+
+      expect(ui.el.querySelector('form.members__invite')).toBeNull();
+      expect(document.activeElement).toBe(ui.el.querySelector('.members__open-invite'));
+      await ui.click('.members__open-invite');
+      expect(emailField().value).toBe('');
+      expect((ui.el.querySelector('input[data-role="secretary"]') as HTMLInputElement).checked).toBe(false);
+      expect(ui.el.querySelector('mat-error')).toBeNull();
+      expect(ui.el.querySelector('.members__roles-error')).toBeNull();
+    });
+
+    it('Given_AnInvitationSent_When_Succeeded_Then_TheFormIsClosedAndTheConfirmationStaysVisible', async () => {
+      api.on(inviteMember, () => ({ id: 'm3', status: 'invited' }));
+      await ui.click('.members__open-invite');
+      await ui.fill('form.members__invite [formControlName="email"]', 'nouveau@example.ci');
+      await ui.check('form.members__invite input[data-role="secretary"]', true);
+
+      await ui.submit('form.members__invite');
+
+      expect(ui.el.querySelector('form.members__invite')).toBeNull();
+      expect(ui.text('.members__invited')).toContain('nouveau@example.ci');
+      expect(ui.el.querySelector('.members__open-invite')).not.toBeNull();
+    });
+
+    it('Given_AConfirmationShown_When_TheFormIsOpenedAgain_Then_TheConfirmationIsHidden', async () => {
+      api.on(inviteMember, () => ({ id: 'm3', status: 'invited' }));
+      await ui.click('.members__open-invite');
+      await ui.fill('form.members__invite [formControlName="email"]', 'nouveau@example.ci');
+      await ui.check('form.members__invite input[data-role="secretary"]', true);
+      await ui.submit('form.members__invite');
+
+      await ui.click('.members__open-invite');
+
+      expect(ui.el.querySelector('.members__invited')).toBeNull();
+    });
+
+    it('Given_AServerError_When_Invited_Then_TheFormStaysOpenWithTheInput', async () => {
+      api.on(inviteMember, () => {
+        throw problem(400, 'staff.practitioner_requires_verification');
+      });
+      await ui.click('.members__open-invite');
+      await ui.fill('form.members__invite [formControlName="email"]', 'a@b.ci');
+      await ui.check('form.members__invite input[data-role="practitioner"]', true);
+
+      await ui.submit('form.members__invite');
+
+      expect(ui.el.querySelector('form.members__invite')).not.toBeNull();
+      expect(emailField().value).toBe('a@b.ci');
+      expect((ui.el.querySelector('input[data-role="practitioner"]') as HTMLInputElement).checked).toBe(true);
+    });
+
+    it('Given_AnInvalidForm_When_Invited_Then_TheFormStaysOpen', async () => {
+      await ui.click('.members__open-invite');
+
+      await ui.submit('form.members__invite');
+
+      expect(ui.el.querySelector('form.members__invite')).not.toBeNull();
+      expect(api.paramsOf(inviteMember)).toHaveLength(0);
+    });
   });
 });

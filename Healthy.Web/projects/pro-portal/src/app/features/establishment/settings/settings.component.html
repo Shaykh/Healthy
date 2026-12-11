@@ -12,49 +12,70 @@
     <p class="settings__saved" role="status">{{ 'settings.saved' | transloco }}</p>
   }
 
-  <form class="settings__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <mat-form-field>
-      <mat-label>{{ 'settings.fields.bookingHorizonDays' | transloco }}</mat-label>
-      <input matInput inputmode="numeric" formControlName="bookingHorizonDays" />
-      @if (form.controls.bookingHorizonDays.invalid) {
-        <mat-error>{{ 'settings.errors.range' | transloco: { min: bounds.bookingHorizonDays.min, max: bounds.bookingHorizonDays.max } }}</mat-error>
+  @if (formOpen()) {
+    <form class="settings__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'settings.fields.bookingHorizonDays' | transloco }}</mat-label>
+        <input matInput inputmode="numeric" formControlName="bookingHorizonDays" />
+        @if (form.controls.bookingHorizonDays.invalid) {
+          <mat-error>{{ 'settings.errors.range' | transloco: { min: bounds.bookingHorizonDays.min, max: bounds.bookingHorizonDays.max } }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'settings.fields.minimumNoticeHours' | transloco }}</mat-label>
+        <input matInput inputmode="numeric" formControlName="minimumNoticeHours" />
+        @if (form.controls.minimumNoticeHours.invalid) {
+          <mat-error>{{ 'settings.errors.range' | transloco: { min: bounds.minimumNoticeHours.min, max: bounds.minimumNoticeHours.max } }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'settings.fields.freeCancellationHours' | transloco }}</mat-label>
+        <input matInput inputmode="numeric" formControlName="freeCancellationHours" />
+        @if (form.controls.freeCancellationHours.invalid) {
+          <mat-error>{{ 'settings.errors.range' | transloco: { min: bounds.freeCancellationHours.min, max: bounds.freeCancellationHours.max } }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'settings.fields.depositPercent' | transloco }}</mat-label>
+        <input matInput inputmode="numeric" formControlName="depositPercent" />
+        @if (form.controls.depositPercent.invalid) {
+          <mat-error>{{ 'settings.errors.range' | transloco: { min: bounds.depositPercent.min, max: bounds.depositPercent.max } }}</mat-error>
+        }
+      </mat-form-field>
+      <label class="settings__checkbox">
+        <input type="checkbox" formControlName="onSitePaymentAllowed" />
+        {{ 'settings.fields.onSitePaymentAllowed' | transloco }}
+      </label>
+      <mat-form-field class="settings__reminders">
+        <mat-label>{{ 'settings.fields.reminders' | transloco }}</mat-label>
+        <input matInput formControlName="reminders" />
+        <mat-hint>{{ 'settings.remindersHint' | transloco }}</mat-hint>
+      </mat-form-field>
+      @if (submitted() && form.controls.reminders.hasError('reminders')) {
+        <p class="settings__reminders-error" role="alert">{{ 'settings.errors.reminders' | transloco: { max: bounds.remindersMax } }}</p>
       }
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'settings.fields.minimumNoticeHours' | transloco }}</mat-label>
-      <input matInput inputmode="numeric" formControlName="minimumNoticeHours" />
-      @if (form.controls.minimumNoticeHours.invalid) {
-        <mat-error>{{ 'settings.errors.range' | transloco: { min: bounds.minimumNoticeHours.min, max: bounds.minimumNoticeHours.max } }}</mat-error>
-      }
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'settings.fields.freeCancellationHours' | transloco }}</mat-label>
-      <input matInput inputmode="numeric" formControlName="freeCancellationHours" />
-      @if (form.controls.freeCancellationHours.invalid) {
-        <mat-error>{{ 'settings.errors.range' | transloco: { min: bounds.freeCancellationHours.min, max: bounds.freeCancellationHours.max } }}</mat-error>
-      }
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'settings.fields.depositPercent' | transloco }}</mat-label>
-      <input matInput inputmode="numeric" formControlName="depositPercent" />
-      @if (form.controls.depositPercent.invalid) {
-        <mat-error>{{ 'settings.errors.range' | transloco: { min: bounds.depositPercent.min, max: bounds.depositPercent.max } }}</mat-error>
-      }
-    </mat-form-field>
-    <label class="settings__checkbox">
-      <input type="checkbox" formControlName="onSitePaymentAllowed" />
-      {{ 'settings.fields.onSitePaymentAllowed' | transloco }}
-    </label>
-    <mat-form-field class="settings__reminders">
-      <mat-label>{{ 'settings.fields.reminders' | transloco }}</mat-label>
-      <input matInput formControlName="reminders" />
-      <mat-hint>{{ 'settings.remindersHint' | transloco }}</mat-hint>
-    </mat-form-field>
-    @if (submitted() && form.controls.reminders.hasError('reminders')) {
-      <p class="settings__reminders-error" role="alert">{{ 'settings.errors.reminders' | transloco: { max: bounds.remindersMax } }}</p>
-    }
+      <div class="settings__actions">
+        <button mat-flat-button type="submit" [disabled]="busy()">{{ 'settings.save' | transloco }}</button>
+        <button mat-button type="button" class="settings__cancel" (click)="closeForm()">{{ 'settings.cancel' | transloco }}</button>
+      </div>
+    </form>
+  } @else if (version(); as current) {
+    <dl class="settings__summary">
+      <dt>{{ 'settings.fields.bookingHorizonDays' | transloco }}</dt>
+      <dd>{{ current.bookingHorizonDays }}</dd>
+      <dt>{{ 'settings.fields.minimumNoticeHours' | transloco }}</dt>
+      <dd>{{ current.minimumNoticeHours }}</dd>
+      <dt>{{ 'settings.fields.freeCancellationHours' | transloco }}</dt>
+      <dd>{{ current.freeCancellationHours }}</dd>
+      <dt>{{ 'settings.fields.depositPercent' | transloco }}</dt>
+      <dd>{{ current.depositPercent }} %</dd>
+      <dt>{{ 'settings.fields.onSitePaymentAllowed' | transloco }}</dt>
+      <dd>{{ (current.onSitePaymentAllowed ? 'settings.yes' : 'settings.no') | transloco }}</dd>
+      <dt>{{ 'settings.fields.reminders' | transloco }}</dt>
+      <dd>{{ (current.reminders ?? []).join(', ') || ('settings.noReminders' | transloco) }}</dd>
+    </dl>
     <div class="settings__actions">
-      <button mat-flat-button type="submit" [disabled]="busy()">{{ 'settings.save' | transloco }}</button>
+      <button mat-stroked-button type="button" class="settings__open-form" (click)="openForm()">{{ 'settings.edit' | transloco }}</button>
     </div>
-  </form>
+  }
 </section>

@@ -82,6 +82,12 @@ describe('ProfileComponent (US-007, D16)', () => {
     fixture.detectChanges();
   };
 
+  /** Ouvre le formulaire du profil (affiché à la demande, RCT-12-14). */
+  const openForm = async (): Promise<void> => {
+    (el.querySelector('.profile__open-form') as HTMLButtonElement).click();
+    await settle();
+  };
+
   const type = async (name: string, value: string): Promise<void> => {
     const input = el.querySelector(`[formControlName="${name}"]`) as HTMLInputElement;
     input.value = value;
@@ -110,6 +116,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
   it('Given_NoProfileYet_When_Opened_Then_AnEmptyFormIsShownWithoutSubmitOrDocuments', async () => {
     await create('none');
+    await openForm();
 
     expect((el.querySelector('[formControlName="firstName"]') as HTMLInputElement).value).toBe('');
     expect(el.querySelector('.profile__submit')).toBeNull();
@@ -119,6 +126,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
   it('Given_EmptyForm_When_Saved_Then_RequiredFieldsAreReportedAndNothingIsSent', async () => {
     await create('none');
+    await openForm();
 
     await submitForm();
 
@@ -128,6 +136,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
   it('Given_ProfessionWithOrder_When_NumberIsMissing_Then_ItIsRequiredButNotForOtherProfessions', async () => {
     await create('none');
+    await openForm();
     await type('firstName', 'Awa');
     await type('lastName', 'Traoré');
     await pick('profession', 'doctor');
@@ -144,6 +153,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
   it('Given_ValidForm_When_FirstSaved_Then_ProfileIsCreatedAndTheTokenIsRefreshedUntilProfessionalId', async () => {
     await create('none');
+    await openForm();
     api.on(updateMyProfessionalProfile, () => profile());
     await type('firstName', 'Awa');
     await type('lastName', 'Traoré');
@@ -165,6 +175,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
   it('Given_TheClaimNeverAppears_When_FirstSaved_Then_AnExplicitPendingMessageIsShown', async () => {
     await create('none');
+    await openForm();
     refreshUntil.mockResolvedValue(false);
     api.on(updateMyProfessionalProfile, () => profile());
     await type('firstName', 'Awa');
@@ -178,6 +189,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
   it('Given_AnExistingProfile_When_Saved_Then_NoTokenRefreshIsNeeded', async () => {
     await create(profile());
+    await openForm();
     api.on(updateMyProfessionalProfile, () => profile({ bio: 'x' }));
 
     await submitForm();
@@ -189,6 +201,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
   it('Given_ARefusedSave_When_ProblemReturned_Then_TheTranslatedMessageByCodeIsShown', async () => {
     await create(profile());
+    await openForm();
     api.on(updateMyProfessionalProfile, () => {
       throw problem(400, 'staff.invalid_referential_code');
     });
@@ -246,6 +259,7 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(el.querySelector('[data-kind-row="identity"] .profile__doc-done')).toBeNull();
     expect(el.querySelector('[data-kind-row="order_registration"]')).not.toBeNull();
 
+    await openForm();
     await pick('profession', 'nurse');
     expect(el.querySelector('[data-kind-row="order_registration"]')).toBeNull();
   });
@@ -266,6 +280,7 @@ describe('ProfileComponent (US-007, D16)', () => {
 
   it('Given_AProfessionWithOrder_When_Selected_Then_TheOrderNumberIsMarkedRequiredOnlyForIt', async () => {
     await create(profile());
+    await openForm();
     const orderField = (): Element | null =>
       el.querySelector('input[formControlName="orderNumber"]')?.closest('mat-form-field') ?? null;
 
@@ -280,6 +295,7 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(el.querySelector('[data-kind-row="practice_authorisation"]')).toBeNull();
     api.on(uploadVerificationDocument, () => ({ id: 'd3', kind: 'practice_authorisation' }));
 
+    await openForm();
     await pick('profession', 'nurse');
     const row = el.querySelector('[data-kind-row="practice_authorisation"]');
     expect(row?.textContent).toContain('Practice authorisation');
@@ -419,6 +435,7 @@ describe('ProfileComponent (US-007, D16)', () => {
     fixture = TestBed.createComponent(ProfileComponent);
     el = fixture.nativeElement as HTMLElement;
     await settle();
+    await openForm();
 
     expect(el.querySelector('.profile__error')?.textContent).toContain(ERR.common.internal);
     expect((el.querySelector('[formControlName="firstName"]') as HTMLInputElement).value).toBe('Awa');
@@ -455,5 +472,253 @@ describe('ProfileComponent (US-007, D16)', () => {
     await settle();
 
     expect(el.querySelector('.profile__error')).not.toBeNull();
+  });
+
+  // Formulaires affichés à la demande (RCT-12-14).
+  describe('on-demand forms (RCT-12-14)', () => {
+    const readText = (): string => el.querySelector('.profile__summary')?.textContent ?? '';
+    const firstName = (): HTMLInputElement => el.querySelector('[formControlName="firstName"]') as HTMLInputElement;
+    const openButton = (): HTMLButtonElement | null => el.querySelector('.profile__open-form');
+    const cancel = async (): Promise<void> => {
+      (el.querySelector('.profile__cancel') as HTMLButtonElement).click();
+      await settle();
+    };
+
+    it('Given_AnExistingProfile_When_Opened_Then_ValuesAreReadOnlyWithAnEditButtonAndNoInput', async () => {
+      await create(profile());
+
+      expect(el.querySelector('form.profile__form')).toBeNull();
+      expect(el.querySelector('[formControlName]')).toBeNull();
+      const text = readText();
+      expect(text).toContain('Awa Traoré');
+      expect(text).toContain('Médecin');
+      expect(text).toContain('Cardiologie');
+      expect(text).toContain('CI-123');
+      expect(openButton()?.textContent).toContain('Edit my profile');
+    });
+
+    it('Given_EmptyOptionalValues_When_Opened_Then_ALabelReplacesThem', async () => {
+      await create(profile({ orderNumber: undefined, specialtyCodes: undefined, gender: undefined, bio: undefined }));
+
+      expect(readText().match(/Not provided/g)).toHaveLength(4);
+    });
+
+    it('Given_AGenderAndABio_When_Opened_Then_TheyAreRead', async () => {
+      await create(profile({ gender: 'female', bio: 'Cardiologue' }));
+
+      expect(readText()).toContain('Female');
+      expect(readText()).toContain('Cardiologue');
+      expect(readText()).not.toContain('Not provided');
+    });
+
+    it('Given_AProfessionWithoutOrder_When_Opened_Then_TheOrderNumberIsNotListed', async () => {
+      await create(profile({ profession: 'nurse', orderNumber: undefined }));
+
+      expect(readText()).not.toContain('order registration number');
+    });
+
+    it('Given_AnUnknownProfessionCode_When_Opened_Then_TheCodeIsRead', async () => {
+      await create(profile({ profession: 'midwife', specialtyCodes: ['unknown'] }));
+
+      expect(readText()).toContain('midwife');
+      expect(readText()).toContain('unknown');
+    });
+
+    it('Given_TheProfileIsStillLoading_When_Opened_Then_NeitherTheReadingNorTheCreationButtonIsShown', async () => {
+      await create(profile());
+      api.on(getMyProfessionalProfile, () => new Promise(() => undefined));
+      fixture = TestBed.createComponent(ProfileComponent);
+      el = fixture.nativeElement as HTMLElement;
+      await settle();
+
+      expect(openButton()).toBeNull();
+      expect(el.querySelector('.profile__empty')).toBeNull();
+      expect(el.querySelector('form.profile__form')).toBeNull();
+    });
+
+    it('Given_AnExistingProfile_When_TheEditButtonIsClicked_Then_ThePrefilledFormReplacesTheReadingAndTheButtonIsHidden', async () => {
+      await create(profile());
+
+      await openForm();
+
+      expect(firstName().value).toBe('Awa');
+      expect(el.querySelector('.profile__summary')).toBeNull();
+      expect(openButton()).toBeNull();
+      expect(document.activeElement).toBe(firstName());
+    });
+
+    it('Given_AnOpenForm_When_Cancelled_Then_TheTypedValuesAreDiscardedAndTheFocusGoesBackToTheButton', async () => {
+      await create(profile());
+      await openForm();
+      await type('firstName', 'Modified');
+      await pick('profession', 'nurse');
+
+      await cancel();
+
+      expect(el.querySelector('form.profile__form')).toBeNull();
+      expect(readText()).toContain('Awa Traoré');
+      expect(readText()).toContain('Médecin');
+      expect(document.activeElement).toBe(openButton());
+      expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(0);
+      await openForm();
+      expect(firstName().value).toBe('Awa');
+      expect(el.querySelector('[data-kind-row="order_registration"]')).not.toBeNull();
+    });
+
+    it('Given_AnOpenFormWithErrorsShown_When_CancelledAndReopened_Then_NoErrorIsShownAnymore', async () => {
+      await create(profile());
+      await openForm();
+      await type('firstName', '');
+      await submitForm();
+      expect(el.querySelector('mat-error')).not.toBeNull();
+
+      await cancel();
+      await openForm();
+
+      expect(el.querySelector('mat-error')).toBeNull();
+      expect(firstName().value).toBe('Awa');
+    });
+
+    it('Given_AValidEdit_When_Saved_Then_TheFormIsClosedAndTheReadingShowsTheNewValues', async () => {
+      await create(profile());
+      await openForm();
+      api.on(updateMyProfessionalProfile, () => profile({ firstName: 'Fanta', bio: 'Nouvelle présentation' }));
+      await type('firstName', 'Fanta');
+
+      await submitForm();
+
+      expect(el.querySelector('form.profile__form')).toBeNull();
+      expect(readText()).toContain('Fanta Traoré');
+      expect(readText()).toContain('Nouvelle présentation');
+      expect(el.querySelector('.profile__saved')).not.toBeNull();
+      expect(notifications.summaries('success')).toEqual(['Profile saved.']);
+    });
+
+    it('Given_AServerError_When_Saved_Then_TheFormStaysOpenWithTheTypedValues', async () => {
+      await create(profile());
+      await openForm();
+      api.on(updateMyProfessionalProfile, () => {
+        throw problem(400, 'staff.invalid_referential_code');
+      });
+      await type('firstName', 'Fanta');
+
+      await submitForm();
+
+      expect(el.querySelector('form.profile__form')).not.toBeNull();
+      expect(firstName().value).toBe('Fanta');
+      expect(el.querySelector('.profile__error')?.textContent).toContain(ERR.staff.invalid_referential_code);
+    });
+
+    it('Given_AnInvalidForm_When_Saved_Then_TheFormStaysOpen', async () => {
+      await create(profile());
+      await openForm();
+      await type('firstName', '');
+
+      await submitForm();
+
+      expect(el.querySelector('form.profile__form')).not.toBeNull();
+      expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(0);
+    });
+
+    it('Given_AnOpenForm_When_TheSavedMessageWasShown_Then_OpeningAgainHidesIt', async () => {
+      await create(profile());
+      await openForm();
+      api.on(updateMyProfessionalProfile, () => profile());
+      await submitForm();
+      expect(el.querySelector('.profile__saved')).not.toBeNull();
+
+      await openForm();
+
+      expect(el.querySelector('.profile__saved')).toBeNull();
+    });
+
+    it('Given_NoProfile_When_Opened_Then_AMessageAndACreationButtonReplaceTheReading', async () => {
+      await create('none');
+
+      expect(el.querySelector('.profile__empty')?.textContent).toContain('not created your profile');
+      expect(openButton()?.textContent).toContain('Create my profile');
+      expect(el.querySelector('.profile__summary')).toBeNull();
+      expect(el.querySelector('form.profile__form')).toBeNull();
+
+      await openForm();
+
+      expect(firstName().value).toBe('');
+      expect(el.querySelector('.profile__empty')).toBeNull();
+      expect(openButton()).toBeNull();
+    });
+
+    it('Given_NoProfile_When_TheFormIsCancelled_Then_TheTypedValuesAreDiscardedAndTheCreationButtonIsBack', async () => {
+      await create('none');
+      await openForm();
+      await type('firstName', 'Awa');
+      await pick('profession', 'doctor');
+
+      await cancel();
+
+      expect(el.querySelector('form.profile__form')).toBeNull();
+      expect(document.activeElement).toBe(openButton());
+      await openForm();
+      expect(firstName().value).toBe('');
+      expect((el.querySelector('select[formControlName="profession"]') as HTMLSelectElement).value).toBe('');
+    });
+
+    it('Given_NoProfile_When_FirstSaved_Then_TheFormIsClosedAndTheProfileIsRead', async () => {
+      await create('none');
+      await openForm();
+      api.on(updateMyProfessionalProfile, () => profile());
+      await type('firstName', 'Awa');
+      await type('lastName', 'Traoré');
+      await pick('profession', 'doctor');
+      await type('orderNumber', 'CI-123');
+
+      await submitForm();
+
+      expect(el.querySelector('form.profile__form')).toBeNull();
+      expect(readText()).toContain('Awa Traoré');
+    });
+
+    it('Given_AProfile_When_Opened_Then_NoFileInputIsVisibleAndEachKindHasAnUploadButton', async () => {
+      await create(profile());
+
+      const inputs = Array.from(el.querySelectorAll('input[type=file]')) as HTMLInputElement[];
+      expect(inputs).toHaveLength(3);
+      expect(inputs.every((input) => input.hidden)).toBe(true);
+      for (const kind of ['diploma', 'order_registration', 'identity']) {
+        const button = el.querySelector(`[data-kind-row="${kind}"] .profile__upload`) as HTMLButtonElement;
+        expect(button.textContent).toContain('Upload');
+        expect(button.getAttribute('aria-label')).toContain('(required)');
+      }
+    });
+
+    it('Given_ADepositedDocument_When_Opened_Then_TheButtonOffersToReplaceIt', async () => {
+      await create(profile({ documents: [{ id: 'd1', kind: 'diploma' }] }));
+
+      expect(el.querySelector('[data-kind-row="diploma"] .profile__upload')?.textContent).toContain('Replace');
+      expect(el.querySelector('[data-kind-row="identity"] .profile__upload')?.textContent).toContain('Upload');
+    });
+
+    it('Given_AnUploadButton_When_Clicked_Then_TheHiddenFilePickerIsTriggered', async () => {
+      await create(profile());
+      const input = el.querySelector('input[type=file][data-kind="diploma"]') as HTMLInputElement;
+      const click = vi.spyOn(input, 'click').mockImplementation(() => undefined);
+
+      (el.querySelector('[data-kind-row="diploma"] .profile__upload') as HTMLButtonElement).click();
+
+      expect(click).toHaveBeenCalledTimes(1);
+    });
+
+    it('Given_ABusyScreen_When_Uploading_Then_TheUploadButtonsAreDisabled', async () => {
+      await create(profile());
+      let release: () => void = () => undefined;
+      api.on(uploadVerificationDocument, () => new Promise((resolve) => (release = () => resolve({ id: 'd2', kind: 'diploma' }))));
+      const pending = upload('diploma', new File(['%PDF'], 'diplome.pdf', { type: 'application/pdf' }));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect((el.querySelector('.profile__upload') as HTMLButtonElement).disabled).toBe(true);
+      });
+
+      release();
+      await pending;
+    });
   });
 });

@@ -117,7 +117,7 @@ describe('routes of the professional screens (D16)', () => {
         provideRouter(routes),
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
-        { provide: EstablishmentNamesService, useValue: { load: () => Promise.resolve(), nameOf: (id: string) => id } },
+        { provide: EstablishmentNamesService, useValue: { load: () => Promise.resolve(), nameOf: (id: string) => id, summaries: () => [] } },
         { provide: AUTH_CONFIG, useValue: { enabled: true, url: 'http://kc', realm: 'professionals', clientId: 'healthy-pro-web' } },
       ],
     });
@@ -137,7 +137,9 @@ describe('routes of the professional screens (D16)', () => {
 
   it.each([
     ['/profile', 'hy-profile'],
-    ['/establishment', 'hy-establishment'],
+    // RCT-12-15 : un membre sans le rôle d'administrateur (ici `secretary`) voit la vue de membre, et non plus la vue
+    // d'administration dont les lectures lui sont refusées (POL-111) ; la vue d'administration est vérifiée ci-dessous.
+    ['/establishment', 'hy-establishment-member'],
     ['/invitation/tok', 'hy-invitation'],
   ])('Given_%s_When_Navigated_Then_TheScreenIsDisplayed', async (url, selector) => {
     const { el } = await navigate(url, ['secretary']);
@@ -149,6 +151,13 @@ describe('routes of the professional screens (D16)', () => {
     const { el } = await navigate(`/establishment/${screen}`, ['establishment_admin']);
 
     expect(el.querySelector(`hy-${screen}`)).not.toBeNull();
+  });
+
+  it('Given_AnEstablishmentAdmin_When_MyEstablishmentIsOpened_Then_TheAdministrationViewIsDisplayed', async () => {
+    const { el } = await navigate('/establishment', ['establishment_admin']);
+
+    expect(el.querySelector('hy-establishment')).not.toBeNull();
+    expect(el.querySelector('hy-establishment-member')).toBeNull();
   });
 
   it('Given_APractitionerWhoIsNotAdmin_When_ActsIsOpened_Then_TheScreenIsDisplayed', async () => {
@@ -169,6 +178,7 @@ describe('routes of the professional screens (D16)', () => {
 
     expect(el.querySelector(`hy-${screen}`)).toBeNull();
     expect(TestBed.inject(Router).url).toBe('/establishment');
+    expect(el.querySelector('hy-establishment-member')).not.toBeNull();
     expect(harness).toBeTruthy();
   });
 });

@@ -30,28 +30,39 @@
   </ul>
 
   <h2>{{ 'members.inviteTitle' | transloco }}</h2>
-  <form class="members__invite" [formGroup]="form" (ngSubmit)="invite()" novalidate>
-    <mat-form-field>
-      <mat-label>{{ 'members.email' | transloco }}</mat-label>
-      <input matInput type="email" formControlName="email" autocomplete="off" />
-      @if (form.controls.email.hasError('required')) {
-        <mat-error>{{ 'members.errors.emailRequired' | transloco }}</mat-error>
-      } @else if (form.controls.email.hasError('email')) {
-        <mat-error>{{ 'members.errors.emailInvalid' | transloco }}</mat-error>
-      }
-    </mat-form-field>
-    <fieldset class="members__roles-choice">
-      <legend>{{ 'members.rolesLegend' | transloco }}</legend>
-      @for (role of roles; track role) {
-        <label>
-          <input type="checkbox" [attr.data-role]="role" [checked]="selectedRoles().includes(role)" (change)="toggleRole(role, $any($event.target).checked)" />
-          {{ 'membership.roles.' + role | transloco }}
-        </label>
-      }
-      @if (submitted() && selectedRoles().length === 0) {
-        <p class="members__roles-error" role="alert">{{ 'members.errors.roleRequired' | transloco }}</p>
-      }
-    </fieldset>
-    <button mat-flat-button type="submit" [disabled]="busy()">{{ 'members.invite' | transloco }}</button>
-  </form>
+  @if (!inviteFormOpen()) {
+    <div class="members__actions">
+      <button mat-stroked-button type="button" class="members__open-invite" (click)="openInviteForm()">
+        {{ 'members.openInvite' | transloco }}
+      </button>
+    </div>
+  } @else {
+    <form class="members__invite" [formGroup]="form" (ngSubmit)="invite()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'members.email' | transloco }}</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="off" />
+        @if (form.controls.email.hasError('required')) {
+          <mat-error>{{ 'members.errors.emailRequired' | transloco }}</mat-error>
+        } @else if (form.controls.email.hasError('email')) {
+          <mat-error>{{ 'members.errors.emailInvalid' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+      <fieldset class="members__roles-choice">
+        <legend>{{ 'members.rolesLegend' | transloco }}</legend>
+        @for (role of roles; track role) {
+          <label>
+            <input type="checkbox" [attr.data-role]="role" [checked]="selectedRoles().includes(role)" (change)="toggleRole(role, $any($event.target).checked)" />
+            {{ 'membership.roles.' + role | transloco }}
+          </label>
+        }
+        @if (submitted() && selectedRoles().length === 0) {
+          <p class="members__roles-error" role="alert">{{ 'members.errors.roleRequired' | transloco }}</p>
+        }
+      </fieldset>
+      <div class="members__actions">
+        <button mat-flat-button type="submit" [disabled]="busy()">{{ 'members.invite' | transloco }}</button>
+        <button mat-button type="button" class="members__cancel" (click)="closeInviteForm()">{{ 'members.cancel' | transloco }}</button>
+      </div>
+    </form>
+  }
 </section>

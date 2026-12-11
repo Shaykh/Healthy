@@ -1,0 +1,26 @@
+.establishment-member {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hy-space-12);
+  max-width: 48rem;
+}
+
+.establishment-member__title {
+  margin: 0;
+}
+
+.establishment-member__name,
+.establishment-member__status,
+.establishment-member__roles {
+  margin: 0;
+}
+
+.establishment-member__hint {
+  margin: 0;
+  color: var(--hy-color-text-secondary);
+}
+
+.establishment-member__links {
+  display: flex;
+  gap: var(--hy-space-16);
+}

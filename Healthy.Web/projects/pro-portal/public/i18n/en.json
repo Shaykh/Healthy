@@ -54,6 +54,11 @@
     "creationInProgress": "Profile creation in progress: your account is being updated, reload the page in a moment.",
     "saved": "Profile saved.",
     "save": "Save",
+    "edit": "Edit my profile",
+    "create": "Create my profile",
+    "cancel": "Cancel",
+    "empty": "You have not created your profile yet.",
+    "notProvided": "Not provided",
     "submit": "Submit for verification",
     "fields": {
       "firstName": "First name",
@@ -81,6 +86,8 @@
       "requiredLegend": "Required to submit the profile.",
       "afterSave": "Save your profile to upload your supporting documents.",
       "done": "Uploaded",
+      "upload": "Upload",
+      "replace": "Replace",
       "kinds": {
         "diploma": "Diploma",
         "order_registration": "Order registration",
@@ -101,6 +108,10 @@
     "chooseHint": "Choose an establishment in the selector at the top of the page.",
     "creationInProgress": "Creation in progress: your account is being updated, reload the page in a moment.",
     "create": "Create the establishment",
+    "openCreate": "Create an establishment",
+    "cancel": "Cancel",
+    "editInfo": "Edit the information",
+    "notProvided": "Not provided",
     "save": "Save",
     "submit": "Submit for verification",
     "info": "Information",
@@ -167,11 +178,18 @@
     "authorisation": {
       "title": "Authorisation to practise",
       "hint": "PDF, JPEG or PNG, 10 MB maximum. It is required to submit the establishment.",
-      "uploaded": "Authorisation uploaded."
+      "upload": "Upload the authorisation",
+    "empty": "No document uploaded yet.",
+    "uploaded": "Authorisation uploaded."
     },
     "created": "Establishment created.",
     "infoSaved": "Establishment information saved.",
     "submittedNotice": "Establishment submitted for verification."
+  },
+  "establishmentMember": {
+    "rolesLabel": "Your roles:",
+    "managedByAdmins": "The establishment’s details, sites and members are managed by its administrators.",
+    "links": "Member area"
   },
   "members": {
     "back": "Back to my establishment",
@@ -180,6 +198,8 @@
     "expiresAt": "expires on {{date}}",
     "revoke": "Remove",
     "inviteTitle": "Invite a member",
+    "openInvite": "Invite a member",
+    "cancel": "Cancel",
     "email": "Professional e-mail address",
     "rolesLegend": "Roles",
     "invite": "Send the invitation",
@@ -197,6 +217,8 @@
     "empty": "No act yet.",
     "cmu": "CMU",
     "addTitle": "Add an act",
+    "open": "Add an act",
+    "cancel": "Cancel",
     "add": "Add the act",
     "fields": {
       "label": "Label",
@@ -222,6 +244,11 @@
     "version": "Current version: {{version}}",
     "saved": "Settings saved: a new version is in force.",
     "save": "Save",
+    "edit": "Edit the settings",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No",
+    "noReminders": "None",
     "fields": {
       "bookingHorizonDays": "Booking horizon (days)",
       "minimumNoticeHours": "Minimum notice before an appointment (hours)",

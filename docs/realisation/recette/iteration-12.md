@@ -73,26 +73,26 @@ Les libellés ci-dessous sont ceux des écrans (français ; bascule `en` par le 
 
 ### Inscription et profil (CT-12-001, 002, 004)
 1. Ouvrir le portail pro, se connecter : sur l'écran Keycloak choisir l'inscription, saisir e-mail, nom, prénom et mot de passe. Ouvrir Mailpit, cliquer le lien de vérification de l'adresse, se reconnecter.
-2. Menu **Mon profil** (« Mon profil professionnel ») : choisir profession et spécialités, saisir le numéro d'Ordre, **Enregistrer** (« Profil enregistré. »). Statut « Brouillon ».
-3. **Soumettre pour vérification** sans pièce : un message nomme la pièce manquante. Dans « Justificatifs », tenter le fichier renommé `.pdf` et le fichier de plus de 10 Mo : refus avant envoi (type et taille). Déposer diplôme, pièce d'Ordre et pièce d'identité, puis soumettre : statut « Vérification en cours ».
+2. Menu **Mon profil** (« Mon profil professionnel ») : sans profil, un message et **Créer mon profil** (le formulaire n'apparaît qu'après ce clic ; **Annuler** le referme et efface la saisie). Choisir profession et spécialités, saisir le numéro d'Ordre, **Enregistrer** (« Profil enregistré. ») : le formulaire se referme et le profil s'affiche en lecture, avec **Modifier mon profil**. Statut « Brouillon ».
+3. **Soumettre pour vérification** sans pièce : un message nomme la pièce manquante. Dans « Justificatifs » (aucun champ fichier visible : cliquer **Déposer**, **Remplacer** si la pièce l'est déjà), tenter le fichier renommé `.pdf` et le fichier de plus de 10 Mo : refus avant envoi (type et taille). Déposer diplôme, pièce d'Ordre et pièce d'identité, puis soumettre : statut « Vérification en cours ».
 4. Attendu : après l'enregistrement, le jeton suivant porte `professional_id` (le portail rafraîchit tout seul ; au-delà de 30 s un message « création en cours » s'affiche).
 
 ### Vérification d'un professionnel (CT-12-003, 012, 013)
 1. Dans le back-office, se connecter en `platform-verifier`. Menu **Vérifications** : le professionnel figure dans la file (plus ancienne soumission d'abord) ; **Ouvrir le dossier**.
 2. **Ouvrir (lien valable 5 minutes)** sur un justificatif : le fichier s'ouvre dans un nouvel onglet ; recopier le lien et le rouvrir après plus de 5 minutes : refus. Vérifier la ligne de lecture dans le journal d'audit (requête SQL de [RUNBOOKS](../../RUNBOOKS.md), action `read-document`).
 3. **Refuser** sans motif : bouton bloqué (« Un motif est obligatoire pour refuser un dossier. »). Saisir un motif puis refuser : « Dossier refusé ».
-4. Côté portail pro (rechargement) : bandeau « Votre profil a été refusé » avec le motif ; corriger, **Soumettre pour vérification** à nouveau. E-mail du refus visible dans Mailpit.
+4. Côté portail pro (rechargement) : bandeau « Votre profil a été refusé » avec le motif ; corriger (**Modifier mon profil**, puis **Enregistrer**), **Soumettre pour vérification** à nouveau. E-mail du refus visible dans Mailpit.
 5. Retour back-office : **Valider** (« Dossier validé »). Mailpit : e-mail « profil vérifié ». Portail pro : statut « Vérifié » et badge « Profil vérifié ».
 
 ### Établissement (CT-12-005 à 008, 011, 017)
-1. Menu **Mon établissement** : « Créer l'établissement » (un cabinet) ; l'utilisateur en devient administrateur ; le sélecteur d'établissement du bandeau affiche son **nom** après le rafraîchissement du jeton.
+1. Menu **Mon établissement** : **Créer un établissement** (le formulaire n'apparaît qu'après ce clic), puis « Créer l'établissement » (un cabinet) ; l'utilisateur en devient administrateur ; le sélecteur d'établissement du bandeau affiche son **nom** après le rafraîchissement du jeton. Les informations s'affichent en lecture ; **Modifier les informations** ouvre le formulaire (**Annuler** le referme, un seul formulaire est ouvert à la fois avec celui du site).
 2. **Sites** : le formulaire n'apparaît qu'après **Ajouter un site** (**Annuler** le referme). Sans adresse ni point de repère, ou sans horaires : refusé localement (« Renseignez une adresse ou un point de repère. », horaires obligatoires). Avec commune, point de repère et horaires, position vide : accepté ; le formulaire se referme et le site apparaît en carte, nom et valeurs en gras (commune, point de repère, horaires). Essayer aussi « Utiliser ma position » ou latitude et longitude. Un site enregistré incomplet (avant RCT-12-10) porte la mention « Site incomplet ».
-3. **Soumettre pour vérification** sans l'**Autorisation d'exercer** : refus nommant la pièce (et `directory.missing_site` sans site complet) ; déposer l'autorisation (pour un cabinet aussi : « Autorisation déposée. », RCT-12-08) puis soumettre : « Vérification en cours ».
-4. Menu **Actes et tarifs** (aussi pour un `practitioner` non administrateur, qui n'y voit que le lien « Actes » et crée ses propres actes sans choisir de praticien) : créer un acte de 25 min à 15 000 XOF (accepté), 7 min (refusé : multiple de 5). Menu **Paramètres de l'établissement** : délai d'annulation de 100 h refusé (borne 72 h), 48 h accepté (« Paramètres enregistrés : une nouvelle version est en vigueur. »).
+3. **Soumettre pour vérification** sans l'**Autorisation d'exercer** : refus nommant la pièce (et `directory.missing_site` sans site complet) ; déposer l'autorisation (bouton **Déposer l'autorisation**, aucun champ fichier visible ; pour un cabinet aussi : « Autorisation déposée. », RCT-12-08) puis soumettre : « Vérification en cours ».
+4. Menu **Actes et tarifs** (aussi pour un `practitioner` non administrateur, qui n'y voit que le lien « Actes » et crée ses propres actes sans choisir de praticien) : **Ajouter un acte** (le formulaire n'apparaît qu'après ce clic), créer un acte de 25 min à 15 000 XOF (accepté), 7 min (refusé : multiple de 5). Menu **Paramètres de l'établissement** : les valeurs en vigueur s'affichent en lecture, **Modifier les paramètres** ouvre le formulaire ; délai d'annulation de 100 h refusé (borne 72 h), 48 h accepté (« Paramètres enregistrés : une nouvelle version est en vigueur. »).
 5. Back-office : valider l'établissement. Portail pro : statut « Vérifié » avec l'explication « vérifié, non publié » si aucun praticien vérifié n'est membre ; le créateur étant vérifié et `practitioner` du cabinet, constater « Publié ». E-mail « établissement vérifié » dans Mailpit.
 
 ### Invitation (CT-12-009, 010)
-1. **Membres et invitations** : inviter un second professionnel par son e-mail (rôle `secretary`) ; essayer `practitioner` pour un professionnel non vérifié (refusé) ; essayer de retirer le rôle du seul administrateur (refusé).
+1. **Membres et invitations** : **Inviter un membre** (le formulaire n'apparaît qu'après ce clic), inviter un second professionnel par son e-mail (rôle `secretary`) ; essayer `practitioner` pour un professionnel non vérifié (refusé) ; essayer de retirer le rôle du seul administrateur (refusé).
 2. Mailpit : ouvrir l'e-mail d'invitation, suivre le lien `http://localhost:4202/invitation/<jeton>`.
 3. Se connecter avec un **autre** compte que le destinataire : refus (`404`). Se connecter avec le bon compte : **Accepter l'invitation** ; l'établissement apparaît dans le sélecteur après le rafraîchissement du jeton.
 
@@ -100,7 +100,7 @@ Les libellés ci-dessous sont ceux des écrans (français ; bascule `en` par le 
 Back-office, **Vérifications** : refuser un établissement soumis avec un motif (e-mail aux administrateurs dans Mailpit, bandeau « Votre établissement a été refusé » côté portail), le corriger et le soumettre à nouveau, puis le valider.
 
 ### Suspension (CT-12-015)
-Back-office en `platform-admin`, menu **Suspensions** : rechercher un professionnel puis un établissement (identifiant ou nom ; « Aucun résultat » pour un inconnu), **Suspendre** avec un motif (sans motif : refusé), avec puis sans l'option d'annulation des rendez-vous à venir ; le statut passe à « Suspendu », la publication est retirée ; **Lever la suspension** (« Suspension levée »).
+Back-office en `platform-admin`, menu **Suspensions** : rechercher un professionnel puis un établissement (identifiant ou nom ; « Aucun résultat » pour un inconnu), choisir le compte puis **Suspendre** (le formulaire n'apparaît qu'après ce clic ; **Annuler** le referme et efface la saisie) avec un motif (sans motif : refusé), avec puis sans l'option d'annulation des rendez-vous à venir ; le statut passe à « Suspendu », la publication est retirée ; **Lever la suspension** (« Suspension levée »).
 
 ### Référentiels (CT-12-016)
 Menu **Référentiels** : choisir « spécialités », désactiver une spécialité ; elle n'est plus proposée dans le profil d'un nouveau professionnel mais reste affichée sur le profil de celui qui la porte. Réactiver.
@@ -124,7 +124,7 @@ Au 10/12/2026 : **recette en cours** (préparée le 09/12/2026, Task 13).
 
 ## Anomalies
 
-Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-13). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.
+Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-15). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.
 
 À revérifier après reconstruction des images (Directory, portail pro) :
 
@@ -134,3 +134,5 @@ Les anomalies constatées pendant la campagne et leur correction sont tracées d
 - RCT-12-11 : à la reconnexion au back-office, la page demandait « Code à usage unique » sans dire d'où vient ce code ; le libellé nomme désormais l'application d'authentification (appliqué à la pile de recette par l'API d'administration, voir RUNBOOKS).
 - RCT-12-12 : le portail pro n'avait pas de fil d'Ariane ; il en affiche un sous l'en-tête (accueil, « Mon établissement », puis la sous-page), masqué sur l'accueil. À vérifier sur Mon profil, Mon établissement, Membres, Actes, Paramètres, en français et en anglais.
 - RCT-12-13 : les rôles d'un membre s'affichaient en code (« establishment_admin, practitioner ») ; ils sont traduits dans « Membres et invitations », le sélecteur d'établissement et la recherche du support du back-office (rôles et statut).
+- RCT-12-15 : un membre invité (praticien, secrétaire…) voyait « Accès refusé » en arrivant sur « Mon établissement » après acceptation ; il voit désormais une vue de membre (nom et statut de l'établissement, ses rôles, lien « Actes et tarifs » pour un praticien).
+- RCT-12-14 : les formulaires étaient affichés en permanence ; ils n'apparaissent plus qu'après un clic sur un bouton dédié (Modifier mon profil, Créer mon profil, Déposer / Remplacer un justificatif, Créer un établissement, Modifier les informations, Déposer l'autorisation, Inviter un membre, Ajouter un acte, Modifier les paramètres, Suspendre), les informations étant d'abord affichées en lecture ; Annuler referme et efface la saisie. À vérifier sur chacun de ces écrans, en français et en anglais.

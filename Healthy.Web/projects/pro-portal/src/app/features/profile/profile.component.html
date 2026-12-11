@@ -32,68 +32,96 @@
     <p class="profile__saved" role="status">{{ 'profile.saved' | transloco }}</p>
   }
 
-  <form class="profile__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <mat-form-field>
-      <mat-label>{{ 'profile.fields.firstName' | transloco }}</mat-label>
-      <input matInput formControlName="firstName" [maxLength]="maxLengths.name" autocomplete="given-name" />
-      @if (form.controls.firstName.hasError('required')) {
-        <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
-      }
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'profile.fields.lastName' | transloco }}</mat-label>
-      <input matInput formControlName="lastName" [maxLength]="maxLengths.name" autocomplete="family-name" />
-      @if (form.controls.lastName.hasError('required')) {
-        <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
-      }
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'profile.fields.gender' | transloco }}</mat-label>
-      <select matNativeControl formControlName="gender">
-        <option value="">{{ 'profile.fields.genderUnset' | transloco }}</option>
-        <option value="female">{{ 'profile.gender.female' | transloco }}</option>
-        <option value="male">{{ 'profile.gender.male' | transloco }}</option>
-      </select>
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'profile.fields.profession' | transloco }}</mat-label>
-      <select matNativeControl formControlName="profession">
-        <option value="">{{ 'profile.fields.professionPlaceholder' | transloco }}</option>
-        @for (item of professions(); track item.code) {
-          <option [value]="item.code">{{ item.label }}</option>
+  @if (formOpen()) {
+    <form class="profile__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.firstName' | transloco }}</mat-label>
+        <input matInput formControlName="firstName" [maxLength]="maxLengths.name" autocomplete="given-name" />
+        @if (form.controls.firstName.hasError('required')) {
+          <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
         }
-      </select>
-      @if (form.controls.profession.hasError('required')) {
-        <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
-      }
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'profile.fields.specialties' | transloco }}</mat-label>
-      <select matNativeControl multiple formControlName="specialtyCodes">
-        @for (item of specialties(); track item.code) {
-          <option [value]="item.code">{{ item.label }}</option>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.lastName' | transloco }}</mat-label>
+        <input matInput formControlName="lastName" [maxLength]="maxLengths.name" autocomplete="family-name" />
+        @if (form.controls.lastName.hasError('required')) {
+          <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
         }
-      </select>
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'profile.fields.orderNumber' | transloco }}</mat-label>
-      <!-- Obligatoire selon la profession (validateur de groupe) : [required] affiche l'astérisque de Material. -->
-      <input matInput formControlName="orderNumber" [maxLength]="maxLengths.orderNumber" [required]="orderRequired()" />
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.gender' | transloco }}</mat-label>
+        <select matNativeControl formControlName="gender">
+          <option value="">{{ 'profile.fields.genderUnset' | transloco }}</option>
+          <option value="female">{{ 'profile.gender.female' | transloco }}</option>
+          <option value="male">{{ 'profile.gender.male' | transloco }}</option>
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.profession' | transloco }}</mat-label>
+        <select matNativeControl formControlName="profession">
+          <option value="">{{ 'profile.fields.professionPlaceholder' | transloco }}</option>
+          @for (item of professions(); track item.code) {
+            <option [value]="item.code">{{ item.label }}</option>
+          }
+        </select>
+        @if (form.controls.profession.hasError('required')) {
+          <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.specialties' | transloco }}</mat-label>
+        <select matNativeControl multiple formControlName="specialtyCodes">
+          @for (item of specialties(); track item.code) {
+            <option [value]="item.code">{{ item.label }}</option>
+          }
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.orderNumber' | transloco }}</mat-label>
+        <!-- Obligatoire selon la profession (validateur de groupe) : [required] affiche l'astérisque de Material. -->
+        <input matInput formControlName="orderNumber" [maxLength]="maxLengths.orderNumber" [required]="orderRequired()" />
+        @if (orderRequired()) {
+          <mat-hint>{{ 'profile.errors.orderRequiredHint' | transloco }}</mat-hint>
+        }
+      </mat-form-field>
+      @if (submitted() && form.hasError('orderNumberRequired')) {
+        <p class="profile__order-required" role="alert">{{ 'profile.errors.orderNumberRequired' | transloco }}</p>
+      }
+      <mat-form-field class="profile__bio">
+        <mat-label>{{ 'profile.fields.bio' | transloco }}</mat-label>
+        <textarea matInput formControlName="bio" rows="4" [maxLength]="maxLengths.bio"></textarea>
+      </mat-form-field>
+      <div class="profile__actions">
+        <button mat-flat-button type="submit" [disabled]="busy()">{{ 'profile.save' | transloco }}</button>
+        <button mat-button type="button" class="profile__cancel" (click)="closeForm()">{{ 'profile.cancel' | transloco }}</button>
+      </div>
+    </form>
+  } @else if (profile(); as current) {
+    <dl class="profile__summary">
+      <dt>{{ 'profile.fields.firstName' | transloco }} / {{ 'profile.fields.lastName' | transloco }}</dt>
+      <dd>{{ current.firstName }} {{ current.lastName }}</dd>
+      <dt>{{ 'profile.fields.gender' | transloco }}</dt>
+      <dd>{{ current.gender ? ('profile.gender.' + current.gender | transloco) : ('profile.notProvided' | transloco) }}</dd>
+      <dt>{{ 'profile.fields.profession' | transloco }}</dt>
+      <dd>{{ label(professions(), current.profession) }}</dd>
+      <dt>{{ 'profile.fields.specialties' | transloco }}</dt>
+      <dd>{{ specialtyLabels(current.specialtyCodes) || ('profile.notProvided' | transloco) }}</dd>
       @if (orderRequired()) {
-        <mat-hint>{{ 'profile.errors.orderRequiredHint' | transloco }}</mat-hint>
+        <dt>{{ 'profile.fields.orderNumber' | transloco }}</dt>
+        <dd>{{ current.orderNumber || ('profile.notProvided' | transloco) }}</dd>
       }
-    </mat-form-field>
-    @if (submitted() && form.hasError('orderNumberRequired')) {
-      <p class="profile__order-required" role="alert">{{ 'profile.errors.orderNumberRequired' | transloco }}</p>
-    }
-    <mat-form-field class="profile__bio">
-      <mat-label>{{ 'profile.fields.bio' | transloco }}</mat-label>
-      <textarea matInput formControlName="bio" rows="4" [maxLength]="maxLengths.bio"></textarea>
-    </mat-form-field>
+      <dt>{{ 'profile.fields.bio' | transloco }}</dt>
+      <dd>{{ current.bio || ('profile.notProvided' | transloco) }}</dd>
+    </dl>
     <div class="profile__actions">
-      <button mat-flat-button type="submit" [disabled]="busy()">{{ 'profile.save' | transloco }}</button>
+      <button mat-stroked-button type="button" class="profile__open-form" (click)="openForm()">{{ 'profile.edit' | transloco }}</button>
     </div>
-  </form>
+  } @else if (loaded()) {
+    <p class="profile__empty">{{ 'profile.empty' | transloco }}</p>
+    <div class="profile__actions">
+      <button mat-flat-button type="button" class="profile__open-form" (click)="openForm()">{{ 'profile.create' | transloco }}</button>
+    </div>
+  }
 
   @if (profile(); as current) {
     <section class="profile__documents">
@@ -112,8 +140,12 @@
             @if (hasDocument(kind)) {
               <span class="profile__doc-done">{{ 'profile.documents.done' | transloco }}</span>
             }
+            <!-- Sélecteur de fichier masqué : le bouton « Déposer » / « Remplacer » le déclenche (RCT-12-14). -->
             <input
+              #file
               type="file"
+              hidden
+              tabindex="-1"
               accept="application/pdf,image/jpeg,image/png"
               [attr.data-kind]="kind"
               aria-required="true"
@@ -121,6 +153,17 @@
               [disabled]="busy()"
               (change)="onFile(kind, $event)"
             />
+            @let action = (hasDocument(kind) ? 'profile.documents.replace' : 'profile.documents.upload') | transloco;
+            <button
+              mat-stroked-button
+              type="button"
+              class="profile__upload"
+              [attr.aria-label]="action + ' ' + ('profile.documents.kinds.' + kind | transloco) + ' ' + ('ui.requiredSuffix' | transloco)"
+              [disabled]="busy()"
+              (click)="file.click()"
+            >
+              {{ action }}
+            </button>
           </li>
         }
       </ul>

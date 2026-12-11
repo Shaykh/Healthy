@@ -55,15 +55,20 @@ describe('ActsComponent (US-011, RG-018)', () => {
 
   afterEach(() => sessionStorage.clear());
 
+  /** Ouvre le formulaire d'ajout (bouton « Ajouter un acte », RCT-12-14). */
+  const openForm = (): Promise<void> => ui.click('.acts__open-form');
+
   const fillAct = async (values: Record<string, string>): Promise<void> => {
+    await openForm();
     for (const [name, value] of Object.entries(values)) {
       await ui.fill(`form.acts__form [formControlName="${name}"]`, value, name === 'professionalId' ? 'change' : 'input');
     }
   };
 
-  it('Given_Acts_When_Opened_Then_TheyAreListedAndOnlyActivePractitionersAreOffered', () => {
+  it('Given_Acts_When_Opened_Then_TheyAreListedAndOnlyActivePractitionersAreOffered', async () => {
     expect(ui.el.querySelectorAll('.acts__row')).toHaveLength(1);
     expect(ui.text('.acts__row')).toContain('Consultation');
+    await openForm();
     const options = Array.from(ui.el.querySelectorAll('select[formControlName="professionalId"] option')).map(
       (o) => (o as HTMLOptionElement).value,
     );
@@ -128,6 +133,77 @@ describe('ActsComponent (US-011, RG-018)', () => {
     expect(api.calls.length).toBe(calls);
     expect(ui.el.querySelectorAll('.acts__row')).toHaveLength(0);
   });
+
+  // Formulaire affiché à la demande (RCT-12-14).
+  describe('on-demand form (RCT-12-14)', () => {
+    const labelField = (): HTMLInputElement => ui.el.querySelector('form.acts__form [formControlName="label"]') as HTMLInputElement;
+
+    it('Given_Acts_When_Opened_Then_NoFormIsShownAndAnAddButtonIsOffered', () => {
+      expect(ui.el.querySelector('form.acts__form')).toBeNull();
+      expect(ui.text('.acts__open-form')).toContain('Add an act');
+      expect(ui.el.querySelectorAll('.acts__row')).toHaveLength(1);
+    });
+
+    it('Given_TheAddButton_When_Clicked_Then_TheFormIsShownTheButtonIsHiddenAndTheFirstFieldFocused', async () => {
+      await openForm();
+
+      expect(ui.el.querySelector('form.acts__form')).not.toBeNull();
+      expect(ui.el.querySelector('.acts__open-form')).toBeNull();
+      expect(document.activeElement).toBe(labelField());
+    });
+
+    it('Given_AnOpenForm_When_Cancelled_Then_TheInputIsDiscardedAndTheFocusGoesBackToTheButton', async () => {
+      await fillAct({ label: 'Soin', professionalId: 'p1', durationMinutes: '12', feeXof: '5000' });
+      await ui.submit('form.acts__form');
+      expect(ui.el.querySelector('.acts__duration-error')).not.toBeNull();
+
+      await ui.click('.acts__cancel');
+
+      expect(ui.el.querySelector('form.acts__form')).toBeNull();
+      expect(document.activeElement).toBe(ui.el.querySelector('.acts__open-form'));
+      await openForm();
+      expect(labelField().value).toBe('');
+      expect((ui.el.querySelector('form.acts__form [formControlName="durationMinutes"]') as HTMLInputElement).value).toBe('30');
+      expect(ui.el.querySelector('.acts__duration-error')).toBeNull();
+    });
+
+    it('Given_AValidAct_When_Created_Then_TheFormIsClosedAndTheNewListIsRead', async () => {
+      api.on(createAct, () => ({ id: 'a2' }));
+      api.on(listActs, () => [
+        { id: 'a1', label: 'Consultation', durationMinutes: 30, feeXof: 10000 },
+        { id: 'a2', label: 'Soin', durationMinutes: 45, feeXof: 5000 },
+      ]);
+      await fillAct({ label: 'Soin', professionalId: 'p1', durationMinutes: '45', feeXof: '5000' });
+
+      await ui.submit('form.acts__form');
+
+      expect(ui.el.querySelector('form.acts__form')).toBeNull();
+      expect(ui.el.querySelectorAll('.acts__row')).toHaveLength(2);
+      await openForm();
+      expect(labelField().value).toBe('');
+    });
+
+    it('Given_AServerError_When_Created_Then_TheFormStaysOpenWithTheInput', async () => {
+      api.on(createAct, () => {
+        throw problem(404, 'staff.act_professional_not_practitioner');
+      });
+      await fillAct({ label: 'Soin', professionalId: 'p1', durationMinutes: '30', feeXof: '5000' });
+
+      await ui.submit('form.acts__form');
+
+      expect(ui.el.querySelector('form.acts__form')).not.toBeNull();
+      expect(labelField().value).toBe('Soin');
+    });
+
+    it('Given_AnInvalidForm_When_Created_Then_TheFormStaysOpen', async () => {
+      await openForm();
+
+      await ui.submit('form.acts__form');
+
+      expect(ui.el.querySelector('form.acts__form')).not.toBeNull();
+      expect(api.paramsOf(createAct)).toHaveLength(0);
+    });
+  });
 });
 
 describe('ActsComponent en mode praticien (REV-12-002, US-011, POL-141 own-agenda)', () => {
@@ -175,11 +251,13 @@ describe('ActsComponent en mode praticien (REV-12-002, US-011, POL-141 own-agend
     expect(api.paramsOf(listActs)).toHaveLength(1);
     expect(ui.el.querySelectorAll('.acts__row')).toHaveLength(2);
     expect(ui.el.querySelector('.acts__error')).toBeNull();
+    await ui.click('.acts__open-form');
     expect(ui.el.querySelector('select[formControlName="professionalId"]')).toBeNull();
   });
 
   it('Given_APractitionerWhoIsNotAdmin_When_ActCreated_Then_ProfessionalIdIsTheOneOfTheToken', async () => {
     await open(['practitioner']);
+    await ui.click('.acts__open-form');
     await ui.fill('form.acts__form [formControlName="label"]', 'Soin', 'input');
     await ui.fill('form.acts__form [formControlName="durationMinutes"]', '45', 'input');
     await ui.fill('form.acts__form [formControlName="feeXof"]', '5000', 'input');
@@ -193,6 +271,7 @@ describe('ActsComponent en mode praticien (REV-12-002, US-011, POL-141 own-agend
   it('Given_APractitionerWithoutProfessionalIdInTheToken_When_ActCreated_Then_NothingIsSentAndAMessageIsShown', async () => {
     await open(['practitioner']);
     professionalId.set(null);
+    await ui.click('.acts__open-form');
     await ui.fill('form.acts__form [formControlName="label"]', 'Soin', 'input');
     await ui.fill('form.acts__form [formControlName="feeXof"]', '5000', 'input');
 

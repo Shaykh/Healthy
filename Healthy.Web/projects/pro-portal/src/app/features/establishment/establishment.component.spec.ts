@@ -104,6 +104,18 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
     await settle();
   };
 
+  /** Clique sur un bouton d'ouverture (formulaires affichés à la demande, RCT-12-14). */
+  const click = async (selector: string): Promise<void> => {
+    (el.querySelector(selector) as HTMLButtonElement).click();
+    await settle();
+  };
+
+  /** Ouvre le formulaire de création (bouton « Créer un établissement »). */
+  const openCreateForm = (): Promise<void> => click('.establishment__open-create');
+
+  /** Ouvre le formulaire des informations (bouton « Modifier les informations »). */
+  const openInfoForm = (): Promise<void> => click('.establishment__open-info');
+
   afterEach(() => sessionStorage.clear());
 
   describe('without an active establishment', () => {
@@ -120,6 +132,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
   describe('creation', () => {
     it('Given_NoEstablishment_When_Opened_Then_TheCreationFormIsShownAndNameAndKindAreRequired', async () => {
       await create({ active: false });
+      await openCreateForm();
 
       expect(el.querySelector('form.establishment__create')).not.toBeNull();
       await submitForm('form.establishment__create');
@@ -129,6 +142,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     it('Given_AValidForm_When_Created_Then_TheClaimIsAwaitedThenTheEstablishmentBecomesActive', async () => {
       await create({ active: false });
+      await openCreateForm();
       api.on(createEstablishment, () => establishment());
       await fill('form.establishment__create [formControlName="name"]', 'Clinique du Plateau');
       await fill('form.establishment__create select[formControlName="kind"]', 'clinic', 'change');
@@ -148,6 +162,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     it('Given_TheClaimNeverAppears_When_Created_Then_ACreationInProgressMessageIsShown', async () => {
       await create({ active: false });
+      await openCreateForm();
       refreshUntil.mockResolvedValue(false);
       api.on(createEstablishment, () => establishment());
       await fill('form.establishment__create [formControlName="name"]', 'Clinique');
@@ -161,6 +176,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     it('Given_ARefusedCreation_When_ProblemReturned_Then_TheTranslatedMessageIsShown', async () => {
       await create({ active: false });
+      await openCreateForm();
       api.on(createEstablishment, () => {
         throw problem(400, 'directory.invalid_name');
       });
@@ -235,6 +251,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     it('Given_AnEstablishmentEdit_When_Saved_Then_UpdateIsCalledWithTheForm', async () => {
       await create();
+      await openInfoForm();
       api.on(updateEstablishment, () => establishment({ name: 'Nouveau nom' }));
       await fill('form.establishment__info-form [formControlName="name"]', 'Nouveau nom');
 
@@ -246,6 +263,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     it('Given_AnEmptyName_When_InfoSaved_Then_BlockedLocally', async () => {
       await create();
+      await openInfoForm();
       await fill('form.establishment__info-form [formControlName="name"]', '');
 
       await submitForm('form.establishment__info-form');
@@ -596,6 +614,243 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       await settle();
 
       expect(el.querySelector('.establishment__documents')?.textContent).toContain('aut.pdf');
+    });
+  });
+
+  describe('on-demand forms (RCT-12-14)', () => {
+    const infoText = (): string => el.querySelector('.establishment__info-summary')?.textContent ?? '';
+    const infoName = (): HTMLInputElement => el.querySelector('form.establishment__info-form [formControlName="name"]') as HTMLInputElement;
+    const createName = (): HTMLInputElement => el.querySelector('form.establishment__create [formControlName="name"]') as HTMLInputElement;
+
+    describe('creation', () => {
+      it('Given_NoEstablishment_When_Opened_Then_AMessageAndACreateButtonReplaceTheForm', async () => {
+        await create({ active: false });
+
+        expect(el.querySelector('form.establishment__create')).toBeNull();
+        expect(el.querySelector('.establishment__hint')?.textContent).toContain('do not have an establishment');
+        expect(el.querySelector('.establishment__open-create')?.textContent).toContain('Create an establishment');
+      });
+
+      it('Given_TheCreateButton_When_Clicked_Then_TheEmptyFormIsShownTheButtonIsHiddenAndTheFirstFieldFocused', async () => {
+        await create({ active: false });
+
+        await openCreateForm();
+
+        expect(createName().value).toBe('');
+        expect(el.querySelector('.establishment__open-create')).toBeNull();
+        expect(document.activeElement).toBe(createName());
+      });
+
+      it('Given_AnOpenCreationForm_When_Cancelled_Then_TheInputIsDiscardedAndTheFocusGoesBackToTheButton', async () => {
+        await create({ active: false });
+        await openCreateForm();
+        await fill('form.establishment__create [formControlName="name"]', 'Clinique');
+        await fill('form.establishment__create select[formControlName="kind"]', 'clinic', 'change');
+        await submitForm('form.establishment__create');
+        await fill('form.establishment__create [formControlName="name"]', '');
+        await submitForm('form.establishment__create');
+        expect(el.querySelector('mat-error')).not.toBeNull();
+
+        await click('.establishment__cancel-create');
+
+        expect(el.querySelector('form.establishment__create')).toBeNull();
+        expect(document.activeElement).toBe(el.querySelector('.establishment__open-create'));
+        await openCreateForm();
+        expect(createName().value).toBe('');
+        expect((el.querySelector('form.establishment__create select[formControlName="kind"]') as HTMLSelectElement).value).toBe('');
+        expect(el.querySelector('mat-error')).toBeNull();
+      });
+
+      it('Given_ARefusedCreation_When_ProblemReturned_Then_TheFormStaysOpenWithTheInput', async () => {
+        await create({ active: false });
+        await openCreateForm();
+        api.on(createEstablishment, () => {
+          throw problem(400, 'directory.invalid_name');
+        });
+        await fill('form.establishment__create [formControlName="name"]', 'X');
+        await fill('form.establishment__create select[formControlName="kind"]', 'clinic', 'change');
+
+        await submitForm('form.establishment__create');
+
+        expect(createName().value).toBe('X');
+        expect(el.querySelector('.establishment__error')).not.toBeNull();
+      });
+
+      it('Given_ACreationAcceptedByTheServer_When_TheClaimNeverAppears_Then_TheFormIsClosedAndTheWaitingMessageShown', async () => {
+        await create({ active: false });
+        await openCreateForm();
+        refreshUntil.mockResolvedValue(false);
+        api.on(createEstablishment, () => establishment());
+        await fill('form.establishment__create [formControlName="name"]', 'Clinique');
+        await fill('form.establishment__create select[formControlName="kind"]', 'clinic', 'change');
+
+        await submitForm('form.establishment__create');
+
+        expect(el.querySelector('form.establishment__create')).toBeNull();
+        expect(el.querySelector('.establishment__pending')).not.toBeNull();
+      });
+    });
+
+    describe('information', () => {
+      it('Given_AnEstablishment_When_Opened_Then_TheInformationIsReadWithoutInputAndAnEditButton', async () => {
+        await create({ current: establishment({ legalId: 'CI-ABJ-2020', phone: '+2250700000000' }) });
+
+        expect(el.querySelector('form.establishment__info-form')).toBeNull();
+        expect(el.querySelector('form.establishment__info-form [formControlName]')).toBeNull();
+        expect(infoText()).toContain('Clinique du Plateau');
+        expect(infoText()).toContain('Clinic');
+        expect(infoText()).toContain('CI-ABJ-2020');
+        expect(infoText()).toContain('+2250700000000');
+        expect(el.querySelector('.establishment__open-info')?.textContent).toContain('Edit the information');
+      });
+
+      it('Given_EmptyOptionalValues_When_Opened_Then_ALabelReplacesThem', async () => {
+        await create();
+
+        expect(infoText().match(/Not provided/g)).toHaveLength(2);
+      });
+
+      it('Given_TheEditButton_When_Clicked_Then_ThePrefilledFormReplacesTheReadingAndTheButtonIsHidden', async () => {
+        await create();
+
+        await openInfoForm();
+
+        expect(infoName().value).toBe('Clinique du Plateau');
+        expect(el.querySelector('.establishment__info-summary')).toBeNull();
+        expect(el.querySelector('.establishment__open-info')).toBeNull();
+        expect(document.activeElement).toBe(infoName());
+      });
+
+      it('Given_AnOpenInfoForm_When_Cancelled_Then_TheInputIsDiscardedAndTheFocusGoesBackToTheButton', async () => {
+        await create();
+        await openInfoForm();
+        await fill('form.establishment__info-form [formControlName="name"]', 'Autre nom');
+
+        await click('.establishment__cancel-info');
+
+        expect(el.querySelector('form.establishment__info-form')).toBeNull();
+        expect(infoText()).toContain('Clinique du Plateau');
+        expect(document.activeElement).toBe(el.querySelector('.establishment__open-info'));
+        expect(api.paramsOf(updateEstablishment)).toHaveLength(0);
+        await openInfoForm();
+        expect(infoName().value).toBe('Clinique du Plateau');
+      });
+
+      it('Given_AValidEdit_When_Saved_Then_TheFormIsClosedAndTheReadingShowsTheNewValues', async () => {
+        await create();
+        await openInfoForm();
+        api.on(updateEstablishment, () => establishment({ name: 'Nouveau nom', phone: '+2250100000000' }));
+        await fill('form.establishment__info-form [formControlName="name"]', 'Nouveau nom');
+
+        await submitForm('form.establishment__info-form');
+
+        expect(el.querySelector('form.establishment__info-form')).toBeNull();
+        expect(infoText()).toContain('Nouveau nom');
+        expect(infoText()).toContain('+2250100000000');
+        expect(notifications.summaries('success')).toEqual(['Establishment information saved.']);
+      });
+
+      it('Given_AServerError_When_InfoSaved_Then_TheFormStaysOpenWithTheInput', async () => {
+        await create();
+        await openInfoForm();
+        api.on(updateEstablishment, () => {
+          throw problem(400, 'directory.invalid_name');
+        });
+        await fill('form.establishment__info-form [formControlName="name"]', 'Autre nom');
+
+        await submitForm('form.establishment__info-form');
+
+        expect(infoName().value).toBe('Autre nom');
+        expect(el.querySelector('.establishment__error')?.textContent).toContain(ERR.directory.invalid_name);
+      });
+
+      it('Given_AnEmptyName_When_InfoSaved_Then_TheFormStaysOpen', async () => {
+        await create();
+        await openInfoForm();
+        await fill('form.establishment__info-form [formControlName="name"]', '');
+
+        await submitForm('form.establishment__info-form');
+
+        expect(el.querySelector('form.establishment__info-form')).not.toBeNull();
+      });
+    });
+
+    describe('one form at a time', () => {
+      it('Given_AnOpenInfoForm_When_TheSiteFormIsOpened_Then_TheInfoFormIsClosedWithoutSaving', async () => {
+        await create();
+        await openInfoForm();
+        await fill('form.establishment__info-form [formControlName="name"]', 'Autre nom');
+
+        await click('.establishment__open-site');
+
+        expect(el.querySelector('form.establishment__info-form')).toBeNull();
+        expect(el.querySelector('form.establishment__site')).not.toBeNull();
+        expect(infoText()).toContain('Clinique du Plateau');
+        expect(api.paramsOf(updateEstablishment)).toHaveLength(0);
+        expect(document.activeElement).toBe(el.querySelector('form.establishment__site [formControlName="name"]'));
+      });
+
+      it('Given_AnOpenSiteForm_When_TheInfoFormIsOpened_Then_TheSiteFormIsClosedAndCleared', async () => {
+        await create();
+        await click('.establishment__open-site');
+        await fill('form.establishment__site [formControlName="name"]', 'Siège');
+
+        await openInfoForm();
+
+        expect(el.querySelector('form.establishment__site')).toBeNull();
+        expect(el.querySelector('.establishment__open-site')).not.toBeNull();
+        expect(infoName().value).toBe('Clinique du Plateau');
+        await click('.establishment__open-site');
+        expect((el.querySelector('form.establishment__site [formControlName="name"]') as HTMLInputElement).value).toBe('');
+      });
+
+      it('Given_AnOpenInfoForm_When_TheActiveEstablishmentIsReloaded_Then_NoFormStaysOpen', async () => {
+        await create();
+        await openInfoForm();
+        TestBed.inject(ActiveEstablishmentService).set(null);
+        TestBed.inject(ActiveEstablishmentService).set(ID);
+        await settle();
+
+        expect(el.querySelector('form.establishment__info-form')).toBeNull();
+        expect(el.querySelector('.establishment__open-info')).not.toBeNull();
+      });
+
+      it('Given_AnOpenSiteForm_When_Cancelled_Then_TheFocusGoesBackToTheAddSiteButton', async () => {
+        await create();
+        await click('.establishment__open-site');
+
+        await click('.establishment__cancel-site');
+
+        expect(document.activeElement).toBe(el.querySelector('.establishment__open-site'));
+      });
+    });
+
+    describe('authorisation', () => {
+      it('Given_AnEstablishment_When_Opened_Then_NoFileInputIsVisibleAndAButtonOffersTheUpload', async () => {
+        await create();
+
+        const input = el.querySelector('input[type=file].establishment__authorisation') as HTMLInputElement;
+        expect(input.hidden).toBe(true);
+        const button = el.querySelector('.establishment__upload-authorisation') as HTMLButtonElement;
+        expect(button.textContent).toContain('Upload the authorisation');
+        expect(button.getAttribute('aria-label')).toContain('(required)');
+      });
+
+      it('Given_TheUploadButton_When_Clicked_Then_TheHiddenFilePickerIsTriggered', async () => {
+        await create();
+        const input = el.querySelector('input[type=file].establishment__authorisation') as HTMLInputElement;
+        const spy = vi.spyOn(input, 'click').mockImplementation(() => undefined);
+
+        await click('.establishment__upload-authorisation');
+
+        expect(spy).toHaveBeenCalledTimes(1);
+      });
+
+      it('Given_NoDocument_When_Opened_Then_ALabelSaysNoneIsUploaded', async () => {
+        await create();
+
+        expect(el.querySelector('.establishment__documents')?.textContent).toContain('No document uploaded yet');
+      });
     });
   });
 

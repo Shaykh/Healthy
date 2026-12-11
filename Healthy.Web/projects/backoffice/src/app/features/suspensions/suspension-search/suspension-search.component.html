@@ -40,6 +40,10 @@
       <button mat-flat-button type="button" data-testid="lift" [disabled]="busy()" (click)="lift()">
         {{ 'suspensions.lift' | transloco }}
       </button>
+    } @else if (!suspensionFormOpen()) {
+      <button mat-flat-button type="button" data-testid="open-suspension" (click)="openSuspensionForm()">
+        {{ 'suspensions.suspend' | transloco }}
+      </button>
     } @else {
       <form class="suspensions__form" data-testid="suspension-form" [formGroup]="form" (ngSubmit)="submitSuspension()">
         <mat-form-field>
@@ -58,7 +62,9 @@
           <button mat-flat-button type="submit" data-testid="suspend" [disabled]="busy()">
             {{ 'suspensions.suspend' | transloco }}
           </button>
-          <button mat-button type="button" (click)="clearSelection()">{{ 'suspensions.cancel' | transloco }}</button>
+          <button mat-button type="button" data-testid="cancel-suspension" (click)="closeSuspensionForm()">
+            {{ 'suspensions.cancel' | transloco }}
+          </button>
         </div>
       </form>
     }

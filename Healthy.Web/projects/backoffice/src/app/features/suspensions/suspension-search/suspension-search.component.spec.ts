@@ -238,4 +238,139 @@ describe('SuspensionSearchComponent', () => {
 
     expect(component.selected()).toBeNull();
   });
+
+  // Formulaire de suspension affiché à la demande (RCT-12-14).
+  describe('on-demand suspension form (RCT-12-14)', () => {
+    const verified: SuspensionTarget = { kind: 'professional', id: 'p1', name: 'Awa', status: 'verified' };
+    const other: SuspensionTarget = { kind: 'professional', id: 'p2', name: 'Koffi', status: 'verified' };
+
+    const query = (el: HTMLElement, testId: string): HTMLElement | null => el.querySelector(`[data-testid="${testId}"]`);
+    const click = async (el: HTMLElement, testId: string): Promise<void> => {
+      (query(el, testId) as HTMLButtonElement).click();
+      await fixture.whenStable();
+    };
+    const reason = (el: HTMLElement): HTMLTextAreaElement => el.querySelector('textarea[formControlName="reason"]') as HTMLTextAreaElement;
+    const submitForm = async (el: HTMLElement): Promise<void> => {
+      (query(el, 'suspension-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+    };
+
+    it('Given_ANonSuspendedAccount_When_Selected_Then_ASuspendButtonIsShownWithoutTheForm', async () => {
+      api.targets = [verified];
+      const el = await create();
+      await search('Awa');
+
+      await pick(el);
+
+      expect(query(el, 'open-suspension')?.textContent).toContain('Suspend');
+      expect(query(el, 'suspension-form')).toBeNull();
+      expect(el.querySelector('.suspensions__panel h3')?.textContent).toContain('Awa');
+    });
+
+    it('Given_TheSuspendButton_When_Clicked_Then_TheFormIsShownTheButtonIsHiddenAndTheReasonFocused', async () => {
+      api.targets = [verified];
+      const el = await create();
+      await search('Awa');
+      await pick(el);
+
+      await click(el, 'open-suspension');
+
+      expect(query(el, 'suspension-form')).not.toBeNull();
+      expect(query(el, 'open-suspension')).toBeNull();
+      expect(document.activeElement).toBe(reason(el));
+    });
+
+    it('Given_AnOpenForm_When_Cancelled_Then_ItIsClosedAndClearedAndTheFocusGoesBackToTheButton', async () => {
+      api.targets = [verified];
+      const el = await create();
+      await search('Awa');
+      await pick(el);
+      await click(el, 'open-suspension');
+      component.form.patchValue({ reason: 'Fraude', until: '2027-01-15', cancelUpcomingAppointments: true });
+
+      await click(el, 'cancel-suspension');
+
+      expect(query(el, 'suspension-form')).toBeNull();
+      expect(document.activeElement).toBe(query(el, 'open-suspension'));
+      expect(component.selected()).toEqual(verified);
+      expect(api.suspended).toEqual([]);
+      await click(el, 'open-suspension');
+      expect(reason(el).value).toBe('');
+      expect(component.form.getRawValue()).toEqual({ reason: '', until: '', cancelUpcomingAppointments: false });
+    });
+
+    it('Given_AnOpenForm_When_AnotherAccountIsSelected_Then_TheFormIsClosed', async () => {
+      api.targets = [verified, other];
+      const el = await create();
+      await search('a');
+      await pick(el);
+      await click(el, 'open-suspension');
+      component.form.patchValue({ reason: 'Fraude' });
+
+      component.select(other);
+      await fixture.whenStable();
+
+      expect(query(el, 'suspension-form')).toBeNull();
+      expect(query(el, 'open-suspension')).not.toBeNull();
+      expect(component.form.getRawValue().reason).toBe('');
+    });
+
+    it('Given_AnOpenForm_When_Suspended_Then_TheFormIsClosedAndTheNextSelectionStartsWithTheButton', async () => {
+      api.targets = [verified];
+      const el = await create();
+      await search('Awa');
+      await pick(el);
+      await click(el, 'open-suspension');
+      component.form.patchValue({ reason: 'Fraude' });
+
+      await submitForm(el);
+
+      expect(api.suspended).toHaveLength(1);
+      expect(query(el, 'suspension-form')).toBeNull();
+      await search('Awa');
+      await pick(el);
+      expect(query(el, 'suspension-form')).toBeNull();
+      expect(query(el, 'open-suspension')).not.toBeNull();
+    });
+
+    it('Given_AServerError_When_Suspended_Then_TheFormStaysOpenWithTheInput', async () => {
+      api.failOn = 'suspend';
+      api.targets = [verified];
+      const el = await create();
+      await search('Awa');
+      await pick(el);
+      await click(el, 'open-suspension');
+      component.form.patchValue({ reason: 'Fraude' });
+
+      await submitForm(el);
+
+      expect(notifications.added[0].severity).toBe('error');
+      expect(query(el, 'suspension-form')).not.toBeNull();
+      expect(reason(el).value).toBe('Fraude');
+    });
+
+    it('Given_NoReason_When_Submitted_Then_TheFormStaysOpen', async () => {
+      api.targets = [verified];
+      const el = await create();
+      await search('Awa');
+      await pick(el);
+      await click(el, 'open-suspension');
+
+      await submitForm(el);
+
+      expect(api.suspended).toEqual([]);
+      expect(query(el, 'suspension-form')).not.toBeNull();
+    });
+
+    it('Given_ASuspendedAccount_When_Selected_Then_OnlyTheLiftButtonIsShown', async () => {
+      api.targets = [{ ...verified, status: 'suspended' }];
+      const el = await create();
+      await search('Awa');
+
+      await pick(el);
+
+      expect(query(el, 'lift')).not.toBeNull();
+      expect(query(el, 'open-suspension')).toBeNull();
+    });
+  });
 });

@@ -49,3 +49,9 @@
 .acts__hint {
   color: var(--hy-color-text-secondary);
 }
+
+.acts__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+}

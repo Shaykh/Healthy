@@ -69,3 +69,9 @@
 .members__hint {
   color: var(--hy-color-text-secondary);
 }
+
+.members__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+}

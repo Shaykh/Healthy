@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -36,6 +36,8 @@ export class SuspensionSearchComponent {
   private readonly api = inject(SuspensionsService);
   private readonly messages = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly kind = signal<SubjectKind>('professional');
   readonly query = new FormControl('', { nonNullable: true });
@@ -44,6 +46,8 @@ export class SuspensionSearchComponent {
   readonly searched = signal(false);
   readonly selected = signal<SuspensionTarget | null>(null);
   readonly busy = signal(false);
+  /** Formulaire de suspension affiché à la demande (bouton « Suspendre »), sous le nom du compte sélectionné. */
+  readonly suspensionFormOpen = signal(false);
 
   readonly form = new FormGroup({
     reason: new FormControl('', {
@@ -80,16 +84,28 @@ export class SuspensionSearchComponent {
     }
   }
 
-  /** Choisit le sujet à suspendre ou à réhabiliter. */
+  /** Choisit le sujet à suspendre ou à réhabiliter ; un formulaire ouvert pour le compte précédent est refermé. */
   select(target: SuspensionTarget): void {
-    this.form.reset();
+    this.resetForm();
     this.selected.set(target);
   }
 
-  /** Abandonne la sélection. */
+  /** Abandonne la sélection (et referme le formulaire). */
   clearSelection(): void {
     this.selected.set(null);
-    this.form.reset();
+    this.resetForm();
+  }
+
+  /** Affiche le formulaire de suspension (vide) et place le focus sur le motif. */
+  openSuspensionForm(): void {
+    this.suspensionFormOpen.set(true);
+    this.focusAfterRender('.suspensions__form textarea');
+  }
+
+  /** Referme le formulaire, efface la saisie et rend le focus au bouton « Suspendre ». */
+  closeSuspensionForm(): void {
+    this.resetForm();
+    this.focusAfterRender('[data-testid="open-suspension"]');
   }
 
   /** Suspend le sujet choisi ; sans motif, rien n'est envoyé. */
@@ -130,6 +146,16 @@ export class SuspensionSearchComponent {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private resetForm(): void {
+    this.form.reset();
+    this.suspensionFormOpen.set(false);
+  }
+
+  /** Donne le focus à l'élément visé une fois le prochain rendu terminé (le formulaire ou le bouton n'existe qu'à ce moment). */
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => (this.host.querySelector(selector) as HTMLElement).focus(), { injector: this.injector });
   }
 
   private done(key: string, target: SuspensionTarget): void {

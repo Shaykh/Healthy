@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, signal, untracked } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -36,6 +36,7 @@ import { httpErrorDetail } from '@healthy/shared/http';
 import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
 
 import { checkDocumentFile } from '../../core/document-file';
+import { focusAfterRender } from '../../core/focus';
 import { orEmpty } from '../../core/text';
 import { ActionFeedback } from '../../core/action-feedback';
 
@@ -106,6 +107,8 @@ export class EstablishmentComponent {
   private readonly auth = inject(AuthService);
   private readonly names = inject(EstablishmentNamesService);
   protected readonly active = inject(ActiveEstablishmentService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly kinds = ESTABLISHMENT_KINDS;
   protected readonly maxLengths = ESTABLISHMENT_MAX_LENGTHS;
@@ -121,6 +124,10 @@ export class EstablishmentComponent {
   protected readonly siteSubmitted = signal(false);
   /** Formulaire d'ajout de site affiché à la demande (bouton « Ajouter un site »), sous la liste des sites enregistrés. */
   protected readonly siteFormOpen = signal(false);
+  /** Formulaire de création affiché à la demande (bouton « Créer un établissement »), lorsque l'utilisateur n'en a aucun. */
+  protected readonly createFormOpen = signal(false);
+  /** Formulaire des informations affiché à la demande (bouton « Modifier les informations »), à la place de la lecture. */
+  protected readonly infoFormOpen = signal(false);
   protected readonly openingHoursText = openingHoursText;
 
   /** Aucun établissement ni choix en cours : l'écran propose la création. */
@@ -189,6 +196,7 @@ export class EstablishmentComponent {
         'Idempotency-Key': crypto.randomUUID(),
         body: this.toInput(this.createForm.getRawValue()),
       });
+      this.createFormOpen.set(false);
       this.feedback.success('establishment.created');
       // Staff crée l'appartenance de l'administrateur puis pose le claim de façon asynchrone (D7).
       const ready = await this.tokens.refreshUntil((auth) => auth.establishments().some((m) => m.id === created.id));
@@ -214,6 +222,7 @@ export class EstablishmentComponent {
         body: this.toInput(this.infoForm.getRawValue()),
       });
       this.show(updated);
+      this.infoFormOpen.set(false);
       this.feedback.success('establishment.infoSaved');
       await this.names.load();
     });
@@ -232,8 +241,50 @@ export class EstablishmentComponent {
     return this.communes().find((commune) => commune.code === code)?.label ?? orEmpty(code);
   }
 
+  /** Ouvre le formulaire de création (vide) et y place le focus. */
+  protected openCreateForm(): void {
+    this.createFormOpen.set(true);
+    focusAfterRender(this.injector, this.host, '.establishment__create input');
+  }
+
+  /** Referme le formulaire de création, efface la saisie et rend le focus au bouton d'ouverture. */
+  protected closeCreateForm(): void {
+    this.createForm.reset();
+    this.createSubmitted.set(false);
+    this.createFormOpen.set(false);
+    focusAfterRender(this.injector, this.host, '.establishment__open-create');
+  }
+
+  /** Ouvre le formulaire des informations (pré-rempli) et referme celui du site, sans rien enregistrer (un seul formulaire à la fois). */
+  protected openInfoForm(): void {
+    this.closeSiteForm();
+    this.infoFormOpen.set(true);
+    focusAfterRender(this.injector, this.host, '.establishment__info-form input');
+  }
+
+  /** Referme le formulaire des informations, rétablit les valeurs courantes et rend le focus au bouton d'ouverture. */
+  protected closeInfoForm(): void {
+    this.discardInfoForm();
+    focusAfterRender(this.injector, this.host, '.establishment__open-info');
+  }
+
+  /** Ouvre le formulaire d'ajout de site et referme celui des informations, sans rien enregistrer ; le focus va au premier champ. */
   protected openSiteForm(): void {
+    this.discardInfoForm();
     this.siteFormOpen.set(true);
+    focusAfterRender(this.injector, this.host, '.establishment__site input');
+  }
+
+  /** Annule l'ajout de site : le formulaire se referme et le focus revient au bouton d'ouverture. */
+  protected cancelSiteForm(): void {
+    this.closeSiteForm();
+    focusAfterRender(this.injector, this.host, '.establishment__open-site');
+  }
+
+  /** Referme le formulaire des informations sans toucher au focus et rétablit les valeurs courantes. */
+  private discardInfoForm(): void {
+    this.fillInfoForm(this.establishment() as Establishment);
+    this.infoFormOpen.set(false);
   }
 
   /** Ferme le formulaire d'ajout de site et efface la saisie. */
@@ -322,6 +373,9 @@ export class EstablishmentComponent {
   private async load(id: string | null): Promise<void> {
     this.error.set(null);
     this.establishment.set(null);
+    // Un autre établissement est affiché : aucun formulaire du précédent ne reste ouvert.
+    this.infoFormOpen.set(false);
+    this.closeSiteForm();
     if (id === null) {
       return;
     }
@@ -341,6 +395,10 @@ export class EstablishmentComponent {
 
   private show(establishment: Establishment): void {
     this.establishment.set(establishment);
+    this.fillInfoForm(establishment);
+  }
+
+  private fillInfoForm(establishment: Establishment): void {
     this.infoForm.reset(
       {
         name: orEmpty(establishment.name),
