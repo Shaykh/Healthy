@@ -179,6 +179,20 @@ describe('AuthService', () => {
       expect(service.professionalId()).toBeNull();
     });
 
+    it('Given_NameClaims_When_SyncProfile_Then_FirstAndLastNamesAreExposedTrimmedElseNull', () => {
+      // Recette it. 12 (RCT-12-18) : prénom et nom saisis à l'inscription Keycloak, repris par « Mon profil ».
+      const fake = new FakeKeycloak();
+      fake.tokenParsed = { given_name: ' Alice ', family_name: 'Cooper' };
+      syncProfile(fake);
+      expect(service.givenName()).toBe('Alice');
+      expect(service.familyName()).toBe('Cooper');
+
+      fake.tokenParsed = { given_name: '   ', family_name: 42 };
+      syncProfile(fake);
+      expect(service.givenName()).toBeNull();
+      expect(service.familyName()).toBeNull();
+    });
+
     it('Given_NoKeycloak_When_RefreshToken_Then_False', async () => {
       expect(await service.refreshToken()).toBe(false);
     });

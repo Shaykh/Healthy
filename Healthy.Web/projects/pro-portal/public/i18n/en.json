@@ -32,7 +32,8 @@
       "open": "Open my profile",
       "create": "Create my profile",
       "empty": "You have not created your professional profile yet.",
-      "hint": "Verification status of your profile."
+      "hint": "Verification status of your profile.",
+      "notRequired": "No verification needed for your role."
     },
     "establishment": {
       "label": "My establishment",
@@ -72,6 +73,7 @@
     "create": "Create my profile",
     "cancel": "Cancel",
     "empty": "You have not created your profile yet.",
+    "nonClinicalNotice": "Verification is for healthcare professionals who see patients. If you work as a secretary, at reception or in billing for an establishment, there is nothing to fill in here.",
     "notProvided": "Not provided",
     "submit": "Submit for verification",
     "fields": {

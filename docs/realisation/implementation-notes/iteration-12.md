@@ -827,6 +827,32 @@ Un site saisi avec point de repère et horaires portait la mention d'incomplétu
 
 **Validations** : Vitest `shared` 261 tests verts, branches 94,57 % (209/221) ; `pro-portal` 266 tests (235 au départ), branches 100 % (233/233) ; `backoffice` 285 tests (273 au départ), branches 76,02 % (241/317, seuil 75 %, plancher du plan 75,87 %) ; `patient-web` 16 tests verts. `npx ng lint` (4 projets), `npx ng build pro-portal`, `backoffice` et `patient-web` sans erreur ni avertissement ; `.github/scripts/check-hardcoded-colors.sh Healthy.Web/projects` : aucune couleur en dur. Fins de ligne préservées (CRLF ou LF selon le fichier). À revoir visuellement par l'utilisateur : fr et en, clair et sombre (voir le cahier de recette).
 
+### RCT-12-17 : « Mon profil » pour les rôles non soignants (11/12/2026)
+
+**Constat** : une secrétaire croyait devoir choisir une profession dans « Mon profil ». Décision : la liste des professions reste inchangée (rôle d'établissement et non profession de santé : US-010, RG-010, RG-011) ; le portail l'explique. Plan : `planning/iteration-12-rct-12-17-18-profil-des-membres.md` (tâche 1). Front seul (`Healthy.Web/projects/pro-portal`).
+
+**Livré** :
+
+- `core/non-clinical.ts` : `isNonClinicalOnly(memberships)`, vrai si le compte a au moins une appartenance et qu'aucune ne porte `practitioner`, `replacement` ou `establishment_admin` (test seul : `non-clinical.spec.ts`). Les composants y ajoutent la condition « Keycloak actif ».
+- « Mon profil » : encadré d'information (`NoticeComponent` `info`, classe `profile__non-clinical`, clé `profile.nonClinicalNotice`, fr et en) en tête de page pour tout compte. Un compte non soignant seulement **sans profil** ne voit que cet encadré (ni statut, ni « Créer mon profil », ni justificatifs) ; avec un profil (ou un profil minimal), la page reste complète : consultable et modifiable.
+- Accueil : la tuile « Mon profil » d'un compte non soignant seulement sans profil affiche « Aucune vérification nécessaire pour votre rôle » (`home.profile.notRequired`) au lieu de l'invitation, et son lien devient « Ouvrir mon profil » (vers la page qui explique).
+
+**Choix** : le bandeau est affiché à tout compte, y compris praticien (règle 2 du plan). Les messages d'erreur et de confirmation restent visibles même quand seul l'encadré est affiché. `AuthService` est injecté dans `ProfileComponent` et `HomeComponent` : `home.component.spec.ts` et `profile.component.spec.ts` fournissent désormais un `AuthService` simulé (le jeton `AUTH_CONFIG` n'est pas fourni dans ces tests), sans retirer ni modifier d'assertion ; le cas « sans client d'API » de l'accueil reçoit le même fournisseur. La mise en page de « Mon profil » est ré-indentée (deux blocs sous `@if`), d'où un diff HTML plus large que le changement réel.
+
+### RCT-12-18 : noms repris de l'inscription (11/12/2026)
+
+**Constat** : le prénom et le nom saisis à l'inscription Keycloak devaient être ressaisis dans « Mon profil » (le profil minimal créé par Staff à l'acceptation d'une invitation a des noms vides). Plan : même fichier (tâche 2).
+
+**Livré** :
+
+- `AuthService.givenName()` et `familyName()` (11/12/2026, avant ce plan) : claims `given_name` et `family_name` de la portée `profile`, rognés, `null` si vides ; test `Given_NameClaims_When_SyncProfile_…` dans `auth.service.spec.ts`.
+- `ProfileComponent.openForm()` : à l'ouverture du formulaire, un prénom ou un nom vide est rempli avec ceux du jeton ; une valeur enregistrée n'est jamais écrasée ; « Annuler » rétablit les valeurs enregistrées (vides comprises) et la réouverture refait le pré-remplissage ; rien n'est envoyé sans clic sur « Enregistrer ». Aucun changement de contrat ni de service.
+
+**Tests ajoutés** : `non-clinical.spec.ts` (8 cas) ; `profile.component.spec.ts` : 7 cas de non soignant (encadré en tête, encadré seul sans profil, profil existant modifiable, 4 comptes au comportement inchangé)  et 7 cas de pré-remplissage ; `home.component.spec.ts` : 5 cas (message court, 3 comptes inchangés, profil existant).
+
+**Validations** : Vitest `pro-portal` 293 tests (266 au départ), branches 100 % (249/249) ; `shared` 261 tests, branches 94,57 % (209/221) ; `ng lint`, `ng build pro-portal` et `check-hardcoded-colors.sh` verts.
+
+
 ## Limites restantes
 
 - **Sites** : ni modification ni suppression dans le contrat. Un site incomplet enregistré avant RCT-12-10 reste listé (signalé « incomplet ») ; il faut ajouter un site complet. Routes `updateSite` et `deleteSite` à prévoir dans une itération ultérieure.

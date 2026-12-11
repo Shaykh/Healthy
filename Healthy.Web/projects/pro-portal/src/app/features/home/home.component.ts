@@ -7,8 +7,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { Api, getMyProfessionalProfile } from '@healthy/shared/api';
+import { AuthService } from '@healthy/shared/auth';
 import { ActiveEstablishmentService, EstablishmentNamesService } from '@healthy/shared/establishment';
 import { PageHeaderComponent, StatusBadgeComponent, statusSeverity } from '@healthy/shared/ui';
+
+import { isNonClinicalOnly } from '../../core/non-clinical';
 
 /** État de la lecture du profil : en cours, trouvé, absent (404, à créer) ou en erreur (absorbée). */
 type ProfileState = 'loading' | 'found' | 'missing' | 'error';
@@ -31,6 +34,7 @@ export class HomeComponent implements OnInit {
   private readonly injector = inject(Injector);
   private readonly names = inject(EstablishmentNamesService);
   private readonly active = inject(ActiveEstablishmentService);
+  private readonly auth = inject(AuthService);
 
   protected readonly profileState = signal<ProfileState>('loading');
   protected readonly profileStatus = signal<string | null>(null);
@@ -42,6 +46,9 @@ export class HomeComponent implements OnInit {
     const id = this.active.establishmentId();
     return id === null ? null : this.names.nameOf(id);
   });
+
+  /** Compte non soignant seulement (RCT-12-17) : la tuile « Mon profil » n'invite pas à créer un profil à vérifier. */
+  protected readonly nonClinicalOnly = computed(() => this.auth.isKeycloakEnabled() && isNonClinicalOnly(this.auth.establishments()));
 
   protected readonly severity = statusSeverity;
 

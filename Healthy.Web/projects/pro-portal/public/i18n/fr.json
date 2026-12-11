@@ -32,7 +32,8 @@
       "open": "Ouvrir mon profil",
       "create": "Créer mon profil",
       "empty": "Vous n’avez pas encore créé votre profil professionnel.",
-      "hint": "Statut de vérification de votre profil."
+      "hint": "Statut de vérification de votre profil.",
+      "notRequired": "Aucune vérification nécessaire pour votre rôle."
     },
     "establishment": {
       "label": "Mon établissement",
@@ -72,6 +73,7 @@
     "create": "Créer mon profil",
     "cancel": "Annuler",
     "empty": "Vous n’avez pas encore créé votre profil.",
+    "nonClinicalNotice": "La vérification concerne les professionnels de santé qui reçoivent des patients. Si vous êtes secrétaire, à l’accueil ou à la facturation d’un établissement, vous n’avez rien à remplir ici.",
     "notProvided": "Non renseigné",
     "submit": "Soumettre pour vérification",
     "fields": {

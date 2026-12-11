@@ -49,6 +49,11 @@ export function parseEstablishmentsClaim(raw: unknown): EstablishmentMembership[
  * Effective roles merge realm and client roles from the access token, matching
  * Healthy.Shared.Infrastructure.Authorization.KeycloakRoleClaimsTransformation.
  */
+/** Nom lu dans un claim : chaîne non vide une fois rognée, sinon `null`. */
+function nameClaim(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly config = inject(AUTH_CONFIG);
@@ -67,6 +72,10 @@ export class AuthService {
   readonly establishments = signal<EstablishmentMembership[]>([]);
   /** Identifiant du profil professionnel (claim `professional_id`, D7) ; `null` tant que Staff ne l'a pas synchronisé. */
   readonly professionalId = signal<string | null>(null);
+  /** Prénom saisi à l'inscription (claim `given_name` de la portée `profile`), ou `null` ; repris par « Mon profil » (RCT-12-18). */
+  readonly givenName = signal<string | null>(null);
+  /** Nom saisi à l'inscription (claim `family_name`), ou `null`. */
+  readonly familyName = signal<string | null>(null);
 
   async initKeycloak(): Promise<void> {
     this.initError.set(null);
@@ -100,6 +109,8 @@ export class AuthService {
       this.effectiveRoles.set([]);
       this.establishments.set([]);
       this.professionalId.set(null);
+      this.givenName.set(null);
+      this.familyName.set(null);
     }
   }
 
@@ -129,6 +140,8 @@ export class AuthService {
     this.establishments.set(parseEstablishmentsClaim(parsed?.['establishments']));
     const professionalId = parsed?.['professional_id'];
     this.professionalId.set(typeof professionalId === 'string' && professionalId !== '' ? professionalId : null);
+    this.givenName.set(nameClaim(parsed?.['given_name']));
+    this.familyName.set(nameClaim(parsed?.['family_name']));
   }
 
   /**

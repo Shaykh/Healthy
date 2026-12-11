@@ -1,28 +1,32 @@
 <section class="profile">
   <app-ui-page-header [title]="'profile.title' | transloco" [intro]="'profile.intro' | transloco" />
 
-  <app-ui-section-card [title]="'profile.statusTitle' | transloco">
-    <p class="profile__status" [attr.data-status]="status()">
-      <span class="profile__status-label">{{ 'profile.statusLabel' | transloco }}</span>
-      <app-ui-status-badge [label]="'profile.status.' + status() | transloco" [severity]="severity(status())" />
-      @if (status() === 'verified') {
-        <app-ui-status-badge class="profile__verified-badge" [label]="'profile.verifiedBadge' | transloco" severity="success" />
+  <app-ui-notice severity="info" class="profile__non-clinical">{{ 'profile.nonClinicalNotice' | transloco }}</app-ui-notice>
+
+  @if (!noticeOnly()) {
+    <app-ui-section-card [title]="'profile.statusTitle' | transloco">
+      <p class="profile__status" [attr.data-status]="status()">
+        <span class="profile__status-label">{{ 'profile.statusLabel' | transloco }}</span>
+        <app-ui-status-badge [label]="'profile.status.' + status() | transloco" [severity]="severity(status())" />
+        @if (status() === 'verified') {
+          <app-ui-status-badge class="profile__verified-badge" [label]="'profile.verifiedBadge' | transloco" severity="success" />
+        }
+      </p>
+      @if (status() === 'pending') {
+        <app-ui-notice severity="info" class="profile__info">{{ 'profile.pendingHint' | transloco }}</app-ui-notice>
       }
-    </p>
-    @if (status() === 'pending') {
-      <app-ui-notice severity="info" class="profile__info">{{ 'profile.pendingHint' | transloco }}</app-ui-notice>
-    }
-    @if (status() === 'verified') {
-      <app-ui-notice severity="info" class="profile__info">{{ 'profile.verifiedHint' | transloco }}</app-ui-notice>
-    }
-    @if (status() === 'rejected') {
-      <app-ui-notice severity="danger" class="profile__rejection">
-        <strong>{{ 'profile.rejection.title' | transloco }}</strong>
-        <p>{{ profile()?.rejectionReason }}</p>
-        <p>{{ 'profile.rejection.hint' | transloco }}</p>
-      </app-ui-notice>
-    }
-  </app-ui-section-card>
+      @if (status() === 'verified') {
+        <app-ui-notice severity="info" class="profile__info">{{ 'profile.verifiedHint' | transloco }}</app-ui-notice>
+      }
+      @if (status() === 'rejected') {
+        <app-ui-notice severity="danger" class="profile__rejection">
+          <strong>{{ 'profile.rejection.title' | transloco }}</strong>
+          <p>{{ profile()?.rejectionReason }}</p>
+          <p>{{ 'profile.rejection.hint' | transloco }}</p>
+        </app-ui-notice>
+      }
+    </app-ui-section-card>
+  }
 
   @if (error(); as message) {
     <app-ui-notice severity="danger" class="profile__error">{{ message }}</app-ui-notice>
@@ -33,140 +37,142 @@
     <app-ui-notice severity="success" class="profile__saved">{{ 'profile.saved' | transloco }}</app-ui-notice>
   }
 
-  <app-ui-section-card [title]="'profile.infoTitle' | transloco">
-    @if (profile() && !formOpen()) {
-      <button actions mat-stroked-button type="button" class="profile__open-form" (click)="openForm()">{{ 'profile.edit' | transloco }}</button>
-    }
-    @if (formOpen()) {
-      <form class="profile__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <mat-form-field>
-          <mat-label>{{ 'profile.fields.firstName' | transloco }}</mat-label>
-          <input matInput formControlName="firstName" [maxLength]="maxLengths.name" autocomplete="given-name" />
-          @if (form.controls.firstName.hasError('required')) {
-            <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
-          }
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ 'profile.fields.lastName' | transloco }}</mat-label>
-          <input matInput formControlName="lastName" [maxLength]="maxLengths.name" autocomplete="family-name" />
-          @if (form.controls.lastName.hasError('required')) {
-            <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
-          }
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ 'profile.fields.gender' | transloco }}</mat-label>
-          <select matNativeControl formControlName="gender">
-            <option value="">{{ 'profile.fields.genderUnset' | transloco }}</option>
-            <option value="female">{{ 'profile.gender.female' | transloco }}</option>
-            <option value="male">{{ 'profile.gender.male' | transloco }}</option>
-          </select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ 'profile.fields.profession' | transloco }}</mat-label>
-          <select matNativeControl formControlName="profession">
-            <option value="">{{ 'profile.fields.professionPlaceholder' | transloco }}</option>
-            @for (item of professions(); track item.code) {
-              <option [value]="item.code">{{ item.label }}</option>
+  @if (!noticeOnly()) {
+    <app-ui-section-card [title]="'profile.infoTitle' | transloco">
+      @if (profile() && !formOpen()) {
+        <button actions mat-stroked-button type="button" class="profile__open-form" (click)="openForm()">{{ 'profile.edit' | transloco }}</button>
+      }
+      @if (formOpen()) {
+        <form class="profile__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <mat-form-field>
+            <mat-label>{{ 'profile.fields.firstName' | transloco }}</mat-label>
+            <input matInput formControlName="firstName" [maxLength]="maxLengths.name" autocomplete="given-name" />
+            @if (form.controls.firstName.hasError('required')) {
+              <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
             }
-          </select>
-          @if (form.controls.profession.hasError('required')) {
-            <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
-          }
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ 'profile.fields.specialties' | transloco }}</mat-label>
-          <select matNativeControl multiple formControlName="specialtyCodes">
-            @for (item of specialties(); track item.code) {
-              <option [value]="item.code">{{ item.label }}</option>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'profile.fields.lastName' | transloco }}</mat-label>
+            <input matInput formControlName="lastName" [maxLength]="maxLengths.name" autocomplete="family-name" />
+            @if (form.controls.lastName.hasError('required')) {
+              <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
             }
-          </select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>{{ 'profile.fields.orderNumber' | transloco }}</mat-label>
-          <!-- Obligatoire selon la profession (validateur de groupe) : [required] affiche l'astérisque de Material. -->
-          <input matInput formControlName="orderNumber" [maxLength]="maxLengths.orderNumber" [required]="orderRequired()" />
-          @if (orderRequired()) {
-            <mat-hint>{{ 'profile.errors.orderRequiredHint' | transloco }}</mat-hint>
-          }
-        </mat-form-field>
-        @if (submitted() && form.hasError('orderNumberRequired')) {
-          <p class="profile__order-required" role="alert">{{ 'profile.errors.orderNumberRequired' | transloco }}</p>
-        }
-        <mat-form-field class="profile__bio">
-          <mat-label>{{ 'profile.fields.bio' | transloco }}</mat-label>
-          <textarea matInput formControlName="bio" rows="4" [maxLength]="maxLengths.bio"></textarea>
-        </mat-form-field>
-        <div class="profile__actions">
-          <button mat-flat-button type="submit" [disabled]="busy()">{{ 'profile.save' | transloco }}</button>
-          <button mat-button type="button" class="profile__cancel" (click)="closeForm()">{{ 'profile.cancel' | transloco }}</button>
-        </div>
-      </form>
-    } @else if (profile(); as current) {
-      <app-ui-info-list
-        class="profile__summary"
-        [emptyLabel]="'profile.notProvided' | transloco"
-        [items]="summaryItems(current)"
-      />
-    } @else if (loaded()) {
-      <app-ui-empty-state class="profile__empty" icon="badge" [message]="'profile.empty' | transloco">
-        <button mat-flat-button type="button" class="profile__open-form" (click)="openForm()">{{ 'profile.create' | transloco }}</button>
-      </app-ui-empty-state>
-    }
-  </app-ui-section-card>
-
-  @if (profile(); as current) {
-    <app-ui-section-card [title]="'profile.documents.title' | transloco" [intro]="'profile.documents.hint' | transloco">
-      <p class="profile__hint profile__doc-legend">
-        <span class="hy-required-marker" aria-hidden="true">*</span> {{ 'profile.documents.requiredLegend' | transloco }}
-      </p>
-      <ul class="profile__doc-list">
-        <!-- Toutes les pièces listées sont obligatoires pour soumettre (RG-010) : astérisque et aria-required sur chacune. -->
-        @for (kind of documentKinds(); track kind) {
-          <li class="profile__doc-card" [attr.data-kind-row]="kind">
-            <span class="profile__doc-kind"
-              >{{ 'profile.documents.kinds.' + kind | transloco }}<span class="hy-required-marker" aria-hidden="true">*</span></span
-            >
-            @if (hasDocument(kind)) {
-              <app-ui-status-badge class="profile__doc-done" [label]="'profile.documents.done' | transloco" severity="success" />
-            } @else {
-              <app-ui-status-badge class="profile__doc-todo" [label]="'profile.documents.todo' | transloco" severity="neutral" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'profile.fields.gender' | transloco }}</mat-label>
+            <select matNativeControl formControlName="gender">
+              <option value="">{{ 'profile.fields.genderUnset' | transloco }}</option>
+              <option value="female">{{ 'profile.gender.female' | transloco }}</option>
+              <option value="male">{{ 'profile.gender.male' | transloco }}</option>
+            </select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'profile.fields.profession' | transloco }}</mat-label>
+            <select matNativeControl formControlName="profession">
+              <option value="">{{ 'profile.fields.professionPlaceholder' | transloco }}</option>
+              @for (item of professions(); track item.code) {
+                <option [value]="item.code">{{ item.label }}</option>
+              }
+            </select>
+            @if (form.controls.profession.hasError('required')) {
+              <mat-error>{{ 'profile.errors.required' | transloco }}</mat-error>
             }
-            <!-- Sélecteur de fichier masqué : le bouton « Déposer » / « Remplacer » le déclenche (RCT-12-14). -->
-            <input
-              #file
-              type="file"
-              hidden
-              tabindex="-1"
-              accept="application/pdf,image/jpeg,image/png"
-              [attr.data-kind]="kind"
-              aria-required="true"
-              [attr.aria-label]="('profile.documents.kinds.' + kind | transloco) + ' ' + ('ui.requiredSuffix' | transloco)"
-              [disabled]="busy()"
-              (change)="onFile(kind, $event)"
-            />
-            @let action = (hasDocument(kind) ? 'profile.documents.replace' : 'profile.documents.upload') | transloco;
-            <button
-              mat-stroked-button
-              type="button"
-              class="profile__upload"
-              [attr.aria-label]="action + ' ' + ('profile.documents.kinds.' + kind | transloco) + ' ' + ('ui.requiredSuffix' | transloco)"
-              [disabled]="busy()"
-              (click)="file.click()"
-            >
-              {{ action }}
-            </button>
-          </li>
-        }
-      </ul>
-      @if (canSubmit()) {
-        <div class="profile__actions">
-          <button mat-flat-button type="button" class="profile__submit" [disabled]="busy()" (click)="submit()">
-            {{ 'profile.submit' | transloco }}
-          </button>
-        </div>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'profile.fields.specialties' | transloco }}</mat-label>
+            <select matNativeControl multiple formControlName="specialtyCodes">
+              @for (item of specialties(); track item.code) {
+                <option [value]="item.code">{{ item.label }}</option>
+              }
+            </select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'profile.fields.orderNumber' | transloco }}</mat-label>
+            <!-- Obligatoire selon la profession (validateur de groupe) : [required] affiche l'astérisque de Material. -->
+            <input matInput formControlName="orderNumber" [maxLength]="maxLengths.orderNumber" [required]="orderRequired()" />
+            @if (orderRequired()) {
+              <mat-hint>{{ 'profile.errors.orderRequiredHint' | transloco }}</mat-hint>
+            }
+          </mat-form-field>
+          @if (submitted() && form.hasError('orderNumberRequired')) {
+            <p class="profile__order-required" role="alert">{{ 'profile.errors.orderNumberRequired' | transloco }}</p>
+          }
+          <mat-form-field class="profile__bio">
+            <mat-label>{{ 'profile.fields.bio' | transloco }}</mat-label>
+            <textarea matInput formControlName="bio" rows="4" [maxLength]="maxLengths.bio"></textarea>
+          </mat-form-field>
+          <div class="profile__actions">
+            <button mat-flat-button type="submit" [disabled]="busy()">{{ 'profile.save' | transloco }}</button>
+            <button mat-button type="button" class="profile__cancel" (click)="closeForm()">{{ 'profile.cancel' | transloco }}</button>
+          </div>
+        </form>
+      } @else if (profile(); as current) {
+        <app-ui-info-list
+          class="profile__summary"
+          [emptyLabel]="'profile.notProvided' | transloco"
+          [items]="summaryItems(current)"
+        />
+      } @else if (loaded()) {
+        <app-ui-empty-state class="profile__empty" icon="badge" [message]="'profile.empty' | transloco">
+          <button mat-flat-button type="button" class="profile__open-form" (click)="openForm()">{{ 'profile.create' | transloco }}</button>
+        </app-ui-empty-state>
       }
     </app-ui-section-card>
-  } @else {
-    <app-ui-notice severity="info" class="profile__hint">{{ 'profile.documents.afterSave' | transloco }}</app-ui-notice>
+
+    @if (profile(); as current) {
+      <app-ui-section-card [title]="'profile.documents.title' | transloco" [intro]="'profile.documents.hint' | transloco">
+        <p class="profile__hint profile__doc-legend">
+          <span class="hy-required-marker" aria-hidden="true">*</span> {{ 'profile.documents.requiredLegend' | transloco }}
+        </p>
+        <ul class="profile__doc-list">
+          <!-- Toutes les pièces listées sont obligatoires pour soumettre (RG-010) : astérisque et aria-required sur chacune. -->
+          @for (kind of documentKinds(); track kind) {
+            <li class="profile__doc-card" [attr.data-kind-row]="kind">
+              <span class="profile__doc-kind"
+                >{{ 'profile.documents.kinds.' + kind | transloco }}<span class="hy-required-marker" aria-hidden="true">*</span></span
+              >
+              @if (hasDocument(kind)) {
+                <app-ui-status-badge class="profile__doc-done" [label]="'profile.documents.done' | transloco" severity="success" />
+              } @else {
+                <app-ui-status-badge class="profile__doc-todo" [label]="'profile.documents.todo' | transloco" severity="neutral" />
+              }
+              <!-- Sélecteur de fichier masqué : le bouton « Déposer » / « Remplacer » le déclenche (RCT-12-14). -->
+              <input
+                #file
+                type="file"
+                hidden
+                tabindex="-1"
+                accept="application/pdf,image/jpeg,image/png"
+                [attr.data-kind]="kind"
+                aria-required="true"
+                [attr.aria-label]="('profile.documents.kinds.' + kind | transloco) + ' ' + ('ui.requiredSuffix' | transloco)"
+                [disabled]="busy()"
+                (change)="onFile(kind, $event)"
+              />
+              @let action = (hasDocument(kind) ? 'profile.documents.replace' : 'profile.documents.upload') | transloco;
+              <button
+                mat-stroked-button
+                type="button"
+                class="profile__upload"
+                [attr.aria-label]="action + ' ' + ('profile.documents.kinds.' + kind | transloco) + ' ' + ('ui.requiredSuffix' | transloco)"
+                [disabled]="busy()"
+                (click)="file.click()"
+              >
+                {{ action }}
+              </button>
+            </li>
+          }
+        </ul>
+        @if (canSubmit()) {
+          <div class="profile__actions">
+            <button mat-flat-button type="button" class="profile__submit" [disabled]="busy()" (click)="submit()">
+              {{ 'profile.submit' | transloco }}
+            </button>
+          </div>
+        }
+      </app-ui-section-card>
+    } @else {
+      <app-ui-notice severity="info" class="profile__hint">{{ 'profile.documents.afterSave' | transloco }}</app-ui-notice>
+    }
   }
 </section>

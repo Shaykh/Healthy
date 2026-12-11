@@ -16,13 +16,13 @@
             <span class="hd-stat-card__hint">{{ 'home.profile.hint' | transloco }}</span>
           }
           @case ('missing') {
-            <span class="hd-stat-card__hint home__empty">{{ 'home.profile.empty' | transloco }}</span>
+            <span class="hd-stat-card__hint home__empty">{{ (nonClinicalOnly() ? 'home.profile.notRequired' : 'home.profile.empty') | transloco }}</span>
           }
         }
       </mat-card-content>
       <mat-card-actions>
         <a mat-stroked-button routerLink="/profile">
-          {{ (profileState() === 'missing' ? 'home.profile.create' : 'home.profile.open') | transloco }}
+          {{ (profileState() === 'missing' && !nonClinicalOnly() ? 'home.profile.create' : 'home.profile.open') | transloco }}
         </a>
       </mat-card-actions>
     </mat-card>

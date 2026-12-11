@@ -4,6 +4,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
 import { getMyEstablishments, getMyProfessionalProfile } from '@healthy/shared/api';
+import { AuthService, EstablishmentMembership } from '@healthy/shared/auth';
 import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { provideTestTransloco } from '@healthy/shared/i18n';
 
@@ -20,9 +21,22 @@ describe('HomeComponent (RCT-12-16)', () => {
   let ui: ScreenHarness;
   let fixture: ComponentFixture<HomeComponent>;
 
-  const create = async (api: FakeApi, activeId: string | null = ID): Promise<void> => {
+  /** Compte simulé : Keycloak actif et appartenances du jeton (RCT-12-17). */
+  const authProvider = (memberships: EstablishmentMembership[] = [], keycloak = true) => ({
+    provide: AuthService,
+    useValue: { isKeycloakEnabled: () => keycloak, establishments: () => memberships },
+  });
+
+  const create = async (
+    api: FakeApi,
+    activeId: string | null = ID,
+    memberships: EstablishmentMembership[] = [],
+    keycloak = true,
+  ): Promise<void> => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ en: EN }), provideFakeApi(api)] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideTestTransloco({ en: EN }), provideFakeApi(api), authProvider(memberships, keycloak)],
+    });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     if (activeId) {
       TestBed.inject(ActiveEstablishmentService).set(activeId);
@@ -135,7 +149,7 @@ describe('HomeComponent (RCT-12-16)', () => {
 
   it('Given_NoApiClient_When_Rendered_Then_BothTilesStillShowTheirLinks', async () => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ en: EN })] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ en: EN }), authProvider()] });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     fixture = TestBed.createComponent(HomeComponent);
     ui = new ScreenHarness(fixture);
@@ -144,5 +158,47 @@ describe('HomeComponent (RCT-12-16)', () => {
     expect(badge('profile')).toBeNull();
     expect(tile('profile').querySelector('a')?.getAttribute('href')).toBe('/profile');
     expect(tile('establishment').querySelector('a')?.getAttribute('href')).toBe('/establishment');
+  });
+
+  describe('Comptes non soignants (RCT-12-17)', () => {
+    const noProfile = (): FakeApi =>
+      new FakeApi()
+          .on(getMyProfessionalProfile, () => {
+            throw problem(404, 'staff.not_found');
+          })
+          .on(getMyEstablishments, () => []);
+    const SECRETARY = [{ id: ID, roles: ['secretary'] }];
+
+    it('Given_NonClinicalOnlyWithoutProfile_When_Rendered_Then_ShortMessageReplacesTheInvitation', async () => {
+      await create(noProfile(), ID, SECRETARY);
+
+      expect(tile('profile').textContent).toContain('No verification needed for your role');
+      expect(tile('profile').textContent).not.toContain('not created your professional profile');
+      expect(tile('profile').querySelector('a')?.textContent).not.toContain('Create my profile');
+      expect(tile('profile').querySelector('a')?.getAttribute('href')).toBe('/profile');
+    });
+
+    it.each([
+      ['a practitioner', [{ id: ID, roles: ['practitioner'] }], true],
+      ['no membership', [], true],
+      ['Keycloak disabled', SECRETARY, false],
+    ])('Given_%s_When_NoProfile_Then_TheInvitationIsUnchanged', async (_name, memberships, keycloak) => {
+      await create(noProfile(), ID, memberships, keycloak);
+
+      expect(tile('profile').textContent).toContain('not created your professional profile');
+      expect(tile('profile').textContent).not.toContain('No verification needed');
+      expect(tile('profile').querySelector('a')?.textContent).toContain('Create my profile');
+    });
+
+    it('Given_NonClinicalOnlyWithAProfile_When_Rendered_Then_StatusTileIsUnchanged', async () => {
+      await create(
+        new FakeApi().on(getMyProfessionalProfile, () => ({ id: 'p1', verificationStatus: 'draft' })).on(getMyEstablishments, () => []),
+        ID,
+        SECRETARY,
+      );
+
+      expect(badge('profile')?.textContent?.trim()).toBe('Draft');
+      expect(tile('profile').textContent).not.toContain('No verification needed');
+    });
   });
 });

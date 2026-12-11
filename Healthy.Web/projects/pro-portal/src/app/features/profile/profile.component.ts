@@ -17,6 +17,7 @@ import {
   updateMyProfessionalProfile,
   uploadVerificationDocument,
 } from '@healthy/shared/api';
+import { AuthService } from '@healthy/shared/auth';
 import { TokenRefreshService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import {
@@ -33,6 +34,7 @@ import {
 
 import { checkDocumentFile } from '../../core/document-file';
 import { focusAfterRender } from '../../core/focus';
+import { isNonClinicalOnly } from '../../core/non-clinical';
 import { orEmpty } from '../../core/text';
 import { ActionFeedback } from '../../core/action-feedback';
 
@@ -82,6 +84,7 @@ export class ProfileComponent implements OnInit {
   private readonly transloco = inject(TranslocoService);
   private readonly feedback = inject(ActionFeedback);
   private readonly tokens = inject(TokenRefreshService);
+  private readonly auth = inject(AuthService);
   private readonly projectionWait = inject(DOCUMENT_PROJECTION_WAIT);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -121,6 +124,12 @@ export class ProfileComponent implements OnInit {
     },
     { validators: (group: AbstractControl) => this.orderNumberRequired(group) },
   );
+
+  /** Vrai pour un compte dont toutes les appartenances sont non soignantes (secrétaire, accueil, facturation), RCT-12-17. */
+  private readonly nonClinicalOnly = computed(() => this.auth.isKeycloakEnabled() && isNonClinicalOnly(this.auth.establishments()));
+
+  /** Vrai si seul l'encadré d'information est affiché : compte non soignant sans profil (rien à créer ni à vérifier). */
+  protected readonly noticeOnly = computed(() => this.nonClinicalOnly() && this.profile() === null);
 
   /** Statut de vérification courant (`draft` tant qu'aucun profil n'existe). */
   protected readonly status = computed(() => this.profile()?.verificationStatus ?? 'draft');
@@ -174,9 +183,19 @@ export class ProfileComponent implements OnInit {
     return (codes ?? []).map((code) => this.label(this.specialties(), code)).join(', ');
   }
 
-  /** Ouvre le formulaire du profil (pré-rempli pour une modification, vide pour la création) et y place le focus. */
+  /**
+   * Ouvre le formulaire du profil (pré-rempli pour une modification, vide pour la création) et y place le focus. Un prénom ou
+   * un nom vide est rempli avec ceux du jeton, saisis à l'inscription (RCT-12-18) ; une valeur enregistrée n'est jamais écrasée.
+   */
   protected openForm(): void {
     this.saved.set(false);
+    const { firstName, lastName } = this.form.controls;
+    if (firstName.value.trim() === '') {
+      firstName.setValue(this.auth.givenName() ?? '');
+    }
+    if (lastName.value.trim() === '') {
+      lastName.setValue(this.auth.familyName() ?? '');
+    }
     this.formOpen.set(true);
     focusAfterRender(this.injector, this.host, '.profile__form input');
   }

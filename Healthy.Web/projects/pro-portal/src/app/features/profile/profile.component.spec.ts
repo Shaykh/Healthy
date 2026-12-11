@@ -12,6 +12,7 @@ import {
   updateMyProfessionalProfile,
   uploadVerificationDocument,
 } from '@healthy/shared/api';
+import { AuthService, EstablishmentMembership } from '@healthy/shared/auth';
 import { TokenRefreshService } from '@healthy/shared/establishment';
 import { provideTestTransloco } from '@healthy/shared/i18n';
 
@@ -47,7 +48,15 @@ describe('ProfileComponent (US-007, D16)', () => {
   let el: HTMLElement;
   let refreshUntil: ReturnType<typeof vi.fn>;
 
-  const create = async (existing: ProfessionalProfile | 'none'): Promise<void> => {
+  /** Compte simulé : Keycloak actif, appartenances et noms du jeton (RCT-12-17, RCT-12-18). */
+  interface Account {
+    keycloak?: boolean;
+    memberships?: EstablishmentMembership[];
+    givenName?: string | null;
+    familyName?: string | null;
+  }
+
+  const create = async (existing: ProfessionalProfile | 'none', account: Account = {}): Promise<void> => {
     api = new FakeApi()
       .on(getMyProfessionalProfile, () => {
         if (existing === 'none') {
@@ -66,6 +75,15 @@ describe('ProfileComponent (US-007, D16)', () => {
         provideFakeApi(api),
         provideFakeNotifications(notifications),
         { provide: TokenRefreshService, useValue: { refreshUntil } },
+        {
+          provide: AuthService,
+          useValue: {
+            isKeycloakEnabled: () => account.keycloak ?? false,
+            establishments: () => account.memberships ?? [],
+            givenName: () => account.givenName ?? null,
+            familyName: () => account.familyName ?? null,
+          },
+        },
         { provide: DOCUMENT_PROJECTION_WAIT, useValue: { intervalMs: 0, timeoutMs: 1_000 } },
       ],
     });
@@ -746,5 +764,118 @@ describe('ProfileComponent (US-007, D16)', () => {
       expect(done === null).not.toBe(todo === null);
       expect((done ?? todo)?.querySelector('.hy-status-badge')?.getAttribute('data-severity')).toBe(done ? 'success' : 'neutral');
     }
+  });
+  describe('Comptes non soignants (RCT-12-17)', () => {
+    const SECRETARY = [{ id: 'e-1', roles: ['secretary'] }];
+    const NOTICE = 'Verification is for healthcare professionals who see patients. If you work as a secretary, at reception or in billing for an establishment, there is nothing to fill in here.';
+    const notice = (): HTMLElement | null => el.querySelector('.profile__non-clinical');
+
+    it('Given_AnyAccount_When_Opened_Then_TheInformationNoticeComesFirst', async () => {
+      await create('none');
+
+      expect(notice()?.textContent?.trim()).toBe(NOTICE);
+      expect(notice()?.querySelector('.hy-notice')?.getAttribute('data-severity')).toBe('info');
+      expect(el.querySelector('.profile > *:nth-child(2)')).toBe(notice());
+    });
+
+    it('Given_NonClinicalOnlyWithoutProfile_When_Opened_Then_OnlyTheNoticeIsShown', async () => {
+      await create('none', { keycloak: true, memberships: SECRETARY });
+
+      expect(notice()).not.toBeNull();
+      expect(el.querySelector('.profile__open-form')).toBeNull();
+      expect(el.textContent).not.toContain('Create my profile');
+      expect(el.querySelector('input[type=file]')).toBeNull();
+      expect(el.querySelector('.profile__hint')).toBeNull();
+    });
+
+    it('Given_NonClinicalOnlyWithAProfile_When_Opened_Then_ItRemainsReadableAndEditable', async () => {
+      await create(profile(), { keycloak: true, memberships: SECRETARY });
+
+      expect(notice()).not.toBeNull();
+      expect(el.querySelector('.profile__summary')).not.toBeNull();
+      expect(el.querySelector('input[type=file]')).not.toBeNull();
+      await openForm();
+      expect(el.querySelector('form.profile__form')).not.toBeNull();
+    });
+
+    it.each([
+      ['a practitioner', { keycloak: true, memberships: [{ id: 'e-1', roles: ['practitioner'] }] }],
+      ['an administrator', { keycloak: true, memberships: [{ id: 'e-1', roles: ['secretary', 'establishment_admin'] }] }],
+      ['no membership', { keycloak: true, memberships: [] }],
+      ['Keycloak disabled', { keycloak: false, memberships: SECRETARY }],
+    ])('Given_%s_When_NoProfile_Then_TheCreationInvitationIsStillShown', async (_name, account) => {
+      await create('none', account);
+
+      expect(el.querySelector('.profile__open-form')).not.toBeNull();
+    });
+  });
+
+  describe("Noms repris de l'inscription (RCT-12-18)", () => {
+    const TOKEN = { givenName: 'Awa', familyName: 'Traoré' };
+    const value = (name: string): string => (el.querySelector(`[formControlName="${name}"]`) as HTMLInputElement).value;
+
+    it('Given_NoProfile_When_CreationOpened_Then_NamesComeFromTheToken', async () => {
+      await create('none', TOKEN);
+      await openForm();
+
+      expect(value('firstName')).toBe('Awa');
+      expect(value('lastName')).toBe('Traoré');
+    });
+
+    it('Given_AMinimalProfileWithEmptyNames_When_EditOpened_Then_NamesComeFromTheToken', async () => {
+      await create(profile({ firstName: '', lastName: undefined }), TOKEN);
+      await openForm();
+
+      expect(value('firstName')).toBe('Awa');
+      expect(value('lastName')).toBe('Traoré');
+    });
+
+    it('Given_SavedNames_When_EditOpened_Then_TheyAreNeverOverwritten', async () => {
+      await create(profile({ firstName: 'Fanta', lastName: 'Koné' }), TOKEN);
+      await openForm();
+
+      expect(value('firstName')).toBe('Fanta');
+      expect(value('lastName')).toBe('Koné');
+    });
+
+    it('Given_OnlyOneSavedName_When_EditOpened_Then_OnlyTheEmptyOneIsFilled', async () => {
+      await create(profile({ firstName: 'Fanta', lastName: '' }), TOKEN);
+      await openForm();
+
+      expect(value('firstName')).toBe('Fanta');
+      expect(value('lastName')).toBe('Traoré');
+    });
+
+    it('Given_ATokenWithoutNames_When_FormOpened_Then_FieldsStayEmpty', async () => {
+      await create('none');
+      await openForm();
+
+      expect(value('firstName')).toBe('');
+      expect(value('lastName')).toBe('');
+    });
+
+    it('Given_PrefilledNames_When_CancelledThenReopened_Then_PrefillIsDoneAgainAndNothingIsSent', async () => {
+      await create(profile({ firstName: '', lastName: '' }), TOKEN);
+      await openForm();
+      await type('firstName', 'Autre');
+      (el.querySelector('.profile__cancel') as HTMLButtonElement).click();
+      await settle();
+
+      await openForm();
+
+      expect(value('firstName')).toBe('Awa');
+      expect(value('lastName')).toBe('Traoré');
+      expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(0);
+    });
+
+    it('Given_PrefilledNames_When_Cancelled_Then_SavedEmptyValuesAreRestored', async () => {
+      await create(profile({ firstName: '', lastName: '' }), TOKEN);
+      await openForm();
+      (el.querySelector('.profile__cancel') as HTMLButtonElement).click();
+      await settle();
+
+      expect(el.querySelector('form.profile__form')).toBeNull();
+      expect(el.querySelector('.profile__summary')?.textContent).not.toContain('Awa');
+    });
   });
 });
