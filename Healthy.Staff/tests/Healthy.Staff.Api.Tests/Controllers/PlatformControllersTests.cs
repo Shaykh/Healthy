@@ -26,6 +26,7 @@ public sealed class PlatformControllersTests
     [InlineData(typeof(ProfessionalsController), nameof(ProfessionalsController.ListPending), Policies.VerifyAccounts)]
     [InlineData(typeof(ProfessionalsController), nameof(ProfessionalsController.GetForVerification), Policies.VerifyAccounts)]
     [InlineData(typeof(ProfessionalsController), nameof(ProfessionalsController.SupportSearch), Policies.SupportAccounts)]
+    [InlineData(typeof(ProfessionalsController), nameof(ProfessionalsController.AdminSearch), Policies.AdministerPlatform)]
     [InlineData(typeof(MembershipsController), nameof(MembershipsController.List), Policies.ManageEstablishment)]
     [InlineData(typeof(MembershipsController), nameof(MembershipsController.Invite), Policies.ManageEstablishment)]
     [InlineData(typeof(MembershipsController), nameof(MembershipsController.UpdateRoles), Policies.ManageEstablishment)]

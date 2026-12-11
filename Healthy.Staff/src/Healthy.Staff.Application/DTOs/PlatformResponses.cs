@@ -40,5 +40,8 @@ public sealed record SupportProfessionalAccountResponse(
     string VerificationStatus,
     IReadOnlyList<MembershipResponse> Memberships);
 
+/// <summary>Professionnel d'un résultat de recherche du back-office (<c>AdminProfessionalSummary</c> du contrat) : ni justificatif, ni motif, ni appartenance.</summary>
+public sealed record AdminProfessionalSummaryResponse(Guid Id, string FirstName, string LastName, string Email, string Profession, string VerificationStatus);
+
 /// <summary>Acte (<c>Act</c> du contrat).</summary>
 public sealed record ActResponse(Guid Id, Guid ProfessionalId, string Label, int DurationMinutes, int FeeXof, int DepositXof, bool CmuCovered);

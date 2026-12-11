@@ -144,6 +144,61 @@ public sealed class PlatformApiTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task Given_PlatformAdmin_When_SearchingProfessionals_Then_AnyStatusIsFoundByNameOrEmailWithinTheContractRules()
+    {
+        var database = await StaffDatabase.CreateAsync(postgres);
+        await using var factory = new PlatformStaffApiFactory(database);
+        using var http = factory.CreateClient();
+        var admin = TestIdentity.PlatformAdmin;
+
+        async Task<Guid> CreateAsync(string subject, string email, string firstName, string lastName)
+        {
+            var saved = await http.SendAsAsync(TestIdentity.Professional(subject, email), HttpMethod.Put, "/api/v1/professionals/me", new { firstName, lastName, profession = "medecin", specialtyCodes = new[] { "cardiologie" }, orderNumber = "CI-0042" });
+            saved.StatusCode.ShouldBe(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
+            return (await ReadAsync(saved)).GetProperty("id").GetGuid();
+        }
+
+        var awa = await CreateAsync("kc-search-awa", "awa.search@example.org", "Awa", "Kouassi");
+        await CreateAsync("kc-search-koffi", "koffi.zoro@example.org", "Koffi", "Zoro");
+        await CreateAsync("kc-search-ama", "ama.kouame@example.org", "Ama", "Kouamé");
+        await AddDocumentAsync(database, awa, "diploma");
+
+        // Casse ignorée, « contient », prénom, nom, « prénom nom » et e-mail ; tri par nom puis prénom.
+        async Task<List<string>> SearchAsync(string q) =>
+            (await ReadAsync(await http.SendAsAsync(admin, HttpMethod.Get, $"/api/v1/admin/professionals?q={Uri.EscapeDataString(q)}")))
+                .EnumerateArray().Select(e => e.GetProperty("lastName").GetString()!).ToList();
+
+        (await SearchAsync("KOUASSI")).ShouldBe(["Kouassi"]);
+        (await SearchAsync("kou")).ShouldBe(["Kouamé", "Kouassi"]);
+        (await SearchAsync("wa kou")).ShouldBe(["Kouassi"]);
+        (await SearchAsync("zoro@EXAMPLE")).ShouldBe(["Zoro"]);
+        (await SearchAsync("introuvable")).ShouldBeEmpty();
+        (await SearchAsync("%%")).ShouldBeEmpty();
+        (await SearchAsync("_o")).ShouldBeEmpty();
+
+        // Le résumé porte le statut réel et l'e-mail, rien d'autre (ni justificatif, ni appartenance).
+        var summary = (await ReadAsync(await http.SendAsAsync(admin, HttpMethod.Get, "/api/v1/admin/professionals?q=awa.search")))[0];
+        summary.GetProperty("id").GetGuid().ShouldBe(awa);
+        summary.GetProperty("email").GetString().ShouldBe("awa.search@example.org");
+        summary.GetProperty("verificationStatus").GetString().ShouldBe("draft");
+        summary.TryGetProperty("memberships", out _).ShouldBeFalse();
+        summary.TryGetProperty("documents", out _).ShouldBeFalse();
+
+        // Au plus 20 résultats.
+        foreach (var index in Enumerable.Range(0, 22))
+            await CreateAsync($"kc-search-bulk-{index}", $"bulk{index}@example.org", "Bulk", $"Nom{index:00}");
+        (await SearchAsync("bulk")).Count.ShouldBe(20);
+
+        // Erreurs : q absent ou hors bornes (400), rôle insuffisant (403) ; aucune entrée au journal d'audit.
+        (await http.SendAsAsync(admin, HttpMethod.Get, "/api/v1/admin/professionals")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await http.SendAsAsync(admin, HttpMethod.Get, "/api/v1/admin/professionals?q=a")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await http.SendAsAsync(admin, HttpMethod.Get, $"/api/v1/admin/professionals?q={new string('a', 101)}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await http.SendAsAsync(TestIdentity.Support, HttpMethod.Get, "/api/v1/admin/professionals?q=kouassi")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await http.SendAsAsync(TestIdentity.Professional("kc-search-awa", "awa.search@example.org"), HttpMethod.Get, "/api/v1/admin/professionals?q=kouassi")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await OutboxPayloadsAsync(database, "staff.admin-action-recorded")).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Given_AnonymousCaller_When_CallingPlatformRoutes_Then_TheyAreRefused()
     {
         var database = await StaffDatabase.CreateAsync(postgres);

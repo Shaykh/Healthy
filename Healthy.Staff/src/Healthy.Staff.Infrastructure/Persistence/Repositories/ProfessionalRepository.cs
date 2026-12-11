@@ -16,6 +16,20 @@ public sealed class ProfessionalRepository(StaffDbContext context) : IProfession
     public async Task<IReadOnlyList<Professional>> FindByEmailAsync(string normalisedEmail, CancellationToken cancellationToken = default) =>
         await context.Professionals.AsNoTracking().Where(p => p.Email == normalisedEmail).OrderBy(p => p.RegisteredAt).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Professional>> SearchAsync(string term, int limit, CancellationToken cancellationToken = default)
+    {
+        // Les jokers de LIKE saisis par l'utilisateur sont neutralisés (échappement par « \ ») : le texte est toujours recherché tel quel.
+        var pattern = "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+        return await context.Professionals.AsNoTracking()
+            .Where(p => EF.Functions.ILike(p.FirstName, pattern, "\\")
+                || EF.Functions.ILike(p.LastName, pattern, "\\")
+                || EF.Functions.ILike(p.FirstName + " " + p.LastName, pattern, "\\")
+                || EF.Functions.ILike(p.Email, pattern, "\\"))
+            .OrderBy(p => p.LastName).ThenBy(p => p.FirstName).ThenBy(p => p.Id)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Professional professional, CancellationToken cancellationToken = default) =>
         await context.Professionals.AddAsync(professional, cancellationToken);
 

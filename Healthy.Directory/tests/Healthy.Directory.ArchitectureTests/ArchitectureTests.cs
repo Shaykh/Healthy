@@ -93,20 +93,20 @@ public sealed class ArchitectureTests
     }
 
     // Exception documentée (itération 12, D3) : le rôle système healthy_directory_system, qui traverse la RLS par deux vues en lecture seule, n'est utilisé que par
-    // le DirectorySystemDbContext et par les deux lecteurs qui l'emploient (plus l'enregistrement en DI). Aucune autre classe ne doit y toucher.
+    // le DirectorySystemDbContext et par les lecteurs qui l'emploient (plus l'enregistrement en DI) ; RCT-12-20 : troisième vue et troisième lecteur. Aucune autre classe ne doit y toucher.
     [Fact]
-    public void Given_InfrastructureAssembly_When_CheckingTheSystemContext_Then_OnlyTheTwoReadersAndTheRegistrationUseIt()
+    public void Given_InfrastructureAssembly_When_CheckingTheSystemContext_Then_OnlyTheThreeReadersAndTheRegistrationUseIt()
     {
         var users = Types.InAssembly(Service.Infrastructure)
             .That().HaveDependencyOn(typeof(DirectorySystemDbContext).FullName!)
             .GetTypes()
             .Select(type => type.Name)
-            .Where(name => !name.StartsWith("<", StringComparison.Ordinal) && !name.Contains("PendingEstablishmentVerificationRow", StringComparison.Ordinal) && !name.Contains("PractitionerEstablishmentRow", StringComparison.Ordinal))
+            .Where(name => !name.StartsWith("<", StringComparison.Ordinal) && !name.Contains("PendingEstablishmentVerificationRow", StringComparison.Ordinal) && !name.Contains("PractitionerEstablishmentRow", StringComparison.Ordinal) && !name.Contains("AdminEstablishmentSearchRow", StringComparison.Ordinal))
             .Distinct()
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        users.ShouldBe(["DependencyInjection", "DirectorySystemDbContext", "PendingVerificationReader", "PractitionerEstablishmentLookup"]);
+        users.ShouldBe(["AdminEstablishmentSearchReader", "DependencyInjection", "DirectorySystemDbContext", "PendingVerificationReader", "PractitionerEstablishmentLookup"]);
     }
 
     [Fact]

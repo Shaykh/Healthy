@@ -734,6 +734,70 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /api/v1/admin/professionals:
+    get:
+      operationId: adminSearchProfessionals
+      summary: Rechercher un professionnel par nom ou e-mail, quel que soit son statut (back-office)
+      description: 'Recherche insensible à la casse, « contient », sur le prénom, le nom, « prénom nom » et l''e-mail ; professionnels non supprimés ; 20 résultats au plus, triés par nom puis prénom. `q` absent ou hors bornes : `400`. Aucun résultat : liste vide. Une recherche n''est pas une consultation de dossier : aucune entrée au journal d''audit.'
+      tags:
+      - Administration
+      x-service: Staff
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - name: q
+        in: query
+        required: true
+        description: Texte recherché (2 à 100 caractères après rognage)
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProfessionalSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/admin/establishments:
+    get:
+      operationId: adminSearchEstablishments
+      summary: Rechercher un établissement par nom, quel que soit son statut (back-office)
+      description: 'Recherche insensible à la casse, « contient », sur le nom ; établissements non supprimés ; 20 résultats au plus, triés par nom. `q` absent ou hors bornes : `400`. Aucun résultat : liste vide. Une recherche n''est pas une consultation de dossier : aucune entrée au journal d''audit.'
+      tags:
+      - Administration
+      x-service: Directory
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - name: q
+        in: query
+        required: true
+        description: Texte recherché (2 à 100 caractères après rognage)
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
   /api/v1/admin/payments:
     get:
       operationId: listPlatformPayments
@@ -3263,6 +3327,39 @@ components:
       type: array
       items:
         $ref: '#/components/schemas/SupportProfessionalAccount'
+    AdminProfessionalSummary:
+      type: object
+      description: Résumé administratif d'un professionnel pour la recherche du back-office ; ni justificatif ni motif de refus
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        profession:
+          type: string
+        verificationStatus:
+          type: string
+          enum:
+          - draft
+          - pending
+          - verified
+          - rejected
+          - suspended
+      required:
+      - id
+      - firstName
+      - lastName
+      - email
+      - verificationStatus
+    AdminProfessionalSummaries:
+      type: array
+      items:
+        $ref: '#/components/schemas/AdminProfessionalSummary'
     Verification:
       type: object
       properties:

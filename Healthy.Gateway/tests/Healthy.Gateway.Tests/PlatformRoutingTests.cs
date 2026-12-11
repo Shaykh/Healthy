@@ -37,6 +37,8 @@ public class PlatformRoutingTests
     [InlineData("/api/v1/invitations/{**catch-all}", "staff-api")]
     [InlineData("/api/v1/acts/{**catch-all}", "staff-api")]
     [InlineData("/api/v1/support/{**catch-all}", "staff-api")]
+    [InlineData("/api/v1/admin/professionals/{**catch-all}", "staff-api")]
+    [InlineData("/api/v1/admin/establishments/{**catch-all}", "directory-api")]
     [InlineData("/api/v1/documents/{**catch-all}", "compliance-api")]
     public void Given_PlatformPath_When_ReadingProxyConfiguration_Then_RouteTargetsTheOwningService(string path, string clusterId)
     {

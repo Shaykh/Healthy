@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
@@ -15,9 +16,14 @@ class FakeSuspensions {
   readonly suspended: [SubjectKind, string, SuspensionInput][] = [];
   readonly lifted: [SubjectKind, string][] = [];
   failOn: 'find' | 'suspend' | 'lift' | null = null;
+  /** Erreur précise renvoyée par `find` (à la place d'une `Error` générique). */
+  failWith: unknown = null;
 
   find(kind: SubjectKind, query: string): Promise<SuspensionTarget[]> {
     this.finds.push([kind, query]);
+    if (this.failWith) {
+      return Promise.reject(this.failWith);
+    }
     return this.failOn === 'find' ? Promise.reject(new Error('x')) : Promise.resolve(this.targets);
   }
   suspend(kind: SubjectKind, id: string, body: SuspensionInput): Promise<void> {
@@ -48,7 +54,9 @@ const EN = {
   suspensions: {
     title: 'Suspensions',
     kind: { professional: 'Professional', establishment: 'Establishment' },
-    queryLabel: 'Id or name',
+    queryLabel: { professional: 'Name, e-mail or identifier', establishment: 'Name or identifier' },
+    queryTooShort: 'Enter at least 2 characters.',
+    columns: { name: 'Name', email: 'E-mail', status: 'Status', actions: 'Actions' },
     search: 'Search',
     noResult: 'No result',
     select: 'Select',
@@ -131,7 +139,7 @@ describe('SuspensionSearchComponent', () => {
     api.failOn = 'find';
     await create();
 
-    await search('x');
+    await search('xy');
 
     expect(notifications.added[0].severity).toBe('error');
   });
@@ -239,6 +247,96 @@ describe('SuspensionSearchComponent', () => {
     expect(component.selected()).toBeNull();
   });
 
+  // Recherche de l'administrateur (RCT-12-20, R4).
+  describe('admin search (RCT-12-20)', () => {
+    const label = (el: HTMLElement): string => Array.from(el.querySelectorAll('mat-label')).map((l) => l.textContent).join('|');
+
+    it('Given_OneCharacter_When_Search_Then_ALocalMessageIsShownAndNothingIsCalled', async () => {
+      const el = await create();
+
+      await search(' a ');
+
+      expect(api.finds).toEqual([]);
+      expect(el.querySelector('[data-testid="query-too-short"]')?.textContent).toContain('at least 2 characters');
+      expect(el.querySelector('[data-testid="no-result"]')).toBeNull();
+    });
+
+    it('Given_ATooShortMessage_When_ASearchIsLaunchedWithEnoughCharacters_Then_TheMessageDisappears', async () => {
+      const el = await create();
+      await search('a');
+
+      await search('awa');
+
+      expect(el.querySelector('[data-testid="query-too-short"]')).toBeNull();
+      expect(api.finds).toEqual([['professional', 'awa']]);
+    });
+
+    it('Given_AVerifiedProfessionalFoundByName_When_Searched_Then_TheEmailAndTheRealStatusBadgeAreShown', async () => {
+      api.targets = [{ kind: 'professional', id: 'p1', name: 'Awa Traoré', email: 'awa@example.org', status: 'verified' }];
+      const el = await create();
+      TestBed.inject(TranslocoService).setTranslation({ verifications: { status: { verified: 'Verified' } } }, 'en', { merge: true });
+
+      await search('Traoré');
+
+      expect(el.querySelector('table')?.textContent).toContain('awa@example.org');
+      const badge = el.querySelector('table .hy-status-badge');
+      expect(badge?.textContent).toContain('Verified');
+      expect(badge?.getAttribute('data-severity')).toBe('success');
+      await pick(el);
+      expect(el.querySelector('[data-testid="open-suspension"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="lift"]')).toBeNull();
+    });
+
+    it('Given_APublishedEstablishmentFoundByName_When_Searched_Then_NoEmailColumnAndTheSuspendButtonIsOffered', async () => {
+      api.targets = [{ kind: 'establishment', id: 'e1', name: 'Clinique Sainte-Marie', status: 'published' }];
+      const el = await create();
+      component.setKind('establishment');
+
+      await search('Sainte');
+
+      expect(api.finds).toEqual([['establishment', 'Sainte']]);
+      expect(el.querySelectorAll('table th').length).toBe(3);
+      expect(el.querySelector('table')?.textContent).not.toContain('E-mail');
+      await pick(el);
+      expect(el.querySelector('[data-testid="open-suspension"]')).not.toBeNull();
+    });
+
+    it('Given_ASuspendedProfessionalFoundByName_When_Selected_Then_OnlyTheLiftActionIsOffered', async () => {
+      api.targets = [{ kind: 'professional', id: 'p1', name: 'Awa Traoré', email: 'awa@example.org', status: 'suspended' }];
+      const el = await create();
+
+      await search('Awa');
+      await pick(el);
+
+      expect(el.querySelector('[data-testid="lift"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="open-suspension"]')).toBeNull();
+    });
+
+    it('Given_EachKind_When_Displayed_Then_TheHelpLabelListsTheSearchableFields', async () => {
+      const el = await create();
+      await fixture.whenStable();
+      expect(label(el)).toContain('Name, e-mail or identifier');
+
+      component.setKind('establishment');
+      await fixture.whenStable();
+
+      expect(label(el)).toContain('Name or identifier');
+      expect(label(el)).not.toContain('e-mail');
+    });
+
+    it('Given_ARejectedSearch_When_Searched_Then_TheErrorIsTranslatedAndNoResultStateIsNotShown', async () => {
+      const el = await create();
+      api.failWith = new HttpErrorResponse({ status: 500 });
+
+      await search('awa');
+
+      expect(notifications.added[0].severity).toBe('error');
+      expect(notifications.added[0].detail).toBe(TestBed.inject(TranslocoService).translate('httpError.server', { status: 500 }));
+      expect(notifications.added[0].detail).not.toContain('httpError.');
+      expect(el.querySelector('[data-testid="no-result"]')).toBeNull();
+    });
+  });
+
   // Formulaire de suspension affiché à la demande (RCT-12-14).
   describe('on-demand suspension form (RCT-12-14)', () => {
     const verified: SuspensionTarget = { kind: 'professional', id: 'p1', name: 'Awa', status: 'verified' };
@@ -302,7 +400,7 @@ describe('SuspensionSearchComponent', () => {
     it('Given_AnOpenForm_When_AnotherAccountIsSelected_Then_TheFormIsClosed', async () => {
       api.targets = [verified, other];
       const el = await create();
-      await search('a');
+      await search('aw');
       await pick(el);
       await click(el, 'open-suspension');
       component.form.patchValue({ reason: 'Fraude' });

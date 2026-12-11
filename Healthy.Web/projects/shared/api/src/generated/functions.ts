@@ -71,6 +71,10 @@ export type { SuspendEstablishment$Params as SuspendEstablishment$Params } from 
 export { suspendEstablishment as suspendEstablishment } from './fn/administration/suspend-establishment';
 export type { UpsertReferential$Params as UpsertReferential$Params } from './fn/administration/upsert-referential';
 export { upsertReferential as upsertReferential } from './fn/administration/upsert-referential';
+export type { AdminSearchProfessionals$Params as AdminSearchProfessionals$Params } from './fn/administration/admin-search-professionals';
+export { adminSearchProfessionals as adminSearchProfessionals } from './fn/administration/admin-search-professionals';
+export type { AdminSearchEstablishments$Params as AdminSearchEstablishments$Params } from './fn/administration/admin-search-establishments';
+export { adminSearchEstablishments as adminSearchEstablishments } from './fn/administration/admin-search-establishments';
 export type { ListPlatformPayments$Params as ListPlatformPayments$Params } from './fn/administration/list-platform-payments';
 export { listPlatformPayments as listPlatformPayments } from './fn/administration/list-platform-payments';
 export type { GetPlatformSettings$Params as GetPlatformSettings$Params } from './fn/administration/get-platform-settings';

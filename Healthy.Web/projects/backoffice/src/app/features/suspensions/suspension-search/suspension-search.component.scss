@@ -36,3 +36,8 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.suspensions__too-short {
+  margin: 0.5rem 0 0;
+  color: var(--hy-color-danger-text);
+}

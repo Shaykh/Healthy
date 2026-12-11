@@ -2,6 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 import {
+  adminSearchEstablishments,
+  adminSearchProfessionals,
   Api,
   getEstablishmentForVerification,
   getProfessionalForVerification,
@@ -16,9 +18,14 @@ export interface SuspensionTarget {
   kind: SubjectKind;
   id: string;
   name: string;
-  /** Statut connu (`pending` pour un résultat issu de la file des vérifications). */
+  /** Adresse e-mail (professionnels trouvés par la recherche de l'administrateur). */
+  email?: string;
+  /** Statut réel du compte (`draft`, `pending`, `verified`, `published`, `suspended`…). */
   status: string;
 }
+
+/** Nombre minimal de caractères d'une recherche par nom ou e-mail (borne de `q` dans le contrat). */
+export const MIN_SEARCH_LENGTH = 2;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -29,7 +36,8 @@ export class SuspensionsService {
   private readonly verifications = inject(VerificationsService);
 
   /**
-   * Recherche par identifiant (dossier chargé directement) ou par nom (file des vérifications en attente).
+   * Recherche par identifiant (dossier chargé directement) ou par nom, et par e-mail pour un professionnel (routes de recherche de l'administrateur,
+   * quel que soit le statut du compte : RCT-12-20). Moins de {@link MIN_SEARCH_LENGTH} caractères : aucun appel.
    * Un identifiant inconnu (`404`) ne donne aucun résultat ; toute autre erreur est propagée.
    */
   async find(kind: SubjectKind, query: string): Promise<SuspensionTarget[]> {
@@ -40,11 +48,21 @@ export class SuspensionsService {
     if (UUID.test(text)) {
       return this.findById(kind, text);
     }
-    const needle = text.toLowerCase();
-    const queue = await this.verifications.listPending();
-    return queue
-      .filter((v) => v.subjectKind === kind && (v.displayName ?? '').toLowerCase().includes(needle))
-      .map((v) => ({ kind, id: v.subjectId ?? '', name: v.displayName ?? '', status: 'pending' }));
+    if (text.length < MIN_SEARCH_LENGTH) {
+      return [];
+    }
+    if (kind === 'professional') {
+      const found = await this.api.invoke(adminSearchProfessionals, { q: text });
+      return found.map((p) => ({
+        kind,
+        id: p.id,
+        name: `${p.firstName} ${p.lastName}`.trim() || p.email,
+        email: p.email,
+        status: p.verificationStatus,
+      }));
+    }
+    const found = await this.api.invoke(adminSearchEstablishments, { q: text });
+    return found.map((e) => ({ kind, id: e.id, name: e.name, status: e.status }));
   }
 
   /** Suspend un sujet ; motif obligatoire, `until` et option d'annulation facultatifs. */

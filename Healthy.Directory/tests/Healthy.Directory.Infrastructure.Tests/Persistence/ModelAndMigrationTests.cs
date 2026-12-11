@@ -122,7 +122,7 @@ public sealed class ModelAndMigrationTests
     }
 
     [Fact]
-    public void Given_SystemContext_When_ReadingItsModel_Then_ItMapsExactlyTheTwoViewsWithIdentifiersOnly()
+    public void Given_SystemContext_When_ReadingItsModel_Then_ItMapsExactlyTheThreeViewsWithIdentifiersAndLabelsOnly()
     {
         var options = new DbContextOptionsBuilder<DirectorySystemDbContext>().UseNpgsql("Host=localhost;Database=model-only;Username=x;Password=x").Options;
         using var context = new DirectorySystemDbContext(options);
@@ -130,10 +130,30 @@ public sealed class ModelAndMigrationTests
         var views = context.Model.GetEntityTypes().Select(type => type.GetViewName()).Order(StringComparer.Ordinal).ToList();
         var tables = context.Model.GetEntityTypes().Select(type => type.GetTableName()).Where(name => name is not null).ToList();
 
-        views.ShouldBe(["pending_establishment_verifications", "practitioner_establishments"]);
+        views.ShouldBe(["admin_establishment_search", "pending_establishment_verifications", "practitioner_establishments"]);
         tables.ShouldBeEmpty();
         context.Model.GetEntityTypes().SelectMany(type => type.GetProperties()).Select(property => property.GetColumnName())
-            .Order(StringComparer.Ordinal).ShouldBe(["DocumentIds", "EstablishmentId", "EstablishmentId", "Name", "ProfessionalId", "SubmittedAt"]);
+            .Order(StringComparer.Ordinal).ShouldBe(["DocumentIds", "EstablishmentId", "EstablishmentId", "EstablishmentId", "Kind", "Name", "Name", "ProfessionalId", "Status", "SubmittedAt"]);
+    }
+
+    // RCT-12-20 (extension de D3) : la troisième vue vit dans sa propre migration ; mêmes garde-fous que les deux premières (security_invoker, SELECT seulement,
+    // aucune colonne de contact ni d'adresse, aucun BYPASSRLS).
+    [Fact]
+    public void Given_SearchViewMigration_When_ReadingItsSql_Then_ItExposesOnlyIdentifierNameKindStatusAndGrantsSelectOnly()
+    {
+        var sql = string.Join("\n", new AddAdminEstablishmentSearchView().UpOperations.OfType<SqlOperation>().Select(op => op.Sql));
+
+        sql.ShouldContain("CREATE VIEW admin_establishment_search WITH (security_invoker = true)");
+        sql.ShouldContain("WHERE e.\"DeletedAt\" IS NULL");
+        sql.ShouldContain("IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'healthy_directory_system')");
+        sql.ShouldContain("GRANT SELECT ON admin_establishment_search TO healthy_directory_system");
+        sql.ShouldContain("GRANT SELECT (\"Kind\", \"DeletedAt\") ON \"Establishments\" TO healthy_directory_system");
+        sql.ShouldContain("CREATE POLICY system_read_search ON \"Establishments\" FOR SELECT TO healthy_directory_system");
+        sql.ShouldNotContain("BYPASSRLS");
+        sql.ShouldNotContain("GRANT ALL");
+        foreach (var forbidden in new[] { "\"Phone\"", "\"LegalId\"", "\"Address\"", "\"Latitude\"", "\"RejectionReason\"" })
+            sql.ShouldNotContain(forbidden);
+        sql.Split('\n').Where(line => line.Contains("GRANT", StringComparison.Ordinal)).ShouldAllBe(line => line.TrimStart().StartsWith("GRANT SELECT", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
 import {
+  adminSearchEstablishments,
+  adminSearchProfessionals,
   Api,
   getEstablishmentForVerification,
   getProfessionalForVerification,
@@ -24,24 +26,24 @@ const ID = '3f2b8c1e-0b1a-4c5d-9e6f-1a2b3c4d5e6f';
 
 describe('SuspensionsService', () => {
   let api: FakeApi;
-  let pending: { subjectId: string; subjectKind: string; displayName: string }[];
+  let listPendingCalls: number;
   let verified: [string, string][];
   let service: SuspensionsService;
 
   beforeEach(() => {
     api = new FakeApi();
     verified = [];
-    pending = [
-      { subjectId: 'p1', subjectKind: 'professional', displayName: 'Awa Traoré' },
-      { subjectId: 'e1', subjectKind: 'establishment', displayName: 'Clinique Awa' },
-    ];
+    listPendingCalls = 0;
     TestBed.configureTestingModule({
       providers: [
         { provide: Api, useValue: api },
         {
           provide: VerificationsService,
           useValue: {
-            listPending: () => Promise.resolve(pending),
+            listPending: () => {
+              listPendingCalls++;
+              return Promise.resolve([]);
+            },
             verify: (kind: string, id: string) => {
               verified.push([kind, id]);
               return Promise.resolve();
@@ -90,10 +92,58 @@ describe('SuspensionsService', () => {
     await expect(service.find('professional', ID)).rejects.toEqual({ status: 500 });
   });
 
-  it('Given_Name_When_Find_Then_FiltersTheQueueByKindAndName', async () => {
+  // RCT-12-20 : la recherche par nom interroge les routes de recherche de l'administrateur (tout statut), plus la file des vérifications.
+  it('Given_ProfessionalName_When_Find_Then_CallsTheAdminSearchWithTheTrimmedTextAndKeepsTheRealStatusAndEmail', async () => {
+    api.responses.set(adminSearchProfessionals, [
+      { id: 'p1', firstName: 'Awa', lastName: 'Traoré', email: 'awa@example.org', profession: 'medecin', verificationStatus: 'verified' },
+      { id: 'p2', firstName: 'Awa', lastName: 'Koné', email: 'awa.kone@example.org', profession: 'infirmier', verificationStatus: 'suspended' },
+    ]);
+
     const targets = await service.find('professional', ' awa ');
 
-    expect(targets).toEqual([{ kind: 'professional', id: 'p1', name: 'Awa Traoré', status: 'pending' }]);
+    expect(api.calls).toEqual([{ fn: adminSearchProfessionals, params: { q: 'awa' } }]);
+    expect(targets).toEqual([
+      { kind: 'professional', id: 'p1', name: 'Awa Traoré', email: 'awa@example.org', status: 'verified' },
+      { kind: 'professional', id: 'p2', name: 'Awa Koné', email: 'awa.kone@example.org', status: 'suspended' },
+    ]);
+    expect(listPendingCalls).toBe(0);
+  });
+
+  it('Given_EstablishmentName_When_Find_Then_CallsTheAdminSearchAndKeepsThePublishedStatus', async () => {
+    api.responses.set(adminSearchEstablishments, [{ id: 'e1', name: 'Clinique Awa', kind: 'clinic', status: 'published' }]);
+
+    const targets = await service.find('establishment', 'Clinique');
+
+    expect(api.calls).toEqual([{ fn: adminSearchEstablishments, params: { q: 'Clinique' } }]);
+    expect(targets).toEqual([{ kind: 'establishment', id: 'e1', name: 'Clinique Awa', status: 'published' }]);
+    expect(listPendingCalls).toBe(0);
+  });
+
+  it('Given_Email_When_Find_Then_TheTextIsSentAsIs', async () => {
+    api.responses.set(adminSearchProfessionals, []);
+
+    expect(await service.find('professional', 'awa@example')).toEqual([]);
+    expect(api.calls).toEqual([{ fn: adminSearchProfessionals, params: { q: 'awa@example' } }]);
+  });
+
+  it('Given_OneCharacter_When_Find_Then_NoCallIsMade', async () => {
+    expect(await service.find('professional', ' a ')).toEqual([]);
+    expect(await service.find('establishment', 'a')).toEqual([]);
+    expect(api.calls).toEqual([]);
+  });
+
+  it('Given_ServerErrorOnNameSearch_When_Find_Then_ErrorPropagates', async () => {
+    api.failWith = { status: 400 };
+
+    await expect(service.find('establishment', 'Clinique')).rejects.toEqual({ status: 400 });
+  });
+
+  it('Given_AProfessionalWithoutNames_When_Find_Then_TheEmailStandsInForTheName', async () => {
+    api.responses.set(adminSearchProfessionals, [{ id: 'p3', firstName: '', lastName: '', email: 'shell@example.org', profession: '', verificationStatus: 'draft' }]);
+
+    const targets = await service.find('professional', 'shell');
+
+    expect(targets).toEqual([{ kind: 'professional', id: 'p3', name: 'shell@example.org', email: 'shell@example.org', status: 'draft' }]);
   });
 
   it('Given_EmptyQuery_When_Find_Then_NoCall', async () => {

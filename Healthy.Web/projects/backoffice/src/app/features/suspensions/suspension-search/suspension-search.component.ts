@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -19,11 +19,11 @@ import {
   statusSeverity,
 } from '@healthy/shared/ui';
 import type { SubjectKind } from '../../verifications/verifications.service';
-import { SuspensionsService, type SuspensionTarget } from '../suspensions.service';
+import { MIN_SEARCH_LENGTH, SuspensionsService, type SuspensionTarget } from '../suspensions.service';
 
 /**
- * Suspension d'un professionnel ou d'un établissement (US-014 critère 1, RG-015) : recherche par identifiant ou par nom,
- * motif obligatoire, date de fin facultative, option d'annulation des rendez-vous à venir ; levée d'une suspension.
+ * Suspension d'un professionnel ou d'un établissement (US-014 critère 1, RG-015) : recherche par identifiant, par nom ou (professionnel)
+ * par e-mail, quel que soit le statut du compte (RCT-12-20) ; motif obligatoire, date de fin facultative, option d'annulation des rendez-vous à venir ; levée d'une suspension.
  */
 @Component({
   selector: 'app-suspension-search',
@@ -53,14 +53,17 @@ export class SuspensionSearchComponent {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  readonly columns = ['name', 'status', 'actions'];
   /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
   readonly severity = statusSeverity;
   readonly kind = signal<SubjectKind>('professional');
+  /** Colonnes du tableau : l'e-mail n'existe que pour un professionnel. */
+  readonly columns = computed(() => (this.kind() === 'professional' ? ['name', 'email', 'status', 'actions'] : ['name', 'status', 'actions']));
   readonly query = new FormControl('', { nonNullable: true });
   readonly results = signal<SuspensionTarget[]>([]);
   /** Vrai après une recherche aboutie (distingue « aucun résultat » de « pas encore cherché »). */
   readonly searched = signal(false);
+  /** Vrai quand la dernière saisie comptait moins de {@link MIN_SEARCH_LENGTH} caractères : message local, aucun appel. */
+  readonly queryTooShort = signal(false);
   readonly selected = signal<SuspensionTarget | null>(null);
   readonly busy = signal(false);
 
@@ -87,13 +90,15 @@ export class SuspensionSearchComponent {
     this.kind.set(kind);
     this.results.set([]);
     this.searched.set(false);
+    this.queryTooShort.set(false);
     this.clearSelection();
   }
 
-  /** Lance la recherche ; une saisie vide n'appelle rien. */
+  /** Lance la recherche ; moins de 2 caractères : message local et aucun appel. */
   async search(): Promise<void> {
     const text = this.query.value.trim();
-    if (!text) {
+    this.queryTooShort.set(text.length < MIN_SEARCH_LENGTH);
+    if (text.length < MIN_SEARCH_LENGTH) {
       return;
     }
     this.clearSelection();

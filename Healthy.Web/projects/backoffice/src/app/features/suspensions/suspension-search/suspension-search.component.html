@@ -10,14 +10,19 @@
       </select>
     </mat-form-field>
     <mat-form-field>
-      <mat-label>{{ 'suspensions.queryLabel' | transloco }}</mat-label>
-      <input matInput type="search" [formControl]="query" />
+      <mat-label>{{ 'suspensions.queryLabel.' + kind() | transloco }}</mat-label>
+      <input matInput type="search" [formControl]="query" [attr.aria-describedby]="queryTooShort() ? 'suspensions-query-too-short' : null" />
     </mat-form-field>
     <button mat-flat-button type="submit" [disabled]="busy()">
       <mat-icon aria-hidden="true">search</mat-icon>
       {{ 'suspensions.search' | transloco }}
     </button>
   </form>
+  @if (queryTooShort()) {
+    <p id="suspensions-query-too-short" class="suspensions__too-short" role="alert" data-testid="query-too-short">
+      {{ 'suspensions.queryTooShort' | transloco }}
+    </p>
+  }
 </app-ui-section-card>
 
 @if (searched() && results().length === 0) {
@@ -35,6 +40,10 @@
         <th mat-header-cell *matHeaderCellDef scope="col">{{ 'suspensions.columns.name' | transloco }}</th>
         <td mat-cell *matCellDef="let target" class="suspensions__name">{{ target.name }}</td>
       </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'suspensions.columns.email' | transloco }}</th>
+        <td mat-cell *matCellDef="let target">{{ target.email }}</td>
+      </ng-container>
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef scope="col">{{ 'suspensions.columns.status' | transloco }}</th>
         <td mat-cell *matCellDef="let target">
@@ -49,8 +58,8 @@
           </button>
         </td>
       </ng-container>
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns()"></tr>
     </table>
   </app-ui-section-card>
 }

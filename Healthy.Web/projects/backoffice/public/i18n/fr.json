@@ -296,7 +296,11 @@
       "professional": "Professionnel",
       "establishment": "Établissement"
     },
-    "queryLabel": "Identifiant ou nom",
+    "queryLabel": {
+      "professional": "Nom, e-mail ou identifiant",
+      "establishment": "Nom ou identifiant"
+    },
+    "queryTooShort": "Saisissez au moins 2 caractères.",
     "search": "Rechercher",
     "noResult": "Aucun résultat",
     "select": "Choisir",
@@ -315,6 +319,7 @@
     "resultsTitle": "Résultats",
     "columns": {
       "name": "Nom",
+      "email": "E-mail",
       "status": "Statut",
       "actions": "Actions"
     }

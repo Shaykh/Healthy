@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<IProfessionalStateRepository, ProfessionalStateRepository>();
         services.AddScoped<IReferentialRepository, ReferentialRepository>();
         services.AddScoped<IPendingVerificationReader, PendingVerificationReader>();
+        services.AddScoped<IAdminEstablishmentSearchReader, AdminEstablishmentSearchReader>();
         services.AddScoped<IPractitionerEstablishmentLookup, PractitionerEstablishmentLookup>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);

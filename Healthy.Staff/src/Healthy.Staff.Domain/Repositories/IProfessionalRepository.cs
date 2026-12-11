@@ -14,6 +14,12 @@ public interface IProfessionalRepository
     /// <summary>Professionnels dont l'adresse (normalisée) est exactement celle donnée.</summary>
     Task<IReadOnlyList<Professional>> FindByEmailAsync(string normalisedEmail, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Professionnels dont le prénom, le nom, « prénom nom » ou l'adresse contient le texte (sans tenir compte de la casse), quel que soit leur statut,
+    /// triés par nom puis prénom, dans la limite donnée (recherche de l'administrateur de plateforme).
+    /// </summary>
+    Task<IReadOnlyList<Professional>> SearchAsync(string term, int limit, CancellationToken cancellationToken = default);
+
     /// <summary>Ajoute un professionnel.</summary>
     Task AddAsync(Professional professional, CancellationToken cancellationToken = default);
 

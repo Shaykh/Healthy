@@ -11,6 +11,7 @@ using Healthy.Staff.Application.Commands.SuspendProfessional;
 using Healthy.Staff.Application.Commands.UpdateMyProfessionalProfile;
 using Healthy.Staff.Application.Commands.VerifyProfessional;
 using Healthy.Staff.Application.DTOs;
+using Healthy.Staff.Application.Queries.AdminSearchProfessionals;
 using Healthy.Staff.Application.Queries.GetMyProfessionalProfile;
 using Healthy.Staff.Application.Queries.GetProfessionalForVerification;
 using Healthy.Staff.Application.Queries.ListPendingProfessionalVerifications;
@@ -143,6 +144,19 @@ public sealed class ProfessionalsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(new SupportSearchProfessionalsQuery(email ?? string.Empty), cancellationToken);
+        return result.IsFailure ? result.Error.ToObjectResult() : Ok(result.Value);
+    }
+
+    /// <summary>Recherche d'un professionnel par nom ou e-mail, quel que soit son statut (<c>adminSearchProfessionals</c>, POL-192, RCT-12-20) ; aucune entrée au journal d'audit.</summary>
+    [HttpGet("admin/professionals")]
+    [Authorize(Policy = Policies.AdministerPlatform)]
+    [ProducesResponseType(typeof(IReadOnlyList<AdminProfessionalSummaryResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> AdminSearch(
+        [FromServices] IQueryHandler<AdminSearchProfessionalsQuery, Result<IReadOnlyList<AdminProfessionalSummaryResponse>>> handler,
+        [FromQuery] string? q,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new AdminSearchProfessionalsQuery(q ?? string.Empty), cancellationToken);
         return result.IsFailure ? result.Error.ToObjectResult() : Ok(result.Value);
     }
 }

@@ -159,6 +159,51 @@ public sealed class DirectoryApiTests(PostGisFixture postgis)
     }
 
     [Fact]
+    public async Task Given_EstablishmentsOfTwoAdministrators_When_PlatformAdminSearchesByName_Then_BothAreFoundWhateverTheirStatusAndDeletedOnesAreHidden()
+    {
+        var database = await DirectoryDatabase.CreateAsync(postgis);
+        await using var factory = new DirectoryApiFactory(database);
+        using var client = factory.CreateClient();
+
+        // Deux établissements de deux administrateurs différents (test croisé), l'un publié, l'autre en brouillon, plus un supprimé et un suspendu.
+        var published = await database.SeedEstablishmentAsync("Clinique Sainte-Marie");
+        var draft = await database.SeedEstablishmentAsync("Polyclinique Sainte-Anne");
+        var suspended = await database.SeedEstablishmentAsync("Cabinet Marie-Therese");
+        var deleted = await database.SeedEstablishmentAsync("Clinique Supprimee");
+        await using (var admin = await DirectoryDatabase.OpenAsync(database.AdminConnectionString))
+        {
+            await DirectoryDatabase.ExecuteAsync(admin, "UPDATE \"Establishments\" SET \"Status\" = 'published' WHERE \"Id\" = @id", ("id", published.EstablishmentId));
+            await DirectoryDatabase.ExecuteAsync(admin, "UPDATE \"Establishments\" SET \"Status\" = 'suspended' WHERE \"Id\" = @id", ("id", suspended.EstablishmentId));
+            await DirectoryDatabase.ExecuteAsync(admin, "UPDATE \"Establishments\" SET \"DeletedAt\" = now() WHERE \"Id\" = @id", ("id", deleted.EstablishmentId));
+        }
+
+        async Task<List<(Guid Id, string Name, string Status)>> SearchAsync(string q) =>
+            (await ReadAsync(await client.SendAsAsync(TestIdentity.PlatformAdmin, HttpMethod.Get, $"/api/v1/admin/establishments?q={Uri.EscapeDataString(q)}")))
+                .EnumerateArray().Select(e => (e.GetProperty("id").GetGuid(), e.GetProperty("name").GetString()!, e.GetProperty("status").GetString()!)).ToList();
+
+        // Casse ignorée, « contient », tri par nom ; chaque statut est retrouvé.
+        (await SearchAsync("SAINTE")).Select(r => (r.Id, r.Status)).ShouldBe([(published.EstablishmentId, "published"), (draft.EstablishmentId, "draft")]);
+        (await SearchAsync("marie")).Select(r => r.Id).ShouldBe([suspended.EstablishmentId, published.EstablishmentId]);
+        (await SearchAsync("marie")).Select(r => r.Status).ShouldBe(["suspended", "published"]);
+        (await SearchAsync("supprimee")).ShouldBeEmpty();
+        (await SearchAsync("introuvable")).ShouldBeEmpty();
+        (await SearchAsync("%%")).ShouldBeEmpty();
+        (await SearchAsync("_l")).ShouldBeEmpty();
+
+        // Le résumé ne porte que l'identifiant, le nom, le type et le statut.
+        var first = (await ReadAsync(await client.SendAsAsync(TestIdentity.PlatformAdmin, HttpMethod.Get, "/api/v1/admin/establishments?q=Polyclinique")))[0];
+        first.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ShouldBe(["id", "kind", "name", "status"]);
+
+        // Erreurs : q absent ou hors bornes (400), rôle insuffisant (403), anonyme (401).
+        (await client.SendAsAsync(TestIdentity.PlatformAdmin, HttpMethod.Get, "/api/v1/admin/establishments")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await client.SendAsAsync(TestIdentity.PlatformAdmin, HttpMethod.Get, "/api/v1/admin/establishments?q=a")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await client.SendAsAsync(TestIdentity.PlatformAdmin, HttpMethod.Get, $"/api/v1/admin/establishments?q={new string('a', 101)}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await client.SendAsAsync(TestIdentity.Verifier, HttpMethod.Get, "/api/v1/admin/establishments?q=sainte")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.SendAsAsync(TestIdentity.EstablishmentAdmin("kc-owner", published.EstablishmentId), HttpMethod.Get, "/api/v1/admin/establishments?q=sainte")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.SendAsAsync(TestIdentity.Anonymous, HttpMethod.Get, "/api/v1/admin/establishments?q=sainte")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task Given_UnknownEstablishment_When_VerifyingAsBackOffice_Then_NotFound()
     {
         var database = await DirectoryDatabase.CreateAsync(postgis);

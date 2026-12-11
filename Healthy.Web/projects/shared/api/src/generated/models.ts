@@ -5,6 +5,8 @@ export type { AccessLogEntry } from './models/access-log-entry';
 export type { Act } from './models/act';
 export type { ActInput } from './models/act-input';
 export type { Acts } from './models/acts';
+export type { AdminProfessionalSummaries } from './models/admin-professional-summaries';
+export type { AdminProfessionalSummary } from './models/admin-professional-summary';
 export type { Agenda } from './models/agenda';
 export type { Appointment } from './models/appointment';
 export type { AvailabilityRule } from './models/availability-rule';
