@@ -103,7 +103,7 @@ Back-office, **Vérifications** : refuser un établissement soumis avec un motif
 Back-office en `platform-admin`, menu **Suspensions** : rechercher un professionnel puis un établissement (identifiant ou nom ; « Aucun résultat » pour un inconnu), choisir le compte puis **Suspendre** (le formulaire n'apparaît qu'après ce clic ; **Annuler** le referme et efface la saisie) avec un motif (sans motif : refusé), avec puis sans l'option d'annulation des rendez-vous à venir ; le statut passe à « Suspendu », la publication est retirée ; **Lever la suspension** (« Suspension levée »).
 
 ### Référentiels (CT-12-016)
-Menu **Référentiels** : choisir « spécialités », désactiver une spécialité ; elle n'est plus proposée dans le profil d'un nouveau professionnel mais reste affichée sur le profil de celui qui la porte. Réactiver.
+Back-office en `platform-admin` (menu absent avec `platform-verifier` ou `platform-support`), menu **Référentiels** : choisir « spécialités », désactiver une spécialité ; elle n'est plus proposée dans le profil d'un nouveau professionnel mais reste affichée sur le profil de celui qui la porte. Réactiver.
 
 ### Support (CT-12-025)
 En `platform-support` (ou `platform-admin`), menu **Support** : rechercher par e-mail un professionnel existant (identité, statut, établissements et rôles, aucun justificatif ni motif de refus) puis une adresse inconnue (« Aucun résultat ») ; contrôler la ligne `support-view` du journal d'audit (requête SQL de [RUNBOOKS](../../RUNBOOKS.md)). Sans rôle `support` : le menu est absent et l'accès direct est refusé.
