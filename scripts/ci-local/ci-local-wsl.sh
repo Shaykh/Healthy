@@ -17,7 +17,8 @@ S="$OUT/summary.txt"
 : > "$S"
 log() { echo "$(date +%H:%M:%S) [wsl] $*" >> "$S"; }
 
-rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude dist --exclude .angular "$SRC/" "$WORK/"
+# Seule la sortie de build Angular est exclue : `Healthy.DesignSystem/dist/` est versionné et copié par l'image du back-office.
+rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude /Healthy.Web/dist --exclude .angular "$SRC/" "$WORK/"
 cd "$WORK" || exit 2
 log "copy ready: $(git log --oneline -1)"
 

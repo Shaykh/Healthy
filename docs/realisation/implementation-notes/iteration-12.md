@@ -907,6 +907,10 @@ Un site saisi avec point de repère et horaires portait la mention d'incomplétu
 
 **Validations** : `dotnet test` hors intégration : Directory 177 (71 + 62 + 27 + 14 + 3), Gateway 62, `Healthy.Mobile.Core.Tests` 97, `Healthy.Mobile.ArchitectureTests` 21, tous verts ; `dotnet format --verify-no-changes` propre sur Directory, Gateway et Mobile ; Vitest `backoffice` 306 tests, branches 77,39 % (250/323) ; `npx ng lint`, `npx ng build backoffice` et `check-hardcoded-colors.sh` verts.
 
+## Rejeu local de la CI (11/12/2026)
+
+Premier passage de `scripts/ci-local/ci-local.sh` en échec, sans défaut du code de l'itération : `npm ci` bloqué (EBUSY) par le `ng serve` du portail pro, d'où tous les jobs web ; deux compilations .NET bloquées par un verrou de fichier (antivirus) ; pile de recette `hy-it12` encore démarrée sous WSL (ports occupés, 7 Go de mémoire), d'où l'échec du conteneur Keycloak de `./mvnw -B verify`, du `compose up` et des tests E2E, qui ont joint la pile de recette. Défaut du script corrigé : `rsync --exclude dist` excluait aussi `Healthy.DesignSystem/dist/`, versionné et copié par l'image du back-office (« /Healthy.DesignSystem/dist: not found ») ; seule `/Healthy.Web/dist` est désormais exclue (vérifié par un `rsync -n`). Rejeu à faire après l'arrêt du `ng serve` et de la pile `hy-it12`.
+
 ## Limites restantes
 
 - **Sites** : ni modification ni suppression dans le contrat. Un site incomplet enregistré avant RCT-12-10 reste listé (signalé « incomplet ») ; il faut ajouter un site complet. Routes `updateSite` et `deleteSite` à prévoir dans une itération ultérieure.
