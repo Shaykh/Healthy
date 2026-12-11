@@ -2,7 +2,7 @@
 # Image of the Angular back-office. Build context: repository root.   docker build -f Healthy.Web/projects/backoffice/Dockerfile .
 # Base images are pinned by digest (D6). nginx-unprivileged runs as a non-root user (D28).
 
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:25-alpine@sha256:bdf2cca6fe3dabd014ea60163eca3f0f7015fbd5c7ee1b0e9ccb4ced6eb02ef4 AS build
 # The charter (Healthy.DesignSystem) is a sibling of the workspace: stylesheets (dist/), web fonts and logos are read at build time.
 # `npm ci` runs scripts/copy-design-system.mjs (postinstall), which needs the charter resources and the script.
 WORKDIR /repo/Healthy.Web
