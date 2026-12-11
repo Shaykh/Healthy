@@ -911,6 +911,21 @@ Un site saisi avec point de repère et horaires portait la mention d'incomplétu
 
 Premier passage de `scripts/ci-local/ci-local.sh` en échec, sans défaut du code de l'itération : `npm ci` bloqué (EBUSY) par le `ng serve` du portail pro, d'où tous les jobs web ; deux compilations .NET bloquées par un verrou de fichier (antivirus) ; pile de recette `hy-it12` encore démarrée sous WSL (ports occupés, 7 Go de mémoire), d'où l'échec du conteneur Keycloak de `./mvnw -B verify`, du `compose up` et des tests E2E, qui ont joint la pile de recette. Défaut du script corrigé : `rsync --exclude dist` excluait aussi `Healthy.DesignSystem/dist/`, versionné et copié par l'image du back-office (« /Healthy.DesignSystem/dist: not found ») ; seule `/Healthy.Web/dist` est désormais exclue (vérifié par un `rsync -n`). Rejeu à faire après l'arrêt du `ng serve` et de la pile `hy-it12`. Troisième passage : tout vert (E2E 28) sauf le job `keycloak`, en échec à presque chaque rejeu local alors que la CI GitHub est verte. Cause : le dossier `target/` du poste Windows (non versionné, daté du 07/12) contenait `META-INF/services/org.keycloak.protocol.ProtocolMapper` déclarant `PlatformRolesMapper`, classe retirée depuis ; `rsync` le copiait et `./mvnw -B verify` sans `clean` le conservait, d'où « Provider ci.healthy.keycloak.claims.PlatformRolesMapper not found » et un conteneur Keycloak sorti en code 1 (journal du conteneur capturé pour le diagnostic). Corrigé dans `ci-local-wsl.sh` : `target` exclu de la copie et `./mvnw -B clean verify`, comme une extraction propre de la CI ; rejoué sous WSL : `BUILD SUCCESS`, 24 tests d'intégration.
 
+## Décision de sortie (11/12/2026)
+
+Conditions de clôture du plan (« Décision de sortie ») :
+
+1. **Critères 1 à 8 remplis** : volets automatiques verts (CI de la PR et CI locale complète, E2E 28 compris), volets écran joués en recette.
+2. **Recette jouée et prononcée OK sans réserve** par l'utilisateur le 11/12/2026 : CT-12-001 à 025 OK ; anomalies RCT-12-01 à RCT-12-21 corrigées pendant la campagne et revérifiées sur la pile reconstruite.
+3. **Revue de fin d'itération traitée** : REV-12-001 à 005, puis contre-revue (verdict Conforme, REV-12-006 et 007 corrigés).
+4. **CI de la PR verte** le 11/12/2026 (constat de l'utilisateur) ; `scripts/ci-local/ci-local.sh` vert après deux correctifs du script (voir « Rejeu local de la CI »).
+
+**Itération 12 close le 11/12/2026, recette OK sans réserve.**
+
+- L'itération 14 (annuaire) peut s'appuyer sur les établissements publiés, les sites géolocalisés, les référentiels et les événements `staff.*` et `directory.*` ; l'itération 15 (agenda) sur les appartenances, les actes et `own-agenda` ; l'itération 16 sur les paramètres versionnés et les événements de suspension.
+- Les critères reportés par D1 restent tracés dans la matrice : US-011 c1 et US-013 c1 (itération 14), US-014 (itérations 14, 16 et 17), US-019 c2 (itération 16) ; comptes patients du support (US-016) à l'itération 13.
+- Reste à l'utilisateur : fusionner la PR dans `develop`.
+
 ## Limites restantes
 
 - **Sites** : ni modification ni suppression dans le contrat. Un site incomplet enregistré avant RCT-12-10 reste listé (signalé « incomplet ») ; il faut ajouter un site complet. Routes `updateSite` et `deleteSite` à prévoir dans une itération ultérieure.
@@ -928,4 +943,4 @@ Premier passage de `scripts/ci-local/ci-local.sh` en échec, sans défaut du cod
 
 ## Décision de sortie proposée
 
-**Statut : recette prononcée OK par l'utilisateur le 11/12/2026 ; clôture à la fusion de la PR, CI verte.** Conditions de clôture (plan, « Décision de sortie ») : critères 1 à 8 remplis, recette jouée et prononcée par l'utilisateur, PR fusionnée avec la CI verte. Fait : revue de fin d'itération traitée (REV-12-001 à 007, deux tours) ; cas manuels du cahier joués (CT-12-001 à 017, 024, 025), anomalies RCT-12-01 à RCT-12-21 corrigées et revérifiées sur la pile reconstruite ; statuts du cahier, de la matrice, du plan et des deux README mis à jour. Reste à l'utilisateur : pousser la branche, ouvrir la PR vers `develop`, constater la CI (Task 13, Step 3), puis fusionner ; le statut passe alors à « close ».
+**Statut : recette prononcée OK par l'utilisateur le 11/12/2026, CI de la PR verte ; itération close (voir « Décision de sortie (11/12/2026) »).** Conditions de clôture (plan, « Décision de sortie ») : critères 1 à 8 remplis, recette jouée et prononcée par l'utilisateur, PR fusionnée avec la CI verte. Fait : revue de fin d'itération traitée (REV-12-001 à 007, deux tours) ; cas manuels du cahier joués (CT-12-001 à 017, 024, 025), anomalies RCT-12-01 à RCT-12-21 corrigées et revérifiées sur la pile reconstruite ; statuts du cahier, de la matrice, du plan et des deux README mis à jour. CI de la PR verte le 11/12/2026 (Task 13, Step 3) ; itération close le même jour. Reste à l'utilisateur : fusionner la PR dans `develop`.

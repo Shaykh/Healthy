@@ -2,7 +2,7 @@
 
 Périmètre : comptes professionnels, profils et justificatifs, établissements, sites, membres et invitations, actes et tarifs, paramètres d'établissement, vérification et suspension en back-office, référentiels, support (comptes professionnels), journal d'audit des actions administratives ; services Directory et Compliance, extension de Staff, synchronisation des claims Keycloak, e-mails par Notification. Plan : [planning/iteration-12-professionnels-et-etablissements.md](../../../planning/iteration-12-professionnels-et-etablissements.md) ; note : [implementation-notes/iteration-12.md](../implementation-notes/iteration-12.md) ; matrice : [matrice-tracabilite.md](matrice-tracabilite.md).
 
-Statut de la campagne : **recette prononcée OK par l'utilisateur le 11/12/2026** : cas automatisés verts en local, cas manuels joués par l'utilisateur, anomalies RCT-12-01 à RCT-12-21 corrigées et revérifiées sur la pile reconstruite ; reste la CI de la PR à constater ; voir la synthèse.
+Statut de la campagne : **jouée les 10 et 11/12/2026, OK sans réserve** : cas manuels joués par l'utilisateur, anomalies RCT-12-01 à RCT-12-21 corrigées et revérifiées sur la pile reconstruite, CI de la PR verte (11/12/2026) et CI locale complète verte ; itération close le 11/12/2026 ; voir la synthèse.
 
 ## Principe
 
@@ -113,13 +113,13 @@ Parcourir chaque écran en `fr` puis `en` : états vides, erreurs traduites (ess
 
 ## Synthèse de la campagne
 
-Au 11/12/2026 : **recette prononcée OK par l'utilisateur** (préparée le 09/12/2026, Task 13 ; jouée les 10 et 11/12/2026).
+Au 11/12/2026 : **recette prononcée OK par l'utilisateur, sans réserve** (préparée le 09/12/2026, Task 13 ; jouée les 10 et 11/12/2026) ; CI de la PR verte le 11/12/2026.
 
 | Volet | Constat |
 | --- | --- |
-| Cas automatisés (CT-12-004, 018 à 023 et volets automatiques des autres) | Verts en local : tests hors intégration des solutions touchées, intégration sous WSL aux points d'arrêt 2 et 3 (Shared 76, Directory 38, Compliance 13, Staff 44, Notification 42, Keycloak 23 tests d'intégration), E2E 28 verts sur la pile complète (parcours 3.2 compris), Vitest `pro-portal` 115, `shared` 202, `backoffice` 264, `Healthy.Mobile.Core.Tests` 97. **Résultat de la CI de la PR : à constater** après le push. |
+| Cas automatisés (CT-12-004, 018 à 023 et volets automatiques des autres) | Verts en local : tests hors intégration des solutions touchées, intégration sous WSL aux points d'arrêt 2 et 3 (Shared 76, Directory 38, Compliance 13, Staff 44, Notification 42, Keycloak 23 tests d'intégration), E2E 28 verts sur la pile complète (parcours 3.2 compris), Vitest `pro-portal` 115, `shared` 202, `backoffice` 264, `Healthy.Mobile.Core.Tests` 97. **CI de la PR verte** (11/12/2026), constatée par l'utilisateur ; `scripts/ci-local/ci-local.sh` vert en local après deux correctifs du script (copie de `Healthy.DesignSystem/dist/`, sortie Maven périmée), voir la note. |
 | Cas manuels (volets navigateur, Mailpit, MinIO) | Joués OK le 10/12/2026 par l'utilisateur : « Vérification d'un professionnel » (CT-12-003, 012, 013) et « Établissement » (CT-12-005 à 008, 011, 017). Puis joués OK le 11/12/2026 : tous les autres pas-à-pas (CT-12-001, 002, 004, 009, 010, 014 à 016, 024, 025), et CT-12-006 et 007 rejoués avec le nouveau formulaire de site. Anomalies RCT-12-01 à RCT-12-21 corrigées pendant la campagne (voir « Anomalies ») et revérifiées sur la pile reconstruite ; recette prononcée OK par l'utilisateur le 11/12/2026. |
-| Décision | **Recette prononcée OK** par l'utilisateur le 11/12/2026, sans réserve. Clôture de l'itération à la fusion de la PR, CI verte (voir « Décision de sortie proposée » de la note de réalisation). |
+| Décision | **Recette OK sans réserve (11/12/2026)** ; CI de la PR verte ; **itération 12 close le 11/12/2026** (voir « Décision de sortie » de la note de réalisation). Reste à l'utilisateur : fusionner la PR dans `develop`. |
 
 
 ## Anomalies
