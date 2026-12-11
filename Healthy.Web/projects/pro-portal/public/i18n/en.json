@@ -13,6 +13,17 @@
       "establishment": "My establishment"
     }
   },
+  "breadcrumb": {
+    "navAria": "Breadcrumb",
+    "home": "Home",
+    "profile": "My profile",
+    "establishment": "My establishment",
+    "members": "Members and invitations",
+    "acts": "Acts and fees",
+    "settings": "Settings",
+    "invitation": "Invitation",
+    "notFound": "Page not found"
+  },
   "home": {
     "title": "Seneya professional portal",
     "lead": "The space for healthcare professionals and establishments: agenda, patients and billing.",

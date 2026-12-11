@@ -13,6 +13,17 @@
       "establishment": "Mon établissement"
     }
   },
+  "breadcrumb": {
+    "navAria": "Fil d’Ariane",
+    "home": "Accueil",
+    "profile": "Mon profil",
+    "establishment": "Mon établissement",
+    "members": "Membres et invitations",
+    "acts": "Actes et tarifs",
+    "settings": "Paramètres",
+    "invitation": "Invitation",
+    "notFound": "Page introuvable"
+  },
   "home": {
     "title": "Portail professionnel Seneya",
     "lead": "L'espace des professionnels et des établissements de santé : agenda, patients et facturation.",

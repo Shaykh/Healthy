@@ -7,11 +7,12 @@ import { startWith } from 'rxjs';
 import { AccountMenuComponent } from '@healthy/shared/auth';
 import { EstablishmentSelectorComponent } from '@healthy/shared/establishment';
 import { TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
+import { RouteBreadcrumbComponent } from '../breadcrumb/route-breadcrumb.component';
 
-/** Coque de pro-portal : en-tête (logo Seneya, sélecteur d'établissement, compte, sélecteur de langue), contenu de la route, pied de page. */
+/** Coque de pro-portal : en-tête (logo Seneya, sélecteur d'établissement, compte, sélecteur de langue), fil d'Ariane, contenu de la route, pied de page. */
 @Component({
   selector: 'hy-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, AccountMenuComponent, EstablishmentSelectorComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, AccountMenuComponent, EstablishmentSelectorComponent, RouteBreadcrumbComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

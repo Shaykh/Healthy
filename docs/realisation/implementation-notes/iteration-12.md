@@ -730,6 +730,20 @@ Contre-revue `docs/realisation/revues/iteration-12-fin-revue-2.md` : verdict **C
 
 **Test** : `TotpLoginPageIT` (nouveau, rouge avant la correction : la page du code ne contenait pas le texte attendu). Le test crée un compte avec `mfa_required`, enrôle une application TOTP en calculant le code à partir du secret de la page (HmacSHA1, 6 chiffres, 30 s), se reconnecte, puis vérifie que la page du code nomme l'application d'authentification. **Validations** : `./mvnw -B verify` sous WSL, `BUILD SUCCESS`, 24 tests d'intégration (23 + 1) et les tests unitaires. Le job `keycloak` de la CI l'exécute (failsafe, `*IT`).
 
+### Constat sans défaut : site complet signalé « Site incomplet » (11/12/2026)
+
+Un site saisi avec point de repère et horaires portait la mention d'incomplétude. Les données étaient complètes en base ; l'image `directory-api` de la pile de recette datait d'avant RCT-12-10 et ne renvoyait pas `complete`, que le portail (servi en local, à jour) lisait comme faux. Image reconstruite depuis le dépôt, aucun changement de code. De même, l'image `backoffice` datait d'avant RCT-12-07 (renouvellement du jeton absent) : reconstruite.
+
+### RCT-12-12 : pas de fil d'Ariane dans le portail professionnel (11/12/2026)
+
+**Constat** : les applications manquent de fil d'Ariane.
+
+**Diagnostic** : le back-office en a un depuis l'itération 07 (`AppBreadcrumbComponent`, toutes ses routes couvertes, y compris celles de l'itération 12). Le portail pro n'en a pas, alors qu'il a deux niveaux (« Mon établissement », puis « Membres et invitations », « Actes et tarifs », « Paramètres ») ; ses pages de second niveau n'ont qu'un lien « Retour à mon établissement ». Le web patient n'a qu'une page (accueil) : un fil n'y montrerait que l'accueil, il n'est pas ajouté.
+
+**Correction** : chaque route du portail pro déclare la clé de traduction de son niveau (`data.breadcrumb`) ; `RouteBreadcrumbComponent` (`layout/breadcrumb/`), placé en tête du contenu de la coque, parcourt la route active et rend le composant partagé `app-ui-breadcrumb` : accueil, niveaux intermédiaires en lien, page courante sans lien (`aria-current="page"`). La clé est lue sur la configuration de la route elle-même, pas sur les `data` héritées : l'enfant vide de `establishment` en hériterait et doublerait l'élément. Masqué sur l'accueil. Libellés `breadcrumb.*` en français et en anglais. Les liens « Retour » des pages sont conservés.
+
+**Test** : `route-breadcrumb.component.spec.ts` (8 tests, rouge avant le composant et les libellés) : accueil sans fil, page de premier niveau, établissement affiché une seule fois, page imbriquée avec lien vers l'établissement, route à paramètre, adresse inconnue, changement de langue, et toutes les routes de l'application porteuses d'une clé traduite en fr et en en. `shell.component.spec.ts` vérifie la présence du fil. **Validations** : `pro-portal` 158 tests, branches 209/209 (100 %), lint, build, contrôle des couleurs en dur.
+
 ## Limites restantes
 
 - **Sites** : ni modification ni suppression dans le contrat. Un site incomplet enregistré avant RCT-12-10 reste listé (signalé « incomplet ») ; il faut ajouter un site complet. Routes `updateSite` et `deleteSite` à prévoir dans une itération ultérieure.
