@@ -45,8 +45,8 @@
         @for (m of account.memberships; track m.id) {
           <li>
             <code>{{ m.establishmentId }}</code>
-            <span>{{ (m.roles ?? []).join(', ') }}</span>
-            <span>{{ m.status }}</span>
+            <span>@for (role of m.roles ?? []; track role; let last = $last) {{{ 'membership.roles.' + role | transloco }}@if (!last) {, }}</span>
+            <span>@if (m.status) {{{ 'membership.status.' + m.status | transloco }}}</span>
           </li>
         }
       </ul>

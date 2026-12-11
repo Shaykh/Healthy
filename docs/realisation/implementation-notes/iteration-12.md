@@ -744,6 +744,16 @@ Un site saisi avec point de repère et horaires portait la mention d'incomplétu
 
 **Test** : `route-breadcrumb.component.spec.ts` (8 tests, rouge avant le composant et les libellés) : accueil sans fil, page de premier niveau, établissement affiché une seule fois, page imbriquée avec lien vers l'établissement, route à paramètre, adresse inconnue, changement de langue, et toutes les routes de l'application porteuses d'une clé traduite en fr et en en. `shell.component.spec.ts` vérifie la présence du fil. **Validations** : `pro-portal` 158 tests, branches 209/209 (100 %), lint, build, contrôle des couleurs en dur.
 
+### RCT-12-13 : rôles non traduits dans « Membres et invitations » (11/12/2026)
+
+**Constat** : la liste des membres affiche les codes des rôles, par exemple « establishment_admin, practitioner ».
+
+**Diagnostic** : la liste joignait les codes bruts (`member.roles?.join(', ')`), alors que les libellés existaient (`members.roles.*`, utilisés par le formulaire d'invitation). Le même affichage brut existait dans le sélecteur d'établissement de l'en-tête (composant partagé, « Clinique (establishment_admin) ») et dans la fiche de la recherche du support au back-office, qui affichait aussi le statut brut de l'appartenance (`active`).
+
+**Correction** : libellés des rôles et des statuts d'appartenance déplacés dans le catalogue partagé (`membership.roles.*`, `membership.status.*`, fr et en, `shared/i18n/assets`), retirés de pro-portal (`members.roles`, `members.status`). Les quatre écrans traduisent chaque rôle : liste et formulaire des membres, invitation, sélecteur d'établissement, recherche du support (rôles et statut).
+
+**Test** : rouges avant la correction : `members.component.spec.ts` (rôles traduits dans la liste, aucun code brut), `establishment-selector.component.spec.ts` et `support-search.component.spec.ts`. Ces deux derniers attendaient les codes bruts (« secretary, reception », « establishment_admin ») : l'assertion est remplacée par les libellés traduits, ce qui la renforce (commentaire dans chaque test).
+
 ## Limites restantes
 
 - **Sites** : ni modification ni suppression dans le contrat. Un site incomplet enregistré avant RCT-12-10 reste listé (signalé « incomplet ») ; il faut ajouter un site complet. Routes `updateSite` et `deleteSite` à prévoir dans une itération ultérieure.

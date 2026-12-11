@@ -13,7 +13,7 @@
     <p class="invitation__roles">
       {{ 'invitation.roles' | transloco }}
       @for (role of current.roles; track role; let last = $last) {
-        {{ 'members.roles.' + role | transloco }}@if (!last) {, }
+        {{ 'membership.roles.' + role | transloco }}@if (!last) {, }
       }
     </p>
     @if (current.expiresAt) {

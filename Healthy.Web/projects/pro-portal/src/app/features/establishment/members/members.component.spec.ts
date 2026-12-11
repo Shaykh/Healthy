@@ -47,6 +47,10 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
     expect(rows).toHaveLength(2);
     expect(rows[1].textContent).toContain('koffi@example.ci');
     expect(rows[1].textContent).toContain('Invited');
+    // Recette it. 12 (RCT-12-13) : rôles traduits, jamais le code brut.
+    expect(rows[0].querySelector('.members__roles')?.textContent?.trim()).toBe('Administrator');
+    expect(rows[1].querySelector('.members__roles')?.textContent?.trim()).toBe('Practitioner');
+    expect(ui.el.textContent).not.toContain('establishment_admin');
     expect(api.paramsOf(listMembers)[0]).toEqual({ 'X-Establishment-Id': ID });
   });
 

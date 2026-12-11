@@ -177,12 +177,6 @@
     "back": "Back to my establishment",
     "title": "Members and invitations",
     "empty": "No member yet.",
-    "status": {
-      "invited": "Invited",
-      "active": "Active",
-      "revoked": "Removed",
-      "expired": "Invitation expired"
-    },
     "expiresAt": "expires on {{date}}",
     "revoke": "Remove",
     "inviteTitle": "Invite a member",
@@ -190,14 +184,6 @@
     "rolesLegend": "Roles",
     "invite": "Send the invitation",
     "invited": "Invitation sent to {{email}}.",
-    "roles": {
-      "practitioner": "Practitioner",
-      "replacement": "Replacement",
-      "secretary": "Secretary",
-      "reception": "Reception",
-      "establishment_billing": "Billing",
-      "establishment_admin": "Administrator"
-    },
     "errors": {
       "emailRequired": "The e-mail address is required.",
       "emailInvalid": "The e-mail address is invalid.",

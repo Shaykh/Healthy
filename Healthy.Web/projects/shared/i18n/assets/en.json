@@ -97,6 +97,22 @@
     "order_registration": "Order registration",
     "practice_authorisation": "Practice authorisation"
   },
+  "membership": {
+    "roles": {
+      "practitioner": "Practitioner",
+      "replacement": "Replacement",
+      "secretary": "Secretary",
+      "reception": "Reception",
+      "establishment_billing": "Billing",
+      "establishment_admin": "Administrator"
+    },
+    "status": {
+      "invited": "Invited",
+      "active": "Active",
+      "revoked": "Removed",
+      "expired": "Invitation expired"
+    }
+  },
   "ui": {
     "requiredSuffix": "(required)",
     "confirm": {

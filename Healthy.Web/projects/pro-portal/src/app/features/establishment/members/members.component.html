@@ -13,8 +13,8 @@
     @for (member of members(); track member.id) {
       <li class="members__row">
         <span class="members__email">{{ member.professionalEmail }}</span>
-        <span class="members__roles">{{ member.roles?.join(', ') }}</span>
-        <span class="members__status">{{ 'members.status.' + member.status | transloco }}</span>
+        <span class="members__roles">@for (role of member.roles ?? []; track role; let last = $last) {{{ 'membership.roles.' + role | transloco }}@if (!last) {, }}</span>
+        <span class="members__status">{{ 'membership.status.' + member.status | transloco }}</span>
         @if (member.status === 'invited' && member.expiresAt) {
           <span class="members__expires">{{ 'members.expiresAt' | transloco: { date: (member.expiresAt | date: 'shortDate') } }}</span>
         }
@@ -45,7 +45,7 @@
       @for (role of roles; track role) {
         <label>
           <input type="checkbox" [attr.data-role]="role" [checked]="selectedRoles().includes(role)" (change)="toggleRole(role, $any($event.target).checked)" />
-          {{ 'members.roles.' + role | transloco }}
+          {{ 'membership.roles.' + role | transloco }}
         </label>
       }
       @if (submitted() && selectedRoles().length === 0) {

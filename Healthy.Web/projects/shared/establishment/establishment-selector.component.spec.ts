@@ -16,6 +16,7 @@ import { ESTABLISHMENT_HEADER, establishmentInterceptor } from './establishment.
 
 const EN = {
   establishmentSelector: { label: 'Establishment', placeholder: 'Choose an establishment', single: 'Establishment: {{name}}' },
+  membership: { roles: { practitioner: 'Practitioner', secretary: 'Secretary', reception: 'Reception' } },
 };
 
 const A = '11111111-1111-4111-8111-111111111111';
@@ -96,7 +97,9 @@ describe('EstablishmentSelectorComponent (CT-11-008)', () => {
 
     const options = Array.from(el.querySelectorAll('select option')).map((o) => (o as HTMLOptionElement).value);
     expect(options).toEqual(['', A, B]);
-    expect(el.querySelectorAll('select option')[2].textContent).toContain('secretary, reception');
+    // Recette it. 12 (RCT-12-13) : rôles traduits (le test attendait auparavant les codes bruts « secretary, reception »).
+    expect(el.querySelectorAll('select option')[2].textContent?.replace(/\s+/g, ' ')).toContain('(Secretary, Reception)');
+    expect(el.querySelectorAll('select option')[1].textContent?.replace(/\s+/g, ' ')).toContain('(Practitioner)');
   });
 
   it('Given_ActiveEstablishment_When_Rendered_Then_ItIsSelected', async () => {

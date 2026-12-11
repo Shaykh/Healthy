@@ -39,6 +39,10 @@ const EN = {
     noMembership: 'No membership',
     status: { verified: 'Verified', pending: 'Pending', rejected: 'Rejected', suspended: 'Suspended', draft: 'Draft' },
   },
+  membership: {
+    roles: { establishment_admin: 'Administrator', practitioner: 'Practitioner' },
+    status: { active: 'Active' },
+  },
 };
 
 const account: SupportProfessionalAccount = {
@@ -98,7 +102,10 @@ describe('SupportSearchComponent', () => {
     const card = el.querySelector('[data-testid="account"]') as HTMLElement;
     expect(card.textContent).toContain('Awa Traoré');
     expect(card.textContent).toContain('awa@example.org');
-    expect(card.textContent).toContain('establishment_admin');
+    // Recette it. 12 (RCT-12-13) : rôles et statut traduits (le test attendait auparavant le code brut « establishment_admin »).
+    expect(card.querySelector('.support__memberships li')?.textContent?.replace(/\s+/g, ' ')).toContain('Administrator, Practitioner');
+    expect(card.querySelector('.support__memberships li')?.textContent).toContain('Active');
+    expect(card.textContent).not.toContain('establishment_admin');
     expect(el.querySelector('[data-testid="no-result"]')).toBeNull();
   });
 

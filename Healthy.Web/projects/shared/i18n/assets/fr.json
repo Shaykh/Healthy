@@ -97,6 +97,22 @@
     "order_registration": "Inscription à l’Ordre",
     "practice_authorisation": "Autorisation d’exercer"
   },
+  "membership": {
+    "roles": {
+      "practitioner": "Praticien",
+      "replacement": "Remplaçant",
+      "secretary": "Secrétaire",
+      "reception": "Accueil",
+      "establishment_billing": "Facturation",
+      "establishment_admin": "Administrateur"
+    },
+    "status": {
+      "invited": "Invité",
+      "active": "Actif",
+      "revoked": "Retiré",
+      "expired": "Invitation expirée"
+    }
+  },
   "ui": {
     "requiredSuffix": "(obligatoire)",
     "confirm": {

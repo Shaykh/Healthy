@@ -177,12 +177,6 @@
     "back": "Retour à mon établissement",
     "title": "Membres et invitations",
     "empty": "Aucun membre pour le moment.",
-    "status": {
-      "invited": "Invité",
-      "active": "Actif",
-      "revoked": "Retiré",
-      "expired": "Invitation expirée"
-    },
     "expiresAt": "expire le {{date}}",
     "revoke": "Retirer",
     "inviteTitle": "Inviter un membre",
@@ -190,14 +184,6 @@
     "rolesLegend": "Rôles",
     "invite": "Envoyer l’invitation",
     "invited": "Invitation envoyée à {{email}}.",
-    "roles": {
-      "practitioner": "Praticien",
-      "replacement": "Remplaçant",
-      "secretary": "Secrétaire",
-      "reception": "Accueil",
-      "establishment_billing": "Facturation",
-      "establishment_admin": "Administrateur"
-    },
     "errors": {
       "emailRequired": "L’adresse e-mail est obligatoire.",
       "emailInvalid": "L’adresse e-mail est invalide.",

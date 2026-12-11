@@ -124,7 +124,7 @@ Au 10/12/2026 : **recette en cours** (préparée le 09/12/2026, Task 13).
 
 ## Anomalies
 
-Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-12). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.
+Les anomalies constatées pendant la campagne et leur correction sont tracées dans la note de réalisation, section « Retours de recette » (RCT-12-01 à RCT-12-13). RCT-12-07 : au-delà de 5 minutes (durée du jeton d'accès), un appel d'API échouait avec « Vous n’êtes pas connecté ou votre session a expiré » alors que la session restait ouverte. Le jeton est désormais renouvelé avant chaque appel ; à revérifier en laissant un écran ouvert plus de 5 minutes avant une action.
 
 À revérifier après reconstruction des images (Directory, portail pro) :
 
@@ -133,3 +133,4 @@ Les anomalies constatées pendant la campagne et leur correction sont tracées d
 - RCT-12-10 : soumission refusée faute de site complet, alors que l'écran n'exigeait que le nom et la commune ; le formulaire exige désormais adresse ou point de repère et horaires, et un site incomplet est signalé. Les sites incomplets déjà enregistrés ne peuvent être ni modifiés ni supprimés (aucune route) : ajouter un site complet. Après mise à jour, reconstruire l'image `directory-api` : une image antérieure ne renvoie pas `complete` et fait afficher la mention à tort (constaté le 11/12/2026).
 - RCT-12-11 : à la reconnexion au back-office, la page demandait « Code à usage unique » sans dire d'où vient ce code ; le libellé nomme désormais l'application d'authentification (appliqué à la pile de recette par l'API d'administration, voir RUNBOOKS).
 - RCT-12-12 : le portail pro n'avait pas de fil d'Ariane ; il en affiche un sous l'en-tête (accueil, « Mon établissement », puis la sous-page), masqué sur l'accueil. À vérifier sur Mon profil, Mon établissement, Membres, Actes, Paramètres, en français et en anglais.
+- RCT-12-13 : les rôles d'un membre s'affichaient en code (« establishment_admin, practitioner ») ; ils sont traduits dans « Membres et invitations », le sélecteur d'établissement et la recherche du support du back-office (rôles et statut).
