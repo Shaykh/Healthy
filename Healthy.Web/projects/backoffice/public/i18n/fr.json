@@ -384,6 +384,13 @@
     },
     "intro": "Fiche administrative d’un compte professionnel retrouvé par son e-mail ; chaque consultation est journalisée.",
     "searchTitle": "Rechercher un compte",
+    "kinds": {
+      "practice": "Cabinet",
+      "clinic": "Clinique",
+      "medical_centre": "Centre médical",
+      "hospital": "Hôpital",
+      "maternity": "Maternité"
+    },
     "columns": {
       "establishment": "Établissement",
       "roles": "Rôles",

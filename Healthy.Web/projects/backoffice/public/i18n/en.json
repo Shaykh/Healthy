@@ -384,6 +384,13 @@
     },
     "intro": "Administrative record of a professional account found by email; every consultation is logged.",
     "searchTitle": "Find an account",
+    "kinds": {
+      "practice": "Practice",
+      "clinic": "Clinic",
+      "medical_centre": "Medical centre",
+      "hospital": "Hospital",
+      "maternity": "Maternity"
+    },
     "columns": {
       "establishment": "Establishment",
       "roles": "Roles",

@@ -87,6 +87,8 @@ export type { SuspendProfessional$Params as SuspendProfessional$Params } from '.
 export { suspendProfessional as suspendProfessional } from './fn/administration/suspend-professional';
 export type { SupportSearchProfessionals$Params as SupportSearchProfessionals$Params } from './fn/administration/support-search-professionals';
 export { supportSearchProfessionals as supportSearchProfessionals } from './fn/administration/support-search-professionals';
+export type { SupportGetEstablishments$Params as SupportGetEstablishments$Params } from './fn/administration/support-get-establishments';
+export { supportGetEstablishments as supportGetEstablishments } from './fn/administration/support-get-establishments';
 export type { SupportSearchAccounts$Params as SupportSearchAccounts$Params } from './fn/administration/support-search-accounts';
 export { supportSearchAccounts as supportSearchAccounts } from './fn/administration/support-search-accounts';
 export type { RequestAccountDeletion$Params as RequestAccountDeletion$Params } from './fn/patients/request-account-deletion';

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import type { SupportProfessionalAccount } from '@healthy/shared/api';
+import type { EstablishmentSummary, SupportProfessionalAccount } from '@healthy/shared/api';
 import { HTTP_ERROR_EN, provideTestTransloco } from '@healthy/shared/i18n';
 import { NotificationService, type NotificationMessage } from '@healthy/shared/ui';
 import { SupportService } from '../support.service';
@@ -12,6 +12,14 @@ class FakeSupport {
   accounts: SupportProfessionalAccount[] = [];
   readonly emails: string[] = [];
   fail = false;
+  /** Établissements connus (RCT-12-21) ; les identifiants absents de cette liste ne sont pas renvoyés. */
+  establishments: EstablishmentSummary[] = [];
+  failEstablishments = false;
+  readonly establishmentCalls: string[][] = [];
+  getEstablishments(ids: string[]): Promise<EstablishmentSummary[]> {
+    this.establishmentCalls.push(ids);
+    return this.failEstablishments ? Promise.reject(new Error('x')) : Promise.resolve(this.establishments.filter((e) => ids.includes(e.id)));
+  }
   searchProfessionals(email: string): Promise<SupportProfessionalAccount[]> {
     this.emails.push(email);
     return this.fail ? Promise.reject(new Error('x')) : Promise.resolve(this.accounts);
@@ -38,7 +46,9 @@ const EN = {
     memberships: 'Memberships',
     noMembership: 'No membership',
     status: { verified: 'Verified', pending: 'Pending', rejected: 'Rejected', suspended: 'Suspended', draft: 'Draft' },
+    kinds: { clinic: 'Clinic', practice: 'Practice' },
   },
+  verifications: { status: { published: 'Published', suspended: 'Suspended', draft: 'Draft' } },
   membership: {
     roles: { establishment_admin: 'Administrator', practitioner: 'Practitioner' },
     status: { active: 'Active' },
@@ -178,5 +188,100 @@ describe('SupportSearchComponent', () => {
     expect(card.querySelector('.support__status .hy-status-badge')?.getAttribute('data-severity')).toBe('neutral');
     expect(card.querySelector('.support__membership .hy-status-badge')).toBeNull();
     expect(card.querySelector('.support__membership')?.textContent).toContain('e2');
+  });
+
+  // RCT-12-21 (S4) : nom, type et statut de l'établissement à la place de son identifiant technique.
+  describe('establishment names (RCT-12-21)', () => {
+    const clinic: EstablishmentSummary = { id: 'e1', kind: 'clinic', name: 'Clinique Sainte-Marie', status: 'published' };
+
+    it('Given_AMembershipOfAKnownEstablishment_When_Searched_Then_TheNameTheKindAndTheStatusReplaceTheIdentifier', async () => {
+      api.accounts = [account];
+      api.establishments = [clinic];
+      const el = await create();
+
+      await search('awa@example.org');
+
+      const row = el.querySelector('.support__membership') as HTMLElement;
+      expect(row.textContent).toContain('Clinique Sainte-Marie');
+      expect(row.textContent).toContain('Clinic');
+      expect(row.querySelector('[data-testid="establishment-status"]')?.textContent).toContain('Published');
+      expect(row.querySelector('[data-testid="establishment-status"] .hy-status-badge')?.getAttribute('data-severity')).toBe('success');
+      expect(row.textContent).not.toContain('e1');
+      // Le statut de l'appartenance reste affiché à côté.
+      expect(row.textContent).toContain('Active');
+    });
+
+    it('Given_SeveralMembershipsAndAccounts_When_Searched_Then_OneSingleCallWithAllTheDistinctIdentifiers', async () => {
+      api.accounts = [
+        { ...account, memberships: [{ id: 'm1', establishmentId: 'e1' }, { id: 'm2', establishmentId: 'e2' }] },
+        { ...account, id: 'p2', memberships: [{ id: 'm3', establishmentId: 'e1' }] },
+      ];
+      api.establishments = [clinic, { id: 'e2', kind: 'practice', name: 'Cabinet Marie', status: 'suspended' }];
+      const el = await create();
+
+      await search('awa@example.org');
+
+      expect(api.establishmentCalls).toEqual([['e1', 'e2']]);
+      const rows = Array.from(el.querySelectorAll('.support__membership')).map((r) => r.textContent ?? '');
+      expect(rows[1]).toContain('Cabinet Marie');
+      expect(rows[1]).toContain('Suspended');
+      expect(el.querySelectorAll('[data-testid="establishment-status"] .hy-status-badge')[1]?.getAttribute('data-severity')).toBe('danger');
+    });
+
+    it('Given_NoMembership_When_Searched_Then_NoEstablishmentCall', async () => {
+      api.accounts = [{ ...account, memberships: [] }];
+      await create();
+
+      await search('awa@example.org');
+
+      expect(api.establishmentCalls).toEqual([]);
+    });
+
+    it('Given_NoAccountFound_When_Searched_Then_NoEstablishmentCall', async () => {
+      await create();
+
+      await search('nobody@example.org');
+
+      expect(api.establishmentCalls).toEqual([]);
+    });
+
+    it('Given_AnEstablishmentAbsentFromTheAnswer_When_Searched_Then_TheIdentifierIsTheFallback', async () => {
+      api.accounts = [{ ...account, memberships: [{ id: 'm1', establishmentId: 'e1' }, { id: 'm2', establishmentId: 'e-gone' }] }];
+      api.establishments = [clinic];
+      const el = await create();
+
+      await search('awa@example.org');
+
+      const rows = Array.from(el.querySelectorAll('.support__membership')).map((r) => r.textContent ?? '');
+      expect(rows[0]).toContain('Clinique Sainte-Marie');
+      expect(rows[1]).toContain('e-gone');
+      expect(el.querySelectorAll('[data-testid="establishment-status"]').length).toBe(1);
+    });
+
+    it('Given_TheEstablishmentLookupFails_When_Searched_Then_TheCardIsShownWithIdentifiersAndNoErrorNotification', async () => {
+      api.accounts = [account];
+      api.failEstablishments = true;
+      const el = await create();
+
+      await search('awa@example.org');
+
+      const card = el.querySelector('[data-testid="account"]') as HTMLElement;
+      expect(card.textContent).toContain('Awa Traoré');
+      expect(card.querySelector('.support__membership')?.textContent).toContain('e1');
+      expect(el.querySelector('[data-testid="establishment-status"]')).toBeNull();
+      expect(notifications.added).toEqual([]);
+    });
+
+    it('Given_AnUnknownKindAndStatus_When_Searched_Then_TheRawCodesAreShown', async () => {
+      api.accounts = [account];
+      api.establishments = [{ id: 'e1', kind: 'mystery', name: 'Lieu X', status: 'mystery' as never }];
+      const el = await create();
+
+      await search('awa@example.org');
+
+      const row = el.querySelector('.support__membership') as HTMLElement;
+      expect(row.textContent).toContain('Lieu X');
+      expect(row.textContent).toContain('mystery');
+    });
   });
 });

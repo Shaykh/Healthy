@@ -144,6 +144,21 @@ public sealed class SystemRoleTests(PostGisFixture postgis)
         (await DirectoryDatabase.ScalarAsync(app, "SELECT count(*) FROM \"Establishments\"")).ShouldBe(0);
     }
 
+    [Fact]
+    public async Task Given_TwoEstablishments_When_UsingTheRealReaderByIds_Then_TheNamesAreFoundAndUnknownIdsAreAbsent()
+    {
+        var database = await DirectoryDatabase.CreateAsync(postgis);
+        var alpha = await database.SeedEstablishmentAsync("Clinique Alpha");
+        var beta = await database.SeedEstablishmentAsync("Clinique Beta", pending: true);
+        using var provider = BuildProvider(database);
+        using var scope = provider.CreateScope();
+
+        var found = await scope.ServiceProvider.GetRequiredService<IAdminEstablishmentSearchReader>()
+            .GetByIdsAsync([beta.EstablishmentId, alpha.EstablishmentId, Guid.NewGuid()], CancellationToken.None);
+
+        found.Select(e => (e.Id, e.Name, e.Status)).ShouldBe([(alpha.EstablishmentId, "Clinique Alpha", "draft"), (beta.EstablishmentId, "Clinique Beta", "pending_verification")]);
+    }
+
     private static ServiceProvider BuildProvider(DirectoryDatabase database)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

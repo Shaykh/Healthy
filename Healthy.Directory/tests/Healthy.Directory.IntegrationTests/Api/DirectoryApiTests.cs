@@ -203,6 +203,50 @@ public sealed class DirectoryApiTests(PostGisFixture postgis)
         (await client.SendAsAsync(TestIdentity.Anonymous, HttpMethod.Get, "/api/v1/admin/establishments?q=sainte")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    // RCT-12-21 (S1, S2) : l'écran Support lit les noms par identifiants ; deux établissements de deux administrateurs, un inconnu, un supprimé.
+    [Fact]
+    public async Task Given_EstablishmentsOfTwoAdministrators_When_SupportReadsThemByIds_Then_BothNamesAreReturnedAndUnknownOrDeletedOnesAreAbsent()
+    {
+        var database = await DirectoryDatabase.CreateAsync(postgis);
+        await using var factory = new DirectoryApiFactory(database);
+        using var client = factory.CreateClient();
+
+        var published = await database.SeedEstablishmentAsync("Clinique Sainte-Marie");
+        var draft = await database.SeedEstablishmentAsync("Polyclinique Sainte-Anne");
+        var deleted = await database.SeedEstablishmentAsync("Clinique Supprimee");
+        await using (var admin = await DirectoryDatabase.OpenAsync(database.AdminConnectionString))
+        {
+            await DirectoryDatabase.ExecuteAsync(admin, "UPDATE \"Establishments\" SET \"Status\" = 'published' WHERE \"Id\" = @id", ("id", published.EstablishmentId));
+            await DirectoryDatabase.ExecuteAsync(admin, "UPDATE \"Establishments\" SET \"DeletedAt\" = now() WHERE \"Id\" = @id", ("id", deleted.EstablishmentId));
+        }
+
+        var unknown = Guid.NewGuid();
+        var ids = $"{published.EstablishmentId},{draft.EstablishmentId},{unknown},{deleted.EstablishmentId},{published.EstablishmentId}";
+
+        foreach (var caller in new[] { TestIdentity.Support, TestIdentity.PlatformAdmin })
+        {
+            var found = (await ReadAsync(await client.SendAsAsync(caller, HttpMethod.Get, $"/api/v1/support/establishments?ids={ids}")))
+                .EnumerateArray().Select(e => (e.GetProperty("id").GetGuid(), e.GetProperty("name").GetString()!, e.GetProperty("status").GetString()!)).ToList();
+
+            // Triés par nom ; l'inconnu et le supprimé sont absents (pas de 404) ; le doublon est dédupliqué.
+            found.ShouldBe([(published.EstablishmentId, "Clinique Sainte-Marie", "published"), (draft.EstablishmentId, "Polyclinique Sainte-Anne", "draft")]);
+        }
+
+        var first = (await ReadAsync(await client.SendAsAsync(TestIdentity.Support, HttpMethod.Get, $"/api/v1/support/establishments?ids={published.EstablishmentId}")))[0];
+        first.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ShouldBe(["id", "kind", "name", "status"]);
+        (await ReadAsync(await client.SendAsAsync(TestIdentity.Support, HttpMethod.Get, $"/api/v1/support/establishments?ids={unknown}"))).GetArrayLength().ShouldBe(0);
+
+        // Erreurs : ids absent, vide, UUID invalide, plus de 50 (400) ; rôle insuffisant (403) ; anonyme (401).
+        var fiftyOne = string.Join(",", Enumerable.Range(0, 51).Select(_ => Guid.NewGuid()));
+        (await client.SendAsAsync(TestIdentity.Support, HttpMethod.Get, "/api/v1/support/establishments")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await client.SendAsAsync(TestIdentity.Support, HttpMethod.Get, "/api/v1/support/establishments?ids=")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await client.SendAsAsync(TestIdentity.Support, HttpMethod.Get, "/api/v1/support/establishments?ids=not-a-uuid")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await client.SendAsAsync(TestIdentity.Support, HttpMethod.Get, $"/api/v1/support/establishments?ids={fiftyOne}")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await client.SendAsAsync(TestIdentity.Verifier, HttpMethod.Get, $"/api/v1/support/establishments?ids={published.EstablishmentId}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.SendAsAsync(TestIdentity.EstablishmentAdmin("kc-owner", published.EstablishmentId), HttpMethod.Get, $"/api/v1/support/establishments?ids={published.EstablishmentId}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.SendAsAsync(TestIdentity.Anonymous, HttpMethod.Get, $"/api/v1/support/establishments?ids={published.EstablishmentId}")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
     [Fact]
     public async Task Given_UnknownEstablishment_When_VerifyingAsBackOffice_Then_NotFound()
     {

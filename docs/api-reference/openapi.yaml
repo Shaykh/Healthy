@@ -1241,6 +1241,43 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
+  /api/v1/support/establishments:
+    get:
+      operationId: supportGetEstablishments
+      summary: Obtenir le nom, le type et le statut d'établissements par identifiants pour l'assistance
+      description: 'Résumés (identifiant, nom, type, statut) des établissements non supprimés dont l''identifiant est donné ; un identifiant inconnu ou supprimé est simplement absent (pas de `404`). `ids` : 1 à 50 UUID, séparés par des virgules ; absent, vide, plus de 50 ou UUID invalide : `400`. Aucune entrée au journal d''audit : la consultation du compte est déjà journalisée par `supportSearchProfessionals` (`support-view`, RG-019) et les noms d''établissements ne sont pas des données personnelles.'
+      tags:
+      - Administration
+      x-service: Directory
+      x-policy: POL-193
+      x-abac: none
+      parameters:
+      - name: ids
+        in: query
+        required: true
+        style: form
+        explode: false
+        description: Identifiants des établissements (1 à 50 UUID distincts, séparés par des virgules)
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
   /api/v1/memberships:
     get:
       operationId: listMembers

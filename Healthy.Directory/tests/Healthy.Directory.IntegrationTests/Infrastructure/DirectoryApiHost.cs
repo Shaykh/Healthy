@@ -94,6 +94,9 @@ public sealed record TestIdentity(string Subject, string Roles = "", string Plat
 
     /// <summary>Un administrateur de la plateforme.</summary>
     public static TestIdentity PlatformAdmin { get; } = new("kc-platform-admin", "platform_admin", "platform_admin");
+
+    /// <summary>Un agent du support (POL-193).</summary>
+    public static TestIdentity Support { get; } = new("kc-support", "support", "support");
 }
 
 /// <summary>Envoi de requêtes sous une identité de test.</summary>
