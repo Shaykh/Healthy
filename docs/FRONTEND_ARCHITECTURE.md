@@ -49,7 +49,7 @@ Le Dashboard est servi comme un ensemble de fichiers statiques (voir § 9) ; il 
 
 ## 4. Structure du code
 
-Les bibliothèques partagées sont dans `Healthy.Web/projects/shared/` (alias `@healthy/shared/http`, `/i18n`, `/auth`, `/ui`, `/establishment`, consommées depuis les sources, sans construction ; une règle ESLint interdit à `shared` d'importer une application et à une application d'en importer une autre) : `http` (intercepteurs, `CorrelationIdService`, `httpErrorDetail`, jeton `GATEWAY_CONFIG`), `i18n` (`provideAppTransloco()`, chargeur qui fusionne `i18n/shared/<langue>.json` et `i18n/<langue>.json`, aides de test), `auth` (`AuthService`, `authGuard`, jetons `AUTH_CONFIG` et `AUTH_POLICY_ROLES`), `ui` (`NotificationService`, `ConfirmService`, `TranslocoPaginatorIntl`, options par défaut des champs de formulaire, fil d'Ariane) et `establishment` (`ActiveEstablishmentService`, `establishmentInterceptor`).
+Les bibliothèques partagées sont dans `Healthy.Web/projects/shared/` (alias `@healthy/shared/http`, `/i18n`, `/auth`, `/ui`, `/establishment`, consommées depuis les sources, sans construction ; une règle ESLint interdit à `shared` d'importer une application et à une application d'en importer une autre) : `http` (intercepteurs, `CorrelationIdService`, `httpErrorDetail`, jeton `GATEWAY_CONFIG`), `i18n` (`provideAppTransloco()`, chargeur qui fusionne `i18n/shared/<langue>.json` et `i18n/<langue>.json`, aides de test), `auth` (`AuthService`, `authGuard`, jetons `AUTH_CONFIG` et `AUTH_POLICY_ROLES`), `ui` (`NotificationService`, `ConfirmService`, `TranslocoPaginatorIntl`, options par défaut des champs de formulaire, fil d'Ariane, composants de présentation des écrans : voir § 8) et `establishment` (`ActiveEstablishmentService`, `establishmentInterceptor`).
 
 Le client d'API est **généré** depuis `docs/api-reference/openapi.yaml` par `ng-openapi-gen` (`npm run generate:api`, configuration `projects/shared/api/ng-openapi-gen.json`) dans `projects/shared/api/src/generated/` (versionné, exclu du lint et de la couverture, en LF) ; l'alias `@healthy/shared/api` expose les fonctions et modèles générés et `provideHealthyApi()` (URL racine = `GATEWAY_CONFIG`). Le job `web` régénère puis échoue sur tout écart. Aucun type d'API n'est écrit à la main.
 
@@ -116,6 +116,33 @@ Les gardes ne remplacent pas le contrôle du backend : un appel direct à la Gat
 - **Confirmations** : `ConfirmService` ouvre une boîte de dialogue (`MatDialog`) et appelle `accept` ou `reject` ; Échap ou un clic à l'extérieur valent refus.
 - **Listes** : pagination côté serveur (`page`, `pageSize`) pour les patients et le personnel.
 - **Accessibilité** : les règles `templateAccessibility` d'`angular-eslint` sont actives dans `ng lint`.
+
+### Présentation des écrans
+
+Les écrans du portail professionnel et les écrans du back-office livrés à l'itération 12 présentent leurs informations comme le tableau de bord du back-office (`features/admin/admin-dashboard`). Règles (RCT-12-16) :
+
+1. **Page** : en-tête de page (titre `h1`, introduction courte en `--hy-color-text-secondary`, lien de retour éventuel, actions de page à droite), puis des sections. Dans le back-office, la coque porte déjà le `h1` : le titre de page est un `h2` (`level` = 2) et les cartes de section un `h3`.
+2. **Section** : carte Material `appearance="outlined"` avec un titre et, si utile, une action d'en-tête alignée à droite (par exemple « Modifier les informations »).
+3. **Informations en lecture** : grille de libellés et valeurs (`dl`, deux colonnes sur grand écran, une sur petit), libellé en petites capitales, valeur en texte principal ; valeur absente : « Non renseigné » en `--hy-color-text-muted`.
+4. **Statuts** : badge à sévérité, toujours avec un texte (jamais la couleur seule). Correspondance (`statusSeverity`) : `verified`, `published`, `active` : succès ; `pending_verification`, `pending`, `invited` : information ; `draft`, `revoked`, `expired` : neutre ; `rejected`, `suspended` : danger ; statut inconnu : neutre.
+5. **Listes** : données tabulaires (membres, actes, file des vérifications, référentiels, résultats de recherche) en `mat-table` dans une carte ; objets riches (sites, justificatifs) en grille de cartes. État vide : icône, message et, si une action existe, son bouton.
+6. **Messages** : erreurs et confirmations dans un encadré coloré (`danger`, `success`, `info`, `warning`), avec `role="alert"` (danger) ou `role="status"` ; chargement comme `hd-loading`.
+7. **Charte** : uniquement les rôles `--hy-*` (aucune couleur en dur, contrôlé par `.github/scripts/check-hardcoded-colors.sh`), espacements `--hy-space-*`, contraste conforme, mode sombre par les jetons.
+8. **Accessibilité** : hiérarchie de titres, `dl`/`dt`/`dd` pour les informations, tableaux avec `scope="col"`, focus visible, cibles tactiles `--hy-density-touch-target`.
+
+Composants de `@healthy/shared/ui` (standalone, `OnPush`, préfixe `app-ui-`) :
+
+| Composant | Rôle |
+| --- | --- |
+| `PageHeaderComponent` (`app-ui-page-header`) | Titre (`title`, `level` 1 ou 2), `intro`, `backLink` et `backLabel`, contenu projeté `[actions]` |
+| `SectionCardComponent` (`app-ui-section-card`) | Carte de section : `title`, `level` (2 ou 3), `intro`, `required` (marqueur « * »), contenu projeté `[actions]` (en-tête) et contenu principal |
+| `InfoListComponent` (`app-ui-info-list`) | `items` (`{ label, value }`) et `emptyLabel` ; rend un `dl` en grille |
+| `StatusBadgeComponent` (`app-ui-status-badge`) | `label` et `severity` (`success`, `info`, `warning`, `danger`, `neutral`) |
+| `EmptyStateComponent` (`app-ui-empty-state`) | `icon`, `message`, action en contenu projeté |
+| `NoticeComponent` (`app-ui-notice`) | Encadré de message : `severity`, `role` (par défaut `alert` pour `danger`, `status` sinon), contenu projeté |
+| `statusSeverity(status)` | Sévérité d'un statut métier (règle 4) |
+
+Une action projetée dans `[actions]` doit être le seul nœud racine de son `@if` (sinon Angular signale NG8011 et ne la place pas dans l'en-tête). **Tout nouvel écran utilise ces composants et ces règles** ; les libellés nouveaux sont ajoutés en français et en anglais.
 
 ## 9. Build, tests et déploiement
 

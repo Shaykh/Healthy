@@ -721,4 +721,30 @@ describe('ProfileComponent (US-007, D16)', () => {
       await pending;
     });
   });
+
+  // Présentation des écrans (RCT-12-16) : badge de statut, sévérité attendue par statut.
+  it.each([
+    ['draft', 'neutral'],
+    ['pending', 'info'],
+    ['verified', 'success'],
+    ['rejected', 'danger'],
+    ['suspended', 'danger'],
+  ] as const)('Given_AProfileWithStatus%s_When_Opened_Then_TheStatusBadgeSeverityIs%s', async (status, severity) => {
+    await create(profile({ verificationStatus: status }));
+
+    expect(el.querySelector('.profile__status .hy-status-badge')?.getAttribute('data-severity')).toBe(severity);
+  });
+
+  it('Given_ADepositedAndAMissingDocument_When_Opened_Then_BadgesTellDepositedAndToUpload', async () => {
+    await create(profile());
+
+    const rows = el.querySelectorAll('[data-kind-row]');
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of Array.from(rows)) {
+      const done = row.querySelector('.profile__doc-done');
+      const todo = row.querySelector('.profile__doc-todo');
+      expect(done === null).not.toBe(todo === null);
+      expect((done ?? todo)?.querySelector('.hy-status-badge')?.getAttribute('data-severity')).toBe(done ? 'success' : 'neutral');
+    }
+  });
 });

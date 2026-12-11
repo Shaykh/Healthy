@@ -5,10 +5,19 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS, NotificationService } from '@healthy/shared/ui';
+import {
+  EmptyStateComponent,
+  FORM_FIELD_DEFAULTS,
+  NotificationService,
+  PageHeaderComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  statusSeverity,
+} from '@healthy/shared/ui';
 import type { SubjectKind } from '../../verifications/verifications.service';
 import { SuspensionsService, type SuspensionTarget } from '../suspensions.service';
 
@@ -25,7 +34,12 @@ import { SuspensionsService, type SuspensionTarget } from '../suspensions.servic
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatTableModule,
     TranslocoPipe,
+    EmptyStateComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
   ],
   providers: [FORM_FIELD_DEFAULTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +53,9 @@ export class SuspensionSearchComponent {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
+  readonly columns = ['name', 'status', 'actions'];
+  /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
+  readonly severity = statusSeverity;
   readonly kind = signal<SubjectKind>('professional');
   readonly query = new FormControl('', { nonNullable: true });
   readonly results = signal<SuspensionTarget[]>([]);
@@ -46,6 +63,13 @@ export class SuspensionSearchComponent {
   readonly searched = signal(false);
   readonly selected = signal<SuspensionTarget | null>(null);
   readonly busy = signal(false);
+
+  /** Libellé d'un statut connu de la file ou du dossier ; le code brut s'il n'est pas traduit. */
+  statusLabel(status: string): string {
+    const key = `verifications.status.${status}`;
+    const label = this.transloco.translate(key);
+    return label === key ? status : label;
+  }
   /** Formulaire de suspension affiché à la demande (bouton « Suspendre »), sous le nom du compte sélectionné. */
   readonly suspensionFormOpen = signal(false);
 

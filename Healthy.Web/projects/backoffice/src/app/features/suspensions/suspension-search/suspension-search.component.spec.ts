@@ -373,4 +373,30 @@ describe('SuspensionSearchComponent', () => {
       expect(query(el, 'open-suspension')).toBeNull();
     });
   });
+
+  // Présentation des écrans (RCT-12-16) : statut en badge, libellé traduit ou code brut, sévérité attendue par statut.
+  describe('status badges (RCT-12-16)', () => {
+    it('Given_ATranslatedSuspendedResult_When_Searched_Then_TheBadgeIsDangerWithItsLabelInTheTableAndThePanel', async () => {
+      api.targets = [{ kind: 'professional', id: 'p1', name: 'Awa Traoré', status: 'suspended' }];
+      const el = await create();
+      TestBed.inject(TranslocoService).setTranslation({ verifications: { status: { suspended: 'Suspended' } } }, 'en', { merge: true });
+      await search('Awa');
+
+      const inTable = el.querySelector('table .hy-status-badge');
+      expect(inTable?.getAttribute('data-severity')).toBe('danger');
+      expect(inTable?.textContent).toContain('Suspended');
+      await pick(el);
+      expect(el.querySelector('.suspensions__panel .hy-status-badge')?.getAttribute('data-severity')).toBe('danger');
+    });
+
+    it('Given_AnUntranslatedStatus_When_Searched_Then_TheBadgeShowsTheRawCodeAsNeutral', async () => {
+      api.targets = [{ kind: 'professional', id: 'p1', name: 'Awa Traoré', status: 'something_new' }];
+      const el = await create();
+      await search('Awa');
+
+      const badge = el.querySelector('table .hy-status-badge');
+      expect(badge?.textContent).toContain('something_new');
+      expect(badge?.getAttribute('data-severity')).toBe('neutral');
+    });
+  });
 });

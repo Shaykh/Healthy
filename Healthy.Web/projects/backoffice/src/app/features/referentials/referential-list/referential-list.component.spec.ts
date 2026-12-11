@@ -202,4 +202,19 @@ describe('ReferentialListComponent', () => {
 
     expect(notifications.added[0].severity).toBe('error');
   });
+
+  // Présentation des écrans (RCT-12-16) : état actif ou inactif en badge, avec un texte.
+  it('Given_ActiveAndInactiveEntries_When_Rendered_Then_BadgesAreSuccessAndNeutral', async () => {
+    api.items = [
+      { code: 'a', label: 'A', active: true },
+      { code: 'b', label: 'B', active: false },
+    ];
+
+    const el = await create();
+
+    const rows = el.querySelectorAll('[data-testid="referential-row"]');
+    expect(rows[0].querySelector('.hy-status-badge')?.getAttribute('data-severity')).toBe('success');
+    expect(rows[1].querySelector('.hy-status-badge')?.getAttribute('data-severity')).toBe('neutral');
+    expect(rows[1].querySelector('.hy-status-badge')?.textContent?.trim()).not.toBe('');
+  });
 });

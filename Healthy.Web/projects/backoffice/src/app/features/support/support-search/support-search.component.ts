@@ -4,11 +4,21 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { SupportProfessionalAccount } from '@healthy/shared/api';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS, NotificationService } from '@healthy/shared/ui';
+import {
+  EmptyStateComponent,
+  FORM_FIELD_DEFAULTS,
+  InfoListComponent,
+  NotificationService,
+  PageHeaderComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  statusSeverity,
+} from '@healthy/shared/ui';
 import { SupportService } from '../support.service';
 
 /**
@@ -17,7 +27,20 @@ import { SupportService } from '../support.service';
  */
 @Component({
   selector: 'app-support-search',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslocoPipe],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatTableModule,
+    TranslocoPipe,
+    EmptyStateComponent,
+    InfoListComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
+  ],
   providers: [FORM_FIELD_DEFAULTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './support-search.component.html',
@@ -28,6 +51,9 @@ export class SupportSearchComponent {
   private readonly messages = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
 
+  readonly membershipColumns = ['establishment', 'roles', 'status'];
+  /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
+  readonly severity = statusSeverity;
   readonly email = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] });
   readonly accounts = signal<SupportProfessionalAccount[]>([]);
   /** Vrai après une recherche aboutie : distingue « aucun résultat » de « pas encore cherché ». */

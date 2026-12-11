@@ -1,21 +1,26 @@
 <section class="establishment-member">
-  <h1 class="establishment-member__title">{{ 'establishment.title' | transloco }}</h1>
-  <p class="establishment-member__name">
-    <strong>{{ name() }}</strong>
-  </p>
-  @if (summary(); as current) {
-    <p class="establishment-member__status">
-      {{ 'establishment.statusLabel' | transloco }} {{ 'establishment.status.' + current.status | transloco }}
+  <app-ui-page-header [title]="'establishment.title' | transloco" [intro]="'establishmentMember.intro' | transloco" />
+
+  <app-ui-section-card [title]="'establishmentMember.cardTitle' | transloco">
+    <p class="establishment-member__name">
+      <strong>{{ name() }}</strong>
     </p>
-  }
-  <p class="establishment-member__roles">
-    {{ 'establishmentMember.rolesLabel' | transloco }}
-    @for (role of roles(); track role; let last = $last) {{{ 'membership.roles.' + role | transloco }}@if (!last) {, }}
-  </p>
-  <p class="establishment-member__hint">{{ 'establishmentMember.managedByAdmins' | transloco }}</p>
-  @if (isPractitioner()) {
-    <nav class="establishment-member__links" [attr.aria-label]="'establishmentMember.links' | transloco">
-      <a routerLink="/establishment/acts">{{ 'establishment.links.acts' | transloco }}</a>
-    </nav>
-  }
+    @if (summary(); as current) {
+      <p class="establishment-member__status">
+        <span class="establishment-member__label">{{ 'establishment.statusLabel' | transloco }}</span>
+        <app-ui-status-badge [label]="'establishment.status.' + current.status | transloco" [severity]="severity(current.status)" />
+      </p>
+    }
+    <p class="establishment-member__roles">
+      {{ 'establishmentMember.rolesLabel' | transloco }}
+      @for (role of roles(); track role; let last = $last) {{{ 'membership.roles.' + role | transloco }}@if (!last) {, }}
+    </p>
+    @if (isPractitioner()) {
+      <nav class="establishment-member__links" [attr.aria-label]="'establishmentMember.links' | transloco">
+        <a mat-stroked-button routerLink="/establishment/acts">{{ 'establishment.links.acts' | transloco }}</a>
+      </nav>
+    }
+  </app-ui-section-card>
+
+  <app-ui-notice severity="info" class="establishment-member__hint">{{ 'establishmentMember.managedByAdmins' | transloco }}</app-ui-notice>
 </section>

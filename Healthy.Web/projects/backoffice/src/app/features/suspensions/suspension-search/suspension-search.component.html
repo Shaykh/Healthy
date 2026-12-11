@@ -1,41 +1,63 @@
-<h2 class="suspensions__title">{{ 'suspensions.title' | transloco }}</h2>
-<form class="suspensions__search" (submit)="$event.preventDefault(); search()">
-  <mat-form-field>
-    <mat-label>{{ 'suspensions.kindLabel' | transloco }}</mat-label>
-    <select matNativeControl [value]="kind()" (change)="setKind($any($event.target).value)">
-      <option value="professional">{{ 'suspensions.kind.professional' | transloco }}</option>
-      <option value="establishment">{{ 'suspensions.kind.establishment' | transloco }}</option>
-    </select>
-  </mat-form-field>
-  <mat-form-field>
-    <mat-label>{{ 'suspensions.queryLabel' | transloco }}</mat-label>
-    <input matInput type="search" [formControl]="query" />
-  </mat-form-field>
-  <button mat-flat-button type="submit" [disabled]="busy()">
-    <mat-icon aria-hidden="true">search</mat-icon>
-    {{ 'suspensions.search' | transloco }}
-  </button>
-</form>
+<app-ui-page-header [level]="2" [title]="'suspensions.title' | transloco" [intro]="'suspensions.intro' | transloco" />
+
+<app-ui-section-card [level]="3" [title]="'suspensions.searchTitle' | transloco">
+  <form class="suspensions__search" (submit)="$event.preventDefault(); search()">
+    <mat-form-field>
+      <mat-label>{{ 'suspensions.kindLabel' | transloco }}</mat-label>
+      <select matNativeControl [value]="kind()" (change)="setKind($any($event.target).value)">
+        <option value="professional">{{ 'suspensions.kind.professional' | transloco }}</option>
+        <option value="establishment">{{ 'suspensions.kind.establishment' | transloco }}</option>
+      </select>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ 'suspensions.queryLabel' | transloco }}</mat-label>
+      <input matInput type="search" [formControl]="query" />
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="busy()">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      {{ 'suspensions.search' | transloco }}
+    </button>
+  </form>
+</app-ui-section-card>
 
 @if (searched() && results().length === 0) {
-  <p class="suspensions__empty" data-testid="no-result">{{ 'suspensions.noResult' | transloco }}</p>
+  <app-ui-empty-state
+    class="suspensions__empty"
+    data-testid="no-result"
+    icon="search_off"
+    [message]="'suspensions.noResult' | transloco"
+  />
 }
-@if (selected() === null) {
-  <ul class="suspensions__results">
-    @for (target of results(); track target.id) {
-      <li>
-        <span>{{ target.name }}</span>
-        <button mat-stroked-button type="button" data-testid="select-target" (click)="select(target)">
-          {{ 'suspensions.select' | transloco }}
-        </button>
-      </li>
-    }
-  </ul>
+@if (selected() === null && results().length > 0) {
+  <app-ui-section-card [level]="3" [title]="'suspensions.resultsTitle' | transloco">
+    <table mat-table [dataSource]="results()" class="suspensions__table">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'suspensions.columns.name' | transloco }}</th>
+        <td mat-cell *matCellDef="let target" class="suspensions__name">{{ target.name }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'suspensions.columns.status' | transloco }}</th>
+        <td mat-cell *matCellDef="let target">
+          <app-ui-status-badge [label]="statusLabel(target.status)" [severity]="severity(target.status)" />
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef scope="col" class="suspensions__col-actions">{{ 'suspensions.columns.actions' | transloco }}</th>
+        <td mat-cell *matCellDef="let target" class="suspensions__col-actions">
+          <button mat-stroked-button type="button" data-testid="select-target" (click)="select(target)">
+            {{ 'suspensions.select' | transloco }}
+          </button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  </app-ui-section-card>
 }
 
 @if (selected(); as target) {
-  <section class="suspensions__panel">
-    <h3 class="suspensions__subtitle">{{ target.name }}</h3>
+  <app-ui-section-card class="suspensions__panel" [level]="3" [title]="target.name">
+    <app-ui-status-badge actions [label]="statusLabel(target.status)" [severity]="severity(target.status)" />
     @if (target.status === 'suspended') {
       <button mat-flat-button type="button" data-testid="lift" [disabled]="busy()" (click)="lift()">
         {{ 'suspensions.lift' | transloco }}
@@ -68,5 +90,5 @@
         </div>
       </form>
     }
-  </section>
+  </app-ui-section-card>
 }

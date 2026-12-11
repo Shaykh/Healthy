@@ -4,13 +4,21 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { RouterLink } from '@angular/router';
+import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Api, inviteMember, listMembers, Membership, MembershipInput, revokeMembership } from '@healthy/shared/api';
 import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import {
+  EmptyStateComponent,
+  FORM_FIELD_DEFAULTS,
+  NoticeComponent,
+  PageHeaderComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  statusSeverity,
+} from '@healthy/shared/ui';
 import { ActionFeedback } from '../../../core/action-feedback';
 import { focusAfterRender } from '../../../core/focus';
 
@@ -27,7 +35,20 @@ export const MEMBER_ROLES: readonly MembershipInput['roles'][number][] = [
 /** Membres et invitations d'un établissement (US-010) ; écran réservé à l'`establishment_admin` (garde de route, D16). */
 @Component({
   selector: 'hy-members',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatTableModule,
+    TranslocoPipe,
+    EmptyStateComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
+  ],
   providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './members.component.html',
   styleUrl: './members.component.scss',
@@ -43,6 +64,9 @@ export class MembersComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly roles = MEMBER_ROLES;
+  protected readonly columns = ['email', 'roles', 'status', 'actions'];
+  /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
+  protected readonly severity = statusSeverity;
   protected readonly members = signal<Membership[]>([]);
   protected readonly selectedRoles = signal<MembershipInput['roles']>([]);
   protected readonly error = signal<string | null>(null);

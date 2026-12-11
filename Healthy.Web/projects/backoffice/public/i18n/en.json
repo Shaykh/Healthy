@@ -249,7 +249,8 @@
       "name": "Name",
       "kind": "Type",
       "submittedAt": "Submitted on",
-      "actions": "Actions"
+      "actions": "Actions",
+      "status": "Status"
     },
     "open": "Open the file",
     "errorTitle": "Verifications",
@@ -281,7 +282,12 @@
       "published": "Published",
       "rejected": "Rejected",
       "suspended": "Suspended"
-    }
+    },
+    "intro": "Professional and establishment files awaiting validation, oldest first.",
+    "queueTitle": "Queue",
+    "detailIntro": "Review the information and the documents, then approve or reject the file.",
+    "informationTitle": "Information",
+    "decisionTitle": "Decision"
   },
   "suspensions": {
     "title": "Suspensions",
@@ -303,7 +309,15 @@
     "suspended": "Suspension recorded",
     "lifted": "Suspension lifted",
     "errorTitle": "Suspensions",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "intro": "Suspend or reinstate a professional or an establishment; a reason is required.",
+    "searchTitle": "Find an account",
+    "resultsTitle": "Results",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "actions": "Actions"
+    }
   },
   "referentials": {
     "title": "Referentials",
@@ -338,7 +352,11 @@
       "parentCode": "Parent code (commune)",
       "requiresOrder": "Registered with an Order",
       "active": "Active"
-    }
+    },
+    "intro": "The platform reference lists: specialties, professions, communes and neighbourhoods.",
+    "listTitle": "Reference entries",
+    "activeBadge": "Active",
+    "inactive": "Inactive"
   },
   "support": {
     "title": "Support",
@@ -358,6 +376,13 @@
       "verified": "Verified",
       "rejected": "Rejected",
       "suspended": "Suspended"
+    },
+    "intro": "Administrative record of a professional account found by email; every consultation is logged.",
+    "searchTitle": "Find an account",
+    "columns": {
+      "establishment": "Establishment",
+      "roles": "Roles",
+      "status": "Status"
     }
   }
 }

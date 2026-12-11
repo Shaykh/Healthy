@@ -10,7 +10,15 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { ReferentialItem } from '@healthy/shared/api';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS, NotificationService } from '@healthy/shared/ui';
+import {
+  EmptyStateComponent,
+  FORM_FIELD_DEFAULTS,
+  NotificationService,
+  PageHeaderComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  statusSeverity,
+} from '@healthy/shared/ui';
 import { REFERENTIAL_KINDS, ReferentialsService, type ReferentialKind } from '../referentials.service';
 
 /** Référentiels de la plateforme (US-015) : liste par type, ajout, modification, activation et désactivation. */
@@ -25,6 +33,10 @@ import { REFERENTIAL_KINDS, ReferentialsService, type ReferentialKind } from '..
     MatInputModule,
     MatTableModule,
     TranslocoPipe,
+    EmptyStateComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
   ],
   providers: [FORM_FIELD_DEFAULTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +49,8 @@ export class ReferentialListComponent {
   private readonly transloco = inject(TranslocoService);
 
   readonly kinds = REFERENTIAL_KINDS;
+  /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
+  readonly severity = statusSeverity;
   readonly columns = ['code', 'label', 'parentCode', 'requiresOrder', 'active', 'actions'];
   readonly kind = signal<ReferentialKind>('specialties');
   readonly items = signal<ReferentialItem[]>([]);

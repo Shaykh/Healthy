@@ -884,4 +884,18 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       expect(el.querySelector('.establishment__admin-links')).toBeNull();
     });
   });
+
+  // Présentation des écrans (RCT-12-16) : badge de statut, sévérité attendue par statut.
+  it.each([
+    ['draft', 'neutral'],
+    ['pending_verification', 'info'],
+    ['verified', 'success'],
+    ['published', 'success'],
+    ['rejected', 'danger'],
+    ['suspended', 'danger'],
+  ] as const)('Given_AnEstablishmentWithStatus%s_When_Opened_Then_TheStatusBadgeSeverityIs%s', async (status, severity) => {
+    await create({ current: establishment({ status }) });
+
+    expect(el.querySelector('.establishment__status .hy-status-badge')?.getAttribute('data-severity')).toBe(severity);
+  });
 });

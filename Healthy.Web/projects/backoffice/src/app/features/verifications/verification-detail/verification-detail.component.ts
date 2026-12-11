@@ -11,7 +11,18 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { DocumentRef } from '@healthy/shared/api';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS, NotificationService } from '@healthy/shared/ui';
+import {
+  EmptyStateComponent,
+  FORM_FIELD_DEFAULTS,
+  InfoListComponent,
+  type InfoItem,
+  NoticeComponent,
+  NotificationService,
+  PageHeaderComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  statusSeverity,
+} from '@healthy/shared/ui';
 import { VerificationsService, type SubjectKind } from '../verifications.service';
 
 /** Dossier affiché : champs libellés, justificatifs et sites. */
@@ -39,6 +50,12 @@ interface FileView {
     MatInputModule,
     MatProgressBarModule,
     TranslocoPipe,
+    EmptyStateComponent,
+    InfoListComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
   ],
   providers: [FORM_FIELD_DEFAULTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +69,8 @@ export class VerificationDetailComponent {
   private readonly messages = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
 
+  /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
+  readonly severity = statusSeverity;
   readonly file = signal<FileView | null>(null);
   readonly loading = signal(true);
   readonly loadFailed = signal(false);
@@ -65,6 +84,11 @@ export class VerificationDetailComponent {
 
   constructor() {
     void this.load();
+  }
+
+  /** Informations du dossier pour la grille en lecture (libellés traduits). */
+  infoItems(file: FileView): InfoItem[] {
+    return file.fields.map((field) => ({ label: this.transloco.translate(field.label), value: field.value }));
   }
 
   /** Retourne à la file des vérifications. */

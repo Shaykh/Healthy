@@ -103,8 +103,8 @@ describe('SupportSearchComponent', () => {
     expect(card.textContent).toContain('Awa Traoré');
     expect(card.textContent).toContain('awa@example.org');
     // Recette it. 12 (RCT-12-13) : rôles et statut traduits (le test attendait auparavant le code brut « establishment_admin »).
-    expect(card.querySelector('.support__memberships li')?.textContent?.replace(/\s+/g, ' ')).toContain('Administrator, Practitioner');
-    expect(card.querySelector('.support__memberships li')?.textContent).toContain('Active');
+    expect(card.querySelector('.support__memberships .support__membership')?.textContent?.replace(/\s+/g, ' ')).toContain('Administrator, Practitioner');
+    expect(card.querySelector('.support__memberships .support__membership')?.textContent).toContain('Active');
     expect(card.textContent).not.toContain('establishment_admin');
     expect(el.querySelector('[data-testid="no-result"]')).toBeNull();
   });
@@ -145,5 +145,38 @@ describe('SupportSearchComponent', () => {
 
     expect(notifications.added[0].severity).toBe('error');
     expect(el.querySelector('[data-testid="no-result"]')).toBeNull();
+  });
+
+  // Présentation des écrans (RCT-12-16) : statuts en badge, champs absents tolérés.
+  it.each([
+    ['verified', 'success'],
+    ['pending', 'info'],
+    ['draft', 'neutral'],
+    ['rejected', 'danger'],
+    ['suspended', 'danger'],
+  ] as const)('Given_AnAccountWithStatus%s_When_Searched_Then_TheStatusBadgeSeverityIs%s', async (status, severity) => {
+    api.accounts = [{ ...account, verificationStatus: status }];
+    const el = await create();
+
+    await search('awa@example.org');
+
+    expect(el.querySelector('.support__status .hy-status-badge')?.getAttribute('data-severity')).toBe(severity);
+    expect(el.querySelector('.support__memberships .hy-status-badge')?.getAttribute('data-severity')).toBe('success');
+  });
+
+  it('Given_AnAccountWithoutNameStatusProfessionNorMembershipStatus_When_Searched_Then_ItIsShownWithPlaceholders', async () => {
+    api.accounts = [
+      { id: 'p2', email: 'x@example.org', memberships: [{ id: 'm2', establishmentId: 'e2' }] } as unknown as SupportProfessionalAccount,
+    ];
+    const el = await create();
+
+    await search('x@example.org');
+
+    const card = el.querySelector('[data-testid="account"]') as HTMLElement;
+    expect(card.textContent).toContain('x@example.org');
+    expect(card.textContent).toContain('—');
+    expect(card.querySelector('.support__status .hy-status-badge')?.getAttribute('data-severity')).toBe('neutral');
+    expect(card.querySelector('.support__membership .hy-status-badge')).toBeNull();
+    expect(card.querySelector('.support__membership')?.textContent).toContain('e2');
   });
 });

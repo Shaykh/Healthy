@@ -1,10 +1,3 @@
-.referentials__title {
-  margin: 0 0 1rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--hy-color-text-primary);
-}
-
 .referentials__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -18,9 +11,9 @@
   max-width: 28rem;
   margin-bottom: 1rem;
   padding: 1rem;
-  background: var(--hy-color-surface-default);
+  background: var(--hy-color-surface-sunken);
   border: 1px solid var(--hy-color-border-default);
-  border-radius: var(--hy-radius-sm);
+  border-radius: var(--hy-radius-md);
 }
 
 .referentials__actions {
@@ -29,11 +22,19 @@
   margin-top: 0.5rem;
 }
 
-.referentials__empty {
-  color: var(--hy-color-text-secondary);
+/* Tableau dans le style du tableau de bord (hd-backend-table). */
+.referentials__table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
+
+  width: 100%;
 }
 
-.referentials__table {
-  width: 100%;
-  background: var(--hy-color-surface-default);
+.referentials__col-actions {
+  text-align: end;
+  white-space: nowrap;
 }

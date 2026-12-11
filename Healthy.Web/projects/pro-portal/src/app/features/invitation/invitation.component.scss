@@ -1,30 +1,21 @@
+/* Carte centrée : l'invitation est une page à action unique. */
 .invitation {
+  display: block;
   max-inline-size: 40rem;
   margin: 0 auto;
-  display: grid;
-  gap: var(--hy-space-16);
-  justify-items: start;
 }
 
-.invitation__title {
-  margin: 0;
-  font-family: var(--hy-font-family-brand);
-  font-weight: var(--hy-font-weight-bold);
-  font-size: 2rem;
+.invitation__email,
+.invitation__roles,
+.invitation__expires {
+  margin: 0 0 var(--hy-space-12);
+  overflow-wrap: anywhere;
 }
 
-.invitation__error {
-  margin: 0;
-  padding: var(--hy-space-16);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-danger-container);
-  color: var(--hy-color-danger-text);
+.invitation__expires {
+  color: var(--hy-color-text-secondary);
 }
 
-.invitation__pending {
-  margin: 0;
-  padding: var(--hy-space-16);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-warning-container);
-  color: var(--hy-color-warning-text);
+.invitation__actions {
+  margin-block-start: var(--hy-space-16);
 }

@@ -234,4 +234,12 @@ describe('MembersComponent (US-010, RG-011, RG-017)', () => {
       expect(api.paramsOf(inviteMember)).toHaveLength(0);
     });
   });
+
+  // Présentation des écrans (RCT-12-16) : badge de statut, sévérité attendue par statut.
+  it('Given_ActiveAndInvitedMembers_When_Opened_Then_TheStatusBadgesAreSuccessAndInfo', () => {
+    const rows = ui.el.querySelectorAll('.members__row');
+
+    expect(rows[0].querySelector('.hy-status-badge')?.getAttribute('data-severity')).toBe('success');
+    expect(rows[1].querySelector('.hy-status-badge')?.getAttribute('data-severity')).toBe('info');
+  });
 });

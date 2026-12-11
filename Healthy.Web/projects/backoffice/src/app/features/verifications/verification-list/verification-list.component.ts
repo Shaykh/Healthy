@@ -9,13 +9,31 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import type { Verification } from '@healthy/shared/api';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { NotificationService } from '@healthy/shared/ui';
+import {
+  EmptyStateComponent,
+  NotificationService,
+  PageHeaderComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  statusSeverity,
+} from '@healthy/shared/ui';
 import { VerificationsService } from '../verifications.service';
 
 /** File des vérifications en attente : professionnels et établissements fusionnés, plus ancienne soumission d'abord (US-012). */
 @Component({
   selector: 'app-verification-list',
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatProgressBarModule, MatTableModule, TranslocoPipe],
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatTableModule,
+    TranslocoPipe,
+    EmptyStateComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './verification-list.component.html',
   styleUrl: './verification-list.component.scss',
@@ -26,7 +44,9 @@ export class VerificationListComponent {
   private readonly messages = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
 
-  readonly columns = ['name', 'kind', 'submittedAt', 'actions'];
+  readonly columns = ['name', 'kind', 'status', 'submittedAt', 'actions'];
+  /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
+  readonly severity = statusSeverity;
   readonly rows = signal<Verification[]>([]);
   readonly loading = signal(true);
 

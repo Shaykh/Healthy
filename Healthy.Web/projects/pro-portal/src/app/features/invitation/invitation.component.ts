@@ -7,6 +7,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { acceptInvitation, Api, getInvitation, Membership } from '@healthy/shared/api';
 import { ActiveEstablishmentService, EstablishmentNamesService, TokenRefreshService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
+import { NoticeComponent, PageHeaderComponent, SectionCardComponent } from '@healthy/shared/ui';
 
 /**
  * Invitation reçue par e-mail (US-010, D16) : la route est protégée par la garde de connexion, qui renvoie ici après connexion ou
@@ -15,7 +16,7 @@ import { httpErrorDetail } from '@healthy/shared/http';
  */
 @Component({
   selector: 'hy-invitation',
-  imports: [DatePipe, MatButtonModule, TranslocoPipe],
+  imports: [DatePipe, MatButtonModule, TranslocoPipe, NoticeComponent, PageHeaderComponent, SectionCardComponent],
   templateUrl: './invitation.component.html',
   styleUrl: './invitation.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

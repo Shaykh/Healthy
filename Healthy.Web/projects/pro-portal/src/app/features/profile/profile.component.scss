@@ -1,15 +1,7 @@
 .profile {
-  max-inline-size: 48rem;
+  display: block;
+  max-inline-size: 64rem;
   margin: 0 auto;
-  display: grid;
-  gap: var(--hy-space-16);
-}
-
-.profile__title {
-  margin: 0;
-  font-family: var(--hy-font-family-brand);
-  font-weight: var(--hy-font-weight-bold);
-  font-size: 2rem;
 }
 
 .profile__form {
@@ -24,82 +16,77 @@
   grid-column: 1 / -1;
 }
 
+.profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+  margin-block-start: var(--hy-space-16);
+}
+
+.profile__form .profile__actions {
+  margin-block-start: 0;
+}
+
+.profile__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hy-space-8);
+  margin: 0 0 var(--hy-space-12);
+}
+
 .profile__status-label {
+  font-size: 0.75rem;
   font-weight: var(--hy-font-weight-bold);
-  margin-inline-end: var(--hy-space-8);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hy-color-text-secondary);
 }
 
-.profile__verified-badge {
-  margin-inline-start: var(--hy-space-8);
-  padding: var(--hy-space-4) var(--hy-space-8);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-success-container);
-  color: var(--hy-color-success-text);
-}
-
-.profile__rejection,
-.profile__error,
 .profile__order-required {
   margin: 0;
-  padding: var(--hy-space-16);
+  padding: var(--hy-space-12) var(--hy-space-16);
+  border: 1px solid var(--hy-color-danger-border);
   border-radius: var(--hy-radius-md);
   background: var(--hy-color-danger-container);
   color: var(--hy-color-danger-text);
 }
 
-.profile__info,
-.profile__pending {
-  margin: 0;
-  padding: var(--hy-space-16);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-info-container);
-  color: var(--hy-color-info-text);
+.profile__rejection p {
+  margin: var(--hy-space-4) 0 0;
 }
 
-.profile__saved {
-  margin: 0;
-  padding: var(--hy-space-16);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-success-container);
-  color: var(--hy-color-success-text);
-}
-
+/* Justificatifs en grille de cartes, comme les cartes de statistiques du tableau de bord. */
 .profile__doc-list {
   list-style: none;
-  margin: 0 0 var(--hy-space-16);
+  margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--hy-space-8);
-
-  li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--hy-space-8);
-    align-items: center;
-  }
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--hy-space-16);
 }
 
-.profile__doc-done {
-  color: var(--hy-color-success-text);
+.profile__doc-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--hy-space-12);
+  padding: var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface-default);
+}
+
+.profile__doc-kind {
+  font-weight: var(--hy-font-weight-bold);
+  color: var(--hy-color-text-primary);
 }
 
 .profile__hint {
-  margin: 0;
+  margin: 0 0 var(--hy-space-12);
   color: var(--hy-color-text-secondary);
 }
 
-.profile__summary {
+app-ui-notice.profile__hint {
   margin: 0;
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--hy-space-4) var(--hy-space-16);
-
-  dt {
-    color: var(--hy-color-text-secondary);
-  }
-
-  dd {
-    margin: 0;
-    font-weight: var(--hy-font-weight-bold);
-  }
 }

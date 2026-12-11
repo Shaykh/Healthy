@@ -27,12 +27,26 @@
   "home": {
     "title": "Portail professionnel Seneya",
     "lead": "L'espace des professionnels et des établissements de santé : agenda, patients et facturation.",
-    "soon": "Les services arrivent bientôt. Cette page est le point de départ du portail professionnel."
+    "profile": {
+      "label": "Mon profil",
+      "open": "Ouvrir mon profil",
+      "create": "Créer mon profil",
+      "empty": "Vous n’avez pas encore créé votre profil professionnel.",
+      "hint": "Statut de vérification de votre profil."
+    },
+    "establishment": {
+      "label": "Mon établissement",
+      "open": "Ouvrir mon établissement",
+      "create": "Créer mon établissement",
+      "empty": "Aucun établissement actif pour le moment.",
+      "hint": "Établissement actif et son statut."
+    }
   },
   "notFound": {
     "title": "Page introuvable",
     "text": "La page demandée n'existe pas ou a été déplacée.",
-    "back": "Retour à l'accueil"
+    "back": "Retour à l'accueil",
+    "cardTitle": "Que faire ?"
   },
   "profile": {
     "title": "Mon profil professionnel",
@@ -98,9 +112,13 @@
         "type": "Type de fichier non accepté : PDF, JPEG ou PNG uniquement.",
         "size": "Le fichier dépasse la taille maximale de 10 Mo."
       },
-      "uploaded": "Justificatif déposé."
+      "uploaded": "Justificatif déposé.",
+      "todo": "À déposer"
     },
-    "submittedNotice": "Profil soumis pour vérification."
+    "submittedNotice": "Profil soumis pour vérification.",
+    "intro": "Votre identité professionnelle, vos justificatifs et l’état de la vérification par l’équipe Seneya.",
+    "statusTitle": "Vérification",
+    "infoTitle": "Informations"
   },
   "establishment": {
     "title": "Mon établissement",
@@ -179,17 +197,22 @@
       "title": "Autorisation d’exercer",
       "hint": "PDF, JPEG ou PNG, 10 Mo au plus. Elle est obligatoire pour soumettre l’établissement.",
       "upload": "Déposer l’autorisation",
-    "empty": "Aucune pièce déposée pour le moment.",
-    "uploaded": "Autorisation déposée."
+      "empty": "Aucune pièce déposée pour le moment.",
+      "uploaded": "Autorisation déposée."
     },
     "created": "Établissement créé.",
     "infoSaved": "Informations de l’établissement enregistrées.",
-    "submittedNotice": "Établissement soumis pour vérification."
+    "submittedNotice": "Établissement soumis pour vérification.",
+    "intro": "Les informations de votre établissement, ses sites, son autorisation d’exercer et l’état de sa vérification.",
+    "createTitle": "Créer mon établissement",
+    "statusTitle": "Statut"
   },
   "establishmentMember": {
     "rolesLabel": "Vos rôles :",
     "managedByAdmins": "Les informations de l’établissement, ses sites et ses membres sont gérés par ses administrateurs.",
-    "links": "Espace du membre"
+    "links": "Espace du membre",
+    "intro": "Votre établissement et vos rôles dans celui-ci.",
+    "cardTitle": "Établissement actif"
   },
   "members": {
     "back": "Retour à mon établissement",
@@ -209,7 +232,15 @@
       "emailInvalid": "L’adresse e-mail est invalide.",
       "roleRequired": "Choisissez au moins un rôle."
     },
-    "revoked": "Membre retiré."
+    "revoked": "Membre retiré.",
+    "intro": "Les professionnels rattachés à votre établissement et les invitations en attente.",
+    "listTitle": "Membres",
+    "columns": {
+      "email": "Adresse e-mail",
+      "roles": "Rôles",
+      "status": "Statut",
+      "actions": "Actions"
+    }
   },
   "acts": {
     "back": "Retour à mon établissement",
@@ -236,7 +267,14 @@
       "amount": "Saisissez un montant entier positif.",
       "noProfessionalId": "Votre profil professionnel n’est pas encore rattaché à cette session : reconnectez-vous puis réessayez."
     },
-    "created": "Acte créé."
+    "created": "Acte créé.",
+    "intro": "Les actes proposés par votre établissement, leur durée et leur tarif.",
+    "listTitle": "Actes",
+    "columns": {
+      "duration": "Durée",
+      "fee": "Tarif",
+      "coverage": "Prise en charge"
+    }
   },
   "settings": {
     "back": "Retour à mon établissement",
@@ -261,7 +299,9 @@
     "errors": {
       "range": "Saisissez un entier entre {{min}} et {{max}}.",
       "reminders": "Rappels invalides : {{max}} au plus, au format PT2H, PT30M ou D-1@HH:MM."
-    }
+    },
+    "intro": "Les règles de réservation, de paiement et de rappel de votre établissement ; chaque modification crée une nouvelle version.",
+    "cardTitle": "Paramètres en vigueur"
   },
   "invitation": {
     "title": "Invitation",
@@ -270,6 +310,7 @@
     "roles": "Rôles proposés :",
     "expiresAt": "Valable jusqu’au {{date}}.",
     "accept": "Accepter l’invitation",
-    "creationInProgress": "Invitation acceptée : mise à jour de votre compte en cours, rechargez la page dans un instant."
+    "creationInProgress": "Invitation acceptée : mise à jour de votre compte en cours, rechargez la page dans un instant.",
+    "cardTitle": "Votre invitation"
   }
 }

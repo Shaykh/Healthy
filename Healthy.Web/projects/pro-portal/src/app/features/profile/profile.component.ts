@@ -19,7 +19,17 @@ import {
 } from '@healthy/shared/api';
 import { TokenRefreshService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import {
+  EmptyStateComponent,
+  FORM_FIELD_DEFAULTS,
+  InfoItem,
+  InfoListComponent,
+  NoticeComponent,
+  PageHeaderComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  statusSeverity,
+} from '@healthy/shared/ui';
 
 import { checkDocumentFile } from '../../core/document-file';
 import { focusAfterRender } from '../../core/focus';
@@ -48,7 +58,19 @@ export const PROFILE_MAX_LENGTHS = { name: 100, orderNumber: 50, bio: 1000 } as 
  */
 @Component({
   selector: 'hy-profile',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoPipe,
+    EmptyStateComponent,
+    InfoListComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
+  ],
   providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -126,6 +148,25 @@ export class ProfileComponent implements OnInit {
   /** Libellé d'une entrée de référentiel (profession, spécialité) ; le code s'il est inconnu. */
   protected label(items: ReferentialItem[], code: string | undefined): string {
     return items.find((item) => item.code === code)?.label ?? orEmpty(code);
+  }
+
+  /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
+  protected readonly severity = statusSeverity;
+
+  /** Informations du profil en lecture ; une valeur absente est remplacée par « Non renseigné » par la liste. */
+  protected summaryItems(current: ProfessionalProfile): InfoItem[] {
+    const t = (key: string): string => this.transloco.translate(key);
+    const items: InfoItem[] = [
+      { label: `${t('profile.fields.firstName')} / ${t('profile.fields.lastName')}`, value: `${orEmpty(current.firstName)} ${orEmpty(current.lastName)}`.trim() },
+      { label: t('profile.fields.gender'), value: current.gender ? t(`profile.gender.${current.gender}`) : null },
+      { label: t('profile.fields.profession'), value: this.label(this.professions(), current.profession) },
+      { label: t('profile.fields.specialties'), value: this.specialtyLabels(current.specialtyCodes) },
+    ];
+    if (this.orderRequired()) {
+      items.push({ label: t('profile.fields.orderNumber'), value: current.orderNumber });
+    }
+    items.push({ label: t('profile.fields.bio'), value: current.bio });
+    return items;
   }
 
   /** Spécialités du profil lues sous forme de libellés, séparés par une virgule. */

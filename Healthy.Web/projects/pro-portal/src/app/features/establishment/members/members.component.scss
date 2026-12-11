@@ -1,38 +1,38 @@
 .members {
-  max-inline-size: 56rem;
+  display: block;
+  max-inline-size: 64rem;
   margin: 0 auto;
-  display: grid;
-  gap: var(--hy-space-16);
 }
 
-.members__title {
-  margin: 0;
-  font-family: var(--hy-font-family-brand);
-  font-weight: var(--hy-font-weight-bold);
-  font-size: 2rem;
+.members__table-wrap {
+  overflow-x: auto;
 }
 
-.members__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--hy-space-8);
-}
+/* Tableau dans le style du tableau de bord (hd-backend-table). */
+.members__table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
 
-.members__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--hy-space-16);
-  align-items: center;
-  padding: var(--hy-space-8) var(--hy-space-16);
-  border: 1px solid var(--hy-color-border-subtle);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-surface-default);
+  inline-size: 100%;
 }
 
 .members__email {
   font-weight: var(--hy-font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.members__expires {
+  margin-inline-start: var(--hy-space-8);
+  font-size: 0.75rem;
+  color: var(--hy-color-text-secondary);
+}
+
+.members__col-actions {
+  text-align: end;
 }
 
 .members__invite {
@@ -49,25 +49,8 @@
   gap: var(--hy-space-16);
 }
 
-.members__error,
 .members__roles-error {
-  margin: 0;
-  padding: var(--hy-space-16);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-danger-container);
-  color: var(--hy-color-danger-text);
-}
-
-.members__invited {
-  margin: 0;
-  padding: var(--hy-space-16);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-success-container);
-  color: var(--hy-color-success-text);
-}
-
-.members__hint {
-  color: var(--hy-color-text-secondary);
+  flex-basis: 100%;
 }
 
 .members__actions {

@@ -249,7 +249,8 @@
       "name": "Nom",
       "kind": "Type",
       "submittedAt": "Soumis le",
-      "actions": "Actions"
+      "actions": "Actions",
+      "status": "Statut"
     },
     "open": "Ouvrir le dossier",
     "errorTitle": "Vérifications",
@@ -281,7 +282,12 @@
       "published": "Publié",
       "rejected": "Refusé",
       "suspended": "Suspendu"
-    }
+    },
+    "intro": "Les dossiers de professionnels et d’établissements en attente de validation, du plus ancien au plus récent.",
+    "queueTitle": "File d’attente",
+    "detailIntro": "Examinez les informations et les justificatifs, puis validez ou refusez le dossier.",
+    "informationTitle": "Informations",
+    "decisionTitle": "Décision"
   },
   "suspensions": {
     "title": "Suspensions",
@@ -303,7 +309,15 @@
     "suspended": "Suspension enregistrée",
     "lifted": "Suspension levée",
     "errorTitle": "Suspensions",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "intro": "Suspendez ou rétablissez un professionnel ou un établissement ; le motif est obligatoire.",
+    "searchTitle": "Rechercher un compte",
+    "resultsTitle": "Résultats",
+    "columns": {
+      "name": "Nom",
+      "status": "Statut",
+      "actions": "Actions"
+    }
   },
   "referentials": {
     "title": "Référentiels",
@@ -338,7 +352,11 @@
       "parentCode": "Code parent (commune)",
       "requiresOrder": "Inscrit à un Ordre",
       "active": "Actif"
-    }
+    },
+    "intro": "Les listes de référence de la plateforme : spécialités, professions, communes et quartiers.",
+    "listTitle": "Entrées du référentiel",
+    "activeBadge": "Actif",
+    "inactive": "Inactif"
   },
   "support": {
     "title": "Support",
@@ -358,6 +376,13 @@
       "verified": "Vérifié",
       "rejected": "Refusé",
       "suspended": "Suspendu"
+    },
+    "intro": "Fiche administrative d’un compte professionnel retrouvé par son e-mail ; chaque consultation est journalisée.",
+    "searchTitle": "Rechercher un compte",
+    "columns": {
+      "establishment": "Établissement",
+      "roles": "Rôles",
+      "status": "Statut"
     }
   }
 }

@@ -176,4 +176,16 @@ describe('EstablishmentMemberComponent (RCT-12-15)', () => {
     expect(el.querySelector('.establishment-member__name')?.textContent).toContain(ID);
     expect(el.querySelector('.establishment-member__status')).toBeNull();
   });
+
+  // Présentation des écrans (RCT-12-16) : badge de statut, sévérité attendue par statut.
+  it.each([
+    ['published', 'success'],
+    ['pending_verification', 'info'],
+    ['suspended', 'danger'],
+  ] as const)('Given_AnEstablishmentWithStatus%s_When_Shown_Then_TheStatusBadgeSeverityIs%s', async (status, severity) => {
+    summaries.set([{ id: ID, kind: 'clinic', name: 'Clinique du Plateau', status }]);
+    const el = await create(['secretary']);
+
+    expect(el.querySelector('.establishment-member__status .hy-status-badge')?.getAttribute('data-severity')).toBe(severity);
+  });
 });

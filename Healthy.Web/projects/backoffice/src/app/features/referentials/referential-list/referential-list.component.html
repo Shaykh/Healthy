@@ -1,86 +1,99 @@
-<h2 class="referentials__title">{{ 'referentials.title' | transloco }}</h2>
-<div class="referentials__toolbar">
-  <mat-form-field>
-    <mat-label>{{ 'referentials.kindLabel' | transloco }}</mat-label>
-    <select matNativeControl [value]="kind()" (change)="selectKind($any($event.target).value)">
-      @for (k of kinds; track k) {
-        <option [value]="k">{{ 'referentials.kinds.' + k | transloco }}</option>
-      }
-    </select>
-  </mat-form-field>
-  <button mat-flat-button type="button" data-testid="add" (click)="startAdd()">
+<app-ui-page-header [level]="2" [title]="'referentials.title' | transloco" [intro]="'referentials.intro' | transloco" />
+
+<app-ui-section-card [level]="3" [title]="'referentials.listTitle' | transloco">
+  <button actions mat-flat-button type="button" data-testid="add" (click)="startAdd()">
     <mat-icon aria-hidden="true">add</mat-icon>
     {{ 'referentials.add' | transloco }}
   </button>
-</div>
+  <div class="referentials__toolbar">
+    <mat-form-field>
+      <mat-label>{{ 'referentials.kindLabel' | transloco }}</mat-label>
+      <select matNativeControl [value]="kind()" (change)="selectKind($any($event.target).value)">
+        @for (k of kinds; track k) {
+          <option [value]="k">{{ 'referentials.kinds.' + k | transloco }}</option>
+        }
+      </select>
+    </mat-form-field>
+  </div>
 
-@if (editing()) {
-  <form class="referentials__form" data-testid="referential-form" [formGroup]="form" (ngSubmit)="save()">
-    <mat-form-field>
-      <mat-label>{{ 'referentials.form.code' | transloco }}</mat-label>
-      <input matInput formControlName="code" required />
-      <mat-error>{{ 'referentials.required' | transloco }}</mat-error>
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>{{ 'referentials.form.label' | transloco }}</mat-label>
-      <input matInput formControlName="label" required />
-      <mat-error>{{ 'referentials.required' | transloco }}</mat-error>
-    </mat-form-field>
-    @if (kind() === 'neighbourhoods') {
+  @if (editing()) {
+    <form class="referentials__form" data-testid="referential-form" [formGroup]="form" (ngSubmit)="save()">
       <mat-form-field>
-        <mat-label>{{ 'referentials.form.parentCode' | transloco }}</mat-label>
-        <input matInput formControlName="parentCode" />
+        <mat-label>{{ 'referentials.form.code' | transloco }}</mat-label>
+        <input matInput formControlName="code" required />
+        <mat-error>{{ 'referentials.required' | transloco }}</mat-error>
       </mat-form-field>
-    }
-    @if (kind() === 'professions') {
-      <mat-checkbox formControlName="requiresOrderRegistration">
-        {{ 'referentials.form.requiresOrder' | transloco }}
-      </mat-checkbox>
-    }
-    <mat-checkbox formControlName="active">{{ 'referentials.form.active' | transloco }}</mat-checkbox>
-    <div class="referentials__actions">
-      <button mat-flat-button type="submit" data-testid="save">{{ 'referentials.save' | transloco }}</button>
-      <button mat-button type="button" (click)="cancelEdit()">{{ 'referentials.cancel' | transloco }}</button>
-    </div>
-  </form>
-}
+      <mat-form-field>
+        <mat-label>{{ 'referentials.form.label' | transloco }}</mat-label>
+        <input matInput formControlName="label" required />
+        <mat-error>{{ 'referentials.required' | transloco }}</mat-error>
+      </mat-form-field>
+      @if (kind() === 'neighbourhoods') {
+        <mat-form-field>
+          <mat-label>{{ 'referentials.form.parentCode' | transloco }}</mat-label>
+          <input matInput formControlName="parentCode" />
+        </mat-form-field>
+      }
+      @if (kind() === 'professions') {
+        <mat-checkbox formControlName="requiresOrderRegistration">
+          {{ 'referentials.form.requiresOrder' | transloco }}
+        </mat-checkbox>
+      }
+      <mat-checkbox formControlName="active">{{ 'referentials.form.active' | transloco }}</mat-checkbox>
+      <div class="referentials__actions">
+        <button mat-flat-button type="submit" data-testid="save">{{ 'referentials.save' | transloco }}</button>
+        <button mat-button type="button" (click)="cancelEdit()">{{ 'referentials.cancel' | transloco }}</button>
+      </div>
+    </form>
+  }
 
-@if (!loading() && items().length === 0) {
-  <p class="referentials__empty" data-testid="referential-empty">{{ 'referentials.empty' | transloco }}</p>
-} @else {
-  <table mat-table [dataSource]="items()" class="referentials__table" [attr.aria-busy]="loading()">
-    <ng-container matColumnDef="code">
-      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.code' | transloco }}</th>
-      <td mat-cell *matCellDef="let row">
-        <code>{{ row.code }}</code>
-      </td>
-    </ng-container>
-    <ng-container matColumnDef="label">
-      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.label' | transloco }}</th>
-      <td mat-cell *matCellDef="let row">{{ row.label }}</td>
-    </ng-container>
-    <ng-container matColumnDef="parentCode">
-      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.parentCode' | transloco }}</th>
-      <td mat-cell *matCellDef="let row">{{ row.parentCode ?? '—' }}</td>
-    </ng-container>
-    <ng-container matColumnDef="requiresOrder">
-      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.requiresOrder' | transloco }}</th>
-      <td mat-cell *matCellDef="let row">{{ row.requiresOrderRegistration ? '✓' : '—' }}</td>
-    </ng-container>
-    <ng-container matColumnDef="active">
-      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.active' | transloco }}</th>
-      <td mat-cell *matCellDef="let row">{{ row.active === false ? '—' : '✓' }}</td>
-    </ng-container>
-    <ng-container matColumnDef="actions">
-      <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.actions' | transloco }}</th>
-      <td mat-cell *matCellDef="let row">
-        <button mat-button type="button" (click)="startEdit(row)">{{ 'referentials.edit' | transloco }}</button>
-        <button mat-button type="button" data-testid="toggle-active" (click)="toggleActive(row)">
-          {{ (row.active === false ? 'referentials.activate' : 'referentials.deactivate') | transloco }}
-        </button>
-      </td>
-    </ng-container>
-    <tr mat-header-row *matHeaderRowDef="columns"></tr>
-    <tr mat-row *matRowDef="let row; columns: columns" data-testid="referential-row"></tr>
-  </table>
-}
+  @if (!loading() && items().length === 0) {
+    <app-ui-empty-state
+      class="referentials__empty"
+      data-testid="referential-empty"
+      icon="list_alt"
+      [message]="'referentials.empty' | transloco"
+    />
+  } @else {
+    <table mat-table [dataSource]="items()" class="referentials__table" [attr.aria-busy]="loading()">
+      <ng-container matColumnDef="code">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.code' | transloco }}</th>
+        <td mat-cell *matCellDef="let row">
+          <code>{{ row.code }}</code>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="label">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.label' | transloco }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.label }}</td>
+      </ng-container>
+      <ng-container matColumnDef="parentCode">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.parentCode' | transloco }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.parentCode ?? '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="requiresOrder">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.requiresOrder' | transloco }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.requiresOrderRegistration ? '✓' : '—' }}</td>
+      </ng-container>
+      <ng-container matColumnDef="active">
+        <th mat-header-cell *matHeaderCellDef scope="col">{{ 'referentials.columns.active' | transloco }}</th>
+        <td mat-cell *matCellDef="let row">
+          <app-ui-status-badge
+            [label]="(row.active === false ? 'referentials.inactive' : 'referentials.activeBadge') | transloco"
+            [severity]="severity(row.active === false ? 'revoked' : 'active')"
+          />
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef scope="col" class="referentials__col-actions">{{ 'referentials.columns.actions' | transloco }}</th>
+        <td mat-cell *matCellDef="let row" class="referentials__col-actions">
+          <button mat-button type="button" (click)="startEdit(row)">{{ 'referentials.edit' | transloco }}</button>
+          <button mat-button type="button" data-testid="toggle-active" (click)="toggleActive(row)">
+            {{ (row.active === false ? 'referentials.activate' : 'referentials.deactivate') | transloco }}
+          </button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" data-testid="referential-row"></tr>
+    </table>
+  }
+</app-ui-section-card>

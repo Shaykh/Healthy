@@ -3,7 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { RouterLink } from '@angular/router';
+import { MatTableModule } from '@angular/material/table';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Act, Api, createAct, listActs, listMembers, Membership } from '@healthy/shared/api';
@@ -15,7 +15,7 @@ import {
   hasEstablishmentRole,
 } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import { EmptyStateComponent, FORM_FIELD_DEFAULTS, NoticeComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent } from '@healthy/shared/ui';
 import { ActionFeedback } from '../../../core/action-feedback';
 import { focusAfterRender } from '../../../core/focus';
 
@@ -32,13 +32,26 @@ function durationValidator(control: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'hy-acts',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatTableModule,
+    TranslocoPipe,
+    EmptyStateComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
+  ],
   providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './acts.component.html',
   styleUrl: './acts.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActsComponent {
+  protected readonly columns = ['label', 'duration', 'fee', 'cmu'];
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly transloco = inject(TranslocoService);

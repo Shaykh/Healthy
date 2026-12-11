@@ -112,4 +112,17 @@ describe('VerificationListComponent', () => {
     expect(notifications.added[0].severity).toBe('error');
     expect(el.querySelectorAll('[data-testid="queue-row"]').length).toBe(0);
   });
+
+  // Présentation des écrans (RCT-12-16) : type et statut en badge.
+  it('Given_AQueueRow_When_Rendered_Then_TheKindBadgeIsNeutralAndTheStatusBadgeIsInfo', async () => {
+    api.result = Promise.resolve([{ subjectId: 'p1', subjectKind: 'professional', displayName: 'Awa Traoré' }]);
+
+    const el = await create();
+
+    const badges = el.querySelectorAll('[data-testid="queue-row"] .hy-status-badge');
+    expect(badges).toHaveLength(2);
+    expect(badges[0].getAttribute('data-severity')).toBe('neutral');
+    expect(badges[0].textContent).toContain('Professional');
+    expect(badges[1].getAttribute('data-severity')).toBe('info');
+  });
 });

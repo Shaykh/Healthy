@@ -33,7 +33,16 @@ import {
   TokenRefreshService,
 } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import {
+  EmptyStateComponent,
+  FORM_FIELD_DEFAULTS,
+  InfoListComponent,
+  NoticeComponent,
+  PageHeaderComponent,
+  SectionCardComponent,
+  StatusBadgeComponent,
+  statusSeverity,
+} from '@healthy/shared/ui';
 
 import { checkDocumentFile } from '../../core/document-file';
 import { focusAfterRender } from '../../core/focus';
@@ -92,7 +101,20 @@ export function openingHoursText(openingHours: Site['openingHours']): string {
  */
 @Component({
   selector: 'hy-establishment',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoPipe,
+    EmptyStateComponent,
+    InfoListComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+    StatusBadgeComponent,
+  ],
   providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './establishment.component.html',
   styleUrl: './establishment.component.scss',
@@ -129,6 +151,8 @@ export class EstablishmentComponent {
   /** Formulaire des informations affiché à la demande (bouton « Modifier les informations »), à la place de la lecture. */
   protected readonly infoFormOpen = signal(false);
   protected readonly openingHoursText = openingHoursText;
+  /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
+  protected readonly severity = statusSeverity;
 
   /** Aucun établissement ni choix en cours : l'écran propose la création. */
   protected readonly showCreate = computed(() => this.active.establishmentId() === null && this.auth.establishments().length === 0);

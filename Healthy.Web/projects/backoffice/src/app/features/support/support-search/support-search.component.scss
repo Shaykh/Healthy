@@ -1,10 +1,3 @@
-.support__title {
-  margin: 0 0 1rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--hy-color-text-primary);
-}
-
 .support__search {
   display: flex;
   flex-wrap: wrap;
@@ -12,54 +5,35 @@
   gap: 0.75rem;
 }
 
-.support__empty {
-  color: var(--hy-color-text-secondary);
+.support__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.support__card {
-  margin-top: 1rem;
-  padding: 1rem;
-  background: var(--hy-color-surface-default);
-  border: 1px solid var(--hy-color-border-default);
-  border-radius: var(--hy-radius-sm);
-}
-
-.support__name {
-  margin: 0 0 0.75rem;
-  font-size: 1.125rem;
+.support__status-label {
+  font-size: 0.75rem;
   font-weight: 600;
-}
-
-.support__dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: 1rem 1.5rem;
-  margin: 0;
-
-  dt {
-    font-size: 0.875rem;
-    color: var(--hy-color-text-secondary);
-  }
-
-  dd {
-    margin: 0;
-  }
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hy-color-text-secondary);
 }
 
 .support__subtitle {
   margin: 1rem 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--hy-color-text-primary);
 }
 
+/* Appartenances en tableau, dans le style du tableau de bord (hd-backend-table). */
 .support__memberships {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
 
-  li {
-    display: flex;
-    gap: 1rem;
-  }
+  width: 100%;
 }

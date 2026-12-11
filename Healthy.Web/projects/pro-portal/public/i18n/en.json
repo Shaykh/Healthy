@@ -27,12 +27,26 @@
   "home": {
     "title": "Seneya professional portal",
     "lead": "The space for healthcare professionals and establishments: agenda, patients and billing.",
-    "soon": "Services are coming soon. This page is the starting point of the professional portal."
+    "profile": {
+      "label": "My profile",
+      "open": "Open my profile",
+      "create": "Create my profile",
+      "empty": "You have not created your professional profile yet.",
+      "hint": "Verification status of your profile."
+    },
+    "establishment": {
+      "label": "My establishment",
+      "open": "Open my establishment",
+      "create": "Create my establishment",
+      "empty": "No active establishment yet.",
+      "hint": "Active establishment and its status."
+    }
   },
   "notFound": {
     "title": "Page not found",
     "text": "The requested page does not exist or has been moved.",
-    "back": "Back to home"
+    "back": "Back to home",
+    "cardTitle": "What now?"
   },
   "profile": {
     "title": "My professional profile",
@@ -98,9 +112,13 @@
         "type": "File type not accepted: PDF, JPEG or PNG only.",
         "size": "The file exceeds the maximum size of 10 MB."
       },
-      "uploaded": "Document uploaded."
+      "uploaded": "Document uploaded.",
+      "todo": "To upload"
     },
-    "submittedNotice": "Profile submitted for verification."
+    "submittedNotice": "Profile submitted for verification.",
+    "intro": "Your professional identity, your documents and the status of the Seneya team’s verification.",
+    "statusTitle": "Verification",
+    "infoTitle": "Information"
   },
   "establishment": {
     "title": "My establishment",
@@ -179,17 +197,22 @@
       "title": "Authorisation to practise",
       "hint": "PDF, JPEG or PNG, 10 MB maximum. It is required to submit the establishment.",
       "upload": "Upload the authorisation",
-    "empty": "No document uploaded yet.",
-    "uploaded": "Authorisation uploaded."
+      "empty": "No document uploaded yet.",
+      "uploaded": "Authorisation uploaded."
     },
     "created": "Establishment created.",
     "infoSaved": "Establishment information saved.",
-    "submittedNotice": "Establishment submitted for verification."
+    "submittedNotice": "Establishment submitted for verification.",
+    "intro": "Your establishment’s information, its sites, its authorisation to practise and the status of its verification.",
+    "createTitle": "Create my establishment",
+    "statusTitle": "Status"
   },
   "establishmentMember": {
     "rolesLabel": "Your roles:",
     "managedByAdmins": "The establishment’s details, sites and members are managed by its administrators.",
-    "links": "Member area"
+    "links": "Member area",
+    "intro": "Your establishment and your roles in it.",
+    "cardTitle": "Active establishment"
   },
   "members": {
     "back": "Back to my establishment",
@@ -209,7 +232,15 @@
       "emailInvalid": "The e-mail address is invalid.",
       "roleRequired": "Choose at least one role."
     },
-    "revoked": "Member removed."
+    "revoked": "Member removed.",
+    "intro": "The professionals attached to your establishment and the pending invitations.",
+    "listTitle": "Members",
+    "columns": {
+      "email": "Email address",
+      "roles": "Roles",
+      "status": "Status",
+      "actions": "Actions"
+    }
   },
   "acts": {
     "back": "Back to my establishment",
@@ -236,7 +267,14 @@
       "amount": "Enter a positive whole amount.",
       "noProfessionalId": "Your professional profile is not linked to this session yet: sign in again, then retry."
     },
-    "created": "Act created."
+    "created": "Act created.",
+    "intro": "The acts offered by your establishment, with their duration and fee.",
+    "listTitle": "Acts",
+    "columns": {
+      "duration": "Duration",
+      "fee": "Fee",
+      "coverage": "Coverage"
+    }
   },
   "settings": {
     "back": "Back to my establishment",
@@ -261,7 +299,9 @@
     "errors": {
       "range": "Enter a whole number between {{min}} and {{max}}.",
       "reminders": "Invalid reminders: {{max}} at most, in the format PT2H, PT30M or D-1@HH:MM."
-    }
+    },
+    "intro": "Your establishment’s booking, payment and reminder rules; each change creates a new version.",
+    "cardTitle": "Current settings"
   },
   "invitation": {
     "title": "Invitation",
@@ -270,6 +310,7 @@
     "roles": "Proposed roles:",
     "expiresAt": "Valid until {{date}}.",
     "accept": "Accept the invitation",
-    "creationInProgress": "Invitation accepted: the update of your account is in progress, reload the page in a moment."
+    "creationInProgress": "Invitation accepted: the update of your account is in progress, reload the page in a moment.",
+    "cardTitle": "Your invitation"
   }
 }

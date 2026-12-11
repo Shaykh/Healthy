@@ -1,68 +1,95 @@
 <section class="members">
-  <a class="members__back" routerLink="/establishment">{{ 'members.back' | transloco }}</a>
-  <h1 class="members__title">{{ 'members.title' | transloco }}</h1>
+  <app-ui-page-header
+    [title]="'members.title' | transloco"
+    [intro]="'members.intro' | transloco"
+    backLink="/establishment"
+    [backLabel]="'members.back' | transloco"
+  />
 
   @if (error(); as message) {
-    <p class="members__error" role="alert">{{ message }}</p>
+    <app-ui-notice severity="danger" class="members__error">{{ message }}</app-ui-notice>
   }
   @if (invitedEmail(); as email) {
-    <p class="members__invited" role="status">{{ 'members.invited' | transloco: { email } }}</p>
+    <app-ui-notice severity="success" class="members__invited">{{ 'members.invited' | transloco: { email } }}</app-ui-notice>
   }
 
-  <ul class="members__list">
-    @for (member of members(); track member.id) {
-      <li class="members__row">
-        <span class="members__email">{{ member.professionalEmail }}</span>
-        <span class="members__roles">@for (role of member.roles ?? []; track role; let last = $last) {{{ 'membership.roles.' + role | transloco }}@if (!last) {, }}</span>
-        <span class="members__status">{{ 'membership.status.' + member.status | transloco }}</span>
-        @if (member.status === 'invited' && member.expiresAt) {
-          <span class="members__expires">{{ 'members.expiresAt' | transloco: { date: (member.expiresAt | date: 'shortDate') } }}</span>
-        }
-        @if (member.status === 'active' || member.status === 'invited') {
-          <button mat-stroked-button type="button" class="members__revoke" [disabled]="busy()" (click)="revoke(member)">
-            {{ 'members.revoke' | transloco }}
-          </button>
-        }
-      </li>
-    } @empty {
-      <li class="members__hint">{{ 'members.empty' | transloco }}</li>
+  <app-ui-section-card [title]="'members.listTitle' | transloco">
+    @if (members().length === 0) {
+      <app-ui-empty-state class="members__hint" icon="group_off" [message]="'members.empty' | transloco" />
+    } @else {
+      <div class="members__table-wrap">
+        <table mat-table [dataSource]="members()" class="members__table">
+          <ng-container matColumnDef="email">
+            <th mat-header-cell *matHeaderCellDef scope="col">{{ 'members.columns.email' | transloco }}</th>
+            <td mat-cell *matCellDef="let member" class="members__email">{{ member.professionalEmail }}</td>
+          </ng-container>
+          <ng-container matColumnDef="roles">
+            <th mat-header-cell *matHeaderCellDef scope="col">{{ 'members.columns.roles' | transloco }}</th>
+            <td mat-cell *matCellDef="let member" class="members__roles">@for (role of member.roles ?? []; track role; let last = $last) {{{ 'membership.roles.' + role | transloco }}@if (!last) {, }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef scope="col">{{ 'members.columns.status' | transloco }}</th>
+            <td mat-cell *matCellDef="let member">
+              <app-ui-status-badge
+                class="members__status"
+                [label]="'membership.status.' + member.status | transloco"
+                [severity]="severity(member.status)"
+              />
+              @if (member.status === 'invited' && member.expiresAt) {
+                <span class="members__expires">{{ 'members.expiresAt' | transloco: { date: (member.expiresAt | date: 'shortDate') } }}</span>
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef scope="col" class="members__col-actions">{{ 'members.columns.actions' | transloco }}</th>
+            <td mat-cell *matCellDef="let member" class="members__col-actions">
+              @if (member.status === 'active' || member.status === 'invited') {
+                <button mat-stroked-button type="button" class="members__revoke" [disabled]="busy()" (click)="revoke(member)">
+                  {{ 'members.revoke' | transloco }}
+                </button>
+              }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row class="members__row" *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
     }
-  </ul>
+  </app-ui-section-card>
 
-  <h2>{{ 'members.inviteTitle' | transloco }}</h2>
-  @if (!inviteFormOpen()) {
-    <div class="members__actions">
-      <button mat-stroked-button type="button" class="members__open-invite" (click)="openInviteForm()">
+  <app-ui-section-card [title]="'members.inviteTitle' | transloco">
+    @if (!inviteFormOpen()) {
+      <button actions mat-stroked-button type="button" class="members__open-invite" (click)="openInviteForm()">
         {{ 'members.openInvite' | transloco }}
       </button>
-    </div>
-  } @else {
-    <form class="members__invite" [formGroup]="form" (ngSubmit)="invite()" novalidate>
-      <mat-form-field>
-        <mat-label>{{ 'members.email' | transloco }}</mat-label>
-        <input matInput type="email" formControlName="email" autocomplete="off" />
-        @if (form.controls.email.hasError('required')) {
-          <mat-error>{{ 'members.errors.emailRequired' | transloco }}</mat-error>
-        } @else if (form.controls.email.hasError('email')) {
-          <mat-error>{{ 'members.errors.emailInvalid' | transloco }}</mat-error>
-        }
-      </mat-form-field>
-      <fieldset class="members__roles-choice">
-        <legend>{{ 'members.rolesLegend' | transloco }}</legend>
-        @for (role of roles; track role) {
-          <label>
-            <input type="checkbox" [attr.data-role]="role" [checked]="selectedRoles().includes(role)" (change)="toggleRole(role, $any($event.target).checked)" />
-            {{ 'membership.roles.' + role | transloco }}
-          </label>
-        }
-        @if (submitted() && selectedRoles().length === 0) {
-          <p class="members__roles-error" role="alert">{{ 'members.errors.roleRequired' | transloco }}</p>
-        }
-      </fieldset>
-      <div class="members__actions">
-        <button mat-flat-button type="submit" [disabled]="busy()">{{ 'members.invite' | transloco }}</button>
-        <button mat-button type="button" class="members__cancel" (click)="closeInviteForm()">{{ 'members.cancel' | transloco }}</button>
-      </div>
-    </form>
-  }
+    } @else {
+      <form class="members__invite" [formGroup]="form" (ngSubmit)="invite()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'members.email' | transloco }}</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="off" />
+          @if (form.controls.email.hasError('required')) {
+            <mat-error>{{ 'members.errors.emailRequired' | transloco }}</mat-error>
+          } @else if (form.controls.email.hasError('email')) {
+            <mat-error>{{ 'members.errors.emailInvalid' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <fieldset class="members__roles-choice">
+          <legend>{{ 'members.rolesLegend' | transloco }}</legend>
+          @for (role of roles; track role) {
+            <label>
+              <input type="checkbox" [attr.data-role]="role" [checked]="selectedRoles().includes(role)" (change)="toggleRole(role, $any($event.target).checked)" />
+              {{ 'membership.roles.' + role | transloco }}
+            </label>
+          }
+          @if (submitted() && selectedRoles().length === 0) {
+            <app-ui-notice severity="danger" class="members__roles-error">{{ 'members.errors.roleRequired' | transloco }}</app-ui-notice>
+          }
+        </fieldset>
+        <div class="members__actions">
+          <button mat-flat-button type="submit" [disabled]="busy()">{{ 'members.invite' | transloco }}</button>
+          <button mat-button type="button" class="members__cancel" (click)="closeInviteForm()">{{ 'members.cancel' | transloco }}</button>
+        </div>
+      </form>
+    }
+  </app-ui-section-card>
 </section>

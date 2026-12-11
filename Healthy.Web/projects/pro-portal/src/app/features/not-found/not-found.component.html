@@ -1,5 +1,8 @@
 <section class="not-found">
-  <h1 class="not-found__title">{{ 'notFound.title' | transloco }}</h1>
-  <p class="not-found__text">{{ 'notFound.text' | transloco }}</p>
-  <a class="not-found__link" routerLink="/">{{ 'notFound.back' | transloco }}</a>
+  <app-ui-page-header [title]="'notFound.title' | transloco" />
+  <app-ui-section-card [title]="'notFound.cardTitle' | transloco">
+    <app-ui-empty-state icon="explore_off" [message]="'notFound.text' | transloco">
+      <a class="not-found__link" mat-flat-button routerLink="/">{{ 'notFound.back' | transloco }}</a>
+    </app-ui-empty-state>
+  </app-ui-section-card>
 </section>

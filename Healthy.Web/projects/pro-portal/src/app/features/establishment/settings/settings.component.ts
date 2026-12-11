@@ -3,13 +3,12 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Api, EstablishmentSettings, getEstablishmentSettings, updateEstablishmentSettings } from '@healthy/shared/api';
 import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { FORM_FIELD_DEFAULTS } from '@healthy/shared/ui';
+import { FORM_FIELD_DEFAULTS, InfoListComponent, NoticeComponent, PageHeaderComponent, SectionCardComponent } from '@healthy/shared/ui';
 import { ActionFeedback } from '../../../core/action-feedback';
 import { focusAfterRender } from '../../../core/focus';
 
@@ -48,7 +47,17 @@ const integerIn = (bounds: { min: number; max: number }) => [
 /** Paramètres de l'établissement (US-019) : bornes locales alignées sur le contrat, chaque enregistrement crée une version ; écran de l'`establishment_admin`. */
 @Component({
   selector: 'hy-settings',
-  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoPipe,
+    InfoListComponent,
+    NoticeComponent,
+    PageHeaderComponent,
+    SectionCardComponent,
+  ],
   providers: [FORM_FIELD_DEFAULTS],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',

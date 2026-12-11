@@ -271,4 +271,18 @@ describe('VerificationDetailComponent', () => {
 
     expect(el.querySelector('[data-testid="load-error"]')).not.toBeNull();
   });
+
+  // Présentation des écrans (RCT-12-16) : type et statut du dossier en badge, sévérité attendue par statut.
+  it.each([
+    ['pending', 'info'],
+    ['suspended', 'danger'],
+  ])('Given_AProfessionalFileWithStatus%s_When_Rendered_Then_TheStatusBadgeSeverityIs%s', async (status, severity) => {
+    api.professional = { ...api.professional, verificationStatus: status as 'pending' | 'suspended' };
+
+    const el = await create('professional', 'p1');
+
+    const badges = el.querySelectorAll('.verification-detail__badges .hy-status-badge');
+    expect(badges[0].getAttribute('data-severity')).toBe('neutral');
+    expect(badges[1].getAttribute('data-severity')).toBe(severity);
+  });
 });

@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { AuthService } from '@healthy/shared/auth';
 import { ActiveEstablishmentService, ESTABLISHMENT_PRACTITIONER_ROLE, EstablishmentNamesService } from '@healthy/shared/establishment';
+import { NoticeComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent, statusSeverity } from '@healthy/shared/ui';
 
 /**
  * Vue « Mon établissement » d'un membre sans le rôle d'administrateur (RCT-12-15) : nom et statut de l'établissement
@@ -12,7 +14,7 @@ import { ActiveEstablishmentService, ESTABLISHMENT_PRACTITIONER_ROLE, Establishm
  */
 @Component({
   selector: 'hy-establishment-member',
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, MatButtonModule, TranslocoPipe, NoticeComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent],
   templateUrl: './establishment-member.component.html',
   styleUrl: './establishment-member.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,6 +24,7 @@ export class EstablishmentMemberComponent {
   private readonly active = inject(ActiveEstablishmentService);
   private readonly names = inject(EstablishmentNamesService);
 
+  protected readonly severity = statusSeverity;
   private readonly activeId = computed(() => this.active.establishmentId() as string);
   protected readonly name = computed(() => {
     this.names.summaries();
