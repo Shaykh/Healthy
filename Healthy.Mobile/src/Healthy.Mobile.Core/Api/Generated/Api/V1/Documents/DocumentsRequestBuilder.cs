@@ -47,7 +47,35 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Documents
         {
         }
         /// <summary>
-        /// Déposer un justificatif (professionnel ou établissement)
+        /// Réservé au professionnel concerné, à l&apos;administrateur de l&apos;établissement propriétaire, à `verifier` et à `platform_admin` ; hors de cette portée, `404`. Une lecture par un rôle de plateforme est journalisée.
+        /// </summary>
+        /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.Document&gt;</returns>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.Document>?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.Document>> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            var requestInfo = ToGetRequestInformation(requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            var collectionResult = await RequestAdapter.SendCollectionAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Document>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Document.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+            return collectionResult?.AsList();
+        }
+        /// <summary>
+        /// PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n&apos;est ni le professionnel connecté ni un établissement qu&apos;il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Document"/></returns>
         /// <param name="body">The request body</param>
@@ -76,7 +104,26 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Documents
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Document>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Document.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Déposer un justificatif (professionnel ou établissement)
+        /// Réservé au professionnel concerné, à l&apos;administrateur de l&apos;établissement propriétaire, à `verifier` et à `platform_admin` ; hors de cette portée, `404`. Une lecture par un rôle de plateforme est journalisée.
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderGetQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Documents.DocumentsRequestBuilder.DocumentsRequestBuilderGetQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            var requestInfo = new RequestInformation(Method.GET, "{+baseurl}/api/v1/documents?subjectId={subjectId}", PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            return requestInfo;
+        }
+        /// <summary>
+        /// PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n&apos;est ni le professionnel connecté ni un établissement qu&apos;il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>
@@ -105,6 +152,17 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Documents
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Documents.DocumentsRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Documents.DocumentsRequestBuilder(rawUrl, RequestAdapter);
+        }
+        /// <summary>
+        /// Réservé au professionnel concerné, à l&apos;administrateur de l&apos;établissement propriétaire, à `verifier` et à `platform_admin` ; hors de cette portée, `404`. Une lecture par un rôle de plateforme est journalisée.
+        /// </summary>
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        public partial class DocumentsRequestBuilderGetQueryParameters 
+        {
+            #pragma warning disable CS1591
+            [QueryParameter("subjectId")]
+            public Guid? SubjectId { get; set; }
+            #pragma warning restore CS1591
         }
     }
 }

@@ -109,7 +109,7 @@ stateDiagram-v2
 
 ### US-008 — Créer mon établissement et ses sites
 **En tant que** professionnel **je veux** déclarer mon cabinet ou ma clinique et ses lieux **afin d'**y recevoir des réservations.
-**Couvre** : ETA-001, ETA-003, GEO-002, ANN-013, ANN-016 · **Règles** : RG-012, RG-016 · **Politiques** : POL-110, POL-111 · **Contrats** : `createEstablishment`, `updateEstablishment`, `addSite`
+**Couvre** : ETA-001, ETA-003, GEO-002, ANN-013, ANN-016 · **Règles** : RG-012, RG-016 · **Politiques** : POL-110, POL-111 · **Contrats** : `createEstablishment`, `getMyEstablishments`, `getEstablishment`, `updateEstablishment`, `addSite`, `listSites`
 **Critères d'acceptation**
 - Étant donné un établissement créé, quand je consulte mes établissements, alors j'en suis `establishment_admin`.
 - Étant donné un site sans position mais avec commune et point de repère, quand je l'enregistre, alors il est accepté et apparaîtra dans les recherches par commune.
@@ -123,7 +123,7 @@ stateDiagram-v2
 
 ### US-010 — Inviter les membres de mon établissement et fixer leurs rôles
 **En tant qu'**administrateur d'établissement **je veux** inviter praticiens et secrétaires **afin qu'**ils travaillent dans l'établissement.
-**Couvre** : ETA-005, ETA-011, SEC-001, SEC-002 · **Règles** : RG-011, RG-016, RG-017 · **Politique** : POL-111 · **Contrats** : `inviteMember`, `updateMemberRoles` · `staff.membership-changed`
+**Couvre** : ETA-005, ETA-011, SEC-001, SEC-002 · **Règles** : RG-011, RG-016, RG-017 · **Politique** : POL-111 · **Contrats** : `inviteMember`, `listMembers`, `getInvitation`, `acceptInvitation`, `updateMemberRoles`, `revokeMembership` · `staff.membership-changed`, `staff.member-invited`
 **Critères d'acceptation**
 - Étant donné un professionnel non vérifié, quand je lui donne le rôle `practitioner`, alors c'est refusé (il peut être `secretary` ou `reception`).
 - Étant donné le seul `establishment_admin`, quand on lui retire ce rôle, alors c'est refusé.
@@ -138,14 +138,14 @@ stateDiagram-v2
 
 ### US-012 — Vérifier ou refuser un professionnel
 **En tant que** vérificatrice **je veux** examiner les justificatifs et décider **afin que** seuls de vrais professionnels exercent sur la plateforme.
-**Couvre** : ADM-003, PRO-002, ANN-017 · **Règles** : RG-010, RG-011, RG-014 · **Politiques** : POL-190, POL-191 · **Contrats** : `listPendingVerifications`, `getVerificationDocument`, `verifyProfessional`, `rejectProfessional` · `staff.professional-verified`
+**Couvre** : ADM-003, PRO-002, ANN-017 · **Règles** : RG-010, RG-011, RG-014 · **Politiques** : POL-190, POL-191 · **Contrats** : `listPendingProfessionalVerifications`, `getProfessionalForVerification`, `listVerificationDocuments`, `getVerificationDocument`, `verifyProfessional`, `rejectProfessional` · `staff.professional-verified`
 **Critères d'acceptation**
 - Étant donné un dossier en attente, quand je l'ouvre, alors je vois les justificatifs par des liens valables 5 minutes, et ma consultation est journalisée.
 - Étant donné un refus sans motif, quand je valide, alors c'est refusé.
 - Étant donné une validation, quand elle est enregistrée, alors le professionnel reçoit un e-mail et son badge « Profil vérifié » apparaît.
 
 ### US-013 — Vérifier ou refuser un établissement
-**Couvre** : ADM-004, ETA-002 · **Règles** : RG-012 à RG-014 · **Politique** : POL-190 · **Contrats** : `verifyEstablishment`, `rejectEstablishment` · `directory.establishment-verified`
+**Couvre** : ADM-004, ETA-002 · **Règles** : RG-012 à RG-014 · **Politique** : POL-190 · **Contrats** : `listPendingEstablishmentVerifications`, `getEstablishmentForVerification`, `verifyEstablishment`, `rejectEstablishment` · `directory.establishment-verified`
 **Critères d'acceptation**
 - Étant donné un établissement validé avec un praticien vérifié, quand la validation est enregistrée, alors il apparaît dans l'annuaire dans les 2 minutes.
 
@@ -163,7 +163,7 @@ stateDiagram-v2
 
 ### US-016 — Assister un utilisateur
 **En tant qu'**agent de support **je veux** retrouver un compte par téléphone ou e-mail **afin d'**aider la personne, sans voir ses données de santé.
-**Couvre** : ADM-002, ADM-015 · **Règles** : RG-019 · **Politique** : POL-193 · **Contrats** : `supportSearchAccounts`
+**Couvre** : ADM-002, ADM-015 · **Règles** : RG-019 · **Politique** : POL-193 · **Contrats** : `supportSearchAccounts` (patients), `supportSearchProfessionals` (professionnels, itération 12)
 **Critères d'acceptation**
 - Étant donné une recherche par téléphone, quand le compte existe, alors je vois identité, statut et rendez-vous sans motif ; la consultation est journalisée.
 

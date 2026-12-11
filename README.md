@@ -33,6 +33,8 @@ Healthy/
 ├── Healthy.MedicalRecords/         # Microservice des dossiers médicaux
 ├── Healthy.Billing/                # Microservice de facturation et de paiement
 ├── Healthy.Staff/                  # Microservice du personnel et des employés
+├── Healthy.Directory/              # Microservice de l'annuaire : établissements, sites (PostGIS), paramètres versionnés, référentiels (itération 12)
+├── Healthy.Compliance/             # Microservice de conformité : justificatifs de vérification (MinIO), journal d'audit des actions administratives (itération 12)
 ├── Healthy.Inventory/              # Microservice de l'inventaire médical (gelé : hors du cahier des besoins, hypothèse H3)
 ├── Healthy.Notification/           # Microservice de notifications (consomme les événements d'intégration)
 ├── Healthy.Web/                    # Workspace Angular 22 ; projet `backoffice` (ex-Dashboard : SPA d'administration, Angular Material, n'appelle que la Gateway ; voir [README de Healthy.Web](Healthy.Web/README.md))
@@ -98,15 +100,16 @@ dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api
 
 ## Démarrage rapide avec la pile complète (compose « full »)
 
-Les sept API, la Gateway, le back-office et les migrations tournent en conteneurs, au-dessus de l'infrastructure de `docker-compose.yml` (PostgreSQL, RabbitMQ, Redis, Keycloak). Prérequis : Docker seulement (ni SDK .NET ni Node.js).
+Les neuf API, la Gateway, le back-office et les migrations tournent en conteneurs, au-dessus de l'infrastructure de `docker-compose.yml` (PostgreSQL/PostGIS, RabbitMQ, Redis, Keycloak, MinIO, Mailpit). Prérequis : Docker seulement (ni SDK .NET ni Node.js).
 
 ```bash
 cp .env.example .env   # facultatif : surcharge des valeurs par défaut
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
-curl http://localhost:5160/health   # 200 quand les sept backends sont sains
+curl http://localhost:5160/health   # 200 quand les neuf backends sont sains
 ```
 
-- Gateway : <http://localhost:5160> ; back-office : <http://localhost:4300> ; Keycloak : <http://localhost:8080>.
+- Gateway : <http://localhost:5160> ; back-office : <http://localhost:4300> ; Keycloak : <http://localhost:8080> ; boîte e-mail de développement (Mailpit) : <http://localhost:8025> ; console MinIO : <http://localhost:9001>. Le portail pro n'est pas conteneurisé : `cd Healthy.Web && npx ng serve pro-portal` (<http://localhost:4202>, port du lien d'invitation par défaut).
+- **Conteneurs à nom fixe** (`healthy-postgres`, `healthy-minio`, `healthy-mailpit`, ...) : un seul projet compose par poste, voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md). Variables propres à l'itération 12 (`.env.example`) : `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_KMS_SECRET_KEY`, `HEALTHY_KC_STAFF_ADMIN_SECRET`, `HEALTHY_INVITATIONS_BASE_URL`.
 - Authentification : mode **Keycloak** par défaut (utilisateurs de développement documentés dans [docs/RUNBOOKS.md](docs/RUNBOOKS.md)) ; mode **Development** (identité de développement, sans jeton) avec `HEALTHY_AUTH_AUTHORITY= HEALTHY_AUTH_AUTHORITY_PATIENTS= docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build` : `HEALTHY_AUTH_AUTHORITY` porte l'émetteur du realm `professionals` (défaut `http://keycloak:8080/realms/professionals`) et `HEALTHY_AUTH_AUTHORITY_PATIENTS` celui du realm `patients` (défaut `http://keycloak:8080/realms/patients`) ; **les deux vides** donnent le mode Development.
 - Connexion d'un patient par SMS : le code envoyé est lu par le **simulateur** (`curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000000"`, ressource absente hors développement) ; voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md) et [Healthy.Keycloak/README.md](Healthy.Keycloak/README.md). Authenticator : `cd Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B verify` (JDK 21, aucune installation de Maven ; Docker pour le test d'intégration).
 - Arrêt : `docker compose -f docker-compose.yml -f docker-compose.full.yml down` (`-v` supprime aussi les volumes).
@@ -133,7 +136,9 @@ docker compose up -d
 
 | Service | Port(s) | Rôle |
 | --- | --- | --- |
-| **PostgreSQL** | 5432 | Une instance, sept bases : HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification, créées par `docker/postgres/init.sh` avec les rôles `healthy_migrator` (migrations) et `healthy_app` (services). |
+| **PostgreSQL** | 5432 | Une instance (image PostGIS 19) ; bases HealthyDirectory (extensions `postgis`, `unaccent`, `pg_trgm`) et HealthyCompliance en plus des sept existantes : HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification, créées par `docker/postgres/init.sh` avec les rôles `healthy_migrator` (migrations) et `healthy_app` (services). |
+| **MinIO** | 9000 (API S3), 9001 (console) | Stockage objet des justificatifs de vérification (seau privé `healthy-verification-documents`, chiffrement côté serveur, liens signés de 5 minutes). Image construite depuis les sources (`docker/minio/Dockerfile`). |
+| **Mailpit** | 1025 (SMTP), 8025 (boîte web et API) | E-mails de développement de Keycloak (vérification d'adresse) et de Notification. |
 | **RabbitMQ** | 5672 (AMQP), 15672 (console de management) | Événements d'intégration. |
 | **Redis** | 6379 | Cache distribué. Utilisé par la Gateway (et par tout service qui appelle `AddRedisDistributedCache`) quand `Redis:ConnectionString` est renseigné (par exemple `localhost:6379`). |
 | **Keycloak** | 8080 | Authentification. Image construite par `docker/keycloak/Dockerfile` (Keycloak 25.0 et fournisseur « OTP SMS » compilé par Maven) ; realms **`patients`** (connexion par numéro de téléphone et code SMS) et **`professionals`** importés au premier démarrage (`docker/keycloak/realm-patients.json`, `realm-professionals.json`) ; le simulateur SMS est actif (D4). Administration : <http://localhost:8080> (admin / admin par défaut). |
@@ -250,7 +255,19 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Rôle** : gère le personnel de l'hôpital, les médecins, les infirmiers et les informations des employés.
 - **Ports** : 5168 (HTTP), 7010 (HTTPS)
 - **Base de données** : PostgreSQL (HealthyStaff)
-- **API** : CRUD REST sur `/api/staff` (lecture par identifiant, liste avec recherche, type, rôle et pagination, création, mise à jour, suppression)
+- **API** : CRUD REST sur `/api/staff` (lecture par identifiant, liste avec recherche, type, rôle et pagination, création, mise à jour, suppression) ; depuis l'itération 12, routes `/api/v1` des professionnels (profil, vérification, suspension, support), des appartenances, des invitations et des actes, et synchronisation des claims Keycloak (voir [Healthy.Staff/README.md](Healthy.Staff/README.md)).
+
+### Healthy.Directory
+
+- **Rôle** : établissements (brouillon, vérification, publication, suspension), sites géolocalisés, paramètres versionnés (US-019), référentiels (communes, professions, spécialités, quartiers). Détail : [Healthy.Directory/README.md](Healthy.Directory/README.md).
+- **Ports** : 5172 (HTTP) ; base PostgreSQL/PostGIS `HealthyDirectory` (RLS par établissement).
+- **Gateway** : `/api/v1/establishments`, `/api/v1/directory`, `/api/v1/verifications/establishments`.
+
+### Healthy.Compliance
+
+- **Rôle** : justificatifs de vérification (PDF, JPEG, PNG de 10 Mo au plus, MinIO, liens de 5 minutes) et journal d'audit des actions administratives (ajout seul). Détail : [Healthy.Compliance/README.md](Healthy.Compliance/README.md).
+- **Ports** : 5173 (HTTP) ; base `HealthyCompliance`.
+- **Gateway** : `/api/v1/documents` (corps limité à 12 Mio).
 
 ### Healthy.Inventory
 
@@ -268,6 +285,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Base de données** : PostgreSQL (HealthyNotification)
 - **API** : GET `/api/notifications/{id}`, GET `/api/notifications?targetId=...&targetType=...&type=...&unreadOnly=...&page=...&pageSize=...`, PATCH `/api/notifications/{id}/read`
 - **Gateway** : `/api/notifications` et `/api/v1/notifications` sont routés vers l'API Notification.
+- **E-mails (itération 12, D8)** : seul émetteur d'e-mails de la plateforme (port `IEmailSender`, adaptateur SMTP et simulateur, Mailpit en développement) : invitation, profil vérifié ou refusé, établissement vérifié, refusé ou suspendu, alerte de soumission.
 
 ## Documentation des API
 

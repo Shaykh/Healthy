@@ -9,7 +9,7 @@ import { RequestBuilder } from '../../request-builder';
 
 import { PagedVerifications } from '../../models/paged-verifications';
 
-export interface ListPendingVerifications$Params {
+export interface ListPendingEstablishmentVerifications$Params {
   page?: number;
   pageSize?: number;
 
@@ -19,8 +19,8 @@ export interface ListPendingVerifications$Params {
   fields?: string;
 }
 
-export function listPendingVerifications(http: HttpClient, rootUrl: string, params?: ListPendingVerifications$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedVerifications>> {
-  const rb = new RequestBuilder(rootUrl, listPendingVerifications.PATH, 'get');
+export function listPendingEstablishmentVerifications(http: HttpClient, rootUrl: string, params?: ListPendingEstablishmentVerifications$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedVerifications>> {
+  const rb = new RequestBuilder(rootUrl, listPendingEstablishmentVerifications.PATH, 'get');
   if (params) {
     rb.query('page', params.page, {});
     rb.query('pageSize', params.pageSize, {});
@@ -37,4 +37,4 @@ export function listPendingVerifications(http: HttpClient, rootUrl: string, para
   );
 }
 
-listPendingVerifications.PATH = '/api/v1/verifications';
+listPendingEstablishmentVerifications.PATH = '/api/v1/verifications/establishments';

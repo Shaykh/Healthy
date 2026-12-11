@@ -1,4 +1,4 @@
-# Full stack: 7 APIs, Gateway, back-office and migration job, on top of the infrastructure of docker-compose.yml.
+# Full stack: 9 APIs, Gateway, back-office and migration job, on top of the infrastructure of docker-compose.yml.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 #
@@ -93,6 +93,11 @@ services:
     environment:
       <<: *backend-environment
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyNotification;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      Email__Provider: Smtp
+      Email__FromAddress: ${HEALTHY_EMAIL_FROM:-noreply@seneya.local}
+      Email__Smtp__Host: mailpit
+      Email__Smtp__Port: "1025"
+      Notification__VerificationTeamEmail: ${HEALTHY_VERIFICATION_TEAM_EMAIL:-verification@seneya.local}
     ports:
       - "5171:8080"
     depends_on: *backend-depends-on
@@ -115,9 +120,65 @@ services:
     environment:
       <<: *backend-environment
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyStaff;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      # Keycloak claims synchronisation (iteration 12, D7): confidential client healthy-staff-admin of the professionals realm, development secret by default.
+      # HEALTHY_KC_STAFF_ADMIN_PROVIDER=Simulator disables the Keycloak calls (unauthenticated development mode).
+      Keycloak__Admin__Provider: ${HEALTHY_KC_STAFF_ADMIN_PROVIDER:-Http}
+      Keycloak__Admin__BaseUrl: http://keycloak:8080
+      Keycloak__Admin__Realm: professionals
+      Keycloak__Admin__ClientId: healthy-staff-admin
+      Keycloak__Admin__ClientSecret: ${HEALTHY_KC_STAFF_ADMIN_SECRET:-healthy-staff-admin-dev-secret}
+      # Idempotency-Key reservations shared between instances ([Idempotent]).
+      Redis__ConnectionString: redis:6379
+      # Invitation link base (professional portal, port 4202 in development): deployment variable HEALTHY_INVITATIONS_BASE_URL, the token is appended to it.
+      Invitations__BaseUrl: ${HEALTHY_INVITATIONS_BASE_URL:-http://localhost:4202/invitation}
     ports:
       - "5168:8080"
-    depends_on: *backend-depends-on
+    depends_on:
+      <<: *backend-depends-on
+      redis:
+        condition: service_healthy
+
+  directory-api:
+    build:
+      context: .
+      dockerfile: Healthy.Directory/src/Healthy.Directory.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyDirectory;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      # Read-only system role (D3): pending establishment verifications view only.
+      ConnectionStrings__DirectorySystem: Host=postgres;Port=5432;Database=HealthyDirectory;Username=healthy_directory_system;Password=${HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD:-healthy_directory_system_dev}
+      Redis__ConnectionString: redis:6379
+    ports:
+      - "5172:8080"
+    depends_on:
+      <<: *backend-depends-on
+      redis:
+        condition: service_healthy
+
+  compliance-api:
+    build:
+      context: .
+      dockerfile: Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile
+    environment:
+      <<: *backend-environment
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyCompliance;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      Redis__ConnectionString: redis:6379
+      # Object storage (D5): internal URL for the API, public URL (seen from the browser) for the signed links of 5 minutes.
+      DocumentStore__Provider: S3
+      DocumentStore__ServiceUrl: http://minio:9000
+      DocumentStore__PublicEndpoint: http://localhost:${MINIO_PORT:-9000}
+      DocumentStore__AccessKey: ${MINIO_ROOT_USER:-healthy-minio}
+      DocumentStore__SecretKey: ${MINIO_ROOT_PASSWORD:-healthy-minio-dev}
+      DocumentStore__BucketName: healthy-verification-documents
+      DocumentStore__ServerSideEncryptionKeyId: ${MINIO_KMS_KEY_NAME:-healthy-dev-key}
+    ports:
+      - "5173:8080"
+    depends_on:
+      <<: *backend-depends-on
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
 
   gateway:
     build:
@@ -133,6 +194,8 @@ services:
       ReverseProxy__Clusters__medicalrecords-api__Destinations__default__Address: http://medicalrecords-api:8080
       ReverseProxy__Clusters__appointment-api__Destinations__default__Address: http://appointment-api:8080
       ReverseProxy__Clusters__notification-api__Destinations__default__Address: http://notification-api:8080
+      ReverseProxy__Clusters__directory-api__Destinations__default__Address: http://directory-api:8080
+      ReverseProxy__Clusters__compliance-api__Destinations__default__Address: http://compliance-api:8080
     ports:
       - "5160:8080"
     depends_on:
@@ -153,6 +216,10 @@ services:
       patient-api:
         condition: service_healthy
       staff-api:
+        condition: service_healthy
+      directory-api:
+        condition: service_healthy
+      compliance-api:
         condition: service_healthy
 
   backoffice:

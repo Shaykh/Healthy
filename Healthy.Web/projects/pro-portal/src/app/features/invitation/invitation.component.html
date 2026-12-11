@@ -1,0 +1,30 @@
+<section class="invitation">
+  <app-ui-page-header [title]="'invitation.title' | transloco" />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="invitation__error">{{ message }}</app-ui-notice>
+  }
+  @if (pending()) {
+    <app-ui-notice severity="warning" class="invitation__pending">{{ 'invitation.creationInProgress' | transloco }}</app-ui-notice>
+  }
+
+  @if (invitation(); as current) {
+    <app-ui-section-card [title]="'invitation.cardTitle' | transloco">
+      <p class="invitation__email">{{ 'invitation.forEmail' | transloco: { email: current.professionalEmail } }}</p>
+      <p class="invitation__roles">
+        {{ 'invitation.roles' | transloco }}
+        @for (role of current.roles; track role; let last = $last) {
+          {{ 'membership.roles.' + role | transloco }}@if (!last) {, }
+        }
+      </p>
+      @if (current.expiresAt) {
+        <p class="invitation__expires">{{ 'invitation.expiresAt' | transloco: { date: (current.expiresAt | date: 'medium') } }}</p>
+      }
+      <div class="invitation__actions">
+        <button mat-flat-button type="button" class="invitation__accept" [disabled]="busy()" (click)="accept()">
+          {{ 'invitation.accept' | transloco }}
+        </button>
+      </div>
+    </app-ui-section-card>
+  }
+</section>

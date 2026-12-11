@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Healthy.Directory.Domain\Healthy.Directory.Domain.csproj" />
+    <ProjectReference Include="..\Healthy.Directory.Application\Healthy.Directory.Application.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Application\Healthy.Shared.Application.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Domain\Healthy.Shared.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Healthy.Shared\src\Healthy.Shared.Infrastructure\Healthy.Shared.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL.NetTopologySuite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="RabbitMQ.Client" />
+  </ItemGroup>
+
+  <!-- Référentiels initiaux (D15) : migration de données lue depuis un fichier versionné. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Seed\referentials.json" LogicalName="Healthy.Directory.Seed.referentials.json" />
+  </ItemGroup>
+
+</Project>

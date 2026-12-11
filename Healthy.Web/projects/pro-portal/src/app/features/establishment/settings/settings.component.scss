@@ -1,0 +1,29 @@
+.settings {
+  display: block;
+  max-inline-size: 64rem;
+  margin: 0 auto;
+}
+
+.settings__form {
+  display: grid;
+  gap: var(--hy-space-16);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  align-items: start;
+}
+
+.settings__reminders,
+.settings__actions,
+.settings__reminders-error {
+  grid-column: 1 / -1;
+}
+
+.settings__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+}
+
+.settings__version {
+  margin: 0 0 var(--hy-space-16);
+  color: var(--hy-color-text-secondary);
+}

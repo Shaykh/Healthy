@@ -171,6 +171,22 @@ Décisions D1 à D18 du plan : deux realms `patients` et `professionals` (realm 
 
 Note : [implementation-notes/iteration-11.md](implementation-notes/iteration-11.md) ; cahier de recette : [recette/iteration-11.md](recette/iteration-11.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
 
+## Iteration 12 - Professionnels, établissements, vérification
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [docs/cadrage/HEALTHY-Architecture-Technique.md](../cadrage/HEALTHY-Architecture-Technique.md) § 2, 3, 5.3, 6, 7, 9 et 10 : services Directory et Compliance, RLS et vue de la file, vérification d'un professionnel, modèle de données, messagerie et outbox, intégrations (stockage objet, e-mails) ;
+- [docs/cadrage/HEALTHY-Securite.md](../cadrage/HEALTHY-Securite.md) § 4 (POL-110, 111, 140, 141, 190 à 193) et § 7 (audit) ;
+- [docs/cadrage/HEALTHY-Guide-Conception-Technique.md](../cadrage/HEALTHY-Guide-Conception-Technique.md) A.1 à A.12, B.2, D.2, D.3 ;
+- [docs/cadrage/HEALTHY-Specifications-Fonctionnelles-Comptes.md](../cadrage/HEALTHY-Specifications-Fonctionnelles-Comptes.md) : US-007 à US-015, US-016 (comptes professionnels), US-019, RG-010 à RG-019, RG-082, RG-083, § 3 (cycle de vie) et § 5 (écrans) ; [chapeau](../cadrage/HEALTHY-Specifications-Fonctionnelles.md) § 3.2 et § 5 ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) : 13 opérations ajoutées (dont `revokeMembership`) et `listPendingVerifications` scindée (Task 3) ;
+- [docs/events/catalogue-evenements.md](../events/catalogue-evenements.md) § 4 (« Plateforme (itération 12) »), § 6.2 et § 6.3 ;
+- [CLAUDE.md](../../CLAUDE.md) : conventions, langue.
+
+Décisions D1 à D18 du plan : US-016 partielle (D1), contrat d'abord (D2), Directory (D3), Compliance (D4), stockage objet (D5), extension de Staff (D6), synchronisation Keycloak (D7), e-mails par Notification (D8), création d'établissement et RG-016 (D9), publication et suspension (D10), paramètres d'établissement (D11), back-office (D12), `own-agenda` (D13), journal d'audit (D14), référentiels (D15), portail pro (D16), pile et CI (D17), traçabilité (D18).
+
+Note : [implementation-notes/iteration-12.md](implementation-notes/iteration-12.md) ; cahier de recette : [recette/iteration-12.md](recette/iteration-12.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -186,4 +202,5 @@ Note : [implementation-notes/iteration-11.md](implementation-notes/iteration-11.
 | 08 | Documentation et commentaires XML en français | ✅ Close le 01/12/2026 : Tasks 1 à 15 réalisées (glossaire validé le 30/11/2026, revues de fin d'itération traitées, CI de la PR verte) ; recette jouée OK (CT-08-001 à 007, anomalies REV-08-011 et AN-08-01 corrigées pendant la séance ; rattrapage CT-03-006 OK) ; constats D15 consolidés, bilan final des 9 chantiers dans `docs/PLAN_DE_TRAVAIL.md` | [iteration-08](implementation-notes/iteration-08.md) |
 | 09 | Socle back-end de la plateforme | ✅ Close le 04/12/2026 : tâches 1 à 12 réalisées, revue de fin d'itération traitée, recette jouée et acceptée (CT-09-001 à 011), CI de la PR verte ; PR #52 fusionnée dans `develop` (`bf3785b`) | [iteration-09](implementation-notes/iteration-09.md) |
 | 10 | Socle front et mobile | ✅ Close le 07/12/2026 : tâches 1 à 11 réalisées, revue de fin d'itération traitée, recette jouée et prononcée OK (anomalie ANO-10-001 corrigée ; CT-10-012 iOS reporté à l'itération 11), CI de la PR verte ; branche `iteration/10_socle_front_mobile` (base du diff `f228580`) | [iteration-10](implementation-notes/iteration-10.md) |
-| 11 | Identité | 🟡 En cours : point d'arrêt 4 atteint (tâches 1 à 11 réalisées ; à constater par l'utilisateur : volets navigateur et appareil, iOS, CI de la PR) ; branche `iteration/11_identite` (base du diff `cc663bd`) | [iteration-11](implementation-notes/iteration-11.md) |
+| 11 | Identité | ✅ Close le 08/12/2026 : tâches 1 à 11 réalisées, revue de fin d'itération traitée (deux tours), recette OK avec réserves (ANO-11-001 corrigée ; CT-11-017 iOS et mesure sur appareil réel à lever au plus tard à la recette de l'itération 13), CI de la PR verte ; branche `iteration/11_identite` (base du diff `cc663bd`) | [iteration-11](implementation-notes/iteration-11.md) |
+| 12 | Professionnels, établissements, vérification | ✅ Close le 11/12/2026 : tâches 1 à 13 réalisées, revue de fin d'itération traitée (REV-12-001 à 007), recette jouée et prononcée OK sans réserve (anomalies RCT-12-01 à 21 corrigées), CI de la PR verte ; branche `iteration/12_professionnels` (base du diff `3edda8a`) | [iteration-12](implementation-notes/iteration-12.md) |

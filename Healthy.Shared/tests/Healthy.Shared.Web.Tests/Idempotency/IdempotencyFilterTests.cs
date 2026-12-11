@@ -77,7 +77,7 @@ public sealed class IdempotencyFilterTests
         }
     }
 
-    private static async Task<Host> StartAsync(IDictionary<string, string?>? settings = null)
+    private static async Task<Host> StartAsync(IDictionary<string, string?>? settings = null, Action<IServiceCollection>? configureServices = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -95,6 +95,7 @@ public sealed class IdempotencyFilterTests
                 manager.ApplicationParts.Clear();
                 manager.ApplicationParts.Add(new ProbeTypesPart());
             });
+        configureServices?.Invoke(builder.Services);
         builder.Services.AddIdempotency(builder.Configuration);
         var app = builder.Build();
         app.UseCorrelationId();
@@ -287,6 +288,57 @@ public sealed class IdempotencyFilterTests
         second.Headers.Contains("Idempotency-Replayed").ShouldBeFalse();
         replay.Headers.GetValues("Idempotency-Replayed").ShouldBe(["true"]);
         host.State.Executions.ShouldBe(2);
+    }
+
+    /// <summary>Magasin qui enregistre les clés réservées avant de déléguer au magasin en mémoire.</summary>
+    private sealed class RecordingStore : Healthy.Shared.Infrastructure.Caching.IIdempotencyStore
+    {
+        private readonly Healthy.Shared.Web.Idempotency.InMemoryIdempotencyStore _inner = new(TimeProvider.System);
+
+        public List<string> Keys { get; } = [];
+
+        public Task<Healthy.Shared.Infrastructure.Caching.IdempotencyReservation> TryReserveAsync(string key, string fingerprint, TimeSpan reservationTtl, CancellationToken cancellationToken = default)
+        {
+            lock (Keys)
+                Keys.Add(key);
+            return _inner.TryReserveAsync(key, fingerprint, reservationTtl, cancellationToken);
+        }
+
+        public Task CompleteAsync(string key, string token, Healthy.Shared.Infrastructure.Caching.IdempotentResponse response, TimeSpan retention, CancellationToken cancellationToken = default) =>
+            _inner.CompleteAsync(key, token, response, retention, cancellationToken);
+
+        public Task ReleaseAsync(string key, string token, CancellationToken cancellationToken = default) => _inner.ReleaseAsync(key, token, cancellationToken);
+    }
+
+    [Fact]
+    public async Task Given_PathAndQuery_When_ReservingKey_Then_StoreKeyHoldsTheirHashAndNeverTheClearText()
+    {
+        var store = new RecordingStore();
+        await using var host = await StartAsync(configureServices: services => services.AddSingleton<Healthy.Shared.Infrastructure.Caching.IIdempotencyStore>(store));
+        var key = NewKey();
+        var body = new OrderRequest("ok", "hashed-path");
+
+        await host.Client.SendAsync(Post(key, body, route: Route + "?email=a%40b.ci"));
+        await host.Client.SendAsync(Post(key, body, route: Route + "?email=c%40d.ci"));
+
+        store.Keys.Count.ShouldBe(2);
+        store.Keys.ShouldAllBe(k => !k.Contains("idempotency-probe") && !k.Contains("a%40b.ci") && !k.Contains("c%40d.ci"));
+        store.Keys.Distinct().Count().ShouldBe(2);
+        store.Keys[0].ShouldMatch("^idem:alice:none:POST:[0-9a-f]{64}:" + key + "$");
+    }
+
+    [Fact]
+    public async Task Given_SameKeyBodyAndPath_When_ReservedTwice_Then_StoreKeyIsStable()
+    {
+        var store = new RecordingStore();
+        await using var host = await StartAsync(configureServices: services => services.AddSingleton<Healthy.Shared.Infrastructure.Caching.IIdempotencyStore>(store));
+        var key = NewKey();
+        var body = new OrderRequest("ok", "stable");
+
+        await host.Client.SendAsync(Post(key, body));
+        await host.Client.SendAsync(Post(key, body));
+
+        store.Keys.Distinct().Count().ShouldBe(1);
     }
 
     [Fact]

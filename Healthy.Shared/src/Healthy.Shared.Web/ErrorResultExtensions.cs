@@ -23,7 +23,8 @@ public static class ErrorResultExtensions
     /// Renvoie un <see cref="ObjectResult"/> avec le code de statut et un corps <see cref="ProblemDetails"/> RFC 7807.
     /// Statut par <see cref="Error.Category"/> : <c>NotFound</c> → 404, <c>Conflict</c> et <c>Duplicate</c> → 409, <c>Validation</c> et <c>InvalidOperation</c> → 400, <c>Unauthenticated</c> → 401, <c>Forbidden</c> → 403, <c>Internal</c> → 500.
     /// Le corps porte <c>type</c> (<c>https://healthy.ci/problems/&lt;code&gt;</c>), les extensions <c>code</c> (code stable) et <c>category</c> ;
-    /// <c>correlationId</c> est ajouté à l'exécution par <see cref="ProblemDetailsEnrichmentFilter"/>.
+    /// <c>correlationId</c> est ajouté à l'exécution par <see cref="ProblemDetailsEnrichmentFilter"/> ; les <see cref="Error.Extensions"/> suivent,
+    /// sauf pour une erreur interne.
     /// <see cref="ProblemDetails.Detail"/> contient le message de l'erreur, sauf pour la catégorie <c>Internal</c> : un message générique est renvoyé
     /// et le message d'origine est journalisé.
     /// </summary>
@@ -51,6 +52,12 @@ public static class ErrorResultExtensions
 
         if (isInternal)
             InternalMessages.AddOrUpdate(problemDetails, error.Message);
+        else
+        {
+            // Les extensions de l'erreur ne remplacent jamais un membre du format (code, category, correlationId).
+            foreach (var (name, value) in error.Extensions)
+                problemDetails.Extensions.TryAdd(name, value);
+        }
 
         var result = new ObjectResult(problemDetails) { StatusCode = statusCode };
         result.ContentTypes.Add("application/problem+json");

@@ -37,7 +37,7 @@ public interface IIdempotencyStore
     /// <summary>
     /// Réserve la clé pour la durée <paramref name="reservationTtl"/> en y associant l'empreinte du corps, sauf si elle existe déjà.
     /// </summary>
-    /// <param name="key">Clé complète (<c>idem:&lt;sub&gt;:&lt;méthode&gt;:&lt;route&gt;:&lt;clé&gt;</c>).</param>
+    /// <param name="key">Clé complète (<c>idem:&lt;sub&gt;:&lt;établissement&gt;:&lt;méthode&gt;:&lt;SHA-256 du chemin et de la requête&gt;:&lt;clé&gt;</c>).</param>
     /// <param name="fingerprint">Empreinte SHA-256 du corps de la requête.</param>
     /// <param name="reservationTtl">Durée de la réservation, qui expire seule si le processus s'arrête avant la fin.</param>
     /// <param name="cancellationToken">Jeton d'annulation.</param>

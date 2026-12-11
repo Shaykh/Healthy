@@ -34,6 +34,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The sizeBytes property</summary>
         public int? SizeBytes { get; set; }
+        /// <summary>The subjectId property</summary>
+        public Guid? SubjectId { get; set; }
+        /// <summary>The subjectKind property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.Document_subjectKind? SubjectKind { get; set; }
         /// <summary>The uploadedAt property</summary>
         public DateTimeOffset? UploadedAt { get; set; }
         /// <summary>
@@ -65,6 +69,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
                 { "sizeBytes", n => { SizeBytes = n.GetIntValue(); } },
+                { "subjectId", n => { SubjectId = n.GetGuidValue(); } },
+                { "subjectKind", n => { SubjectKind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Document_subjectKind>(); } },
                 { "uploadedAt", n => { UploadedAt = n.GetDateTimeOffsetValue(); } },
             };
         }
@@ -79,6 +85,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("kind", Kind);
             writer.WriteIntValue("sizeBytes", SizeBytes);
+            writer.WriteGuidValue("subjectId", SubjectId);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Document_subjectKind>("subjectKind", SubjectKind);
             writer.WriteDateTimeOffsetValue("uploadedAt", UploadedAt);
             writer.WriteAdditionalData(AdditionalData);
         }

@@ -1,5 +1,55 @@
 <section class="home">
-  <h1 class="home__title">{{ 'home.title' | transloco }}</h1>
-  <p class="home__lead">{{ 'home.lead' | transloco }}</p>
-  <p class="home__soon">{{ 'home.soon' | transloco }}</p>
+  <app-ui-page-header [title]="'home.title' | transloco" [intro]="'home.lead' | transloco" />
+
+  <div class="hd-kpi-row">
+    <mat-card appearance="outlined" class="hd-stat-card home__tile home__tile--profile">
+      <mat-card-header>
+        <span class="hd-stat-card__label">{{ 'home.profile.label' | transloco }}</span>
+      </mat-card-header>
+      <mat-card-content>
+        @if (profileNotRequired()) {
+          <span class="hd-stat-card__hint home__empty">{{ 'home.profile.notRequired' | transloco }}</span>
+        } @else {
+          @switch (profileState()) {
+            @case ('found') {
+              <app-ui-status-badge
+                [label]="'profile.status.' + profileStatus() | transloco"
+                [severity]="severity(profileStatus() ?? '')"
+              />
+              <span class="hd-stat-card__hint">{{ 'home.profile.hint' | transloco }}</span>
+            }
+            @case ('missing') {
+              <span class="hd-stat-card__hint home__empty">{{ 'home.profile.empty' | transloco }}</span>
+            }
+          }
+        }
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button routerLink="/profile">
+          {{ (profileState() === 'missing' && !profileNotRequired() ? 'home.profile.create' : 'home.profile.open') | transloco }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="hd-stat-card home__tile home__tile--establishment">
+      <mat-card-header>
+        <span class="hd-stat-card__label">{{ 'home.establishment.label' | transloco }}</span>
+      </mat-card-header>
+      <mat-card-content>
+        @if (establishmentName(); as name) {
+          <span class="hd-stat-card__value">{{ name }}</span>
+          @if (summary(); as s) {
+            <app-ui-status-badge [label]="'establishment.status.' + s.status | transloco" [severity]="severity(s.status)" />
+          }
+        } @else if (establishmentsLoaded()) {
+          <span class="hd-stat-card__hint home__empty">{{ 'home.establishment.empty' | transloco }}</span>
+        }
+      </mat-card-content>
+      <mat-card-actions>
+        <a mat-stroked-button routerLink="/establishment">
+          {{ (establishmentName() ? 'home.establishment.open' : 'home.establishment.create') | transloco }}
+        </a>
+      </mat-card-actions>
+    </mat-card>
+  </div>
 </section>

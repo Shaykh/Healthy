@@ -10,13 +10,15 @@ import { RequestBuilder } from '../../request-builder';
 import { ReferentialItems } from '../../models/referential-items';
 
 export interface ListReferentials$Params {
-  kind: string;
+  kind: 'specialties' | 'professions' | 'communes' | 'neighbourhoods';
+  includeInactive?: boolean;
 }
 
 export function listReferentials(http: HttpClient, rootUrl: string, params: ListReferentials$Params, context?: HttpContext): Observable<StrictHttpResponse<ReferentialItems>> {
   const rb = new RequestBuilder(rootUrl, listReferentials.PATH, 'get');
   if (params) {
     rb.path('kind', params.kind, {});
+    rb.query('includeInactive', params.includeInactive, {});
   }
 
   return http.request(

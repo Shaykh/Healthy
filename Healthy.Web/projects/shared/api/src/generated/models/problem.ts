@@ -13,6 +13,11 @@ export interface Problem {
   errors?: {
 [key: string]: Array<string>;
 };
+
+  /**
+   * Pour `staff.missing_document` seulement, codes des pièces manquantes, que le client traduit (`diploma`, `identity`, `order_registration`, `practice_authorisation`).
+   */
+  missingDocuments?: Array<string>;
   status: number;
   title: string;
   type?: string;

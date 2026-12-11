@@ -27,6 +27,9 @@ public sealed class CurrentUser(IHttpContextAccessor httpContextAccessor, IEstab
     public string? Subject => Principal?.FindFirst("sub")?.Value ?? Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
     /// <inheritdoc />
+    public string? Email => Principal?.FindFirst("email")?.Value ?? Principal?.FindFirst(ClaimTypes.Email)?.Value;
+
+    /// <inheritdoc />
     public Guid? PatientId => Principal is null ? null : EstablishmentClaims.GetPatientId(Principal);
 
     /// <inheritdoc />

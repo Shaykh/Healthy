@@ -1,0 +1,84 @@
+using Healthy.Compliance.Application.IntegrationEvents;
+using Healthy.Compliance.Domain.Entities;
+using Healthy.Compliance.Domain.Repositories;
+using Healthy.Shared.Application.Common;
+using Healthy.Shared.Domain.Common;
+using Healthy.Shared.IntegrationEvents.Directory;
+using Healthy.Shared.IntegrationEvents.Staff;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using Shouldly;
+
+namespace Healthy.Compliance.Application.Tests.IntegrationEvents;
+
+public sealed class AdminActionRecordedHandlersTests
+{
+    private readonly Mock<IAdminAuditRepository> _repository = new();
+
+    private static StaffAdminActionRecordedIntegrationEvent StaffEvent() => new()
+    {
+        ActorId = "kc-verifier",
+        ActorRoles = ["verifier"],
+        Action = "verify",
+        SubjectKind = "professional",
+        SubjectId = Guid.NewGuid().ToString(),
+        Reason = null,
+        OccurredAt = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc)
+    };
+
+    [Fact]
+    public async Task Given_StaffAuditEvent_When_Handled_Then_EntryAppendedWithTheEventIdAsIdempotencyKey()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+        var integrationEvent = StaffEvent();
+
+        await new StaffAdminActionRecordedIntegrationEventHandler(_repository.Object, NullLogger<StaffAdminActionRecordedIntegrationEventHandler>.Instance)
+            .HandleAsync(integrationEvent);
+
+        _repository.Verify(r => r.AppendAsync(
+            It.Is<AdminAuditEntry>(e => e.SourceEventId == integrationEvent.EventId && e.Source == "staff" && e.Action == "verify" && e.ActorId == "kc-verifier"
+                && e.OccurredAt == integrationEvent.OccurredAt),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_DuplicateDelivery_When_Handled_Then_IgnoredWithoutError()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Failure(Error.Duplicate("exists")));
+
+        await new StaffAdminActionRecordedIntegrationEventHandler(_repository.Object, NullLogger<StaffAdminActionRecordedIntegrationEventHandler>.Instance)
+            .HandleAsync(StaffEvent());
+    }
+
+    [Fact]
+    public async Task Given_PersistenceFailure_When_Handled_Then_Throws()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Failure(Error.Internal("db")));
+
+        await Should.ThrowAsync<InvalidOperationException>(() =>
+            new StaffAdminActionRecordedIntegrationEventHandler(_repository.Object, NullLogger<StaffAdminActionRecordedIntegrationEventHandler>.Instance).HandleAsync(StaffEvent()));
+    }
+
+    [Fact]
+    public async Task Given_DirectoryAuditEvent_When_Handled_Then_EntryAppendedWithDirectorySource()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+        var integrationEvent = new DirectoryAdminActionRecordedIntegrationEvent
+        {
+            ActorId = "kc-admin",
+            ActorRoles = ["platform_admin"],
+            Action = "upsert-referential",
+            SubjectKind = "referential",
+            SubjectId = "specialties/CARDIO",
+            Reason = "new specialty",
+            OccurredAt = DateTime.UtcNow
+        };
+
+        await new DirectoryAdminActionRecordedIntegrationEventHandler(_repository.Object, NullLogger<DirectoryAdminActionRecordedIntegrationEventHandler>.Instance)
+            .HandleAsync(integrationEvent);
+
+        _repository.Verify(r => r.AppendAsync(
+            It.Is<AdminAuditEntry>(e => e.Source == "directory" && e.SubjectId == "specialties/CARDIO" && e.Reason == "new specialty" && e.SourceEventId == integrationEvent.EventId),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+}

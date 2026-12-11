@@ -1,0 +1,40 @@
+.referentials__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.referentials__form {
+  display: flex;
+  flex-direction: column;
+  max-width: 28rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: var(--hy-color-surface-sunken);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+}
+
+.referentials__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+/* Tableau dans le style du tableau de bord (hd-backend-table). */
+.referentials__table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
+
+  width: 100%;
+}
+
+.referentials__col-actions {
+  text-align: end;
+  white-space: nowrap;
+}

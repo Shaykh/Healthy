@@ -20,5 +20,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         #pragma warning disable CS1591
         Revoked,
         #pragma warning restore CS1591
+        [EnumMember(Value = "expired")]
+        #pragma warning disable CS1591
+        Expired,
+        #pragma warning restore CS1591
     }
 }

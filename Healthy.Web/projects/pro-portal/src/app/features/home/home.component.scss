@@ -1,24 +1,48 @@
 .home {
-  max-inline-size: 48rem;
+  max-inline-size: 64rem;
   margin: 0 auto;
 }
 
-.home__title {
-  margin: 0 0 var(--hy-space-16);
-  font-family: var(--hy-font-family-brand);
-  font-weight: var(--hy-font-weight-bold);
-  font-size: 2rem;
+/* Tuiles dans le style du tableau de bord du back-office (hd-kpi-row, hd-stat-card). */
+.hd-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--hy-space-16);
+}
+
+.hd-stat-card__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hy-color-text-secondary);
+}
+
+.hd-stat-card__value {
+  display: block;
+  margin-bottom: var(--hy-space-8);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
   color: var(--hy-color-text-primary);
 }
 
-.home__lead {
-  margin: 0 0 var(--hy-space-16);
+.hd-stat-card__hint {
+  display: block;
+  margin-top: var(--hy-space-8);
+  font-size: 0.75rem;
+  color: var(--hy-color-text-secondary);
 }
 
-.home__soon {
-  margin: 0;
-  padding: var(--hy-space-16);
-  border-radius: var(--hy-radius-md);
-  background: var(--hy-color-info-container);
-  color: var(--hy-color-info-text);
+.home__tile mat-card-content {
+  min-block-size: 4rem;
+}
+
+.home__tile mat-card-actions {
+  padding: var(--hy-space-8) var(--hy-space-16) var(--hy-space-16);
+}
+
+.home__empty {
+  font-size: 0.875rem;
 }

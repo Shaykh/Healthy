@@ -9,17 +9,17 @@ Contexte du dépôt : GitHub, dépôt **privé sans GitHub Advanced Security** (
 ```mermaid
 flowchart LR
   subgraph PR["Pull request vers develop ou main"]
-    ci["ci.yml : backend (x9), integration, web, design-system, mobile, quality, audit, e2e"]
+    ci["ci.yml : backend (x11), integration, web, design-system, mobile, quality, audit, e2e"]
     cs["code-security.yml : semgrep, gitleaks"]
-    imgpr["images.yml : scan (x9), sans publication"]
+    imgpr["images.yml : scan (x11), sans publication"]
   end
   subgraph DEV["Push sur develop"]
     cid["ci.yml"]
-    imgdev["images.yml : scan puis publish (x9)"]
+    imgdev["images.yml : scan puis publish (x11)"]
   end
   subgraph REL["Tag vX.Y.Z sur un commit de main"]
     ver["release.yml : verify"]
-    imgrel["images.yml (workflow_call) : scan puis publish (x9)"]
+    imgrel["images.yml (workflow_call) : scan puis publish (x11)"]
     gh["release.yml : GitHub Release"]
   end
   PR --> DEV
@@ -48,7 +48,7 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | Check | Workflow | Contrôle | Bloquant |
 | --- | --- | --- | --- |
 | `changes` | `ci.yml` | Détection des jobs concernés par les fichiers modifiés de la PR (`.github/scripts/detect-changes.sh`, précédé de son test `test-detect-changes.sh`) ; tous les jobs sur `push` et `workflow_dispatch` | Oui |
-| `backend (<solution>)` x9 | `ci.yml` | `dotnet test` hors intégration, couverture de lignes, seuil par solution | Oui |
+| `backend (<solution>)` x11 | `ci.yml` | `dotnet test` hors intégration, couverture de lignes, seuil par solution | Oui |
 | `integration` | `ci.yml` | Tests d'intégration Testcontainers (8 solutions), couverture publiée dans le résumé | Oui (tests) ; couverture non bloquante |
 | `web` (ex-`frontend`, itération 10) | `ci.yml` | Workspace `Healthy.Web` : contrôle du client Angular généré, `ng build` et `ng test` des quatre projets (`shared`, `backoffice`, `patient-web`, `pro-portal`) avec seuils de couverture, `ng lint`, script des couleurs en dur | Oui |
 | `design-system` (itération 10) | `ci.yml` | `npm ci`, `npm run check` (58 paires de contraste) puis `git diff --exit-code -- dist` dans `Healthy.DesignSystem` : `dist/` à jour | Oui |
@@ -60,8 +60,8 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32 ; image Keycloak construite avec le fournisseur, **deux realms** `patients` et `professionals` importés) puis `Healthy.E2E` | Oui |
 | `semgrep` | `code-security.yml` | Image `semgrep/semgrep` épinglée par digest, règles `p/default`, échec sur `ERROR` ; SARIF en artefact | Oui |
 | `gitleaks` | `code-security.yml` | Binaire à version fixe et somme SHA-256 vérifiée, historique complet, `.gitleaks.toml` | Oui |
-| `scan (<composant>)` x9 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : empêche la publication |
-| `publish (<composant>)` x9 | `images.yml` | Publication GHCR avec provenance et SBOM, vérifiées par le job | Oui |
+| `scan (<composant>)` x11 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : empêche la publication |
+| `publish (<composant>)` x11 | `images.yml` | Publication GHCR avec provenance et SBOM, vérifiées par le job | Oui |
 
 **Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `changes` (à déclarer par le propriétaire du dépôt : sans lui, un échec de la détection laisserait passer la PR, les jobs sautés comptant comme réussis), `backend`, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` (les checks `web`, `design-system` et `mobile` ont été à déclarer après l'itération 10 ; le nouveau check **`keycloak`** est à déclarer par le propriétaire du dépôt après la fusion de l'itération 11). Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
 
@@ -72,10 +72,10 @@ Sur une pull request, le job `changes` compare le commit de fusion à son premie
 | Fichiers modifiés | Jobs lancés |
 | --- | --- |
 | `Healthy.<Service>/**`, `Healthy.Gateway/**` | `backend (<solution>)`, étape d'intégration de la solution, `dotnet format` de la solution, `e2e` |
-| `Healthy.Shared/**` | les 9 `backend`, `integration` complet, `e2e` (toutes les solutions référencent Shared) |
+| `Healthy.Shared/**` | les 11 `backend`, `integration` complet, `e2e` (toutes les solutions référencent Shared) |
 | `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.config/dotnet-tools.json`, `.editorconfig` | tout le .NET (`backend`, `integration`, `quality`, `mobile`, `e2e`) ; `audit` pour les versions et le SDK |
-| `docs/api-reference/openapi.yaml` | les 9 `backend` (`ContractCoverageTests`), `web` et `mobile` (clients générés) |
-| `docs/events/catalogue-evenements.md` | les 9 `backend` (tests des gestionnaires d'événements) |
+| `docs/api-reference/openapi.yaml` | les 11 `backend` (`ContractCoverageTests`), `web` et `mobile` (clients générés) |
+| `docs/events/catalogue-evenements.md` | les 11 `backend` (tests des gestionnaires d'événements) |
 | `Healthy.Web/**` | `web`, `ng lint` de `quality`, `e2e` (image du back-office) ; `audit` si `package.json` ou `package-lock.json` |
 | `Healthy.DesignSystem/**` | `design-system`, `web`, `mobile`, `e2e` |
 | `Healthy.Mobile/**` | `mobile` |
@@ -92,6 +92,24 @@ Sur une pull request, le job `changes` compare le commit de fusion à son premie
 - Les workflows `code-security.yml` (Semgrep, gitleaks) et `mobile-ios.yml` ne sont pas concernés ; `images.yml` garde son filtre `paths`.
 
 Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj` ; clé propre `nuget-mobile-…` pour le job `mobile`, dont les paquets MAUI et Android sont volumineux), npm et couches Docker (`type=gha`, une portée par composant).
+
+## CI en local avant la PR
+
+`scripts/ci-local/` rejoue sur le poste **tous** les checks de `ci.yml` et `code-security.yml`, avant la création d'une PR, pour éviter les allers-retours de CI (itération 12).
+
+```bash
+bash scripts/ci-local/ci-local.sh               # tout ; --no-wsl (sans Docker), --no-mobile (sans builds Android)
+```
+
+| Fichier | Rôle |
+| --- | --- |
+| `ci-local.sh` (Git Bash, Windows) | `changes` (test du script de détection), `backend` (11 solutions, couverture et seuils), `quality`, `web` (client généré, builds de production et `development`, tests avec couverture, lint, couleurs, favicon), `mobile` (client Kiota, tests et couverture, architecture, format, APK Release, trafic en clair), `audit` ; lance la passe WSL en parallèle |
+| `ci-local-wsl.sh` (WSL, Docker) | `integration` (10 projets), `keycloak` (`./mvnw -B verify`), `e2e` (pile complète, projet compose `hy-ci` sans noms de conteneurs fixes, Redis sur 6390 si 6379 est pris), `gitleaks` (binaire à somme vérifiée) et `semgrep` (image épinglée) |
+| `ci-local-checks.py` | Seuils de couverture et analyse d'audit **sans jq** (absent du poste), mêmes règles que `check-coverage.sh` et `check-audit.sh` |
+
+- **Parallélisme** : audit, gitleaks, Semgrep et la passe WSL dès le départ ; tests unitaires .NET 3 solutions à la fois pendant les builds web ; intégration en deux couloirs (projets lourds ou sensibles au temps, projets légers) ; tests web seuls, jamais en même temps que les tests .NET (délai Vitest de 5 s dépassé sous charge, constaté à l'itération 12).
+- **Sortie** : journaux et `summary.txt` dans `%TEMP%\ci-local-<horodatage>` (option `--out`), puis `RESULT: OK` ou `RESULT: KO`. Le script teste l'arbre de travail : le lancer sur l'état à pousser.
+- **Alignement** : une évolution de `ci.yml` ou `code-security.yml` (job, step, version épinglée, seuil) se reporte dans `scripts/ci-local/` dans la même PR ; les règles de `ci-local-checks.py` suivent celles de `check-coverage.sh` et `check-audit.sh`.
 
 ## Seuils de couverture et règle du cliquet
 
@@ -123,7 +141,7 @@ Aucune exception npm n'est active au 27/11/2026 : les 81 exceptions de l'itérat
 
 ## Images
 
-Neuf composants publiés : `appointment-api`, `backoffice` (ex-`dashboard`, itération 10), `billing-api`, `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
+Onze composants publiés : `appointment-api`, `backoffice` (ex-`dashboard`, itération 10), `billing-api`, `compliance-api`, `directory-api` (itération 12), `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
 
 | Contexte | Tags |
 | --- | --- |
@@ -193,3 +211,12 @@ Tant que la version majeure est 0, un changement incompatible peut n'incrémente
 6. Vérifier une image (section précédente) et la Release.
 
 La branche `main` doit exister sur le dépôt distant avant la première release. Si le workflow échoue après la création du tag, corriger la cause puis relancer le workflow depuis GitHub (ou supprimer le tag et le reposer, si le commit change).
+
+## Itération 12 : Directory, Compliance, MinIO et PostGIS
+
+- **Matrice `backend`** : onze solutions (`Directory` et `Compliance` ajoutées) ; seuils de couverture initiaux `Compliance` 88 et `Directory` 77 dans `.github/coverage-thresholds.json` (cliquet).
+- **Job `integration`** : les projets d'intégration de Directory et de Compliance s'ajoutent à ceux des autres services (règle de `CLAUDE.md`) ; ils utilisent l'image **PostGIS 19** (fixture `PostGisFixture`) et **MinIO** (fixture `MinioFixture`, image construite depuis `docker/minio/Dockerfile`, d'où un temps de construction à froid au premier passage). Les tests Keycloak (Maven, job `keycloak`) démarrent aussi Mailpit.
+- **`detect-changes.sh`** : les dossiers `Healthy.Directory/**`, `Healthy.Compliance/**` et `docker/minio/*` déclenchent leurs solutions (et `integration`, `e2e` pour MinIO) ; `test-detect-changes.sh` couvre ces règles.
+- **Images** : `directory-api` et `compliance-api` sont scannées (Trivy) puis publiées comme les autres composants ; MinIO, Mailpit et PostGIS ne sont **pas** publiées (images de développement, épinglées par digest ou construites depuis les sources).
+- **`e2e`** : la pile complète compte 17 conteneurs (Directory, Compliance, MinIO, Mailpit en plus) ; le parcours 3.2 (`PlatformJourneyE2ETests`) y est joué.
+- **`web`** : seuils Vitest de `pro-portal` (lignes 98, branches 100), de `shared` (branches 94) et de `backoffice` (lignes 89, branches 75) relevés dans `Healthy.Web/angular.json`.

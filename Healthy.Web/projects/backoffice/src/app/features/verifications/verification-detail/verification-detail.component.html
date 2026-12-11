@@ -1,0 +1,87 @@
+<button mat-button type="button" class="verification-detail__back" (click)="back()">
+  <mat-icon aria-hidden="true">arrow_back</mat-icon>
+  {{ 'verifications.back' | transloco }}
+</button>
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" aria-hidden="true" />
+}
+@if (loadFailed()) {
+  <app-ui-notice severity="danger" class="verification-detail__error" data-testid="load-error">
+    {{ 'verifications.loadError' | transloco }}
+  </app-ui-notice>
+}
+@if (file(); as f) {
+  <section class="verification-detail" [attr.aria-busy]="busy()">
+    <app-ui-page-header [level]="2" [title]="f.title" [intro]="'verifications.detailIntro' | transloco">
+      <span actions class="verification-detail__badges">
+        <app-ui-status-badge [label]="'verifications.kind.' + f.kind | transloco" severity="neutral" />
+        <app-ui-status-badge [label]="'verifications.status.' + f.status | transloco" [severity]="severity(f.status)" />
+      </span>
+    </app-ui-page-header>
+
+    <app-ui-section-card [level]="3" [title]="'verifications.informationTitle' | transloco">
+      <app-ui-info-list class="verification-detail__dl" [items]="infoItems(f)" emptyLabel="—" />
+    </app-ui-section-card>
+
+    @if (f.sites.length > 0) {
+      <app-ui-section-card [level]="3" [title]="'verifications.fields.sites' | transloco">
+        <ul class="verification-detail__list">
+          @for (site of f.sites; track $index) {
+            <li data-testid="site">{{ site }}</li>
+          }
+        </ul>
+      </app-ui-section-card>
+    }
+
+    <app-ui-section-card [level]="3" [title]="'verifications.documents' | transloco">
+      @if (f.documents.length === 0) {
+        <app-ui-empty-state data-testid="no-documents" icon="description" [message]="'verifications.noDocuments' | transloco" />
+      } @else {
+        <ul class="verification-detail__list">
+          @for (doc of f.documents; track doc.id) {
+            <li class="verification-detail__document" data-testid="document">
+              <span class="verification-detail__document-kind">{{ doc.kind }}</span>
+              <button mat-stroked-button type="button" data-testid="open-document" (click)="openDocument(doc.id)">
+                <mat-icon aria-hidden="true">open_in_new</mat-icon>
+                {{ 'verifications.openDocument' | transloco }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </app-ui-section-card>
+
+    <app-ui-section-card [level]="3" [title]="'verifications.decisionTitle' | transloco">
+      @if (rejecting()) {
+        <form class="verification-detail__reject" data-testid="reject-form" (submit)="$event.preventDefault(); submitReject()">
+          <mat-form-field>
+            <mat-label>{{ 'verifications.reasonLabel' | transloco }}</mat-label>
+            <textarea matInput rows="3" [formControl]="reason" required></textarea>
+            @if (reason.touched && reasonBlank()) {
+              <mat-error>{{ 'verifications.reasonRequired' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+          <div class="verification-detail__actions">
+            <button mat-flat-button type="submit" data-testid="confirm-reject" [disabled]="busy() || reasonBlank()">
+              {{ 'verifications.confirmReject' | transloco }}
+            </button>
+            <button mat-button type="button" data-testid="cancel-reject" (click)="cancelReject()">
+              {{ 'verifications.cancel' | transloco }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="verification-detail__actions">
+          <button mat-flat-button type="button" data-testid="approve" [disabled]="busy()" (click)="approve()">
+            <mat-icon aria-hidden="true">check</mat-icon>
+            {{ 'verifications.approve' | transloco }}
+          </button>
+          <button mat-stroked-button type="button" data-testid="reject" [disabled]="busy()" (click)="startReject()">
+            <mat-icon aria-hidden="true">close</mat-icon>
+            {{ 'verifications.reject' | transloco }}
+          </button>
+        </div>
+      }
+    </app-ui-section-card>
+  </section>
+}

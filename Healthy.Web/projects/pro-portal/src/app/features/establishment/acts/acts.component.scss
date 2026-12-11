@@ -1,0 +1,48 @@
+.acts {
+  display: block;
+  max-inline-size: 64rem;
+  margin: 0 auto;
+}
+
+.acts__table-wrap {
+  overflow-x: auto;
+}
+
+/* Tableau dans le style du tableau de bord (hd-backend-table). */
+.acts__table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
+
+  inline-size: 100%;
+}
+
+.acts__label {
+  font-weight: var(--hy-font-weight-bold);
+}
+
+.acts__numeric {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.acts__form {
+  display: grid;
+  gap: var(--hy-space-16);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  align-items: start;
+}
+
+.acts__duration-error,
+.acts__actions {
+  grid-column: 1 / -1;
+}
+
+.acts__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+}

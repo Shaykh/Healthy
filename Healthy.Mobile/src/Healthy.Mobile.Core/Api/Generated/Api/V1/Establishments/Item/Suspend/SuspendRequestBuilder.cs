@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.Item.Suspend
         {
         }
         /// <summary>
-        /// Suspendre un établissement (back-office)
+        /// Refus `400` `verification.reason_required` sans motif ; `cancelUpcomingAppointments` est transmis dans l&apos;événement `directory.establishment-suspended` (US-014, RG-015).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Establishment"/></returns>
         /// <param name="body">The request body</param>
@@ -65,7 +65,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.Item.Suspend
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Establishment.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Suspendre un établissement (back-office)
+        /// Refus `400` `verification.reason_required` sans motif ; `cancelUpcomingAppointments` est transmis dans l&apos;événement `directory.establishment-suspended` (US-014, RG-015).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

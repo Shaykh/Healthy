@@ -1,3 +1,6 @@
+using Healthy.Notification.Domain.Entities;
+using Healthy.Shared.Application.Establishments;
+using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
@@ -9,11 +12,37 @@ namespace Healthy.Notification.Infrastructure.Persistence;
 /// Contexte EF Core de la base des notifications.
 /// Implémente <see cref="IProcessedMessageStoreDbContext"/> pour l'idempotence durable du consommateur.
 /// </summary>
-public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext> options) : DbContext(options), IProcessedMessageStoreDbContext
+/// <remarks>
+/// <b>Filtre d'établissement lu en direct</b> (comme Directory) : <see cref="CurrentEstablishmentId"/> relit le contexte à chaque requête, car les consommateurs
+/// changent d'établissement par <c>IEstablishmentContextAccessor.Use</c> après la création du contexte (scoped). Seule <c>EstablishmentAdmins</c> est sous RLS ;
+/// <c>Notifications</c>, <c>ProfessionalContacts</c> (transverse : un professionnel n'appartient pas à un établissement) et <c>EmailDeliveries</c> ne le sont pas.
+/// </remarks>
+public sealed class NotificationDbContext : DbContext, IProcessedMessageStoreDbContext, IEstablishmentFilterSource
 {
+    private readonly IEstablishmentContext? _establishmentContext;
     private readonly AuditableEntityInterceptor _auditableEntityInterceptor = new();
 
+    /// <summary>Constructeur sans contexte d'établissement (outils de migration, tests) : aucune ligne d'établissement n'est visible par le filtre global.</summary>
+    public NotificationDbContext(DbContextOptions<NotificationDbContext> options) : base(options)
+    {
+    }
+
+    /// <summary>Constructeur de l'injection de dépendances.</summary>
+    public NotificationDbContext(DbContextOptions<NotificationDbContext> options, IEstablishmentContext establishmentContext) : base(options)
+    {
+        _establishmentContext = establishmentContext;
+    }
+
+    /// <inheritdoc />
+    public Guid? CurrentEstablishmentId => _establishmentContext?.EstablishmentId;
+
+    /// <inheritdoc />
+    public Guid? CurrentPatientId => _establishmentContext?.PatientId;
+
     public DbSet<NotificationEntity> Notifications { get; set; } = null!;
+    public DbSet<ProfessionalContact> ProfessionalContacts { get; set; } = null!;
+    public DbSet<EstablishmentAdmin> EstablishmentAdmins { get; set; } = null!;
+    public DbSet<EmailDelivery> EmailDeliveries { get; set; } = null!;
     public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -25,6 +54,7 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(NotificationDbContext).Assembly);
+        modelBuilder.ApplyEstablishmentQueryFilters(this);
         modelBuilder.Entity<ProcessedIntegrationMessage>(e =>
         {
             e.ToTable("ProcessedIntegrationMessages");

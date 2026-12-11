@@ -260,6 +260,114 @@ Le contenu du dossier (`Content`) **ne figure pas** dans l'événement.
 | `Schedule` | `IReadOnlyList<StaffScheduleEntryDto>` (`DayOfWeek` : `int` ; `StartTime`, `EndTime` : `string` au format `HH:mm`) | PRO |
 | `Email`, `PhoneNumber` | `string?` | PRO |
 
+### Plateforme (itération 12)
+
+Événements publiés par Staff, Directory et Compliance à l'itération 12 (contrat posé à la Task 3, avant le code ; statut « Réalisé (itération 12) » posé à la Task 13). Tous ont le préfixe de leur producteur ; la classification de l'événement (`DataClassification`) est portée par l'attribut `[EventClassification]`. Classes par champ : voir ci-dessus. **Aucun justificatif, téléphone ni donnée de santé** ; les identifiants désignent les ressources, les noms et motifs textuels ne sont que ceux de la table.
+
+#### Staff
+
+| Événement (routing key) | Classification | Champ | Type | Classe |
+| --- | --- | --- | --- | --- |
+| `ProfessionalRegisteredIntegrationEvent` (`staff.professional-registered`) | `personal` | `ProfessionalId` | `Guid` | PRO |
+| | | `Email` | `string` | P |
+| | | `FirstName`, `LastName` | `string` | P |
+| `ProfessionalSubmittedIntegrationEvent` (`staff.professional-submitted`) | `internal` | `ProfessionalId` | `Guid` | PRO |
+| | | `SubmittedAt` | `DateTime` | T |
+| `ProfessionalVerifiedIntegrationEvent` (`staff.professional-verified`) | `internal` | `ProfessionalId` | `Guid` | PRO |
+| | | `Profession` | `string` (code du référentiel) | T |
+| | | `SpecialtyCodes` | `IReadOnlyList<string>` | T |
+| | | `VerifiedAt` | `DateTime` | T |
+| | | `VerifiedBy` | `string` (identifiant Keycloak de la vérificatrice) | T |
+| `ProfessionalRejectedIntegrationEvent` (`staff.professional-rejected`) | `internal` | `ProfessionalId` | `Guid` | PRO |
+| | | `Reason` | `string` (motif de refus, RG-014) | T |
+| | | `RejectedAt` | `DateTime` | T |
+| `ProfessionalSuspendedIntegrationEvent` (`staff.professional-suspended`) | `internal` | `ProfessionalId` | `Guid` | PRO |
+| | | `Reason` | `string` | T |
+| | | `Until` | `DateTime?` | T |
+| | | `CancelUpcomingAppointments` | `bool` | T |
+| `ProfessionalVerificationWithdrawnIntegrationEvent` (`staff.professional-verification-withdrawn`) | `internal` | `ProfessionalId` | `Guid` | PRO |
+| `MembershipChangedIntegrationEvent` (`staff.membership-changed`) | `internal` | `MembershipId` | `Guid` | T |
+| | | `ProfessionalId` | `Guid?` (absent avant l'acceptation) | PRO |
+| | | `EstablishmentId` | `Guid` | T |
+| | | `Roles` | `IReadOnlyList<string>` | T |
+| | | `Status` | `string` (`invited`, `active`, `revoked`, `expired`) | T |
+| `MemberInvitedIntegrationEvent` (`staff.member-invited`) | `personal` | `MembershipId` | `Guid` | T |
+| | | `EstablishmentId` | `Guid` | T |
+| | | `Email` | `string` | P |
+| | | `Roles` | `IReadOnlyList<string>` | T |
+| | | `ExpiresAt` | `DateTime` | T |
+| | | `InvitationLink` | `string` (lien à usage unique portant le jeton ; le jeton n'est conservé qu'en empreinte SHA-256 dans Staff ; consommé par Notification seule, jamais journalisé, décision du 08/12/2026) | T (secret : ne jamais journaliser) |
+| `ActChangedIntegrationEvent` (`staff.act-changed`) | `internal` | `ActId`, `ProfessionalId`, `EstablishmentId` | `Guid` | T, PRO, T |
+| | | `Label` | `string` | T |
+| | | `DurationMinutes` | `int` | T |
+| | | `FeeXof`, `DepositXof` | `int` | F |
+| | | `CmuCovered`, `OnlineBooking`, `Deleted` | `bool` | T |
+| `StaffAdminActionRecordedIntegrationEvent` (`staff.admin-action-recorded`) | `internal` | voir « Journal d'audit » ci-dessous | | |
+
+#### Directory
+
+| Événement (routing key) | Classification | Champ | Type | Classe |
+| --- | --- | --- | --- | --- |
+| `EstablishmentCreatedIntegrationEvent` (`directory.establishment-created`) | `internal` | `EstablishmentId` | `Guid` | T |
+| | | `Kind` | `string` | T |
+| | | `CreatedByKeycloakUserId` | `string` | PRO |
+| `EstablishmentSubmittedIntegrationEvent` (`directory.establishment-submitted`) | `internal` | `EstablishmentId` | `Guid` | T |
+| | | `SubmittedAt` | `DateTime` | T |
+| `EstablishmentVerifiedIntegrationEvent` (`directory.establishment-verified`) | `internal` | `EstablishmentId` | `Guid` | T |
+| | | `Name` | `string` (nom public de l'établissement) | T (public) |
+| | | `VerifiedAt` | `DateTime` | T |
+| `EstablishmentRejectedIntegrationEvent` (`directory.establishment-rejected`) | `internal` | `EstablishmentId` | `Guid` | T |
+| | | `Name` | `string` (nom public) | T (public) |
+| | | `Reason` | `string` | T |
+| | | `RejectedAt` | `DateTime` | T |
+| `EstablishmentSuspendedIntegrationEvent` (`directory.establishment-suspended`) | `internal` | `EstablishmentId` | `Guid` | T |
+| | | `Name` | `string` (nom public) | T (public) |
+| | | `Reason` | `string` | T |
+| | | `Until` | `DateTime?` | T |
+| | | `CancelUpcomingAppointments` | `bool` | T |
+| `EstablishmentSettingsChangedIntegrationEvent` (`directory.establishment-settings-changed`) | `internal` | `EstablishmentId` | `Guid` | T |
+| | | `Settings` | objet : `BookingHorizonDays`, `MinimumNoticeHours`, `FreeCancellationHours` (`int`), `OnSitePaymentAllowed` (`bool`), `DepositPercent` (`int`), `Reminders` (liste : `PT<n>H` ou `PT<n>M` avant le rendez-vous, ou `D-1@HH:MM` la veille à l'heure locale de l'établissement, fuseau `Africa/Abidjan` ; défaut `["D-1@18:00","PT2H"]`) : valeurs **effectives** | T |
+| | | `Version` | `int` | T |
+| | | `EffectiveFrom` | `DateTime` | T |
+| `ReferentialChangedIntegrationEvent` (`directory.referential-changed`) | `public` | `Kind` | `string` (`specialties`, `professions`, `communes`, `neighbourhoods`) | T |
+| | | `Code`, `Label` | `string` | T |
+| | | `ParentCode` | `string?` | T |
+| | | `Active` | `bool` | T |
+| | | `RequiresOrderRegistration` | `bool?` (professions seulement) | T |
+| `DirectoryAdminActionRecordedIntegrationEvent` (`directory.admin-action-recorded`) | `internal` | voir « Journal d'audit » ci-dessous | | |
+
+#### Compliance
+
+| Événement (routing key) | Classification | Champ | Type | Classe |
+| --- | --- | --- | --- | --- |
+| `VerificationDocumentAddedIntegrationEvent` (`compliance.verification-document-added`) | `internal` | `DocumentId` | `Guid` | T |
+| | | `SubjectKind` | `string` (`professional`, `establishment`) | T |
+| | | `SubjectId` | `Guid` | T |
+| | | `Kind` | `string` (`diploma`, `order_registration`, `practice_authorisation`, `establishment_authorisation`, `identity`) | T |
+
+Le nom, le type MIME et l'emplacement du fichier ne figurent pas dans l'événement : Staff et Directory ne tiennent que la présence d'un justificatif d'un type donné (RG-010, RG-012).
+
+#### Journal d'audit des actions administratives (D14)
+
+`staff.admin-action-recorded` et `directory.admin-action-recorded` ont la même structure ; ils sont écrits par l'outbox dans la même transaction que l'action et consommés par Compliance (table `admin_audit_log`, ajout seul).
+
+| Champ | Type | Classe |
+| --- | --- | --- |
+| `ActorId` | `string` (identifiant Keycloak) | PRO |
+| `ActorRoles` | `IReadOnlyList<string>` (rôles de plateforme) | PRO |
+| `Action` | `string` : `verify`, `reject`, `suspend`, `lift-suspension`, `upsert-referential`, `support-view` (consultation d'un compte par le support, RG-019) | T |
+| `SubjectKind` | `string` : `professional`, `establishment`, `referential` | T |
+| `SubjectId` | `string` (identifiant de la ressource, ou `<kind>/<code>` pour un référentiel) | T |
+| `Reason` | `string?` (motif saisi ; jamais d'information de santé) | T |
+| `OccurredAt` | `DateTime` | T |
+
+Les lectures de justificatifs par un rôle de plateforme sont écrites **directement** dans `admin_audit_log` par Compliance (sans événement, D4), dans la même transaction que la lecture ; deux actions s'ajoutent à la liste ci-dessus :
+
+| Action | Écrite par | `SubjectKind` | `SubjectId` |
+| --- | --- | --- | --- |
+| `read-document` | `getVerificationDocument` (émission d'un lien signé de 5 minutes) | `document` | identifiant du justificatif |
+| `read-documents` | `listVerificationDocuments` (liste des justificatifs d'un sujet) | `professional` ou `establishment` (`unknown` si le sujet n'a aucun justificatif) | identifiant du professionnel ou de l'établissement |
+
 ## 5. Garanties de livraison
 
 Le README annonce « au moins une fois, sans doublon d'effet ». À partir de l'itération 01 :
@@ -318,7 +426,7 @@ Les évolutions ultérieures sont ajoutées à ce document par l'itération qui 
 
 ## 6. Événements cibles de la plateforme (MVP)
 
-> **Statut de § 6.1 : réalisé à l'itération 09 (Task 9)**, voir § 3.2. Section ajoutée au cadrage de la plateforme (02/12/2026, phase 2). Elle fait foi pour les itérations à partir de 09 : aucun de ces événements n'est publié aujourd'hui. Statuts mis à jour après les spécifications fonctionnelles (phase 3) ; les payloads sont figés par l'itération qui publie chaque événement. Références : [DAT § 9](../cadrage/HEALTHY-Architecture-Technique.md#9-messagerie-et-outbox), [sécurité](../cadrage/HEALTHY-Securite.md).
+> **Statut de § 6.1 : réalisé à l'itération 09 (Task 9)**, voir § 3.2. Section ajoutée au cadrage de la plateforme (02/12/2026, phase 2). Elle fait foi pour les itérations à partir de 09 : les événements `staff.*`, `directory.*` et `compliance.verification-document-added` sont publiés depuis l'itération 12 (statut « Réalisé (itération 12) ») ; les autres ne le sont pas encore. Statuts mis à jour après les spécifications fonctionnelles (phase 3) ; les payloads sont figés par l'itération qui publie chaque événement. Références : [DAT § 9](../cadrage/HEALTHY-Architecture-Technique.md#9-messagerie-et-outbox), [sécurité](../cadrage/HEALTHY-Securite.md).
 
 ### 6.1 Enveloppe cible (évolution compatible) : réalisée (itération 09)
 
@@ -340,14 +448,15 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 | --- | --- | --- | --- | --- | --- |
 | `patient.registered` | Patient | Notification (message de bienvenue), Compliance (consentements initiaux) | personal | `PatientId`, `KeycloakUserId`, `RegisteredAt`, `Channel` (app, web, secrétariat) | Spécifié (phase 3) |
 | `patient.dependent-added` | Patient | aucun au MVP | personal | `GuardianPatientId`, `DependentPatientId`, `Relationship`, `LegalRepresentative` | Spécifié (phase 3) |
-| `staff.professional-submitted` | Staff | Notification (alerte back-office) | internal | `ProfessionalId`, `SubmittedAt` | Spécifié (phase 3) |
-| `staff.professional-verified` | Staff | Directory (publication), Notification | internal | `ProfessionalId`, `Profession`, `SpecialtyCodes`, `VerifiedAt`, `VerifiedBy` | Spécifié (phase 3) |
-| `staff.professional-suspended` | Staff | Directory (retrait), Appointment (blocage des nouvelles réservations), Notification | internal | `ProfessionalId`, `Reason`, `Until` | Spécifié (phase 3) |
-| `staff.membership-changed` | Staff | Directory (index), synchronisation Keycloak (claim `establishments`) | internal | `MembershipId`, `ProfessionalId`, `EstablishmentId`, `Roles`, `Status` | Spécifié (phase 3) |
-| `staff.act-changed` | Staff | Directory (tarifs, CMU), Appointment (durées) | internal | `ActId`, `ProfessionalId`, `EstablishmentId`, `DurationMinutes`, `FeeXof`, `CmuCovered`, `Deleted` | Spécifié (phase 3) |
-| `directory.establishment-verified` | Directory | Notification, Staff (activation des appartenances) | internal | `EstablishmentId`, `VerifiedAt` | Spécifié (phase 3) |
-| `directory.establishment-settings-changed` | Directory | Appointment (horizon, délais), Payment (acompte) | internal | `EstablishmentId`, `Settings` (valeurs effectives), `EffectiveFrom` | Spécifié (phase 3) |
-| `directory.establishment-suspended` | Directory | Appointment, Notification | internal | `EstablishmentId`, `Reason` | Spécifié (phase 3) |
+| `staff.professional-submitted` | Staff | Notification (alerte à l'équipe de vérification, `Notification:VerificationTeamEmail`) | internal | `ProfessionalId`, `SubmittedAt` | Réalisé (itération 12) |
+| `staff.professional-verified` | Staff | Directory (projection `establishment_practitioners`, publication), Staff (octroi du rôle `practitioner` au créateur non vérifié d'un cabinet, RG-016 et RG-011, file `staff.practitioner-grant`), Notification | internal | `ProfessionalId`, `Profession`, `SpecialtyCodes`, `VerifiedAt`, `VerifiedBy` ; republié à la levée d'une suspension (`suspended` vers `verified`, D10) | Réalisé (itération 12) |
+| `staff.professional-suspended` | Staff | Directory (retrait), Appointment (blocage des nouvelles réservations, itération 16), Payment (remboursements, itération 17), Notification | internal | `ProfessionalId`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) |
+| `staff.professional-verification-withdrawn` | Staff | Directory (le professionnel n'est plus vérifié : projection `ProfessionalStates`, recalcul de la publication, RG-013) | internal | `ProfessionalId` (et `OccurredOn` de l'enveloppe) ; publié quand un profil `verified` ou `pending` repasse à `draft` parce que la profession ou le numéro d'Ordre change (D6) | Réalisé (itération 12) |
+| `staff.membership-changed` | Staff | Directory (projection `establishment_practitioners`), Staff (synchronisation Keycloak du claim `establishments`, file `staff.identity-sync.membership-changed`, D7), Notification (projection `establishment_admins`) | internal | `MembershipId`, `ProfessionalId` (absent tant que l'invitation n'est pas acceptée), `EstablishmentId`, `Roles`, `Status` (`invited`, `active`, `revoked`, `expired` ; `revoked` aussi par `revokeMembership`) | Réalisé (itération 12) |
+| `staff.act-changed` | Staff | Directory (tarifs, CMU), Appointment (durées) | internal | `ActId`, `ProfessionalId`, `EstablishmentId`, `Label`, `DurationMinutes`, `FeeXof`, `DepositXof`, `CmuCovered`, `OnlineBooking`, `Deleted` | Réalisé (itération 12), champs `Label`, `DepositXof`, `OnlineBooking` ajoutés (itération 12) |
+| `directory.establishment-verified` | Directory | Notification (administrateurs de l'établissement) | internal | `EstablishmentId`, `Name`, `VerifiedAt` ; republié à la levée d'une suspension (D10) | Réalisé (itération 12), consommateur Staff retiré (itération 12, D9 : une appartenance est active dès l'acceptation, RG-017) |
+| `directory.establishment-settings-changed` | Directory | Appointment (horizon, délais), Payment (acompte) | internal | `EstablishmentId`, `Settings` (valeurs effectives), `EffectiveFrom` | Réalisé (itération 12) |
+| `directory.establishment-suspended` | Directory | Appointment (itération 16), Payment (itération 17), Notification | internal | `EstablishmentId`, `Name`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) |
 | `appointment.slots-changed` | Appointment | Directory (`next_available_at`) | public | `ProfessionalId`, `SiteId`, `NextAvailableAt` | Spécifié (phase 3) |
 | `appointment.booked` | Appointment | Notification (SMS de confirmation, rappel planifié), Billing | personal | `AppointmentId`, `Code`, `PatientId`, `ProfessionalId`, `SiteId`, `Start`, `ActId`, `PaymentMode`, `AmountXof` | Spécifié (phase 3) |
 | `appointment.expired` | Appointment | Notification | personal | `AppointmentId`, `PatientId` | Spécifié (phase 3) |
@@ -361,9 +470,19 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 | `compliance.consent-granted`, `compliance.consent-revoked` | Compliance | aucun au MVP (MedicalRecords et Telehealth en phase 2) | personal | `ConsentId`, `PatientId`, `Kind`, `Version` | Spécifié (phase 3) |
 | `compliance.health-data-accessed` | MedicalRecords, Telehealth (phase 2) | Compliance (journal d'accès) | health | `PatientId`, `ActorId`, `EstablishmentId`, `Resource`, `Action`, `Reason` | Phase 2 |
 | `notification.delivery-failed` | Notification | aucun (supervision) | internal | `NotificationId`, `Channel`, `ReasonCode` | Spécifié (phase 3) |
+| `staff.professional-registered` | Staff | Staff (synchronisation Keycloak : `professional_id`, file `staff.identity-sync.professional-registered`), Notification (projection `professional_contacts`) | personal | `ProfessionalId`, `Email`, `FirstName`, `LastName` | Réalisé (itération 12) |
+| `staff.professional-rejected` | Staff | Notification (e-mail avec le motif) | internal | `ProfessionalId`, `Reason`, `RejectedAt` | Réalisé (itération 12) |
+| `staff.member-invited` | Staff | Notification seule (e-mail d'invitation) | personal | `MembershipId`, `EstablishmentId`, `Email`, `Roles`, `ExpiresAt`, `InvitationLink` | Réalisé (itération 12) |
+| `staff.admin-action-recorded` | Staff | Compliance (`admin_audit_log`) | internal | `ActorId`, `ActorRoles`, `Action`, `SubjectKind`, `SubjectId`, `Reason`, `OccurredAt` | Réalisé (itération 12) |
+| `directory.establishment-created` | Directory | Staff (appartenance du créateur, RG-016) | internal | `EstablishmentId`, `Kind`, `CreatedByKeycloakUserId` | Réalisé (itération 12) |
+| `directory.establishment-rejected` | Directory | Notification (administrateurs de l'établissement) | internal | `EstablishmentId`, `Name`, `Reason`, `RejectedAt` | Réalisé (itération 12) |
+| `directory.establishment-submitted` | Directory | Notification (alerte à l'équipe de vérification, `Notification:VerificationTeamEmail`, D8) | internal | `EstablishmentId`, `SubmittedAt` | Réalisé (itération 12)
+| `directory.referential-changed` | Directory | Staff (projection locale des spécialités et professions, D15) | public | `Kind`, `Code`, `Active`, `Label`, `ParentCode`, `RequiresOrderRegistration` | Réalisé (itération 12) |
+| `directory.admin-action-recorded` | Directory | Compliance (`admin_audit_log`) | internal | `ActorId`, `ActorRoles`, `Action`, `SubjectKind`, `SubjectId`, `Reason`, `OccurredAt` | Réalisé (itération 12) |
+| `compliance.verification-document-added` | Compliance | Staff (RG-010), Directory (RG-012) | internal | `DocumentId`, `SubjectKind`, `SubjectId`, `Kind` | Réalisé (itération 12) |
 
 ### 6.3 Règles
 
-- Aucun numéro de téléphone, adresse ni contenu médical dans un payload : le consommateur qui en a besoin (Notification) les obtient par sa propre projection ou par un appel de lecture.
+- Aucun numéro de téléphone, adresse ni contenu médical dans un payload : le consommateur qui en a besoin (Notification) les obtient par sa propre projection ou par un appel de lecture. **Exception précisée à l'itération 12 (D8)** : l'**e-mail d'un professionnel** figure dans deux événements seulement, `staff.professional-registered` et `staff.member-invited` (classés `personal`), consommés par Notification seule, seul émetteur d'e-mails ; tout autre événement le désigne par `ProfessionalId`. Aucun téléphone, aucune donnée de santé, aucun justificatif (contenu ou nom de fichier) dans ces événements.
 - Les rappels de rendez-vous sont planifiés par Notification à la réception de `appointment.booked` et annulés à la réception de `appointment.cancelled` ou `appointment.rescheduled`.
 - Chaque événement de cette table obtient une fiche (§ 4) et un test de contrat dans l'itération qui le publie.

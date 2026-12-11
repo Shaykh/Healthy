@@ -12,6 +12,9 @@ public interface ICurrentUser
     /// <summary>Identifiant Keycloak (<c>sub</c>), ou <see langword="null"/> s'il est absent.</summary>
     string? Subject { get; }
 
+    /// <summary>Adresse e-mail du compte (claim <c>email</c>), ou <see langword="null"/> si elle est absente ; jamais journalisée en clair.</summary>
+    string? Email { get; }
+
     /// <summary>Identifiant patient (claim <c>patient_id</c>), ou <see langword="null"/> s'il est absent ou n'est pas un UUID.</summary>
     Guid? PatientId { get; }
 

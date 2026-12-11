@@ -132,4 +132,39 @@ public sealed class AccessGuardTests
     [Fact]
     public async Task Given_NoGuardianshipReader_When_Asking_Then_NoDelegation() =>
         (await new NoGuardianshipReader().IsGuardianAsync(PatientId, OtherPatientId)).ShouldBeFalse();
+
+    private static AccessGuard BuildWithRoles(Guid? professionalId, params string[] activeRoles)
+    {
+        var user = new Mock<ICurrentUser>();
+        user.SetupGet(u => u.IsAuthenticated).Returns(true);
+        user.SetupGet(u => u.ProfessionalId).Returns(professionalId);
+        user.SetupGet(u => u.ActiveEstablishmentRoles).Returns(activeRoles.ToHashSet());
+        var context = new Mock<IEstablishmentContext>();
+        context.SetupGet(c => c.EstablishmentId).Returns(EstablishmentA);
+        return new AccessGuard(user.Object, context.Object, new NoGuardianshipReader());
+    }
+
+    [Fact]
+    public void Given_EstablishmentAdmin_When_IsOwnAgendaOfAnotherProfessional_Then_Success() =>
+        BuildWithRoles(ProfessionalId, "establishment_admin").IsOwnAgenda(Guid.NewGuid()).IsSuccess.ShouldBeTrue();
+
+    [Fact]
+    public void Given_PractitionerOnHisOwnAgenda_When_IsOwnAgenda_Then_Success() =>
+        BuildWithRoles(ProfessionalId, "practitioner").IsOwnAgenda(ProfessionalId).IsSuccess.ShouldBeTrue();
+
+    [Fact]
+    public void Given_PractitionerOnAnotherAgenda_When_IsOwnAgenda_Then_OutOfScope() =>
+        ShouldBeOutOfScope(BuildWithRoles(ProfessionalId, "practitioner").IsOwnAgenda(Guid.NewGuid()));
+
+    [Fact]
+    public void Given_SecretaryOnHerOwnProfessionalId_When_IsOwnAgenda_Then_OutOfScope() =>
+        ShouldBeOutOfScope(BuildWithRoles(ProfessionalId, "secretary").IsOwnAgenda(ProfessionalId));
+
+    [Fact]
+    public void Given_NoActiveEstablishmentRole_When_IsOwnAgenda_Then_OutOfScope() =>
+        ShouldBeOutOfScope(BuildWithRoles(ProfessionalId).IsOwnAgenda(ProfessionalId));
+
+    [Fact]
+    public void Given_AnonymousUser_When_IsOwnAgenda_Then_OutOfScope() =>
+        ShouldBeOutOfScope(Build(authenticated: false, professionalId: ProfessionalId).IsOwnAgenda(ProfessionalId));
 }

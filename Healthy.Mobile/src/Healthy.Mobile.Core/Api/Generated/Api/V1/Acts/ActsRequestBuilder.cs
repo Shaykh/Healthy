@@ -73,7 +73,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Acts
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// Créer un acte
+        /// Refus `400` `staff.act_duration_invalid` si la durée n&apos;est pas un multiple de 5 entre 5 et 240 minutes (RG-018). Refus `404` `staff.act_professional_not_practitioner` si `professionalId` n&apos;est pas membre actif avec le rôle `practitioner` de l&apos;établissement actif (hors portée).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Act"/></returns>
         /// <param name="body">The request body</param>
@@ -82,6 +82,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Acts
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.Act?> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.ActInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -98,6 +99,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Acts
                 { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Act>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Act.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
@@ -121,7 +123,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Acts
             return requestInfo;
         }
         /// <summary>
-        /// Créer un acte
+        /// Refus `400` `staff.act_duration_invalid` si la durée n&apos;est pas un multiple de 5 entre 5 et 240 minutes (RG-018). Refus `404` `staff.act_professional_not_practitioner` si `professionalId` n&apos;est pas membre actif avec le rôle `practitioner` de l&apos;établissement actif (hors portée).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

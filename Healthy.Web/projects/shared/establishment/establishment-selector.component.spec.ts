@@ -11,10 +11,12 @@ import { provideTestTransloco } from '@healthy/shared/i18n';
 
 import { ActiveEstablishmentService } from './active-establishment.service';
 import { EstablishmentSelectorComponent } from './establishment-selector.component';
+import { EstablishmentNamesService } from './establishment-names.service';
 import { ESTABLISHMENT_HEADER, establishmentInterceptor } from './establishment.interceptor';
 
 const EN = {
   establishmentSelector: { label: 'Establishment', placeholder: 'Choose an establishment', single: 'Establishment: {{name}}' },
+  membership: { roles: { practitioner: 'Practitioner', secretary: 'Secretary', reception: 'Reception' } },
 };
 
 const A = '11111111-1111-4111-8111-111111111111';
@@ -24,14 +26,18 @@ describe('EstablishmentSelectorComponent (CT-11-008)', () => {
   const memberships = signal<EstablishmentMembership[]>([]);
   let fixture: ComponentFixture<EstablishmentSelectorComponent>;
   let active: ActiveEstablishmentService;
+  const names: Record<string, string> = {};
+  const load = vi.fn(() => Promise.resolve());
 
   const create = async (items: EstablishmentMembership[]): Promise<HTMLElement> => {
     sessionStorage.clear();
+    load.mockClear();
     memberships.set(items);
     TestBed.configureTestingModule({
       providers: [
         provideTestTransloco({ en: EN }),
         { provide: AuthService, useValue: { establishments: memberships } },
+        { provide: EstablishmentNamesService, useValue: { load, nameOf: (id: string) => names[id] ?? id } },
         { provide: GATEWAY_CONFIG, useValue: { gatewayUrl: 'http://gw' } },
         provideHttpClient(withInterceptors([establishmentInterceptor])),
         provideHttpClientTesting(),
@@ -46,9 +52,31 @@ describe('EstablishmentSelectorComponent (CT-11-008)', () => {
 
   afterEach(() => sessionStorage.clear());
 
+  it('Given_ANameFromTheApi_When_Rendered_Then_TheNameReplacesTheIdentifier', async () => {
+    names[A] = 'Clinique du Plateau';
+    const el = await create([
+      { id: A, roles: ['establishment_admin'] },
+      { id: B, roles: [] },
+    ]);
+
+    expect(load).toHaveBeenCalled();
+    expect(el.querySelectorAll('select option')[1].textContent).toContain('Clinique du Plateau');
+    expect(el.querySelectorAll('select option')[2].textContent).toContain(B);
+    delete names[A];
+  });
+
+  it('Given_OneMembershipWithAName_When_Rendered_Then_TheNameIsShown', async () => {
+    names[A] = 'Cabinet Kouassi';
+    const el = await create([{ id: A, roles: [] }]);
+
+    expect(el.querySelector('.establishment-selector__single')?.textContent).toContain('Cabinet Kouassi');
+    delete names[A];
+  });
+
   it('Given_NoMembership_When_Rendered_Then_NothingIsDisplayed', async () => {
     const el = await create([]);
 
+    expect(load).not.toHaveBeenCalled();
     expect(el.querySelector('select')).toBeNull();
     expect(el.querySelector('.establishment-selector__single')).toBeNull();
     expect(el.textContent?.trim()).toBe('');
@@ -69,7 +97,9 @@ describe('EstablishmentSelectorComponent (CT-11-008)', () => {
 
     const options = Array.from(el.querySelectorAll('select option')).map((o) => (o as HTMLOptionElement).value);
     expect(options).toEqual(['', A, B]);
-    expect(el.querySelectorAll('select option')[2].textContent).toContain('secretary, reception');
+    // Recette it. 12 (RCT-12-13) : rôles traduits (le test attendait auparavant les codes bruts « secretary, reception »).
+    expect(el.querySelectorAll('select option')[2].textContent?.replace(/\s+/g, ' ')).toContain('(Secretary, Reception)');
+    expect(el.querySelectorAll('select option')[1].textContent?.replace(/\s+/g, ' ')).toContain('(Practitioner)');
   });
 
   it('Given_ActiveEstablishment_When_Rendered_Then_ItIsSelected', async () => {

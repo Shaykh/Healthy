@@ -9,7 +9,26 @@
     "en"
   ],
   "defaultLocale": "fr",
-  "registrationAllowed": false,
+  "localizationTexts": {
+    "fr": {
+      "loginOtpOneTime": "Code à 6 chiffres affiché par votre application d’authentification (FreeOTP, Google Authenticator ou Microsoft Authenticator), configurée lors de votre première connexion"
+    },
+    "en": {
+      "loginOtpOneTime": "6-digit code shown by your authenticator application (FreeOTP, Google Authenticator or Microsoft Authenticator), set up at your first sign-in"
+    }
+  },
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@healthy.local",
+    "fromDisplayName": "Seneya",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  },
+  "registrationAllowed": true,
+  "verifyEmail": true,
+  "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "editUsernameAllowed": false,
@@ -92,6 +111,24 @@
       {
         "name": "uma_authorization",
         "description": "${role_uma_authorization}"
+      },
+      {
+        "name": "default-roles-professionals",
+        "description": "${role_default-roles}",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "offline_access",
+            "uma_authorization",
+            "professional"
+          ],
+          "client": {
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
+          }
+        }
       }
     ]
   },
@@ -137,6 +174,7 @@
         "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:4300/*"
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "profile",
@@ -232,6 +270,7 @@
         "post.logout.redirect.uris": "http://localhost:4202/*"
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "profile",
@@ -323,6 +362,7 @@
         "post.logout.redirect.uris": ""
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "profile",
@@ -416,6 +456,7 @@
         "post.logout.redirect.uris": "ci.healthy.seneya.pro://callback"
       },
       "defaultClientScopes": [
+        "basic",
         "web-origins",
         "acr",
         "profile",
@@ -488,6 +529,25 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "healthy-staff-admin",
+      "name": "Seneya Staff identity synchronisation",
+      "description": "Confidential client of the Staff service (iteration 12, D7): sets the professional_id and establishments attributes and the mfa_required role through the administration API. Development secret only.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "healthy-staff-admin-dev-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "components": {
@@ -787,6 +847,20 @@
         "default-roles-professionals",
         "support"
       ]
+    },
+    {
+      "username": "service-account-healthy-staff-admin",
+      "enabled": true,
+      "serviceAccountClientId": "healthy-staff-admin",
+      "realmRoles": [
+        "default-roles-professionals"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users"
+        ]
+      }
     }
   ]
 }

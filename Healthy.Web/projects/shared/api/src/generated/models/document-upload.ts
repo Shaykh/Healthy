@@ -4,5 +4,9 @@
 export interface DocumentUpload {
   file: Blob;
   kind: 'diploma' | 'order_registration' | 'practice_authorisation' | 'establishment_authorisation' | 'identity';
-  subjectId?: string;
+
+  /**
+   * Professionnel (claim professional_id) ou établissement administré auquel le justificatif se rattache
+   */
+  subjectId: string;
 }

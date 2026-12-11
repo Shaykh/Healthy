@@ -270,11 +270,11 @@ Ne jamais accorder `BYPASSRLS` à `healthy_app` ni à `healthy_migrator`, et ne 
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
-curl http://localhost:5160/health        # 200 quand les 7 backends sont sains
+curl http://localhost:5160/health        # 200 quand les 9 backends sont sains
 docker compose -f docker-compose.yml -f docker-compose.full.yml down      # ajouter -v pour supprimer aussi les volumes de la pile
 ```
 
-- **Ports hôte** : Gateway 5160, Appointment 5164, Patient 5165, Inventory 5166, MedicalRecords 5167, Staff 5168, Billing 5170, Notification 5171, Dashboard 4300, Keycloak 8080, RabbitMQ 5672 et 15672, PostgreSQL `POSTGRES_PORT` (5432 par défaut), Redis `REDIS_PORT` (6379 par défaut). Si un de ces ports est déjà pris sur le poste, surcharger `POSTGRES_PORT` et `REDIS_PORT` (les autres sont fixes).
+- **Ports hôte** : Gateway 5160, Appointment 5164, Patient 5165, Inventory 5166, MedicalRecords 5167, Staff 5168, Billing 5170, Notification 5171, Directory 5172, Compliance 5173, Dashboard 4300, MinIO 9000 et 9001, Mailpit 8025 et 1025, Keycloak 8080, RabbitMQ 5672 et 15672, PostgreSQL `POSTGRES_PORT` (5432 par défaut), Redis `REDIS_PORT` (6379 par défaut). Si un de ces ports est déjà pris sur le poste, surcharger `POSTGRES_PORT` et `REDIS_PORT` (les autres sont fixes).
 - **Deux modes d'authentification** (variables `HEALTHY_AUTH_AUTHORITY` pour le realm `professionals` et `HEALTHY_AUTH_AUTHORITY_PATIENTS` pour le realm `patients`) : **Keycloak** par défaut (jetons émis par `http://localhost:8080/realms/professionals` ou `.../realms/patients`, utilisateurs de développement dans [Identité](#identité-realms-keycloak-simulateur-sms-et-sessions-itération-11), uniquement pour le développement et les E2E) ; **Development** avec `HEALTHY_AUTH_AUTHORITY= HEALTHY_AUTH_AUTHORITY_PATIENTS=` (**les deux** vides : identité de développement administrateur, aucun jeton). Une seule des deux renseignée : seul ce realm est accepté. Les conteneurs tournent en `ASPNETCORE_ENVIRONMENT=Development` (pile locale, pas un déploiement).
 - **Émetteur Keycloak unique** : `KC_HOSTNAME=http://localhost:8080` et `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` ; les conteneurs lisent les métadonnées sur `http://keycloak:8080` et acceptent les jetons dont l'émetteur est `http://localhost:8080/realms/professionals` ou `http://localhost:8080/realms/patients` (le schéma est choisi par le chemin `/realms/<nom>` de `iss`). Pour l'application Patient sur émulateur Android : `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080` (émetteur public vu depuis l'émulateur ; la console d'administration reste sur `HEALTHY_KC_HOSTNAME_ADMIN`, `http://localhost:8080` par défaut).
 - **Dashboard** : `http://localhost:4300` ; sa configuration (`DASHBOARD_GATEWAY_URL`, `DASHBOARD_KEYCLOAK_ENABLED`, `DASHBOARD_KEYCLOAK_URL`, `DASHBOARD_KEYCLOAK_REALM`, `DASHBOARD_KEYCLOAK_CLIENT_ID`) est injectée au démarrage du conteneur dans `env.js`.
@@ -350,6 +350,23 @@ Deux realms, importés au premier démarrage de la pile : `patients` (connexion 
 | `professionals` | `platform-admin`, `platform-verifier`, `platform-support` | `pro-dev-password` | rôles de plateforme (TOTP exigé pour les deux premiers) |
 | `patients` | `+2250700000000` | _(connexion par code SMS)_ | patient de démonstration |
 
+### Code à usage unique (TOTP) des comptes exigeant la double authentification
+
+Les comptes qui portent `mfa_required` doivent saisir, après le mot de passe, un code TOTP : `platform_admin` et `verifier` l'incluent, et Staff le pose pour un `establishment_admin`. La politique OTP est celle par défaut de Keycloak : 6 chiffres renouvelés toutes les 30 secondes.
+
+- **Première connexion** : Keycloak affiche un QR code. On le scanne avec une application d'authentification (FreeOTP, Google Authenticator, Microsoft Authenticator), puis on saisit le code affiché par l'application.
+- **Connexions suivantes** : la page demande le code à 6 chiffres affiché par cette application. Son libellé le précise (surcharge `loginOtpOneTime` dans `localizationTexts` du realm, fr et en ; RCT-12-11).
+- **Application perdue ou changement de téléphone** : console d'administration `http://localhost:8080/admin`, realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp`. L'enrôlement est redemandé à la connexion suivante.
+
+**Realm déjà importé.** `--import-realm` n'importe un realm que s'il n'existe pas : une modification de `realm-professionals.json` ne s'applique pas à une pile déjà démarrée. Il faut soit recréer le conteneur `healthy-keycloak` (`docker compose up -d --force-recreate keycloak` ; les comptes et enrôlements créés à la main sont alors perdus), soit appliquer la modification par l'API d'administration. Exemple pour les libellés de la page du code :
+
+```bash
+docker exec healthy-keycloak bash -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KEYCLOAK_ADMIN" --password "$KEYCLOAK_ADMIN_PASSWORD" --config /tmp/k.config'
+docker exec -i healthy-keycloak /opt/keycloak/bin/kcadm.sh create realms/professionals/localization/fr --config /tmp/k.config -f - <<< '{"loginOtpOneTime":"Code à 6 chiffres affiché par votre application d’authentification (FreeOTP, Google Authenticator ou Microsoft Authenticator), configurée lors de votre première connexion"}'
+docker exec -i healthy-keycloak /opt/keycloak/bin/kcadm.sh create realms/professionals/localization/en --config /tmp/k.config -f - <<< '{"loginOtpOneTime":"6-digit code shown by your authenticator application (FreeOTP, Google Authenticator or Microsoft Authenticator), set up at your first sign-in"}'
+docker exec healthy-keycloak rm -f /tmp/k.config
+```
+
 ### Lire un code SMS avec le simulateur
 
 Le fournisseur « OTP SMS » n'envoie aucun SMS en développement : le simulateur (activé explicitement par `KC_SPI_SMS_SENDER_PROVIDER=simulator` et `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true`, valeurs de `docker-compose.yml`) garde les derniers messages par numéro en mémoire. Après avoir saisi le numéro sur la page de connexion :
@@ -388,6 +405,54 @@ cd Healthy.Keycloak/healthy-keycloak-sms-otp
 
 Détail et versions : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
 
+## Professionnels, établissements et vérification (itération 12)
+
+Services nouveaux : **Directory** (port hôte 5172, base `HealthyDirectory`, PostGIS) et **Compliance** (port 5173, base `HealthyCompliance`) ; Staff (5168) et Notification (5171) sont étendus. Toutes les routes passent par la Gateway (`http://localhost:5160`).
+
+### Conteneurs à nom fixe : un seul projet compose par poste
+
+Les conteneurs de `docker-compose.yml` portent un `container_name` fixe (`healthy-postgres`, `healthy-rabbitmq`, `healthy-redis`, `healthy-keycloak`, `healthy-minio`, `healthy-mailpit`). **Deux projets compose ne peuvent donc pas coexister** (`Conflict. The container name ... is already in use`, y compris avec des conteneurs arrêtés d'un autre projet). Pour une seconde pile (recette sous WSL, par exemple), écrire un fichier d'override local, hors dépôt, qui retire les noms (`container_name: !reset null` pour chaque service) et utiliser un projet distinct (`docker compose -p hy-it12 -f docker-compose.yml -f docker-compose.full.yml -f override.local.yml up -d --build`) ; changer aussi les ports hôte si l'autre pile tourne (`POSTGRES_PORT`, `REDIS_PORT`, `MINIO_PORT`, ...).
+
+### MinIO : stockage des justificatifs
+
+- **Image** : construite depuis les sources (`docker/minio/Dockerfile`, tag `RELEASE.2025-10-15T17-29-55Z`), le dépôt amont étant archivé ; l'image est reconstruite par `docker compose up -d --build`. Un volume `healthy_minio_data` créé par une ancienne révision de la branche peut empêcher le démarrage : `docker compose down -v`.
+- **Accès** : API S3 `http://localhost:9000`, console `http://localhost:9001` ; identifiants `MINIO_ROOT_USER` et `MINIO_ROOT_PASSWORD` (valeurs de développement dans `.env.example`, jamais celles d'un environnement réel). Chiffrement côté serveur par la clé statique `MINIO_KMS_SECRET_KEY` (développement ; OpenBao à l'itération 19).
+- **Seau** `healthy-verification-documents` : privé, créé au démarrage de Compliance. Les fichiers ont pour clé `documents/{identifiant}` (jamais le nom d'origine).
+- **Liens signés de 5 minutes** : Compliance les émet avec `DocumentStore:PublicEndpoint` (`http://localhost:9000` en pile locale), l'adresse que le navigateur sait joindre, distincte de `DocumentStore:ServiceUrl` (`http://minio:9000`, réseau Docker). Un lien qui ne s'ouvre pas depuis le navigateur signale presque toujours un `PublicEndpoint` interne ; un lien expiré répond `403`.
+- **Simulateur** : `DocumentStore:Provider=Simulator` (mémoire) pour les tests ; refusé en `Production`.
+- **Limite** : un dépôt est limité à 12 Mio de corps (10 Mo de fichier plus la marge multipart), à la Gateway et à Compliance ; au-delà de 10 Mo de fichier : `compliance.file_too_large`.
+
+### Mailpit : lire les e-mails de développement
+
+Mailpit reçoit les e-mails de Keycloak (vérification de l'adresse à l'inscription, realm `professionals`) et de Notification (invitation, profil vérifié ou refusé, établissement vérifié, refusé ou suspendu, alerte de soumission). Boîte web `http://localhost:8025`, API `curl "http://localhost:8025/api/v1/messages"`, SMTP `localhost:1025` (`mailpit:1025` dans la pile). Aucun relais SMTP réel avant la recette de l'itération 13 ; l'adresse de l'équipe de vérification est `Notification:VerificationTeamEmail`. Le lien d'invitation est dans le corps du message ; il n'est jamais journalisé.
+
+### Lien d'invitation : `HEALTHY_INVITATIONS_BASE_URL`
+
+Staff construit le lien d'invitation par `Invitations:BaseUrl` (jeton ajouté à la fin). Dans la pile complète : variable `HEALTHY_INVITATIONS_BASE_URL`, par défaut `http://localhost:4202/invitation` (port du portail pro, `ng serve pro-portal`). En déploiement, la renseigner avec l'adresse publique du portail pro, sinon les e-mails portent un lien local.
+
+### Synchronisation Keycloak des professionnels : vérifier et rejouer
+
+Staff recopie `professional_id`, `establishments` et `mfa_required` dans les attributs du compte Keycloak (client `healthy-staff-admin`, secret `HEALTHY_KC_STAFF_ADMIN_SECRET`, valeur de développement dans le realm exporté et `.env.example` seulement ; fournisseur `Keycloak:Admin:Provider` = `Http`, `Simulator` refusé en `Production`). La synchronisation est **déclenchée par les événements** `staff.professional-registered` et `staff.membership-changed` (files `staff.identity-sync.professional-registered` et `staff.identity-sync.membership-changed`) et **recalcule l'attribut complet** depuis la base : elle est insensible à l'ordre et rejouable.
+
+1. Constater : dans la console Keycloak (realm `professionals`, Users, attributs) ou, côté portail, un jeton rafraîchi qui ne porte pas encore le claim attendu (le portail attend 30 s au plus, puis affiche « création en cours »). Jeton d'accès valable 5 minutes.
+2. Diagnostiquer : journaux de `staff-api` (échec d'appel d'administration, secret absent ou erroné, Keycloak indisponible) ; file `staff.identity-sync.<routing key>.dlq` dans la console RabbitMQ.
+3. Rejouer : corriger la cause, puis rejouer les messages de la DLQ selon [Rejouer un message de la DLQ](#rejouer-un-message-de-la-dlq) (la file cible est la file de synchronisation). Le rejeu est sans effet de bord : l'attribut est recalculé en entier, et rejouer un message déjà traité ne change rien.
+4. Équivalent manuel (sans message) : republier un `staff.membership-changed` n'est pas nécessaire ; tout nouvel événement du professionnel (modification d'un rôle, acceptation d'une invitation) recalcule la valeur.
+
+Limite connue : le rôle `manage-users` du client `healthy-staff-admin` est large (permissions fines à l'itération 19).
+
+### Consulter le journal d'audit des actions administratives
+
+Pas d'écran au MVP (D14) : requête SQL en lecture sur la base `HealthyCompliance`, table `admin_audit_log` (ajout seul : le rôle applicatif n'a ni `UPDATE`, ni `DELETE`, ni `TRUNCATE`). Les actions (`verify`, `reject`, `suspend`, `lift-suspension`, `upsert-referential`, `support-view`, `read-document`, `read-documents`) y arrivent par les événements `staff.admin-action-recorded` et `directory.admin-action-recorded` et par les lectures de justificatifs de Compliance.
+
+```bash
+docker exec -e PGPASSWORD=healthy_migrator_dev healthy-postgres \
+  psql -h 127.0.0.1 -U healthy_migrator -d HealthyCompliance \
+  -c "SELECT occurred_at, actor_id, action, subject_kind, subject_id, reason FROM admin_audit_log ORDER BY occurred_at DESC LIMIT 20;"
+```
+
+Colonnes en `snake_case` (voir la migration de Compliance) ; adapter la clause `WHERE` à l'acteur (`actor_id`), à l'action ou au sujet (`subject_kind`, `subject_id`). Le rôle `healthy_migrator` est utilisé ici en lecture seule ; ne jamais modifier la table à la main.
+
 ## Santé et délais d'attente de la Gateway
 
 - **Santé :** l'endpoint `/health` de la Gateway agrège la santé des backends ; si l'un d'eux est indisponible, la Gateway répond **503**. `/health/live` ne dépend d'aucun backend. Voir la [topologie du README](../README.md#découverte-de-services-et-topologie).
@@ -400,10 +465,11 @@ Détail et versions : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md
 ### Idempotence : clés `Idempotency-Key`
 
 - **Réglages** (section `Idempotency`) : `ReservationTtlSeconds` (60 par défaut : durée pendant laquelle une requête en cours détient la clé ; si le processus s'arrête avant la fin, la clé redevient libre à l'expiration) et `ResponseRetentionHours` (24 : durée de conservation de la réponse rejouable).
-- **Magasin** : avec `Redis:ConnectionString`, les clés sont dans Redis sous `idem:<sub>:<établissement ou none>:<méthode>:<chemin><chaîne de requête>:<clé>` (l'établissement est celui de `X-Establishment-Id`, `none` sans établissement actif ; réservation atomique `SET NX PX`), partagées entre les instances du service. Sans Redis, magasin en mémoire : il ne protège qu'une instance unique, ce qui suffit en développement mais pas avec plusieurs réplicas.
+- **Magasin** : avec `Redis:ConnectionString`, les clés sont dans Redis sous `idem:<sub>:<établissement ou none>:<méthode>:<SHA-256 du chemin et de la requête>:<clé>` (le chemin et la requête ne sont pas en clair : ils peuvent porter un jeton d'invitation ou une adresse e-mail, REV-12-001) (l'établissement est celui de `X-Establishment-Id`, `none` sans établissement actif ; réservation atomique `SET NX PX`), partagées entre les instances du service. Sans Redis, magasin en mémoire : il ne protège qu'une instance unique, ce qui suffit en développement mais pas avec plusieurs réplicas.
 - **Lire une clé** : `docker exec healthy-redis redis-cli --scan --pattern 'idem:*'` puis `GET <clé>` (JSON : `s` état `r` réservée ou `c` terminée, `f` empreinte du corps, `r` réponse). Supprimer une clé (`DEL`) autorise le client à rejouer l'opération ; ne le faire que si l'effet de la première requête est connu.
 - **Symptômes** : `409 idempotency.in_progress` répété au-delà de `ReservationTtlSeconds` : le service qui détenait la clé a probablement planté, la clé expire seule. `422 idempotency.key_reused` : le client a réutilisé une clé pour un autre corps (bogue client). Redis indisponible : l'écriture échoue en 5xx et la clé n'est pas conservée.
-- Aucune action des services n'est annotée `[Idempotent]` à ce jour : le mécanisme sert les créations du MVP (itérations suivantes).
+- **Actions annotées `[Idempotent]`** (itération 12) : `createEstablishment`, `addSite` (Directory), `inviteMember`, `acceptInvitation`, `createAct` (Staff), `uploadVerificationDocument` (Compliance).
+- **Changer le format de clé** : un changement du format (comme le hachage du chemin, REV-12-001) rend inopérantes les clés existantes pendant `ResponseRetentionHours` (24 h) : un client qui rejoue une requête avec sa clé verrait l'opération exécutée une seconde fois. Le déployer hors des heures d'activité, ou vider les clés `idem:*` seulement après s'être assuré qu'aucune requête n'est en cours de rejeu.
 
 ### Couverture du contrat : `ContractCoverageTests` rouge
 

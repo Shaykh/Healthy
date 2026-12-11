@@ -20,4 +20,40 @@
   <data name="errors.gateway.upstream_unavailable" xml:space="preserve"><value>A service is temporarily unavailable. Try again in a few moments.</value></data>
   <data name="errors.gateway.upstream_timeout" xml:space="preserve"><value>The service took too long to respond. Try again later.</value></data>
   <data name="errors.common.unknown" xml:space="preserve"><value>An error occurred. Try again later.</value></data>
+  <data name="errors.staff.act_duration_invalid" xml:space="preserve"><value>An act duration must be a multiple of 5 minutes between 5 and 240 minutes.</value></data>
+  <data name="errors.staff.act_invalid" xml:space="preserve"><value>The act information is invalid.</value></data>
+  <data name="errors.staff.act_not_found" xml:space="preserve"><value>This act was not found.</value></data>
+  <data name="errors.staff.act_professional_not_practitioner" xml:space="preserve"><value>This professional is not a practitioner of this establishment.</value></data>
+  <data name="errors.staff.already_member" xml:space="preserve"><value>This person is already a member or invited to this establishment.</value></data>
+  <data name="errors.staff.email_required" xml:space="preserve"><value>The e-mail address is required.</value></data>
+  <data name="errors.staff.invalid_email" xml:space="preserve"><value>The e-mail address is invalid.</value></data>
+  <data name="errors.staff.invalid_profile" xml:space="preserve"><value>The profile information is invalid.</value></data>
+  <data name="errors.staff.invalid_referential_code" xml:space="preserve"><value>The selected profession or specialty does not exist or is no longer offered.</value></data>
+  <data name="errors.staff.invalid_roles" xml:space="preserve"><value>The selected roles are invalid.</value></data>
+  <data name="errors.staff.invalid_transition" xml:space="preserve"><value>This operation is not possible in the current state of the file.</value></data>
+  <data name="errors.staff.invitation_expired" xml:space="preserve"><value>This invitation has expired. Ask the establishment administrator for a new one.</value></data>
+  <data name="errors.staff.invitation_not_found" xml:space="preserve"><value>This invitation was not found or is not addressed to you.</value></data>
+  <data name="errors.staff.invitation_not_pending" xml:space="preserve"><value>This invitation has already been used or cancelled.</value></data>
+  <data name="errors.staff.last_establishment_admin" xml:space="preserve"><value>An establishment must keep at least one active administrator.</value></data>
+  <data name="errors.staff.membership_not_found" xml:space="preserve"><value>This member was not found.</value></data>
+  <data name="errors.staff.missing_document" xml:space="preserve"><value>A required supporting document is missing: upload it before submitting.</value></data>
+  <data name="errors.staff.missing_order_number" xml:space="preserve"><value>The professional order registration number is required for this profession.</value></data>
+  <data name="errors.staff.practitioner_requires_verification" xml:space="preserve"><value>The practitioner role requires a verified professional profile.</value></data>
+  <data name="errors.staff.professional_not_found" xml:space="preserve"><value>This professional profile was not found.</value></data>
+  <data name="errors.directory.establishment_not_found" xml:space="preserve"><value>This establishment was not found.</value></data>
+  <data name="errors.directory.invalid_kind" xml:space="preserve"><value>The establishment type is invalid.</value></data>
+  <data name="errors.directory.invalid_name" xml:space="preserve"><value>The establishment name is invalid.</value></data>
+  <data name="errors.directory.invalid_referential_item" xml:space="preserve"><value>The referential item is invalid.</value></data>
+  <data name="errors.directory.invalid_site" xml:space="preserve"><value>The site information is invalid (municipality, address, opening hours or position).</value></data>
+  <data name="errors.directory.invalid_transition" xml:space="preserve"><value>This operation is not possible in the current state of the establishment.</value></data>
+  <data name="errors.directory.missing_authorisation" xml:space="preserve"><value>The authorisation to practise is required: upload it before submitting the establishment.</value></data>
+  <data name="errors.directory.missing_site" xml:space="preserve"><value>At least one complete site (municipality, address or landmark, opening hours) is required before submitting the establishment.</value></data>
+  <data name="errors.directory.referential_kind_not_found" xml:space="preserve"><value>This referential does not exist.</value></data>
+  <data name="errors.directory.setting_out_of_bounds" xml:space="preserve"><value>A setting value is outside the allowed bounds.</value></data>
+  <data name="errors.compliance.document_not_found" xml:space="preserve"><value>This document was not found.</value></data>
+  <data name="errors.compliance.file_required" xml:space="preserve"><value>No file was sent.</value></data>
+  <data name="errors.compliance.file_too_large" xml:space="preserve"><value>The file exceeds the maximum size of 10 MB.</value></data>
+  <data name="errors.compliance.unknown_document_kind" xml:space="preserve"><value>The document type is unknown.</value></data>
+  <data name="errors.compliance.unsupported_file_type" xml:space="preserve"><value>File type not accepted: PDF, JPEG or PNG only.</value></data>
+  <data name="errors.verification.reason_required" xml:space="preserve"><value>A reason is required.</value></data>
 </root>

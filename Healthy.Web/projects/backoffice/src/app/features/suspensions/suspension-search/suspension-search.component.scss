@@ -1,0 +1,43 @@
+.suspensions__search,
+.suspensions__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.suspensions__form {
+  flex-direction: column;
+  max-width: 32rem;
+}
+
+/* Tableau dans le style du tableau de bord (hd-backend-table). */
+.suspensions__table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
+
+  width: 100%;
+}
+
+.suspensions__name {
+  font-weight: 600;
+}
+
+.suspensions__col-actions {
+  text-align: end;
+}
+
+.suspensions__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.suspensions__too-short {
+  margin: 0.5rem 0 0;
+  color: var(--hy-color-danger-text);
+}

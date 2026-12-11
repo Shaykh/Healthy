@@ -16,7 +16,11 @@
     "heading": "System administration",
     "signOut": "Sign out",
     "signIn": "Sign in",
-    "language": "Language"
+    "language": "Language",
+    "navVerifications": "Verifications",
+    "navSuspensions": "Suspensions",
+    "navReferentials": "Referentials",
+    "navSupport": "Support"
   },
   "breadcrumb": {
     "navAria": "Breadcrumb",
@@ -25,7 +29,12 @@
     "accessDenied": "Access denied",
     "patientFallback": "Patient {{id}}",
     "staffFallback": "Staff {{id}}",
-    "home": "Home"
+    "home": "Home",
+    "verifications": "Verifications",
+    "verificationFile": "File",
+    "suspensions": "Suspensions",
+    "referentials": "Referentials",
+    "support": "Support"
   },
   "accessDenied": {
     "title": "Access denied",
@@ -227,6 +236,165 @@
       "li1": "Configure gatewayUrl in src/environments/",
       "li2": "Integrate Keycloak / OIDC in AuthService for protected APIs",
       "li3": "Use HttpClient with paths like /api/v1/..."
+    }
+  },
+  "verifications": {
+    "title": "Verifications",
+    "empty": "No verification pending",
+    "kind": {
+      "professional": "Professional",
+      "establishment": "Establishment"
+    },
+    "columns": {
+      "name": "Name",
+      "kind": "Type",
+      "submittedAt": "Submitted on",
+      "actions": "Actions",
+      "status": "Status"
+    },
+    "open": "Open the file",
+    "errorTitle": "Verifications",
+    "back": "Back to the queue",
+    "loadError": "The file could not be loaded.",
+    "approve": "Validate",
+    "reject": "Reject",
+    "approved": "File validated",
+    "rejected": "File rejected",
+    "documents": "Documents",
+    "noDocuments": "No document submitted.",
+    "openDocument": "Open (link valid for 5 minutes)",
+    "reasonLabel": "Reason for the rejection",
+    "reasonRequired": "A reason is required to reject a file.",
+    "confirmReject": "Confirm the rejection",
+    "cancel": "Cancel",
+    "fields": {
+      "profession": "Profession",
+      "orderNumber": "Order number",
+      "kind": "Kind",
+      "legalId": "Legal identifier",
+      "sites": "Sites"
+    },
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending",
+      "pending_verification": "Pending verification",
+      "verified": "Verified",
+      "published": "Published",
+      "rejected": "Rejected",
+      "suspended": "Suspended"
+    },
+    "intro": "Professional and establishment files awaiting validation, oldest first.",
+    "queueTitle": "Queue",
+    "detailIntro": "Review the information and the documents, then approve or reject the file.",
+    "informationTitle": "Information",
+    "decisionTitle": "Decision"
+  },
+  "suspensions": {
+    "title": "Suspensions",
+    "kindLabel": "Type",
+    "kind": {
+      "professional": "Professional",
+      "establishment": "Establishment"
+    },
+    "queryLabel": {
+      "professional": "Name, e-mail or identifier",
+      "establishment": "Name or identifier"
+    },
+    "queryTooShort": "Enter at least 2 characters.",
+    "search": "Search",
+    "noResult": "No result",
+    "select": "Select",
+    "reasonLabel": "Reason for the suspension",
+    "reasonRequired": "A reason is required.",
+    "untilLabel": "Until (optional)",
+    "cancelAppointments": "Cancel and fully refund upcoming appointments",
+    "suspend": "Suspend",
+    "lift": "Lift the suspension",
+    "suspended": "Suspension recorded",
+    "lifted": "Suspension lifted",
+    "errorTitle": "Suspensions",
+    "cancel": "Cancel",
+    "intro": "Suspend or reinstate a professional or an establishment; a reason is required.",
+    "searchTitle": "Find an account",
+    "resultsTitle": "Results",
+    "columns": {
+      "name": "Name",
+      "email": "E-mail",
+      "status": "Status",
+      "actions": "Actions"
+    }
+  },
+  "referentials": {
+    "title": "Referentials",
+    "kindLabel": "Referential",
+    "kinds": {
+      "specialties": "Specialties",
+      "professions": "Professions",
+      "communes": "Communes",
+      "neighbourhoods": "Neighbourhoods"
+    },
+    "columns": {
+      "code": "Code",
+      "label": "Label",
+      "parentCode": "Parent",
+      "requiresOrder": "Order",
+      "active": "Active",
+      "actions": "Actions"
+    },
+    "empty": "No entry.",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "edit": "Edit",
+    "add": "Add an entry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Entry saved",
+    "required": "Required",
+    "errorTitle": "Referentials",
+    "form": {
+      "code": "Code",
+      "label": "Label",
+      "parentCode": "Parent code (commune)",
+      "requiresOrder": "Registered with an Order",
+      "active": "Active"
+    },
+    "intro": "The platform reference lists: specialties, professions, communes and neighbourhoods.",
+    "listTitle": "Reference entries",
+    "activeBadge": "Active",
+    "inactive": "Inactive"
+  },
+  "support": {
+    "title": "Support",
+    "emailLabel": "E-mail",
+    "emailRequired": "The e-mail is required.",
+    "emailInvalid": "The e-mail is invalid.",
+    "search": "Search",
+    "noResult": "No result",
+    "errorTitle": "Support",
+    "profession": "Profession",
+    "statusLabel": "Verification status",
+    "memberships": "Establishments and roles",
+    "noMembership": "No establishment.",
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending",
+      "verified": "Verified",
+      "rejected": "Rejected",
+      "suspended": "Suspended"
+    },
+    "intro": "Administrative record of a professional account found by email; every consultation is logged.",
+    "searchTitle": "Find an account",
+    "kinds": {
+      "practice": "Practice",
+      "clinic": "Clinic",
+      "medical_centre": "Medical centre",
+      "hospital": "Hospital",
+      "maternity": "Maternity"
+    },
+    "columns": {
+      "establishment": "Establishment",
+      "roles": "Roles",
+      "status": "Status"
     }
   }
 }

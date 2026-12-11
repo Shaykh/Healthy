@@ -67,6 +67,11 @@
   padding: var(--hy-space-32) var(--hy-space-24);
 }
 
+.shell__breadcrumb {
+  display: block;
+  margin-bottom: var(--hy-space-16);
+}
+
 .shell__footer {
   padding: var(--hy-space-16) var(--hy-space-24);
   border-top: 1px solid var(--hy-color-border-default);
@@ -76,4 +81,24 @@
 
 .shell__footer-text {
   margin: 0;
+}
+
+.shell__nav {
+  display: flex;
+  gap: var(--hy-space-16);
+  flex: 1;
+  margin-inline-start: var(--hy-space-24);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--hy-density-touch-target);
+    color: var(--hy-color-text-primary);
+    text-decoration: none;
+  }
+
+  .shell__link--active {
+    font-weight: var(--hy-font-weight-bold);
+    text-decoration: underline;
+  }
 }

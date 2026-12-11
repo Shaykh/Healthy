@@ -57,6 +57,7 @@ describe('ShellComponent', () => {
     expect(el.querySelector('main')).not.toBeNull();
     expect(el.querySelector('header app-account-menu')).not.toBeNull();
     expect(el.querySelector('header app-establishment-selector')).not.toBeNull();
+    expect(el.querySelector('main hy-route-breadcrumb')).not.toBeNull();
   });
 
   it('Given_FrenchSelected_When_LanguageChanges_Then_TextsAreTranslatedAndPreferenceIsStored', async () => {

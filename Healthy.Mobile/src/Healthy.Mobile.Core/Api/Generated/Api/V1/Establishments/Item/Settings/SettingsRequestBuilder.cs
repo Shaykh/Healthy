@@ -61,7 +61,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.Item.Settings
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentSettings>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentSettings.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Modifier les paramètres de l&apos;établissement dans les bornes de la plateforme
+        /// Chaque modification crée une version et publie `directory.establishment-settings-changed` ; refus `400` `directory.setting_out_of_bounds` hors des bornes (RG-082, RG-083, US-019).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentSettings"/></returns>
         /// <param name="body">The request body</param>
@@ -111,7 +111,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.Item.Settings
             return requestInfo;
         }
         /// <summary>
-        /// Modifier les paramètres de l&apos;établissement dans les bornes de la plateforme
+        /// Chaque modification crée une version et publie `directory.establishment-settings-changed` ; refus `400` `directory.setting_out_of_bounds` hors des bornes (RG-082, RG-083, US-019).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

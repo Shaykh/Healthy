@@ -159,7 +159,8 @@ paths:
   /api/v1/directory/referentials/{kind}:
     get:
       operationId: listReferentials
-      summary: Lister un référentiel (spécialités, communes, quartiers)
+      summary: Lister un référentiel (spécialités, professions, communes, quartiers)
+      description: 'Les entrées désactivées ne sont pas proposées, sauf avec `includeInactive=true` (back-office) ; une entrée désactivée reste lisible par les profils qui la portent (US-015).'
       tags:
       - Annuaire
       x-service: Directory
@@ -171,6 +172,16 @@ paths:
         required: true
         schema:
           type: string
+          enum:
+          - specialties
+          - professions
+          - communes
+          - neighbourhoods
+      - name: includeInactive
+        in: query
+        schema:
+          type: boolean
+          default: false
       security: []
       responses:
         '200':
@@ -211,7 +222,56 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
+  /api/v1/establishments/mine:
+    get:
+      operationId: getMyEstablishments
+      summary: Lister mes établissements (nom, type, statut), ceux de mon claim establishments
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-110
+      x-abac: none
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /api/v1/establishments/{establishmentId}:
+    get:
+      operationId: getEstablishment
+      summary: Consulter un établissement de l'établissement actif (statut, motif de refus, blocages de publication)
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Establishment'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
     put:
       operationId: updateEstablishment
       summary: Modifier un établissement
@@ -253,6 +313,7 @@ paths:
     post:
       operationId: submitEstablishmentForVerification
       summary: Soumettre l'établissement à la vérification
+      description: 'Refus `400` `directory.missing_site` si aucun site complet n''est renseigné (commune, adresse ou point de repère, horaires ; position ou commune seule), et `400` `directory.missing_authorisation` si aucune autorisation d''ouverture ou d''exercice n''est déposée (RG-012, US-009). Publie `directory.establishment-submitted`.'
       tags:
       - Établissements
       x-service: Directory
@@ -282,6 +343,35 @@ paths:
         '400':
           $ref: '#/components/responses/Problem'
   /api/v1/establishments/{establishmentId}/sites:
+    get:
+      operationId: listSites
+      summary: Lister les sites d'un établissement de l'établissement actif
+      tags:
+      - Établissements
+      x-service: Directory
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sites'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
     post:
       operationId: addSite
       summary: Ajouter un site (adresse, point de repère, position, horaires)
@@ -323,7 +413,7 @@ paths:
   /api/v1/establishments/{establishmentId}/verify:
     post:
       operationId: verifyEstablishment
-      summary: Valider un établissement (back-office)
+      summary: Valider un établissement (back-office) ; sur un établissement suspendu, lève la suspension
       tags:
       - Vérification
       x-service: Directory
@@ -355,6 +445,7 @@ paths:
     post:
       operationId: rejectEstablishment
       summary: Refuser un établissement avec motif (back-office)
+      description: 'Refus `400` `verification.reason_required` sans motif (RG-014).'
       tags:
       - Vérification
       x-service: Directory
@@ -392,6 +483,7 @@ paths:
     post:
       operationId: suspendEstablishment
       summary: Suspendre un établissement (back-office)
+      description: 'Refus `400` `verification.reason_required` sans motif ; `cancelUpcomingAppointments` est transmis dans l''événement `directory.establishment-suspended` (US-014, RG-015).'
       tags:
       - Administration
       x-service: Directory
@@ -425,10 +517,63 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
+  /api/v1/verifications/establishments:
+    get:
+      operationId: listPendingEstablishmentVerifications
+      summary: Lister les établissements en attente de vérification (back-office)
+      tags:
+      - Vérification
+      x-service: Directory
+      x-policy: POL-190
+      x-abac: none
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Fields'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedVerifications'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/verifications/establishments/{establishmentId}:
+    get:
+      operationId: getEstablishmentForVerification
+      summary: Consulter le dossier d'un établissement (établissement, sites, justificatifs déposés) (back-office)
+      tags:
+      - Vérification
+      x-service: Directory
+      x-policy: POL-190
+      x-abac: none
+      parameters:
+      - name: establishmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentVerificationFile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /api/v1/directory/referentials/{kind}/{code}:
     put:
       operationId: upsertReferential
-      summary: Créer ou modifier une entrée de référentiel
+      summary: Créer ou modifier une entrée de référentiel (y compris son activation ou sa désactivation)
       tags:
       - Administration
       x-service: Directory
@@ -589,6 +734,70 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /api/v1/admin/professionals:
+    get:
+      operationId: adminSearchProfessionals
+      summary: Rechercher un professionnel par nom ou e-mail, quel que soit son statut (back-office)
+      description: 'Recherche insensible à la casse, « contient », sur le prénom, le nom, « prénom nom » et l''e-mail ; professionnels non supprimés ; 20 résultats au plus, triés par nom puis prénom. `q` absent ou hors bornes : `400`. Aucun résultat : liste vide. Une recherche n''est pas une consultation de dossier : aucune entrée au journal d''audit.'
+      tags:
+      - Administration
+      x-service: Staff
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - name: q
+        in: query
+        required: true
+        description: Texte recherché (2 à 100 caractères après rognage)
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProfessionalSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/admin/establishments:
+    get:
+      operationId: adminSearchEstablishments
+      summary: Rechercher un établissement par nom, quel que soit son statut (back-office)
+      description: 'Recherche insensible à la casse, « contient », sur le nom ; établissements non supprimés ; 20 résultats au plus, triés par nom. `q` absent ou hors bornes : `400`. Aucun résultat : liste vide. Une recherche n''est pas une consultation de dossier : aucune entrée au journal d''audit.'
+      tags:
+      - Administration
+      x-service: Directory
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - name: q
+        in: query
+        required: true
+        description: Texte recherché (2 à 100 caractères après rognage)
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
   /api/v1/admin/payments:
     get:
       operationId: listPlatformPayments
@@ -654,6 +863,7 @@ paths:
     put:
       operationId: updateEstablishmentSettings
       summary: Modifier les paramètres de l'établissement dans les bornes de la plateforme
+      description: 'Chaque modification crée une version et publie `directory.establishment-settings-changed` ; refus `400` `directory.setting_out_of_bounds` hors des bornes (RG-082, RG-083, US-019).'
       tags:
       - Établissements
       x-service: Directory
@@ -823,6 +1033,7 @@ paths:
     post:
       operationId: submitProfessionalForVerification
       summary: Soumettre mon profil à la vérification
+      description: 'Refus `400` `staff.missing_document` en nommant les pièces manquantes par leurs codes dans l''extension `missingDocuments` (RG-010, US-007).'
       tags:
       - Professionnels
       x-service: Staff
@@ -844,7 +1055,7 @@ paths:
   /api/v1/professionals/{professionalId}/verify:
     post:
       operationId: verifyProfessional
-      summary: Valider un professionnel (back-office)
+      summary: Valider un professionnel (back-office) ; sur un professionnel suspendu, lève la suspension
       tags:
       - Vérification
       x-service: Staff
@@ -876,6 +1087,7 @@ paths:
     post:
       operationId: rejectProfessional
       summary: Refuser un professionnel avec motif (back-office)
+      description: 'Refus `400` `verification.reason_required` sans motif (RG-014).'
       tags:
       - Vérification
       x-service: Staff
@@ -913,6 +1125,7 @@ paths:
     post:
       operationId: suspendProfessional
       summary: Suspendre un professionnel (back-office)
+      description: 'Refus `400` `verification.reason_required` sans motif ; `cancelUpcomingAppointments` est transmis dans l''événement `staff.professional-suspended` (US-014, RG-015).'
       tags:
       - Administration
       x-service: Staff
@@ -946,10 +1159,10 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
-  /api/v1/verifications:
+  /api/v1/verifications/professionals:
     get:
-      operationId: listPendingVerifications
-      summary: Lister les vérifications en attente (professionnels et établissements)
+      operationId: listPendingProfessionalVerifications
+      summary: Lister les professionnels en attente de vérification (back-office)
       tags:
       - Vérification
       x-service: Staff
@@ -970,10 +1183,127 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+  /api/v1/verifications/professionals/{professionalId}:
+    get:
+      operationId: getProfessionalForVerification
+      summary: Consulter le dossier d'un professionnel (profil et justificatifs déposés) (back-office)
+      tags:
+      - Vérification
+      x-service: Staff
+      x-policy: POL-190
+      x-abac: none
+      parameters:
+      - name: professionalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfessionalProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/support/professionals:
+    get:
+      operationId: supportSearchProfessionals
+      summary: Rechercher un compte professionnel par e-mail pour l'assistance (données administratives)
+      description: 'Identité, e-mail, statut de vérification, appartenances et rôles ; aucun justificatif ni motif de refus. Chaque consultation est journalisée (`staff.admin-action-recorded`, action `support-view`, RG-019). Aucun résultat : liste vide.'
+      tags:
+      - Administration
+      x-service: Staff
+      x-policy: POL-193
+      x-abac: none
+      parameters:
+      - name: email
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportProfessionalAccounts'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/support/establishments:
+    get:
+      operationId: supportGetEstablishments
+      summary: Obtenir le nom, le type et le statut d'établissements par identifiants pour l'assistance
+      description: 'Résumés (identifiant, nom, type, statut) des établissements non supprimés dont l''identifiant est donné ; un identifiant inconnu ou supprimé est simplement absent (pas de `404`). `ids` : 1 à 50 UUID, séparés par des virgules ; absent, vide, plus de 50 ou UUID invalide : `400`. Aucune entrée au journal d''audit : la consultation du compte est déjà journalisée par `supportSearchProfessionals` (`support-view`, RG-019) et les noms d''établissements ne sont pas des données personnelles.'
+      tags:
+      - Administration
+      x-service: Directory
+      x-policy: POL-193
+      x-abac: none
+      parameters:
+      - name: ids
+        in: query
+        required: true
+        style: form
+        explode: false
+        description: Identifiants des établissements (1 à 50 UUID distincts, séparés par des virgules)
+        schema:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentSummaries'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
   /api/v1/memberships:
+    get:
+      operationId: listMembers
+      summary: Lister les membres et invitations de l'établissement actif
+      tags:
+      - Établissements
+      x-service: Staff
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Memberships'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
     post:
       operationId: inviteMember
       summary: Inviter un professionnel dans l'établissement actif
+      description: 'Invitation envoyée par e-mail, valable 7 jours (RG-017). Refus `400` `staff.practitioner_requires_verification` pour le rôle `practitioner` d''un professionnel non vérifié (RG-011).'
       tags:
       - Établissements
       x-service: Staff
@@ -1005,6 +1335,7 @@ paths:
     put:
       operationId: updateMemberRoles
       summary: Modifier les rôles d'un membre
+      description: 'Refus `400` `staff.practitioner_requires_verification` (RG-011) et `staff.last_establishment_admin` si le dernier `establishment_admin` actif perdrait son rôle (RG-017).'
       tags:
       - Établissements
       x-service: Staff
@@ -1024,6 +1355,95 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MembershipRolesInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: revokeMembership
+      summary: Retirer un membre actif ou annuler une invitation (statut revoked)
+      description: 'Refus `400` `staff.last_establishment_admin` si le dernier `establishment_admin` actif serait retiré (RG-017). Publie `staff.membership-changed` (statut `revoked`). `404` hors de l''établissement actif.'
+      tags:
+      - Établissements
+      x-service: Staff
+      x-policy: POL-111
+      x-abac: active-establishment
+      parameters:
+      - name: membershipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '204':
+          description: Succès
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/invitations/{token}:
+    get:
+      operationId: getInvitation
+      summary: Consulter une invitation reçue par e-mail (établissement, rôles, expiration)
+      description: 'Le jeton est celui du lien reçu par e-mail ; l''e-mail du compte connecté doit être celui de l''invitation, sinon `404`. Une invitation de plus de 7 jours est renvoyée avec le statut `expired` (US-010).'
+      tags:
+      - Établissements
+      x-service: Staff
+      x-policy: POL-140
+      x-abac: self
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/invitations/{token}/accept:
+    post:
+      operationId: acceptInvitation
+      summary: Accepter une invitation (l'appartenance devient active)
+      description: 'L''e-mail du compte connecté doit être celui de l''invitation, sinon `404`. Refus `400` `staff.invitation_expired` au-delà de 7 jours ; `practitioner` refusé (`staff.practitioner_requires_verification`) tant que le professionnel n''est pas vérifié (RG-011). Le claim `establishments` est mis à jour de façon asynchrone.'
+      tags:
+      - Établissements
+      x-service: Staff
+      x-policy: POL-140
+      x-abac: self
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: Succès
@@ -1064,6 +1484,7 @@ paths:
     post:
       operationId: createAct
       summary: Créer un acte
+      description: 'Refus `400` `staff.act_duration_invalid` si la durée n''est pas un multiple de 5 entre 5 et 240 minutes (RG-018). Refus `404` `staff.act_professional_not_practitioner` si `professionalId` n''est pas membre actif avec le rôle `practitioner` de l''établissement actif (hors portée).'
       tags:
       - Professionnels
       x-service: Staff
@@ -1091,10 +1512,13 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /api/v1/acts/{actId}:
     put:
       operationId: updateAct
       summary: Modifier un acte
+      description: 'Refus `400` `staff.act_duration_invalid` si la durée n''est pas un multiple de 5 entre 5 et 240 minutes (RG-018). Refus `404` `staff.act_professional_not_practitioner` si `professionalId` n''est pas membre actif avec le rôle `practitioner` de l''établissement actif (hors portée).'
       tags:
       - Professionnels
       x-service: Staff
@@ -2396,9 +2820,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/CoverageCatalog'
   /api/v1/documents:
+    get:
+      operationId: listVerificationDocuments
+      summary: Lister les justificatifs déposés pour un dossier (professionnel ou établissement)
+      description: 'Réservé au professionnel concerné, à l''administrateur de l''établissement propriétaire, à `verifier` et à `platform_admin` ; hors de cette portée, `404`. Une lecture par un rôle de plateforme est journalisée.'
+      tags:
+      - Vérification
+      x-service: Compliance
+      x-policy: POL-191
+      x-abac: self | none
+      parameters:
+      - name: subjectId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documents'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
     post:
       operationId: uploadVerificationDocument
       summary: Déposer un justificatif (professionnel ou établissement)
+      description: 'PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n''est ni le professionnel connecté ni un établissement qu''il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).'
       tags:
       - Vérification
       x-service: Compliance
@@ -2481,6 +2935,11 @@ components:
             type: array
             items:
               type: string
+        missingDocuments:
+          type: array
+          description: Pour `staff.missing_document` seulement, codes des pièces manquantes, que le client traduit (`diploma`, `identity`, `order_registration`, `practice_authorisation`).
+          items:
+            type: string
       required:
       - title
       - status
@@ -2621,6 +3080,13 @@ components:
           type: string
         parentCode:
           type: string
+        active:
+          type: boolean
+          default: true
+          description: Une entrée désactivée n'est plus proposée mais reste lisible par les profils qui la portent
+        requiresOrderRegistration:
+          type: boolean
+          description: Professions seulement ; vrai si la profession est inscrite à un Ordre (pièce exigée par RG-010)
       required:
       - code
       - label
@@ -2663,6 +3129,7 @@ components:
           enum:
           - draft
           - pending_verification
+          - verified
           - published
           - rejected
           - suspended
@@ -2670,6 +3137,44 @@ components:
           type: string
         phone:
           type: string
+        rejectionReason:
+          type: string
+          description: Motif du refus, présent quand le statut est `rejected` (RG-014)
+        publicationBlockers:
+          type: array
+          description: Raisons pour lesquelles un établissement `verified` n'est pas `published` (RG-013, US-009)
+          items:
+            type: string
+            enum:
+            - no_verified_practitioner
+    EstablishmentSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+        status:
+          type: string
+          enum:
+          - draft
+          - pending_verification
+          - verified
+          - published
+          - rejected
+          - suspended
+      required:
+      - id
+      - name
+      - kind
+      - status
+    EstablishmentSummaries:
+      type: array
+      items:
+        $ref: '#/components/schemas/EstablishmentSummary'
     SiteInput:
       type: object
       properties:
@@ -2709,11 +3214,40 @@ components:
           type: string
         location:
           $ref: '#/components/schemas/GeoPoint'
+        openingHours:
+          type: object
+          description: Horaires tels que saisis (`SiteInput.openingHours`) ; absent si non renseignés
+        complete:
+          type: boolean
+          description: Site complet au sens de RG-012 (commune, adresse ou point de repère, horaires), exigé pour soumettre l'établissement
+      required:
+      - complete
+    Sites:
+      type: array
+      items:
+        $ref: '#/components/schemas/Site'
+    EstablishmentVerificationFile:
+      type: object
+      description: Dossier d'un établissement pour le back-office
+      properties:
+        establishment:
+          $ref: '#/components/schemas/Establishment'
+        sites:
+          $ref: '#/components/schemas/Sites'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentRef'
+      required:
+      - establishment
+      - sites
+      - documents
     RejectionInput:
       type: object
       properties:
         reason:
           type: string
+          minLength: 1
       required:
       - reason
     SuspensionInput:
@@ -2721,9 +3255,14 @@ components:
       properties:
         reason:
           type: string
+          minLength: 1
         until:
           type: string
           format: date-time
+        cancelUpcomingAppointments:
+          type: boolean
+          default: false
+          description: Annuler et rembourser intégralement les rendez-vous futurs (RG-015, US-014 critère 2)
       required:
       - reason
     ProfessionalProfileInput:
@@ -2773,6 +3312,91 @@ components:
           - verified
           - rejected
           - suspended
+        rejectionReason:
+          type: string
+          description: Motif du refus, présent quand le statut est `rejected` (RG-014)
+        orderNumber:
+          type: string
+        gender:
+          type: string
+        bio:
+          type: string
+        documents:
+          type: array
+          description: Justificatifs déposés (projection des événements `compliance.verification-document-added` ; contenu et lien par `getVerificationDocument`)
+          items:
+            $ref: '#/components/schemas/DocumentRef'
+    SupportProfessionalAccount:
+      type: object
+      description: Données administratives d'un compte professionnel pour le support (RG-019) ; ni justificatif ni motif de refus
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        profession:
+          type: string
+        verificationStatus:
+          type: string
+          enum:
+          - draft
+          - pending
+          - verified
+          - rejected
+          - suspended
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+      required:
+      - id
+      - firstName
+      - lastName
+      - email
+      - verificationStatus
+      - memberships
+    SupportProfessionalAccounts:
+      type: array
+      items:
+        $ref: '#/components/schemas/SupportProfessionalAccount'
+    AdminProfessionalSummary:
+      type: object
+      description: Résumé administratif d'un professionnel pour la recherche du back-office ; ni justificatif ni motif de refus
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        profession:
+          type: string
+        verificationStatus:
+          type: string
+          enum:
+          - draft
+          - pending
+          - verified
+          - rejected
+          - suspended
+      required:
+      - id
+      - firstName
+      - lastName
+      - email
+      - verificationStatus
+    AdminProfessionalSummaries:
+      type: array
+      items:
+        $ref: '#/components/schemas/AdminProfessionalSummary'
     Verification:
       type: object
       properties:
@@ -2862,6 +3486,18 @@ components:
           - invited
           - active
           - revoked
+          - expired
+        professionalEmail:
+          type: string
+          description: E-mail de l'invité (invitation non encore acceptée comprise)
+        expiresAt:
+          type: string
+          format: date-time
+          description: Expiration de l'invitation (7 jours après l'envoi, RG-017)
+    Memberships:
+      type: array
+      items:
+        $ref: '#/components/schemas/Membership'
     ActInput:
       type: object
       properties:
@@ -3665,9 +4301,11 @@ components:
         subjectId:
           type: string
           format: uuid
+          description: Professionnel (claim professional_id) ou établissement administré auquel le justificatif se rattache
       required:
       - file
       - kind
+      - subjectId
     Document:
       type: object
       properties:
@@ -3676,6 +4314,14 @@ components:
           format: uuid
         kind:
           type: string
+        subjectKind:
+          type: string
+          enum:
+          - professional
+          - establishment
+        subjectId:
+          type: string
+          format: uuid
         fileName:
           type: string
         sizeBytes:
@@ -3683,6 +4329,22 @@ components:
         uploadedAt:
           type: string
           format: date-time
+    Documents:
+      type: array
+      items:
+        $ref: '#/components/schemas/Document'
+    DocumentRef:
+      type: object
+      description: Référence d'un justificatif déposé (identifiant et type), sans métadonnée de fichier
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+      required:
+      - id
+      - kind
     DocumentLink:
       type: object
       properties:
@@ -3714,9 +4376,31 @@ components:
           maximum: 100
         reminders:
           type: array
+          maxItems: 5
+          description: |-
+            Rappels envoyés au patient (RG-039). Chaque valeur est soit une durée ISO 8601 avant le rendez-vous (`PT<n>H` ou `PT<n>M`, `n` de 1 à 999),
+            soit `D-1@HH:MM`, la veille à l'heure locale de l'établissement (fuseau `Africa/Abidjan`). Défaut : `["D-1@18:00", "PT2H"]`.
+            Une valeur hors de ce format est refusée avec `directory.setting_out_of_bounds`.
+          default:
+          - D-1@18:00
+          - PT2H
           items:
             type: string
-            example: PT2H
+            pattern: ^(PT[1-9][0-9]{0,2}[HM]|D-1@([01][0-9]|2[0-3]):[0-5][0-9])$
+            example: D-1@18:00
+            examples:
+            - D-1@18:00
+            - PT2H
+            - PT30M
+        version:
+          type: integer
+          readOnly: true
+          description: Numéro de la version en vigueur (chaque modification en crée une)
+        effectiveFrom:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Instant d'enregistrement de la version ; elle ne s'applique pas aux rendez-vous déjà pris (RG-083)
     PlatformSettings:
       type: object
       properties:

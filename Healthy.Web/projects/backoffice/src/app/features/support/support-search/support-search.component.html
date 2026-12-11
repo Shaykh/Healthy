@@ -1,0 +1,80 @@
+<app-ui-page-header [level]="2" [title]="'support.title' | transloco" [intro]="'support.intro' | transloco" />
+
+<app-ui-section-card [level]="3" [title]="'support.searchTitle' | transloco">
+  <form class="support__search" (submit)="$event.preventDefault(); search()">
+    <mat-form-field>
+      <mat-label>{{ 'support.emailLabel' | transloco }}</mat-label>
+      <input matInput type="email" autocomplete="off" [formControl]="email" required />
+      <mat-error>
+        @if (email.hasError('email')) {
+          {{ 'support.emailInvalid' | transloco }}
+        } @else {
+          {{ 'support.emailRequired' | transloco }}
+        }
+      </mat-error>
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="busy()">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      {{ 'support.search' | transloco }}
+    </button>
+  </form>
+</app-ui-section-card>
+
+@if (searched() && accounts().length === 0) {
+  <app-ui-empty-state class="support__empty" data-testid="no-result" icon="search_off" [message]="'support.noResult' | transloco" />
+}
+@for (account of accounts(); track account.id) {
+  <app-ui-section-card class="support__card" data-testid="account" [level]="3" [title]="(account.firstName ?? '') + ' ' + (account.lastName ?? '')">
+    <span actions class="support__status">
+      <span class="support__status-label">{{ 'support.statusLabel' | transloco }}</span>
+      <app-ui-status-badge
+        [label]="'support.status.' + account.verificationStatus | transloco"
+        [severity]="severity(account.verificationStatus ?? '')"
+      />
+    </span>
+    <app-ui-info-list
+      class="support__dl"
+      emptyLabel="—"
+      [items]="[
+        { label: 'support.emailLabel' | transloco, value: account.email },
+        { label: 'support.profession' | transloco, value: account.profession },
+      ]"
+    />
+    <h4 class="support__subtitle">{{ 'support.memberships' | transloco }}</h4>
+    @if (account.memberships.length === 0) {
+      <app-ui-empty-state data-testid="no-membership" icon="domain_disabled" [message]="'support.noMembership' | transloco" />
+    } @else {
+      <table mat-table [dataSource]="account.memberships" class="support__memberships">
+        <ng-container matColumnDef="establishment">
+          <th mat-header-cell *matHeaderCellDef scope="col">{{ 'support.columns.establishment' | transloco }}</th>
+          <td mat-cell *matCellDef="let m">
+            @let establishment = establishments().get(m.establishmentId);
+            @if (establishment) {
+              <span class="support__establishment-name">{{ establishment.name }}</span>
+              <span class="support__establishment-kind">{{ kindLabel(establishment.kind) }}</span>
+              <span data-testid="establishment-status">
+                <app-ui-status-badge [label]="establishmentStatusLabel(establishment.status)" [severity]="severity(establishment.status)" />
+              </span>
+            } @else {
+              <code>{{ m.establishmentId }}</code>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="roles">
+          <th mat-header-cell *matHeaderCellDef scope="col">{{ 'support.columns.roles' | transloco }}</th>
+          <td mat-cell *matCellDef="let m">@for (role of m.roles ?? []; track role; let last = $last) {{{ 'membership.roles.' + role | transloco }}@if (!last) {, }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef scope="col">{{ 'support.columns.status' | transloco }}</th>
+          <td mat-cell *matCellDef="let m">
+            @if (m.status) {
+              <app-ui-status-badge [label]="'membership.status.' + m.status | transloco" [severity]="severity(m.status)" />
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="membershipColumns"></tr>
+        <tr mat-row class="support__membership" *matRowDef="let row; columns: membershipColumns"></tr>
+      </table>
+    }
+  </app-ui-section-card>
+}

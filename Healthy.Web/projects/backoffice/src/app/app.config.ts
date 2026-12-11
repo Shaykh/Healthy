@@ -9,6 +9,7 @@ import { MAT_ICON_DEFAULT_OPTIONS } from '@angular/material/icon';
 import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 
+import { provideHealthyApi } from '@healthy/shared/api';
 import { AuthService } from '@healthy/shared/auth';
 import {
   authBearerInterceptor,
@@ -25,6 +26,8 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     { provide: GATEWAY_CONFIG, useFactory: () => environment },
+    // Client d'API généré (écrans de l'itération 12) : URL racine = Gateway ; sans lui, https://api.healthy.ci du contrat.
+    provideHealthyApi(),
     ...provideBackofficeAuth(),
     provideAppTransloco(),
     provideAppInitializer(() => {

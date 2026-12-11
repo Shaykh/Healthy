@@ -1,11 +1,13 @@
-# Development infrastructure: PostgreSQL, RabbitMQ, Redis, Keycloak.
+# Development infrastructure: PostgreSQL (PostGIS), RabbitMQ, Redis, Keycloak, MinIO (object storage) and Mailpit (development SMTP).
 # Run APIs and Gateway on the host (dotnet run / F5); they connect to these services.
 # Full stack (APIs, Gateway, back-office in containers):
 #   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 
 services:
   postgres:
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    # Iteration 12 (D17): the official PostGIS image of the same major version (PostgreSQL 19, PostGIS 3.7), pinned by digest.
+    # Licences: PostgreSQL (PostgreSQL licence), PostGIS (GPL-2.0-or-later, used as a server extension).
+    image: postgis/postgis:19-3.7-alpine@sha256:e26b52b9482e07093cd79d8d302f5615bf452fd9d8584e2673762fd3394a1db4
     container_name: healthy-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -13,6 +15,8 @@ services:
       # Itération 09 (D2) : mots de passe des rôles healthy_migrator et healthy_app, lus par docker/postgres/init.sh.
       HEALTHY_DB_APP_PASSWORD: ${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
       HEALTHY_DB_MIGRATOR_PASSWORD: ${HEALTHY_DB_MIGRATOR_PASSWORD:-healthy_migrator_dev}
+      # Iteration 12 (D3): read-only system role of Directory (pending establishment verifications view only).
+      HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD: ${HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD:-healthy_directory_system_dev}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -24,6 +28,7 @@ services:
       - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
       - ./docker/postgres/init.sql:/opt/healthy/postgres/init.sql:ro
       - ./docker/postgres/init-database.sql:/opt/healthy/postgres/init-database.sql:ro
+      - ./docker/postgres/init-directory.sql:/opt/healthy/postgres/init-directory.sql:ro
     healthcheck:
       # TCP probe (-h 127.0.0.1): during init.sh, the image runs a temporary server listening on the Unix socket only;
       # a socket probe would report the container healthy before the real server accepts TCP connections (migrations job).
@@ -104,5 +109,40 @@ services:
       retries: 20
       start_period: 40s
 
+  minio:
+    # Iteration 12 (D5): object storage of the verification documents (S3 API). The upstream minio/minio images are no longer published
+    # (repository archived in April 2026): MinIO is built from the sources of the pinned tag RELEASE.2025-10-15T17-29-55Z
+    # (docker/minio/Dockerfile; GNU AGPLv3, internal use). The image carries its own health check; the private bucket
+    # "healthy-verification-documents" is created by the Compliance API at startup.
+    build:
+      context: ./docker/minio
+    image: healthy-minio:RELEASE.2025-10-15T17-29-55Z
+    container_name: healthy-minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-healthy-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-healthy-minio-dev}
+      # Static development key for server-side encryption (SSE-KMS) until OpenBao (iteration 19): format <name>:<base64 of 32 bytes>. Development value only.
+      MINIO_KMS_SECRET_KEY: ${MINIO_KMS_SECRET_KEY:-healthy-dev-key:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"   # S3 API
+      - "${MINIO_CONSOLE_PORT:-9001}:9001" # Console
+    volumes:
+      - healthy_minio_data:/data
+
+  mailpit:
+    # Iteration 12 (D8): development SMTP server and web inbox (MIT licence), used by Keycloak and Notification.
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    container_name: healthy-mailpit
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025" # SMTP
+      - "${MAILPIT_UI_PORT:-8025}:8025"   # Web inbox and API
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   healthy_postgres_data:
+  healthy_minio_data:

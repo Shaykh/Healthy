@@ -31,6 +31,7 @@ final class OidcBrowser {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Pattern FORM_ACTION = Pattern.compile("<form[^>]*action=\"([^\"]*)\"");
+    private static final Pattern REGISTRATION_LINK = Pattern.compile("href=\"([^\"]*login-actions/registration[^\"]*)\"");
 
     private final HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager())
             .followRedirects(HttpClient.Redirect.NEVER).build();
@@ -56,6 +57,17 @@ final class OidcBrowser {
                 + "&redirect_uri=" + enc(redirectUri) + "&response_type=code&scope=openid&state=s&code_challenge=" + challenge
                 + "&code_challenge_method=S256";
         return follow(send(HttpRequest.newBuilder(URI.create(url)).GET().build()));
+    }
+
+    /** Suit le lien « S\'inscrire » de la page de connexion reçue et renvoie le formulaire d\'inscription (le formulaire courant devient celui-ci). */
+    Page openRegistration(Page loginPage) throws IOException, InterruptedException {
+        var matcher = REGISTRATION_LINK.matcher(loginPage.body());
+        if (!matcher.find()) {
+            throw new IllegalStateException("No registration link on the login page");
+        }
+        var url = matcher.group(1).replace("&amp;", "&");
+        var target = URI.create(KeycloakFixture.baseUrl() + "/").resolve(url);
+        return follow(send(HttpRequest.newBuilder(target).GET().build()));
     }
 
     /** Envoie le formulaire courant (l'action est lue dans la dernière page reçue). */

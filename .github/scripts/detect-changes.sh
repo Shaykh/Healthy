@@ -15,9 +15,9 @@
 # déclenche tous les jobs. Toute modification de ce script, de son test ou de ci.yml déclenche aussi tous les jobs.
 set -euo pipefail
 
-SOLUTIONS=(Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff)
+SOLUTIONS=(Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory)
 # Solutions dotées d'un projet de tests d'intégration (job integration).
-INTEGRATION_SOLUTIONS=(Shared Billing Patient Staff Inventory Appointment MedicalRecords Notification)
+INTEGRATION_SOLUTIONS=(Shared Billing Patient Staff Inventory Appointment MedicalRecords Notification Compliance Directory)
 
 declare -A backend=()
 all=false web=false design_system=false mobile=false keycloak=false e2e=false audit=false format_e2e=false
@@ -59,7 +59,7 @@ classify() {
     Healthy.Shared/*)
       all_backend; e2e=true ;;
     Healthy.Gateway/* | Healthy.Appointment/* | Healthy.Billing/* | Healthy.Inventory/* | Healthy.MedicalRecords/* | \
-      Healthy.Notification/* | Healthy.Patient/* | Healthy.Staff/*)
+      Healthy.Notification/* | Healthy.Patient/* | Healthy.Staff/* | Healthy.Compliance/* | Healthy.Directory/*)
       local solution="${f%%/*}"
       backend[${solution#Healthy.}]=1; e2e=true ;;
     Healthy.E2E/*)
@@ -75,6 +75,9 @@ classify() {
     # Le test d'intégration de l'authenticator importe les realms de docker/keycloak.
     Healthy.Keycloak/* | docker/keycloak/*)
       keycloak=true; e2e=true ;;
+    # L'image MinIO construite depuis les sources est utilisée par MinioFixture (Shared.Testing : tests de Shared et de Compliance) et par la pile complète.
+    docker/minio/*)
+      backend[Shared]=1; backend[Compliance]=1; e2e=true ;;
     docker/* | docker-compose.yml | docker-compose.full.yml | .dockerignore | .env.example)
       e2e=true ;;
     # Sans effet sur ci.yml : documentation, planning, autres workflows (déclencheurs propres), outils hors CI.

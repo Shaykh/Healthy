@@ -1,0 +1,60 @@
+.members {
+  display: block;
+  max-inline-size: 64rem;
+  margin: 0 auto;
+}
+
+.members__table-wrap {
+  overflow-x: auto;
+}
+
+/* Tableau dans le style du tableau de bord (hd-backend-table). */
+.members__table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
+
+  inline-size: 100%;
+}
+
+.members__email {
+  font-weight: var(--hy-font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.members__expires {
+  margin-inline-start: var(--hy-space-8);
+  font-size: 0.75rem;
+  color: var(--hy-color-text-secondary);
+}
+
+.members__col-actions {
+  text-align: end;
+}
+
+.members__invite {
+  display: grid;
+  gap: var(--hy-space-16);
+  justify-items: start;
+}
+
+.members__roles-choice {
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-16);
+}
+
+.members__roles-error {
+  flex-basis: 100%;
+}
+
+.members__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+}

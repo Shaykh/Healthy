@@ -1,0 +1,3 @@
+ANY /health
+ANY /health/live
+ANY /health/ready

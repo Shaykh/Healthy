@@ -82,6 +82,8 @@ updates:
       - /Healthy.Appointment/src/Healthy.Appointment.Api
       - /Healthy.Billing/src/Healthy.Billing.Api
       - /Healthy.Web/projects/backoffice
+      - /Healthy.Compliance/src/Healthy.Compliance.Api
+      - /Healthy.Directory/src/Healthy.Directory.Api
       - /Healthy.Gateway/src/Healthy.Gateway
       - /Healthy.Inventory/src/Healthy.Inventory.Api
       - /Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api

@@ -6,16 +6,313 @@
   "shell": {
     "logoAlt": "Seneya Pro, back to home",
     "language": "Language",
-    "footer": "© {{year}} Seneya. All rights reserved."
+    "footer": "© {{year}} Seneya. All rights reserved.",
+    "navigation": "Main navigation",
+    "nav": {
+      "profile": "My profile",
+      "establishment": "My establishment"
+    }
+  },
+  "breadcrumb": {
+    "navAria": "Breadcrumb",
+    "home": "Home",
+    "profile": "My profile",
+    "establishment": "My establishment",
+    "members": "Members and invitations",
+    "acts": "Acts and fees",
+    "settings": "Settings",
+    "invitation": "Invitation",
+    "notFound": "Page not found"
   },
   "home": {
     "title": "Seneya professional portal",
     "lead": "The space for healthcare professionals and establishments: agenda, patients and billing.",
-    "soon": "Services are coming soon. This page is the starting point of the professional portal."
+    "profile": {
+      "label": "My profile",
+      "open": "Open my profile",
+      "create": "Create my profile",
+      "empty": "You have not created your professional profile yet.",
+      "hint": "Verification status of your profile.",
+      "notRequired": "No verification needed for your role."
+    },
+    "establishment": {
+      "label": "My establishment",
+      "open": "Open my establishment",
+      "create": "Create my establishment",
+      "empty": "No active establishment yet.",
+      "hint": "Active establishment and its status."
+    }
   },
   "notFound": {
     "title": "Page not found",
     "text": "The requested page does not exist or has been moved.",
-    "back": "Back to home"
+    "back": "Back to home",
+    "cardTitle": "What now?"
+  },
+  "profile": {
+    "title": "My professional profile",
+    "statusLabel": "Verification status:",
+    "status": {
+      "draft": "Draft",
+      "pending": "Pending verification",
+      "verified": "Verified",
+      "rejected": "Rejected",
+      "suspended": "Suspended"
+    },
+    "verifiedBadge": "Verified profile",
+    "verifiedHint": "Changing your profession or order number will require a new verification.",
+    "pendingHint": "Your file is being verified by the Seneya team.",
+    "rejection": {
+      "title": "Your profile was rejected",
+      "hint": "Fix your profile or supporting documents, then submit it again."
+    },
+    "creationInProgress": "Profile creation in progress: your account is being updated, reload the page in a moment.",
+    "saved": "Profile saved.",
+    "save": "Save",
+    "edit": "Edit my profile",
+    "create": "Create my profile",
+    "cancel": "Cancel",
+    "empty": "You have not created your profile yet.",
+    "nonClinicalNotice": "Verification is for healthcare professionals who see patients. If you work as a secretary, at reception or in billing for an establishment, there is nothing to fill in here.",
+    "notProvided": "Not provided",
+    "submit": "Submit for verification",
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "gender": "Gender",
+      "genderUnset": "Not specified",
+      "profession": "Profession",
+      "professionPlaceholder": "Choose a profession",
+      "specialties": "Specialties",
+      "orderNumber": "Professional order registration number",
+      "bio": "About you"
+    },
+    "gender": {
+      "female": "Female",
+      "male": "Male"
+    },
+    "errors": {
+      "required": "This field is required.",
+      "orderNumberRequired": "The professional order registration number is required for this profession.",
+      "orderRequiredHint": "Required for this profession"
+    },
+    "documents": {
+      "title": "Supporting documents",
+      "hint": "PDF, JPEG or PNG, 10 MB maximum.",
+      "requiredLegend": "Required to submit the profile.",
+      "afterSave": "Save your profile to upload your supporting documents.",
+      "done": "Uploaded",
+      "upload": "Upload",
+      "replace": "Replace",
+      "kinds": {
+        "diploma": "Diploma",
+        "order_registration": "Order registration",
+        "practice_authorisation": "Practice authorisation",
+        "identity": "Identity document"
+      },
+      "errors": {
+        "type": "File type not accepted: PDF, JPEG or PNG only.",
+        "size": "The file exceeds the maximum size of 10 MB."
+      },
+      "uploaded": "Document uploaded.",
+      "todo": "To upload"
+    },
+    "submittedNotice": "Profile submitted for verification.",
+    "intro": "Your professional identity, your documents and the status of the Seneya team’s verification.",
+    "statusTitle": "Verification",
+    "infoTitle": "Information"
+  },
+  "establishment": {
+    "title": "My establishment",
+    "createHint": "You do not have an establishment yet: create it, you will become its administrator.",
+    "chooseHint": "Choose an establishment in the selector at the top of the page.",
+    "creationInProgress": "Creation in progress: your account is being updated, reload the page in a moment.",
+    "create": "Create the establishment",
+    "openCreate": "Create an establishment",
+    "cancel": "Cancel",
+    "editInfo": "Edit the information",
+    "notProvided": "Not provided",
+    "save": "Save",
+    "submit": "Submit for verification",
+    "info": "Information",
+    "adminLinks": "Establishment administration",
+    "statusLabel": "Status:",
+    "status": {
+      "draft": "Draft",
+      "pending_verification": "Pending verification",
+      "verified": "Verified",
+      "published": "Published",
+      "rejected": "Rejected",
+      "suspended": "Suspended"
+    },
+    "pendingHint": "Your file is being verified by the Seneya team.",
+    "notPublished": "Establishment verified but not published: it will be published as soon as a verified practitioner is an active member.",
+    "rejection": {
+      "title": "Your establishment was rejected"
+    },
+    "fields": {
+      "name": "Name",
+      "kind": "Establishment type",
+      "kindPlaceholder": "Choose a type",
+      "legalId": "Legal identifier",
+      "phone": "Phone"
+    },
+    "kinds": {
+      "practice": "Practice",
+      "clinic": "Clinic",
+      "medical_centre": "Medical centre",
+      "hospital": "Hospital",
+      "maternity": "Maternity"
+    },
+    "errors": {
+      "required": "This field is required."
+    },
+    "links": {
+      "members": "Members and invitations",
+      "acts": "Acts and fees",
+      "settings": "Settings"
+    },
+    "sites": {
+      "title": "Sites",
+      "empty": "No site yet.",
+      "name": "Site name",
+      "commune": "Municipality",
+      "communePlaceholder": "Choose a municipality",
+      "address": "Address",
+      "landmark": "Landmark",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "openingHours": "Opening hours",
+      "add": "Save the site",
+      "usePosition": "Use my position",
+      "positionUnavailable": "Position unavailable: enter the latitude and longitude, or leave them empty (the municipality is enough).",
+      "positionInvalid": "Enter the latitude (-90 to 90) and the longitude (-180 to 180) together, or leave them empty.",
+      "communeOnlyHint": "A complete site has the municipality, an address or a landmark, and the opening hours; the position is optional.",
+      "added": "Site added.",
+      "open": "Add a site",
+      "cancel": "Cancel",
+      "position": "Position",
+      "incomplete": "Incomplete site: it lacks an address or a landmark, or the opening hours. Add a complete site to be able to submit the establishment.",
+      "addressOrLandmarkRequired": "Enter an address or a landmark."
+    },
+    "authorisation": {
+      "title": "Authorisation to practise",
+      "hint": "PDF, JPEG or PNG, 10 MB maximum. It is required to submit the establishment.",
+      "upload": "Upload the authorisation",
+      "empty": "No document uploaded yet.",
+      "uploaded": "Authorisation uploaded."
+    },
+    "created": "Establishment created.",
+    "infoSaved": "Establishment information saved.",
+    "submittedNotice": "Establishment submitted for verification.",
+    "intro": "Your establishment’s information, its sites, its authorisation to practise and the status of its verification.",
+    "createTitle": "Create my establishment",
+    "statusTitle": "Status"
+  },
+  "establishmentMember": {
+    "rolesLabel": "Your roles:",
+    "managedByAdmins": "The establishment’s details, sites and members are managed by its administrators.",
+    "links": "Member area",
+    "intro": "Your establishment and your roles in it.",
+    "cardTitle": "Active establishment"
+  },
+  "members": {
+    "back": "Back to my establishment",
+    "title": "Members and invitations",
+    "empty": "No member yet.",
+    "expiresAt": "expires on {{date}}",
+    "revoke": "Remove",
+    "inviteTitle": "Invite a member",
+    "openInvite": "Invite a member",
+    "cancel": "Cancel",
+    "email": "Professional e-mail address",
+    "rolesLegend": "Roles",
+    "invite": "Send the invitation",
+    "invited": "Invitation sent to {{email}}.",
+    "errors": {
+      "emailRequired": "The e-mail address is required.",
+      "emailInvalid": "The e-mail address is invalid.",
+      "roleRequired": "Choose at least one role."
+    },
+    "revoked": "Member removed.",
+    "intro": "The professionals attached to your establishment and the pending invitations.",
+    "listTitle": "Members",
+    "columns": {
+      "email": "Email address",
+      "roles": "Roles",
+      "status": "Status",
+      "actions": "Actions"
+    }
+  },
+  "acts": {
+    "back": "Back to my establishment",
+    "title": "Acts and fees",
+    "empty": "No act yet.",
+    "cmu": "CMU",
+    "addTitle": "Add an act",
+    "open": "Add an act",
+    "cancel": "Cancel",
+    "add": "Add the act",
+    "fields": {
+      "label": "Label",
+      "professional": "Practitioner",
+      "professionalPlaceholder": "Choose a practitioner",
+      "duration": "Duration (minutes)",
+      "fee": "Fee (XOF)",
+      "deposit": "Deposit (XOF)",
+      "cmu": "Covered by CMU",
+      "onlineBooking": "Bookable online"
+    },
+    "errors": {
+      "required": "This field is required.",
+      "duration": "The duration must be a multiple of 5 minutes between 5 and 240.",
+      "amount": "Enter a positive whole amount.",
+      "noProfessionalId": "Your professional profile is not linked to this session yet: sign in again, then retry."
+    },
+    "created": "Act created.",
+    "intro": "The acts offered by your establishment, with their duration and fee.",
+    "listTitle": "Acts",
+    "columns": {
+      "duration": "Duration",
+      "fee": "Fee",
+      "coverage": "Coverage"
+    }
+  },
+  "settings": {
+    "back": "Back to my establishment",
+    "title": "Establishment settings",
+    "version": "Current version: {{version}}",
+    "saved": "Settings saved: a new version is in force.",
+    "save": "Save",
+    "edit": "Edit the settings",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No",
+    "noReminders": "None",
+    "fields": {
+      "bookingHorizonDays": "Booking horizon (days)",
+      "minimumNoticeHours": "Minimum notice before an appointment (hours)",
+      "freeCancellationHours": "Free cancellation up to (hours before)",
+      "depositPercent": "Deposit (%)",
+      "onSitePaymentAllowed": "On-site payment allowed",
+      "reminders": "Reminders"
+    },
+    "remindersHint": "Comma-separated: PT2H, PT30M or D-1@18:00 (the day before at 6 pm).",
+    "errors": {
+      "range": "Enter a whole number between {{min}} and {{max}}.",
+      "reminders": "Invalid reminders: {{max}} at most, in the format PT2H, PT30M or D-1@HH:MM."
+    },
+    "intro": "Your establishment’s booking, payment and reminder rules; each change creates a new version.",
+    "cardTitle": "Current settings"
+  },
+  "invitation": {
+    "title": "Invitation",
+    "invalidLink": "This invitation link is invalid.",
+    "forEmail": "Invitation addressed to {{email}}.",
+    "roles": "Proposed roles:",
+    "expiresAt": "Valid until {{date}}.",
+    "accept": "Accept the invitation",
+    "creationInProgress": "Invitation accepted: the update of your account is in progress, reload the page in a moment.",
+    "cardTitle": "Your invitation"
   }
 }

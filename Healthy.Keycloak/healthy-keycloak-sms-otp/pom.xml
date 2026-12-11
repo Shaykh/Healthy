@@ -16,6 +16,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- Must match the Keycloak image of docker/keycloak/Dockerfile and docker-compose.yml (25.0.x). -->
     <keycloak.version>25.0.6</keycloak.version>
+    <!-- Mailpit (MIT) : SMTP de développement des tests d'inscription (itération 12, D7), même image que docker-compose.yml. -->
+    <mailpit.image>axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d</mailpit.image>
     <keycloak.image>quay.io/keycloak/keycloak:25.0@sha256:82c5b7a110456dbd42b86ea572e728878549954cc8bd03cd65410d75328095d2</keycloak.image>
     <junit.version>5.14.5</junit.version>
     <assertj.version>3.27.7</assertj.version>
@@ -138,6 +140,7 @@
         <configuration>
           <systemPropertyVariables>
             <keycloak.image>${keycloak.image}</keycloak.image>
+            <mailpit.image>${mailpit.image}</mailpit.image>
           </systemPropertyVariables>
         </configuration>
         <executions>

@@ -56,7 +56,7 @@ public static class LayerRules
     /// 5.A.3 : aucune couche du service ne dépend d'un autre service.
     /// </summary>
     /// <param name="service">Service vérifié.</param>
-    /// <param name="otherServicePrefixes">Préfixes interdits ; par défaut, les 6 autres services de la plateforme.</param>
+    /// <param name="otherServicePrefixes">Préfixes interdits ; par défaut, les 8 autres services de la plateforme.</param>
     /// <param name="restrictToLayerNamespace">Voir <see cref="DomainIsIndependent"/>.</param>
     public static ArchitectureRuleResult NoDependencyOnOtherServices(
         ServiceAssemblies service, IReadOnlyList<string>? otherServicePrefixes = null, bool restrictToLayerNamespace = false)

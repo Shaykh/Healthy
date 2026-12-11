@@ -124,7 +124,7 @@
               "text-summary"
             ],
             "coverageThresholds": {
-              "lines": 87,
+              "lines": 89,
               "branches": 75
             }
           }
@@ -166,7 +166,7 @@
             ],
             "coverageThresholds": {
               "lines": 99,
-              "branches": 93
+              "branches": 94
             }
           }
         },
@@ -420,6 +420,7 @@
             ],
             "coverageExclude": [
               "projects/pro-portal/src/environments/**",
+              "projects/pro-portal/src/app/testing/**",
               "**/*.spec.ts"
             ],
             "coverageReporters": [
@@ -427,7 +428,7 @@
               "text-summary"
             ],
             "coverageThresholds": {
-              "lines": 92,
+              "lines": 98,
               "branches": 100
             }
           }

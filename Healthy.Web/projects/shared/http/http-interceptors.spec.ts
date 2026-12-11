@@ -11,13 +11,24 @@ import {
   gatewayBaseUrlInterceptor,
 } from './http-interceptors';
 
-/** Faux AuthService : seul `getAccessToken` est utilisé par l'intercepteur. */
+/**
+ * Faux AuthService : l'intercepteur demande un jeton valable (`getValidAccessToken`, renouvelé au besoin) ; `getAccessToken`
+ * rend le jeton en mémoire, éventuellement expiré, que l'intercepteur ne doit pas envoyer tel quel.
+ */
 class FakeAuthService {
   token: string | null = null;
+  /** Jeton rendu après renouvellement ; par défaut, le jeton en mémoire. */
+  validToken: string | null | undefined;
   getAccessToken(): string | null {
     return this.token;
   }
+  getValidAccessToken(): Promise<string | null> {
+    return Promise.resolve(this.validToken === undefined ? this.token : this.validToken);
+  }
 }
+
+/** Laisse s'exécuter les promesses en attente (renouvellement du jeton) avant d'inspecter les requêtes émises. */
+const flushPromises = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('http interceptors', () => {
   let http: HttpClient;
@@ -108,18 +119,33 @@ describe('http interceptors', () => {
       setup(authBearerInterceptor, auth);
     });
 
-    it('Given_Token_When_Request_Then_AddsBearerHeader', () => {
+    it('Given_Token_When_Request_Then_AddsBearerHeader', async () => {
       auth.token = 'abc.def.ghi';
 
       http.get('/x').subscribe();
+      await flushPromises();
 
       const req = controller.expectOne('/x');
       expect(req.request.headers.get('Authorization')).toBe('Bearer abc.def.ghi');
       req.flush({});
     });
 
-    it('Given_NoToken_When_Request_Then_NoAuthorizationHeader', () => {
+    it('Given_ExpiredTokenRenewedBeforeRequest_When_Request_Then_SendsRenewedToken', async () => {
+      // Recette it. 12 : au-delà de la durée du jeton d'accès (5 min), le jeton expiré était envoyé et la Gateway répondait 401.
+      auth.token = 'expired.token';
+      auth.validToken = 'renewed.token';
+
       http.get('/x').subscribe();
+      await flushPromises();
+
+      const req = controller.expectOne('/x');
+      expect(req.request.headers.get('Authorization')).toBe('Bearer renewed.token');
+      req.flush({});
+    });
+
+    it('Given_NoToken_When_Request_Then_NoAuthorizationHeader', async () => {
+      http.get('/x').subscribe();
+      await flushPromises();
 
       const req = controller.expectOne('/x');
       expect(req.request.headers.has('Authorization')).toBe(false);

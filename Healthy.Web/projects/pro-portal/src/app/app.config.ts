@@ -9,6 +9,7 @@ import {
 import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 
+import { provideHealthyApi } from '@healthy/shared/api';
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { ActiveEstablishmentService, establishmentInterceptor, initEstablishmentContext } from '@healthy/shared/establishment';
 import {
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
     { provide: GATEWAY_CONFIG, useFactory: () => environment },
     // Connexion Keycloak de l'application (D11) : l'objet `environment` est relu à chaque appel.
     { provide: AUTH_CONFIG, useFactory: () => environment.keycloak },
+    provideHealthyApi(),
     provideAppTransloco(),
     provideAppInitializer(() => {
       const transloco = inject(TranslocoService);

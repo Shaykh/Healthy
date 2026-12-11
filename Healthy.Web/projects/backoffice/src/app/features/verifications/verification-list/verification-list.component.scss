@@ -1,0 +1,19 @@
+/* Tableau dans le style du tableau de bord (hd-backend-table). */
+.verification-list__table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
+
+  width: 100%;
+}
+
+.verification-list__name {
+  font-weight: 600;
+}
+
+.verification-list__col-actions {
+  text-align: end;
+}

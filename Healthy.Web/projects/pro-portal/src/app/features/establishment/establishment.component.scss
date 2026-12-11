@@ -1,0 +1,122 @@
+.establishment {
+  display: block;
+  max-inline-size: 64rem;
+  margin: 0 auto;
+}
+
+.establishment__form {
+  display: grid;
+  gap: var(--hy-space-16);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.establishment__actions,
+.establishment__position-error {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+}
+
+.establishment__submit-bar {
+  margin-block-end: var(--hy-space-16);
+}
+
+.establishment__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hy-space-8);
+  margin: 0 0 var(--hy-space-12);
+}
+
+.establishment__status-label {
+  font-size: 0.75rem;
+  font-weight: var(--hy-font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hy-color-text-secondary);
+}
+
+.establishment__rejection p {
+  margin: var(--hy-space-4) 0 0;
+}
+
+.establishment__hint {
+  margin: 0;
+  color: var(--hy-color-text-secondary);
+}
+
+/* Barre d'actions des liens d'administration. */
+.establishment__admin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+  padding-block-start: var(--hy-space-12);
+  border-block-start: 1px solid var(--hy-color-border-subtle);
+}
+
+.establishment__sites,
+.establishment__documents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Sites en grille de cartes, comme les cartes de statistiques du tableau de bord. */
+.establishment__sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--hy-space-16);
+}
+
+.establishment__sites .establishment__list-empty {
+  grid-column: 1 / -1;
+}
+
+.establishment__site-item {
+  padding: var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface-default);
+}
+
+/* Site enregistré (RCT-12-09) : nom et valeurs saisies en gras, libellés en texte secondaire. */
+.establishment__site-name,
+.establishment__site-details dd {
+  font-weight: var(--hy-font-weight-bold);
+}
+
+.establishment__site-details {
+  margin: var(--hy-space-8) 0 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--hy-space-4) var(--hy-space-16);
+
+  dt {
+    color: var(--hy-color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.establishment__site-incomplete {
+  margin-block-start: var(--hy-space-12);
+}
+
+.establishment__document {
+  padding: var(--hy-space-8) var(--hy-space-12);
+  margin-block-end: var(--hy-space-8);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  overflow-wrap: anywhere;
+}
+
+.establishment__documents + .establishment__actions,
+.establishment__documents + input + .establishment__actions {
+  margin-block-start: var(--hy-space-12);
+}

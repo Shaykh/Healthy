@@ -17,6 +17,18 @@ public sealed record Error(string Code, string Message, ErrorCategory Category)
     /// </summary>
     public static readonly Error None = new(string.Empty, string.Empty, ErrorCategory.Internal);
 
+    private static readonly IReadOnlyDictionary<string, object?> NoExtensions = new Dictionary<string, object?>();
+
+    /// <summary>
+    /// Données structurées ajoutées en extensions du problem+json (par exemple les codes des pièces manquantes), pour que le client
+    /// les traduise au lieu d'afficher <see cref="Message"/>. Jamais de donnée de santé ; ignorées pour la catégorie <see cref="ErrorCategory.Internal"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, object?> Extensions { get; init; } = NoExtensions;
+
+    /// <summary>Retourne une copie de l'erreur portant en plus l'extension <paramref name="name"/> (nom en camelCase).</summary>
+    public Error WithExtension(string name, object? value) =>
+        this with { Extensions = new Dictionary<string, object?>(Extensions) { [name] = value } };
+
     /// <summary>Crée une erreur <c>NotFound</c> : l'entité <paramref name="entity"/> d'identifiant <paramref name="id"/> est introuvable. Code : <c>&lt;entité en snake_case&gt;.not_found</c>.</summary>
     public static Error NotFound(string entity, object id) =>
         new($"{ToSnakeCase(entity)}.not_found", $"{entity} with ID {id} was not found.", ErrorCategory.NotFound);

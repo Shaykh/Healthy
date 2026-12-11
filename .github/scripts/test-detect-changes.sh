@@ -25,22 +25,23 @@ expect() {
   done
 }
 
-ALL_BACKEND='backend=["Shared","Gateway","Appointment","Billing","Inventory","MedicalRecords","Notification","Patient","Staff"]'
+ALL_BACKEND='backend=["Shared","Gateway","Appointment","Billing","Inventory","MedicalRecords","Notification","Patient","Staff","Compliance","Directory"]'
 NONE=(backend=[] integration=false format= web=false design_system=false mobile=false keycloak=false e2e=false audit=false)
 
 expect "documentation only" "docs/CHAINE_CI_CD.md planning/iteration-12.md README.md" "${NONE[@]}"
 expect "other workflow" ".github/workflows/images.yml .github/dependabot.yml" "${NONE[@]}"
-expect "push or dispatch" "--all" "$ALL_BACKEND" integration=true "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff E2E" \
+expect "push or dispatch" "--all" "$ALL_BACKEND" integration=true "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory E2E" \
   web=true design_system=true mobile=true keycloak=true e2e=true audit=true
 expect "ci.yml itself" ".github/workflows/ci.yml" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true audit=true
 expect "unknown root file" ".gitattributes" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true
 expect "one service" "Healthy.Billing/src/Healthy.Billing.Domain/Invoice.cs" 'backend=["Billing"]' integration=true format=Billing \
   e2e=true web=false mobile=false keycloak=false audit=false
+expect "compliance and directory" "Healthy.Compliance/src/Healthy.Compliance.Api/Program.cs Healthy.Directory/src/Healthy.Directory.Api/Program.cs" 'backend=["Compliance","Directory"]' integration=true "format=Compliance Directory" e2e=true
 expect "gateway only" "Healthy.Gateway/src/Healthy.Gateway/Program.cs" 'backend=["Gateway"]' integration=false format=Gateway e2e=true
 expect "shared" "Healthy.Shared/src/Healthy.Shared.Web/Foo.cs" "$ALL_BACKEND" integration=true e2e=true web=false mobile=false
 expect "service csproj" "Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj" 'backend=["Staff"]' audit=true
 expect "central packages" "Directory.Packages.props" "$ALL_BACKEND" mobile=true audit=true e2e=true \
-  "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff E2E"
+  "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory E2E"
 expect "contract" "docs/api-reference/openapi.yaml" "$ALL_BACKEND" web=true mobile=true e2e=false keycloak=false
 expect "event catalogue" "docs/events/catalogue-evenements.md" "$ALL_BACKEND" web=false mobile=false
 expect "web" "Healthy.Web/projects/patient-web/src/app/app.ts" backend=[] web=true e2e=true mobile=false audit=false format=
@@ -49,6 +50,7 @@ expect "design system" "Healthy.DesignSystem/tokens/color.json" design_system=tr
 expect "mobile" "Healthy.Mobile/src/Healthy.Mobile.Core/Foo.cs" mobile=true backend=[] web=false e2e=false format=
 expect "keycloak provider" "Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml" keycloak=true e2e=true backend=[]
 expect "keycloak realms" "docker/keycloak/realm-patients.json" keycloak=true e2e=true
+expect "minio image" "docker/minio/Dockerfile" 'backend=["Shared","Compliance"]' integration=true e2e=true keycloak=false web=false
 expect "compose" "docker-compose.full.yml" e2e=true keycloak=false backend=[]
 expect "e2e project" "Healthy.E2E/tests/Healthy.E2E.Tests/FooTests.cs" e2e=true format=E2E backend=[]
 expect "audit exceptions" ".github/audit-exceptions.md" audit=true mobile=true backend=[]

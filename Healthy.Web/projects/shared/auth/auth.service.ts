@@ -49,6 +49,11 @@ export function parseEstablishmentsClaim(raw: unknown): EstablishmentMembership[
  * Effective roles merge realm and client roles from the access token, matching
  * Healthy.Shared.Infrastructure.Authorization.KeycloakRoleClaimsTransformation.
  */
+/** Nom lu dans un claim : chaîne non vide une fois rognée, sinon `null`. */
+function nameClaim(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly config = inject(AUTH_CONFIG);
@@ -65,6 +70,12 @@ export class AuthService {
   readonly effectiveRoles = signal<string[]>([]);
   /** Établissements du claim `establishments` du jeton (realm `professionals`) ; vide sans session ou sans claim. */
   readonly establishments = signal<EstablishmentMembership[]>([]);
+  /** Identifiant du profil professionnel (claim `professional_id`, D7) ; `null` tant que Staff ne l'a pas synchronisé. */
+  readonly professionalId = signal<string | null>(null);
+  /** Prénom saisi à l'inscription (claim `given_name` de la portée `profile`), ou `null` ; repris par « Mon profil » (RCT-12-18). */
+  readonly givenName = signal<string | null>(null);
+  /** Nom saisi à l'inscription (claim `family_name`), ou `null`. */
+  readonly familyName = signal<string | null>(null);
 
   async initKeycloak(): Promise<void> {
     this.initError.set(null);
@@ -97,6 +108,9 @@ export class AuthService {
       this.preferredUsername.set(null);
       this.effectiveRoles.set([]);
       this.establishments.set([]);
+      this.professionalId.set(null);
+      this.givenName.set(null);
+      this.familyName.set(null);
     }
   }
 
@@ -124,6 +138,48 @@ export class AuthService {
     }
     this.effectiveRoles.set([...merged]);
     this.establishments.set(parseEstablishmentsClaim(parsed?.['establishments']));
+    const professionalId = parsed?.['professional_id'];
+    this.professionalId.set(typeof professionalId === 'string' && professionalId !== '' ? professionalId : null);
+    this.givenName.set(nameClaim(parsed?.['given_name']));
+    this.familyName.set(nameClaim(parsed?.['family_name']));
+  }
+
+  /**
+   * Force le renouvellement du jeton (`updateToken(-1)`) et relit ses claims (D7). Retourne `false` sans Keycloak actif ou si
+   * le renouvellement échoue (session expirée, fournisseur d'identité indisponible).
+   */
+  async refreshToken(): Promise<boolean> {
+    if (!this.keycloak) {
+      return false;
+    }
+    try {
+      await this.keycloak.updateToken(-1);
+    } catch {
+      return false;
+    }
+    this.syncProfileFromToken();
+    return true;
+  }
+
+  /**
+   * Jeton d'accès valable au moins 30 secondes, renouvelé au besoin (`updateToken(30)`) puis relu : à utiliser avant chaque
+   * appel d'API. Le jeton d'accès vit 5 minutes alors que la session Keycloak dure bien plus ; sans ce renouvellement, un jeton
+   * expiré est envoyé et l'API répond 401 (recette de l'itération 12). Si le renouvellement échoue (session réellement expirée,
+   * fournisseur d'identité injoignable), le jeton courant est rendu tel quel et le serveur le refuse. Sans Keycloak actif :
+   * le jeton de développement, ou `null`.
+   */
+  async getValidAccessToken(): Promise<string | null> {
+    if (!this.isKeycloakEnabled() || !this.keycloak) {
+      return this.getAccessToken();
+    }
+    try {
+      if (await this.keycloak.updateToken(30)) {
+        this.syncProfileFromToken();
+      }
+    } catch {
+      // Renouvellement impossible : le serveur refusera le jeton courant et l'interface invitera à se reconnecter.
+    }
+    return this.keycloak.token ?? null;
   }
 
   /** True when Keycloak should be used (enabled + url configured). */
@@ -158,10 +214,10 @@ export class AuthService {
     this.devTokenOverride.set(token);
   }
 
-  /** Redirect to Keycloak login; returns to the app root by default. */
-  login(): void {
+  /** Redirect to Keycloak login; returns to the app root by default, or to `path` (ex. un lien d'invitation). */
+  login(path = '/'): void {
     this.keycloak?.login({
-      redirectUri: window.location.origin + '/',
+      redirectUri: window.location.origin + path,
     });
   }
 

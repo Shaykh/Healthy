@@ -22,6 +22,50 @@
     "gateway": {
       "upstream_unavailable": "Un service est momentanément indisponible. Réessayez dans quelques instants.",
       "upstream_timeout": "Le service a mis trop de temps à répondre. Réessayez plus tard."
+    },
+    "staff": {
+      "act_duration_invalid": "La durée d’un acte doit être un multiple de 5 minutes entre 5 et 240 minutes.",
+      "act_invalid": "Les informations de l’acte sont invalides.",
+      "act_not_found": "Cet acte est introuvable.",
+      "act_professional_not_practitioner": "Ce professionnel n’est pas praticien de cet établissement.",
+      "already_member": "Cette personne est déjà membre ou invitée dans cet établissement.",
+      "email_required": "L’adresse e-mail est obligatoire.",
+      "invalid_email": "L’adresse e-mail est invalide.",
+      "invalid_profile": "Les informations du profil sont invalides.",
+      "invalid_referential_code": "La profession ou la spécialité choisie n’existe pas ou n’est plus proposée.",
+      "invalid_roles": "Les rôles choisis sont invalides.",
+      "invalid_transition": "Cette opération n’est pas possible dans l’état actuel du dossier.",
+      "invitation_expired": "Cette invitation a expiré. Demandez une nouvelle invitation à l’administrateur de l’établissement.",
+      "invitation_not_found": "Cette invitation est introuvable ou ne vous est pas destinée.",
+      "invitation_not_pending": "Cette invitation a déjà été utilisée ou annulée.",
+      "last_establishment_admin": "Un établissement doit conserver au moins un administrateur actif.",
+      "membership_not_found": "Ce membre est introuvable.",
+      "missing_document": "Une pièce justificative obligatoire est manquante : déposez-la avant de soumettre.",
+      "missing_order_number": "Le numéro d’inscription à l’Ordre est obligatoire pour cette profession.",
+      "practitioner_requires_verification": "Le rôle de praticien nécessite un profil professionnel vérifié.",
+      "professional_not_found": "Ce profil professionnel est introuvable."
+    },
+    "directory": {
+      "establishment_not_found": "Cet établissement est introuvable.",
+      "invalid_kind": "Le type d’établissement est invalide.",
+      "invalid_name": "Le nom de l’établissement est invalide.",
+      "invalid_referential_item": "L’élément du référentiel est invalide.",
+      "invalid_site": "Les informations du site sont invalides (commune, adresse, horaires ou position).",
+      "invalid_transition": "Cette opération n’est pas possible dans l’état actuel de l’établissement.",
+      "missing_authorisation": "L’autorisation d’exercer est obligatoire : déposez-la avant de soumettre l’établissement.",
+      "missing_site": "Au moins un site complet (commune, adresse ou point de repère, horaires) est obligatoire avant de soumettre l’établissement.",
+      "referential_kind_not_found": "Ce référentiel n’existe pas.",
+      "setting_out_of_bounds": "Une valeur du paramétrage est hors des bornes autorisées."
+    },
+    "compliance": {
+      "document_not_found": "Ce justificatif est introuvable.",
+      "file_required": "Aucun fichier n’a été envoyé.",
+      "file_too_large": "Le fichier dépasse la taille maximale de 10 Mo.",
+      "unknown_document_kind": "Le type de justificatif est inconnu.",
+      "unsupported_file_type": "Type de fichier non accepté : PDF, JPEG ou PNG uniquement."
+    },
+    "verification": {
+      "reason_required": "Un motif est obligatoire."
     }
   },
   "auth": {
@@ -44,9 +88,33 @@
     "tooManyRequests": "Trop de requêtes : réessayez dans un instant.",
     "server": "Erreur du serveur : réessayez plus tard.",
     "generic": "Erreur HTTP {{status}}.",
-    "unexpected": "Une erreur inattendue est survenue."
+    "unexpected": "Une erreur inattendue est survenue.",
+    "missingDocuments": "À déposer : {{documents}}."
+  },
+  "documentKinds": {
+    "diploma": "Diplôme",
+    "identity": "Pièce d’identité",
+    "order_registration": "Inscription à l’Ordre",
+    "practice_authorisation": "Autorisation d’exercer"
+  },
+  "membership": {
+    "roles": {
+      "practitioner": "Praticien",
+      "replacement": "Remplaçant",
+      "secretary": "Secrétaire",
+      "reception": "Accueil",
+      "establishment_billing": "Facturation",
+      "establishment_admin": "Administrateur"
+    },
+    "status": {
+      "invited": "Invité",
+      "active": "Actif",
+      "revoked": "Retiré",
+      "expired": "Invitation expirée"
+    }
   },
   "ui": {
+    "requiredSuffix": "(obligatoire)",
     "confirm": {
       "accept": "Oui",
       "reject": "Non"

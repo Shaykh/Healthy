@@ -48,6 +48,22 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Phone { get; set; }
 #endif
+        /// <summary>Raisons pour lesquelles un établissement `verified` n&apos;est pas `published` (RG-013, US-009)</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment_publicationBlockers?>? PublicationBlockers { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment_publicationBlockers?> PublicationBlockers { get; set; }
+#endif
+        /// <summary>Motif du refus, présent quand le statut est `rejected` (RG-014)</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? RejectionReason { get; set; }
+#nullable restore
+#else
+        public string RejectionReason { get; set; }
+#endif
         /// <summary>The status property</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.Establishment_status? Status { get; set; }
         /// <summary>
@@ -80,6 +96,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "legalId", n => { LegalId = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "phone", n => { Phone = n.GetStringValue(); } },
+                { "publicationBlockers", n => { PublicationBlockers = n.GetCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment_publicationBlockers>()?.AsList(); } },
+                { "rejectionReason", n => { RejectionReason = n.GetStringValue(); } },
                 { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment_status>(); } },
             };
         }
@@ -95,6 +113,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteStringValue("legalId", LegalId);
             writer.WriteStringValue("name", Name);
             writer.WriteStringValue("phone", Phone);
+            writer.WriteCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment_publicationBlockers>("publicationBlockers", PublicationBlockers);
+            writer.WriteStringValue("rejectionReason", RejectionReason);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment_status>("status", Status);
             writer.WriteAdditionalData(AdditionalData);
         }

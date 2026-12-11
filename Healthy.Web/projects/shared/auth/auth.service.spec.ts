@@ -14,6 +14,14 @@ class FakeKeycloak {
   tokenParsed: unknown;
   loginOptions: unknown;
   logoutOptions: unknown;
+  updateTokenCalls: number[] = [];
+  failUpdate = false;
+  /** Valeur résolue par `updateToken` : `true` si le jeton a été renouvelé, `false` s'il était encore valable. */
+  refreshed = true;
+  updateToken(minValidity: number): Promise<boolean> {
+    this.updateTokenCalls.push(minValidity);
+    return this.failUpdate ? Promise.reject(new Error('expired')) : Promise.resolve(this.refreshed);
+  }
   login(options: unknown): void {
     this.loginOptions = options;
   }
@@ -59,6 +67,12 @@ describe('AuthService', () => {
       service.setDevAccessToken('dev-token');
 
       expect(service.getAccessToken()).toBe('dev-token');
+    });
+
+    it('Given_DevToken_When_GetValidAccessToken_Then_ReturnsOverride', async () => {
+      service.setDevAccessToken('dev-token');
+
+      expect(await service.getValidAccessToken()).toBe('dev-token');
     });
   });
 
@@ -143,6 +157,107 @@ describe('AuthService', () => {
       service.login();
 
       expect(fake.loginOptions).toEqual({ redirectUri: window.location.origin + '/' });
+    });
+
+    it('Given_APath_When_Login_Then_ReturnsToThatPath', () => {
+      const fake = new FakeKeycloak();
+      injectFakeKeycloak(fake);
+
+      service.login('/invitation/abc');
+
+      expect(fake.loginOptions).toEqual({ redirectUri: window.location.origin + '/invitation/abc' });
+    });
+
+    it('Given_ProfessionalIdClaim_When_SyncProfile_Then_ExposedElseNull', () => {
+      const fake = new FakeKeycloak();
+      fake.tokenParsed = { professional_id: 'p-1' };
+      syncProfile(fake);
+      expect(service.professionalId()).toBe('p-1');
+
+      fake.tokenParsed = { professional_id: '' };
+      syncProfile(fake);
+      expect(service.professionalId()).toBeNull();
+    });
+
+    it('Given_NameClaims_When_SyncProfile_Then_FirstAndLastNamesAreExposedTrimmedElseNull', () => {
+      // Recette it. 12 (RCT-12-18) : prénom et nom saisis à l'inscription Keycloak, repris par « Mon profil ».
+      const fake = new FakeKeycloak();
+      fake.tokenParsed = { given_name: ' Alice ', family_name: 'Cooper' };
+      syncProfile(fake);
+      expect(service.givenName()).toBe('Alice');
+      expect(service.familyName()).toBe('Cooper');
+
+      fake.tokenParsed = { given_name: '   ', family_name: 42 };
+      syncProfile(fake);
+      expect(service.givenName()).toBeNull();
+      expect(service.familyName()).toBeNull();
+    });
+
+    it('Given_NoKeycloak_When_RefreshToken_Then_False', async () => {
+      expect(await service.refreshToken()).toBe(false);
+    });
+
+    it('Given_Keycloak_When_RefreshToken_Then_ForcesUpdateAndRereadsClaims', async () => {
+      const fake = new FakeKeycloak();
+      fake.tokenParsed = { professional_id: 'p-2' };
+      injectFakeKeycloak(fake);
+
+      expect(await service.refreshToken()).toBe(true);
+
+      expect(fake.updateTokenCalls).toEqual([-1]);
+      expect(service.professionalId()).toBe('p-2');
+    });
+
+    it('Given_UpdateTokenFails_When_RefreshToken_Then_False', async () => {
+      const fake = new FakeKeycloak();
+      fake.failUpdate = true;
+      injectFakeKeycloak(fake);
+
+      expect(await service.refreshToken()).toBe(false);
+    });
+
+    it('Given_NoKeycloak_When_GetValidAccessToken_Then_Null', async () => {
+      expect(await service.getValidAccessToken()).toBeNull();
+    });
+
+    it('Given_TokenAboutToExpire_When_GetValidAccessToken_Then_RenewsWith30sMarginAndRereadsClaims', async () => {
+      const fake = new FakeKeycloak();
+      fake.token = 'renewed-token';
+      fake.tokenParsed = { professional_id: 'p-3' };
+      injectFakeKeycloak(fake);
+
+      expect(await service.getValidAccessToken()).toBe('renewed-token');
+
+      expect(fake.updateTokenCalls).toEqual([30]);
+      expect(service.professionalId()).toBe('p-3');
+    });
+
+    it('Given_TokenStillValid_When_GetValidAccessToken_Then_ReturnsItWithoutRereadingClaims', async () => {
+      const fake = new FakeKeycloak();
+      fake.refreshed = false;
+      fake.tokenParsed = { professional_id: 'p-4' };
+      injectFakeKeycloak(fake);
+
+      expect(await service.getValidAccessToken()).toBe('fake-token');
+
+      expect(service.professionalId()).toBeNull();
+    });
+
+    it('Given_RenewalFails_When_GetValidAccessToken_Then_ReturnsCurrentTokenForTheServerToRefuse', async () => {
+      const fake = new FakeKeycloak();
+      fake.failUpdate = true;
+      injectFakeKeycloak(fake);
+
+      expect(await service.getValidAccessToken()).toBe('fake-token');
+    });
+
+    it('Given_KeycloakWithoutToken_When_GetValidAccessToken_Then_Null', async () => {
+      const fake = new FakeKeycloak();
+      fake.failUpdate = true;
+      fake.token = undefined;
+      injectFakeKeycloak(fake);
+
+      expect(await service.getValidAccessToken()).toBeNull();
     });
 
     it('Given_Keycloak_When_Logout_Then_RedirectsToAppRoot', () => {

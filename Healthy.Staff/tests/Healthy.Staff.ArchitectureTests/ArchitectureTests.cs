@@ -1,4 +1,8 @@
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Testing.Architecture;
+using Healthy.Staff.Domain;
+using NetArchTest.Rules;
+using Shouldly;
 
 namespace Healthy.Staff.ArchitectureTests;
 
@@ -92,5 +96,62 @@ public sealed class ArchitectureTests
     public void Given_ServiceAssemblies_When_CheckingAccessGuardUsage_Then_OnlyApplicationHandlersUseIt()
     {
         AuthorizationRules.AccessGuardIsUsedOnlyByApplicationHandlers([Service.Domain, Service.Application, Service.Infrastructure, Service.Api], Service.ApplicationNamespace).ThrowIfFailed();
+    }
+
+    // Exception documentée (itération 12, D13) : MembershipLink est la seule entité transverse qui référence un établissement. Elle ne porte que des identifiants,
+    // des rôles et un statut (aucune adresse, aucun nom) et n'est lue que par la synchronisation Keycloak (Task 8), la recherche du support et l'octroi de practitioner.
+    // Exception acceptée au point d'arrêt 3 (09/12/2026) et documentée au DAT § 3. Toute nouvelle lecture fait échouer ce test : elle doit être validée explicitement.
+    [Fact]
+    public void Given_ApplicationAssembly_When_CheckingMembershipLinkReaders_Then_OnlyTheDocumentedReadersUseIt()
+    {
+        var readers = Types.InAssembly(Service.Application)
+            .That().HaveDependencyOn(typeof(MembershipLink).FullName!)
+            .GetTypes()
+            .Select(type => type.Name)
+            .Where(name => !name.StartsWith("<", StringComparison.Ordinal))
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        readers.ShouldBe(["PlatformMappings", "ProfessionalIdentitySynchronizer", "ProfessionalVerifiedIntegrationEventHandler", "SupportSearchProfessionalsQueryHandler"]);
+    }
+
+    [Fact]
+    public void Given_InfrastructureAssembly_When_CheckingMembershipLinkAccess_Then_OnlyTheMembershipRepositoryAndTheContextUseIt()
+    {
+        var users = Types.InAssembly(Service.Infrastructure)
+            .That().HaveDependencyOn(typeof(MembershipLink).FullName!)
+            .GetTypes()
+            .Select(type => type.Name)
+            .Where(name => !name.StartsWith("<", StringComparison.Ordinal) && !name.StartsWith("AddProfessionals", StringComparison.Ordinal) && !name.Contains("Snapshot", StringComparison.Ordinal))
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        users.ShouldBe(["MembershipLinkConfiguration", "MembershipRepository", "StaffDbContext"]);
+    }
+
+    [Fact]
+    public void Given_DomainAssembly_When_CheckingMultiEstablishmentEntities_Then_MembershipAndActAreScoped()
+    {
+        typeof(IEstablishmentScoped).IsAssignableFrom(typeof(Membership)).ShouldBeTrue();
+        typeof(IEstablishmentScoped).IsAssignableFrom(typeof(Act)).ShouldBeTrue();
+        typeof(IEstablishmentScoped).IsAssignableFrom(typeof(MembershipLink)).ShouldBeFalse();
+    }
+
+    // D7 : le secret du client healthy-staff-admin n'est lu que par l'adaptateur Keycloak (qui ne le journalise ni ne le met dans une exception, voir ses tests) et par la liaison de configuration.
+    [Fact]
+    public void Given_InfrastructureAssembly_When_CheckingKeycloakAdminOptions_Then_OnlyTheAdapterAndTheRegistrationReadThem()
+    {
+        var readers = Types.InAssembly(Service.Infrastructure)
+            .That().HaveDependencyOn(typeof(Healthy.Staff.Infrastructure.Identity.KeycloakAdminOptions).FullName!)
+            .GetTypes()
+            .Select(type => type.Name)
+            .Where(name => !name.StartsWith("<", StringComparison.Ordinal))
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        readers.ShouldBe(["DependencyInjection", "KeycloakProfessionalIdentityAdmin"]);
     }
 }

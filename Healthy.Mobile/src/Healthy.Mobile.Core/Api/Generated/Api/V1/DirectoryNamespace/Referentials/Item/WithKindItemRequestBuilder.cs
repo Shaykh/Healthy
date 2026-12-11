@@ -35,7 +35,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentia
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public WithKindItemRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/directory/referentials/{kind}", pathParameters)
+        public WithKindItemRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/directory/referentials/{kind}{?includeInactive*}", pathParameters)
         {
         }
         /// <summary>
@@ -43,11 +43,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentia
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public WithKindItemRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/directory/referentials/{kind}", rawUrl)
+        public WithKindItemRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/directory/referentials/{kind}{?includeInactive*}", rawUrl)
         {
         }
         /// <summary>
-        /// Lister un référentiel (spécialités, communes, quartiers)
+        /// Les entrées désactivées ne sont pas proposées, sauf avec `includeInactive=true` (back-office) ; une entrée désactivée reste lisible par les profils qui la portent (US-015).
         /// </summary>
         /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -55,11 +55,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentia
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem>?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem>?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentials.Item.WithKindItemRequestBuilder.WithKindItemRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem>> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.ReferentialItem>> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentials.Item.WithKindItemRequestBuilder.WithKindItemRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
@@ -71,17 +71,17 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentia
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// Lister un référentiel (spécialités, communes, quartiers)
+        /// Les entrées désactivées ne sont pas proposées, sauf avec `includeInactive=true` (back-office) ; une entrée désactivée reste lisible par les profils qui la portent (US-015).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentials.Item.WithKindItemRequestBuilder.WithKindItemRequestBuilderGetQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentials.Item.WithKindItemRequestBuilder.WithKindItemRequestBuilderGetQueryParameters>> requestConfiguration = default)
         {
 #endif
             var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
@@ -97,6 +97,17 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentia
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentials.Item.WithKindItemRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Referentials.Item.WithKindItemRequestBuilder(rawUrl, RequestAdapter);
+        }
+        /// <summary>
+        /// Les entrées désactivées ne sont pas proposées, sauf avec `includeInactive=true` (back-office) ; une entrée désactivée reste lisible par les profils qui la portent (US-015).
+        /// </summary>
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        public partial class WithKindItemRequestBuilderGetQueryParameters 
+        {
+            #pragma warning disable CS1591
+            [QueryParameter("includeInactive")]
+            public bool? IncludeInactive { get; set; }
+            #pragma warning restore CS1591
         }
     }
 }

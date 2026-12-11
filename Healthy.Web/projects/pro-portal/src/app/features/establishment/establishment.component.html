@@ -1,0 +1,312 @@
+<section class="establishment">
+  <app-ui-page-header [title]="'establishment.title' | transloco" [intro]="'establishment.intro' | transloco" />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="establishment__error">{{ message }}</app-ui-notice>
+  }
+  @if (pending()) {
+    <app-ui-notice severity="info" class="establishment__pending">{{ 'establishment.creationInProgress' | transloco }}</app-ui-notice>
+  }
+
+  @if (showCreate()) {
+    <app-ui-section-card [title]="'establishment.createTitle' | transloco">
+      @if (!createFormOpen()) {
+        <app-ui-empty-state class="establishment__hint" icon="domain_add" [message]="'establishment.createHint' | transloco">
+          <button mat-flat-button type="button" class="establishment__open-create" (click)="openCreateForm()">
+            {{ 'establishment.openCreate' | transloco }}
+          </button>
+        </app-ui-empty-state>
+      } @else {
+        <form class="establishment__create establishment__form" [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.fields.name' | transloco }}</mat-label>
+            <input matInput formControlName="name" [maxLength]="maxLengths.name" />
+            @if (createForm.controls.name.hasError('required')) {
+              <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.fields.kind' | transloco }}</mat-label>
+            <select matNativeControl formControlName="kind">
+              <option value="">{{ 'establishment.fields.kindPlaceholder' | transloco }}</option>
+              @for (kind of kinds; track kind) {
+                <option [value]="kind">{{ 'establishment.kinds.' + kind | transloco }}</option>
+              }
+            </select>
+            @if (createForm.controls.kind.hasError('required')) {
+              <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.fields.legalId' | transloco }}</mat-label>
+            <input matInput formControlName="legalId" [maxLength]="maxLengths.legalId" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.fields.phone' | transloco }}</mat-label>
+            <input matInput type="tel" formControlName="phone" [maxLength]="maxLengths.phone" />
+          </mat-form-field>
+          <div class="establishment__actions">
+            <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.create' | transloco }}</button>
+            <button mat-button type="button" class="establishment__cancel-create" (click)="closeCreateForm()">
+              {{ 'establishment.cancel' | transloco }}
+            </button>
+          </div>
+        </form>
+      }
+    </app-ui-section-card>
+  } @else if (hasChoice()) {
+    <app-ui-notice severity="info" class="establishment__hint">{{ 'establishment.chooseHint' | transloco }}</app-ui-notice>
+  } @else if (establishment(); as current) {
+    <app-ui-section-card [title]="'establishment.statusTitle' | transloco">
+      <p class="establishment__status" [attr.data-status]="status()">
+        <span class="establishment__status-label">{{ current.name }} · {{ 'establishment.statusLabel' | transloco }}</span>
+        <app-ui-status-badge [label]="'establishment.status.' + status() | transloco" [severity]="severity(status())" />
+      </p>
+
+      @if (status() === 'rejected') {
+        <app-ui-notice severity="danger" class="establishment__rejection">
+          <strong>{{ 'establishment.rejection.title' | transloco }}</strong>
+          <p>{{ current.rejectionReason }}</p>
+        </app-ui-notice>
+      }
+      @if (notPublished()) {
+        <app-ui-notice severity="warning" class="establishment__not-published">{{ 'establishment.notPublished' | transloco }}</app-ui-notice>
+      }
+      @if (status() === 'pending_verification') {
+        <app-ui-notice severity="info" class="establishment__info">{{ 'establishment.pendingHint' | transloco }}</app-ui-notice>
+      }
+
+      @if (canManageActs()) {
+        <nav class="establishment__admin-links" [attr.aria-label]="'establishment.adminLinks' | transloco">
+          @if (isAdmin()) {
+            <a mat-stroked-button routerLink="/establishment/members">{{ 'establishment.links.members' | transloco }}</a>
+          }
+          <a mat-stroked-button routerLink="/establishment/acts">{{ 'establishment.links.acts' | transloco }}</a>
+          @if (isAdmin()) {
+            <a mat-stroked-button routerLink="/establishment/settings">{{ 'establishment.links.settings' | transloco }}</a>
+          }
+        </nav>
+      }
+    </app-ui-section-card>
+
+    <app-ui-section-card [title]="'establishment.info' | transloco">
+      @if (!infoFormOpen()) {
+        <button actions mat-stroked-button type="button" class="establishment__open-info" (click)="openInfoForm()">
+          {{ 'establishment.editInfo' | transloco }}
+        </button>
+      }
+      @if (!infoFormOpen()) {
+        <app-ui-info-list
+          class="establishment__info-summary"
+          [emptyLabel]="'establishment.notProvided' | transloco"
+          [items]="[
+            { label: 'establishment.fields.name' | transloco, value: current.name },
+            { label: 'establishment.fields.kind' | transloco, value: 'establishment.kinds.' + current.kind | transloco },
+            { label: 'establishment.fields.legalId' | transloco, value: current.legalId },
+            { label: 'establishment.fields.phone' | transloco, value: current.phone },
+          ]"
+        />
+      } @else {
+        <form class="establishment__info-form establishment__form" [formGroup]="infoForm" (ngSubmit)="saveInfo()" novalidate>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.fields.name' | transloco }}</mat-label>
+            <input matInput formControlName="name" [maxLength]="maxLengths.name" />
+            @if (infoForm.controls.name.hasError('required')) {
+              <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.fields.kind' | transloco }}</mat-label>
+            <select matNativeControl formControlName="kind">
+              @for (kind of kinds; track kind) {
+                <option [value]="kind">{{ 'establishment.kinds.' + kind | transloco }}</option>
+              }
+            </select>
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.fields.legalId' | transloco }}</mat-label>
+            <input matInput formControlName="legalId" [maxLength]="maxLengths.legalId" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.fields.phone' | transloco }}</mat-label>
+            <input matInput type="tel" formControlName="phone" [maxLength]="maxLengths.phone" />
+          </mat-form-field>
+          <div class="establishment__actions">
+            <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.save' | transloco }}</button>
+            <button mat-button type="button" class="establishment__cancel-info" (click)="closeInfoForm()">
+              {{ 'establishment.cancel' | transloco }}
+            </button>
+          </div>
+        </form>
+      }
+    </app-ui-section-card>
+
+    <app-ui-section-card [title]="'establishment.sites.title' | transloco">
+      @if (!siteFormOpen()) {
+        <button actions mat-stroked-button type="button" class="establishment__open-site" (click)="openSiteForm()">
+          {{ 'establishment.sites.open' | transloco }}
+        </button>
+      }
+      <ul class="establishment__sites">
+        @for (site of sites(); track site.id) {
+          <li class="establishment__site-item">
+            <strong class="establishment__site-name">{{ site.name }}</strong>
+            <dl class="establishment__site-details">
+              <dt>{{ 'establishment.sites.commune' | transloco }}</dt>
+              <dd>{{ communeLabel(site.commune) }}</dd>
+              @if (site.addressLine) {
+                <dt>{{ 'establishment.sites.address' | transloco }}</dt>
+                <dd>{{ site.addressLine }}</dd>
+              }
+              @if (site.landmark) {
+                <dt>{{ 'establishment.sites.landmark' | transloco }}</dt>
+                <dd>{{ site.landmark }}</dd>
+              }
+              @if (site.location; as location) {
+                <dt>{{ 'establishment.sites.position' | transloco }}</dt>
+                <dd>{{ location.latitude }}, {{ location.longitude }}</dd>
+              }
+              @if (openingHoursText(site.openingHours); as hours) {
+                <dt>{{ 'establishment.sites.openingHours' | transloco }}</dt>
+                <dd>{{ hours }}</dd>
+              }
+            </dl>
+            @if (!site.complete) {
+              <app-ui-notice severity="warning" class="establishment__site-incomplete">{{
+                'establishment.sites.incomplete' | transloco
+              }}</app-ui-notice>
+            }
+          </li>
+        } @empty {
+          <li class="establishment__hint establishment__list-empty">
+            <app-ui-empty-state icon="location_off" [message]="'establishment.sites.empty' | transloco" />
+          </li>
+        }
+      </ul>
+      @if (siteFormOpen()) {
+        <form class="establishment__site establishment__form" [formGroup]="siteForm" (ngSubmit)="addSite()" novalidate>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.sites.name' | transloco }}</mat-label>
+            <input matInput formControlName="name" [maxLength]="maxLengths.siteName" />
+            @if (siteForm.controls.name.hasError('required')) {
+              <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.sites.commune' | transloco }}</mat-label>
+            <select matNativeControl formControlName="communeCode">
+              <option value="">{{ 'establishment.sites.communePlaceholder' | transloco }}</option>
+              @for (commune of communes(); track commune.code) {
+                <option [value]="commune.code">{{ commune.label }}</option>
+              }
+            </select>
+            @if (siteForm.controls.communeCode.hasError('required')) {
+              <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.sites.address' | transloco }}</mat-label>
+            <input matInput formControlName="addressLine" [maxLength]="maxLengths.address" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.sites.landmark' | transloco }}</mat-label>
+            <input matInput formControlName="landmark" [maxLength]="maxLengths.address" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.sites.latitude' | transloco }}</mat-label>
+            <input matInput inputmode="decimal" formControlName="latitude" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.sites.longitude' | transloco }}</mat-label>
+            <input matInput inputmode="decimal" formControlName="longitude" />
+          </mat-form-field>
+          <mat-form-field>
+            <mat-label>{{ 'establishment.sites.openingHours' | transloco }}</mat-label>
+            <input matInput formControlName="openingHours" />
+            @if (siteForm.controls.openingHours.hasError('required')) {
+              <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+          <div class="establishment__actions">
+            <button mat-stroked-button type="button" class="establishment__use-position" (click)="useMyPosition()">
+              {{ 'establishment.sites.usePosition' | transloco }}
+            </button>
+            <button mat-flat-button type="submit" [disabled]="busy()">{{ 'establishment.sites.add' | transloco }}</button>
+            <button mat-button type="button" class="establishment__cancel-site" (click)="cancelSiteForm()">
+              {{ 'establishment.sites.cancel' | transloco }}
+            </button>
+          </div>
+          @if (siteSubmitted() && siteForm.hasError('addressOrLandmark')) {
+            <app-ui-notice severity="danger" class="establishment__position-error establishment__site-error">
+              {{ 'establishment.sites.addressOrLandmarkRequired' | transloco }}
+            </app-ui-notice>
+          }
+          @if (positionError(); as message) {
+            <app-ui-notice severity="danger" class="establishment__position-error">{{ message }}</app-ui-notice>
+          } @else if (siteSubmitted() && (siteForm.hasError('positionIncomplete') || siteForm.hasError('positionRange'))) {
+            <app-ui-notice severity="danger" class="establishment__position-error">
+              {{ 'establishment.sites.positionInvalid' | transloco }}
+            </app-ui-notice>
+          }
+          <p class="establishment__hint">{{ 'establishment.sites.communeOnlyHint' | transloco }}</p>
+        </form>
+      }
+    </app-ui-section-card>
+
+    <app-ui-section-card
+      class="establishment__authorisation-title"
+      [title]="'establishment.authorisation.title' | transloco"
+      [intro]="'establishment.authorisation.hint' | transloco"
+      [required]="true"
+    >
+      <ul class="establishment__documents">
+        @for (document of documents(); track document.id) {
+          <li class="establishment__document">{{ document.fileName }}</li>
+        } @empty {
+          <li class="establishment__hint establishment__list-empty">
+            <app-ui-empty-state icon="description" [message]="'establishment.authorisation.empty' | transloco" />
+          </li>
+        }
+      </ul>
+      <!-- Sélecteur de fichier masqué : le bouton « Déposer l'autorisation » le déclenche (RCT-12-14). -->
+      <input
+        #authorisationFile
+        type="file"
+        hidden
+        tabindex="-1"
+        class="establishment__authorisation"
+        accept="application/pdf,image/jpeg,image/png"
+        aria-required="true"
+        [attr.aria-label]="('establishment.authorisation.title' | transloco) + ' ' + ('ui.requiredSuffix' | transloco)"
+        [disabled]="busy()"
+        (change)="onAuthorisation($event)"
+      />
+      <div class="establishment__actions">
+        <button
+          mat-stroked-button
+          type="button"
+          class="establishment__upload-authorisation"
+          [attr.aria-label]="
+            ('establishment.authorisation.upload' | transloco) +
+            ' (' +
+            ('establishment.authorisation.title' | transloco) +
+            ') ' +
+            ('ui.requiredSuffix' | transloco)
+          "
+          [disabled]="busy()"
+          (click)="authorisationFile.click()"
+        >
+          {{ 'establishment.authorisation.upload' | transloco }}
+        </button>
+      </div>
+    </app-ui-section-card>
+
+    @if (canSubmit()) {
+      <div class="establishment__actions establishment__submit-bar">
+        <button mat-flat-button type="button" class="establishment__submit" [disabled]="busy()" (click)="submit()">
+          {{ 'establishment.submit' | transloco }}
+        </button>
+      </div>
+    }
+  }
+</section>

@@ -1,0 +1,102 @@
+<section class="acts">
+  <app-ui-page-header
+    [title]="'acts.title' | transloco"
+    [intro]="'acts.intro' | transloco"
+    backLink="/establishment"
+    [backLabel]="'acts.back' | transloco"
+  />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="acts__error">{{ message }}</app-ui-notice>
+  }
+
+  <app-ui-section-card [title]="'acts.listTitle' | transloco">
+    @if (acts().length === 0) {
+      <app-ui-empty-state class="acts__hint" icon="medical_services" [message]="'acts.empty' | transloco" />
+    } @else {
+      <div class="acts__table-wrap">
+        <table mat-table [dataSource]="acts()" class="acts__table">
+          <ng-container matColumnDef="label">
+            <th mat-header-cell *matHeaderCellDef scope="col">{{ 'acts.fields.label' | transloco }}</th>
+            <td mat-cell *matCellDef="let act" class="acts__label">{{ act.label }}</td>
+          </ng-container>
+          <ng-container matColumnDef="duration">
+            <th mat-header-cell *matHeaderCellDef scope="col" class="acts__numeric">{{ 'acts.columns.duration' | transloco }}</th>
+            <td mat-cell *matCellDef="let act" class="acts__numeric">{{ act.durationMinutes }} min</td>
+          </ng-container>
+          <ng-container matColumnDef="fee">
+            <th mat-header-cell *matHeaderCellDef scope="col" class="acts__numeric">{{ 'acts.columns.fee' | transloco }}</th>
+            <td mat-cell *matCellDef="let act" class="acts__numeric">{{ act.feeXof }} XOF</td>
+          </ng-container>
+          <ng-container matColumnDef="cmu">
+            <th mat-header-cell *matHeaderCellDef scope="col">{{ 'acts.columns.coverage' | transloco }}</th>
+            <td mat-cell *matCellDef="let act">
+              @if (act.cmuCovered) {
+                <app-ui-status-badge class="acts__cmu" [label]="'acts.cmu' | transloco" severity="info" />
+              }
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row class="acts__row" *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+    }
+  </app-ui-section-card>
+
+  <app-ui-section-card [title]="'acts.addTitle' | transloco">
+    @if (!formOpen()) {
+      <button actions mat-stroked-button type="button" class="acts__open-form" (click)="openForm()">{{ 'acts.open' | transloco }}</button>
+    } @else {
+      <form class="acts__form" [formGroup]="form" (ngSubmit)="create()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'acts.fields.label' | transloco }}</mat-label>
+          <input matInput formControlName="label" maxlength="200" />
+          @if (form.controls.label.hasError('required')) {
+            <mat-error>{{ 'acts.errors.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        @if (!practitionerOnly()) {
+          <mat-form-field>
+            <mat-label>{{ 'acts.fields.professional' | transloco }}</mat-label>
+            <select matNativeControl formControlName="professionalId">
+              <option value="">{{ 'acts.fields.professionalPlaceholder' | transloco }}</option>
+              @for (member of practitioners(); track member.id) {
+                <option [value]="member.professionalId">{{ member.professionalEmail }}</option>
+              }
+            </select>
+            @if (form.controls.professionalId.hasError('required')) {
+              <mat-error>{{ 'acts.errors.required' | transloco }}</mat-error>
+            }
+          </mat-form-field>
+        }
+        <mat-form-field>
+          <mat-label>{{ 'acts.fields.duration' | transloco }}</mat-label>
+          <input matInput inputmode="numeric" formControlName="durationMinutes" />
+        </mat-form-field>
+        @if (submitted() && form.controls.durationMinutes.hasError('duration')) {
+          <app-ui-notice severity="danger" class="acts__duration-error">{{ 'acts.errors.duration' | transloco }}</app-ui-notice>
+        }
+        <mat-form-field>
+          <mat-label>{{ 'acts.fields.fee' | transloco }}</mat-label>
+          <input matInput inputmode="numeric" formControlName="feeXof" />
+          @if (form.controls.feeXof.invalid) {
+            <mat-error>{{ 'acts.errors.amount' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'acts.fields.deposit' | transloco }}</mat-label>
+          <input matInput inputmode="numeric" formControlName="depositXof" />
+          @if (form.controls.depositXof.invalid) {
+            <mat-error>{{ 'acts.errors.amount' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <label><input type="checkbox" formControlName="cmuCovered" /> {{ 'acts.fields.cmu' | transloco }}</label>
+        <label><input type="checkbox" formControlName="onlineBooking" /> {{ 'acts.fields.onlineBooking' | transloco }}</label>
+        <div class="acts__actions">
+          <button mat-flat-button type="submit" [disabled]="busy()">{{ 'acts.add' | transloco }}</button>
+          <button mat-button type="button" class="acts__cancel" (click)="closeForm()">{{ 'acts.cancel' | transloco }}</button>
+        </div>
+      </form>
+    }
+  </app-ui-section-card>
+</section>

@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.Item.Verify
         {
         }
         /// <summary>
-        /// Valider un établissement (back-office)
+        /// Valider un établissement (back-office) ; sur un établissement suspendu, lève la suspension
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Establishment"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -63,7 +63,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Establishments.Item.Verify
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Establishment>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Establishment.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Valider un établissement (back-office)
+        /// Valider un établissement (back-office) ; sur un établissement suspendu, lève la suspension
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

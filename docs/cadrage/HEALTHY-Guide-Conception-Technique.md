@@ -275,3 +275,12 @@ xUnit sur `Healthy.Mobile.Core` (lecture des erreurs, gestionnaire HTTP, localis
 - [ ] Tests au vert, couverture au-dessus du cliquet, `dotnet format` et `ng lint` sans écart
 - [ ] Interfaces : rôles de la charte uniquement (`--hy-*`, `Hy…`), libellés FR et EN
 - [ ] Note de réalisation mise à jour (décisions, écarts)
+
+## Écarts constatés à l'itération 12
+
+- **Handlers sans événement de domaine** : Directory et Notification écrivent l'outbox directement par `IOutboxWriter` depuis le handler de commande (`HasDomainEvents: false` dans leurs tests d'architecture) ; l'écriture reste dans la transaction métier.
+- **Codes d'erreur de validation métier** (`directory.setting_out_of_bounds`, `verification.reason_required`) : portés par le domaine, car le décorateur de validation ne renvoie que `common.validation` ; FluentValidation ne contrôle que la forme.
+- **Contexte d'établissement** : un handler d'administration ou un consommateur qui agit sur un établissement cible appelle `IEstablishmentContextAccessor.Use(cible)` et le contexte de données le relit à chaque requête (`IEstablishmentFilterSource`).
+- **Entités racines** : `Establishment` n'est pas `IEstablishmentScoped` (filtre et RLS sur sa colonne `Id`).
+- **Web** : membres, actes et paramètres du portail pro sont derrière `establishmentAdminGuard` ; les rôles de plateforme du back-office sont lus par `AuthService.hasRole` ; le rafraîchissement du jeton après une écriture qui change un claim passe par `TokenRefreshService.refreshUntil` (attente bornée à 30 s).
+- **Fichiers** : un fichier déposé est contrôlé par sa signature, jamais par l'extension ni le `Content-Type`.

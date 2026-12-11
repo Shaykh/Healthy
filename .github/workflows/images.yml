@@ -48,6 +48,8 @@ jobs:
           - { component: appointment-api, dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile }
           - { component: billing-api, dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile }
           - { component: backoffice, dockerfile: Healthy.Web/projects/backoffice/Dockerfile }
+          - { component: compliance-api, dockerfile: Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile }
+          - { component: directory-api, dockerfile: Healthy.Directory/src/Healthy.Directory.Api/Dockerfile }
           - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
           - { component: inventory-api, dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile }
           - { component: medicalrecords-api, dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile }
@@ -139,6 +141,8 @@ jobs:
           - { component: appointment-api, dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile }
           - { component: billing-api, dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile }
           - { component: backoffice, dockerfile: Healthy.Web/projects/backoffice/Dockerfile }
+          - { component: compliance-api, dockerfile: Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile }
+          - { component: directory-api, dockerfile: Healthy.Directory/src/Healthy.Directory.Api/Dockerfile }
           - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
           - { component: inventory-api, dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile }
           - { component: medicalrecords-api, dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile }

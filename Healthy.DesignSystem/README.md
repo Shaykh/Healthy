@@ -91,6 +91,8 @@ npm run check   # régénère dist/ et échoue si un contraste passe sous son se
 
 3. Backoffice et portail professionnel : `<html data-density="compact">`. Les anciennes variables `--hd-*` du Dashboard sont supprimées, sans étape d'alias : les feuilles de style utilisent directement les `--hy-*`.
 4. Icônes : passer de `@material-symbols/font-400/outlined.css` à `rounded.css` (même paquet) et de `material-symbols-outlined` à `material-symbols-rounded` dans `MAT_ICON_DEFAULT_OPTIONS`.
+5. Champs obligatoires : `hy.theme` colore en rouge de danger (`--hy-color-danger-text`) l'astérisque que Material ajoute à un champ portant `Validators.required` (ou `[required]` pour une obligation conditionnelle). Un contrôle hors Material (champ fichier, liste de pièces) porte `<span class="hy-required-marker" aria-hidden="true">*</span>` après son libellé, `aria-required="true"` et le suffixe traduit `ui.requiredSuffix` dans son `aria-label`.
+6. Notifications : `hy.theme` porte aussi les couleurs des notifications flottantes de `NotificationService` (`Healthy.Web/projects/shared/ui`), par les classes de panneau `hd-snack--success`, `--info`, `--warn` et `--error` ; le back-office et le portail professionnel en héritent.
 
 La compilation du thème a été vérifiée avec `sass` et `@angular/material` 22.3 (hors dépôt) ; l'intégration réelle est faite dans le back-office (`Healthy.Web`, itération 10) : la CLI refusant une entrée `assets` hors de l'espace de travail, `Healthy.Web/scripts/copy-design-system.mjs` copie `fonts/web` et `assets/logos` dans `Healthy.Web/.design-system/` (`postinstall`, `build`, `start`, `test`) ; les feuilles de style `dist/css` et `dist/scss` sont lues en place (`stylePreprocessorOptions.includePaths` : `node_modules`).
 

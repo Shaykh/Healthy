@@ -30,3 +30,14 @@ condition = "AND"
 paths = ['''^Healthy\.DesignSystem/dist/maui/[^/]+\.xaml$''']
 regexTarget = "line"
 regexes = ['''^\s*<Color x:Key="Hy[A-Za-z0-9]+">#[0-9A-Fa-f]{6,8}</Color>\s*$''']
+
+# Faux positif (règle generic-api-key) : clé KMS statique de développement et de test de MinIO (D5, commit 2fa9c00,
+# itération 12), valeur factice (base64 de « 0123456789abcdef0123456789abcdef »), remplacée par OpenBao à l'itération 19.
+# gitleaks analyse aussi la valeur décodée du base64 : les deux formes sont autorisées.
+# Autorisation restreinte à `.env.example` et à la fixture MinIO des tests ET à cette valeur exacte : une autre clé reste détectée.
+[[allowlists]]
+description = "Static MinIO KMS development/test key, dummy value (iteration 12, D5; OpenBao at iteration 19)"
+condition = "AND"
+paths = ['''^\.env\.example$''', '''^Healthy\.Shared/tests/Healthy\.Shared\.Testing/Containers/MinioFixture\.cs$''']
+regexTarget = "line"
+regexes = ['''healthy-(dev|test)-key:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=''', '''healthy-(dev|test)-key:0123456789abcdef0123456789abcdef''']

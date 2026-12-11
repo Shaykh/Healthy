@@ -22,6 +22,50 @@
     "gateway": {
       "upstream_unavailable": "A service is temporarily unavailable. Try again in a few moments.",
       "upstream_timeout": "The service took too long to respond. Try again later."
+    },
+    "staff": {
+      "act_duration_invalid": "An act duration must be a multiple of 5 minutes between 5 and 240 minutes.",
+      "act_invalid": "The act information is invalid.",
+      "act_not_found": "This act was not found.",
+      "act_professional_not_practitioner": "This professional is not a practitioner of this establishment.",
+      "already_member": "This person is already a member or invited to this establishment.",
+      "email_required": "The e-mail address is required.",
+      "invalid_email": "The e-mail address is invalid.",
+      "invalid_profile": "The profile information is invalid.",
+      "invalid_referential_code": "The selected profession or specialty does not exist or is no longer offered.",
+      "invalid_roles": "The selected roles are invalid.",
+      "invalid_transition": "This operation is not possible in the current state of the file.",
+      "invitation_expired": "This invitation has expired. Ask the establishment administrator for a new one.",
+      "invitation_not_found": "This invitation was not found or is not addressed to you.",
+      "invitation_not_pending": "This invitation has already been used or cancelled.",
+      "last_establishment_admin": "An establishment must keep at least one active administrator.",
+      "membership_not_found": "This member was not found.",
+      "missing_document": "A required supporting document is missing: upload it before submitting.",
+      "missing_order_number": "The professional order registration number is required for this profession.",
+      "practitioner_requires_verification": "The practitioner role requires a verified professional profile.",
+      "professional_not_found": "This professional profile was not found."
+    },
+    "directory": {
+      "establishment_not_found": "This establishment was not found.",
+      "invalid_kind": "The establishment type is invalid.",
+      "invalid_name": "The establishment name is invalid.",
+      "invalid_referential_item": "The referential item is invalid.",
+      "invalid_site": "The site information is invalid (municipality, address, opening hours or position).",
+      "invalid_transition": "This operation is not possible in the current state of the establishment.",
+      "missing_authorisation": "The authorisation to practise is required: upload it before submitting the establishment.",
+      "missing_site": "At least one complete site (municipality, address or landmark, opening hours) is required before submitting the establishment.",
+      "referential_kind_not_found": "This referential does not exist.",
+      "setting_out_of_bounds": "A setting value is outside the allowed bounds."
+    },
+    "compliance": {
+      "document_not_found": "This document was not found.",
+      "file_required": "No file was sent.",
+      "file_too_large": "The file exceeds the maximum size of 10 MB.",
+      "unknown_document_kind": "The document type is unknown.",
+      "unsupported_file_type": "File type not accepted: PDF, JPEG or PNG only."
+    },
+    "verification": {
+      "reason_required": "A reason is required."
     }
   },
   "auth": {
@@ -44,9 +88,33 @@
     "tooManyRequests": "Too many requests: try again shortly.",
     "server": "Server error: try again later.",
     "generic": "HTTP error {{status}}.",
-    "unexpected": "An unexpected error occurred."
+    "unexpected": "An unexpected error occurred.",
+    "missingDocuments": "To upload: {{documents}}."
+  },
+  "documentKinds": {
+    "diploma": "Diploma",
+    "identity": "Identity document",
+    "order_registration": "Order registration",
+    "practice_authorisation": "Practice authorisation"
+  },
+  "membership": {
+    "roles": {
+      "practitioner": "Practitioner",
+      "replacement": "Replacement",
+      "secretary": "Secretary",
+      "reception": "Reception",
+      "establishment_billing": "Billing",
+      "establishment_admin": "Administrator"
+    },
+    "status": {
+      "invited": "Invited",
+      "active": "Active",
+      "revoked": "Removed",
+      "expired": "Invitation expired"
+    }
   },
   "ui": {
+    "requiredSuffix": "(required)",
     "confirm": {
       "accept": "Yes",
       "reject": "No"

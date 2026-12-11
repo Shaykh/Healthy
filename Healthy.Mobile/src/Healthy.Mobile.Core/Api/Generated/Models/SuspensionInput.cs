@@ -14,6 +14,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>Annuler et rembourser intégralement les rendez-vous futurs (RG-015, US-014 critère 2)</summary>
+        public bool? CancelUpcomingAppointments { get; set; }
         /// <summary>The reason property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -30,6 +32,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public SuspensionInput()
         {
             AdditionalData = new Dictionary<string, object>();
+            CancelUpcomingAppointments = false;
         }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -49,6 +52,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "cancelUpcomingAppointments", n => { CancelUpcomingAppointments = n.GetBoolValue(); } },
                 { "reason", n => { Reason = n.GetStringValue(); } },
                 { "until", n => { Until = n.GetDateTimeOffsetValue(); } },
             };
@@ -60,6 +64,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteBoolValue("cancelUpcomingAppointments", CancelUpcomingAppointments);
             writer.WriteStringValue("reason", Reason);
             writer.WriteDateTimeOffsetValue("until", Until);
             writer.WriteAdditionalData(AdditionalData);

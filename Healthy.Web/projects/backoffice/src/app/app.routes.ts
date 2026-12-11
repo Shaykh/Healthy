@@ -44,6 +44,46 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'verifications',
+        canActivate: [policyGuard(Policies.RequireVerifier)],
+        loadComponent: () =>
+          import('./features/verifications/verification-list/verification-list.component').then(
+            (m) => m.VerificationListComponent,
+          ),
+      },
+      {
+        path: 'verifications/:kind/:id',
+        canActivate: [policyGuard(Policies.RequireVerifier)],
+        loadComponent: () =>
+          import('./features/verifications/verification-detail/verification-detail.component').then(
+            (m) => m.VerificationDetailComponent,
+          ),
+      },
+      {
+        path: 'suspensions',
+        canActivate: [policyGuard(Policies.RequirePlatformAdmin)],
+        loadComponent: () =>
+          import('./features/suspensions/suspension-search/suspension-search.component').then(
+            (m) => m.SuspensionSearchComponent,
+          ),
+      },
+      {
+        path: 'referentials',
+        canActivate: [policyGuard(Policies.RequirePlatformAdmin)],
+        loadComponent: () =>
+          import('./features/referentials/referential-list/referential-list.component').then(
+            (m) => m.ReferentialListComponent,
+          ),
+      },
+      {
+        path: 'support',
+        canActivate: [policyGuard(Policies.RequireSupport)],
+        loadComponent: () =>
+          import('./features/support/support-search/support-search.component').then(
+            (m) => m.SupportSearchComponent,
+          ),
+      },
+      {
         path: 'access-denied',
         loadComponent: () =>
           import('./core/auth/access-denied.component').then((m) => m.AccessDeniedComponent),
