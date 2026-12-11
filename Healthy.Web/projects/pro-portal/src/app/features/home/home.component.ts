@@ -38,6 +38,8 @@ export class HomeComponent implements OnInit {
 
   protected readonly profileState = signal<ProfileState>('loading');
   protected readonly profileStatus = signal<string | null>(null);
+  /** Vrai si le profil chargé porte une profession (un profil minimal d'invitation n'en a pas, RCT-12-19). */
+  private readonly profileHasProfession = signal(false);
   protected readonly establishmentsLoaded = signal(false);
 
   /** Établissement actif lu dans la liste du compte (absent tant que la liste n'est pas chargée ou en cas d'erreur). */
@@ -48,7 +50,15 @@ export class HomeComponent implements OnInit {
   });
 
   /** Compte non soignant seulement (RCT-12-17) : la tuile « Mon profil » n'invite pas à créer un profil à vérifier. */
-  protected readonly nonClinicalOnly = computed(() => this.auth.isKeycloakEnabled() && isNonClinicalOnly(this.auth.establishments()));
+  private readonly nonClinicalOnly = computed(() => this.auth.isKeycloakEnabled() && isNonClinicalOnly(this.auth.establishments()));
+
+  /**
+   * Compte non soignant sans profil réel (aucun profil, ou profil minimal sans profession) : la tuile affiche « aucune
+   * vérification nécessaire », sans badge ni invitation à créer (RCT-12-17, RCT-12-19).
+   */
+  protected readonly profileNotRequired = computed(
+    () => this.nonClinicalOnly() && (this.profileState() === 'missing' || (this.profileState() === 'found' && !this.profileHasProfession())),
+  );
 
   protected readonly severity = statusSeverity;
 
@@ -60,6 +70,7 @@ export class HomeComponent implements OnInit {
     try {
       const profile = await this.injector.get(Api).invoke(getMyProfessionalProfile);
       this.profileStatus.set(profile.verificationStatus ?? 'draft');
+      this.profileHasProfession.set(!!profile.profession);
       this.profileState.set('found');
     } catch (err) {
       this.profileState.set(err instanceof HttpErrorResponse && err.status === 404 ? 'missing' : 'error');

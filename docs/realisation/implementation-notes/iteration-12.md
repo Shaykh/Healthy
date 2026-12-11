@@ -853,6 +853,16 @@ Un site saisi avec point de repère et horaires portait la mention d'incomplétu
 **Validations** : Vitest `pro-portal` 293 tests (266 au départ), branches 100 % (249/249) ; `shared` 261 tests, branches 94,57 % (209/221) ; `ng lint`, `ng build pro-portal` et `check-hardcoded-colors.sh` verts.
 
 
+### RCT-12-19 : « Modifier mon profil » proposé à un non-soignant qui ne peut pas enregistrer (11/12/2026)
+
+**Constat** : les comptes non praticiens ont le bouton « Modifier mon profil » alors qu'ils ne pourront jamais enregistrer.
+
+**Diagnostic** : la profession est obligatoire, dans le formulaire comme côté serveur (`UpdateMyProfessionalProfileCommandValidator`, `Profession` `NotEmpty`). L'acceptation d'une invitation crée un profil minimal sans profession (`Professional.CreateShell`). La règle de RCT-12-17 ne réduisait l'écran à l'encadré que « sans profil » : avec ce profil minimal, une secrétaire voyait le profil, les justificatifs et « Modifier mon profil », sans pouvoir aboutir ; l'accueil affichait un badge « Brouillon ».
+
+**Correction** : un compte non soignant seulement dont le profil n'a pas de profession (aucun profil ou profil minimal) ne voit que l'encadré dans « Mon profil » (`noticeOnly`), et la tuile de l'accueil affiche « Aucune vérification nécessaire pour votre rôle », sans badge (`profileNotRequired`). Un profil réel (profession renseignée) reste consultable et modifiable. Limite : un non-soignant ne peut pas corriger son nom dans Seneya (il le fait dans son compte Keycloak) ; rendre la profession facultative changerait le contrat de `updateMyProfessionalProfile` et la règle RG-010.
+
+**Test** : rouges avant la correction : `profile.component.spec.ts` (profil minimal sans profession : encadré seul, ni bouton, ni lecture, ni justificatifs) et `home.component.spec.ts` (profil minimal : message court, sans badge). Le test d'accueil « profil existant, tuile inchangée » utilisait un profil sans profession, cas désormais traité par le nouveau test : la profession `doctor` y est ajoutée pour garder le scénario « profil réel », assertions inchangées ; le test de profil équivalent porte un commentaire. **Validations** : `pro-portal` 295 tests, branches 253/253 (100 %), lint, build.
+
 ## Limites restantes
 
 - **Sites** : ni modification ni suppression dans le contrat. Un site incomplet enregistré avant RCT-12-10 reste listé (signalé « incomplet ») ; il faut ajouter un site complet. Routes `updateSite` et `deleteSite` à prévoir dans une itération ultérieure.

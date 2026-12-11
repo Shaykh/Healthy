@@ -128,8 +128,12 @@ export class ProfileComponent implements OnInit {
   /** Vrai pour un compte dont toutes les appartenances sont non soignantes (secrétaire, accueil, facturation), RCT-12-17. */
   private readonly nonClinicalOnly = computed(() => this.auth.isKeycloakEnabled() && isNonClinicalOnly(this.auth.establishments()));
 
-  /** Vrai si seul l'encadré d'information est affiché : compte non soignant sans profil (rien à créer ni à vérifier). */
-  protected readonly noticeOnly = computed(() => this.nonClinicalOnly() && this.profile() === null);
+  /**
+   * Vrai si seul l'encadré d'information est affiché : compte non soignant sans profil, ou dont le profil n'a pas de profession
+   * (profil minimal créé à l'acceptation d'une invitation). La profession étant obligatoire à l'enregistrement, un formulaire
+   * ne pourrait jamais aboutir (RCT-12-17, RCT-12-19).
+   */
+  protected readonly noticeOnly = computed(() => this.nonClinicalOnly() && !this.profile()?.profession);
 
   /** Statut de vérification courant (`draft` tant qu'aucun profil n'existe). */
   protected readonly status = computed(() => this.profile()?.verificationStatus ?? 'draft');

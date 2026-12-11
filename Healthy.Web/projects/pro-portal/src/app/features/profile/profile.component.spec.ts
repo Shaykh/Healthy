@@ -788,7 +788,20 @@ describe('ProfileComponent (US-007, D16)', () => {
       expect(el.querySelector('.profile__hint')).toBeNull();
     });
 
+    it('Given_NonClinicalOnlyWithAMinimalProfileWithoutProfession_When_Opened_Then_OnlyTheNoticeIsShown', async () => {
+      // RCT-12-19 : le profil minimal créé à l'acceptation d'une invitation n'a pas de profession ; la profession étant
+      // obligatoire à l'enregistrement, « Modifier mon profil » menait à un formulaire qui ne pouvait jamais aboutir.
+      await create(profile({ profession: '', firstName: '', lastName: '', orderNumber: undefined }), { keycloak: true, memberships: SECRETARY });
+
+      expect(notice()).not.toBeNull();
+      expect(el.querySelector('.profile__open-form')).toBeNull();
+      expect(el.querySelector('.profile__summary')).toBeNull();
+      expect(el.querySelector('input[type=file]')).toBeNull();
+      expect(el.querySelector('form.profile__form')).toBeNull();
+    });
+
     it('Given_NonClinicalOnlyWithAProfile_When_Opened_Then_ItRemainsReadableAndEditable', async () => {
+      // Profil réel (profession renseignée, ici `doctor`) : il reste consultable et modifiable.
       await create(profile(), { keycloak: true, memberships: SECRETARY });
 
       expect(notice()).not.toBeNull();

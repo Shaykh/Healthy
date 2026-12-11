@@ -7,22 +7,26 @@
         <span class="hd-stat-card__label">{{ 'home.profile.label' | transloco }}</span>
       </mat-card-header>
       <mat-card-content>
-        @switch (profileState()) {
-          @case ('found') {
-            <app-ui-status-badge
-              [label]="'profile.status.' + profileStatus() | transloco"
-              [severity]="severity(profileStatus() ?? '')"
-            />
-            <span class="hd-stat-card__hint">{{ 'home.profile.hint' | transloco }}</span>
-          }
-          @case ('missing') {
-            <span class="hd-stat-card__hint home__empty">{{ (nonClinicalOnly() ? 'home.profile.notRequired' : 'home.profile.empty') | transloco }}</span>
+        @if (profileNotRequired()) {
+          <span class="hd-stat-card__hint home__empty">{{ 'home.profile.notRequired' | transloco }}</span>
+        } @else {
+          @switch (profileState()) {
+            @case ('found') {
+              <app-ui-status-badge
+                [label]="'profile.status.' + profileStatus() | transloco"
+                [severity]="severity(profileStatus() ?? '')"
+              />
+              <span class="hd-stat-card__hint">{{ 'home.profile.hint' | transloco }}</span>
+            }
+            @case ('missing') {
+              <span class="hd-stat-card__hint home__empty">{{ 'home.profile.empty' | transloco }}</span>
+            }
           }
         }
       </mat-card-content>
       <mat-card-actions>
         <a mat-stroked-button routerLink="/profile">
-          {{ (profileState() === 'missing' && !nonClinicalOnly() ? 'home.profile.create' : 'home.profile.open') | transloco }}
+          {{ (profileState() === 'missing' && !profileNotRequired() ? 'home.profile.create' : 'home.profile.open') | transloco }}
         </a>
       </mat-card-actions>
     </mat-card>

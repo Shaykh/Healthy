@@ -190,9 +190,26 @@ describe('HomeComponent (RCT-12-16)', () => {
       expect(tile('profile').querySelector('a')?.textContent).toContain('Create my profile');
     });
 
-    it('Given_NonClinicalOnlyWithAProfile_When_Rendered_Then_StatusTileIsUnchanged', async () => {
+    it('Given_NonClinicalOnlyWithAMinimalProfileWithoutProfession_When_Rendered_Then_ShortMessageWithoutBadge', async () => {
+      // RCT-12-19 : profil minimal de l'invitation (sans profession) : rien à vérifier, pas de badge « Brouillon ».
       await create(
         new FakeApi().on(getMyProfessionalProfile, () => ({ id: 'p1', verificationStatus: 'draft' })).on(getMyEstablishments, () => []),
+        ID,
+        SECRETARY,
+      );
+
+      expect(badge('profile')).toBeNull();
+      expect(tile('profile').textContent).toContain('No verification needed for your role');
+      expect(tile('profile').querySelector('a')?.textContent).not.toContain('Create my profile');
+    });
+
+    it('Given_NonClinicalOnlyWithAProfile_When_Rendered_Then_StatusTileIsUnchanged', async () => {
+      // RCT-12-19 : profil réel (profession renseignée). Ce test utilisait un profil sans profession, cas désormais couvert
+      // par le test précédent ; la profession est ajoutée pour garder le scénario « profil réel », assertions inchangées.
+      await create(
+        new FakeApi()
+          .on(getMyProfessionalProfile, () => ({ id: 'p1', profession: 'doctor', verificationStatus: 'draft' }))
+          .on(getMyEstablishments, () => []),
         ID,
         SECRETARY,
       );
