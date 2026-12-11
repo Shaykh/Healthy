@@ -18,7 +18,8 @@ S="$OUT/summary.txt"
 log() { echo "$(date +%H:%M:%S) [wsl] $*" >> "$S"; }
 
 # Seule la sortie de build Angular est exclue : `Healthy.DesignSystem/dist/` est versionné et copié par l'image du back-office.
-rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude /Healthy.Web/dist --exclude .angular "$SRC/" "$WORK/"
+# `target/` (Maven) est exclu : une sortie périmée du poste Windows ferait échouer le démarrage de Keycloak (fournisseur retiré encore déclaré) ; le `clean` du job keycloak vide celle de la copie.
+rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude /Healthy.Web/dist --exclude .angular --exclude target "$SRC/" "$WORK/"
 cd "$WORK" || exit 2
 log "copy ready: $(git log --oneline -1)"
 
@@ -72,7 +73,8 @@ LANE2=$!
 wait $LANE1 $LANE2
 
 # --- keycloak : fournisseur OTP SMS et realms (tests JUnit + intégration) ---
-(cd Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B verify) > "$OUT/keycloak.log" 2>&1
+# `clean` : comme la CI, partir d'une sortie vide (aucune classe ni déclaration de service périmée).
+(cd Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B clean verify) > "$OUT/keycloak.log" 2>&1
 log "keycloak exit=$?"
 
 # --- pile complète + E2E (projet compose isolé, sans noms de conteneurs fixes) ---
