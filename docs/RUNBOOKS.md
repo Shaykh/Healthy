@@ -429,7 +429,7 @@ Les conteneurs de `docker-compose.yml` portent un `container_name` fixe (`health
 
 ### Mailpit : lire les e-mails de développement
 
-Mailpit reçoit les e-mails de Keycloak (vérification de l'adresse à l'inscription, realm `professionals`) et de Notification (invitation, profil vérifié ou refusé, établissement vérifié, refusé ou suspendu, alerte de soumission). Boîte web `http://localhost:8025`, API `curl "http://localhost:8025/api/v1/messages"`, SMTP `localhost:1025` (`mailpit:1025` dans la pile). Aucun relais SMTP réel avant la recette de l'itération 13 ; l'adresse de l'équipe de vérification est `Notification:VerificationTeamEmail`. Le lien d'invitation est dans le corps du message ; il n'est jamais journalisé.
+Mailpit reçoit les e-mails de Keycloak (vérification de l'adresse à l'inscription, realm `professionals`) et de Notification (invitation, profil vérifié ou refusé, établissement vérifié, refusé ou suspendu, alerte de soumission). Boîte web `http://localhost:8025`, API `curl "http://localhost:8025/api/v1/messages"`, SMTP `localhost:1025` (`mailpit:1025` dans la pile). Aucun relais SMTP réel avant la recette de l'itération 13 ; les SMS simulés de Notification y arrivent aussi (voir « Comptes patients ») ; l'adresse de l'équipe de vérification est `Notification:VerificationTeamEmail`. Le lien d'invitation est dans le corps du message ; il n'est jamais journalisé.
 
 ### Lien d'invitation : `HEALTHY_INVITATIONS_BASE_URL`
 
@@ -457,6 +457,38 @@ docker exec -e PGPASSWORD=healthy_migrator_dev healthy-postgres \
 ```
 
 Colonnes en `snake_case` (voir la migration de Compliance) ; adapter la clause `WHERE` à l'acteur (`actor_id`), à l'action ou au sujet (`subject_kind`, `subject_id`). Le rôle `healthy_migrator` est utilisé ici en lecture seule ; ne jamais modifier la table à la main.
+
+## Comptes patients : SMS simulés et files de rejeu (itération 13)
+
+### Lire les SMS simulés dans Mailpit
+
+Notification est le seul émetteur de SMS (`ISmsSender`). Tant qu'aucun agrégateur n'est branché (**pas d'adaptateur HTTP à l'itération 13**, point ouvert 3), `Sms:Provider` vaut `Mailpit` (défaut ; variable de pile `HEALTHY_SMS_PROVIDER`) : chaque SMS est déposé dans **Mailpit** par SMTP (`Email:Smtp`), **aucun SMS réel** n'est envoyé. Le message est adressé à `<numéro E.164 sans « + »>@sms.seneya.local` (le `+ 225 07 00 00 00 01` devient `2250700000001@sms.seneya.local`), objet `SMS`, texte brut de 160 caractères ASCII au plus. **Production : `Mailpit` comme `Simulator` (mémoire, tests) sont refusés au démarrage** (`InvalidOperationException`, comme le simulateur de stockage ou d'administration Keycloak) ; tant qu'aucun adaptateur d'agrégateur n'existe, Notification ne démarre donc pas en Production avec les SMS (la recette k3s et le développement ne sont pas concernés).
+
+```bash
+# SMS d'un numéro (recherche Mailpit par destinataire)
+curl -s "http://localhost:8025/api/v1/search?query=to:2250700000001@sms.seneya.local"
+# texte d'un message : GET /api/v1/message/<ID> (champ Text)
+```
+
+Ne pas confondre avec le **code de connexion** (OTP), lu par le simulateur de Keycloak (`GET /realms/patients/sms-simulator/messages?phone=…`, voir « Lire un code SMS avec le simulateur ») : seuls les SMS de Notification (changement de numéro, suppression demandée, suppression effective) arrivent dans Mailpit. Aucun SMS de bienvenue. Le journal `sms_log` (table `SmsLogs` de `HealthyNotification`) ne garde ni le texte ni le numéro en clair (numéro masqué `+***89`, gabarit, statut `sent`, date) ; les journaux applicatifs masquent le numéro de la même façon.
+
+```bash
+docker exec -e PGPASSWORD=healthy_migrator_dev healthy-postgres \
+  psql -h 127.0.0.1 -U healthy_migrator -d HealthyNotification \
+  -c 'SELECT "SentAt", "Template", "Recipient", "MaskedPhone", "Status" FROM "SmsLogs" ORDER BY "SentAt" DESC LIMIT 20;'
+```
+
+### Files de rejeu (DLQ) des événements `patient.*`
+
+Un message en échec est repris (3 paliers), puis copié dans `<file>.dlq` ; le rejeu suit [Rejouer un message de la DLQ](#rejouer-un-message-de-la-dlq) (corps, routing key et `MessageId` d'origine). Tous les rejeux ci-dessous sont **sans effet de bord** en double (effet idempotent).
+
+| Service | Files (suffixe `.dlq` pour la file morte) | Effet d'un rejeu |
+| --- | --- | --- |
+| Patient (synchronisation Keycloak, D6, D10) | `patient.identity-sync.registered`, `patient.identity-sync.phone-changed`, `patient.identity-sync.deletion-requested`, `patient.identity-sync.account-deleted` | attribut `patient_id`, nom d'utilisateur et téléphone, fermeture des sessions, suppression du compte Keycloak ; cause fréquente : Keycloak indisponible ou `HEALTHY_KC_PATIENT_ADMIN_SECRET` erroné |
+| Compliance | `compliance.patient.admin-action-recorded` (journal d'audit) ; `compliance.patient.dependent-added`, `compliance.patient.dependent-guardian-added`, `compliance.patient.dependent-updated`, `compliance.patient.dependent-removed` (projection `guardianships`, insensible à l'ordre) | ligne de `admin_audit_log` ; projection des délégations |
+| Notification (SMS, D8) | `notification.patient.registered` (projection `PatientContacts`), `notification.patient.phone-changed` (SMS à l'ancien et au nouveau numéro), `notification.patient.deletion-requested`, `notification.patient.account-deleted` (SMS puis purge du contact) | un SMS par événement et destinataire (`SmsLogs` empêche le doublon) ; un `deletion-requested` ou `account-deleted` arrivé avant `registered` échoue (contact absent) puis se rejoue une fois la projection faite |
+
+Un SMS de changement de numéro en échec sur le nouveau numéro, par exemple, se rejoue sans renvoyer le SMS déjà parti vers l'ancien numéro.
 
 ## Santé et délais d'attente de la Gateway
 

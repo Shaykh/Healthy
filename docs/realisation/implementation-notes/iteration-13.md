@@ -71,7 +71,10 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 1 : trace de réalisation | Steps 1 à 3 faits (voir « Avancement Task 1 ») |
 | Task 2 : cahier de recette | Step 1 fait (voir « Avancement Task 2 ») |
 | Task 3 : contrat | Steps 1 à 4 faits ; **en attente de validation de l'utilisateur (point d'arrêt 1)** (voir « Avancement Task 3 ») |
-| Tasks 4 à 14 | À faire |
+| Tasks 4 à 7 | Faites, validées au point d'arrêt 2 (voir leurs sections et « Corrections du point d'arrêt 2 ») |
+| Task 8 : Notification, SMS | Faite (voir « Avancement Task 8 ») |
+| Task 9 : Gateway et parcours E2E | Faite ; en attente de validation de l'utilisateur (point d'arrêt 3) (voir « Avancement Task 9 ») |
+| Tasks 10 à 14 | À faire |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 13
 
@@ -257,6 +260,46 @@ Doublon `'403'` de `supportChangePatientPhone` : **absent du fichier** à la pr�
 - Projets d'intégration : `ci.yml` et `scripts/ci-local/ci-local-wsl.sh` listaient déjà les projets Patient, Compliance et Shared ; aucune modification.
 - Contrat : `grantConsent` gagne `404` (`patientId` hors de la portée) ; clients Angular (aucun changement généré) et Kiota (`ConsentsRequestBuilder.cs`, `kiota-lock.json`) régénérés.
 
+## Avancement Task 8 : Notification, SMS (D8)
+
+**Livré**
+
+- **Port `ISmsSender`** (`Healthy.Notification.Application/Sms/`) et `SmsMessage` ; **simulateur Mailpit** `MailpitSmsSender` (`Sms:Provider` = `Mailpit`, défaut ; variable de pile `HEALTHY_SMS_PROVIDER`) : chaque SMS est déposé par SMTP (serveur `Email:Smtp`) avec le destinataire **`<numéro E.164 sans « + »>@sms.seneya.local`** (forme **sans `+`**, choisie parce qu'elle est une partie locale d'adresse toujours valide ; la recherche Mailpit par `to:` fonctionne par sous-chaîne, testée par `MailpitSmsSender.ToRecipientAddress`), objet `SMS`, texte brut. `SimulatorSmsSender` (`Sms:Provider` = `Simulator`, mémoire) pour les tests, refusé en Production. Tout autre fournisseur est refusé au démarrage : **pas d'adaptateur HTTP** (point ouvert 3, limite consignée).
+- **Projection `patient_contacts`** : table `PatientContacts` (`Id` = identifiant du patient, `Phone`, `LastEventAt` ; transverse, sans RLS), alimentée par `patient.registered` (aucun SMS de bienvenue) et `patient.phone-changed`, insensible à l'ordre (événement plus ancien ignoré), purgée à `patient.account-deleted`.
+- **`sms_log`** : table `SmsLogs` (le DAT nomme `sms_log` ; la convention des tables de Notification est le pluriel en PascalCase, comme `EmailDeliveries`) : `SourceEventId`, `Template`, `Recipient` (clé opaque `<patientId>`, `<patientId>:old`, `<patientId>:new`), `PatientId`, `MaskedPhone` (`+***89`), `Status` (`sent`), `SentAt` ; **aucun texte, aucun numéro en clair** ; index unique `(SourceEventId, Template, Recipient)` (idempotence). Numéro masqué (`MaskedPhone`) dans tous les journaux ; le texte n'est jamais journalisé.
+- **Gabarits `fr`, version `1`** (`SmsTemplates`, ASCII, 160 caractères au plus, testés un par un) :
+  - `phone-changed-old` (133 caractères) : « Seneya : le numero de telephone de votre compte a ete modifie. Si vous n'etes pas a l'origine de ce changement, contactez le support. »
+  - `phone-changed-new` (86) : « Seneya : ce numero est desormais celui de votre compte. Connectez-vous avec ce numero. »
+  - `deletion-requested` (119) : « Seneya : la suppression de votre compte est effective le 13/01/2027. Pour l'annuler, reconnectez-vous avant cette date. » (date d'effet `dd/MM/yyyy`)
+  - `account-deleted` (67) : « Seneya : votre compte a ete supprime. Merci d'avoir utilise Seneya. »
+- **Consommateurs et files** : `notification.patient.registered`, `notification.patient.phone-changed` (SMS à l'ancien **et** au nouveau numéro, RG-080, numéros pris dans l'événement), `notification.patient.deletion-requested`, `notification.patient.account-deleted` (SMS **puis** purge du contact ; rejeu après purge sans effet si le SMS est déjà parti). Idempotence : `SmsLogs` (même `EventId`, deux `MessageId`) et magasin `ProcessedIntegrationMessages`. Échec d'envoi : l'exception remonte (reprise à paliers puis `<file>.dlq`), aucune ligne de `SmsLogs` n'est écrite, le contact n'est pas purgé. Contact absent (`deletion-requested` avant `registered`) : échec transitoire, reprise puis DLQ.
+- **Migration** `AddPatientContactsAndSmsLog` (Notification) ; `docker-compose.full.yml` : `Sms__Provider: ${HEALTHY_SMS_PROVIDER:-Mailpit}` (Notification partage déjà `Email__Smtp__Host: mailpit`) ; `.env.example`. Patient et Compliance étaient déjà dans le compose avec `HEALTHY_KC_PATIENT_ADMIN_SECRET`, `Keycloak__Admin__*` et le job de migrations (les neuf services).
+- **Tests** (hors intégration, Notification : 168 au total) : Application (`SmsTemplatesTests`, `SmsDispatcherTests`, `SmsEventHandlersTests`), Domain (`PatientContactTests`), Infrastructure (`SmsInfrastructureTests`, `SmsConsumedEventsContractTests`) ; intégration (WSL, `SmsConsumersTests`, 6) : projection sans SMS de bienvenue, SMS aux deux numéros avec événement livré deux fois, suppression demandée, suppression effective puis purge, contact manquant, **reprise puis DLQ** quand le fournisseur est indisponible. Cahier : CT-13-020 et CT-13-022 mis à jour avec les noms exacts. `RUNBOOKS.md` : section « Comptes patients : SMS simulés et files de rejeu » (lecture dans l'API de Mailpit, requête de `SmsLogs`, files `patient.identity-sync.*`, `compliance.patient.*`, `notification.patient.*`).
+
+**Écarts et limites**
+
+- Les tests ont été écrits avec l'implémentation, sans phase rouge séparée (nouvelle fonctionnalité sans code préexistant ; le premier passage les a trouvés verts).
+- **Pas d'adaptateur HTTP d'agrégateur** ; en Production, `Sms:Provider=Mailpit` reste accepté (c'est un dépôt SMTP, aucun SMS réel ne part) : tant qu'aucun agrégateur n'est branché, aucun patient ne reçoit de SMS en production. À reprendre avec le contrat de l'agrégateur.
+- `sms_log` ne trace que les envois réussis (`Status` = `sent`) ; un échec est journalisé (numéro masqué) puis repris ou placé en DLQ, sans ligne `failed` (elle casserait l'unicité utilisée pour l'idempotence).
+- `sms_log` conserve l'identifiant du patient et le numéro masqué après la purge du contact (preuve d'envoi, aucune donnée directement identifiante).
+- Le premier passage WSL a révélé une course dans mon propre test (`Given_DeletionRequested_When_EventDeliveredTwice_…`) : les compteurs d'acquittement de la console RabbitMQ sont échantillonnés et peuvent précéder l'effet ; les tests attendent maintenant l'effet en base ou dans le simulateur (`EventuallyAsync`) avant d'asserter.
+
+## Avancement Task 9 : Gateway et parcours E2E
+
+**Livré**
+
+- **Gateway** (`appsettings.json`) : `patients-v1` (`/api/v1/patients/{**catch-all}` vers `patient-api`, déjà présente), nouvelles routes `consents-v1` (`/api/v1/consents/{**catch-all}` vers `compliance-api`) et `support-accounts-v1` (`/api/v1/support/accounts/{**catch-all}` vers `patient-api`, plus spécifique que `support-v1` de Staff). Tests : `PlatformRoutingTests` (trois cas de plus), `SupportRoutingTests.Given_PatientAccountPath_When_Proxying_Then_TheOwningServiceAnswers` (trois vrais backends, six cas). `ContractCoverageTests` de la Gateway ne porte que `legacy-endpoints.txt` : non concerné.
+- **Route anonyme `consents-requirements-v1`** (`/api/v1/consents/requirements`, `"AuthorizationPolicy": "anonymous"`, plus spécifique que `consents-v1`) : `getConsentRequirements` est anonyme (POL-100) mais la Gateway refusait `401` toute requête sans jeton (la politique par défaut de YARP s'applique aux routes sans politique) ; découvert par le premier passage E2E, corrigé ici ; test `Given_ConsentRequirementsRoute_When_ReadingProxyConfiguration_Then_ItIsAnonymousAndOtherConsentRoutesAreNot`. **Constat hors tâche** : les routes publiques de Directory (`/api/v1/directory/*`, anonymes au contrat) répondent aussi `401` par la Gateway (vérifié sur `/api/v1/directory/referentials/commune`) ; non modifié ici, à traiter avant les écrans publics (itération 14).
+
+- **E2E** (`Healthy.E2E/tests/Healthy.E2E.Tests/PatientAccountE2ETests.cs`, 3 tests ; `PatientOtpLogin` étendu par ajouts : `SignInWithTokensAsync`, `RefreshAsync`) : voir CT-13-021 du cahier pour les noms exacts et le parcours. Les tests E2E existants sont inchangés. Numéros : `PatientOtpLogin.NewPhoneNumber()` (`+225` plus dix chiffres aléatoires), uniques par exécution, au lieu de `+225 07 00 00 00 xx` (collisions sur l'unicité du téléphone entre deux exécutions sur la même pile).
+- `docker-compose.full.yml` : Patient et Compliance démarrés avec ce qu'il faut (`HEALTHY_KC_PATIENT_ADMIN_SECRET`, `Keycloak__Admin__*`, migrations, adresses de cluster de la Gateway) ; seule la configuration SMS de Notification a été ajoutée (Task 8).
+
+**Écarts**
+
+- Les tests de routes de la Gateway ont été écrits avec les routes (pas d'état rouge intermédiaire). Le test E2E est écrit avant la pile complète mais n'a pas été observé rouge.
+- Le premier passage E2E sous WSL a échoué sur trois hypothèses du test (pas du code) corrigées ensuite : (1) route anonyme de la Gateway (ci-dessus) ; (2) un numéro tronqué est refusé `400` (E.164 invalide) et non « aucun résultat » : le test vérifie `400` puis `200` sans résultat pour un numéro valide inconnu (recherche exacte, RG-019) ; (3) le retrait du seul représentant légal d'un mineur est refusé `409 patient.last_legal_representative` : le test ajoute un second représentant légal (second compte inscrit, `addDependentGuardian` par numéro, D3) avant le retrait, puis demande la suppression ; la réponse de `supportChangePatientPhone` ne porte que le numéro masqué.
+- **Résultats (WSL, 14/12/2026)** : pile complète reconstruite (`docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`) ; `dotnet test Healthy.E2E/Healthy.E2E.slnx` : **31 sur 31** (28 existants inchangés et 3 nouveaux) ; `dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category=Integration"` : **48 sur 48** ; Gateway hors intégration : 72 sur 72.
+
 ## Validations du point d'arrêt 2
 
 Voir le compte rendu (nombres de tests par solution et passe WSL).
@@ -264,6 +307,8 @@ Voir le compte rendu (nombres de tests par solution et passe WSL).
 ## Corrections du point d'arrêt 2
 
 Trois corrections décidées par l'utilisateur au point d'arrêt 2 (14/12/2026) ; les tâches 4 à 7 restent non commitées, ces corrections les complètent.
+
+**Décision de l'utilisateur (14/12/2026)** : le paramètre de session nommé `app.patient_system` (portée `IPatientSystemAccess`, quatre motifs fermés, tests d'architecture) est **accepté** pour l'accès système à `Patients`, sans second rôle PostgreSQL (écart 1 ci-dessous levé).
 
 ### Correction 1 : bandeau « suppression annulée » (D10)
 
@@ -316,3 +361,23 @@ Réalisés par un fork, uniquement des tests (`IdentitySyncBrokerKeycloakTests`,
 4. `AccountDeletionProcessor` effectue deux `SaveChanges` dans la transaction de la source des suppressions (ordre imposé par la RLS).
 5. Le `sub` d'un professionnel (realm `professionals`) est aussi posé dans `app.keycloak_user_id` sur les routes héritées ; il ne correspond à aucun `KeycloakUserId` de patient (identifiants distincts par realm) et ces routes passent de toute façon par la portée système.
 6. Les tests Patient sous `PatientApiFactory` (routes héritées, base administrateur) ne sont pas soumis à la RLS ; les routes héritées sont donc aussi exercées sous `healthy_app` par `PatientsRlsAccessPathsTests`.
+
+## Corrections du point d'arrêt 3
+
+Deux corrections décidées par l'utilisateur au point d'arrêt 3 (14/12/2026) ; les tâches 8 et 9 restent non commitées.
+
+### Correction 1 : `Sms:Provider=Mailpit` refusé en Production
+
+- **Règle** : en environnement `Production`, `Sms:Provider` vaut `Mailpit` (y compris par défaut, la clé étant absente) ou `Simulator` : Notification refuse de démarrer (`InvalidOperationException`, message `Sms:Provider 'Mailpit' is not allowed in the Production environment.`), comme le simulateur de stockage ou d'administration Keycloak à l'itération 12. Développement et recette k3s (non Production) sont inchangés.
+- **Test** (rouge puis vert) : `Given_ProductionEnvironment_When_SmsProviderIsMailpit_Then_StartupFails` (cas `Mailpit` et clé absente), `SmsInfrastructureTests`.
+- **Conséquence** : tant qu'aucun adaptateur d'agrégateur n'existe, Notification ne démarre pas en Production avec les SMS ; documenté dans `docs/RUNBOOKS.md` (« Comptes patients : SMS simulés »).
+
+### Correction 2 : routes anonymes du contrat refusées en `401` par la Gateway (anomalie de l'itération 12)
+
+- **Constat** : un appel sans jeton à une route publique de Directory (`GET /api/v1/directory/search`, `.../professionals/{id}`, `.../establishments/{id}`, `.../referentials/{kind}`) par la Gateway recevait `401`, alors que le contrat les déclare anonymes (POL-100, `security: []`).
+- **Cause** : la Gateway applique la politique de repli `RequireAuthenticatedUser` à toutes les routes proxy ; la route `directory-v1` (`/api/v1/directory/{**catch-all}`) n'avait pas `AuthorizationPolicy: anonymous` (comme `consents-requirements-v1` ajoutée à la Task 9). Passée inaperçue à l'itération 12 : aucun test ne comparait la configuration de la Gateway au contrat.
+- **Inventaire** des opérations anonymes de `openapi.yaml` : 4 de Directory, `GET /api/v1/consents/requirements` (déjà corrigée), et `GET /api/v1/slots`, `GET /api/v1/coverage/catalog`, `POST /api/v1/payments/webhooks/{provider}` dont les services n'existent pas encore (aucune route de Gateway : liste `NotYetRouted` du test, à vider à leur livraison).
+- **Correction** : quatre routes anonymes dédiées, `GET` seulement et plus spécifiques que `directory-v1` (qui reste protégée) : `directory-search-v1`, `directory-professionals-public-v1`, `directory-establishments-public-v1`, `directory-referentials-public-v1` (`/api/v1/directory/referentials/{kind}` : le détail `/{kind}/{code}`, protégé, reste sur `directory-v1`).
+- **Tests** : `AnonymousRoutesContractTests` (Gateway, dérivé de `openapi.yaml`) : `Given_AnonymousOperationsOfTheContract_...Then_EachRouteIsAnonymous` (rouge avant correction : 4 échecs), `Given_ProtectedOperationsOfTheContract_...Then_NoAnonymousRouteServesThem`, `Given_AnonymousRoutesOfTheGateway_...Then_EachOneIsBackedByAnAnonymousOperation`. E2E (`GatewayE2ETests`) : `Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401` (5 routes) et `Gateway_ProtectedDirectoryRoute_WithoutToken_IsStillRefusedWith401`.
+- **Écart** : `search`, `getDirectoryProfessional` et `getDirectoryEstablishment` (fiches publiques) ne sont pas encore implémentées dans Directory (le service répond lui-même `401`, politique de repli, sur ces chemins) : leurs routes de Gateway sont posées et couvertes par le test du contrat, mais le cas E2E n'appelle que les routes anonymes implémentées (`referentials/{kind}`, `consents/requirements`).
+- Anomalie ajoutée au registre de l'itération 12 (`recette/iteration-12.md`, « Anomalies »).

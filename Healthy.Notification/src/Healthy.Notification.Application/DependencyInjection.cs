@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentValidation;
 using Healthy.Notification.Application.Email;
 using Healthy.Notification.Application.IntegrationEvents;
+using Healthy.Notification.Application.Sms;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.IntegrationEvents.Appointment;
@@ -50,6 +51,13 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<EstablishmentRejectedIntegrationEvent>, EstablishmentRejectedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<EstablishmentSuspendedIntegrationEvent>, EstablishmentSuspendedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<EstablishmentSubmittedIntegrationEvent>, EstablishmentSubmittedIntegrationEventHandler>();
+
+        // SMS (itération 13, D8) : projection du téléphone et envoi dédupliqué
+        services.AddScoped<ISmsDispatcher, SmsDispatcher>();
+        services.AddScoped<IIntegrationEventHandler<PatientRegisteredIntegrationEvent>, PatientRegisteredIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientPhoneChangedIntegrationEvent>, PatientPhoneChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientDeletionRequestedIntegrationEvent>, PatientDeletionRequestedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientAccountDeletedIntegrationEvent>, PatientAccountDeletedIntegrationEventHandler>();
 
         return services;
     }

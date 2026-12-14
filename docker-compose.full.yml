@@ -97,6 +97,8 @@ services:
       Email__FromAddress: ${HEALTHY_EMAIL_FROM:-noreply@seneya.local}
       Email__Smtp__Host: mailpit
       Email__Smtp__Port: "1025"
+      # SMS (iteration 13, D8): the simulator drops every SMS into Mailpit (<digits>@sms.seneya.local, subject "SMS"); no HTTP aggregator adapter yet.
+      Sms__Provider: ${HEALTHY_SMS_PROVIDER:-Mailpit}
       Notification__VerificationTeamEmail: ${HEALTHY_VERIFICATION_TEAM_EMAIL:-verification@seneya.local}
     ports:
       - "5171:8080"

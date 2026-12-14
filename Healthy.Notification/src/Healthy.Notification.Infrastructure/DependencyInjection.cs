@@ -1,8 +1,10 @@
 using Healthy.Notification.Application.Email;
+using Healthy.Notification.Application.Sms;
 using Healthy.Notification.Domain.Repositories;
 using Healthy.Notification.Infrastructure.Email;
 using Healthy.Notification.Infrastructure.Persistence;
 using Healthy.Notification.Infrastructure.Persistence.Repositories;
+using Healthy.Notification.Infrastructure.Sms;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
@@ -25,7 +27,7 @@ namespace Healthy.Notification.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Ajoute les services d'infrastructure (base de données, repositories, e-mails (<c>Email:Provider</c>), idempotence des messages, abonnements aux événements d'intégration) à la collection de services.
+    /// Ajoute les services d'infrastructure (base de données, repositories, e-mails (<c>Email:Provider</c>), SMS (<c>Sms:Provider</c>), idempotence des messages, abonnements aux événements d'intégration) à la collection de services.
     /// </summary>
     public static IServiceCollection AddInfrastructureServices(
         this IServiceCollection services,
@@ -50,8 +52,10 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, NotificationUnitOfWork>();
         services.AddScoped<IEmailProjectionRepository, EmailProjectionRepository>();
         services.AddScoped<IEmailDeliveryRepository, EmailDeliveryRepository>();
+        services.AddScoped<IPatientContactRepository, PatientContactRepository>();
         services.AddSingleton<IVerificationTeamAddress>(new VerificationTeamAddress(configuration));
         AddEmailSender(services, configuration, environment);
+        AddSmsSender(services, configuration, environment);
         services.AddApplicationRetryPipeline(configuration);
 
         // Integration event consumption: Notification service reacts to patient, billing, and appointment events
@@ -75,9 +79,44 @@ public static class DependencyInjection
             .AddSubscription<EstablishmentSubmittedIntegrationEvent>("notification.directory.establishment-submitted", "directory.establishment-submitted")
             .AddSubscription<EstablishmentVerifiedIntegrationEvent>("notification.directory.establishment-verified", "directory.establishment-verified")
             .AddSubscription<EstablishmentRejectedIntegrationEvent>("notification.directory.establishment-rejected", "directory.establishment-rejected")
-            .AddSubscription<EstablishmentSuspendedIntegrationEvent>("notification.directory.establishment-suspended", "directory.establishment-suspended"));
+            .AddSubscription<EstablishmentSuspendedIntegrationEvent>("notification.directory.establishment-suspended", "directory.establishment-suspended")
+            // SMS de la plateforme (itération 13, D8)
+            .AddSubscription<PatientRegisteredIntegrationEvent>("notification.patient.registered", "patient.registered")
+            .AddSubscription<PatientPhoneChangedIntegrationEvent>("notification.patient.phone-changed", "patient.phone-changed")
+            .AddSubscription<PatientDeletionRequestedIntegrationEvent>("notification.patient.deletion-requested", "patient.deletion-requested")
+            .AddSubscription<PatientAccountDeletedIntegrationEvent>("notification.patient.account-deleted", "patient.account-deleted"));
 
         return services;
+    }
+
+    /// <summary>
+    /// Enregistre l'adaptateur de SMS : <c>Mailpit</c> (défaut, dépôt dans Mailpit par SMTP) ou <c>Simulator</c> (mémoire), tous deux refusés en Production. Aucun adaptateur HTTP
+    /// d'agrégateur à l'itération 13 : tout autre fournisseur est refusé au démarrage.
+    /// </summary>
+    private static void AddSmsSender(IServiceCollection services, IConfiguration configuration, IHostEnvironment? environment)
+    {
+        services.AddOptions<SmsOptions>().Bind(configuration.GetSection(SmsOptions.SectionName));
+
+        var provider = configuration[$"{SmsOptions.SectionName}:Provider"] ?? "Mailpit";
+        if (string.Equals(provider, "Simulator", StringComparison.OrdinalIgnoreCase))
+        {
+            if (environment?.IsProduction() == true)
+                throw new InvalidOperationException("Sms:Provider 'Simulator' is not allowed in the Production environment.");
+
+            services.AddSingleton<SimulatorSmsSender>();
+            services.AddSingleton<ISmsSender>(sp => sp.GetRequiredService<SimulatorSmsSender>());
+        }
+        else if (string.Equals(provider, "Mailpit", StringComparison.OrdinalIgnoreCase))
+        {
+            if (environment?.IsProduction() == true)
+                throw new InvalidOperationException("Sms:Provider 'Mailpit' is not allowed in the Production environment.");
+
+            services.AddSingleton<ISmsSender, MailpitSmsSender>();
+        }
+        else
+        {
+            throw new InvalidOperationException($"Unknown Sms:Provider '{provider}': expected 'Mailpit' or 'Simulator' (no HTTP aggregator adapter yet).");
+        }
     }
 
     private static void AddEmailSender(IServiceCollection services, IConfiguration configuration, IHostEnvironment? environment)

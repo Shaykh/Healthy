@@ -195,9 +195,9 @@ Expected: vert ; le point d'arrêt 2 joue une passe d'intégration unique sous W
 - Modify: `Healthy.Notification/src/…` (`ISmsSender`, simulateur Mailpit, `sms_log`, `patient_contacts`, gabarits, consommateurs, migrations), `docker-compose.full.yml`
 - Test: `Healthy.Notification/tests/…`
 
-- [ ] **Step 1:** tests rouges d'abord : CT-13-020 ; SMS aux deux numéros sur `patient.phone-changed` ; SMS de confirmation puis purge sur `patient.account-deleted` ; texte ASCII de 160 caractères au plus ; échec d'envoi : reprise puis DLQ.
-- [ ] **Step 2:** implémenter.
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : CT-13-020 ; SMS aux deux numéros sur `patient.phone-changed` ; SMS de confirmation puis purge sur `patient.account-deleted` ; texte ASCII de 160 caractères au plus ; échec d'envoi : reprise puis DLQ.
+- [x] **Step 2:** implémenter.
+- [x] **Step 3: Vérifier**
 ```
 dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category!=Integration"
 dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category=Integration"   # WSL
@@ -210,9 +210,9 @@ Expected: vert.
 - Modify: `Healthy.Gateway/src/…/appsettings*.json` (routes `/api/v1/patients`, `/api/v1/consents`, `/api/v1/support/accounts`), `Healthy.Gateway/tests/…`, `docker-compose.full.yml`, `Healthy.E2E/`
 - Test: `Healthy.E2E/` (CT-13-021)
 
-- [ ] **Step 1:** test E2E rouge d'abord : parcours de CT-13-021 avec un patient inscrit par l'OTP simulé (code lu par le simulateur de Keycloak), SMS lus par l'API de Mailpit, un agent de support du realm de développement ; tests E2E existants inchangés.
-- [ ] **Step 2:** implémenter le routage.
-- [ ] **Step 3: Vérifier** (sous WSL, une passe pour le point d'arrêt)
+- [x] **Step 1:** test E2E rouge d'abord : parcours de CT-13-021 avec un patient inscrit par l'OTP simulé (code lu par le simulateur de Keycloak), SMS lus par l'API de Mailpit, un agent de support du realm de développement ; tests E2E existants inchangés.
+- [x] **Step 2:** implémenter le routage.
+- [x] **Step 3: Vérifier** (sous WSL, une passe pour le point d'arrêt)
 ```
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build && dotnet test Healthy.E2E/Healthy.E2E.slnx
 dotnet test Healthy.Gateway/Healthy.Gateway.slnx --filter "Category!=Integration"

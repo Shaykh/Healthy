@@ -11,7 +11,7 @@ namespace Healthy.Notification.IntegrationTests.Infrastructure;
 /// </summary>
 public sealed class NotificationScenario : IAsyncDisposable
 {
-    /// <summary>Les files de consommation du service (huit historiques et onze e-mails, itération 12) (noms fixes dans <c>AddSubscription</c>).</summary>
+    /// <summary>Les files de consommation du service (huit historiques, onze e-mails (itération 12) et quatre SMS (itération 13)) (noms fixes dans <c>AddSubscription</c>).</summary>
     public static readonly string[] ServiceQueues =
     [
         "notification.patient.created",
@@ -32,23 +32,29 @@ public sealed class NotificationScenario : IAsyncDisposable
         "notification.directory.establishment-submitted",
         "notification.directory.establishment-verified",
         "notification.directory.establishment-rejected",
-        "notification.directory.establishment-suspended"
+        "notification.directory.establishment-suspended",
+        "notification.patient.registered",
+        "notification.patient.phone-changed",
+        "notification.patient.deletion-requested",
+        "notification.patient.account-deleted"
     ];
 
-    private static readonly int[] RetryDelaysMilliseconds = [5000, 30000, 120000];
+    private static readonly int[] RetryDelaysMilliseconds = [200, 5000, 30000, 120000];
 
     private readonly string _rabbitConnectionString;
     private NotificationApiFactory? _factory;
+    private readonly Action<IServiceCollection>? _configureServices;
 
     private NotificationScenario(
         string databaseConnectionString, string rabbitConnectionString, MessagingTestNames names,
-        RabbitMqTestClient client, RabbitMqManagementClient management)
+        RabbitMqTestClient client, RabbitMqManagementClient management, Action<IServiceCollection>? configureServices)
     {
         DatabaseConnectionString = databaseConnectionString;
         _rabbitConnectionString = rabbitConnectionString;
         Names = names;
         Client = client;
         Management = management;
+        _configureServices = configureServices;
     }
 
     /// <summary>Noms uniques du test ; seul <see cref="MessagingTestNames.Exchange"/> est utilisé (les files du service sont fixes).</summary>
@@ -67,7 +73,7 @@ public sealed class NotificationScenario : IAsyncDisposable
     public static string DeadLetterQueue(string queue) => $"{queue}.dlq";
 
     /// <summary>Crée la base, applique les migrations réelles, purge les files fixes du service puis démarre l'API.</summary>
-    public static async Task<NotificationScenario> StartAsync(PostgreSqlFixture postgres, RabbitMqFixture rabbit)
+    public static async Task<NotificationScenario> StartAsync(PostgreSqlFixture postgres, RabbitMqFixture rabbit, Action<IServiceCollection>? configureServices = null)
     {
         var names = MessagingTestNames.Create();
         var databaseConnectionString = await postgres.CreateDatabaseAsync("notification_it");
@@ -75,7 +81,7 @@ public sealed class NotificationScenario : IAsyncDisposable
 
         var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
         var management = new RabbitMqManagementClient(rabbit.ManagementUri, rabbit.ConnectionString);
-        var scenario = new NotificationScenario(databaseConnectionString, rabbit.ConnectionString, names, client, management);
+        var scenario = new NotificationScenario(databaseConnectionString, rabbit.ConnectionString, names, client, management, configureServices);
 
         // Les files du service ont des noms fixes : on repart d'un courtier propre pour ne pas consommer le reliquat d'un autre test.
         await client.CleanupAsync(names.Exchange, AllServiceQueues());
@@ -116,7 +122,7 @@ public sealed class NotificationScenario : IAsyncDisposable
 
     private void StartService()
     {
-        _factory = new NotificationApiFactory(DatabaseConnectionString, _rabbitConnectionString, Names.Exchange);
+        _factory = new NotificationApiFactory(DatabaseConnectionString, _rabbitConnectionString, Names.Exchange, _configureServices);
         _ = _factory.Services; // Force le démarrage de l'hôte : le consommateur déclare l'exchange et les files avant la première publication.
     }
 

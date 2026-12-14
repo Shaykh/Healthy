@@ -15,7 +15,7 @@ namespace Healthy.Notification.Infrastructure.Persistence;
 /// <remarks>
 /// <b>Filtre d'établissement lu en direct</b> (comme Directory) : <see cref="CurrentEstablishmentId"/> relit le contexte à chaque requête, car les consommateurs
 /// changent d'établissement par <c>IEstablishmentContextAccessor.Use</c> après la création du contexte (scoped). Seule <c>EstablishmentAdmins</c> est sous RLS ;
-/// <c>Notifications</c>, <c>ProfessionalContacts</c> (transverse : un professionnel n'appartient pas à un établissement) et <c>EmailDeliveries</c> ne le sont pas.
+/// <c>Notifications</c>, <c>ProfessionalContacts</c> (transverse : un professionnel n'appartient pas à un établissement), <c>EmailDeliveries</c>, <c>PatientContacts</c> et <c>SmsLogs</c> (transverses : un patient n'appartient pas à un établissement) ne le sont pas.
 /// </remarks>
 public sealed class NotificationDbContext : DbContext, IProcessedMessageStoreDbContext, IEstablishmentFilterSource
 {
@@ -43,6 +43,8 @@ public sealed class NotificationDbContext : DbContext, IProcessedMessageStoreDbC
     public DbSet<ProfessionalContact> ProfessionalContacts { get; set; } = null!;
     public DbSet<EstablishmentAdmin> EstablishmentAdmins { get; set; } = null!;
     public DbSet<EmailDelivery> EmailDeliveries { get; set; } = null!;
+    public DbSet<PatientContact> PatientContacts { get; set; } = null!;
+    public DbSet<SmsLog> SmsLogs { get; set; } = null!;
     public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
