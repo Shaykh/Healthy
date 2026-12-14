@@ -11,9 +11,6 @@ public interface IPatientContactRepository
     /// <summary>Ajoute un contact.</summary>
     Task AddAsync(PatientContact contact, CancellationToken cancellationToken = default);
 
-    /// <summary>Supprime un contact (purge à <c>patient.account-deleted</c>).</summary>
-    void Remove(PatientContact contact);
-
     /// <summary>Indique si le SMS identifié par <paramref name="sourceEventId"/>, <paramref name="template"/> et <paramref name="recipient"/> a déjà été envoyé.</summary>
     Task<bool> SmsExistsAsync(Guid sourceEventId, string template, string recipient, CancellationToken cancellationToken = default);
 

@@ -68,7 +68,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents.Item
             await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Réservé à un représentant légal de la personne ; l&apos;aidant reçoit `403`. `404` si la personne n&apos;est pas à la charge de l&apos;appelant (hors portée). Publie `patient.dependent-updated` (RG-004).
+        /// Réservé à un représentant légal de la personne ; l&apos;aidant reçoit `403` `patient.legal_representative_required`. `404` si la personne n&apos;est pas à la charge de l&apos;appelant (hors portée). Publie `patient.dependent-updated` (RG-004).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile"/></returns>
         /// <param name="body">The request body</param>
@@ -118,7 +118,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents.Item
             return requestInfo;
         }
         /// <summary>
-        /// Réservé à un représentant légal de la personne ; l&apos;aidant reçoit `403`. `404` si la personne n&apos;est pas à la charge de l&apos;appelant (hors portée). Publie `patient.dependent-updated` (RG-004).
+        /// Réservé à un représentant légal de la personne ; l&apos;aidant reçoit `403` `patient.legal_representative_required`. `404` si la personne n&apos;est pas à la charge de l&apos;appelant (hors portée). Publie `patient.dependent-updated` (RG-004).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

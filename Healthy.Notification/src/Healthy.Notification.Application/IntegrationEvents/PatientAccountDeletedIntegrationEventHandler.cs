@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Notification.Application.IntegrationEvents;
 
 /// <summary>
-/// <c>patient.account-deleted</c> : envoie le SMS de confirmation <b>avant</b> la purge du contact, puis supprime la ligne de <c>patient_contacts</c> (D8, D10). Rejeu
+/// <c>patient.account-deleted</c> : envoie le SMS de confirmation <b>avant</b> la purge du contact, puis purge la ligne de <c>patient_contacts</c> (D8, D10) : numéro effacé, ligne conservée comme pierre tombale pour qu'un <c>registered</c> ou un <c>phone-changed</c> tardif ne la recrée pas. Rejeu
 /// après purge : si le SMS a déjà été envoyé, rien à faire ; sinon (contact absent, SMS jamais envoyé), l'échec est repris puis placé en file morte.
 /// </summary>
 public sealed class PatientAccountDeletedIntegrationEventHandler(
@@ -20,7 +20,7 @@ public sealed class PatientAccountDeletedIntegrationEventHandler(
     {
         var recipient = integrationEvent.PatientId.ToString();
         var contact = await contacts.GetAsync(integrationEvent.PatientId, cancellationToken);
-        if (contact is null)
+        if (contact is null || contact.IsPurged)
         {
             if (await dispatcher.WasSentAsync(integrationEvent.EventId, SmsTemplateCodes.AccountDeleted, recipient, cancellationToken))
             {
@@ -34,7 +34,7 @@ public sealed class PatientAccountDeletedIntegrationEventHandler(
         await dispatcher.SendOnceAsync(
             integrationEvent.EventId, SmsTemplateCodes.AccountDeleted, recipient, integrationEvent.PatientId, contact.Phone, SmsTemplates.AccountDeleted(), cancellationToken);
 
-        contacts.Remove(contact);
+        contact.Purge();
         await unitOfWork.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Contact of patient {PatientId} purged.", integrationEvent.PatientId);
     }

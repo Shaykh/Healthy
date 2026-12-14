@@ -243,7 +243,7 @@ Règles communes : migrations EF Core versionnées et appliquées par l'image de
 | `admin_audit_log` | Compliance | `actor_id`, `actor_roles`, `action`, `subject_kind`, `subject_id`, `reason`, `occurred_at` (ajout seul : pas de `UPDATE` ni de `DELETE` pour le rôle applicatif ; itération 12, D14) |
 | `consents` | Compliance | `patient_id`, `kind`, `version`, `granted_at`, `granted_by_patient_id`, `revoked_at` ; RLS par `app.patient_id` (itération 13, D4) |
 | `guardianships` (projection) | Compliance (puis Appointment et Payment) | `guardian_patient_id`, `dependent_patient_id`, `legal_representative`, alimentée par les événements `patient.dependent-*` ; implémentation générique dans `Healthy.Shared.Infrastructure` (itération 13, D5) |
-| `patient_contacts` (projection) | Notification | `patient_id`, `phone_e164`, alimentée par `patient.registered` et `patient.phone-changed`, purgée à `patient.account-deleted` (itération 13, D8) |
+| `patient_contacts` (projection) | Notification | `patient_id`, `phone_e164`, alimentée par `patient.registered` et `patient.phone-changed`, purgée à `patient.account-deleted` (numéro effacé, ligne conservée comme pierre tombale : un événement tardif ne la recrée pas ; itération 13, D8) |
 | `sms_log` | Notification | `patient_id`, numéro masqué, gabarit, statut, date d'envoi ; **sans contenu** (itération 13, D8) |
 | `health_data_access_log` | Compliance | `patient_id`, `actor_id`, `actor_kind`, `establishment_id`, `resource`, `action`, `reason`, `occurred_at` (ajout seul) |
 | `coverage_catalog` | Compliance | prestations couvertes par la CMU, établissements conventionnés (référentiel importé) |

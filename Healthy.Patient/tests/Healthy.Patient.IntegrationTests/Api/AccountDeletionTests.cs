@@ -160,13 +160,18 @@ public sealed class AccountDeletionTests(PostgreSqlFixture postgres)
         await registered.HandleAsync(new PatientRegisteredIntegrationEvent { PatientId = id, KeycloakUserId = patient.Subject });
         simulator.Get(patient.Subject)!.PatientId.ShouldBe(id);
 
+        // Les consommateurs relisent l'état de la base (REV-13-002) : le numéro est changé par le support, la suppression demandée par le patient, puis les événements sont consommés.
         var newPhone = NextPhone();
+        (await host.SendAsync(TestCaller.Support, HttpMethod.Post, $"/api/v1/support/accounts/{id}/phone", new { newPhone, identityCheck = "CNI vérifiée" })).StatusCode.ShouldBe(HttpStatusCode.OK);
         var phone = sp.GetRequiredService<IIntegrationEventHandler<PatientPhoneChangedIntegrationEvent>>();
         await phone.HandleAsync(new PatientPhoneChangedIntegrationEvent { PatientId = id, OldPhone = patient.Phone!, NewPhone = newPhone });
         simulator.Get(patient.Subject)!.Phone.ShouldBe(newPhone);
         simulator.LogoutCount(patient.Subject).ShouldBe(1);
 
-        await sp.GetRequiredService<IIntegrationEventHandler<PatientDeletionRequestedIntegrationEvent>>()
+        (await host.SendAsync(patient, HttpMethod.Post, $"{Me}/deletion-request")).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        // Nouvelle portée : le contexte de la portée précédente a déjà chargé la fiche (statut actif) avant la demande de suppression.
+        using var deletionScope = host.Services.CreateScope();
+        await deletionScope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<PatientDeletionRequestedIntegrationEvent>>()
             .HandleAsync(new PatientDeletionRequestedIntegrationEvent { PatientId = id });
         simulator.LogoutCount(patient.Subject).ShouldBe(2);
 

@@ -26,7 +26,8 @@ public sealed class PatientRegisteredIdentitySyncHandler(IPatientIdentityAdmin i
 
 /// <summary>
 /// Consomme <c>patient.phone-changed</c> (file <c>patient.identity-sync.phone-changed</c>) : change le nom d'utilisateur et le téléphone du compte Keycloak, puis ferme toutes ses sessions
-/// (RG-080, D9). Le numéro est celui de l'événement, jamais journalisé.
+/// (RG-080, D9). Le numéro poussé est le <b>numéro courant de la fiche</b> (état de la base) et non celui de l'événement, pour qu'un rejeu hors d'ordre depuis la file d'échec reste sans effet
+/// nuisible ; jamais journalisé.
 /// </summary>
 public sealed class PatientPhoneChangedIdentitySyncHandler(
     IPatientAccountRepository accounts,
@@ -46,7 +47,14 @@ public sealed class PatientPhoneChangedIdentitySyncHandler(
             return;
         }
 
-        await identity.ChangePhoneAsync(subject, integrationEvent.NewPhone, cancellationToken);
+        // État courant de la base, jamais la valeur de l'événement : un rejeu hors d'ordre depuis la file d'échec ne doit pas rendre un ancien numéro au compte (REV-13-002).
+        if (string.IsNullOrEmpty(patient.PhoneNumber))
+        {
+            logger.LogInformation("Patient {PatientId} has no phone number any more; phone change not synchronised.", patient.Id);
+            return;
+        }
+
+        await identity.ChangePhoneAsync(subject, patient.PhoneNumber, cancellationToken);
         await identity.LogoutAllSessionsAsync(subject, cancellationToken);
         logger.LogInformation("Phone of patient {PatientId} synchronised and sessions closed.", patient.Id);
     }
@@ -54,7 +62,7 @@ public sealed class PatientPhoneChangedIdentitySyncHandler(
 
 /// <summary>
 /// Consomme <c>patient.deletion-requested</c> (file <c>patient.identity-sync.deletion-requested</c>) : ferme toutes les sessions du compte (D10) ; toute requête authentifiée ultérieure du patient
-/// est donc une reconnexion par OTP.
+/// est donc une reconnexion par OTP. N'agit que si une demande de suppression est <b>toujours en cours</b> dans la base : un rejeu après une annulation est sans effet.
 /// </summary>
 public sealed class PatientDeletionRequestedIdentitySyncHandler(
     IPatientAccountRepository accounts,
@@ -70,6 +78,13 @@ public sealed class PatientDeletionRequestedIdentitySyncHandler(
             ?? throw new PermanentIntegrationEventException($"Patient {integrationEvent.PatientId} is unknown; its sessions cannot be closed.");
         if (patient.KeycloakUserId is not { } subject)
             return;
+
+        // Rejeu tardif après une annulation : le compte est redevenu actif, ses sessions ne sont pas fermées (REV-13-002).
+        if (patient.Status != PatientStatus.DeletionPending)
+        {
+            logger.LogInformation("Patient {PatientId} has no pending deletion any more; sessions left open.", patient.Id);
+            return;
+        }
 
         await identity.LogoutAllSessionsAsync(subject, cancellationToken);
         logger.LogInformation("Sessions of patient {PatientId} closed after the deletion request.", patient.Id);

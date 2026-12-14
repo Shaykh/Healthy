@@ -8,9 +8,10 @@ internal sealed class PatientContactConfiguration : IEntityTypeConfiguration<Pat
 {
     public void Configure(EntityTypeBuilder<PatientContact> builder)
     {
-        builder.ToTable("PatientContacts");
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Phone).HasMaxLength(20).IsRequired();
+        // Pierre tombale (REV-13-003) : une ligne purgée ne porte jamais de numéro.
+        builder.ToTable("PatientContacts", t => t.HasCheckConstraint("CK_PatientContacts_PurgedHasNoPhone", "\"DeletedAt\" IS NULL OR \"Phone\" = ''"));
     }
 }
 

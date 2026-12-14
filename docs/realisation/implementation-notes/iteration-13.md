@@ -70,11 +70,12 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | --- | --- |
 | Task 1 : trace de réalisation | Steps 1 à 3 faits (voir « Avancement Task 1 ») |
 | Task 2 : cahier de recette | Step 1 fait (voir « Avancement Task 2 ») |
-| Task 3 : contrat | Steps 1 à 4 faits ; **en attente de validation de l'utilisateur (point d'arrêt 1)** (voir « Avancement Task 3 ») |
+| Task 3 : contrat | Steps 1 à 4 faits, validée au point d'arrêt 1 (voir « Avancement Task 3 ») |
 | Tasks 4 à 7 | Faites, validées au point d'arrêt 2 (voir leurs sections et « Corrections du point d'arrêt 2 ») |
 | Task 8 : Notification, SMS | Faite (voir « Avancement Task 8 ») |
-| Task 9 : Gateway et parcours E2E | Faite ; en attente de validation de l'utilisateur (point d'arrêt 3) (voir « Avancement Task 9 ») |
-| Tasks 10 à 14 | À faire |
+| Task 9 : Gateway et parcours E2E | Faite, validée au point d'arrêt 3 (voir « Avancement Task 9 ») |
+| Tasks 10 à 12 | Faites, validées au point d'arrêt 4 (commit `8e4a7ac`) |
+| Tasks 13 et 14 | Faites (commit `a4cfa60`), hors étapes laissées à l'utilisateur : amorçage de Flux et preuve du déploiement continu (Task 13 Steps 3 et 4), recette manuelle (Task 14 Steps 2 et 3) ; corrigées par la revue de fin 1 (voir « Corrections post-revue (revue de fin 1) ») |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 13
 
@@ -162,7 +163,7 @@ Doublon `'403'` de `supportChangePatientPhone` : **absent du fichier** à la pr�
 2. **`Consents`** passe d'un tableau à un objet `{patientId, consentsComplete, items}` pour porter l'indicateur `consentsComplete` de D4 ; aucun consommateur des clients générés n'utilise encore `listMyConsents`.
 3. **`updateDependent` et `removeDependent`** : la modification est réservée au représentant légal (l'aidant reçoit `403`) ; `removeDependent` retire **le lien de responsabilité de l'appelant** (la personne n'est pas supprimée), refusé si cela laisse un mineur sans représentant légal. `x-abac: self-or-guardian`, `404` pour une personne hors portée.
 4. **`supportSearchAccounts`** : `phone` devient obligatoire (recherche exacte, RG-019) ; la recherche et la fiche sont journalisées (`support-view`).
-5. **`getMyPatientProfile`** : `404` tant que le profil n'est pas créé (premier `updateMyPatientProfile`) ; aucun code d'erreur dédié.
+5. **`getMyPatientProfile`** : `404` tant que le profil n'est pas créé (premier `updateMyPatientProfile`) ; aucun code d'erreur dédié (**corrigé par REV-13-004** : le code `patient.profile_not_found` est émis et désormais au contrat).
 6. **`GuardianKind`** (`legal_representative`, `caregiver`) est redondant avec `LegalRepresentative` dans `patient.dependent-added`, comme le demande le plan ; les deux sont conservés (compatibilité de la ligne existante).
 7. **Champs d'événements** complétés par des horodatages et identifiants non listés au plan (`UpdatedAt`, `ChangedAt`, `RemovedAt`, `RequestedAt`, `EffectiveAt`, `CancelledAt`, `AddedByPatientId`, `ChangedFields`) ; `patient.account-deleted` ne porte que `PatientId`. Noms de classes proposés (`PatientRegisteredIntegrationEvent`, `DependentAddedIntegrationEvent`, `ConsentGrantedIntegrationEvent`…), à confirmer au code (Tasks 5 à 7). Le test `PlatformEventContractTests` (19 événements de l'itération 12) sera étendu avec les événements de cette itération au moment de leur création en code.
 8. **Consommateurs** : Patient consomme ses propres `patient.registered`, `patient.phone-changed`, `patient.deletion-requested` et `patient.account-deleted` (files `patient.identity-sync.*`) ; Compliance consomme `patient.dependent-*` et `patient.admin-action-recorded`, et ne consomme plus `patient.registered` (D4).
@@ -428,7 +429,7 @@ Deux corrections décidées par l'utilisateur au point d'arrêt 3 (14/12/2026) ;
 
 `patient-web` et `pro-portal` : Dockerfile sur le modèle de `backoffice` (nginx-unprivileged, utilisateur 101, base épinglée par digest), configuration d'exécution `window.__env` générée au démarrage par `40-env.sh` (`PATIENT_WEB_*`, `PRO_PORTAL_*` : URL de la Gateway, activation, autorité, realm, client Keycloak), `/health/live`, repli SPA. Ajout à `images.yml` (scan Trivy et publication) et à `docker-compose.full.yml` (ports 4201 et 4202, alignés sur les URI de redirection des realms). Vérifié sous WSL : construction, démarrage (`docker run` isolé, la pile `hs-it` n'a pas été touchée), page, santé, `/env.js`, utilisateur non root ; `docker compose config` valide. Écart : démarrage par `docker run` et non par `compose up` dans le projet `hs-it` (contexte de build à resynchroniser) ; Trivy non rejoué en local (CI seulement).
 
-`images.yml` publie aussi **`migrations`, `keycloak` et `minio`** (14 composants) : les manifestes de recette les référencent (`ghcr.io/shaykh/healthy-*`) et Flux les suit (16 `ImageRepository`) ; le contexte de construction de MinIO est `./docker/minio` (champ `context` de la matrice, défaut `.`). Écart : `migrations` n'était volontairement pas publiée jusque-là.
+`images.yml` publie aussi **`migrations`, `keycloak` et `minio`** (16 composants : 9 API, la Gateway, 3 applications web, `migrations`, `keycloak`, `minio`) : les manifestes de recette les référencent (`ghcr.io/shaykh/healthy-*`) et Flux les suit (16 `ImageRepository`) ; le contexte de construction de MinIO est `./docker/minio` (champ `context` de la matrice, défaut `.`). Écart : `migrations` n'était volontairement pas publiée jusque-là.
 
 ### Step 2 : manifestes Kustomize, Flux et CI
 
@@ -497,3 +498,50 @@ Deux passages complets (journaux `ci-local-it13-final` et `-final2` dans `%TEMP%
 | `e2e` (pile complète, 34 tests) | vert au second passage (les 2 échecs du premier passage venaient du conflit de port) |
 
 Les couvertures corrigées et le détail du dernier tour sont revérifiés localement hors `ci-local` (`dotnet test` des solutions Patient et Compliance, mesure Mobile.Core, `ng test pro-portal`). Le message « the pass modified tracked files » du script s'explique par l'arbre de travail non propre (la PR n'est pas commitée).
+
+## Corrections post-revue (revue de fin 1)
+
+Revue : `docs/realisation/revues/iteration-13-fin-revue-1.md`. Les six points sont retenus par l'orchestrateur (14/12/2026) ; chaque correction a commencé par un test rouge (sauf la configuration de Flux, prouvée par le garde-fou rouge puis vert).
+
+### REV-13-001 : `ImagePolicy` de Flux sans `spec.interval`
+
+- **Constat** : les 16 `ImagePolicy` déclaraient `digestReflectionPolicy: Always` sans `interval`, ce que la règle CEL du CRD de Flux 2.10.2 refuse ; `kubeconform` n'évalue pas les règles CEL.
+- **Correction** : `interval: 5m` sur les 16 politiques (`deploy/k8s/flux/images.yaml`) ; nouveau garde-fou `deploy/scripts/check-flux-cel.py`, appelé par `validate-k8s.sh` sur la sortie de `kustomize build deploy/k8s/flux`. Il échoue si une `ImagePolicy` a `Always` sans `interval`, si elle a un `interval` sans `Always` (seconde règle du CRD), ou si aucune `ImagePolicy` n'est trouvée.
+- **Preuve** : sous WSL, `validate-k8s.sh` échoue sur l'ancien `images.yaml` (`git show HEAD:`, les 16 politiques nommées) et passe sur le nouveau (« 16 ImagePolicy checked », « k8s validation OK »). `flux install --export --components-extra=image-reflector-controller,image-automation-controller` (flux 2.10.2) : le CRD `ImagePolicy` porte bien les deux règles, respectées par les 16 politiques.
+- **Limite** : seules ces deux règles CEL sont contrôlées ; le `kubectl apply --dry-run=server` de la revue n'a pas été fait (il exigerait d'installer les CRD de Flux dans le cluster de recette, interdit ici). Flux n'est pas installé.
+
+### REV-13-002 : rejeu hors d'ordre de la synchronisation Keycloak
+
+- **Constat** : `PatientPhoneChangedIdentitySyncHandler` poussait le numéro de l'événement ; un rejeu de la DLQ après un second changement rendait l'ancien numéro. `PatientDeletionRequestedIdentitySyncHandler` fermait les sessions même après une annulation.
+- **Correction** : le consommateur `phone-changed` pousse `patient.PhoneNumber` (état de la base) et ne fait rien si la fiche n'a plus de numéro ; le consommateur `deletion-requested` ne ferme les sessions que si `Status == DeletionPending`. `account-deleted` n'avait pas ce défaut : il agit sur la demande de suppression **exécutée** (donc le patient est bien supprimé), puis efface l'identifiant ; inchangé.
+- **Tests** (rouges d'abord) : `Given_OlderPhoneChangedReplayed_When_Consumed_Then_KeycloakReceivesTheCurrentPhoneOfTheDatabase`, `Given_PatientWithoutPhone_When_PhoneChangedIsConsumed_Then_NothingIsPushed`, `Given_DeletionCancelled_When_DeletionRequestedIsReplayed_Then_NoSessionIsClosed` (`Healthy.Patient.Application.Tests`) ; intégration sur RabbitMQ et Keycloak réels : `Given_OlderPhoneChangedReplayedOnTheBroker_When_TheConsumerRuns_Then_KeycloakKeepsTheCurrentPhoneOfTheDatabase` (`IdentitySyncBrokerKeycloakTests`). CT-13-019 complété.
+- **Écart** : `Given_PhoneChanged_When_Syncing_…`, `Given_DeletionRequested_When_Syncing_…` et, en intégration, `AccountDeletionTests.Given_DeletionRequestedAndPhoneChanged_When_IdentityHandlersRun_…` (numéro changé et suppression demandée par l'API avant la consommation, portée de service neuve pour la fiche relue) ont été adaptés (la fiche porte désormais le numéro de l'événement, la demande est en cours), sans affaiblissement : la vérification du faux `IPatientIdentityAdmin` est identique.
+- **Robustesse du banc** : `PatientKeycloakFixture.ReadUserAsync` renvoie `null` si l'utilisateur est supprimé entre la lecture du compte et celle des sessions (course révélée par `Given_RealSessionAndPhoneDeletionEvents_…`, qui échouait par `404`).
+- **Limite** : un rejeu de `phone-changed` ferme encore toutes les sessions du compte (sans conséquence : le patient se reconnecte).
+
+### REV-13-003 : projection `patient_contacts` recréée après la purge
+
+- **Constat** : `patient.account-deleted` supprimait la ligne ; un `registered` ou `phone-changed` tardif recréait le contact (numéro d'un compte supprimé conservé sans échéance).
+- **Correction** : pierre tombale. `PatientContact.Purge()` vide le numéro et renseigne `DeletedAt` (la ligne reste) ; `Apply` et `PatientContactProjection.ApplyAsync` ignorent un contact purgé ; les gestionnaires `phone-changed` et `deletion-requested` n'envoient aucun SMS à un contact purgé ; `IPatientContactRepository.Remove` supprimé. Migration Notification **nouvelle** `20261214173439_PurgedPatientContactHasNoPhone` : contrainte `CK_PatientContacts_PurgedHasNoPhone` (`"DeletedAt" IS NULL OR "Phone" = ''`).
+- **Tests** : `Given_ContactPurged_When_RegisteredOrPhoneChangedArrivesLate_Then_NoContactIsRecreated`, `Given_ContactPurged_When_DeletionRequestedArrivesLate_Then_NoSmsIsSent`, `Given_ContactPurgedAndSmsSent_When_AccountDeletedIsReplayed_Then_NothingHappens` (Application), `Given_Contact_When_Purged_Then_PhoneIsErasedAndTheRowStaysAsTombstone`, `Given_PurgedContact_When_ApplyingANewerPhone_Then_TheTombstoneIsKept` (Domain), `Given_Model_When_Inspecting_PatientContacts_Then_APurgedRowMustHaveNoPhone` (Infrastructure), et en intégration (RabbitMQ et PostgreSQL réels) `Given_ContactPurged_When_RegisteredOrPhoneChangedArrivesLate_Then_NoContactIsRecreatedAndNoSmsIsSent`.
+- **Écart** : quatre tests existants vérifiaient `Remove` (supprimé) ; ils vérifient maintenant la ligne purgée à numéro vide, sans affaiblissement (`Given_AccountDeleted_When_Handling_Then_SmsIsSentBeforeTheContactIsPurged`, `Given_SendFailure_When_AccountDeleted_Then_ContactIsNotPurged`, le test d'infrastructure du contact et du journal, l'assertion de `Given_AccountDeleted_When_EventDeliveredTwice_…`). Documents alignés : DAT, catalogue, README et RUNBOOKS de Notification.
+- **Limite** : un `account-deleted` reçu avant tout `registered` (aucune ligne) lève toujours une exception pour reprise et ne crée pas de pierre tombale ; le cas est l'inverse de celui de la revue.
+
+### REV-13-004 : codes d'erreur émis et absents du contrat
+
+- **Constat** : six codes (`patient.legal_representative_required`, `patient.profile_not_found`, `patient.not_found`, `patient.invalid_phone`, `patient.invalid_coverage`, `compliance.unknown_consent_kind`) n'étaient pas dans `openapi.yaml` ; quatre codes Compliance des justificatifs (itération 12) non plus.
+- **Correction** : codes ajoutés aux `description` des opérations concernées, sous la forme des codes existants (`getMyPatientProfile`, `updateMyPatientProfile`, `updateDependent`, `addDependentGuardian`, `supportGetAccount`, `supportChangePatientPhone`, `supportSearchAccounts`, `grantConsent`, `uploadVerificationDocument`, `getVerificationDocument`) ; plus `compliance.file_required`, `compliance.unknown_document_kind` et `compliance.document_not_found`. Client Kiota régénéré (commentaires seulement, dix fichiers), client Angular inchangé (les descriptions n'y passent pas). Les traductions `fr` et `en` du web et du mobile existaient déjà (`ErrorCatalogSyncTests` vert).
+- **Tests** : `ErrorCodeCoverageTests` dans `Healthy.Patient.Api.Tests` et `Healthy.Compliance.Api.Tests` (`Given_ErrorCodesEmittedByTheService_When_ComparedToTheContract_Then_EveryCodeIsDocumented`, `Given_ErrorCodeFactories_When_Scanned_Then_TheCodesOfThisIterationAreFound`) : rouge contre l'`openapi.yaml` de `HEAD` (cinq codes listés), vert ensuite.
+- **Limite** : le test ne lit que les codes littéraux des fabriques `Error.*` et de `WithErrorCode`.
+- **Écart 5 de la Task 3** : `getMyPatientProfile` a bien un code dédié, `patient.profile_not_found` (`404`) ; corrigé dans l'écart.
+
+### REV-13-005 : unicité du téléphone et comptes en attente de suppression
+
+- **Constat** : l'index `IX_Patients_PhoneNumber_ActiveAccounts` et `patient_find_active_account_by_phone` ne couvraient que `Active` ; le support pouvait réattribuer le numéro d'un compte `DeletionPending`, et l'annulation de sa suppression violait l'index.
+- **Correction** : le numéro est occupé par tout compte dont le statut n'est pas `Deleted`. Migration Patient **nouvelle** `20261214174908_PhoneUniqueIncludesPendingDeletion` : index recréé avec le filtre `"KeycloakUserId" IS NOT NULL AND "Status" <> 'Deleted'` (nom conservé) et `CREATE OR REPLACE` de la fonction `SECURITY DEFINER` (mêmes garde-fous : `search_path` fixé, droits d'exécution conservés, identifiant seul renvoyé) ; `Down` rétablit l'état précédent. `IsPhoneUsedByAnotherActiveAccountAsync` passe par la même fonction : le changement de numéro par le support vers un compte en attente de suppression donne `409` `patient.phone_already_used`. Compatible avec D7 (ne vise que les patients sans compte). Contrat : le `409` est reformulé dans `openapi.yaml` (« y compris un compte en attente de suppression »).
+- **Tests** : `Given_NewPhoneOfAnAccountPendingDeletion_When_SupportChangesPhone_Then_ConflictAndNothingPublished` (Application) ; `Given_Model_When_InspectingThePhoneIndex_Then_AccountsPendingDeletionOccupyTheirNumber` et `Given_PhoneMigration_When_ReadingTheFunction_Then_ItCoversAllNonDeletedAccounts` (Infrastructure) ; intégration : `Given_PhoneOfAnAccountPendingDeletion_When_SupportAssignsIt_Then_Conflict409` (`AccountsApiTests`), `Given_AccountPendingDeletion_When_AnotherAccountTakesItsPhone_Then_TheUniqueIndexRefusesIt` et `Given_PhoneOfAnotherAccount_When_SearchingByPhone_Then_OnlyTheIdentifierOfAnOccupyingAccountIsReturned` (`PatientsTableRlsTests`, ex `…AnActiveAccountIsReturned`).
+- **Écarts** : le test RLS de la fonction affirmait que le numéro d'un compte `DeletionPending` ne révélait aucun compte ; il affirme maintenant le contraire (nouvelle règle), et le cas « compte supprimé : rien » est ajouté. Le nom de l'index et de la fonction contient toujours « active » (conservé pour ne pas multiplier les migrations ; commentaires XML mis à jour). Une base de développement qui porterait déjà un compte actif et un compte en attente de même numéro ferait échouer la migration (aucun cas en recette).
+
+### REV-13-006 : documentation et trace
+
+- Tableau d'avancement de la note mis à jour ; `CLAUDE.md` (support : vue en lecture seule et portée `SupportPhoneChange` ; quatre motifs de `app.patient_system`) ; décompte à 16 composants dans `images.yml`, la note, `docs/CHAINE_CI_CD.md` (deux endroits, dont une contradiction sur `migrations`) et `docs/realisation/recette/iteration-13.md`. « 14 composants » de `Healthy.DesignSystem/README.md` concerne la vitrine du design system : inchangé.

@@ -4,6 +4,7 @@ using Healthy.Notification.Infrastructure.Persistence;
 using Healthy.Notification.Infrastructure.Persistence.Repositories;
 using Healthy.Notification.Infrastructure.Sms;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -91,11 +92,23 @@ public sealed class SmsInfrastructureTests
         (await repository.SmsExistsAsync(eventId, "account-deleted", "p-1")).ShouldBeTrue();
         (await repository.SmsExistsAsync(eventId, "account-deleted", "p-2")).ShouldBeFalse();
 
-        repository.Remove(contact);
+        contact.Purge();
         await context.SaveChangesAsync();
-        (await repository.GetAsync(contact.Id)).ShouldBeNull();
+        var tombstone = (await repository.GetAsync(contact.Id)).ShouldNotBeNull();
+        tombstone.IsPurged.ShouldBeTrue();
+        tombstone.Phone.ShouldBeEmpty();
     }
 
+    [Fact]
+    public void Given_Model_When_Inspecting_PatientContacts_Then_APurgedRowMustHaveNoPhone()
+    {
+        using var context = new NotificationDbContext(new DbContextOptionsBuilder<NotificationDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+
+        var constraint = context.GetService<Microsoft.EntityFrameworkCore.Metadata.IDesignTimeModel>().Model.FindEntityType(typeof(PatientContact))!.GetCheckConstraints().ShouldHaveSingleItem();
+
+        constraint.Name.ShouldBe("CK_PatientContacts_PurgedHasNoPhone");
+        constraint.Sql.ShouldContain("DeletedAt");
+    }
     private sealed class FakeEnvironment(string name) : IHostEnvironment
     {
         public string EnvironmentName { get; set; } = name;

@@ -17,12 +17,12 @@ public interface IPatientAccountRepository
     Task<PatientAggregate?> FindByKeycloakUserIdAsync(string keycloakUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Identifiant du compte actif (identité liée, statut <c>active</c>) dont le téléphone est <paramref name="phone"/>, ou <see langword="null"/> (RG-001). La recherche passe par la fonction
+    /// Identifiant du compte qui occupe le téléphone (identité liée, statut différent de <c>deleted</c> : actif ou en attente de suppression, REV-13-005) dont le téléphone est <paramref name="phone"/>, ou <see langword="null"/> (RG-001). La recherche passe par la fonction
     /// <c>patient_find_active_account_by_phone</c> (<c>SECURITY DEFINER</c>) : <c>Patients</c> est sous RLS et l'appelant ne voit pas la fiche d'un autre compte ; <b>seul l'identifiant</b> est renvoyé.
     /// </summary>
     Task<Guid?> FindActiveAccountIdByPhoneAsync(string phone, CancellationToken cancellationToken = default);
 
-    /// <summary>Indique si un autre compte actif que <paramref name="exceptPatientId"/> porte déjà ce téléphone (US-018 critère 3) ; même fonction SQL que <see cref="FindActiveAccountIdByPhoneAsync"/>.</summary>
+    /// <summary>Indique si un autre compte non supprimé (actif ou en attente de suppression) que <paramref name="exceptPatientId"/> porte déjà ce téléphone (US-018 critère 3) ; même fonction SQL que <see cref="FindActiveAccountIdByPhoneAsync"/>.</summary>
     Task<bool> IsPhoneUsedByAnotherActiveAccountAsync(string phone, Guid exceptPatientId, CancellationToken cancellationToken = default);
 
     /// <summary>Numéro de patient suivant (<c>PAT-AAAA-NNNNN</c>), par le compteur annuel de <see cref="IPatientRepository"/>.</summary>

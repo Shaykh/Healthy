@@ -170,4 +170,20 @@ public sealed class AccountsApiTests(PostgreSqlFixture postgres)
         // Un patient n'a pas accès au support (POL-193).
         (await host.SendAsync(patient, HttpMethod.Get, $"/api/v1/support/accounts/{id}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Given_PhoneOfAnAccountPendingDeletion_When_SupportAssignsIt_Then_Conflict409()
+    {
+        await using var host = await AccountsApiHost.StartAsync(postgres);
+        var patient = await RegisterAsync(host);
+        var leaving = await RegisterAsync(host);
+        (await host.SendAsync(leaving, HttpMethod.Post, $"{Me}/deletion-request")).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        // Le compte en attente de suppression occupe encore son numéro (REV-13-005) : la réattribution est refusée.
+        var conflict = await host.SendAsync(TestCaller.Support, HttpMethod.Post, $"/api/v1/support/accounts/{patient.PatientId}/phone", new { newPhone = leaving.Phone, identityCheck = "CNI vérifiée" });
+
+        conflict.StatusCode.ShouldBe(HttpStatusCode.Conflict, await conflict.Content.ReadAsStringAsync());
+        (await CodeAsync(conflict)).ShouldBe("patient.phone_already_used");
+        (await host.Database.OutboxPayloadsAsync("patient.phone-changed")).ShouldBeEmpty();
+    }
 }

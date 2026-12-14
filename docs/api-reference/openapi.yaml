@@ -952,7 +952,7 @@ paths:
     get:
       operationId: supportGetAccount
       summary: Consulter la fiche administrative d'un compte patient pour l'assistance
-      description: 'Identité, téléphone masqué sauf les 2 derniers chiffres, statut, nombre de proches (sans détail) et date d''inscription (RG-019) ; aucune couverture, aucun proche nominatif ni donnée de santé ; aucun rendez-vous avant l''itération 16. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).'
+      description: 'Identité, téléphone masqué sauf les 2 derniers chiffres, statut, nombre de proches (sans détail) et date d''inscription (RG-019) ; aucune couverture, aucun proche nominatif ni donnée de santé ; aucun rendez-vous avant l''itération 16. `404` `patient.not_found` si le compte n''existe pas. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).'
       tags:
       - Administration
       x-service: Patient
@@ -982,7 +982,7 @@ paths:
     post:
       operationId: supportChangePatientPhone
       summary: Changer le numéro d'un patient après vérification d'identité (numéro perdu)
-      description: 'Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l''ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d''un autre compte actif (US-018 critère 3). `400` si `newPhone` n''est pas au format E.164.'
+      description: 'Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l''ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d''un autre compte, y compris un compte en attente de suppression (US-018 critère 3). `400` `patient.invalid_phone` si `newPhone` n''est pas au format E.164. `404` `patient.not_found` si le compte n''existe pas.'
       tags:
       - Administration
       x-service: Patient
@@ -1593,7 +1593,7 @@ paths:
     get:
       operationId: getMyPatientProfile
       summary: Mon profil patient
-      description: '`404` tant que le profil n''est pas créé (premier `updateMyPatientProfile`). `missingFields` liste les champs manquants pour réserver (RG-005) ; `status` vaut `deletion_pending` pendant le délai de suppression (RG-007).'
+      description: '`404` `patient.profile_not_found` tant que le profil n''est pas créé (premier `updateMyPatientProfile`). `missingFields` liste les champs manquants pour réserver (RG-005) ; `status` vaut `deletion_pending` pendant le délai de suppression (RG-007).'
       tags:
       - Patients
       x-service: Patient
@@ -1615,7 +1615,7 @@ paths:
     put:
       operationId: updateMyPatientProfile
       summary: Compléter ou modifier mon profil patient (y compris CMU et assurance déclaratives)
-      description: 'Le premier appel crée le patient (clé : `sub` du jeton) et publie `patient.registered` ; les suivants publient `patient.profile-updated`. Le téléphone est celui du compte Keycloak, jamais celui du corps (D6 de l''itération 13 : le changement de numéro passe par l''OTP ou le support). Refus `400` `patient.underage` si la date de naissance donne moins de 18 ans (RG-003, US-001 critère 4) : le message invite un adulte à ajouter la personne comme proche. Les couvertures sont déclaratives, `verified` vaut toujours `false` (RG-006).'
+      description: 'Le premier appel crée le patient (clé : `sub` du jeton) et publie `patient.registered` ; les suivants publient `patient.profile-updated`. Le téléphone est celui du compte Keycloak, jamais celui du corps (D6 de l''itération 13 : le changement de numéro passe par l''OTP ou le support). Refus `400` `patient.underage` si la date de naissance donne moins de 18 ans (RG-003, US-001 critère 4) : le message invite un adulte à ajouter la personne comme proche. Les couvertures sont déclaratives, `verified` vaut toujours `false` (RG-006) ; refus `400` `patient.invalid_coverage` si le type de couverture n''est ni `cmu` ni `insurance` ou si son numéro est absent.'
       tags:
       - Patients
       x-service: Patient
@@ -1694,7 +1694,7 @@ paths:
     put:
       operationId: updateDependent
       summary: Modifier une personne à ma charge
-      description: 'Réservé à un représentant légal de la personne ; l''aidant reçoit `403`. `404` si la personne n''est pas à la charge de l''appelant (hors portée). Publie `patient.dependent-updated` (RG-004).'
+      description: 'Réservé à un représentant légal de la personne ; l''aidant reçoit `403` `patient.legal_representative_required`. `404` si la personne n''est pas à la charge de l''appelant (hors portée). Publie `patient.dependent-updated` (RG-004).'
       tags:
       - Patients
       x-service: Patient
@@ -1759,7 +1759,7 @@ paths:
     post:
       operationId: addDependentGuardian
       summary: Ajouter un second responsable à une personne à ma charge
-      description: 'Réservé à un représentant légal de la personne. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte renvoie `404`, sans distinguer ce cas de celui d''une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.'
+      description: 'Réservé à un représentant légal de la personne ; l''aidant reçoit `403` `patient.legal_representative_required`. Refus `400` `patient.invalid_phone` si le numéro n''est pas au format E.164. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte renvoie `404`, sans distinguer ce cas de celui d''une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.'
       tags:
       - Patients
       x-service: Patient
@@ -1889,7 +1889,7 @@ paths:
     get:
       operationId: supportSearchAccounts
       summary: Rechercher un compte patient par numéro de téléphone pour l'assistance (données administratives)
-      description: 'Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).'
+      description: 'Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide ; `400` `patient.invalid_phone` si le numéro n''est pas au format E.164. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).'
       tags:
       - Administration
       x-service: Patient
@@ -2893,7 +2893,7 @@ paths:
     post:
       operationId: grantConsent
       summary: Accorder un consentement
-      description: 'Pour soi ou, avec `patientId`, pour une personne à charge dont l''appelant est représentant légal. Un consentement est accordé pour une version précise : refus `400` `compliance.unknown_consent_version` pour toute autre version que celle en vigueur ; refus `403` `compliance.consent_requires_legal_representative` pour un aidant (RG-004, US-004 critère 3) ; `404` si `patientId` est hors de la portée du demandeur. Inscription : `terms_of_use` et `data_processing` juste après le profil. Publie `compliance.consent-granted`.'
+      description: 'Pour soi ou, avec `patientId`, pour une personne à charge dont l''appelant est représentant légal. Un consentement est accordé pour une version précise : refus `400` `compliance.unknown_consent_kind` pour un type de consentement inconnu ; refus `400` `compliance.unknown_consent_version` pour toute autre version que celle en vigueur ; refus `403` `compliance.consent_requires_legal_representative` pour un aidant (RG-004, US-004 critère 3) ; `404` si `patientId` est hors de la portée du demandeur. Inscription : `terms_of_use` et `data_processing` juste après le profil. Publie `compliance.consent-granted`.'
       tags:
       - Conformité
       x-service: Compliance
@@ -3030,7 +3030,7 @@ paths:
     post:
       operationId: uploadVerificationDocument
       summary: Déposer un justificatif (professionnel ou établissement)
-      description: 'PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n''est ni le professionnel connecté ni un établissement qu''il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).'
+      description: 'PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.file_required` (aucun fichier), `compliance.unknown_document_kind`, `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n''est ni le professionnel connecté ni un établissement qu''il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).'
       tags:
       - Vérification
       x-service: Compliance
@@ -3061,6 +3061,7 @@ paths:
     get:
       operationId: getVerificationDocument
       summary: Obtenir un lien de lecture temporaire vers un justificatif
+      description: '`404` `compliance.document_not_found` si le justificatif n''existe pas ou est hors de la portée du demandeur.'
       tags:
       - Vérification
       x-service: Compliance

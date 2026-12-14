@@ -3,7 +3,7 @@
 # (bash deploy/scripts/install-tools.sh kustomize kubeconform).
 #   1. fichiers dérivés à jour (realms de recette, scripts SQL de PostgreSQL) ;
 #   2. `kustomize build` des overlays puis `kubeconform -strict -summary` ;
-#   3. manifestes Flux (CRD validées avec le catalogue public de schémas) ;
+#   3. manifestes Flux (CRD validées avec le catalogue public de schémas, puis règle CEL de l'ImagePolicy vérifiée à part) ;
 #   4. garde-fous : aucune image sans digest, aucun reste du développement, aucun environnement Production.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -33,4 +33,9 @@ done
 
 echo "== Flux manifests"
 kustomize build deploy/k8s/flux | kubeconform -strict -summary -kubernetes-version "${K8S_VERSION}" -schema-location default -schema-location "${CRD_SCHEMAS}"
+echo "== Flux CEL rules (not evaluated by kubeconform)"
+flux_built="$(mktemp)"
+kustomize build deploy/k8s/flux > "${flux_built}"
+python3 deploy/scripts/check-flux-cel.py "${FLUX_BUILT_OVERRIDE:-${flux_built}}"
+rm -f "${flux_built}"
 echo "k8s validation OK"

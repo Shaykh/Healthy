@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents.Item.G
         {
         }
         /// <summary>
-        /// Réservé à un représentant légal de la personne. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte renvoie `404`, sans distinguer ce cas de celui d&apos;une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.
+        /// Réservé à un représentant légal de la personne ; l&apos;aidant reçoit `403` `patient.legal_representative_required`. Refus `400` `patient.invalid_phone` si le numéro n&apos;est pas au format E.164. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte renvoie `404`, sans distinguer ce cas de celui d&apos;une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile"/></returns>
         /// <param name="body">The request body</param>
@@ -67,7 +67,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents.Item.G
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Réservé à un représentant légal de la personne. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte renvoie `404`, sans distinguer ce cas de celui d&apos;une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.
+        /// Réservé à un représentant légal de la personne ; l&apos;aidant reçoit `403` `patient.legal_representative_required`. Refus `400` `patient.invalid_phone` si le numéro n&apos;est pas au format E.164. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte renvoie `404`, sans distinguer ce cas de celui d&apos;une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

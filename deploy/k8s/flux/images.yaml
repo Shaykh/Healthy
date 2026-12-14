@@ -26,6 +26,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -54,6 +55,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -82,6 +84,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -110,6 +113,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -138,6 +142,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -166,6 +171,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -194,6 +200,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -222,6 +229,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -250,6 +258,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -278,6 +287,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -306,6 +316,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -334,6 +345,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -362,6 +374,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -390,6 +403,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -418,6 +432,7 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
@@ -446,3 +461,4 @@ spec:
     alphabetical:
       order: asc
   digestReflectionPolicy: Always
+  interval: 5m

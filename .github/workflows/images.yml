@@ -1,6 +1,6 @@
 name: images
 
-# Container images (14 published components: 9 APIs, Gateway, 3 web applications, migrations job, Keycloak, MinIO), Iteration 06, Task 10 (D11, D12, D35, D37).
+# Container images (16 published components: 9 APIs, Gateway, 3 web applications, migrations job, Keycloak, MinIO), Iteration 06, Task 10 (D11, D12, D35, D37).
 #   - pull_request: build + Trivy scan, no publication;
 #   - push on develop: build + scan, then publication on GHCR (tags sha-<short> and develop);
 #   - workflow_call (from release.yml, tag vX.Y.Z): build + scan, then publication (tags X.Y.Z and X.Y).

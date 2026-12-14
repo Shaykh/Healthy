@@ -52,7 +52,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me
         {
         }
         /// <summary>
-        /// `404` tant que le profil n&apos;est pas créé (premier `updateMyPatientProfile`). `missingFields` liste les champs manquants pour réserver (RG-005) ; `status` vaut `deletion_pending` pendant le délai de suppression (RG-007).
+        /// `404` `patient.profile_not_found` tant que le profil n&apos;est pas créé (premier `updateMyPatientProfile`). `missingFields` liste les champs manquants pour réserver (RG-005) ; `status` vaut `deletion_pending` pendant le délai de suppression (RG-007).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -79,7 +79,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Le premier appel crée le patient (clé : `sub` du jeton) et publie `patient.registered` ; les suivants publient `patient.profile-updated`. Le téléphone est celui du compte Keycloak, jamais celui du corps (D6 de l&apos;itération 13 : le changement de numéro passe par l&apos;OTP ou le support). Refus `400` `patient.underage` si la date de naissance donne moins de 18 ans (RG-003, US-001 critère 4) : le message invite un adulte à ajouter la personne comme proche. Les couvertures sont déclaratives, `verified` vaut toujours `false` (RG-006).
+        /// Le premier appel crée le patient (clé : `sub` du jeton) et publie `patient.registered` ; les suivants publient `patient.profile-updated`. Le téléphone est celui du compte Keycloak, jamais celui du corps (D6 de l&apos;itération 13 : le changement de numéro passe par l&apos;OTP ou le support). Refus `400` `patient.underage` si la date de naissance donne moins de 18 ans (RG-003, US-001 critère 4) : le message invite un adulte à ajouter la personne comme proche. Les couvertures sont déclaratives, `verified` vaut toujours `false` (RG-006) ; refus `400` `patient.invalid_coverage` si le type de couverture n&apos;est ni `cmu` ni `insurance` ou si son numéro est absent.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile"/></returns>
         /// <param name="body">The request body</param>
@@ -108,7 +108,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// `404` tant que le profil n&apos;est pas créé (premier `updateMyPatientProfile`). `missingFields` liste les champs manquants pour réserver (RG-005) ; `status` vaut `deletion_pending` pendant le délai de suppression (RG-007).
+        /// `404` `patient.profile_not_found` tant que le profil n&apos;est pas créé (premier `updateMyPatientProfile`). `missingFields` liste les champs manquants pour réserver (RG-005) ; `status` vaut `deletion_pending` pendant le délai de suppression (RG-007).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -127,7 +127,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me
             return requestInfo;
         }
         /// <summary>
-        /// Le premier appel crée le patient (clé : `sub` du jeton) et publie `patient.registered` ; les suivants publient `patient.profile-updated`. Le téléphone est celui du compte Keycloak, jamais celui du corps (D6 de l&apos;itération 13 : le changement de numéro passe par l&apos;OTP ou le support). Refus `400` `patient.underage` si la date de naissance donne moins de 18 ans (RG-003, US-001 critère 4) : le message invite un adulte à ajouter la personne comme proche. Les couvertures sont déclaratives, `verified` vaut toujours `false` (RG-006).
+        /// Le premier appel crée le patient (clé : `sub` du jeton) et publie `patient.registered` ; les suivants publient `patient.profile-updated`. Le téléphone est celui du compte Keycloak, jamais celui du corps (D6 de l&apos;itération 13 : le changement de numéro passe par l&apos;OTP ou le support). Refus `400` `patient.underage` si la date de naissance donne moins de 18 ans (RG-003, US-001 critère 4) : le message invite un adulte à ajouter la personne comme proche. Les couvertures sont déclaratives, `verified` vaut toujours `false` (RG-006) ; refus `400` `patient.invalid_coverage` si le type de couverture n&apos;est ni `cmu` ni `insurance` ou si son numéro est absent.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

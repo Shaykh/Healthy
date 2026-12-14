@@ -106,6 +106,36 @@ public sealed class IdentitySyncBrokerKeycloakTests(PostgreSqlFixture postgres, 
     }
 
     [Fact]
+    public async Task Given_OlderPhoneChangedReplayedOnTheBroker_When_TheConsumerRuns_Then_KeycloakKeepsTheCurrentPhoneOfTheDatabase()
+    {
+        await using var scenario = await Scenario.StartAsync(postgres, rabbit, keycloak.BaseUrl);
+        using var management = new RabbitMqManagementClient(rabbit.ManagementUri, rabbit.ConnectionString);
+        const string queue = "patient.identity-sync.phone-changed";
+        var phone = NextPhone();
+        var subject = await keycloak.CreateUserAsync(phone);
+        var patientId = await scenario.RegisterAsync(subject, phone);
+
+        // X -> Y puis Y -> Z, tous deux appliqués à Keycloak.
+        var phoneY = NextPhone();
+        var phoneZ = NextPhone();
+        (await scenario.SendAsync(TestCaller.Support, HttpMethod.Post, $"/api/v1/support/accounts/{patientId}/phone", new { newPhone = phoneY, identityCheck = "CNI vérifiée" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await Eventually.AssertAsync(async () => (await keycloak.ReadUserAsync(subject))?.Username == phoneY, TimeSpan.FromSeconds(60));
+        (await scenario.SendAsync(TestCaller.Support, HttpMethod.Post, $"/api/v1/support/accounts/{patientId}/phone", new { newPhone = phoneZ, identityCheck = "CNI vérifiée" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await Eventually.AssertAsync(async () => (await keycloak.ReadUserAsync(subject))?.Username == phoneZ, TimeSpan.FromSeconds(60));
+
+        // Rejeu tardif de l'événement X -> Y (nouveau MessageId) : la base porte Z, Keycloak doit le garder.
+        var stale = (await scenario.Database.OutboxPayloadsAsync("patient.phone-changed")).First(p => p.Contains(phoneY[1..]) && !p.Contains(phoneZ[1..]));
+        var baseline = (await management.GetQueueCountsAsync(queue)).Acknowledged;
+        await scenario.Client.PublishRawAsync(scenario.Names.Exchange, "patient.phone-changed", stale, Guid.NewGuid().ToString());
+        await management.WaitForAcknowledgementAsync(queue, TimeSpan.FromSeconds(60), baseline + 1);
+
+        var user = (await keycloak.ReadUserAsync(subject))!;
+        user.Username.ShouldBe(phoneZ);
+        user.Attributes.GetValueOrDefault("phone_number").ShouldBe(phoneZ);
+        (await scenario.DeadLetterDepthAsync()).ShouldBe(0u);
+    }
+
+    [Fact]
     public async Task Given_RealSession_When_LogoutAllSessionsIsCalled_Then_TheRefreshTokenIsRefusedAfterHavingWorked()
     {
         var phone = NextPhone();

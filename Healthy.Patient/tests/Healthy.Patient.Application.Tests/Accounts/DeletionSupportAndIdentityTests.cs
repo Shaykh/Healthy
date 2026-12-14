@@ -226,6 +226,22 @@ public sealed class DeletionSupportAndIdentityTests
     }
 
     [Fact]
+    public async Task Given_NewPhoneOfAnAccountPendingDeletion_When_SupportChangesPhone_Then_ConflictAndNothingPublished()
+    {
+        var account = _w.AddAccount("kc-1", AccountWorld.Phone);
+        var pending = _w.AddAccount("kc-2", "+2250500000002");
+        pending.RequestDeletion(AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+        _w.SignIn("kc-support", null, "support");
+        var handler = new SupportChangePatientPhoneCommandHandler(_w.Repository, _w.User.Object, _w.SystemAccess, _w.Outbox, _w.UnitOfWork, _w.Time);
+
+        var result = await handler.HandleAsync(new SupportChangePatientPhoneCommand(account.Id, "+2250500000002", "name, birth date"), CancellationToken.None);
+
+        result.Error.Code.ShouldBe("patient.phone_already_used");
+        _w.Outbox.Events.ShouldBeEmpty();
+        account.PhoneNumber.ShouldBe(AccountWorld.Phone);
+    }
+
+    [Fact]
     public async Task Given_FreeNumber_When_SupportChangesPhone_Then_PhoneChangedAndAuditArePublishedAndResponseIsMasked()
     {
         var account = _w.AddAccount("kc-1", AccountWorld.Phone);
@@ -318,6 +334,7 @@ public sealed class DeletionSupportAndIdentityTests
     public async Task Given_PhoneChanged_When_Syncing_Then_PhoneChangedThenSessionsClosed()
     {
         var account = _w.AddAccount("kc-1", AccountWorld.Phone);
+        account.ChangePhone("+2250500000002", AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
         var calls = new List<string>();
         _identity.Setup(i => i.ChangePhoneAsync("kc-1", "+2250500000002", It.IsAny<CancellationToken>())).Callback(() => calls.Add("phone")).Returns(Task.CompletedTask);
         _identity.Setup(i => i.LogoutAllSessionsAsync("kc-1", It.IsAny<CancellationToken>())).Callback(() => calls.Add("logout")).Returns(Task.CompletedTask);
@@ -336,9 +353,51 @@ public sealed class DeletionSupportAndIdentityTests
                 .HandleAsync(new PatientPhoneChangedIntegrationEvent { PatientId = Guid.NewGuid(), NewPhone = "+2250500000002" }));
 
     [Fact]
+    public async Task Given_OlderPhoneChangedReplayed_When_Consumed_Then_KeycloakReceivesTheCurrentPhoneOfTheDatabase()
+    {
+        // Rejeu hors d'ordre depuis la file d'échec : X -> Y (événement A, rejoué), puis Y -> Z (événement B, déjà appliqué). La base porte Z.
+        var account = _w.AddAccount("kc-1", AccountWorld.Phone);
+        account.ChangePhone("+2250500000002", AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+        account.ChangePhone("+2250500000003", AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+        var handler = new PatientPhoneChangedIdentitySyncHandler(_w.Repository, _w.SystemAccess, _identity.Object, NullLogger<PatientPhoneChangedIdentitySyncHandler>.Instance);
+
+        await handler.HandleAsync(new PatientPhoneChangedIntegrationEvent { PatientId = account.Id, OldPhone = AccountWorld.Phone, NewPhone = "+2250500000002" });
+
+        _identity.Verify(i => i.ChangePhoneAsync("kc-1", "+2250500000003", It.IsAny<CancellationToken>()), Times.Once);
+        _identity.Verify(i => i.ChangePhoneAsync("kc-1", "+2250500000002", It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_PatientWithoutPhone_When_PhoneChangedIsConsumed_Then_NothingIsPushed()
+    {
+        var account = _w.AddAccount("kc-1", AccountWorld.Phone);
+        account.Anonymise(AccountWorld.Now.UtcDateTime);
+        var handler = new PatientPhoneChangedIdentitySyncHandler(_w.Repository, _w.SystemAccess, _identity.Object, NullLogger<PatientPhoneChangedIdentitySyncHandler>.Instance);
+
+        await handler.HandleAsync(new PatientPhoneChangedIntegrationEvent { PatientId = account.Id, NewPhone = "+2250500000002" });
+
+        _identity.Verify(i => i.ChangePhoneAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _identity.Verify(i => i.LogoutAllSessionsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_DeletionCancelled_When_DeletionRequestedIsReplayed_Then_NoSessionIsClosed()
+    {
+        var account = _w.AddAccount("kc-1", AccountWorld.Phone);
+        account.RequestDeletion(AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+        account.CancelDeletion(AccountWorld.Now.UtcDateTime);
+        var handler = new PatientDeletionRequestedIdentitySyncHandler(_w.Repository, _w.SystemAccess, _identity.Object, NullLogger<PatientDeletionRequestedIdentitySyncHandler>.Instance);
+
+        await handler.HandleAsync(new PatientDeletionRequestedIntegrationEvent { PatientId = account.Id });
+
+        _identity.Verify(i => i.LogoutAllSessionsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Given_DeletionRequested_When_Syncing_Then_SessionsAreClosed()
     {
         var account = _w.AddAccount("kc-1", AccountWorld.Phone);
+        account.RequestDeletion(AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
         var handler = new PatientDeletionRequestedIdentitySyncHandler(_w.Repository, _w.SystemAccess, _identity.Object, NullLogger<PatientDeletionRequestedIdentitySyncHandler>.Instance);
 
         await handler.HandleAsync(new PatientDeletionRequestedIntegrationEvent { PatientId = account.Id });

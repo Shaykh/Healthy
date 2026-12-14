@@ -252,7 +252,7 @@ namespace Healthy.Patient.Infrastructure.Migrations
                     b.HasIndex("PhoneNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_Patients_PhoneNumber_ActiveAccounts")
-                        .HasFilter("\"KeycloakUserId\" IS NOT NULL AND \"Status\" = 'Active'");
+                        .HasFilter("\"KeycloakUserId\" IS NOT NULL AND \"Status\" <> 'Deleted'");
 
                     b.HasIndex("LastName", "FirstName")
                         .HasDatabaseName("IX_Patients_LastName_FirstName");

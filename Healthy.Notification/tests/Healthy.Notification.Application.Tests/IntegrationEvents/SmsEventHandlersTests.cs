@@ -128,16 +128,18 @@ public sealed class SmsEventHandlersTests
     public async Task Given_AccountDeleted_When_Handling_Then_SmsIsSentBeforeTheContactIsPurged()
     {
         GivenContact();
+        var contact = await _contacts.Object.GetAsync(PatientId);
         var calls = new List<string>();
         _dispatcher.Setup(d => d.SendOnceAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Callback(() => calls.Add("sms")).ReturnsAsync(true);
-        _contacts.Setup(c => c.Remove(It.IsAny<PatientContact>())).Callback(() => calls.Add("purge"));
+            .Callback(() => calls.Add(contact!.IsPurged ? "purged-too-early" : "sms")).ReturnsAsync(true);
         _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Callback(() => calls.Add("save")).Returns(Task.CompletedTask);
         var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
 
         await handler.HandleAsync(new PatientAccountDeletedIntegrationEvent { PatientId = PatientId });
 
-        calls.ShouldBe(["sms", "purge", "save"]);
+        calls.ShouldBe(["sms", "save"]);
+        contact!.IsPurged.ShouldBeTrue();
+        contact.Phone.ShouldBeEmpty();
         _dispatcher.Verify(d => d.SendOnceAsync(It.IsAny<Guid>(), SmsTemplateCodes.AccountDeleted, PatientId.ToString(), PatientId, OldPhone, SmsTemplates.AccountDeleted(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -145,13 +147,14 @@ public sealed class SmsEventHandlersTests
     public async Task Given_SendFailure_When_AccountDeleted_Then_ContactIsNotPurged()
     {
         GivenContact();
+        var contact = await _contacts.Object.GetAsync(PatientId);
         _dispatcher.Setup(d => d.SendOnceAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("sms down"));
         var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
 
         await Should.ThrowAsync<InvalidOperationException>(() => handler.HandleAsync(new PatientAccountDeletedIntegrationEvent { PatientId = PatientId }));
 
-        _contacts.Verify(c => c.Remove(It.IsAny<PatientContact>()), Times.Never);
+        contact!.IsPurged.ShouldBeFalse();
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -165,6 +168,54 @@ public sealed class SmsEventHandlersTests
         await handler.HandleAsync(integrationEvent);
 
         _dispatcher.Verify(d => d.SendOnceAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_ContactPurged_When_RegisteredOrPhoneChangedArrivesLate_Then_NoContactIsRecreated()
+    {
+        var tombstone = PatientContact.Create(PatientId, OldPhone, DateTime.UtcNow.AddDays(-1));
+        tombstone.Purge();
+        _contacts.Setup(c => c.GetAsync(PatientId, It.IsAny<CancellationToken>())).ReturnsAsync(tombstone);
+        var registered = new PatientRegisteredIntegrationEventHandler(_contacts.Object, _unitOfWork.Object, NullLogger<PatientRegisteredIntegrationEventHandler>.Instance);
+        var phoneChanged = new PatientPhoneChangedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object);
+
+        await registered.HandleAsync(new PatientRegisteredIntegrationEvent { PatientId = PatientId, Phone = OldPhone, OccurredOn = DateTime.UtcNow });
+        await phoneChanged.HandleAsync(new PatientPhoneChangedIntegrationEvent { PatientId = PatientId, OldPhone = OldPhone, NewPhone = NewPhone, ChangedAt = DateTime.UtcNow });
+
+        tombstone.IsPurged.ShouldBeTrue();
+        tombstone.Phone.ShouldBeEmpty();
+        _contacts.Verify(c => c.AddAsync(It.IsAny<PatientContact>(), It.IsAny<CancellationToken>()), Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _dispatcher.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Given_ContactPurged_When_DeletionRequestedArrivesLate_Then_NoSmsIsSent()
+    {
+        var tombstone = PatientContact.Create(PatientId, OldPhone, DateTime.UtcNow.AddDays(-1));
+        tombstone.Purge();
+        _contacts.Setup(c => c.GetAsync(PatientId, It.IsAny<CancellationToken>())).ReturnsAsync(tombstone);
+        var handler = new PatientDeletionRequestedIntegrationEventHandler(_dispatcher.Object, _contacts.Object);
+
+        await handler.HandleAsync(new PatientDeletionRequestedIntegrationEvent { PatientId = PatientId, EffectiveAt = DateTime.UtcNow.AddDays(30) });
+
+        _dispatcher.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Given_ContactPurgedAndSmsSent_When_AccountDeletedIsReplayed_Then_NothingHappens()
+    {
+        var tombstone = PatientContact.Create(PatientId, OldPhone, DateTime.UtcNow.AddDays(-1));
+        tombstone.Purge();
+        _contacts.Setup(c => c.GetAsync(PatientId, It.IsAny<CancellationToken>())).ReturnsAsync(tombstone);
+        var integrationEvent = new PatientAccountDeletedIntegrationEvent { PatientId = PatientId };
+        _dispatcher.Setup(d => d.WasSentAsync(integrationEvent.EventId, SmsTemplateCodes.AccountDeleted, PatientId.ToString(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
+
+        await handler.HandleAsync(integrationEvent);
+
+        _dispatcher.Verify(d => d.SendOnceAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

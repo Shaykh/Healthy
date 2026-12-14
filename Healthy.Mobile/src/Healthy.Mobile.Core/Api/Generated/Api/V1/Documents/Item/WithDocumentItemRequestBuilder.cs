@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Documents.Item
         {
         }
         /// <summary>
-        /// Obtenir un lien de lecture temporaire vers un justificatif
+        /// `404` `compliance.document_not_found` si le justificatif n&apos;existe pas ou est hors de la portée du demandeur.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.DocumentLink"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -61,7 +61,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Documents.Item
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.DocumentLink>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.DocumentLink.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Obtenir un lien de lecture temporaire vers un justificatif
+        /// `404` `compliance.document_not_found` si le justificatif n&apos;existe pas ou est hors de la portée du demandeur.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

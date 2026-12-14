@@ -27,10 +27,10 @@ public sealed class InMemoryAccountRepository : IPatientAccountRepository
         Task.FromResult(Patients.FirstOrDefault(p => p.KeycloakUserId == keycloakUserId));
 
     public Task<Guid?> FindActiveAccountIdByPhoneAsync(string phone, CancellationToken cancellationToken = default) =>
-        Task.FromResult<Guid?>(Patients.FirstOrDefault(p => p.PhoneNumber == phone && p.KeycloakUserId != null && p.Status == PatientStatus.Active)?.Id);
+        Task.FromResult<Guid?>(Patients.FirstOrDefault(p => p.PhoneNumber == phone && p.KeycloakUserId != null && p.Status != PatientStatus.Deleted)?.Id);
 
     public Task<bool> IsPhoneUsedByAnotherActiveAccountAsync(string phone, Guid exceptPatientId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Patients.Any(p => p.PhoneNumber == phone && p.Id != exceptPatientId && p.KeycloakUserId != null && p.Status == PatientStatus.Active));
+        Task.FromResult(Patients.Any(p => p.PhoneNumber == phone && p.Id != exceptPatientId && p.KeycloakUserId != null && p.Status != PatientStatus.Deleted));
 
     public Task<string> NextPatientNumberAsync(int year, CancellationToken cancellationToken = default) =>
         Task.FromResult($"PAT-{year}-{++_numbers:D5}");

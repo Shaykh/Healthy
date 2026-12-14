@@ -47,7 +47,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts
         {
         }
         /// <summary>
-        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
+        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide ; `400` `patient.invalid_phone` si le numéro n&apos;est pas au format E.164. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -72,7 +72,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
+        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide ; `400` `patient.invalid_phone` si le numéro n&apos;est pas au format E.164. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -100,7 +100,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.AccountsRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
+        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide ; `400` `patient.invalid_phone` si le numéro n&apos;est pas au format E.164. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class AccountsRequestBuilderGetQueryParameters 

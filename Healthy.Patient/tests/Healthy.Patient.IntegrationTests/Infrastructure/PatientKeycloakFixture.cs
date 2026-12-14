@@ -105,7 +105,12 @@ public sealed class PatientKeycloakFixture : IAsyncLifetime
         var user = (await response.Content.ReadFromJsonAsync<JsonObject>())!;
         var attributes = (user["attributes"] as JsonObject ?? [])
             .ToDictionary(pair => pair.Key, pair => pair.Value![0]!.GetValue<string>(), StringComparer.Ordinal);
-        var sessions = (await admin.GetFromJsonAsync<JsonArray>($"/admin/realms/{Realm}/users/{userId}/sessions"))!;
+        var sessionsResponse = await admin.GetAsync($"/admin/realms/{Realm}/users/{userId}/sessions");
+        if (sessionsResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
+            return null; // utilisateur supprimé entre les deux lectures
+
+        sessionsResponse.EnsureSuccessStatusCode();
+        var sessions = (await sessionsResponse.Content.ReadFromJsonAsync<JsonArray>())!;
         return new KeycloakPatientUser(user["username"]!.GetValue<string>(), attributes, sessions.Count);
     }
 

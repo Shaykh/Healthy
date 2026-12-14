@@ -110,6 +110,24 @@ public class PatientDbContextTests : IDisposable
         patientNumberIndex.ShouldNotBeNull();
     }
 
+    [Fact]
+    public void Given_Model_When_InspectingThePhoneIndex_Then_AccountsPendingDeletionOccupyTheirNumber()
+    {
+        var phoneIndex = _context.Model.FindEntityType(typeof(PatientAggregate))!.GetIndexes().Single(i => i.GetDatabaseName() == "IX_Patients_PhoneNumber_ActiveAccounts");
+
+        phoneIndex.IsUnique.ShouldBeTrue();
+        phoneIndex.GetFilter().ShouldNotBeNull().ShouldContain("<> 'Deleted'");
+        phoneIndex.GetFilter()!.ShouldNotContain("= 'Active'");
+    }
+
+    [Fact]
+    public void Given_PhoneMigration_When_ReadingTheFunction_Then_ItCoversAllNonDeletedAccounts()
+    {
+        Healthy.Patient.Infrastructure.Migrations.PhoneUniqueIncludesPendingDeletion.FindOccupiedSql.ShouldContain("p.\"Status\" <> 'Deleted'");
+        Healthy.Patient.Infrastructure.Migrations.PhoneUniqueIncludesPendingDeletion.FindOccupiedSql.ShouldContain("SECURITY DEFINER SET search_path = public, pg_temp");
+        Healthy.Patient.Infrastructure.Migrations.PhoneUniqueIncludesPendingDeletion.FindActiveOnlySql.ShouldContain("= 'Active'");
+    }
+
     private static PatientAggregate CreateTestPatient()
     {
         var result = PatientAggregate.Create(

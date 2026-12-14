@@ -122,10 +122,34 @@ public sealed class SmsConsumersTests(PostgreSqlFixture postgres, RabbitMqFixtur
         var sms = (await WaitForSentAsync(scenario, 1)).ShouldHaveSingleItem();
         sms.To.ShouldBe(OldPhone);
         sms.Text.ShouldBe(SmsTemplates.AccountDeleted());
-        await EventuallyAsync(async () => !await scenario.WithDbAsync(db => db.PatientContacts.AnyAsync(c => c.Id == patientId)));
+        await EventuallyAsync(() => scenario.WithDbAsync(db => db.PatientContacts.AnyAsync(c => c.Id == patientId && c.DeletedAt != null && c.Phone == "")));
         (await scenario.WithDbAsync(db => db.SmsLogs.CountAsync(l => l.PatientId == patientId))).ShouldBe(1);
     }
 
+    [Fact]
+    public async Task Given_ContactPurged_When_RegisteredOrPhoneChangedArrivesLate_Then_NoContactIsRecreatedAndNoSmsIsSent()
+    {
+        await using var scenario = await NotificationScenario.StartAsync(postgres, rabbit);
+        var patientId = Guid.NewGuid();
+        await RegisterAsync(scenario, patientId, OldPhone);
+        await scenario.PublishAsync("patient.account-deleted", new PatientAccountDeletedIntegrationEvent { PatientId = patientId }, Guid.NewGuid().ToString());
+        await scenario.WaitForAcknowledgementAsync("notification.patient.account-deleted", 1, Timeout);
+        await EventuallyAsync(() => scenario.WithDbAsync(db => db.PatientContacts.AnyAsync(c => c.Id == patientId && c.DeletedAt != null)));
+        (await WaitForSentAsync(scenario, 1)).Count.ShouldBe(1);
+
+        // Rejeux tardifs depuis la file morte, après la purge.
+        await scenario.PublishAsync("patient.registered",
+            new PatientRegisteredIntegrationEvent { PatientId = patientId, KeycloakUserId = "kc-1", Channel = "app", Phone = OldPhone, OccurredOn = DateTime.UtcNow.AddMinutes(1) }, Guid.NewGuid().ToString());
+        await scenario.PublishAsync("patient.phone-changed",
+            new PatientPhoneChangedIntegrationEvent { PatientId = patientId, OldPhone = OldPhone, NewPhone = NewPhone, ChangedAt = DateTime.UtcNow.AddMinutes(1) }, Guid.NewGuid().ToString());
+        await scenario.WaitForAcknowledgementAsync("notification.patient.registered", 2, Timeout);
+        await scenario.WaitForAcknowledgementAsync("notification.patient.phone-changed", 1, Timeout);
+
+        var contact = await scenario.WithDbAsync(db => db.PatientContacts.SingleAsync(c => c.Id == patientId));
+        contact.IsPurged.ShouldBeTrue();
+        contact.Phone.ShouldBeEmpty();
+        (await SentAsync(scenario)).Count.ShouldBe(1);
+    }
     [Fact]
     public async Task Given_DeletionRequestedBeforeRegistration_When_Consumed_Then_NoSmsIsSentWhileTheContactIsMissing()
     {

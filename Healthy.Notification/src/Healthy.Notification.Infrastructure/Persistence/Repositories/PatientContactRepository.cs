@@ -13,8 +13,6 @@ public sealed class PatientContactRepository(NotificationDbContext context) : IP
     public async Task AddAsync(PatientContact contact, CancellationToken cancellationToken = default) =>
         await context.PatientContacts.AddAsync(contact, cancellationToken);
 
-    public void Remove(PatientContact contact) => context.PatientContacts.Remove(contact);
-
     public Task<bool> SmsExistsAsync(Guid sourceEventId, string template, string recipient, CancellationToken cancellationToken = default) =>
         context.SmsLogs.AnyAsync(l => l.SourceEventId == sourceEventId && l.Template == template && l.Recipient == recipient, cancellationToken);
 

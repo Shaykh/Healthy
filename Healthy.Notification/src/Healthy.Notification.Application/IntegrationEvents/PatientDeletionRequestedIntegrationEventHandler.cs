@@ -16,6 +16,9 @@ public sealed class PatientDeletionRequestedIntegrationEventHandler(
     public async Task HandleAsync(PatientDeletionRequestedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
         var contact = await PatientContactProjection.RequireAsync(contacts, integrationEvent.PatientId, cancellationToken);
+        if (contact.IsPurged)
+            return; // compte déjà supprimé : plus de numéro, rien à envoyer
+
         await dispatcher.SendOnceAsync(
             integrationEvent.EventId, SmsTemplateCodes.DeletionRequested, integrationEvent.PatientId.ToString(), integrationEvent.PatientId, contact.Phone,
             SmsTemplates.DeletionRequested(integrationEvent.EffectiveAt), cancellationToken);

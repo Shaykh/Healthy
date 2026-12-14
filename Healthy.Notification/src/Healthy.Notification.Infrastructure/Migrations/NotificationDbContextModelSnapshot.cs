@@ -232,7 +232,10 @@ namespace Healthy.Notification.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("PatientContacts", (string)null);
+                    b.ToTable("PatientContacts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PatientContacts_PurgedHasNoPhone", "\"DeletedAt\" IS NULL OR \"Phone\" = ''");
+                        });
                 });
 
             modelBuilder.Entity("Healthy.Notification.Domain.Entities.ProfessionalContact", b =>

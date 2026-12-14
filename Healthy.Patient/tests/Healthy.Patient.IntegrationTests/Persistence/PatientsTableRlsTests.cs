@@ -140,7 +140,7 @@ public sealed class PatientsTableRlsTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
-    public async Task Given_PhoneOfAnotherAccount_When_SearchingByPhone_Then_OnlyTheIdentifierOfAnActiveAccountIsReturned()
+    public async Task Given_PhoneOfAnotherAccount_When_SearchingByPhone_Then_OnlyTheIdentifierOfAnOccupyingAccountIsReturned()
     {
         var w = await SeedAsync();
         var pending = await w.Db.SeedPatientAsync("+2250700000009", status: "DeletionPending");
@@ -155,7 +155,16 @@ public sealed class PatientsTableRlsTests(PostgreSqlFixture postgres)
             (await command.ExecuteScalarAsync()).ShouldBe(w.A);
         }
 
-        foreach (var phone in new[] { "+2250799999999", "+2250700000009" })
+        // Un compte en attente de suppression occupe encore son numéro (REV-13-005) : la fonction renvoie son identifiant, et lui seul.
+        await using (var command = asB.CreateCommand())
+        {
+            command.CommandText = "SELECT patient_find_active_account_by_phone(@p)";
+            command.Parameters.AddWithValue("p", "+2250700000009");
+            (await command.ExecuteScalarAsync()).ShouldBe(pending);
+        }
+
+        var deleted = await w.Db.SeedPatientAsync("+2250700000008", status: "Deleted");
+        foreach (var phone in new[] { "+2250799999999", "+2250700000008" })
         {
             await using var command = asB.CreateCommand();
             command.CommandText = "SELECT patient_find_active_account_by_phone(@p)";
@@ -163,7 +172,19 @@ public sealed class PatientsTableRlsTests(PostgreSqlFixture postgres)
             (await command.ExecuteScalarAsync()).ShouldBe(DBNull.Value, $"phone {phone} must not reveal an account");
         }
 
-        pending.ShouldNotBe(Guid.Empty);
+        deleted.ShouldNotBe(Guid.Empty);
+    }
+
+    [Fact]
+    public async Task Given_AccountPendingDeletion_When_AnotherAccountTakesItsPhone_Then_TheUniqueIndexRefusesIt()
+    {
+        var w = await SeedAsync();
+        await w.Db.SeedPatientAsync("+2250700000007", status: "DeletionPending");
+
+        // Active ou en attente, un compte occupe son numéro (REV-13-005) ; un compte supprimé le libère.
+        await Should.ThrowAsync<Npgsql.PostgresException>(() => w.Db.SeedPatientAsync("+2250700000007"));
+        await w.Db.SeedPatientAsync("+2250700000006", status: "Deleted");
+        await w.Db.SeedPatientAsync("+2250700000006");
     }
 
     [Fact]

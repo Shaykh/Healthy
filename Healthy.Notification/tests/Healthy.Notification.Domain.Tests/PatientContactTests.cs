@@ -28,6 +28,28 @@ public sealed class PatientContactTests
     }
 
     [Fact]
+    public void Given_Contact_When_Purged_Then_PhoneIsErasedAndTheRowStaysAsTombstone()
+    {
+        var contact = PatientContact.Create(Guid.NewGuid(), "+2250700000001", Now);
+
+        contact.Purge();
+
+        contact.IsPurged.ShouldBeTrue();
+        contact.Phone.ShouldBeEmpty();
+        contact.DeletedAt.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Given_PurgedContact_When_ApplyingANewerPhone_Then_TheTombstoneIsKept()
+    {
+        var contact = PatientContact.Create(Guid.NewGuid(), "+2250700000001", Now);
+        contact.Purge();
+
+        contact.Apply("+2250700000002", Now.AddDays(1)).ShouldBeFalse();
+        contact.Phone.ShouldBeEmpty();
+        contact.IsPurged.ShouldBeTrue();
+    }
+    [Fact]
     public void Given_SentSms_When_Creating_Then_StatusIsSentAndOnlyTheMaskedPhoneIsKept()
     {
         var log = SmsLog.Sent(Guid.NewGuid(), "account-deleted", "p-1", Guid.NewGuid(), "+***89", Now);

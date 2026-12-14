@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.Item.Phone
         {
         }
         /// <summary>
-        /// Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l&apos;ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d&apos;un autre compte actif (US-018 critère 3). `400` si `newPhone` n&apos;est pas au format E.164.
+        /// Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l&apos;ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d&apos;un autre compte, y compris un compte en attente de suppression (US-018 critère 3). `400` `patient.invalid_phone` si `newPhone` n&apos;est pas au format E.164. `404` `patient.not_found` si le compte n&apos;existe pas.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile"/></returns>
         /// <param name="body">The request body</param>
@@ -67,7 +67,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.Item.Phone
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l&apos;ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d&apos;un autre compte actif (US-018 critère 3). `400` si `newPhone` n&apos;est pas au format E.164.
+        /// Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l&apos;ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d&apos;un autre compte, y compris un compte en attente de suppression (US-018 critère 3). `400` `patient.invalid_phone` si `newPhone` n&apos;est pas au format E.164. `404` `patient.not_found` si le compte n&apos;existe pas.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

@@ -84,7 +84,7 @@ internal sealed class PatientConfiguration : IEntityTypeConfiguration<PatientAgg
 
         builder.HasQueryFilter(p => p.DeletedAt == null);
 
-        // D6 : un compte d'identité n'est lié qu'à un patient ; le téléphone est unique parmi les comptes actifs (RG-001).
+        // D6 : un compte d'identité n'est lié qu'à un patient ; le téléphone est unique parmi les comptes non supprimés, actifs ou en attente de suppression (RG-001, REV-13-005).
         builder.HasIndex(p => p.KeycloakUserId)
             .IsUnique()
             .HasFilter("\"KeycloakUserId\" IS NOT NULL")
@@ -92,7 +92,7 @@ internal sealed class PatientConfiguration : IEntityTypeConfiguration<PatientAgg
 
         builder.HasIndex(p => p.PhoneNumber)
             .IsUnique()
-            .HasFilter("\"KeycloakUserId\" IS NOT NULL AND \"Status\" = 'Active'")
+            .HasFilter("\"KeycloakUserId\" IS NOT NULL AND \"Status\" <> 'Deleted'")
             .HasDatabaseName("IX_Patients_PhoneNumber_ActiveAccounts");
 
         builder.HasIndex(p => new { p.Status, p.DeletionEffectiveAt })

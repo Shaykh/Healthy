@@ -40,7 +40,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.Item
         {
         }
         /// <summary>
-        /// Identité, téléphone masqué sauf les 2 derniers chiffres, statut, nombre de proches (sans détail) et date d&apos;inscription (RG-019) ; aucune couverture, aucun proche nominatif ni donnée de santé ; aucun rendez-vous avant l&apos;itération 16. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
+        /// Identité, téléphone masqué sauf les 2 derniers chiffres, statut, nombre de proches (sans détail) et date d&apos;inscription (RG-019) ; aucune couverture, aucun proche nominatif ni donnée de santé ; aucun rendez-vous avant l&apos;itération 16. `404` `patient.not_found` si le compte n&apos;existe pas. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.SupportPatientAccount"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -67,7 +67,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.Item
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.SupportPatientAccount>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.SupportPatientAccount.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Identité, téléphone masqué sauf les 2 derniers chiffres, statut, nombre de proches (sans détail) et date d&apos;inscription (RG-019) ; aucune couverture, aucun proche nominatif ni donnée de santé ; aucun rendez-vous avant l&apos;itération 16. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
+        /// Identité, téléphone masqué sauf les 2 derniers chiffres, statut, nombre de proches (sans détail) et date d&apos;inscription (RG-019) ; aucune couverture, aucun proche nominatif ni donnée de santé ; aucun rendez-vous avant l&apos;itération 16. `404` `patient.not_found` si le compte n&apos;existe pas. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
