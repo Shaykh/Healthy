@@ -273,8 +273,8 @@ Expected: vert.
 - Create: `Healthy.Web/projects/patient-web/Dockerfile`, `Healthy.Web/projects/pro-portal/Dockerfile` (et configuration d'exécution), `deploy/k8s/base/` (un dossier par composant), `deploy/k8s/overlays/recette/`, `deploy/k8s/flux/` (sources Git et OCI, automatisation d'images vers `deploy/recette`), `deploy/scripts/{create-secrets-recette.sh,smoke-recette.sh}`
 - Modify: `.github/workflows/images.yml` (deux images web), `.github/workflows/ci.yml` (job `k8s`), `.github/scripts/detect-changes.sh`, `docker-compose.full.yml` (deux applications web)
 
-- [ ] **Step 1:** images web : construites, non root, configuration d'exécution injectée, scannées par Trivy ; démarrées dans la pile complète.
-- [ ] **Step 2:** manifestes : `kustomize build deploy/k8s/overlays/recette` puis `kubeconform -strict` verts en CI (job `k8s`) ; ressources bornées (requêtes et limites), sondes `live` et `ready` sur les routes de santé existantes, `securityContext` non root, NetworkPolicies de base (chaque service vers sa base, RabbitMQ, Redis ; DAT § 12).
+- [x] **Step 1:** images web : construites, non root, configuration d'exécution injectée, scannées par Trivy ; démarrées dans la pile complète.
+- [x] **Step 2:** manifestes : `kustomize build deploy/k8s/overlays/recette` puis `kubeconform -strict` verts en CI (job `k8s`) ; ressources bornées (requêtes et limites), sondes `live` et `ready` sur les routes de santé existantes, `securityContext` non root, NetworkPolicies de base (chaque service vers sa base, RabbitMQ, Redis ; DAT § 12).
 - [ ] **Step 3:** installation du cluster selon D13 (procédure dans `docs/RUNBOOKS.md`), Flux amorcé sur le dépôt (jeton en lecture seule, sauf la branche `deploy/recette`), secrets créés par le script ; premier déploiement, Job de migrations, smoke test.
 - [ ] **Step 4: Vérifier**
 ```
@@ -290,7 +290,7 @@ Expected: smoke test vert ; une fusion de test sur `develop` (ou une poussée d'
 - Modify: `README.md`, `CLAUDE.md` (Patient étendu, client `healthy-patient-admin`, SMS simulés dans Mailpit, environnement de recette et Flux, variables), `docs/RUNBOOKS.md` (cluster de recette, Flux, secrets, rejouer la synchronisation patient, tâche de suppression, lecture des SMS simulés, plafonds d'OTP), `docs/SECURITE.md`, `docs/CHAINE_CI_CD.md` (job `k8s`, déploiement continu), README de Patient, Compliance, Notification, écarts du DAT, statut des événements au catalogue
 - Modify: note, cahier de recette, matrice
 
-- [ ] **Step 1:** documentation alignée sur le réalisé.
+- [x] **Step 1:** documentation alignée sur le réalisé.
 - [ ] **Step 2:** campagne de recette sur l'environnement k3s : pas-à-pas prêts ; CT-11-017 déclenché ; mesure sur appareil réel ; état constaté, limites restantes, décision de sortie proposée.
 - [ ] **Step 3: Vérifier** : CI de la PR verte (`changes`, `backend` dont Patient, Compliance, Notification, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `k8s`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks`) ; `bash scripts/ci-local/ci-local.sh` vert avant la PR.
 

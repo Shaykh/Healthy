@@ -1,3 +1,4 @@
+using Healthy.Mobile.Core.Patients;
 using Healthy.Mobile.Core.ViewModels;
 
 namespace Healthy.Mobile.Patient.Pages;
@@ -6,11 +7,13 @@ namespace Healthy.Mobile.Patient.Pages;
 public partial class ProfilePage : ContentPage
 {
     private readonly ProfileViewModel _viewModel;
+    private readonly RegistrationGate _gate;
 
-    public ProfilePage(ProfileViewModel viewModel)
+    public ProfilePage(ProfileViewModel viewModel, RegistrationGate gate)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _gate = gate;
         BindingContext = viewModel;
     }
 
@@ -22,6 +25,10 @@ public partial class ProfilePage : ContentPage
         if (_viewModel.NeedsRegistration)
         {
             await Shell.Current.GoToAsync("onboarding");
+        }
+        else
+        {
+            await RegistrationRedirect.GoIfIncompleteAsync(_gate);
         }
     }
 }

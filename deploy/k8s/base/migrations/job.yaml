@@ -1,0 +1,109 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrations
+  labels:
+    app.kubernetes.io/name: migrations
+    app.kubernetes.io/part-of: seneya
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: migrations
+        app.kubernetes.io/part-of: seneya
+        healthy.seneya/role: job
+        healthy.seneya/uses-postgres: "true"
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # 1. attend PostgreSQL et retire le témoin de fin de migrations (les services attendent sa recréation).
+        - name: begin
+          image: postgis/postgis
+          command: ["/bin/sh", "-c"]
+          args:
+            - >-
+              until pg_isready -q; do echo waiting for postgres; sleep 3; done;
+              psql -v ON_ERROR_STOP=1 -d postgres -c 'DROP TABLE IF EXISTS public.healthy_migrations_done';
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGUSER
+              value: postgres
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: POSTGRES_PASSWORD
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+        # 2. applique les migrations des 9 services (paquets EF Core, rôle healthy_migrator).
+        - name: migrate
+          image: ghcr.io/shaykh/healthy-migrations
+          env:
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: HEALTHY_DB_MIGRATOR_USER
+              value: healthy_migrator
+            - name: HEALTHY_DB_MIGRATOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: HEALTHY_DB_MIGRATOR_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      containers:
+        # 3. pose le témoin lu par les initContainers `wait-for-migrations` des services.
+        - name: done
+          image: postgis/postgis
+          command: ["/bin/sh", "-c"]
+          args:
+            - >-
+              psql -v ON_ERROR_STOP=1 -d postgres
+              -c 'CREATE TABLE public.healthy_migrations_done (at timestamptz NOT NULL DEFAULT now())'
+              -c 'INSERT INTO public.healthy_migrations_done DEFAULT VALUES'
+              -c 'GRANT SELECT ON public.healthy_migrations_done TO PUBLIC';
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGUSER
+              value: postgres
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: POSTGRES_PASSWORD
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

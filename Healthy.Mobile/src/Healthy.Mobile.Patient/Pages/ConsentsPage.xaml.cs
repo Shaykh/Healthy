@@ -1,3 +1,4 @@
+using Healthy.Mobile.Core.Patients;
 using Healthy.Mobile.Core.ViewModels;
 
 namespace Healthy.Mobile.Patient.Pages;
@@ -8,11 +9,13 @@ namespace Healthy.Mobile.Patient.Pages;
 public partial class ConsentsPage : ContentPage
 {
     private readonly ConsentsViewModel _viewModel;
+    private readonly RegistrationGate _gate;
 
-    public ConsentsPage(ConsentsViewModel viewModel)
+    public ConsentsPage(ConsentsViewModel viewModel, RegistrationGate gate)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _gate = gate;
         BindingContext = viewModel;
     }
 
@@ -25,6 +28,11 @@ public partial class ConsentsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (PatientId is null && await RegistrationRedirect.GoIfIncompleteAsync(_gate))
+        {
+            return;
+        }
+
         Guid? patient = Guid.TryParse(PatientId, out var id) ? id : null;
         await _viewModel.LoadAsync(patient, string.Equals(ReadOnly, "true", StringComparison.OrdinalIgnoreCase));
     }

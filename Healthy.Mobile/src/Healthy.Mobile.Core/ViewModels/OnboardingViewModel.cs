@@ -105,6 +105,32 @@ public sealed partial class OnboardingViewModel : PatientScreenViewModel
         }
     }
 
+    /// <summary>
+    /// Reprend une inscription interrompue : le profil existe déjà, seuls les consentements restent à accorder
+    /// (le jeton porte déjà le claim <c>patient_id</c> puisque le compte a pu être lu).
+    /// </summary>
+    public async Task ResumeAtConsentsAsync(CancellationToken cancellationToken = default)
+    {
+        ClearMessages();
+        IsBusy = true;
+        try
+        {
+            _profileSaved = true;
+            await Consents.LoadRequirementsAsync(cancellationToken);
+            if (Consents.HasError)
+            {
+                ErrorKey = Consents.ErrorKey;
+                return;
+            }
+
+            Step = OnboardingStep.Consents;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     /// <summary>Accorde les consentements et termine l'inscription.</summary>
     public async Task SubmitConsentsAsync(CancellationToken cancellationToken = default)
     {

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: compliance-api
+  labels:
+    app.kubernetes.io/name: compliance-api
+    app.kubernetes.io/part-of: seneya
+spec:
+  selector:
+    app.kubernetes.io/name: compliance-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

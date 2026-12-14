@@ -490,6 +490,91 @@ Un message en échec est repris (3 paliers), puis copié dans `<file>.dlq` ; le 
 
 Un SMS de changement de numéro en échec sur le nouveau numéro, par exemple, se rejoue sans renvoyer le SMS déjà parti vers l'ancien numéro.
 
+## Cluster de recette k3s et déploiement continu (itération 13, D13 à D15)
+
+Environnement de recette : **cluster k3s à un nœud, local** (sous WSL du poste de recette), manifestes Kustomize dans `deploy/k8s/` (`base/` un dossier par composant, `overlays/recette/`), déploiement continu par **Flux CD** (modèle par tirage, aucun accès entrant). Il tourne en `ASPNETCORE_ENVIRONMENT=Staging` et **jamais en `Production`** : Mailpit, le simulateur de stockage et le simulateur d'administration Keycloak y seraient refusés (le job `k8s` de la CI le vérifie). Hôtes (HTTPS, Ingress Traefik de k3s, secret TLS `recette-tls`) : `api`, `auth`, `backoffice`, `patient`, `pro`, `mail`, `s3`, tous sous `recette.seneya.local`. Espace de noms : `healthy`.
+
+### Installer le cluster (sudo requis, une fois)
+
+Le poste de recette n'a pas `sudo` sans mot de passe pour l'agent : ces commandes sont à lancer **par l'utilisateur** dans une session WSL (Ubuntu). **Réalisé le 14/12/2026** : k3s v1.37.3+k3s1 (service systemd, `--write-kubeconfig-mode 644`, binaire `/usr/local/bin/k3s` de sha256 `08ff1663d3e1aa392785c3d8928a33b296ccb6753037e00b490ce35a9810ec3c`) ; une seule règle sudoers a été ajoutée, pour l'import des images : `sudo -n /usr/local/bin/k3s ctr images import -`.
+
+```bash
+# 0. Libérer les ressources : arrêter la pile Compose (les volumes sont conservés), puis vérifier la mémoire (>= 6 Go pour WSL, voir %UserProfile%\.wslconfig)
+docker compose -p hs-it -f ~/hs-it/docker-compose.yml -f ~/hs-it/docker-compose.full.yml stop
+# 1. Outils (binaires à somme vérifiée, dans ~/.local/bin, sans sudo)
+bash deploy/scripts/install-tools.sh            # kubectl, kustomize, kubeconform, flux ; ajouter ~/.local/bin au PATH
+# 2. k3s, version épinglée (Traefik et local-path fournis ; installation systemd ou, sans systemd, `k3s server &`)
+curl -sfL https://get.k3s.io | sudo INSTALL_K3S_VERSION='v1.37.3+k3s1' INSTALL_K3S_EXEC='server --write-kubeconfig-mode 644' sh -
+mkdir -p ~/.kube && cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+kubectl get nodes      # Ready
+```
+
+Si WSL n'a pas systemd (`ps -p 1 -o comm=` différent de `systemd`) : ajouter `[boot]` / `systemd=true` dans `/etc/wsl.conf` puis `wsl --shutdown` depuis Windows, ou lancer `sudo k3s server &`. Le script officiel doit être relu avant exécution ; pour un binaire à somme vérifiée, télécharger `k3s` et `sha256sum-amd64.txt` de la version voulue (`github.com/k3s-io/k3s/releases`), vérifier la somme, installer dans `/usr/local/bin`.
+
+### Premier déploiement (images locales, non versionné)
+
+Les images de la branche ne sont pas encore sur GHCR avant la première fusion sur `develop`. Construire depuis une copie du dépôt **hors de `/mnt/c`** (`rsync -a --exclude bin --exclude obj --exclude node_modules --exclude .git --exclude /Healthy.Web/dist --exclude /Healthy.Web/coverage /mnt/c/<dépôt>/ ~/hs-k3s/` ; `Healthy.DesignSystem/dist` doit être copié) ; `K3S_IMPORT="sudo -n /usr/local/bin/k3s ctr images import -"` avant `deploy-local-images.sh`. Le procédé suivant construit les images, les importe dans containerd (`sudo k3s ctr images import`) et applique **une copie temporaire** de l'overlay où les digests sont remplacés (`kustomize edit set image`) : les digests versionnés (substituts `sha256:000…`) ne sont jamais modifiés.
+
+```bash
+bash deploy/scripts/create-secrets-recette.sh --init     # génère deploy/secrets.recette.env (non versionné, .gitignore) ; modèle : deploy/secrets.recette.env.example
+bash deploy/scripts/create-secrets-recette.sh            # Secrets Kubernetes (espace healthy)
+bash deploy/scripts/create-tls-recette.sh                # autorité de recette auto-signée et certificat à 7 hôtes -> deploy/tls/ (non versionné)
+bash deploy/scripts/deploy-local-images.sh --build       # construit, importe, applique
+kubectl -n healthy get pods -w
+kubectl -n healthy logs job/migrations -c migrate        # Job de migrations : terminé avant les services (initContainers d'attente)
+SMOKE_RESOLVE_IP=127.0.0.1 SMOKE_CACERT=deploy/tls/ca.crt bash deploy/scripts/smoke-recette.sh recette.seneya.local
+```
+
+Relever la **durée** du déploiement (du `apply` au smoke test vert) dans la note de l'itération. Restauration (CT-13-026, partie 2) : `kubectl -n healthy delete pod -l app.kubernetes.io/name=patient-api`, puis `kubectl -n healthy get pods -w` et le smoke test.
+
+### Dépannage constaté au premier déploiement (14/12/2026)
+
+- **Job de migrations en `Init:Error`, `Couldn't set port`** : les variables de liaison de services de Kubernetes (`POSTGRES_PORT=tcp://…`) écrasent la configuration des images ; `enableServiceLinks: false` est posé sur tous les pods par l'overlay de recette.
+- **RabbitMQ en `CrashLoopBackOff`, `.erlang.cookie must be accessible by owner only`** : pas de `fsGroup` sur ce StatefulSet ; si le volume contient déjà un cookie fautif : `kubectl -n healthy delete sts rabbitmq && kubectl -n healthy delete pvc data-rabbitmq-0`, puis réappliquer.
+- Un Job est immuable : avant de réappliquer après un changement d'image ou de manifeste, `kubectl -n healthy delete job migrations`.
+- Durées constatées : environ 3 min de l'`apply` à tous les pods prêts (images déjà importées), migrations 29 s, pod `patient-api` recréé en 15 s.
+
+### Accès depuis Windows
+
+1. Fichier `C:\Windows\System32\drivers\etc\hosts` (administrateur) : `127.0.0.1 api.recette.seneya.local auth.recette.seneya.local backoffice.recette.seneya.local patient.recette.seneya.local pro.recette.seneya.local mail.recette.seneya.local s3.recette.seneya.local` (WSL redirige localhost ; sur une machine distante, l'adresse du nœud).
+2. Importer `deploy/tls/ca.crt` comme **autorité racine de confiance** (`certmgr.msc`, Autorités de certification racines de confiance), sinon accepter l'exception du navigateur.
+3. Adresses : `https://patient.recette.seneya.local`, `https://pro.recette.seneya.local`, `https://backoffice.recette.seneya.local`, `https://mail.recette.seneya.local` (Mailpit : e-mails et SMS simulés), `https://api.recette.seneya.local/health`.
+
+**Émetteur Keycloak** : `KC_HOSTNAME=https://auth.recette.seneya.local` (navigateur) ; les pods lisent les métadonnées OIDC sur `http://keycloak:8080/realms/<realm>` et acceptent l'émetteur publié par ces métadonnées, comme la pile Compose (D24) : aucune réécriture CoreDNS ni `hostAliases`. `trusted-proxies` de l'authenticator OTP : `SMS_TRUSTED_PROXIES=10.42.0.0/16` (réseau des pods k3s, où tourne Traefik) ; plafond par adresse relevé à 200 par heure en recette (un seul poste).
+
+### Flux CD (actions vers GitHub : à faire par l'utilisateur)
+
+Aucun jeton n'est créé par le dépôt. Pas à pas, après la fusion de la PR de l'itération sur `develop` (les images `ghcr.io/shaykh/healthy-*` sont alors publiées par `images.yml`) :
+
+1. Créer la branche `deploy/recette` depuis `develop` et la pousser : `git switch -c deploy/recette develop && git push -u origin deploy/recette` ; protéger `develop` et `main` (règles de branche) : seule `deploy/recette` reçoit les mises à jour automatiques de digests.
+2. Créer deux jetons : **lecture seule** du dépôt (contenu) et **écriture limitée** (contenu, dépôt de l'organisation) pour `ImageUpdateAutomation` ; un jeton GHCR `read:packages` pour tirer les images si le paquet est privé.
+3. Installer Flux (pas de `flux bootstrap`, qui écrirait dans le dépôt) : `flux install` (ou `flux install --components=source-controller,kustomize-controller,image-reflector-controller,image-automation-controller`), puis :
+   ```bash
+   kubectl -n flux-system create secret generic healthy-git-read  --from-literal=username=git --from-literal=password=<jeton lecture>
+   kubectl -n flux-system create secret generic healthy-git-write --from-literal=username=git --from-literal=password=<jeton écriture>
+   GHCR_USER=<compte> GHCR_TOKEN=<jeton> bash deploy/scripts/create-secrets-recette.sh      # crée aussi ghcr-pull (healthy et flux-system)
+   kubectl apply -k deploy/k8s/flux
+   ```
+4. Vérifier : `flux get sources git`, `flux get kustomizations`, `flux get images all` ; `kubectl -n healthy get pods`.
+5. **Preuve du déploiement continu (CT-13-026, partie 1)** : fusionner une PR de test sur `develop` ; `images.yml` publie ; `flux get images all` montre les nouveaux digests, un commit de Flux apparaît sur `deploy/recette`, Flux applique, le Job de migrations est `Complete`, `smoke-recette.sh` est vert ; consigner la durée totale.
+6. Les **manifestes** (pas seulement les digests) sont lus sur `deploy/recette` : après une évolution de `deploy/` sur `develop`, fusionner `develop` dans `deploy/recette` (`git switch deploy/recette && git merge develop && git push`).
+
+Exploitation : `flux suspend kustomization healthy-recette` (gel), `flux reconcile kustomization healthy-recette --with-source` (forcer), `flux resume …`. Rotation d'un secret : modifier `deploy/secrets.recette.env`, relancer `create-secrets-recette.sh`, `kubectl -n healthy rollout restart deployment/<composant>`.
+
+### Arrêter et redémarrer
+
+```bash
+sudo systemctl stop k3s            # ou /usr/local/bin/k3s-killall.sh pour tuer aussi les conteneurs ; k3s-uninstall.sh désinstalle
+docker compose -p hs-it -f ~/hs-it/docker-compose.yml -f ~/hs-it/docker-compose.full.yml start    # redémarrer la pile Compose
+```
+
+Les ports 80 et 443 de WSL sont pris par Traefik tant que k3s tourne : ne pas lancer la pile Compose en même temps (ressources et ports).
+
+### Suppression de compte patient : tâche de fond et plafonds d'OTP
+
+- **Tâche de suppression** (D10) : `AccountDeletionHostedService` (Patient), exécution horaire, `FOR UPDATE SKIP LOCKED` : une seule instance traite un patient. Journal : `Account deletion run failed; it will be retried at the next period.` en cas d'échec (reprise à la période suivante, aucune action). Une demande se lit dans `DeletionRequests` (base `HealthyPatient`) ; un compte échu non traité après plus d'une heure : vérifier les journaux de `patient-api`, la disponibilité de Keycloak (suppression du compte) et la file `patient.identity-sync.account-deleted`, puis rejouer depuis la DLQ (section ci-dessus).
+- **Plafonds d'OTP** : voir « Plafonds d'envoi de SMS et client `healthy-patient-admin` » (5 par heure et par numéro, 20 par adresse IP, 1000 au total) ; en recette, 200 par adresse.
+
 ## Santé et délais d'attente de la Gateway
 
 - **Santé :** l'endpoint `/health` de la Gateway agrège la santé des backends ; si l'un d'eux est indisponible, la Gateway répond **503**. `/health/live` ne dépend d'aucun backend. Voir la [topologie du README](../README.md#découverte-de-services-et-topologie).

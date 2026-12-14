@@ -114,6 +114,7 @@ curl http://localhost:5160/health   # 200 quand les neuf backends sont sains
 - Connexion d'un patient par SMS : le code envoyé est lu par le **simulateur** (`curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000000"`, ressource absente hors développement) ; voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md) et [Healthy.Keycloak/README.md](Healthy.Keycloak/README.md). Authenticator : `cd Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B verify` (JDK 21, aucune installation de Maven ; Docker pour le test d'intégration).
 - Arrêt : `docker compose -f docker-compose.yml -f docker-compose.full.yml down` (`-v` supprime aussi les volumes).
 - Images publiées : `ghcr.io/shaykh/healthy-<composant>` (paquets privés), voir [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
+- **Environnement de recette (itération 13)** : cluster k3s à un nœud, manifestes Kustomize dans `deploy/k8s/` (images par digest), déploiement continu par Flux CD sur la branche `deploy/recette`, applications web `patient-web` (port 4201) et `pro-portal` (port 4202) également présentes dans la pile complète ; procédure dans [docs/RUNBOOKS.md](docs/RUNBOOKS.md) et [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
 - Intégration continue : la CI (`.github/workflows/ci.yml`) construit, teste (unitaires, architecture, intégration, E2E sur cette même pile), contrôle le formatage, la couverture et les vulnérabilités ; les workflows d'analyse de sécurité, de publication d'images et de release sont décrits dans [docs/CHAINE_CI_CD.md](docs/CHAINE_CI_CD.md).
 
 ## Démarrage détaillé
@@ -228,6 +229,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Ports** : 5165 (HTTP), 7007 (HTTPS)
 - **Base de données** : PostgreSQL (HealthyPatient)
 - **API** : CRUD REST sur `/api/patients` (lecture par identifiant, liste, création, mise à jour, mise à jour de la date de dernière activité, suppression)
+- **Comptes patients (itération 13)** : profil, couvertures déclaratives, proches (deux responsables au plus), suppression de compte à +30 jours, support (recherche par téléphone, changement de numéro) sous `/api/v1/patients/me` et `/api/v1/support/accounts` ; synchronisation Keycloak par le client `healthy-patient-admin` (`HEALTHY_KC_PATIENT_ADMIN_SECRET`). Détail : [Healthy.Patient/README.md](Healthy.Patient/README.md).
 
 ### Healthy.Appointment
 
@@ -268,6 +270,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Rôle** : justificatifs de vérification (PDF, JPEG, PNG de 10 Mo au plus, MinIO, liens de 5 minutes) et journal d'audit des actions administratives (ajout seul). Détail : [Healthy.Compliance/README.md](Healthy.Compliance/README.md).
 - **Ports** : 5173 (HTTP) ; base `HealthyCompliance`.
 - **Gateway** : `/api/v1/documents` (corps limité à 12 Mio).
+- **Consentements (itération 13)** : `terms_of_use` et `data_processing` versionnés, retrait et rétablissement, projection des délégations `guardianships`, RLS par `app.patient_id` (`/api/v1/consents`).
 
 ### Healthy.Inventory
 
@@ -286,6 +289,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **API** : GET `/api/notifications/{id}`, GET `/api/notifications?targetId=...&targetType=...&type=...&unreadOnly=...&page=...&pageSize=...`, PATCH `/api/notifications/{id}/read`
 - **Gateway** : `/api/notifications` et `/api/v1/notifications` sont routés vers l'API Notification.
 - **E-mails (itération 12, D8)** : seul émetteur d'e-mails de la plateforme (port `IEmailSender`, adaptateur SMTP et simulateur, Mailpit en développement) : invitation, profil vérifié ou refusé, établissement vérifié, refusé ou suspendu, alerte de soumission.
+- **SMS (itération 13, D8)** : seul émetteur de SMS ; le simulateur dépose les SMS dans Mailpit (`<numéro>@sms.seneya.local`), aucun adaptateur HTTP d'agrégateur ; journal `sms_log` sans contenu. Détail : [Healthy.Notification/README.md](Healthy.Notification/README.md).
 
 ## Documentation des API
 

@@ -13,3 +13,7 @@ docs/api-reference/openapi.yaml text eol=lf
 # Maven wrapper de l'authenticator Keycloak (iteration 11) : mvnw est lancé sous Linux (CI, Dockerfile, WSL), mvnw.cmd sous Windows.
 Healthy.Keycloak/**/mvnw text eol=lf
 Healthy.Keycloak/**/mvnw.cmd text eol=crlf
+
+# Manifestes de recette (iteration 13) : toujours en LF (copies de docker/postgres/ et realms générés comparés octet par octet par le job k8s).
+deploy/** text eol=lf
+docker/postgres/*.sql text eol=lf

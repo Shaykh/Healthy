@@ -1,0 +1,93 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: healthy
+  labels:
+    app.kubernetes.io/part-of: seneya
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+    # Secret `recette-tls` : créé par deploy/scripts/create-tls-recette.sh (autorité de recette auto-signée).
+    - secretName: recette-tls
+      hosts:
+        - api.recette.seneya.local
+        - auth.recette.seneya.local
+        - backoffice.recette.seneya.local
+        - patient.recette.seneya.local
+        - pro.recette.seneya.local
+        - mail.recette.seneya.local
+        - s3.recette.seneya.local
+  rules:
+    - host: api.recette.seneya.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 8080
+    - host: auth.recette.seneya.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  number: 8080
+    - host: backoffice.recette.seneya.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: backoffice
+                port:
+                  number: 8080
+    - host: patient.recette.seneya.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: patient-web
+                port:
+                  number: 8080
+    - host: pro.recette.seneya.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pro-portal
+                port:
+                  number: 8080
+    - host: mail.recette.seneya.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mailpit
+                port:
+                  number: 8025
+    - host: s3.recette.seneya.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: minio
+                port:
+                  number: 9000

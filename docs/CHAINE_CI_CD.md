@@ -141,7 +141,7 @@ Aucune exception npm n'est active au 27/11/2026 : les 81 exceptions de l'itérat
 
 ## Images
 
-Onze composants publiés : `appointment-api`, `backoffice` (ex-`dashboard`, itération 10), `billing-api`, `compliance-api`, `directory-api` (itération 12), `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
+Quatorze composants publiés (onze, plus `patient-web` et `pro-portal` à l'itération 13, plus `migrations`, `keycloak` et `minio`, que le cluster de recette tire) : `appointment-api`, `backoffice` (ex-`dashboard`, itération 10), `billing-api`, `compliance-api`, `directory-api` (itération 12), `gateway`, `inventory-api`, `medicalrecords-api`, `notification-api`, `patient-api`, `staff-api`, sous `ghcr.io/shaykh/healthy-<composant>` (minuscules imposées par GHCR). L'image `migrations` n'est utilisée que par le compose « full » et n'est pas publiée. Les paquets sont **privés** (défaut) ; leur visibilité est une décision de l'utilisateur.
 
 | Contexte | Tags |
 | --- | --- |
@@ -220,3 +220,11 @@ La branche `main` doit exister sur le dépôt distant avant la première release
 - **Images** : `directory-api` et `compliance-api` sont scannées (Trivy) puis publiées comme les autres composants ; MinIO, Mailpit et PostGIS ne sont **pas** publiées (images de développement, épinglées par digest ou construites depuis les sources).
 - **`e2e`** : la pile complète compte 17 conteneurs (Directory, Compliance, MinIO, Mailpit en plus) ; le parcours 3.2 (`PlatformJourneyE2ETests`) y est joué.
 - **`web`** : seuils Vitest de `pro-portal` (lignes 98, branches 100), de `shared` (branches 94) et de `backoffice` (lignes 89, branches 75) relevés dans `Healthy.Web/angular.json`.
+
+## Itération 13 : recette k3s et déploiement continu
+
+- **Images** : `patient-web` et `pro-portal` (nginx non root, configuration d'exécution injectée au démarrage) rejoignent `backoffice` ; `migrations` (`docker/migrations/Dockerfile`), `keycloak` (`docker/keycloak/Dockerfile`) et `minio` (contexte `docker/minio`) sont désormais publiées, car le cluster de recette les tire. `images.yml` compte 14 composants, tous scannés par Trivy avant publication.
+- **Job `k8s`** (`ci.yml`, déclenché par `deploy/**`, `docker/keycloak/*` et `docker/postgres/*` via `detect-changes.sh`) : `deploy/scripts/install-tools.sh kustomize kubeconform` (binaires à somme vérifiée, sans action tierce), puis `deploy/scripts/validate-k8s.sh` : fichiers dérivés à jour (realms de recette, scripts SQL), `kustomize build` de l'overlay `recette`, `kubeconform -strict -summary`, validation des manifestes Flux, garde-fous (aucune image sans digest, aucun reste de développement, `ASPNETCORE_ENVIRONMENT` jamais `Production`).
+- **Déploiement continu (D14)** : Flux CD, dans le cluster, tire le dépôt (branche `deploy/recette`) et les images GHCR ; à chaque publication sur `develop`, son automatisation d'images met à jour les digests de l'overlay de recette **sur `deploy/recette`**, jamais sur `develop`, puis applique. Aucun accès entrant au cluster depuis GitHub. Procédure d'amorçage (action de l'utilisateur) : [RUNBOOKS](RUNBOOKS.md). Les manifestes ne sont lus que sur `deploy/recette` : une évolution de `deploy/` sur `develop` n'arrive en recette qu'après fusion de `develop` dans cette branche.
+- **Smoke test** : `deploy/scripts/smoke-recette.sh` (santé de la Gateway et des services, découverte OIDC des deux realms, pages des trois applications web).
+- **CI en local** : le job `k8s` est rejoué dans la passe WSL de `ci-local` (sauté avec `--no-wsl`).

@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-uses-mailpit-to-mailpit
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  # Sortie des pods `uses-mailpit` vers mailpit, et entrée correspondante sur mailpit.
+  podSelector:
+    matchLabels:
+      healthy.seneya/uses-mailpit: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mailpit
+      ports:
+        - {protocol: TCP, port: 1025}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mailpit-from-uses-mailpit
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mailpit
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              healthy.seneya/uses-mailpit: "true"
+      ports:
+        - {protocol: TCP, port: 1025}

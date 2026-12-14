@@ -38,6 +38,7 @@ public static class MauiProgram
         builder.Services.AddTransient<IPatientAccountApi, PatientAccountApi>();
         builder.Services.AddSingleton<IDeletionBannerStore, PreferencesDeletionBannerStore>();
         builder.Services.AddTransient<PatientIdClaimWaiter>();
+        builder.Services.AddTransient<RegistrationGate>();
         builder.Services.AddTransient<ProfileViewModel>();
         builder.Services.AddTransient<ConsentsViewModel>();
         builder.Services.AddTransient<DependentsViewModel>();

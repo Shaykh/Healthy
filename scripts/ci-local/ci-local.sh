@@ -4,7 +4,7 @@
 # Toute évolution des workflows (job, step, seuil) se reporte ici dans la même PR.
 #
 # Usage : bash ci-local.sh [--no-wsl] [--no-mobile] [--repo <chemin>] [--out <dossier>]
-#   --no-wsl     : saute la passe WSL (intégration, pile complète + E2E, gitleaks, semgrep)
+#   --no-wsl     : saute la passe WSL (intégration, pile complète + E2E, k8s, gitleaks, semgrep)
 #   --no-mobile  : saute le job mobile (builds Android longs)
 #   --repo       : racine du dépôt (défaut : celle qui contient ce script)
 #   --out        : dossier des journaux (défaut : $TEMP/ci-local-<horodatage>)
@@ -55,7 +55,7 @@ export -f log run
 log "ci-local: $(git log --oneline -1); logs in $OUT"
 [ -z "$(git status --porcelain)" ] || log "WARNING: working tree not clean (the CI tests the pushed commit)"
 
-# --- Passe WSL en arrière-plan (intégration, pile complète + E2E, gitleaks, semgrep) ---
+# --- Passe WSL en arrière-plan (intégration, pile complète + E2E, k8s, gitleaks, semgrep) ---
 WSL_PID=""
 if [ "$WSL" = 1 ]; then
   WOUT="$OUT/wsl"; mkdir -p "$WOUT"

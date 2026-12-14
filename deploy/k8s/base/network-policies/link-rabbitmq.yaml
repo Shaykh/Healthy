@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-uses-rabbitmq-to-rabbitmq
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  # Sortie des pods `uses-rabbitmq` vers rabbitmq, et entrée correspondante sur rabbitmq.
+  podSelector:
+    matchLabels:
+      healthy.seneya/uses-rabbitmq: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+      ports:
+        - {protocol: TCP, port: 5672}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rabbitmq-from-uses-rabbitmq
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: rabbitmq
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              healthy.seneya/uses-rabbitmq: "true"
+      ports:
+        - {protocol: TCP, port: 5672}

@@ -1,3 +1,4 @@
+using Healthy.Mobile.Core.Patients;
 using Healthy.Mobile.Core.ViewModels;
 
 namespace Healthy.Mobile.Patient.Pages;
@@ -6,11 +7,13 @@ namespace Healthy.Mobile.Patient.Pages;
 public partial class DependentsPage : ContentPage
 {
     private readonly DependentsViewModel _viewModel;
+    private readonly RegistrationGate _gate;
 
-    public DependentsPage(DependentsViewModel viewModel)
+    public DependentsPage(DependentsViewModel viewModel, RegistrationGate gate)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _gate = gate;
         BindingContext = viewModel;
         BirthDatePicker.MaximumDate = DateTime.Today;
     }
@@ -18,6 +21,11 @@ public partial class DependentsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (await RegistrationRedirect.GoIfIncompleteAsync(_gate))
+        {
+            return;
+        }
+
         await _viewModel.LoadAsync();
     }
 

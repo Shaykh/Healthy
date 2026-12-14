@@ -422,3 +422,7 @@ appsettings.Local.json
 
 # Authenticator Keycloak (Maven, iteration 11) : sorties de build
 Healthy.Keycloak/**/target/
+
+# Environnement de recette (iteration 13) : secrets et autorité de certification locaux, jamais versionnés
+deploy/secrets.recette.env
+deploy/tls/

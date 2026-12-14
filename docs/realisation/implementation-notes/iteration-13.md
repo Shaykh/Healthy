@@ -411,3 +411,89 @@ Deux corrections décidées par l'utilisateur au point d'arrêt 3 (14/12/2026) ;
 **Correction** (`patient-web`) : `PatientSession.consentsEverGranted` (les deux natures présentes dans `items`, ou `consentsComplete` vrai) ; `complete` et les gardes (`registrationGuard`, `onboardingGuard`) s'appuient sur lui ; `consentsWithdrawn` (inscription terminée et `consentsComplete` faux) pilote un bandeau d'avertissement de la coque (`shell.consentsWithdrawn.*`, `fr` et `en`, composant `app-ui-notice`, rôles de la charte, lien vers `/consents`). Tests rouges d'abord : `registration.guard.spec` (retiré après inscription : non redirigé), `patient-session.spec` (jamais accordé, retiré, une seule nature), `shell.component.spec` (bandeau avec lien, absence de bandeau). Le pas-à-pas de CT-13-003 (étape 4) et de CT-13-009 est complété dans la recette.
 
 **Application Patient** : aucune modification. Sa seule redirection vers l'inscription (`ProfilePage`, `AccountPage`) est déclenchée par l'absence de profil (`404`), jamais par l'état des consentements ; le retrait d'un consentement n'y redirige donc pas, et `ConsentsPage` affiche déjà `consents.incomplete` (`IsIncomplete`). Pas de bandeau ajouté sur les autres pages du compte (hors du périmètre demandé : pas de redirection à corriger).
+
+### Mobile : reprise d'une inscription interrompue (point d'arrêt 5, lot de la Task 13)
+
+**Constat.** Dans l'application Patient, une inscription interrompue entre le profil et les consentements ne ramenait jamais à l'étape des consentements, alors que le web le fait et que D4 l'exige. La conclusion de la correction 1 (« application Patient : aucune modification ») était donc fausse pour ce cas : seule la redirection sur retrait d'un consentement était correcte.
+
+**Correction.** Le service `RegistrationGate` (Core, `Patients/RegistrationGate.cs`) évalue l'étape d'inscription : profil absent (`404`, inscription à faire), consentements jamais accordés, inscription complète, ou indéterminé (erreur serveur, aucune redirection). « Jamais accordés » : le profil existe et l'historique de `listMyConsents` ne contient ni `terms_of_use` ni `data_processing`, retirés compris ; un consentement **retiré** après l'inscription ne redirige donc pas (règle du web). L'évaluation a lieu après la connexion (page Compte) et à l'ouverture des pages Profil, Proches et Consentements (les siens) ; la page de suppression de compte n'est volontairement pas contrôlée. La redirection mène à `onboarding?step=consents` : `OnboardingViewModel.ResumeAtConsentsAsync` charge les textes en vigueur et ouvre l'étape des consentements, le profil étant déjà créé.
+
+**Tests.** 7 tests (`RegistrationGateTests`), écrits d'abord en rouge (types absents) : profil absent, aucun consentement, autres natures seulement, consentements accordés, consentements retirés (pas de redirection), erreur serveur (pas de redirection), reprise du ViewModel à l'étape des consentements. `Healthy.Mobile.Core.Tests` 225/225 ; `Healthy.Mobile.ArchitectureTests` 21/21 ; `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` vert ; `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` vert (0 erreur, 24 avertissements NU1608 AndroidX préexistants, 4 min).
+
+## Task 13 : environnement de recette k3s et déploiement continu (D13 à D15)
+
+**Statut : images, manifestes, scripts, job `k8s` livrés ; cluster k3s installé par l'utilisateur (v1.37.3+k3s1, WSL, systemd) puis déploiement réalisé par l'agent le 14/12/2026 : Job de migrations terminé, smoke test vert, restauration d'un pod constatée. Flux non amorcé (action GitHub, utilisateur).** Durée : construction des 16 images sous WSL (premier passage, cache froid, quelques minutes par image) ; premier `apply` à 17:58, **déploiement redéployé** après correctifs (18:07:49 `apply`, **18:10:35 tous les pods prêts et Job de migrations terminé, soit 2 min 46 s** images déjà construites, import compris ; migrations : 29 s) ; smoke test vert à 18:10 ; suppression d'un pod `patient-api` à 18:10:47, nouveau pod prêt à 18:11:02 (**15 s**) et smoke test de nouveau vert. Le déploiement continu depuis `develop` (CT-13-026, partie 1) reste à prouver après la fusion.
+
+### Step 1 : images web
+
+`patient-web` et `pro-portal` : Dockerfile sur le modèle de `backoffice` (nginx-unprivileged, utilisateur 101, base épinglée par digest), configuration d'exécution `window.__env` générée au démarrage par `40-env.sh` (`PATIENT_WEB_*`, `PRO_PORTAL_*` : URL de la Gateway, activation, autorité, realm, client Keycloak), `/health/live`, repli SPA. Ajout à `images.yml` (scan Trivy et publication) et à `docker-compose.full.yml` (ports 4201 et 4202, alignés sur les URI de redirection des realms). Vérifié sous WSL : construction, démarrage (`docker run` isolé, la pile `hs-it` n'a pas été touchée), page, santé, `/env.js`, utilisateur non root ; `docker compose config` valide. Écart : démarrage par `docker run` et non par `compose up` dans le projet `hs-it` (contexte de build à resynchroniser) ; Trivy non rejoué en local (CI seulement).
+
+`images.yml` publie aussi **`migrations`, `keycloak` et `minio`** (14 composants) : les manifestes de recette les référencent (`ghcr.io/shaykh/healthy-*`) et Flux les suit (16 `ImageRepository`) ; le contexte de construction de MinIO est `./docker/minio` (champ `context` de la matrice, défaut `.`). Écart : `migrations` n'était volontairement pas publiée jusque-là.
+
+### Step 2 : manifestes Kustomize, Flux et CI
+
+- `deploy/k8s/base/` (un dossier par composant : PostgreSQL PostGIS en `StatefulSet` à un réplica, RabbitMQ, Redis, Keycloak, MinIO, Mailpit, Job de migrations, 9 API, Gateway, `backoffice`, `patient-web`, `pro-portal`, NetworkPolicies, configuration) et `deploy/k8s/overlays/recette/` (images par digest, hôtes, Ingress Traefik TLS). **Images du projet : digests de substitution `sha256:000…` (aucune image publiée) que Flux remplace** ; images tierces : digests de `docker-compose.yml`.
+- **Realms de recette** générés par `deploy/scripts/build-recette-realms.py` (realms de développement inchangés) : aucun utilisateur de développement, pas de client `healthy-e2e`, redirections en hôtes de recette, `sslRequired=external` ; trois comptes de recette dans `professionals` (`recette-admin`, `recette-verifier`, `recette-support`, mot de passe `HEALTHY_RECETTE_PASSWORD`).
+- **Environnement `Staging`**, jamais `Production` (Mailpit et simulateurs refusés en Production) ; contrôlé par `validate-k8s.sh`.
+- **Émetteur Keycloak** : `KC_HOSTNAME=https://auth.recette.seneya.local` (navigateur) ; pods : métadonnées sur `http://keycloak:8080`, émetteur repris des métadonnées (même modèle que Compose, D24) ; ni CoreDNS ni `hostAliases`. `trusted-proxies` de l'authenticator : `10.42.0.0/16` (réseau des pods k3s, où tourne Traefik) ; plafond par adresse relevé à 200 par heure en recette.
+- **Migrations avant les services sans accès à l'API Kubernetes** : Job à trois étapes (témoin `public.healthy_migrations_done`), `initContainer wait-for-migrations` sur chaque service ; Kustomization Flux en `force: true` (un Job est immuable).
+- Sondes `/health/live` et `/health/ready`, requêtes et limites, `securityContext` non root (`seccompProfile`, `capabilities.drop: ALL`), Pod Security `baseline` en `enforce` et `restricted` en `warn`, NetworkPolicies (refus par défaut, DNS, Traefik vers les seuls pods exposés, un label `uses-*` par dépendance, Gateway vers les API).
+- **Flux** (`deploy/k8s/flux/`) : deux sources Git de la branche `deploy/recette` (lecture pour la Kustomization, écriture pour l'automatisation d'images seule), 16 `ImageRepository` et `ImagePolicy` (étiquette mobile `develop`, `digestReflectionPolicy: Always`), `ImageUpdateAutomation` poussant **sur `deploy/recette`**. Pas de `flux bootstrap`.
+- Scripts : `install-tools.sh`, `validate-k8s.sh`, `create-secrets-recette.sh` (fichier `deploy/secrets.recette.env` ignoré par git, exemple versionné), `create-tls-recette.sh`, `smoke-recette.sh`, `deploy-local-images.sh` (premier déploiement non versionné), `build-recette-realms.py`.
+- **CI** : job `k8s` de `ci.yml` (`install-tools.sh kustomize kubeconform`, `validate-k8s.sh`, sans action tierce), sortie `k8s` de `detect-changes.sh` (`deploy/`, `docker/keycloak/`, `docker/postgres/`) et ses tests ; `ci-local` rejoue le job `k8s` dans la passe WSL ; `.gitignore` et `.gitattributes` (`deploy/**` en LF).
+- **Validations** (sous WSL, outils installés dans `~/.local/bin` : kubectl v1.37.4, kustomize v5.8.3, kubeconform v0.8.0, flux 2.10.2, sommes SHA-256 épinglées) : `validate-k8s.sh` vert (63 ressources valides, 36 ressources Flux valides avec le catalogue de CRD, garde-fous : aucune image sans digest, aucun reste de développement, jamais `Production`) ; scripts de secrets et TLS rejoués avec un faux `kubectl` ; `test-detect-changes.sh` vert.
+
+### Step 3 : cluster
+
+**Réalisé le 14/12/2026 (sous WSL, namespace `healthy`).** `sudo` n'était pas disponible à l'agent : l'utilisateur a installé k3s v1.37.3+k3s1 (service systemd, `--write-kubeconfig-mode 644`, kubeconfig copié) et ajouté une seule règle sudoers : `sudo -n /usr/local/bin/k3s ctr images import -` (binaire k3s : sha256 `08ff1663…ec3c`). La pile Compose `hs-it` avait été arrêtée (volumes conservés). Procédure suivie : copie du dépôt hors de `/mnt/c` (`~/hs-k3s`, `rsync` sans `bin`, `obj`, `node_modules`), `create-secrets-recette.sh --init` puis sans option, `create-tls-recette.sh`, `K3S_IMPORT="sudo -n /usr/local/bin/k3s ctr images import -" bash deploy/scripts/deploy-local-images.sh --build` (images `healthy-local/<composant>:local`, overlay copié dans un dossier temporaire : aucun digest versionné modifié), puis `SMOKE_RESOLVE_IP=127.0.0.1 SMOKE_CACERT=deploy/tls/ca.crt bash deploy/scripts/smoke-recette.sh recette.seneya.local` : **SMOKE: OK** (Gateway et 9 services, 17 Deployments, 2 StatefulSets, Job de migrations, découverte OIDC des deux realms avec l'émetteur public, trois applications web, Mailpit). Une route protégée sans jeton répond `401` via Traefik et la Gateway.
+
+**Défauts trouvés au premier déploiement, corrigés dans les manifestes** : (1) le Job de migrations échouait (`Couldn't set port`) : Kubernetes injecte `POSTGRES_PORT=tcp://…` (variables de liaison de services) qui écrase le réglage de l'image ; correctif : `enableServiceLinks: false` sur tous les Deployments, StatefulSets et Jobs (patch de l'overlay) ; (2) RabbitMQ en `CrashLoopBackOff` (`.erlang.cookie must be accessible by owner only`) : `fsGroup` rend le cookie lisible du groupe ; correctif : `fsGroup` retiré du StatefulSet (volume `local-path` en 0777), PVC recréé. `validate-k8s.sh` reste vert (63 et 36 ressources).
+
+### Écarts et limites de la Task 13
+
+1. **Flux non amorcé** (jeton GitHub, branche `deploy/recette`, fusion : utilisateur) ; la mémoire de WSL (7,8 Go) a suffi (environ 3,5 Go de requêtes, pile Compose arrêtée) mais fixer `memory=` dans `.wslconfig` reste conseillé.
+2. **Manifestes lus sur `deploy/recette`** : une évolution de `deploy/` sur `develop` n'arrive qu'après fusion de `develop` dans `deploy/recette` (procédure au RUNBOOKS) ; un workflow d'automatisation serait une action vers GitHub, laissée à l'utilisateur.
+3. Hôtes en `.local` (conflit mDNS possible hors Windows) ; Keycloak en `start-dev` sur H2 avec volume persistant (parité avec Compose, `start` à l'itération 20) ; pas de `readOnlyRootFilesystem` (non testable sans cluster) ; version des schémas `kubeconform` 1.36.0 à aligner sur la version de k3s installée ; limite de débit de la Gateway (100 requêtes par minute et par adresse) pouvant gêner la recette derrière une seule adresse.
+4. Limites héritées traitées par les manifestes : `trusted-proxies` (renseigné) ; Mailpit refusé en Production (recette en `Staging`).
+
+## Task 14 : documentation et préparation de la campagne
+
+- **Step 1** : `README.md`, `CLAUDE.md` (puce « Comptes patients et recette »), `docs/RUNBOOKS.md` (cluster de recette, installation, premier déploiement, accès Windows, Flux pas à pas, arrêt et redémarrage, tâche de suppression, plafonds d'OTP ; la lecture des SMS simulés et le rejeu de la synchronisation patient existaient déjà), `docs/SECURITE.md`, `docs/CHAINE_CI_CD.md` (job `k8s`, images, déploiement continu), README de Patient et Notification (Compliance : déjà à jour), écarts du DAT, 13 événements du catalogue § 6.2 passés à « Réalisé (itération 13) ».
+- **Step 2** : cahier de recette prêt à jouer (URL, TLS, comptes, SMS dans Mailpit, statuts : 7 CT « Auto », 16 « Auto + À jouer », 2 « À jouer », CT-13-026 en deux parties) et matrice à jour. **Non faits (utilisateur)** : CT-11-017 (`mobile-ios.yml` jamais déclenché), mesure de démarrage sur appareil réel, déroulé de la recette sur k3s.
+- **Step 3** : voir « Résultat de `ci-local.sh` » ci-dessous.
+
+## État constaté (14/12/2026)
+
+- **Contrat, services, écrans** : Tasks 1 à 12 livrées et validées aux points d'arrêt 1 à 4 ; reprise mobile ci-dessus.
+- **Recette automatisée** : 23 CT sur 26 portent un volet automatisé nommé (cahier) ; le résultat de CI de la PR reste à constater.
+- **Environnement k3s** : déployé et vérifié (smoke test vert, Job de migrations terminé, restauration d'un pod constatée) ; déploiement continu par Flux non prouvé.
+- **Recette manuelle** : non jouée.
+
+## Limites restantes
+
+1. **Déploiement continu à prouver** (CT-13-026, partie 1 : Flux amorcé par l'utilisateur, fusion sur `develop`, digests mis à jour sur `deploy/recette`) ; les images déployées sont des images locales (`healthy-local/*:local`) tant que rien n'est publié sur GHCR.
+2. **Adaptateur HTTP de l'agrégateur SMS** non livré (contrat inconnu ; simulateur Mailpit) : au plus tard avant la recette de l'itération 16 ; plafonds d'OTP livrés.
+3. **CloudNativePG** (PostgreSQL en `StatefulSet` à un réplica) et **OpenBao** (secrets Kubernetes) : itérations 19 et 20.
+4. **Contrat `gender` sans liste fermée** (valeur libre) à fermer avec les référentiels.
+5. **Routes Directory `search`, fiche d'un professionnel et fiche d'un établissement** non servies : hors du smoke test ; **cas E2E Directory à rétablir à l'itération 14**.
+6. Textes de consentement provisoires (version `2026-12`) ; CT-11-017 et mesure sur appareil réel à faire ; Keycloak de recette en `start-dev`.
+
+## Décision de sortie proposée
+
+**Itération non close.** Proposition : clore l'itération 13 après (1) fusion de la PR, amorçage de Flux et preuve du déploiement continu (CT-13-026, partie 1), (2) CI de la PR verte, (3) recette manuelle jouée sur le cluster k3s, (4) revue de fin d'itération, (5) `mobile-ios.yml` et mesure sur appareil réel ou réserve renouvelée par écrit. Le cluster étant opérationnel, la Task 13 n'a plus à être détachée en itération 13 bis.
+
+## Résultat de `ci-local.sh` (14/12/2026)
+
+Deux passages complets (journaux `ci-local-it13-final` et `-final2` dans `%TEMP%`). Le premier a échoué sur des **collisions de construction** (CS2012 sur `Healthy.Shared.Testing`, `deps.json` verrouillé) et sur un conflit de port 9000 : la pile Compose `hs-it` (conteneurs `healthy-*` à nom fixe) tournait encore pendant la passe WSL ; elle a été arrêtée, volumes conservés. Le second passage donne, **après correction** :
+
+| Job | Résultat |
+| --- | --- |
+| `changes`, `audit`, `semgrep`, `gitleaks`, `k8s` | vert |
+| `backend` (11 solutions, tests et formats) | vert ; **couverture Patient 74,4 % sous le seuil 88 %** et **Compliance 86,1 % sous 88 %** : corrigées par des tests unitaires (Patient : adaptateur Keycloak, simulateur, contrôleurs, filtre d'annulation, dépôts et intercepteur RLS ; 88,7 % ; Compliance : gestionnaires `ConsentGranted` et `ConsentRevoked` ; 89,1 %), sans toucher au seuil ni à la mesure |
+| `integration` (11 projets) | vert au premier passage (Patient 69/69) ; au second, 3 échecs de Patient (`IdentityAdminKeycloakTests` : `docker build healthy-keycloak:test` échoué sous charge) : **flaky sous charge**, vert au premier passage |
+| `web` | vert ; `pro-portal` : un délai de 5 s de Vitest dépassé sous charge au second passage (vert isolé : 99,55 % de lignes) |
+| `design-system`, `quality` | vert |
+| `mobile` | vert après correction : **`Mobile.Core` 97,8 % sous le seuil 98 %** (code de la reprise d'inscription non couvert) : 2 tests ajoutés (profil en erreur serveur, textes indisponibles à la reprise), 98,2 % ; APK Patient et Pro, couleurs, trafic en clair : verts |
+| `e2e` (pile complète, 34 tests) | vert au second passage (les 2 échecs du premier passage venaient du conflit de port) |
+
+Les couvertures corrigées et le détail du dernier tour sont revérifiés localement hors `ci-local` (`dotnet test` des solutions Patient et Compliance, mesure Mobile.Core, `ng test pro-portal`). Le message « the pass modified tracked files » du script s'explique par l'arbre de travail non propre (la PR n'est pas commitée).

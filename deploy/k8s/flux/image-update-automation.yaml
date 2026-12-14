@@ -1,0 +1,30 @@
+# Met à jour les digests de l'overlay de recette (marqueurs `$imagepolicy` de kustomization.yaml) et les pousse sur la branche
+# deploy/recette, JAMAIS sur develop. Utilise le GitRepository à écriture (healthy-recette-writer).
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: healthy-recette
+  namespace: flux-system
+spec:
+  interval: 5m
+  sourceRef:
+    kind: GitRepository
+    name: healthy-recette-writer
+  git:
+    checkout:
+      ref:
+        branch: deploy/recette
+    commit:
+      author:
+        name: flux-recette
+        email: flux-recette@seneya.local
+      messageTemplate: |-
+        chore(deploy): update recette image digests
+
+        {{range .Changed.Changes}}- {{.OldValue}} -> {{.NewValue}}
+        {{end}}
+    push:
+      branch: deploy/recette
+  update:
+    path: ./deploy/k8s/overlays/recette
+    strategy: Setters

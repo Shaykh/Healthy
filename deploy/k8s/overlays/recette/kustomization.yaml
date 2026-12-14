@@ -1,0 +1,118 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: healthy
+resources:
+  - ../../base
+  - ingress.yaml
+
+# --- Images, toutes référencées par digest (D14) ---------------------------------------------------------------------------
+# Images tierces : digests identiques à ceux de docker-compose.yml. Images du projet (ghcr.io/shaykh/healthy-*) : le digest
+# `sha256:000...0` est un SUBSTITUT : tant que `images.yml` n'a pas publié sur `develop`, il ne désigne aucune image.
+# L'automatisation d'images de Flux (deploy/k8s/flux/) remplace chaque substitut par le digest publié, sur la branche `deploy/recette`.
+# Un premier déploiement avec des images construites localement passe par deploy/scripts/deploy-local-images.sh (jamais versionné ici).
+images:
+  # postgis/postgis:19-3.7-alpine
+  - name: postgis/postgis
+    digest: sha256:e26b52b9482e07093cd79d8d302f5615bf452fd9d8584e2673762fd3394a1db4
+  # rabbitmq:3-management-alpine
+  - name: rabbitmq
+    digest: sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281
+  # redis:7-alpine
+  - name: redis
+    digest: sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+  # axllent/mailpit:v1.34.1
+  - name: axllent/mailpit
+    digest: sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+  - name: ghcr.io/shaykh/healthy-appointment-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-appointment-api:digest"}
+  - name: ghcr.io/shaykh/healthy-billing-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-billing-api:digest"}
+  - name: ghcr.io/shaykh/healthy-inventory-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-inventory-api:digest"}
+  - name: ghcr.io/shaykh/healthy-medicalrecords-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-medicalrecords-api:digest"}
+  - name: ghcr.io/shaykh/healthy-notification-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-notification-api:digest"}
+  - name: ghcr.io/shaykh/healthy-patient-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-patient-api:digest"}
+  - name: ghcr.io/shaykh/healthy-staff-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-staff-api:digest"}
+  - name: ghcr.io/shaykh/healthy-directory-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-directory-api:digest"}
+  - name: ghcr.io/shaykh/healthy-compliance-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-compliance-api:digest"}
+  - name: ghcr.io/shaykh/healthy-gateway
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-gateway:digest"}
+  - name: ghcr.io/shaykh/healthy-backoffice
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-backoffice:digest"}
+  - name: ghcr.io/shaykh/healthy-patient-web
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-patient-web:digest"}
+  - name: ghcr.io/shaykh/healthy-pro-portal
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-pro-portal:digest"}
+  - name: ghcr.io/shaykh/healthy-migrations
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-migrations:digest"}
+  - name: ghcr.io/shaykh/healthy-keycloak
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-keycloak:digest"}
+  - name: ghcr.io/shaykh/healthy-minio
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-minio:digest"}
+
+# --- Configuration de l'environnement ---------------------------------------------------------------------------------------
+# ASPNETCORE_ENVIRONMENT=Staging : jamais Production (Mailpit, simulateur de stockage et d'administration Keycloak y sont refusés ;
+# la recette les utilise, DAT § 13). Autorités OIDC : adresses INTERNES du cluster ; l'émetteur (`iss`) des jetons est l'adresse publique
+# KEYCLOAK_PUBLIC_URL (KC_HOSTNAME), lue dans les métadonnées : même modèle que la pile Compose (D24), aucun alias DNS nécessaire.
+configMapGenerator:
+  - name: healthy-config
+    behavior: merge
+    literals:
+      - ASPNETCORE_ENVIRONMENT=Staging
+      - GATEWAY_PUBLIC_URL=https://api.recette.seneya.local
+      - KEYCLOAK_PUBLIC_URL=https://auth.recette.seneya.local
+      - MINIO_PUBLIC_URL=https://s3.recette.seneya.local
+      - INVITATIONS_BASE_URL=https://pro.recette.seneya.local/invitation
+      # Un seul poste joue la recette : plafond d'OTP par adresse relevé (200, comme la pile de développement) ; plafond global inchangé.
+      - SMS_MAX_SENDS_PER_ADDRESS=200
+      - SMS_MAX_SENDS_GLOBAL=1000
+      # Réseau des pods de k3s (Traefik y est un pod) : seul l'en-tête X-Forwarded-For d'un pair de ce réseau est cru (REV-11-011).
+      - SMS_TRUSTED_PROXIES=10.42.0.0/16
+
+patches:
+  # Origines CORS explicites de la Gateway (aucune origine quelconque).
+  - target:
+      kind: Deployment
+      name: gateway
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: gateway
+      spec:
+        template:
+          spec:
+            containers:
+              - name: gateway
+                env:
+                  - name: Cors__AllowAnyOrigin
+                    value: "false"
+                  - name: Cors__AllowedOrigins__0
+                    value: https://backoffice.recette.seneya.local
+                  - name: Cors__AllowedOrigins__1
+                    value: https://patient.recette.seneya.local
+                  - name: Cors__AllowedOrigins__2
+                    value: https://pro.recette.seneya.local
+  # Secret d'accès au registre (facultatif tant que les images GHCR sont publiques) : créé par create-secrets-recette.sh.
+  - target:
+      kind: Deployment|Job
+      labelSelector: app.kubernetes.io/part-of=seneya
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: ghcr-pull
+  # Pas de variables d'environnement de liaison de services (POSTGRES_PORT=tcp://..., RABBITMQ_*, KEYCLOAK_* ...) : elles écrasent
+  # les variables de configuration des images (ex. POSTGRES_PORT du Job de migrations). Découverte par DNS seulement.
+  - target:
+      kind: Deployment|StatefulSet|Job
+    patch: |-
+      - op: add
+        path: /spec/template/spec/enableServiceLinks
+        value: false

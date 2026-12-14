@@ -1,4 +1,4 @@
-# Full stack: 9 APIs, Gateway, back-office and migration job, on top of the infrastructure of docker-compose.yml.
+# Full stack: 9 APIs, Gateway, back-office, patient web, professional portal and migration job, on top of the infrastructure of docker-compose.yml.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
 #
@@ -246,6 +246,40 @@ services:
       DASHBOARD_KEYCLOAK_CLIENT_ID: healthy-backoffice
     ports:
       - "4300:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+  patient-web:
+    build:
+      context: .
+      dockerfile: Healthy.Web/projects/patient-web/Dockerfile
+    environment:
+      # URLs seen from the user's browser (not from the containers). Port 4201 matches the redirect URI of the client healthy-patient-web.
+      PATIENT_WEB_GATEWAY_URL: http://localhost:5160
+      PATIENT_WEB_KEYCLOAK_ENABLED: ${PATIENT_WEB_KEYCLOAK_ENABLED:-true}
+      PATIENT_WEB_KEYCLOAK_URL: http://localhost:8080
+      PATIENT_WEB_KEYCLOAK_REALM: patients
+      PATIENT_WEB_KEYCLOAK_CLIENT_ID: healthy-patient-web
+    ports:
+      - "4201:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+  pro-portal:
+    build:
+      context: .
+      dockerfile: Healthy.Web/projects/pro-portal/Dockerfile
+    environment:
+      # URLs seen from the user's browser (not from the containers). Port 4202 matches the redirect URI of the client healthy-pro-web.
+      PRO_PORTAL_GATEWAY_URL: http://localhost:5160
+      PRO_PORTAL_KEYCLOAK_ENABLED: ${PRO_PORTAL_KEYCLOAK_ENABLED:-true}
+      PRO_PORTAL_KEYCLOAK_URL: http://localhost:8080
+      PRO_PORTAL_KEYCLOAK_REALM: professionals
+      PRO_PORTAL_KEYCLOAK_CLIENT_ID: healthy-pro-web
+    ports:
+      - "4202:8080"
     depends_on:
       gateway:
         condition: service_healthy

@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - statefulset.yaml
+  - service.yaml
+# Copies exactes de docker/postgres/ (kustomize refuse de lire hors de sa racine) : le job `k8s` de ci.yml vérifie l'identité.
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - init.sh
+      - init.sql
+      - init-database.sql
+      - init-directory.sql
+generatorOptions:
+  disableNameSuffixHash: true

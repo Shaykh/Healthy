@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/part-of: seneya
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway
+        app.kubernetes.io/part-of: seneya
+        healthy.seneya/role: gateway
+        healthy.seneya/exposed: "true"
+        healthy.seneya/uses-api: "true"
+        healthy.seneya/uses-redis: "true"
+        healthy.seneya/uses-keycloak: "true"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: ghcr.io/shaykh/healthy-gateway
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: ASPNETCORE_ENVIRONMENT
+            - name: Authentication__Realms__Professionals__Authority
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: Authentication__Realms__Professionals__Authority
+            - name: Authentication__Realms__Patients__Authority
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: Authentication__Realms__Patients__Authority
+            - name: Authentication__RequireHttpsMetadata
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: Authentication__RequireHttpsMetadata
+            - name: Authentication__Audience
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: Authentication__Audience
+            - name: Redis__ConnectionString
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: Redis__ConnectionString
+            - name: ReverseProxy__Clusters__appointment-api__Destinations__default__Address
+              value: http://appointment-api:8080
+            - name: ReverseProxy__Clusters__billing-api__Destinations__default__Address
+              value: http://billing-api:8080
+            - name: ReverseProxy__Clusters__inventory-api__Destinations__default__Address
+              value: http://inventory-api:8080
+            - name: ReverseProxy__Clusters__medicalrecords-api__Destinations__default__Address
+              value: http://medicalrecords-api:8080
+            - name: ReverseProxy__Clusters__notification-api__Destinations__default__Address
+              value: http://notification-api:8080
+            - name: ReverseProxy__Clusters__patient-api__Destinations__default__Address
+              value: http://patient-api:8080
+            - name: ReverseProxy__Clusters__staff-api__Destinations__default__Address
+              value: http://staff-api:8080
+            - name: ReverseProxy__Clusters__directory-api__Destinations__default__Address
+              value: http://directory-api:8080
+            - name: ReverseProxy__Clusters__compliance-api__Destinations__default__Address
+              value: http://compliance-api:8080
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: tmp
+          emptyDir: {}

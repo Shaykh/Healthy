@@ -34,6 +34,7 @@ jobs:
       keycloak: ${{ steps.detect.outputs.keycloak }}
       e2e: ${{ steps.detect.outputs.e2e }}
       audit: ${{ steps.detect.outputs.audit }}
+      k8s: ${{ steps.detect.outputs.k8s }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -559,6 +560,28 @@ jobs:
             Healthy.Keycloak/healthy-keycloak-sms-otp/target/surefire-reports
             Healthy.Keycloak/healthy-keycloak-sms-otp/target/failsafe-reports
           if-no-files-found: warn
+
+  # Manifestes de l'environnement de recette (iteration 13, D14) : realms et scripts SQL dérivés à jour, `kustomize build` des overlays,
+  # `kubeconform -strict`, manifestes Flux, garde-fous (images par digest, aucun reste du développement). Binaires à somme vérifiée
+  # (deploy/scripts/install-tools.sh), aucune action tierce. Même script en local : deploy/scripts/validate-k8s.sh.
+  k8s:
+    name: k8s
+    needs: changes
+    if: needs.changes.outputs.k8s == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Install kustomize and kubeconform (checksum verified)
+        run: |
+          bash deploy/scripts/install-tools.sh kustomize kubeconform
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+      - name: Validate the recette manifests
+        run: bash deploy/scripts/validate-k8s.sh
 
   # End-to-end tests (D32): full compose stack built on the runner (Keycloak image with the authenticator, realms "patients" and
   # "professionals" imported, D1), Keycloak authentication mode.

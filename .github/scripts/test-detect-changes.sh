@@ -26,13 +26,13 @@ expect() {
 }
 
 ALL_BACKEND='backend=["Shared","Gateway","Appointment","Billing","Inventory","MedicalRecords","Notification","Patient","Staff","Compliance","Directory"]'
-NONE=(backend=[] integration=false format= web=false design_system=false mobile=false keycloak=false e2e=false audit=false)
+NONE=(backend=[] integration=false format= web=false design_system=false mobile=false keycloak=false e2e=false audit=false k8s=false)
 
 expect "documentation only" "docs/CHAINE_CI_CD.md planning/iteration-12.md README.md" "${NONE[@]}"
 expect "other workflow" ".github/workflows/images.yml .github/dependabot.yml" "${NONE[@]}"
 expect "push or dispatch" "--all" "$ALL_BACKEND" integration=true "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory E2E" \
-  web=true design_system=true mobile=true keycloak=true e2e=true audit=true
-expect "ci.yml itself" ".github/workflows/ci.yml" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true audit=true
+  web=true design_system=true mobile=true keycloak=true e2e=true audit=true k8s=true
+expect "ci.yml itself" ".github/workflows/ci.yml" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true audit=true k8s=true
 expect "unknown root file" ".gitattributes" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true
 expect "one service" "Healthy.Billing/src/Healthy.Billing.Domain/Invoice.cs" 'backend=["Billing"]' integration=true format=Billing \
   e2e=true web=false mobile=false keycloak=false audit=false
@@ -49,7 +49,10 @@ expect "web dependencies" "Healthy.Web/package-lock.json" web=true audit=true
 expect "design system" "Healthy.DesignSystem/tokens/color.json" design_system=true web=true mobile=true e2e=true backend=[]
 expect "mobile" "Healthy.Mobile/src/Healthy.Mobile.Core/Foo.cs" mobile=true backend=[] web=false e2e=false format=
 expect "keycloak provider" "Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml" keycloak=true e2e=true backend=[]
-expect "keycloak realms" "docker/keycloak/realm-patients.json" keycloak=true e2e=true
+expect "keycloak realms" "docker/keycloak/realm-patients.json" keycloak=true e2e=true k8s=true
+expect "recette manifests" "deploy/k8s/overlays/recette/kustomization.yaml deploy/scripts/smoke-recette.sh" k8s=true e2e=false keycloak=false web=false mobile=false backend=[] audit=false
+expect "postgres init scripts" "docker/postgres/init.sh" k8s=true e2e=true backend=[]
+expect "service without manifests" "Healthy.Billing/src/Healthy.Billing.Domain/Invoice.cs" k8s=false
 expect "minio image" "docker/minio/Dockerfile" 'backend=["Shared","Compliance"]' integration=true e2e=true keycloak=false web=false
 expect "compose" "docker-compose.full.yml" e2e=true keycloak=false backend=[]
 expect "e2e project" "Healthy.E2E/tests/Healthy.E2E.Tests/FooTests.cs" e2e=true format=E2E backend=[]

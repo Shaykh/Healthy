@@ -7,20 +7,20 @@ namespace Healthy.Mobile.Patient.Pages;
 public partial class AccountPage : ContentPage
 {
     private readonly AccountViewModel _viewModel;
-    private readonly IPatientAccountApi _patients;
+    private readonly RegistrationGate _gate;
     private bool _initialized;
 
-    public AccountPage(AccountViewModel viewModel, IPatientAccountApi patients)
+    public AccountPage(AccountViewModel viewModel, RegistrationGate gate)
     {
         InitializeComponent();
         _viewModel = viewModel;
-        _patients = patients;
+        _gate = gate;
         BindingContext = viewModel;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
 
     /// <summary>
-    /// À la connexion, un compte sans profil (<c>404</c>) est dirigé vers la fin d'inscription : profil puis consentements (US-001 c4, RG-009).
+    /// À la connexion, un compte sans profil, ou dont les consentements initiaux n'ont jamais été accordés, est dirigé vers la fin d'inscription (US-001 c4, RG-009).
     /// </summary>
     private async void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -29,11 +29,7 @@ public partial class AccountPage : ContentPage
             return;
         }
 
-        var profile = await _patients.GetProfileAsync();
-        if (profile.Problem is { Status: 404 })
-        {
-            await Shell.Current.GoToAsync("onboarding");
-        }
+        await RegistrationRedirect.GoIfIncompleteAsync(_gate);
     }
 
     private async void OnProfileClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("profile");

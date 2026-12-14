@@ -1,0 +1,448 @@
+# Une paire ImageRepository / ImagePolicy par image du projet (16). Secret `ghcr-pull` : jeton `read:packages` (kubernetes.io/dockerconfigjson).
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-appointment-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-appointment-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-appointment-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-appointment-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-billing-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-billing-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-billing-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-billing-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-inventory-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-inventory-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-inventory-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-inventory-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-medicalrecords-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-medicalrecords-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-medicalrecords-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-medicalrecords-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-notification-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-notification-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-notification-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-notification-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-patient-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-patient-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-patient-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-patient-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-staff-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-staff-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-staff-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-staff-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-directory-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-directory-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-directory-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-directory-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-compliance-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-compliance-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-compliance-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-compliance-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-gateway
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-gateway
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-gateway
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-gateway
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-backoffice
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-backoffice
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-backoffice
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-backoffice
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-patient-web
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-patient-web
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-patient-web
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-patient-web
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-pro-portal
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-pro-portal
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-pro-portal
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-pro-portal
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-migrations
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-migrations
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-migrations
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-migrations
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-keycloak
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-keycloak
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-keycloak
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-keycloak
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-minio
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-minio
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-minio
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-minio
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always

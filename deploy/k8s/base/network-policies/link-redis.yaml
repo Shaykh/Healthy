@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-uses-redis-to-redis
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  # Sortie des pods `uses-redis` vers redis, et entrée correspondante sur redis.
+  podSelector:
+    matchLabels:
+      healthy.seneya/uses-redis: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redis
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-redis-from-uses-redis
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              healthy.seneya/uses-redis: "true"
+      ports:
+        - {protocol: TCP, port: 6379}
