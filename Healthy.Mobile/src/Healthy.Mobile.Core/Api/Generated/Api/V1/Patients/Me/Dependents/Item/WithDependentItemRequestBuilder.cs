@@ -40,7 +40,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents.Item
         {
         }
         /// <summary>
-        /// Retire le lien de responsabilité de l&apos;appelant ; la personne n&apos;est pas supprimée. Refus `409` `patient.last_legal_representative` si le retrait laisse un mineur sans représentant légal (RG-003, RG-004, US-004 critère 2). `404` si la personne n&apos;est pas à la charge de l&apos;appelant. Publie `patient.dependent-removed`.
+        /// Retire le lien de responsabilité de l&apos;appelant ; la personne n&apos;est pas supprimée. Refus `409` `patient.last_legal_representative` si le retrait laisse un mineur sans représentant légal, un autre représentant légal en attente de suppression ne comptant pas (RG-003, RG-004, US-004 critère 2). `404` si la personne n&apos;est pas à la charge de l&apos;appelant. Publie `patient.dependent-removed`.
         /// </summary>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -99,7 +99,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents.Item
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Retire le lien de responsabilité de l&apos;appelant ; la personne n&apos;est pas supprimée. Refus `409` `patient.last_legal_representative` si le retrait laisse un mineur sans représentant légal (RG-003, RG-004, US-004 critère 2). `404` si la personne n&apos;est pas à la charge de l&apos;appelant. Publie `patient.dependent-removed`.
+        /// Retire le lien de responsabilité de l&apos;appelant ; la personne n&apos;est pas supprimée. Refus `409` `patient.last_legal_representative` si le retrait laisse un mineur sans représentant légal, un autre représentant légal en attente de suppression ne comptant pas (RG-003, RG-004, US-004 critère 2). `404` si la personne n&apos;est pas à la charge de l&apos;appelant. Publie `patient.dependent-removed`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

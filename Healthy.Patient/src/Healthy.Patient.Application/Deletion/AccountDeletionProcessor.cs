@@ -12,6 +12,8 @@ namespace Healthy.Patient.Application.Deletion;
 /// responsabilité (un <c>patient.dependent-removed</c> par lien, pour les projections), anonymise les proches qui n'avaient pas d'autre responsable, supprime ses couvertures, clôt la demande,
 /// anonymise ses données administratives et publie <c>patient.account-deleted</c> (identifiant seul). La suppression du compte d'identité est faite par le consommateur de cet événement
 /// (rejouable) ; Notification envoie le SMS de confirmation puis purge le contact ; les consentements sont conservés (preuve) ; factures et paiements aussi.
+/// Deux représentants légaux d'un même mineur ne peuvent pas être tous deux en attente (REV-13-007 : chaque demande et chaque retrait de lien est refusé si l'autre représentant légal est en attente) ;
+/// si une concurrence stricte le permet, les échéances sont traitées une à une et seule la dernière anonymise le mineur (un autre responsable existe encore tant que son lien n'est pas retiré).
 /// À appeler sous le contexte du patient (RLS par <c>app.patient_id</c>) : voir la tâche de fond.
 /// </summary>
 public sealed class AccountDeletionProcessor(

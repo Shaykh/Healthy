@@ -76,12 +76,55 @@ public sealed class PatientAccountRepository(PatientDbContext context, IPatientR
     public void RemoveDependency(Dependency dependency) => context.Dependencies.Remove(dependency);
 
     /// <inheritdoc />
-    public Task<bool> IsSoleLegalRepresentativeOfAnyDependentAsync(Guid guardianPatientId, CancellationToken cancellationToken = default) =>
-        context.Dependencies
+    public async Task<bool> IsSoleLegalRepresentativeOfAnyDependentAsync(Guid guardianPatientId, CancellationToken cancellationToken = default)
+    {
+        var dependentIds = await context.Dependencies
             .Where(d => d.GuardianPatientId == guardianPatientId && d.LegalRepresentative)
-            .AnyAsync(
-                d => !context.Dependencies.Any(other => other.DependentPatientId == d.DependentPatientId && other.GuardianPatientId != guardianPatientId && other.LegalRepresentative),
-                cancellationToken);
+            .Select(d => d.DependentPatientId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var dependentId in dependentIds)
+        {
+            var others = await context.Dependencies
+                .Where(o => o.DependentPatientId == dependentId && o.GuardianPatientId != guardianPatientId && o.LegalRepresentative)
+                .Select(o => o.GuardianPatientId)
+                .ToListAsync(cancellationToken);
+
+            // Un autre représentant légal en attente de suppression ne compte pas (REV-13-007).
+            var usable = false;
+            foreach (var otherId in others)
+            {
+                if (!await IsCoGuardianPendingDeletionAsync(otherId, cancellationToken))
+                {
+                    usable = true;
+                    break;
+                }
+            }
+
+            if (!usable)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> FindGuardianCandidateIdByPhoneAsync(string phone, CancellationToken cancellationToken = default)
+    {
+        var found = await context.Database
+            .SqlQuery<Guid?>($"SELECT patient_find_guardian_candidate_by_phone({phone}) AS \"Value\"")
+            .ToListAsync(cancellationToken);
+        return found.SingleOrDefault();
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> IsCoGuardianPendingDeletionAsync(Guid guardianPatientId, CancellationToken cancellationToken = default)
+    {
+        var found = await context.Database
+            .SqlQuery<bool>($"SELECT patient_is_co_guardian_pending_deletion({guardianPatientId}) AS \"Value\"")
+            .ToListAsync(cancellationToken);
+        return found.SingleOrDefault();
+    }
 
     /// <inheritdoc />
     public Task<DeletionRequest?> FindOpenDeletionRequestAsync(Guid patientId, CancellationToken cancellationToken = default) =>

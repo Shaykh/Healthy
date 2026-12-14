@@ -29,6 +29,12 @@ public sealed class InMemoryAccountRepository : IPatientAccountRepository
     public Task<Guid?> FindActiveAccountIdByPhoneAsync(string phone, CancellationToken cancellationToken = default) =>
         Task.FromResult<Guid?>(Patients.FirstOrDefault(p => p.PhoneNumber == phone && p.KeycloakUserId != null && p.Status != PatientStatus.Deleted)?.Id);
 
+    public Task<Guid?> FindGuardianCandidateIdByPhoneAsync(string phone, CancellationToken cancellationToken = default) =>
+        Task.FromResult<Guid?>(Patients.FirstOrDefault(p => p.PhoneNumber == phone && p.KeycloakUserId != null && p.Status == PatientStatus.Active)?.Id);
+
+    public Task<bool> IsCoGuardianPendingDeletionAsync(Guid guardianPatientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Patients.Any(p => p.Id == guardianPatientId && p.Status == PatientStatus.DeletionPending));
+
     public Task<bool> IsPhoneUsedByAnotherActiveAccountAsync(string phone, Guid exceptPatientId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Patients.Any(p => p.PhoneNumber == phone && p.Id != exceptPatientId && p.KeycloakUserId != null && p.Status != PatientStatus.Deleted));
 
@@ -71,7 +77,8 @@ public sealed class InMemoryAccountRepository : IPatientAccountRepository
     public Task<bool> IsSoleLegalRepresentativeOfAnyDependentAsync(Guid guardianPatientId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Dependencies
             .Where(d => d.GuardianPatientId == guardianPatientId && d.LegalRepresentative)
-            .Any(d => !Dependencies.Any(o => o.DependentPatientId == d.DependentPatientId && o.GuardianPatientId != guardianPatientId && o.LegalRepresentative)));
+            .Any(d => !Dependencies.Any(o => o.DependentPatientId == d.DependentPatientId && o.GuardianPatientId != guardianPatientId && o.LegalRepresentative
+                && Patients.Any(p => p.Id == o.GuardianPatientId && p.Status != PatientStatus.DeletionPending))));
 
     public Task<DeletionRequest?> FindOpenDeletionRequestAsync(Guid patientId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Requests.FirstOrDefault(r => r.PatientId == patientId && r.CancelledAt == null && r.ExecutedAt == null));

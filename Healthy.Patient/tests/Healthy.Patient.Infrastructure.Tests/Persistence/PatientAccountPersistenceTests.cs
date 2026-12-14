@@ -93,7 +93,9 @@ public sealed class PatientAccountPersistenceTests : IDisposable
         var second = await AddPatientAsync("PAT-2026-00003", "kc-3", "+2250700000003");
         await _accounts.AddDependencyAsync(Dependency.Create(second.Id, child.Id, "child", true, Now).Value);
         await _context.SaveChangesAsync();
-        (await _accounts.IsSoleLegalRepresentativeOfAnyDependentAsync(guardian.Id)).ShouldBeFalse();
+        // Avec un autre représentant légal, le dépôt interroge la fonction SQL patient_is_co_guardian_pending_deletion (REV-13-007), que la base InMemory ne connaît pas : le résultat « faux » est
+        // couvert sur PostgreSQL par AccountsApiTests (demande de suppression admise puis refusée selon le statut de l'autre représentant légal).
+        (await _accounts.GetGuardiansOfAsync(child.Id)).Count(g => g.LegalRepresentative).ShouldBe(2);
 
         _accounts.RemoveDependency(dependency);
         await _context.SaveChangesAsync();

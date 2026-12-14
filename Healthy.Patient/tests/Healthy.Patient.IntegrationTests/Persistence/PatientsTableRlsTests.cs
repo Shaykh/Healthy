@@ -176,6 +176,54 @@ public sealed class PatientsTableRlsTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task Given_GuardianCandidateSearch_When_PhoneOfPendingOrDeletedAccount_Then_OnlyAnActiveAccountIsReturned()
+    {
+        // REV-13-007 : désigner un second responsable n'accepte que le statut « actif » ; l'identifiant seul est renvoyé, sans lire la fiche.
+        var w = await SeedAsync();
+        var pending = await w.Db.SeedPatientAsync("+2250700000009", status: "DeletionPending");
+        await w.Db.SeedPatientAsync("+2250700000008", status: "Deleted");
+        await using var asB = await PatientDatabase.OpenAsync(w.Db.AppConnectionString, w.B);
+
+        async Task<object?> CandidateAsync(string phone)
+        {
+            await using var command = asB.CreateCommand();
+            command.CommandText = "SELECT patient_find_guardian_candidate_by_phone(@p)";
+            command.Parameters.AddWithValue("p", phone);
+            return await command.ExecuteScalarAsync();
+        }
+
+        (await CandidateAsync("+2250700000001")).ShouldBe(w.A);
+        (await CandidateAsync("+2250700000009")).ShouldBe(DBNull.Value, "a pending account must not be designated");
+        (await CandidateAsync("+2250700000008")).ShouldBe(DBNull.Value);
+        (await CandidateAsync("+2250799999999")).ShouldBe(DBNull.Value);
+        pending.ShouldNotBe(Guid.Empty);
+    }
+
+    [Fact]
+    public async Task Given_CoGuardianPendingDeletion_When_Asking_Then_OnlyACoGuardianOfTheCallerRevealsItsStatus()
+    {
+        var w = await SeedAsync();
+        var pendingCo = await w.Db.SeedPatientAsync("+2250700000010", status: "DeletionPending");
+        await w.Db.SeedDependencyAsync(pendingCo, w.ChildOfA);
+        var pendingStranger = await w.Db.SeedPatientAsync("+2250700000011", status: "DeletionPending");
+        await using var asA = await PatientDatabase.OpenAsync(w.Db.AppConnectionString, w.A);
+        await using var asB = await PatientDatabase.OpenAsync(w.Db.AppConnectionString, w.B);
+
+        async Task<object?> AskAsync(Npgsql.NpgsqlConnection connection, Guid id)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT patient_is_co_guardian_pending_deletion(@id)";
+            command.Parameters.AddWithValue("id", id);
+            return await command.ExecuteScalarAsync();
+        }
+
+        (await AskAsync(asA, pendingCo)).ShouldBe(true);
+        (await AskAsync(asA, w.CoGuardianOfA)).ShouldBe(false, "an active co-guardian is not pending");
+        (await AskAsync(asA, pendingStranger)).ShouldBe(false, "the status of an account that shares no dependent is never revealed");
+        (await AskAsync(asB, pendingCo)).ShouldBe(false, "B shares no dependent with the pending account");
+    }
+
+    [Fact]
     public async Task Given_AccountPendingDeletion_When_AnotherAccountTakesItsPhone_Then_TheUniqueIndexRefusesIt()
     {
         var w = await SeedAsync();

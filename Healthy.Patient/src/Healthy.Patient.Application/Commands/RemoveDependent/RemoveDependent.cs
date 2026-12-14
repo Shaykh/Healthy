@@ -21,7 +21,7 @@ public sealed class RemoveDependentCommandValidator : AbstractValidator<RemoveDe
 }
 
 /// <summary>
-/// Refus <c>patient.last_legal_representative</c> si le retrait laisse un mineur sans représentant légal (RG-003, RG-004) ; sinon retire le lien et publie
+/// Refus <c>patient.last_legal_representative</c> si le retrait laisse un mineur sans représentant légal (RG-003, RG-004), un autre représentant légal en attente de suppression ne comptant pas (REV-13-007) ; sinon retire le lien et publie
 /// <c>patient.dependent-removed</c>. Le retrait du lien d'un aidant n'est jamais bloqué.
 /// </summary>
 public sealed class RemoveDependentCommandHandler(
@@ -51,7 +51,18 @@ public sealed class RemoveDependentCommandHandler(
             if (link.LegalRepresentative && dependent.IsMinor(DateOnly.FromDateTime(now)))
             {
                 var guardians = await accounts.GetGuardiansOfAsync(dependent.Id, cancellationToken);
-                if (!guardians.Any(g => g.LegalRepresentative && g.GuardianPatientId != caller.Id))
+                // Un autre représentant légal en attente de suppression ne compte pas : à son échéance le mineur serait sans responsable (REV-13-007, D10).
+                var remaining = false;
+                foreach (var other in guardians.Where(g => g.LegalRepresentative && g.GuardianPatientId != caller.Id))
+                {
+                    if (!await accounts.IsCoGuardianPendingDeletionAsync(other.GuardianPatientId, cancellationToken))
+                    {
+                        remaining = true;
+                        break;
+                    }
+                }
+
+                if (!remaining)
                     return Result.Failure(PatientErrors.LastLegalRepresentative);
             }
 

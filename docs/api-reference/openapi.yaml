@@ -615,7 +615,7 @@ paths:
     post:
       operationId: requestAccountDeletion
       summary: Demander la suppression de mon compte (effective après 30 jours)
-      description: 'La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l''échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d''une personne à charge, et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.'
+      description: 'La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l''échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d''une personne à charge (un autre représentant légal lui-même en attente de suppression ne compte pas), et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.'
       tags:
       - Patients
       x-service: Patient
@@ -1731,7 +1731,7 @@ paths:
     delete:
       operationId: removeDependent
       summary: Retirer une personne de ma charge
-      description: 'Retire le lien de responsabilité de l''appelant ; la personne n''est pas supprimée. Refus `409` `patient.last_legal_representative` si le retrait laisse un mineur sans représentant légal (RG-003, RG-004, US-004 critère 2). `404` si la personne n''est pas à la charge de l''appelant. Publie `patient.dependent-removed`.'
+      description: 'Retire le lien de responsabilité de l''appelant ; la personne n''est pas supprimée. Refus `409` `patient.last_legal_representative` si le retrait laisse un mineur sans représentant légal, un autre représentant légal en attente de suppression ne comptant pas (RG-003, RG-004, US-004 critère 2). `404` si la personne n''est pas à la charge de l''appelant. Publie `patient.dependent-removed`.'
       tags:
       - Patients
       x-service: Patient
@@ -1759,7 +1759,7 @@ paths:
     post:
       operationId: addDependentGuardian
       summary: Ajouter un second responsable à une personne à ma charge
-      description: 'Réservé à un représentant légal de la personne ; l''aidant reçoit `403` `patient.legal_representative_required`. Refus `400` `patient.invalid_phone` si le numéro n''est pas au format E.164. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte renvoie `404`, sans distinguer ce cas de celui d''une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.'
+      description: 'Réservé à un représentant légal de la personne ; l''aidant reçoit `403` `patient.legal_representative_required`. Refus `400` `patient.invalid_phone` si le numéro n''est pas au format E.164. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte actif (inconnu, ou compte en attente de suppression ou supprimé) renvoie `404`, sans distinguer ce cas de celui d''une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.'
       tags:
       - Patients
       x-service: Patient

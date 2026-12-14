@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.DeletionRequest
         {
         }
         /// <summary>
-        /// La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l&apos;échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d&apos;une personne à charge, et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.
+        /// La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l&apos;échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d&apos;une personne à charge (un autre représentant légal lui-même en attente de suppression ne compte pas), et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.DeletionRequest"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -63,7 +63,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.DeletionRequest
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.DeletionRequest>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.DeletionRequest.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l&apos;échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d&apos;une personne à charge, et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.
+        /// La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l&apos;échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d&apos;une personne à charge (un autre représentant légal lui-même en attente de suppression ne compte pas), et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

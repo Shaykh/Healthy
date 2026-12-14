@@ -138,6 +138,51 @@ public sealed class AccountsApiTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task Given_PhoneOfAnAccountPendingDeletion_When_AddingAsSecondGuardian_Then_404IndistinguishableFromUnknownAndNoLink()
+    {
+        await using var host = await AccountsApiHost.StartAsync(postgres);
+        var parent = await RegisterAsync(host);
+        var pending = await RegisterAsync(host);
+        var child = await host.SendAsync(parent, HttpMethod.Post, $"{Me}/dependents", new { firstName = "Moussa", lastName = "Kone", dateOfBirth = DateTime.UtcNow.AddYears(-5).ToString("yyyy-MM-dd"), relationship = "parent", legalRepresentative = true }, idempotent: true);
+        var childId = (await JsonAsync(child)).GetProperty("id").GetGuid();
+        (await host.SendAsync(pending, HttpMethod.Post, $"{Me}/deletion-request")).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        var refused = await host.SendAsync(parent, HttpMethod.Post, $"{Me}/dependents/{childId}/guardians", new { phone = pending.Phone, legalRepresentative = true }, idempotent: true);
+        var unknown = await host.SendAsync(parent, HttpMethod.Post, $"{Me}/dependents/{childId}/guardians", new { phone = "+2250799999998", legalRepresentative = true }, idempotent: true);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await CodeAsync(refused)).ShouldBe(await CodeAsync(unknown));
+        (await host.Database.OutboxPayloadsAsync("patient.dependent-guardian-added")).ShouldBeEmpty();
+        // Le seul représentant légal reste lié : il ne peut ni retirer son lien ni supprimer son compte.
+        (await host.SendAsync(parent, HttpMethod.Delete, $"{Me}/dependents/{childId}")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await host.SendAsync(parent, HttpMethod.Post, $"{Me}/deletion-request")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task Given_OtherLegalRepresentativePendingDeletion_When_RemovingTheLinkOrDeletingTheAccount_Then_409LastLegalRepresentativeAndBlockedByDependent()
+    {
+        await using var host = await AccountsApiHost.StartAsync(postgres);
+        var parent = await RegisterAsync(host);
+        var other = await RegisterAsync(host);
+        var child = await host.SendAsync(parent, HttpMethod.Post, $"{Me}/dependents", new { firstName = "Moussa", lastName = "Kone", dateOfBirth = DateTime.UtcNow.AddYears(-5).ToString("yyyy-MM-dd"), relationship = "parent", legalRepresentative = true }, idempotent: true);
+        var childId = (await JsonAsync(child)).GetProperty("id").GetGuid();
+        (await host.SendAsync(parent, HttpMethod.Post, $"{Me}/dependents/{childId}/guardians", new { phone = other.Phone, legalRepresentative = true }, idempotent: true))
+            .StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        // B (actif, avec A comme autre représentant légal) demande sa suppression : admis.
+        (await host.SendAsync(other, HttpMethod.Post, $"{Me}/deletion-request")).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        var remove = await host.SendAsync(parent, HttpMethod.Delete, $"{Me}/dependents/{childId}");
+        remove.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await CodeAsync(remove)).ShouldBe("patient.last_legal_representative");
+        var deletion = await host.SendAsync(parent, HttpMethod.Post, $"{Me}/deletion-request");
+        deletion.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await CodeAsync(deletion)).ShouldBe("patient.deletion_blocked_by_dependent");
+        (await host.Database.OutboxPayloadsAsync("patient.dependent-removed")).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Given_Support_When_SearchingViewingAndChangingThePhone_Then_PhoneIsMaskedConflictIsRefusedAndAuditEventsAreInTheOutbox()
     {
         await using var host = await AccountsApiHost.StartAsync(postgres);

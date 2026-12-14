@@ -17,7 +17,7 @@ public sealed record RequestAccountDeletionCommand : ICommand<Result<DeletionReq
 public sealed class RequestAccountDeletionCommandValidator : AbstractValidator<RequestAccountDeletionCommand>;
 
 /// <summary>
-/// Refus <c>patient.deletion_blocked_by_dependent</c> si le patient est le seul représentant légal d'une personne à charge, et <c>patient.deletion_already_requested</c> si une demande est en cours.
+/// Refus <c>patient.deletion_blocked_by_dependent</c> si le patient est le seul représentant légal d'une personne à charge (un autre représentant légal lui-même en attente de suppression ne compte pas, REV-13-007), et <c>patient.deletion_already_requested</c> si une demande est en cours.
 /// Sinon : statut <c>deletion_pending</c>, effet à +30 jours, publication de <c>patient.deletion-requested</c> ; la révocation des sessions est faite par le consommateur de cet événement (rejouable).
 /// </summary>
 public sealed class RequestAccountDeletionCommandHandler(

@@ -22,6 +22,19 @@ public interface IPatientAccountRepository
     /// </summary>
     Task<Guid?> FindActiveAccountIdByPhoneAsync(string phone, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Identifiant du compte <b>actif</b> (statut <c>active</c> seulement : ni en attente de suppression ni supprimé) dont le téléphone est <paramref name="phone"/>, ou <see langword="null"/> (REV-13-007).
+    /// Réservé à la désignation d'un second responsable (D3) : un compte en attente de suppression occupe son numéro (<see cref="FindActiveAccountIdByPhoneAsync"/>) mais ne peut pas devenir responsable.
+    /// Fonction <c>SECURITY DEFINER</c> <c>patient_find_guardian_candidate_by_phone</c> : seul l'identifiant est renvoyé.
+    /// </summary>
+    Task<Guid?> FindGuardianCandidateIdByPhoneAsync(string phone, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Indique si le compte <paramref name="guardianPatientId"/> est en attente de suppression (REV-13-007), pour un <b>co-responsable</b> de l'appelant seulement (au moins une personne à charge que l'appelant
+    /// et lui ont en commun). Fonction <c>SECURITY DEFINER</c> <c>patient_is_co_guardian_pending_deletion</c> : la fiche d'un autre compte n'est pas lisible (RLS) ; tout autre identifiant donne <see langword="false"/>.
+    /// </summary>
+    Task<bool> IsCoGuardianPendingDeletionAsync(Guid guardianPatientId, CancellationToken cancellationToken = default);
+
     /// <summary>Indique si un autre compte non supprimé (actif ou en attente de suppression) que <paramref name="exceptPatientId"/> porte déjà ce téléphone (US-018 critère 3) ; même fonction SQL que <see cref="FindActiveAccountIdByPhoneAsync"/>.</summary>
     Task<bool> IsPhoneUsedByAnotherActiveAccountAsync(string phone, Guid exceptPatientId, CancellationToken cancellationToken = default);
 
@@ -52,7 +65,7 @@ public interface IPatientAccountRepository
     /// <summary>Retire un lien de responsabilité (la personne n'est pas supprimée).</summary>
     void RemoveDependency(Dependency dependency);
 
-    /// <summary>Patients (identifiants) dont une personne à charge n'a que ce représentant légal (RG-007).</summary>
+    /// <summary>Indique si une personne à charge n'a que ce représentant légal <b>exploitable</b> (RG-007) : un autre représentant légal en attente de suppression ne compte pas (REV-13-007).</summary>
     Task<bool> IsSoleLegalRepresentativeOfAnyDependentAsync(Guid guardianPatientId, CancellationToken cancellationToken = default);
 
     /// <summary>Demande de suppression ouverte (ni annulée ni exécutée) du patient, ou <see langword="null"/>.</summary>

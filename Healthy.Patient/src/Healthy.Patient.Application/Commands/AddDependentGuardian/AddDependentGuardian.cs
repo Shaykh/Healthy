@@ -63,8 +63,9 @@ public sealed class AddDependentGuardianCommandHandler(
             if (guardians.Count >= Dependency.MaxGuardians)
                 return Result.Failure<PatientProfileResponse>(PatientErrors.GuardianLimitReached);
 
-            // Autre compte : la fiche n'est pas lisible (RLS de Patients) ; seul l'identifiant d'un compte actif est connu (fonction SECURITY DEFINER), réponse 404 indistinguable.
-            if (await accounts.FindActiveAccountIdByPhoneAsync(command.Phone, cancellationToken) is not { } accountId || accountId == caller.Id || accountId == dependent.Id)
+            // Autre compte : la fiche n'est pas lisible (RLS de Patients) ; seul l'identifiant d'un compte de statut « actif » est connu (fonction SECURITY DEFINER) : un compte en attente de suppression
+            // n'est pas désignable (REV-13-007). Réponse 404 indistinguable d'un numéro inconnu (D3).
+            if (await accounts.FindGuardianCandidateIdByPhoneAsync(command.Phone, cancellationToken) is not { } accountId || accountId == caller.Id || accountId == dependent.Id)
                 return Result.Failure<PatientProfileResponse>(AccessGuardErrors.OutOfScope);
 
             if (guardians.Any(g => g.GuardianPatientId == accountId))

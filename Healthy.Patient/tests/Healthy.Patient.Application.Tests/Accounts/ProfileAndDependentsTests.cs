@@ -264,6 +264,52 @@ public sealed class ProfileAndDependentsTests
     }
 
     [Fact]
+    public async Task Given_OtherLegalRepresentativePendingDeletion_When_Removing_Then_LastLegalRepresentativeAndLinkKept()
+    {
+        var (_, dependentId) = GuardianWithMinor();
+        var second = _w.AddAccount("kc-2", "+2250500000002");
+        await new AddDependentGuardianCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time)
+            .HandleAsync(new AddDependentGuardianCommand(dependentId, "+2250500000002", true), CancellationToken.None);
+        second.RequestDeletion(AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+        var handler = new RemoveDependentCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time);
+
+        var result = await handler.HandleAsync(new RemoveDependentCommand(dependentId), CancellationToken.None);
+
+        result.Error.Code.ShouldBe("patient.last_legal_representative");
+        _w.Repository.Dependencies.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Given_CaregiverIsTheOnlyOtherGuardian_When_LegalRepresentativeRemoves_Then_LastLegalRepresentative()
+    {
+        var (_, dependentId) = GuardianWithMinor();
+        var second = _w.AddAccount("kc-2", "+2250500000002");
+        await new AddDependentGuardianCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time)
+            .HandleAsync(new AddDependentGuardianCommand(dependentId, "+2250500000002", false), CancellationToken.None);
+        var handler = new RemoveDependentCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time);
+
+        (await handler.HandleAsync(new RemoveDependentCommand(dependentId), CancellationToken.None)).Error.Code.ShouldBe("patient.last_legal_representative");
+        second.Status.ShouldBe(Domain.Accounts.PatientStatus.Active);
+    }
+
+    [Fact]
+    public async Task Given_PhoneOfAnAccountPendingDeletion_When_AddingAsSecondGuardian_Then_NotFoundAndNothingPublished()
+    {
+        var (_, dependentId) = GuardianWithMinor();
+        var pending = _w.AddAccount("kc-2", "+2250500000002");
+        pending.RequestDeletion(AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+        var handler = new AddDependentGuardianCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time);
+
+        var result = await handler.HandleAsync(new AddDependentGuardianCommand(dependentId, "+2250500000002", true), CancellationToken.None);
+        var unknown = await handler.HandleAsync(new AddDependentGuardianCommand(dependentId, "+2250900000009", true), CancellationToken.None);
+
+        result.Error.ShouldBe(unknown.Error);
+        result.Error.Code.ShouldBe("access.out_of_scope");
+        _w.Repository.Dependencies.ShouldHaveSingleItem();
+        _w.Outbox.Keys.ShouldNotContain("patient.dependent-guardian-added");
+    }
+
+    [Fact]
     public async Task Given_Caregiver_When_Removing_Then_NeverBlocked()
     {
         var (_, dependentId) = GuardianWithMinor(legalRepresentative: false);

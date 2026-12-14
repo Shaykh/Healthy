@@ -110,6 +110,56 @@ public sealed class DeletionSupportAndIdentityTests
         _w.Outbox.Events.ShouldBeEmpty();
     }
 
+    /// <summary>Deux représentants légaux (A connecté, B) d'un même mineur ; renvoie A, B et le mineur.</summary>
+    private (Domain.Aggregates.Patient A, Domain.Aggregates.Patient B, Domain.Aggregates.Patient Minor) TwoLegalRepresentatives()
+    {
+        var a = SignedInAccount();
+        var b = _w.AddAccount("kc-2", "+2250500000002");
+        var minor = Domain.Aggregates.Patient.CreateDependent(new Domain.Aggregates.PatientDetails("Kid", "Kone", new DateOnly(2018, 1, 1), "male"), "PAT-2026-00900", AccountWorld.Now.UtcDateTime).Value;
+        _w.Repository.Patients.Add(minor);
+        foreach (var guardian in new[] { a.Id, b.Id })
+            _w.Repository.Dependencies.Add(Dependency.Create(guardian, minor.Id, "child", true, AccountWorld.Now.UtcDateTime).Value);
+        return (a, b, minor);
+    }
+
+    [Fact]
+    public async Task Given_OtherLegalRepresentativeActive_When_RequestingDeletion_Then_Accepted()
+    {
+        var (a, _, _) = TwoLegalRepresentatives();
+
+        (await Request().HandleAsync(new RequestAccountDeletionCommand(), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+        a.Status.ShouldBe(PatientStatus.DeletionPending);
+    }
+
+    [Fact]
+    public async Task Given_OtherLegalRepresentativePendingDeletion_When_RequestingDeletion_Then_BlockedByDependent()
+    {
+        var (a, b, _) = TwoLegalRepresentatives();
+        b.RequestDeletion(AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+
+        var result = await Request().HandleAsync(new RequestAccountDeletionCommand(), CancellationToken.None);
+
+        result.Error.Code.ShouldBe("patient.deletion_blocked_by_dependent");
+        a.Status.ShouldBe(PatientStatus.Active);
+        _w.Outbox.Events.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_TwoLegalRepresentativesBothDue_When_Processing_Then_OnlyTheLastOneAnonymisesTheMinor()
+    {
+        // État inatteignable par l'API depuis REV-13-007 (chaque demande est refusée si l'autre responsable légal est déjà en attente) ; il ne subsiste que par concurrence stricte.
+        var (a, b, minor) = TwoLegalRepresentatives();
+        a.RequestDeletion(AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+        b.RequestDeletion(AccountWorld.Now.UtcDateTime).IsSuccess.ShouldBeTrue();
+        _w.Time.Now = AccountWorld.Now.AddDays(31);
+
+        (await Processor(new PassThroughDue(_w)).ProcessAsync(b.Id, CancellationToken.None)).ShouldBeTrue();
+        minor.Status.ShouldBe(PatientStatus.Active);
+
+        (await Processor(new PassThroughDue(_w)).ProcessAsync(a.Id, CancellationToken.None)).ShouldBeTrue();
+        minor.Status.ShouldBe(PatientStatus.Deleted);
+    }
+
     // ---- Tâche d'exécution ----
 
     private sealed class PassThroughDue(AccountWorld world) : IDueAccountDeletions
