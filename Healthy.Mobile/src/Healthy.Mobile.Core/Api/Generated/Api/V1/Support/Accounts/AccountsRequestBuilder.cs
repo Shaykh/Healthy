@@ -35,7 +35,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public AccountsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/support/accounts{?email*,fields*,page*,pageSize*,phone*}", pathParameters)
+        public AccountsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/support/accounts?phone={phone}{&fields*,page*,pageSize*}", pathParameters)
         {
         }
         /// <summary>
@@ -43,11 +43,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public AccountsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/support/accounts{?email*,fields*,page*,pageSize*,phone*}", rawUrl)
+        public AccountsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/support/accounts?phone={phone}{&fields*,page*,pageSize*}", rawUrl)
         {
         }
         /// <summary>
-        /// Rechercher un compte pour l&apos;assistance (données administratives)
+        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -72,7 +72,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Rechercher un compte pour l&apos;assistance (données administratives)
+        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -100,24 +100,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.AccountsRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Rechercher un compte pour l&apos;assistance (données administratives)
+        /// Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class AccountsRequestBuilderGetQueryParameters 
         {
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-            #pragma warning disable CS1591
-            [QueryParameter("email")]
-            public string? Email { get; set; }
-            #pragma warning restore CS1591
-#nullable restore
-#else
-            #pragma warning disable CS1591
-            [QueryParameter("email")]
-            public string Email { get; set; }
-            #pragma warning restore CS1591
-#endif
             /// <summary>Champs à renvoyer, séparés par des virgules (sobriété réseau)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -136,18 +123,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts
             [QueryParameter("pageSize")]
             public int? PageSize { get; set; }
             #pragma warning restore CS1591
+            /// <summary>Numéro E.164 exact, ex. +2250700000001</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-            #pragma warning disable CS1591
             [QueryParameter("phone")]
             public string? Phone { get; set; }
-            #pragma warning restore CS1591
 #nullable restore
 #else
-            #pragma warning disable CS1591
             [QueryParameter("phone")]
             public string Phone { get; set; }
-            #pragma warning restore CS1591
 #endif
         }
     }

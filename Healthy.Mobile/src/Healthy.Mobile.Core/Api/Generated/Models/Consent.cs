@@ -16,6 +16,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>The grantedAt property</summary>
         public DateTimeOffset? GrantedAt { get; set; }
+        /// <summary>Patient qui a accordé le consentement (le représentant légal pour une personne à charge)</summary>
+        public Guid? GrantedByPatientId { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
         /// <summary>The kind property</summary>
@@ -26,6 +28,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Kind { get; set; }
 #endif
+        /// <summary>The patientId property</summary>
+        public Guid? PatientId { get; set; }
         /// <summary>The revokedAt property</summary>
         public DateTimeOffset? RevokedAt { get; set; }
         /// <summary>The version property</summary>
@@ -62,8 +66,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "grantedAt", n => { GrantedAt = n.GetDateTimeOffsetValue(); } },
+                { "grantedByPatientId", n => { GrantedByPatientId = n.GetGuidValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
+                { "patientId", n => { PatientId = n.GetGuidValue(); } },
                 { "revokedAt", n => { RevokedAt = n.GetDateTimeOffsetValue(); } },
                 { "version", n => { Version = n.GetStringValue(); } },
             };
@@ -76,8 +82,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteDateTimeOffsetValue("grantedAt", GrantedAt);
+            writer.WriteGuidValue("grantedByPatientId", GrantedByPatientId);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("kind", Kind);
+            writer.WriteGuidValue("patientId", PatientId);
             writer.WriteDateTimeOffsetValue("revokedAt", RevokedAt);
             writer.WriteStringValue("version", Version);
             writer.WriteAdditionalData(AdditionalData);

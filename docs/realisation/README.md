@@ -187,6 +187,22 @@ Décisions D1 à D18 du plan : US-016 partielle (D1), contrat d'abord (D2), Dire
 
 Note : [implementation-notes/iteration-12.md](implementation-notes/iteration-12.md) ; cahier de recette : [recette/iteration-12.md](recette/iteration-12.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
 
+## Iteration 13 - Comptes patients et environnement de recette
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [docs/cadrage/HEALTHY-Architecture-Technique.md](../cadrage/HEALTHY-Architecture-Technique.md) § 3, 5, 7, 10 et 13 : isolation par patient (`app.patient_id`), modèle de données (Patient, Compliance, Notification), SMS, infrastructure et déploiement continu de la recette ;
+- [docs/cadrage/HEALTHY-Securite.md](../cadrage/HEALTHY-Securite.md) § 4 (POL-100, POL-120, POL-193, `self-or-guardian`) et § 8 (audit) ;
+- [docs/cadrage/HEALTHY-Guide-Conception-Technique.md](../cadrage/HEALTHY-Guide-Conception-Technique.md) A.1 à A.12, B.2, C, D.2, D.3 ;
+- [docs/cadrage/HEALTHY-Specifications-Fonctionnelles-Comptes.md](../cadrage/HEALTHY-Specifications-Fonctionnelles-Comptes.md) : US-001 (critère 4), US-003 à US-006, US-016 (comptes patients), US-018, RG-001 à RG-009, RG-019, RG-080 et § 5 (écrans) ; [chapeau](../cadrage/HEALTHY-Specifications-Fonctionnelles.md) § 6 (stratégie et environnements de recette) ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) : 5 opérations ajoutées (`updateDependent`, `removeDependent`, `addDependentGuardian`, `getConsentRequirements`, `supportGetAccount`) et schémas des tags Patients, Conformité, Administration corrigés (Task 3) ;
+- [docs/events/catalogue-evenements.md](../events/catalogue-evenements.md) § 4 (« Plateforme (itération 13) »), § 6.2 et § 6.3 ;
+- [CLAUDE.md](../../CLAUDE.md) : conventions, langue.
+
+Décisions D1 à D17 du plan : découpage des US (D1), contrat d'abord (D2), second responsable par numéro (D3), consentements dans Compliance (D4), délégations et projection `guardianships` (D5), extension de Patient et claim `patient_id` (D6), RG-008 reporté (D7), SMS par Notification (D8), support (D9), suppression de compte (D10), écrans patients (D11), reprises de l'itération 11 (D12), environnement de recette k3s (D13), déploiement continu Flux CD (D14), images web (D15), pile et CI (D16), traçabilité (D17).
+
+Note : [implementation-notes/iteration-13.md](implementation-notes/iteration-13.md) ; cahier de recette : [recette/iteration-13.md](recette/iteration-13.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -204,3 +220,4 @@ Note : [implementation-notes/iteration-12.md](implementation-notes/iteration-12.
 | 10 | Socle front et mobile | ✅ Close le 07/12/2026 : tâches 1 à 11 réalisées, revue de fin d'itération traitée, recette jouée et prononcée OK (anomalie ANO-10-001 corrigée ; CT-10-012 iOS reporté à l'itération 11), CI de la PR verte ; branche `iteration/10_socle_front_mobile` (base du diff `f228580`) | [iteration-10](implementation-notes/iteration-10.md) |
 | 11 | Identité | ✅ Close le 08/12/2026 : tâches 1 à 11 réalisées, revue de fin d'itération traitée (deux tours), recette OK avec réserves (ANO-11-001 corrigée ; CT-11-017 iOS et mesure sur appareil réel à lever au plus tard à la recette de l'itération 13), CI de la PR verte ; branche `iteration/11_identite` (base du diff `cc663bd`) | [iteration-11](implementation-notes/iteration-11.md) |
 | 12 | Professionnels, établissements, vérification | ✅ Close le 11/12/2026 : tâches 1 à 13 réalisées, revue de fin d'itération traitée (REV-12-001 à 007), recette jouée et prononcée OK sans réserve (anomalies RCT-12-01 à 21 corrigées), CI de la PR verte ; branche `iteration/12_professionnels` (base du diff `3edda8a`) | [iteration-12](implementation-notes/iteration-12.md) |
+| 13 | Comptes patients et environnement de recette | 🟡 En cours : Tasks 1 à 3 réalisées (trace, cahier de recette CT-13-001 à 026, contrat et clients régénérés) ; point d'arrêt 1 en attente de validation de l'utilisateur (contrat, textes de consentement) ; branche `iteration/13_comptes_patients` (base du diff `c69aeb0`) | [iteration-13](implementation-notes/iteration-13.md) |

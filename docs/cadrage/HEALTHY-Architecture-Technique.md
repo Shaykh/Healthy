@@ -230,15 +230,20 @@ Règles communes : migrations EF Core versionnées et appliquées par l'image de
 
 | Table | Service | Colonnes principales |
 | --- | --- | --- |
-| `patients` (étendue) | Patient | + `phone_e164` (unique), `gender`, `address`, `commune_id`, `keycloak_user_id`, `status` |
-| `dependencies` | Patient | `guardian_patient_id`, `dependent_patient_id`, `relationship`, `legal_representative` |
-| `coverages` | Patient | `patient_id`, `kind` (cmu, insurance), `number`, `insurer_code`, `valid_to` (déclaratif) |
+| `patients` (étendue) | Patient | + `phone_e164` (unique parmi les comptes actifs : filtré sur `keycloak_user_id` non nul et `status` actif), `gender`, `address`, `commune_code`, `email`, `emergency_contact`, `keycloak_user_id` (unique), `status` (`active`, `deletion_pending`), `deletion_requested_at`, `deletion_effective_at`. **Écart (itération 13, D6)** : `commune_code` (code du référentiel de Directory) remplace `commune_id` ; les colonnes héritées et les routes `/api/patients` sont conservées |
+| `dependencies` | Patient | `guardian_patient_id`, `dependent_patient_id`, `relationship`, `legal_representative` ; au plus 2 responsables par personne à charge (RG-004, D3) |
+| `coverages` | Patient | `patient_id`, `kind` (cmu, insurance), `number`, `insurer_code`, `valid_to` (déclaratif ; non vérifié au MVP, RG-006) |
+| `deletion_requests` | Patient | `patient_id`, `requested_at`, `effective_at`, `cancelled_at`, `executed_at` (itération 13, D10) |
+| `support_patient_accounts` (vue en lecture seule) | Patient | identité, téléphone, statut, nombre de proches ; aucune couverture ni proche nominatif (itération 13, D9) |
 | `professionals` (étendue de `Staff`) | Staff | + `verification_status`, `order_number`, `gender`, `bio`, `keycloak_user_id`. **Écart (itération 12, D6)** : `professionals` est une **nouvelle table** à côté de l'agrégat hérité `Staff`, qui est conservé tel quel (ses routes `/api/staff` sont figées) ; le modèle récent fait foi pour la plateforme |
 | `memberships` | Staff | `professional_id` (nul tant que l'invitation n'est pas acceptée), `establishment_id`, `roles text[]`, `status` (invited, active, revoked, expired), empreinte SHA-256 du jeton d'invitation, `expires_at` (itération 12) |
 | `acts` | Staff | `establishment_id`, `professional_id`, `label`, `duration_minutes`, `fee_xof`, `deposit_xof`, `cmu_covered` |
 | `verification_documents` | Compliance | `subject_kind`, `subject_id`, `kind`, `file_name`, `content_type`, `size_bytes`, `object_key` (aléatoire), `uploaded_by`, `uploaded_at` (itération 12, D4) |
 | `admin_audit_log` | Compliance | `actor_id`, `actor_roles`, `action`, `subject_kind`, `subject_id`, `reason`, `occurred_at` (ajout seul : pas de `UPDATE` ni de `DELETE` pour le rôle applicatif ; itération 12, D14) |
-| `consents` | Compliance | `patient_id`, `kind`, `version`, `granted_at`, `revoked_at` |
+| `consents` | Compliance | `patient_id`, `kind`, `version`, `granted_at`, `granted_by_patient_id`, `revoked_at` ; RLS par `app.patient_id` (itération 13, D4) |
+| `guardianships` (projection) | Compliance (puis Appointment et Payment) | `guardian_patient_id`, `dependent_patient_id`, `legal_representative`, alimentée par les événements `patient.dependent-*` ; implémentation générique dans `Healthy.Shared.Infrastructure` (itération 13, D5) |
+| `patient_contacts` (projection) | Notification | `patient_id`, `phone_e164`, alimentée par `patient.registered` et `patient.phone-changed`, purgée à `patient.account-deleted` (itération 13, D8) |
+| `sms_log` | Notification | `patient_id`, numéro masqué, gabarit, statut, date d'envoi ; **sans contenu** (itération 13, D8) |
 | `health_data_access_log` | Compliance | `patient_id`, `actor_id`, `actor_kind`, `establishment_id`, `resource`, `action`, `reason`, `occurred_at` (ajout seul) |
 | `coverage_catalog` | Compliance | prestations couvertes par la CMU, établissements conventionnés (référentiel importé) |
 
@@ -329,11 +334,11 @@ flowchart LR
 
 | Sujet | Choix |
 | --- | --- |
-| Environnements | `dev` (local, Docker Compose existant), `recette` (cluster k3s réduit), `production` |
-| Manifestes | Kustomize par environnement dans `deploy/k8s/` (à créer) ; secrets injectés depuis OpenBao |
+| Environnements | `dev` (local, Docker Compose existant), `recette` (cluster k3s réduit), `production`. **Itération 13 (D13)** : la recette est un cluster k3s **à un nœud, local** (repli prévu, aucun hébergeur choisi), PostgreSQL en `StatefulSet` (CloudNativePG à l'itération 20), Ingress Traefik avec TLS, simulateurs actifs (SMS dans Mailpit), realms sans utilisateurs ni client de développement |
+| Manifestes | Kustomize par environnement dans `deploy/k8s/` (`base/`, `overlays/recette/`, créé à l'itération 13, D14) ; secrets injectés depuis OpenBao (itération 19) ; en recette, `Secret` Kubernetes créés par un script depuis un fichier local non versionné |
 | PostgreSQL dans le cluster | Opérateur CloudNativePG (Apache-2.0) : primaire, réplique, sauvegardes continues (WAL) vers MinIO du second site |
 | CI | Existant (`ci.yml`, `code-security.yml`, `images.yml`, `release.yml`) ; ajout des jobs : Angular workspace (3 apps), MAUI Android (Ubuntu), MAUI iOS (macOS, H8), authenticator Keycloak (Maven), tests de contrat OpenAPI |
-| CD | Déploiement en recette à chaque fusion sur `develop` ; production sur tag `vX.Y.Z` après validation ; migrations exécutées par un Job Kubernetes avant le déploiement des services |
+| CD | Déploiement en recette à chaque fusion sur `develop` ; production sur tag `vX.Y.Z` après validation ; migrations exécutées par un Job Kubernetes avant le déploiement des services. **Itération 13 (D14)** : modèle par tirage avec **Flux CD** (Apache-2.0) : images référencées par digest, mise à jour des digests de l'overlay de recette sur une branche dédiée `deploy/recette` (jamais sur `develop`), aucun accès entrant au cluster depuis GitHub ; job CI `k8s` (`kustomize build`, `kubeconform`) et smoke test après déploiement |
 | Mobile | Builds signés par la CI, publication manuelle sur les stores au MVP |
 
 ## 14. Observabilité, engagements, alertes

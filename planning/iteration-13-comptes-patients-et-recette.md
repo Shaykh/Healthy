@@ -74,15 +74,15 @@ Livrer la gestion complète du compte patient (US-001 c4, US-003 à US-006, US-0
 - Create: `docs/realisation/implementation-notes/iteration-13.md`
 - Modify: `docs/realisation/README.md` (section « Iteration 13 - Comptes patients et environnement de recette » : contrats ci-dessus ; statut), `docs/realisation/recette/matrice-tracabilite.md`
 
-- [ ] **Step 1:** créer la branche `iteration/13_comptes_patients` depuis `develop` à jour (après la fusion de l'itération 12) ; consigner la référence de base (`git rev-parse HEAD`).
-- [ ] **Step 2:** créer la note (décisions D1 à D17, réponses aux points ouverts, validations attendues, prérequis : Docker sous WSL, machine du cluster de recette selon D13, appareil Android réel pour D12).
-- [ ] **Step 3:** compléter la matrice (D17) : une ligne par critère d'US, critères reportés avec leur itération de vérification ; reprises de l'itération 11.
+- [x] **Step 1:** créer la branche `iteration/13_comptes_patients` depuis `develop` à jour (après la fusion de l'itération 12) ; consigner la référence de base (`git rev-parse HEAD`).
+- [x] **Step 2:** créer la note (décisions D1 à D17, réponses aux points ouverts, validations attendues, prérequis : Docker sous WSL, machine du cluster de recette selon D13, appareil Android réel pour D12).
+- [x] **Step 3:** compléter la matrice (D17) : une ligne par critère d'US, critères reportés avec leur itération de vérification ; reprises de l'itération 11.
 
 ### Task 2: Rédiger le cahier de recette
 
 **Files:** Create: `docs/realisation/recette/iteration-13.md`
 
-- [ ] **Step 1:** cas de test dérivés des critères d'acceptation ; prérequis de l'environnement de recette (URL, comptes de recette, lecture des SMS simulés dans Mailpit) ; pas-à-pas des cas manuels **joués sur l'environnement de recette k3s** (D13), sauf les volets mobiles (émulateur ou appareil réel) :
+- [x] **Step 1:** cas de test dérivés des critères d'acceptation ; prérequis de l'environnement de recette (URL, comptes de recette, lecture des SMS simulés dans Mailpit) ; pas-à-pas des cas manuels **joués sur l'environnement de recette k3s** (D13), sauf les volets mobiles (émulateur ou appareil réel) :
 
 | CT | Objet | Couvre | Type |
 | --- | --- | --- | --- |
@@ -119,10 +119,10 @@ Livrer la gestion complète du compte patient (US-001 c4, US-003 à US-006, US-0
 - Modify: `docs/api-reference/openapi.yaml`, `docs/events/catalogue-evenements.md`, `docs/cadrage/HEALTHY-Securite.md` (§ 4 : nouvelles opérations dans POL-100, POL-120, POL-193), `docs/cadrage/HEALTHY-Architecture-Technique.md` (§ 7 : colonnes de D6, `consents.granted_by_patient_id`, `sms_log`, projections ; § 13 : D13 et D14)
 - Regenerate: `Healthy.Web/projects/shared/api/src/generated/`, `Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/`
 
-- [ ] **Step 1:** routes, schémas et codes d'erreur de D2 (avec `operationId`, `x-service`, `x-policy`, `x-abac`, `IdempotencyKey` sur `addDependent`, `addDependentGuardian`, `grantConsent`) ; doublon `'403'` retiré (un test de lecture stricte du YAML, sans clé en double, est ajouté au test de couverture de Patient).
-- [ ] **Step 2:** catalogue § 6 : `patient.registered` (+ `Phone`, classé `personal`, D8), `patient.profile-updated` (identifiants et champs modifiés, sans valeur), `patient.dependent-added` (+ `GuardianKind`), `patient.dependent-guardian-added`, `patient.dependent-updated`, `patient.dependent-removed`, `patient.phone-changed` (`OldPhone`, `NewPhone`, `personal`, Notification seule), `patient.deletion-requested`, `patient.deletion-cancelled`, `patient.account-deleted`, `patient.admin-action-recorded` ; `compliance.consent-granted` et `-revoked` (+ `GrantedByPatientId`) ; consommateurs (Compliance ne consomme plus `patient.registered`, D4) ; règle 6.3 précisée (téléphone d'un patient seulement dans `patient.registered` et `patient.phone-changed`, consommés par Notification seule) ; fiche § 4 de chaque événement, statut « Réalisé (itération 13) » posé à la Task 14.
-- [ ] **Step 3:** régénérer les deux clients ; `ContractCoverageTests` des services touchés verts.
-- [ ] **Step 4: Vérifier**
+- [x] **Step 1:** routes, schémas et codes d'erreur de D2 (avec `operationId`, `x-service`, `x-policy`, `x-abac`, `IdempotencyKey` sur `addDependent`, `addDependentGuardian`, `grantConsent`) ; doublon `'403'` retiré (un test de lecture stricte du YAML, sans clé en double, est ajouté au test de couverture de Patient).
+- [x] **Step 2:** catalogue § 6 : `patient.registered` (+ `Phone`, classé `personal`, D8), `patient.profile-updated` (identifiants et champs modifiés, sans valeur), `patient.dependent-added` (+ `GuardianKind`), `patient.dependent-guardian-added`, `patient.dependent-updated`, `patient.dependent-removed`, `patient.phone-changed` (`OldPhone`, `NewPhone`, `personal`, Notification seule), `patient.deletion-requested`, `patient.deletion-cancelled`, `patient.account-deleted`, `patient.admin-action-recorded` ; `compliance.consent-granted` et `-revoked` (+ `GrantedByPatientId`) ; consommateurs (Compliance ne consomme plus `patient.registered`, D4) ; règle 6.3 précisée (téléphone d'un patient seulement dans `patient.registered` et `patient.phone-changed`, consommés par Notification seule) ; fiche § 4 de chaque événement, statut « Réalisé (itération 13) » posé à la Task 14.
+- [x] **Step 3:** régénérer les deux clients ; `ContractCoverageTests` des services touchés verts.
+- [x] **Step 4: Vérifier**
 ```
 cd Healthy.Web && npm run generate:api && git status --porcelain projects/shared/api
 npx ng build patient-web && npx ng build backoffice

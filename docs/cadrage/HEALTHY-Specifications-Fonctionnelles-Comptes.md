@@ -58,7 +58,7 @@ stateDiagram-v2
 
 ### US-001 — S'inscrire avec mon numéro de téléphone
 **En tant que** patient **je veux** créer mon compte avec mon numéro et un code reçu par SMS **afin de** prendre rendez-vous sans retenir de mot de passe.
-**Couvre** : PAT-001, PAT-002 · **Règles** : RG-001, RG-002, RG-003, RG-009 · **Politique** : POL-120 · **Contrats** : realm Keycloak « patients », `updateMyPatientProfile`, `grantConsent` · `patient.registered`
+**Couvre** : PAT-001, PAT-002 · **Règles** : RG-001, RG-002, RG-003, RG-009 · **Politique** : POL-120 · **Contrats** : realm Keycloak « patients », `updateMyPatientProfile`, `getConsentRequirements`, `grantConsent` · `patient.registered`, `compliance.consent-granted`
 **Critères d'acceptation**
 - Étant donné un numéro valide jamais inscrit, quand je saisis le code reçu dans les 5 minutes, alors mon compte est créé et je complète mon profil.
 - Étant donné un code erroné saisi 3 fois, quand je réessaie, alors je dois demander un nouveau code.
@@ -74,14 +74,14 @@ stateDiagram-v2
 
 ### US-003 — Compléter mon profil et ma couverture
 **En tant que** patient **je veux** renseigner mon identité, mon adresse et ma carte CMU ou mon assurance **afin de** réserver plus vite et savoir où je suis couvert.
-**Couvre** : PAT-004, PAT-005, PAT-010, PAT-011, PAT-012, CI-001, CI-003 · **Règles** : RG-005, RG-006 · **Politique** : POL-120 · **Contrats** : `getMyPatientProfile`, `updateMyPatientProfile` · `patient.updated`
+**Couvre** : PAT-004, PAT-005, PAT-010, PAT-011, PAT-012, CI-001, CI-003 · **Règles** : RG-005, RG-006 · **Politique** : POL-120 · **Contrats** : `getMyPatientProfile`, `updateMyPatientProfile` · `patient.profile-updated`
 **Critères d'acceptation**
 - Étant donné un profil sans sexe, quand je tente de réserver, alors on me demande de le compléter avant de continuer.
 - Étant donné un numéro CMU saisi, quand j'affiche mon profil, alors il apparaît avec la mention « non vérifiée ».
 
 ### US-004 — Ajouter une personne à ma charge
 **En tant que** patient **je veux** ajouter mon enfant ou un parent âgé **afin de** gérer ses rendez-vous.
-**Couvre** : PAT-008, PAT-009, CI-002 · **Règles** : RG-003, RG-004 · **Politique** : POL-120 · **Contrats** : `addDependent`, `listMyDependents` · `patient.dependent-added`
+**Couvre** : PAT-008, PAT-009, CI-002 · **Règles** : RG-003, RG-004 · **Politique** : POL-120 · **Contrats** : `addDependent`, `listMyDependents`, `updateDependent`, `removeDependent`, `addDependentGuardian` · `patient.dependent-added`, `patient.dependent-guardian-added`, `patient.dependent-updated`, `patient.dependent-removed`
 **Critères d'acceptation**
 - Étant donné un enfant ajouté comme représentant légal, quand je réserve, alors je peux choisir mon enfant comme patient.
 - Étant donné une personne qui a déjà 2 responsables, quand un troisième tente de l'ajouter, alors la demande est refusée.
@@ -95,7 +95,7 @@ stateDiagram-v2
 
 ### US-006 — Demander la suppression de mon compte
 **En tant que** patient **je veux** fermer mon compte **afin de** ne plus figurer sur la plateforme.
-**Couvre** : PAT-015 · **Règles** : RG-007 · **Politique** : POL-120 · **Contrats** : `requestAccountDeletion`
+**Couvre** : PAT-015 · **Règles** : RG-007 · **Politique** : POL-120 · **Contrats** : `requestAccountDeletion` · `patient.deletion-requested`, `patient.deletion-cancelled`, `patient.account-deleted`
 **Critères d'acceptation**
 - Étant donné une demande confirmée, quand 30 jours passent sans reconnexion, alors mes données administratives sont anonymisées et je reçois un SMS de confirmation.
 - Étant donné un rendez-vous futur, quand je demande la suppression, alors on me propose de l'annuler d'abord.
@@ -163,7 +163,7 @@ stateDiagram-v2
 
 ### US-016 — Assister un utilisateur
 **En tant qu'**agent de support **je veux** retrouver un compte par téléphone ou e-mail **afin d'**aider la personne, sans voir ses données de santé.
-**Couvre** : ADM-002, ADM-015 · **Règles** : RG-019 · **Politique** : POL-193 · **Contrats** : `supportSearchAccounts` (patients), `supportSearchProfessionals` (professionnels, itération 12)
+**Couvre** : ADM-002, ADM-015 · **Règles** : RG-019 · **Politique** : POL-193 · **Contrats** : `supportSearchAccounts` et `supportGetAccount` (patients, itération 13), `supportSearchProfessionals` (professionnels, itération 12)
 **Critères d'acceptation**
 - Étant donné une recherche par téléphone, quand le compte existe, alors je vois identité, statut et rendez-vous sans motif ; la consultation est journalisée.
 
@@ -176,7 +176,7 @@ stateDiagram-v2
 
 ### US-018 — Récupérer l'accès à mon compte
 **En tant que** patient **je veux** retrouver mon compte après un changement de téléphone ou de numéro **afin de** ne pas perdre mes rendez-vous et mes proches.
-**Couvre** : PAT-003 · **Règles** : RG-002, RG-080 · **Politiques** : POL-193 · **Contrats** : realm Keycloak « patients », `supportChangePatientPhone`
+**Couvre** : PAT-003 · **Règles** : RG-002, RG-080 · **Politiques** : POL-193 · **Contrats** : realm Keycloak « patients », `supportChangePatientPhone` · `patient.phone-changed`
 **Critères d'acceptation**
 - Étant donné un nouveau téléphone avec le même numéro, quand je me connecte, alors un OTP suffit et je retrouve tout.
 - Étant donné un numéro perdu, quand le support a vérifié mon identité et saisi mon nouveau numéro, alors je reçois un SMS sur les deux numéros, mes anciennes sessions sont fermées et je me connecte avec le nouveau.

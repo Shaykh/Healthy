@@ -35,6 +35,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string PhoneMasked { get; set; }
 #endif
+        /// <summary>The status property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.PatientSummary_status? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientSummary"/> and sets the default values.
         /// </summary>
@@ -64,6 +66,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "displayName", n => { DisplayName = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "phoneMasked", n => { PhoneMasked = n.GetStringValue(); } },
+                { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PatientSummary_status>(); } },
             };
         }
         /// <summary>
@@ -77,6 +80,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteStringValue("displayName", DisplayName);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("phoneMasked", PhoneMasked);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PatientSummary_status>("status", Status);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

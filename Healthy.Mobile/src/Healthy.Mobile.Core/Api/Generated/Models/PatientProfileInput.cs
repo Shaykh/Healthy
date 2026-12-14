@@ -52,10 +52,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         /// <summary>The emergencyContact property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput_emergencyContact? EmergencyContact { get; set; }
+        public global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact? EmergencyContact { get; set; }
 #nullable restore
 #else
-        public global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput_emergencyContact EmergencyContact { get; set; }
+        public global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact EmergencyContact { get; set; }
 #endif
         /// <summary>The firstName property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -81,7 +81,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string LastName { get; set; }
 #endif
-        /// <summary>E.164, ex. +2250700000001</summary>
+        /// <summary>E.164, ex. +2250700000001. Ignoré par `updateMyPatientProfile` (le téléphone est celui du compte, D6).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Phone { get; set; }
@@ -119,7 +119,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "coverages", n => { Coverages = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Coverage>(global::Healthy.Mobile.Core.Api.Generated.Models.Coverage.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "dateOfBirth", n => { DateOfBirth = n.GetDateValue(); } },
                 { "email", n => { Email = n.GetStringValue(); } },
-                { "emergencyContact", n => { EmergencyContact = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput_emergencyContact>(global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput_emergencyContact.CreateFromDiscriminatorValue); } },
+                { "emergencyContact", n => { EmergencyContact = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact>(global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact.CreateFromDiscriminatorValue); } },
                 { "firstName", n => { FirstName = n.GetStringValue(); } },
                 { "gender", n => { Gender = n.GetStringValue(); } },
                 { "lastName", n => { LastName = n.GetStringValue(); } },
@@ -138,7 +138,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Coverage>("coverages", Coverages);
             writer.WriteDateValue("dateOfBirth", DateOfBirth);
             writer.WriteStringValue("email", Email);
-            writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput_emergencyContact>("emergencyContact", EmergencyContact);
+            writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact>("emergencyContact", EmergencyContact);
             writer.WriteStringValue("firstName", FirstName);
             writer.WriteStringValue("gender", Gender);
             writer.WriteStringValue("lastName", LastName);

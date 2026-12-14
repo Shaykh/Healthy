@@ -82,12 +82,12 @@ Chaque politique est une constante de `Policies` (Shared) et un identifiant `POL
 
 | ID | Politique | Rôles acceptés | ABAC | Utilisée par (exemples d'`operationId`) |
 | --- | --- | --- | --- | --- |
-| POL-100 | `Public` | Anonyme autorisé | `none` | `searchDirectory`, `getProfessionalPublicProfile`, `getEstablishmentPublicProfile`, `listReferentials`, `listAvailableSlots`, `getCoverageCatalog` |
+| POL-100 | `Public` | Anonyme autorisé | `none` | `searchDirectory`, `getProfessionalPublicProfile`, `getEstablishmentPublicProfile`, `listReferentials`, `listAvailableSlots`, `getCoverageCatalog`, `getConsentRequirements` (itération 13) |
 | POL-101 | `ProviderWebhook` | Anonyme, signature obligatoire | `verified-signature` | `receivePaymentWebhook` |
 | POL-102 | `AuthenticatedSelf` | Tout utilisateur authentifié | `self` | `listMyNotifications`, `markNotificationRead` |
 | POL-110 | `CreateEstablishment` | `professional` | – | `createEstablishment`, `getMyEstablishments` |
 | POL-111 | `ManageEstablishment` | Établissement : `establishment_admin` | `active-establishment` | `getEstablishment`, `updateEstablishment`, `submitEstablishmentForVerification`, `listSites`, `addSite`, `listMembers`, `inviteMember`, `updateMemberRoles`, `revokeMembership`, `getEstablishmentSettings`, `updateEstablishmentSettings` |
-| POL-120 | `PatientSelf` | `patient` | `self-or-guardian` | `getMyPatientProfile`, `updateMyPatientProfile`, `listMyDependents`, `addDependent`, `listMyAppointments`, `listMyInvoices`, `getInvoiceReceipt`, `listMyFavorites`, `addFavorite`, `removeFavorite`, `requestAccountDeletion`, `listMyConsents`, `grantConsent`, `revokeConsent`, `getMyAccessLog`, `updateMyNotificationPreferences` |
+| POL-120 | `PatientSelf` | `patient` | `self-or-guardian` | `getMyPatientProfile`, `updateMyPatientProfile`, `listMyDependents`, `addDependent`, `updateDependent`, `removeDependent`, `addDependentGuardian` (itération 13 : représentant légal pour la modification et le second responsable), `listMyAppointments`, `listMyInvoices`, `getInvoiceReceipt`, `listMyFavorites`, `addFavorite`, `removeFavorite`, `requestAccountDeletion`, `listMyConsents`, `grantConsent`, `revokeConsent`, `getMyAccessLog`, `updateMyNotificationPreferences` |
 | POL-130 | `ReadEstablishmentPatients` | Établissement : `practitioner`, `replacement`, `secretary`, `reception` | `active-establishment` ; patient lié à l'établissement par un rendez-vous | `searchEstablishmentPatients`, `getEstablishmentPatient` |
 | POL-131 | `RegisterEstablishmentPatient` | Établissement : `secretary`, `reception` | `active-establishment` | `registerPatientForEstablishment` (RDV-022) |
 | POL-140 | `ProfessionalSelf` | `professional` | `self` | `getMyProfessionalProfile`, `updateMyProfessionalProfile`, `submitProfessionalForVerification`, `uploadVerificationDocument`, `getInvitation`, `acceptInvitation` (`self` : l'e-mail du compte est celui de l'invitation) |
@@ -106,7 +106,7 @@ Chaque politique est une constante de `Policies` (Shared) et un identifiant `POL
 | POL-190 | `VerifyAccounts` | `verifier`, `platform_admin` | – | `listPendingProfessionalVerifications`, `listPendingEstablishmentVerifications`, `getProfessionalForVerification`, `getEstablishmentForVerification`, `verifyProfessional`, `rejectProfessional`, `verifyEstablishment`, `rejectEstablishment` |
 | POL-191 | `ReadVerificationDocument` | `verifier`, `platform_admin` ; `professional` | `self` pour le professionnel (ou l'administrateur de l'établissement propriétaire) | `getVerificationDocument`, `listVerificationDocuments` |
 | POL-192 | `AdministerPlatform` | `platform_admin` | – | `suspendProfessional`, `suspendEstablishment`, `upsertReferential`, `listPlatformPayments`, `getPlatformSettings`, `updatePlatformSettings` |
-| POL-193 | `SupportAccounts` | `support`, `platform_admin` | Données administratives seulement | `supportSearchAccounts`, `supportSearchProfessionals`, `supportChangePatientPhone` |
+| POL-193 | `SupportAccounts` | `support`, `platform_admin` | Données administratives seulement | `supportSearchAccounts`, `supportGetAccount` (itération 13), `supportSearchProfessionals`, `supportChangePatientPhone` |
 
 **Politique de repli** inchangée : tout endpoint sans politique exige un utilisateur authentifié ; un test vérifie qu'aucune route de `openapi.yaml` n'est dépourvue de `x-policy`.
 

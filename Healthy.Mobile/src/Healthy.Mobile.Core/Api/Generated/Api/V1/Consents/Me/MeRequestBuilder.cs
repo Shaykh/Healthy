@@ -22,7 +22,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public MeRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/consents/me", pathParameters)
+        public MeRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/consents/me{?patientId*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,24 +30,25 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public MeRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/consents/me", rawUrl)
+        public MeRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/consents/me{?patientId*}", rawUrl)
         {
         }
         /// <summary>
-        /// Lister mes consentements
+        /// Historique des consentements (accordés et retirés) et indicateur `consentsComplete` (conditions d&apos;utilisation et traitement des données accordés pour la version en vigueur, RG-009). Un représentant légal et un aidant lisent ceux d&apos;une personne à leur charge (`patientId`) ; `404` hors de cette portée.
         /// </summary>
-        /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.Consent&gt;</returns>
+        /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Consents"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.Consent>?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.Consents?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me.MeRequestBuilder.MeRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.Consent>> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.Consents> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me.MeRequestBuilder.MeRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
@@ -55,22 +56,22 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me
             {
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
-            var collectionResult = await RequestAdapter.SendCollectionAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Consent>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Consent.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
-            return collectionResult?.AsList();
+            return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Consents>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Consents.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Lister mes consentements
+        /// Historique des consentements (accordés et retirés) et indicateur `consentsComplete` (conditions d&apos;utilisation et traitement des données accordés pour la version en vigueur, RG-009). Un représentant légal et un aidant lisent ceux d&apos;une personne à leur charge (`patientId`) ; `404` hors de cette portée.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me.MeRequestBuilder.MeRequestBuilderGetQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me.MeRequestBuilder.MeRequestBuilderGetQueryParameters>> requestConfiguration = default)
         {
 #endif
             var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
@@ -86,6 +87,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me.MeRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me.MeRequestBuilder(rawUrl, RequestAdapter);
+        }
+        /// <summary>
+        /// Historique des consentements (accordés et retirés) et indicateur `consentsComplete` (conditions d&apos;utilisation et traitement des données accordés pour la version en vigueur, RG-009). Un représentant légal et un aidant lisent ceux d&apos;une personne à leur charge (`patientId`) ; `404` hors de cette portée.
+        /// </summary>
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        public partial class MeRequestBuilderGetQueryParameters 
+        {
+            /// <summary>Personne à charge concernée ; absent, le demandeur</summary>
+            [QueryParameter("patientId")]
+            public Guid? PatientId { get; set; }
         }
     }
 }

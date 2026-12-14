@@ -615,6 +615,7 @@ paths:
     post:
       operationId: requestAccountDeletion
       summary: Demander la suppression de mon compte (effective après 30 jours)
+      description: 'La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l''échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d''une personne à charge, et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.'
       tags:
       - Patients
       x-service: Patient
@@ -632,6 +633,8 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '400':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/patients/me/favorites:
     get:
@@ -945,10 +948,41 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
+  /api/v1/support/accounts/{patientId}:
+    get:
+      operationId: supportGetAccount
+      summary: Consulter la fiche administrative d'un compte patient pour l'assistance
+      description: 'Identité, téléphone masqué sauf les 2 derniers chiffres, statut, nombre de proches (sans détail) et date d''inscription (RG-019) ; aucune couverture, aucun proche nominatif ni donnée de santé ; aucun rendez-vous avant l''itération 16. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).'
+      tags:
+      - Administration
+      x-service: Patient
+      x-policy: POL-193
+      x-abac: none
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportPatientAccount'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /api/v1/support/accounts/{patientId}/phone:
     post:
       operationId: supportChangePatientPhone
       summary: Changer le numéro d'un patient après vérification d'identité (numéro perdu)
+      description: 'Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l''ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d''un autre compte actif (US-018 critère 3). `400` si `newPhone` n''est pas au format E.164.'
       tags:
       - Administration
       x-service: Patient
@@ -981,6 +1015,8 @@ paths:
         '404':
           $ref: '#/components/responses/Problem'
         '400':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/professionals/me:
     get:
@@ -1557,6 +1593,7 @@ paths:
     get:
       operationId: getMyPatientProfile
       summary: Mon profil patient
+      description: '`404` tant que le profil n''est pas créé (premier `updateMyPatientProfile`). `missingFields` liste les champs manquants pour réserver (RG-005) ; `status` vaut `deletion_pending` pendant le délai de suppression (RG-007).'
       tags:
       - Patients
       x-service: Patient
@@ -1573,9 +1610,12 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
     put:
       operationId: updateMyPatientProfile
       summary: Compléter ou modifier mon profil patient (y compris CMU et assurance déclaratives)
+      description: 'Le premier appel crée le patient (clé : `sub` du jeton) et publie `patient.registered` ; les suivants publient `patient.profile-updated`. Le téléphone est celui du compte Keycloak, jamais celui du corps (D6 de l''itération 13 : le changement de numéro passe par l''OTP ou le support). Refus `400` `patient.underage` si la date de naissance donne moins de 18 ans (RG-003, US-001 critère 4) : le message invite un adulte à ajouter la personne comme proche. Les couvertures sont déclaratives, `verified` vaut toujours `false` (RG-006).'
       tags:
       - Patients
       x-service: Patient
@@ -1623,6 +1663,7 @@ paths:
     post:
       operationId: addDependent
       summary: Ajouter une personne à charge
+      description: 'Crée toujours une nouvelle personne à charge (aucun rapprochement par nom et date de naissance, D3) ; l''appelant en est le premier responsable, `legalRepresentative` précise sa nature (représentant légal ou aidant, RG-004). Publie `patient.dependent-added`.'
       tags:
       - Patients
       x-service: Patient
@@ -1648,6 +1689,112 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '400':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/dependents/{dependentId}:
+    put:
+      operationId: updateDependent
+      summary: Modifier une personne à ma charge
+      description: 'Réservé à un représentant légal de la personne ; l''aidant reçoit `403`. `404` si la personne n''est pas à la charge de l''appelant (hors portée). Publie `patient.dependent-updated` (RG-004).'
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - name: dependentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DependentInput'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeDependent
+      summary: Retirer une personne de ma charge
+      description: 'Retire le lien de responsabilité de l''appelant ; la personne n''est pas supprimée. Refus `409` `patient.last_legal_representative` si le retrait laisse un mineur sans représentant légal (RG-003, RG-004, US-004 critère 2). `404` si la personne n''est pas à la charge de l''appelant. Publie `patient.dependent-removed`.'
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - name: dependentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Retirée
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/dependents/{dependentId}/guardians:
+    post:
+      operationId: addDependentGuardian
+      summary: Ajouter un second responsable à une personne à ma charge
+      description: 'Réservé à un représentant légal de la personne. Le second responsable est désigné par le numéro de téléphone de son compte patient (D3) ; un numéro sans compte renvoie `404`, sans distinguer ce cas de celui d''une personne hors portée. Refus `409` `patient.guardian_limit_reached` si la personne a déjà 2 responsables (RG-004, US-004 critère 2). Publie `patient.dependent-guardian-added`.'
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self-or-guardian
+      parameters:
+      - name: dependentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DependentGuardianInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientProfile'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/patients:
     get:
@@ -1741,7 +1888,8 @@ paths:
   /api/v1/support/accounts:
     get:
       operationId: supportSearchAccounts
-      summary: Rechercher un compte pour l'assistance (données administratives)
+      summary: Rechercher un compte patient par numéro de téléphone pour l'assistance (données administratives)
+      description: 'Recherche par numéro E.164 exact, aucun résultat partiel (RG-019) ; téléphone masqué sauf les 2 derniers chiffres. Aucun résultat : liste vide. Chaque consultation est journalisée (`patient.admin-action-recorded`, action `support-view`).'
       tags:
       - Administration
       x-service: Patient
@@ -1753,10 +1901,8 @@ paths:
       - $ref: '#/components/parameters/Fields'
       - name: phone
         in: query
-        schema:
-          type: string
-      - name: email
-        in: query
+        required: true
+        description: Numéro E.164 exact, ex. +2250700000001
         schema:
           type: string
       responses:
@@ -2698,12 +2844,21 @@ paths:
   /api/v1/consents/me:
     get:
       operationId: listMyConsents
-      summary: Lister mes consentements
+      summary: Lister mes consentements (ou ceux d'une personne à ma charge)
+      description: 'Historique des consentements (accordés et retirés) et indicateur `consentsComplete` (conditions d''utilisation et traitement des données accordés pour la version en vigueur, RG-009). Un représentant légal et un aidant lisent ceux d''une personne à leur charge (`patientId`) ; `404` hors de cette portée.'
       tags:
       - Conformité
       x-service: Compliance
       x-policy: POL-120
       x-abac: self-or-guardian
+      parameters:
+      - name: patientId
+        in: query
+        required: false
+        description: Personne à charge concernée ; absent, le demandeur
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: Succès
@@ -2715,10 +2870,30 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/consents/requirements:
+    get:
+      operationId: getConsentRequirements
+      summary: Obtenir les textes et versions de consentement en vigueur
+      description: 'Anonyme : les textes sont affichés avant l''inscription (RG-009). Versions en configuration de Compliance (`Consents:CurrentVersions`) en attendant US-083. Textes provisoires de la version 2026-12, texte juridique définitif à fournir avant la production.'
+      tags:
+      - Conformité
+      x-service: Compliance
+      x-policy: POL-100
+      x-abac: none
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentRequirements'
   /api/v1/consents:
     post:
       operationId: grantConsent
       summary: Accorder un consentement
+      description: 'Pour soi ou, avec `patientId`, pour une personne à charge dont l''appelant est représentant légal. Un consentement est accordé pour une version précise : refus `400` `compliance.unknown_consent_version` pour toute autre version que celle en vigueur ; refus `403` `compliance.consent_requires_legal_representative` pour un aidant (RG-004, US-004 critère 3). Inscription : `terms_of_use` et `data_processing` juste après le profil. Publie `compliance.consent-granted`.'
       tags:
       - Conformité
       x-service: Compliance
@@ -2749,6 +2924,7 @@ paths:
     post:
       operationId: revokeConsent
       summary: Retirer un consentement
+      description: 'Le retrait conserve la ligne (historique) ; un nouveau `grantConsent` le rétablit (US-005). Refus `403` `compliance.consent_requires_legal_representative` pour un aidant. `404` hors de la portée du demandeur. Publie `compliance.consent-revoked`.'
       tags:
       - Conformité
       x-service: Compliance
@@ -3567,6 +3743,18 @@ components:
         validTo:
           type: string
           format: date
+        verified:
+          type: boolean
+          readOnly: true
+          default: false
+          description: Toujours `false` au MVP, la couverture étant déclarative (RG-006) ; l'interface affiche « non vérifiée »
+    EmergencyContact:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
     PatientProfileInput:
       type: object
       properties:
@@ -3581,7 +3769,7 @@ components:
           type: string
         phone:
           type: string
-          description: E.164, ex. +2250700000001
+          description: E.164, ex. +2250700000001. Ignoré par `updateMyPatientProfile` (le téléphone est celui du compte, D6).
         email:
           type: string
         communeCode:
@@ -3589,12 +3777,7 @@ components:
         address:
           type: string
         emergencyContact:
-          type: object
-          properties:
-            name:
-              type: string
-            phone:
-              type: string
+          $ref: '#/components/schemas/EmergencyContact'
         coverages:
           type: array
           items:
@@ -3620,6 +3803,39 @@ components:
           type: string
         phone:
           type: string
+        email:
+          type: string
+        communeCode:
+          type: string
+        address:
+          type: string
+        emergencyContact:
+          $ref: '#/components/schemas/EmergencyContact'
+        status:
+          type: string
+          enum:
+          - active
+          - deletion_pending
+        deletionEffectiveAt:
+          type: string
+          format: date-time
+          description: Présente quand `status` vaut `deletion_pending` (RG-007)
+        missingFields:
+          type: array
+          description: Champs manquants pour réserver (RG-005) ; vide quand le profil est complet
+          items:
+            type: string
+            enum:
+            - firstName
+            - lastName
+            - dateOfBirth
+            - gender
+        relationship:
+          type: string
+          description: Présente quand le profil est lu comme personne à charge
+        legalRepresentative:
+          type: boolean
+          description: Présente quand le profil est lu comme personne à charge ; vrai si l'appelant en est représentant légal
         coverages:
           type: array
           items:
@@ -3649,6 +3865,18 @@ components:
       - lastName
       - dateOfBirth
       - relationship
+    DependentGuardianInput:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: Numéro E.164 du compte patient du second responsable
+        legalRepresentative:
+          type: boolean
+          description: Vrai pour un représentant légal, faux pour un aidant (RG-004)
+      required:
+      - phone
+      - legalRepresentative
     PatientSummary:
       type: object
       properties:
@@ -3662,6 +3890,11 @@ components:
           format: date
         phoneMasked:
           type: string
+        status:
+          type: string
+          enum:
+          - active
+          - deletion_pending
     PagedPatientSummaries:
       type: object
       properties:
@@ -4194,15 +4427,19 @@ components:
         kind:
           type: string
           enum:
+          - terms_of_use
+          - data_processing
           - health_data_processing
           - teleconsultation
           - record_sharing
           - marketing
         version:
           type: string
+          description: Version en vigueur du texte (`getConsentRequirements`) ; toute autre est refusée (`compliance.unknown_consent_version`)
         patientId:
           type: string
           format: uuid
+          description: Personne à charge concernée ; absent, le demandeur
       required:
       - kind
       - version
@@ -4212,6 +4449,9 @@ components:
         id:
           type: string
           format: uuid
+        patientId:
+          type: string
+          format: uuid
         kind:
           type: string
         version:
@@ -4219,13 +4459,58 @@ components:
         grantedAt:
           type: string
           format: date-time
+        grantedByPatientId:
+          type: string
+          format: uuid
+          description: Patient qui a accordé le consentement (le représentant légal pour une personne à charge)
         revokedAt:
           type: string
           format: date-time
     Consents:
-      type: array
-      items:
-        $ref: '#/components/schemas/Consent'
+      type: object
+      properties:
+        patientId:
+          type: string
+          format: uuid
+        consentsComplete:
+          type: boolean
+          description: Vrai quand `terms_of_use` et `data_processing` sont accordés pour la version en vigueur et non retirés (RG-009) ; sinon le patient ne peut que rechercher
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+    ConsentRequirement:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - terms_of_use
+          - data_processing
+        version:
+          type: string
+        required:
+          type: boolean
+        text:
+          type: string
+    ConsentRequirements:
+      type: object
+      description: Textes et versions de consentement en vigueur ; textes provisoires de la version 2026-12, à remplacer par le texte juridique définitif avant la production
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentRequirement'
+      example:
+        items:
+        - kind: terms_of_use
+          version: '2026-12'
+          required: true
+          text: "Conditions d'utilisation de Seneya (version provisoire 2026-12). Seneya vous permet de rechercher un professionnel de santé, de prendre rendez-vous et de gérer votre compte ainsi que celui de vos proches. Vous vous engagez à fournir des informations exactes, à ne pas utiliser le compte d'un tiers et à n'ajouter comme proche qu'une personne dont vous êtes le représentant légal ou l'aidant. Votre compte est lié à votre numéro de téléphone. Vous pouvez demander sa suppression à tout moment : elle prend effet 30 jours après la demande et est annulée si vous vous reconnectez avant cette date. Seneya ne fournit aucun conseil médical ; en cas d'urgence, appelez le 185 (SAMU)."
+        - kind: data_processing
+          version: '2026-12'
+          required: true
+          text: "Traitement de vos données personnelles (version provisoire 2026-12). Seneya traite vos données d'identité, de contact et de couverture, ainsi que celles des proches que vous déclarez, pour gérer votre compte, vos rendez-vous et vos paiements. Vos données de santé ne sont accessibles qu'aux professionnels qui vous prennent en charge, et chaque accès est journalisé. Vos données ne sont ni vendues ni utilisées à des fins publicitaires. Vous pouvez retirer ce consentement à tout moment ; sans lui, vous pouvez seulement rechercher des professionnels. Vous disposez d'un droit d'accès, de rectification et de suppression de vos données (loi n° 2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel)."
     AccessLogEntry:
       type: object
       properties:
@@ -4420,6 +4705,34 @@ components:
           format: date-time
         updatedBy:
           type: string
+    SupportPatientAccount:
+      type: object
+      description: Données administratives d'un compte patient pour l'assistance (RG-019) ; aucune couverture, aucun proche nominatif, aucune donnée de santé
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        phoneMasked:
+          type: string
+          description: Téléphone masqué sauf les 2 derniers chiffres
+        status:
+          type: string
+          enum:
+          - active
+          - deletion_pending
+        dependentsCount:
+          type: integer
+          description: Nombre de proches, sans détail
+        registeredAt:
+          type: string
+          format: date-time
     PhoneChangeInput:
       type: object
       properties:

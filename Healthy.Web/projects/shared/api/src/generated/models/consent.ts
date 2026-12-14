@@ -3,8 +3,14 @@
 
 export interface Consent {
   grantedAt?: string;
+
+  /**
+   * Patient qui a accordé le consentement (le représentant légal pour une personne à charge)
+   */
+  grantedByPatientId?: string;
   id?: string;
   kind?: string;
+  patientId?: string;
   revokedAt?: string;
   version?: string;
 }

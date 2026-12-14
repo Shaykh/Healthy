@@ -15,6 +15,22 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>The address property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Address { get; set; }
+#nullable restore
+#else
+        public string Address { get; set; }
+#endif
+        /// <summary>The communeCode property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? CommuneCode { get; set; }
+#nullable restore
+#else
+        public string CommuneCode { get; set; }
+#endif
         /// <summary>The coverages property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -25,6 +41,24 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The dateOfBirth property</summary>
         public Date? DateOfBirth { get; set; }
+        /// <summary>Présente quand `status` vaut `deletion_pending` (RG-007)</summary>
+        public DateTimeOffset? DeletionEffectiveAt { get; set; }
+        /// <summary>The email property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Email { get; set; }
+#nullable restore
+#else
+        public string Email { get; set; }
+#endif
+        /// <summary>The emergencyContact property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact? EmergencyContact { get; set; }
+#nullable restore
+#else
+        public global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact EmergencyContact { get; set; }
+#endif
         /// <summary>The firstName property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -51,6 +85,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string LastName { get; set; }
 #endif
+        /// <summary>Présente quand le profil est lu comme personne à charge ; vrai si l&apos;appelant en est représentant légal</summary>
+        public bool? LegalRepresentative { get; set; }
+        /// <summary>Champs manquants pour réserver (RG-005) ; vide quand le profil est complet</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile_missingFields?>? MissingFields { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile_missingFields?> MissingFields { get; set; }
+#endif
         /// <summary>The phone property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -59,6 +103,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Phone { get; set; }
 #endif
+        /// <summary>Présente quand le profil est lu comme personne à charge</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Relationship { get; set; }
+#nullable restore
+#else
+        public string Relationship { get; set; }
+#endif
+        /// <summary>The status property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile_status? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile"/> and sets the default values.
         /// </summary>
@@ -84,13 +138,22 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "address", n => { Address = n.GetStringValue(); } },
+                { "communeCode", n => { CommuneCode = n.GetStringValue(); } },
                 { "coverages", n => { Coverages = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Coverage>(global::Healthy.Mobile.Core.Api.Generated.Models.Coverage.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "dateOfBirth", n => { DateOfBirth = n.GetDateValue(); } },
+                { "deletionEffectiveAt", n => { DeletionEffectiveAt = n.GetDateTimeOffsetValue(); } },
+                { "email", n => { Email = n.GetStringValue(); } },
+                { "emergencyContact", n => { EmergencyContact = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact>(global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact.CreateFromDiscriminatorValue); } },
                 { "firstName", n => { FirstName = n.GetStringValue(); } },
                 { "gender", n => { Gender = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "lastName", n => { LastName = n.GetStringValue(); } },
+                { "legalRepresentative", n => { LegalRepresentative = n.GetBoolValue(); } },
+                { "missingFields", n => { MissingFields = n.GetCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile_missingFields>()?.AsList(); } },
                 { "phone", n => { Phone = n.GetStringValue(); } },
+                { "relationship", n => { Relationship = n.GetStringValue(); } },
+                { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile_status>(); } },
             };
         }
         /// <summary>
@@ -100,13 +163,22 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteStringValue("address", Address);
+            writer.WriteStringValue("communeCode", CommuneCode);
             writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Coverage>("coverages", Coverages);
             writer.WriteDateValue("dateOfBirth", DateOfBirth);
+            writer.WriteDateTimeOffsetValue("deletionEffectiveAt", DeletionEffectiveAt);
+            writer.WriteStringValue("email", Email);
+            writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact>("emergencyContact", EmergencyContact);
             writer.WriteStringValue("firstName", FirstName);
             writer.WriteStringValue("gender", Gender);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("lastName", LastName);
+            writer.WriteBoolValue("legalRepresentative", LegalRepresentative);
+            writer.WriteCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile_missingFields>("missingFields", MissingFields);
             writer.WriteStringValue("phone", Phone);
+            writer.WriteStringValue("relationship", Relationship);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile_status>("status", Status);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

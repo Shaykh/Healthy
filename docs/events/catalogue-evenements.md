@@ -349,14 +349,14 @@ Le nom, le type MIME et l'emplacement du fichier ne figurent pas dans l'événem
 
 #### Journal d'audit des actions administratives (D14)
 
-`staff.admin-action-recorded` et `directory.admin-action-recorded` ont la même structure ; ils sont écrits par l'outbox dans la même transaction que l'action et consommés par Compliance (table `admin_audit_log`, ajout seul).
+`staff.admin-action-recorded`, `directory.admin-action-recorded` et `patient.admin-action-recorded` (itération 13) ont la même structure ; ils sont écrits par l'outbox dans la même transaction que l'action et consommés par Compliance (table `admin_audit_log`, ajout seul).
 
 | Champ | Type | Classe |
 | --- | --- | --- |
 | `ActorId` | `string` (identifiant Keycloak) | PRO |
 | `ActorRoles` | `IReadOnlyList<string>` (rôles de plateforme) | PRO |
-| `Action` | `string` : `verify`, `reject`, `suspend`, `lift-suspension`, `upsert-referential`, `support-view` (consultation d'un compte par le support, RG-019) | T |
-| `SubjectKind` | `string` : `professional`, `establishment`, `referential` | T |
+| `Action` | `string` : `verify`, `reject`, `suspend`, `lift-suspension`, `upsert-referential`, `support-view` (consultation d'un compte par le support, RG-019), `support-change-phone` (changement de numéro d'un patient par le support, RG-080 ; `Reason` : texte `identityCheck`) | T |
+| `SubjectKind` | `string` : `professional`, `establishment`, `referential`, `patient` (itération 13) | T |
 | `SubjectId` | `string` (identifiant de la ressource, ou `<kind>/<code>` pour un référentiel) | T |
 | `Reason` | `string?` (motif saisi ; jamais d'information de santé) | T |
 | `OccurredAt` | `DateTime` | T |
@@ -367,6 +367,57 @@ Les lectures de justificatifs par un rôle de plateforme sont écrites **directe
 | --- | --- | --- | --- |
 | `read-document` | `getVerificationDocument` (émission d'un lien signé de 5 minutes) | `document` | identifiant du justificatif |
 | `read-documents` | `listVerificationDocuments` (liste des justificatifs d'un sujet) | `professional` ou `establishment` (`unknown` si le sujet n'a aucun justificatif) | identifiant du professionnel ou de l'établissement |
+
+### Plateforme (itération 13)
+
+Événements publiés par Patient et Compliance à l'itération 13 (contrat posé à la Task 3, avant le code ; statut « Réalisé (itération 13) » posé à la Task 14). Mêmes conventions que la section de l'itération 12 : routing key préfixée par le producteur, classification portée par `[EventClassification]`, classes de champs ci-dessus. **Aucune donnée de santé, aucune adresse, aucune couverture, aucune valeur de champ de profil** ; le téléphone ne figure que dans `patient.registered` et `patient.phone-changed` (règle 6.3, consommateur : Notification seule, et Patient pour la synchronisation Keycloak). Un patient est désigné par `PatientId`.
+
+#### Patient
+
+| Événement (routing key) | Classification | Champ | Type | Classe |
+| --- | --- | --- | --- | --- |
+| `PatientRegisteredIntegrationEvent` (`patient.registered`) | `personal` | `PatientId` | `Guid` | S |
+| | | `KeycloakUserId` | `string` | S |
+| | | `RegisteredAt` | `DateTime` | T |
+| | | `Channel` | `string` (`app`, `web`, `secretariat`) | T |
+| | | `Phone` | `string` (E.164, repris du compte ; jamais journalisé) | P |
+| `PatientProfileUpdatedIntegrationEvent` (`patient.profile-updated`) | `personal` | `PatientId` | `Guid` | S |
+| | | `ChangedFields` | `IReadOnlyList<string>` (noms de champs, jamais les valeurs) | T |
+| | | `UpdatedAt` | `DateTime` | T |
+| `DependentAddedIntegrationEvent` (`patient.dependent-added`) | `personal` | `GuardianPatientId`, `DependentPatientId` | `Guid` | S |
+| | | `Relationship` | `string` | T |
+| | | `LegalRepresentative` | `bool` | T |
+| | | `GuardianKind` | `string` (`legal_representative`, `caregiver` ; équivaut à `LegalRepresentative`) | T |
+| `DependentGuardianAddedIntegrationEvent` (`patient.dependent-guardian-added`) | `personal` | `DependentPatientId`, `GuardianPatientId`, `AddedByPatientId` | `Guid` | S |
+| | | `GuardianKind` | `string` | T |
+| `DependentUpdatedIntegrationEvent` (`patient.dependent-updated`) | `personal` | `DependentPatientId`, `GuardianPatientId` (responsable à l'origine de la modification) | `Guid` | S |
+| | | `Relationship` | `string` | T |
+| | | `GuardianKind` | `string` | T |
+| | | `ChangedFields` | `IReadOnlyList<string>` (noms de champs) | T |
+| `DependentRemovedIntegrationEvent` (`patient.dependent-removed`) | `personal` | `DependentPatientId`, `GuardianPatientId` | `Guid` | S |
+| | | `RemovedAt` | `DateTime` | T |
+| `PatientPhoneChangedIntegrationEvent` (`patient.phone-changed`) | `personal` | `PatientId` | `Guid` | S |
+| | | `OldPhone`, `NewPhone` | `string` (E.164 ; jamais journalisés) | P |
+| | | `ChangedAt` | `DateTime` | T |
+| `PatientDeletionRequestedIntegrationEvent` (`patient.deletion-requested`) | `personal` | `PatientId` | `Guid` | S |
+| | | `RequestedAt`, `EffectiveAt` | `DateTime` (effet à +30 jours, RG-007) | T |
+| `PatientDeletionCancelledIntegrationEvent` (`patient.deletion-cancelled`) | `personal` | `PatientId` | `Guid` | S |
+| | | `CancelledAt` | `DateTime` | T |
+| `PatientAccountDeletedIntegrationEvent` (`patient.account-deleted`) | `personal` | `PatientId` | `Guid` (identifiant seul) | S |
+| `PatientAdminActionRecordedIntegrationEvent` (`patient.admin-action-recorded`) | `internal` | voir « Journal d'audit » ci-dessus (actions `support-view`, `support-change-phone` ; `SubjectKind` `patient`) | | |
+
+#### Compliance
+
+| Événement (routing key) | Classification | Champ | Type | Classe |
+| --- | --- | --- | --- | --- |
+| `ConsentGrantedIntegrationEvent` (`compliance.consent-granted`) | `personal` | `ConsentId` | `Guid` | T |
+| | | `PatientId` | `Guid` | S |
+| | | `Kind` | `string` (`terms_of_use`, `data_processing`, puis les valeurs de la version 2) | T |
+| | | `Version` | `string` (version du texte, ex. `2026-12`) | T |
+| | | `GrantedByPatientId` | `Guid` (le représentant légal pour une personne à charge, RG-004) | S |
+| `ConsentRevokedIntegrationEvent` (`compliance.consent-revoked`) | `personal` | mêmes champs que `compliance.consent-granted` ; `GrantedByPatientId` reste le patient qui avait accordé le consentement | | |
+
+**Consommateurs et idempotence** : la projection `guardianships` (Compliance, puis Appointment et Payment, D5) consomme `patient.dependent-added`, `patient.dependent-guardian-added`, `patient.dependent-updated` et `patient.dependent-removed` de façon idempotente et insensible à l'ordre ; Notification tient `patient_contacts` à partir de `patient.registered` et `patient.phone-changed` et le purge à `patient.account-deleted` ; la synchronisation Keycloak de Patient consomme ses propres `patient.registered`, `patient.phone-changed`, `patient.deletion-requested` et `patient.account-deleted` (rejouable depuis la file d'échec).
 
 ## 5. Garanties de livraison
 
@@ -426,7 +477,7 @@ Les évolutions ultérieures sont ajoutées à ce document par l'itération qui 
 
 ## 6. Événements cibles de la plateforme (MVP)
 
-> **Statut de § 6.1 : réalisé à l'itération 09 (Task 9)**, voir § 3.2. Section ajoutée au cadrage de la plateforme (02/12/2026, phase 2). Elle fait foi pour les itérations à partir de 09 : les événements `staff.*`, `directory.*` et `compliance.verification-document-added` sont publiés depuis l'itération 12 (statut « Réalisé (itération 12) ») ; les autres ne le sont pas encore. Statuts mis à jour après les spécifications fonctionnelles (phase 3) ; les payloads sont figés par l'itération qui publie chaque événement. Références : [DAT § 9](../cadrage/HEALTHY-Architecture-Technique.md#9-messagerie-et-outbox), [sécurité](../cadrage/HEALTHY-Securite.md).
+> **Statut de § 6.1 : réalisé à l'itération 09 (Task 9)**, voir § 3.2. Section ajoutée au cadrage de la plateforme (02/12/2026, phase 2). Elle fait foi pour les itérations à partir de 09 : les événements `staff.*`, `directory.*` et `compliance.verification-document-added` sont publiés depuis l'itération 12 (statut « Réalisé (itération 12) ») ; les événements `patient.*` de la plateforme et `compliance.consent-*` sont spécifiés à l'itération 13 (Task 3, statut « Spécifié (itération 13) », « Réalisé (itération 13) » posé à la Task 14) ; les autres ne le sont pas encore. Statuts mis à jour après les spécifications fonctionnelles (phase 3) ; les payloads sont figés par l'itération qui publie chaque événement. Références : [DAT § 9](../cadrage/HEALTHY-Architecture-Technique.md#9-messagerie-et-outbox), [sécurité](../cadrage/HEALTHY-Securite.md).
 
 ### 6.1 Enveloppe cible (évolution compatible) : réalisée (itération 09)
 
@@ -446,8 +497,17 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 
 | Routing key | Producteur | Consommateurs | Classification | Payload (champs principaux) | Statut |
 | --- | --- | --- | --- | --- | --- |
-| `patient.registered` | Patient | Notification (message de bienvenue), Compliance (consentements initiaux) | personal | `PatientId`, `KeycloakUserId`, `RegisteredAt`, `Channel` (app, web, secrétariat) | Spécifié (phase 3) |
-| `patient.dependent-added` | Patient | aucun au MVP | personal | `GuardianPatientId`, `DependentPatientId`, `Relationship`, `LegalRepresentative` | Spécifié (phase 3) |
+| `patient.registered` | Patient | Patient (synchronisation Keycloak : claim `patient_id`, file `patient.identity-sync.registered`, D6), Notification (projection `patient_contacts`, D8 ; aucun SMS de bienvenue). Compliance ne le consomme plus (D4 : un consentement est un acte du patient, `grantConsent`) | personal | `PatientId`, `KeycloakUserId`, `RegisteredAt`, `Channel` (app, web, secrétariat), `Phone` (E.164) | Spécifié (itération 13) |
+| `patient.profile-updated` | Patient | aucun au MVP | personal | `PatientId`, `ChangedFields` (noms de champs, sans valeur), `UpdatedAt` | Spécifié (itération 13) |
+| `patient.dependent-added` | Patient | Compliance (projection `guardianships`, D5) | personal | `GuardianPatientId`, `DependentPatientId`, `Relationship`, `LegalRepresentative`, `GuardianKind` | Spécifié (itération 13) |
+| `patient.dependent-guardian-added` | Patient | Compliance (projection `guardianships`, D5) | personal | `DependentPatientId`, `GuardianPatientId`, `GuardianKind`, `AddedByPatientId` | Spécifié (itération 13) |
+| `patient.dependent-updated` | Patient | Compliance (projection `guardianships`, D5) | personal | `DependentPatientId`, `GuardianPatientId`, `Relationship`, `GuardianKind`, `ChangedFields` | Spécifié (itération 13) |
+| `patient.dependent-removed` | Patient | Compliance (projection `guardianships`, D5) | personal | `DependentPatientId`, `GuardianPatientId`, `RemovedAt` | Spécifié (itération 13) |
+| `patient.phone-changed` | Patient | Patient (synchronisation Keycloak : nom d'utilisateur et téléphone, révocation des sessions, file `patient.identity-sync.phone-changed`, D9), Notification seule (SMS à l'ancien et au nouveau numéro, projection `patient_contacts`, D8) | personal | `PatientId`, `OldPhone`, `NewPhone`, `ChangedAt` | Spécifié (itération 13) |
+| `patient.deletion-requested` | Patient | Patient (révocation des sessions, file `patient.identity-sync.deletion-requested`, D10), Notification (SMS : date d'effet et moyen d'annuler) | personal | `PatientId`, `RequestedAt`, `EffectiveAt` | Spécifié (itération 13) |
+| `patient.deletion-cancelled` | Patient | aucun au MVP | personal | `PatientId`, `CancelledAt` | Spécifié (itération 13) |
+| `patient.account-deleted` | Patient | Patient (suppression du compte Keycloak, file `patient.identity-sync.account-deleted`), Notification (SMS de confirmation puis purge du contact), Compliance (aucune action : les consentements sont conservés comme preuve) | personal | `PatientId` seul (OccurredOn de l'enveloppe) | Spécifié (itération 13) |
+| `patient.admin-action-recorded` | Patient | Compliance (`admin_audit_log`) | internal | `ActorId`, `ActorRoles`, `Action`, `SubjectKind`, `SubjectId`, `Reason`, `OccurredAt` | Spécifié (itération 13) |
 | `staff.professional-submitted` | Staff | Notification (alerte à l'équipe de vérification, `Notification:VerificationTeamEmail`) | internal | `ProfessionalId`, `SubmittedAt` | Réalisé (itération 12) |
 | `staff.professional-verified` | Staff | Directory (projection `establishment_practitioners`, publication), Staff (octroi du rôle `practitioner` au créateur non vérifié d'un cabinet, RG-016 et RG-011, file `staff.practitioner-grant`), Notification | internal | `ProfessionalId`, `Profession`, `SpecialtyCodes`, `VerifiedAt`, `VerifiedBy` ; republié à la levée d'une suspension (`suspended` vers `verified`, D10) | Réalisé (itération 12) |
 | `staff.professional-suspended` | Staff | Directory (retrait), Appointment (blocage des nouvelles réservations, itération 16), Payment (remboursements, itération 17), Notification | internal | `ProfessionalId`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) |
@@ -467,7 +527,7 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 | `payment.failed` | Payment | Appointment, Notification | personal | `PaymentId`, `AppointmentId`, `ReasonCode` | Spécifié (phase 3) |
 | `payment.refunded` | Payment | Billing, Notification | personal | `PaymentId`, `RefundId`, `AmountXof` | Spécifié (phase 3) |
 | `billing.invoice.settled` | Billing | Notification (reçu) | personal | `InvoiceId`, `PatientId`, `AmountXof`, `Means` | Spécifié (phase 3) |
-| `compliance.consent-granted`, `compliance.consent-revoked` | Compliance | aucun au MVP (MedicalRecords et Telehealth en phase 2) | personal | `ConsentId`, `PatientId`, `Kind`, `Version` | Spécifié (phase 3) |
+| `compliance.consent-granted`, `compliance.consent-revoked` | Compliance | aucun au MVP (MedicalRecords et Telehealth en phase 2 ; Appointment à l'itération 16 par lecture du statut) | personal | `ConsentId`, `PatientId`, `Kind`, `Version`, `GrantedByPatientId` | Spécifié (itération 13) |
 | `compliance.health-data-accessed` | MedicalRecords, Telehealth (phase 2) | Compliance (journal d'accès) | health | `PatientId`, `ActorId`, `EstablishmentId`, `Resource`, `Action`, `Reason` | Phase 2 |
 | `notification.delivery-failed` | Notification | aucun (supervision) | internal | `NotificationId`, `Channel`, `ReasonCode` | Spécifié (phase 3) |
 | `staff.professional-registered` | Staff | Staff (synchronisation Keycloak : `professional_id`, file `staff.identity-sync.professional-registered`), Notification (projection `professional_contacts`) | personal | `ProfessionalId`, `Email`, `FirstName`, `LastName` | Réalisé (itération 12) |
@@ -483,6 +543,6 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 
 ### 6.3 Règles
 
-- Aucun numéro de téléphone, adresse ni contenu médical dans un payload : le consommateur qui en a besoin (Notification) les obtient par sa propre projection ou par un appel de lecture. **Exception précisée à l'itération 12 (D8)** : l'**e-mail d'un professionnel** figure dans deux événements seulement, `staff.professional-registered` et `staff.member-invited` (classés `personal`), consommés par Notification seule, seul émetteur d'e-mails ; tout autre événement le désigne par `ProfessionalId`. Aucun téléphone, aucune donnée de santé, aucun justificatif (contenu ou nom de fichier) dans ces événements.
+- Aucun numéro de téléphone, adresse ni contenu médical dans un payload : le consommateur qui en a besoin (Notification) les obtient par sa propre projection ou par un appel de lecture. **Exception précisée à l'itération 12 (D8)** : l'**e-mail d'un professionnel** figure dans deux événements seulement, `staff.professional-registered` et `staff.member-invited` (classés `personal`), consommés par Notification seule, seul émetteur d'e-mails ; tout autre événement le désigne par `ProfessionalId`. Aucun téléphone, aucune donnée de santé, aucun justificatif (contenu ou nom de fichier) dans ces événements. **Exception précisée à l'itération 13 (D8)** : le **téléphone d'un patient** figure dans deux événements seulement, `patient.registered` (`Phone`) et `patient.phone-changed` (`OldPhone`, `NewPhone`), classés `personal`, **consommés par Notification seule** (projection `patient_contacts`, seul émetteur de SMS) et par Patient pour la synchronisation Keycloak de son propre compte ; tout autre événement désigne le patient par `PatientId`. Aucune adresse, aucune couverture ni donnée de santé dans ces événements ; `patient.account-deleted` ne porte que l'identifiant.
 - Les rappels de rendez-vous sont planifiés par Notification à la réception de `appointment.booked` et annulés à la réception de `appointment.cancelled` ou `appointment.rescheduled`.
 - Chaque événement de cette table obtient une fiche (§ 4) et un test de contrat dans l'itération qui le publie.

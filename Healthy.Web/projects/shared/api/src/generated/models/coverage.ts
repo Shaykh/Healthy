@@ -6,4 +6,9 @@ export interface Coverage {
   kind?: 'cmu' | 'insurance';
   number?: string;
   validTo?: string;
+
+  /**
+   * Toujours `false` au MVP, la couverture étant déclarative (RG-006) ; l'interface affiche « non vérifiée »
+   */
+  verified?: boolean;
 }

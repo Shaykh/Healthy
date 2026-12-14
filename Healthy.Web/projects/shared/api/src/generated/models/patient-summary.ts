@@ -6,4 +6,5 @@ export interface PatientSummary {
   displayName?: string;
   id?: string;
   phoneMasked?: string;
+  status?: 'active' | 'deletion_pending';
 }

@@ -81,6 +81,8 @@ export type { GetPlatformSettings$Params as GetPlatformSettings$Params } from '.
 export { getPlatformSettings as getPlatformSettings } from './fn/administration/get-platform-settings';
 export type { UpdatePlatformSettings$Params as UpdatePlatformSettings$Params } from './fn/administration/update-platform-settings';
 export { updatePlatformSettings as updatePlatformSettings } from './fn/administration/update-platform-settings';
+export type { SupportGetAccount$Params as SupportGetAccount$Params } from './fn/administration/support-get-account';
+export { supportGetAccount as supportGetAccount } from './fn/administration/support-get-account';
 export type { SupportChangePatientPhone$Params as SupportChangePatientPhone$Params } from './fn/administration/support-change-patient-phone';
 export { supportChangePatientPhone as supportChangePatientPhone } from './fn/administration/support-change-patient-phone';
 export type { SuspendProfessional$Params as SuspendProfessional$Params } from './fn/administration/suspend-professional';
@@ -101,6 +103,12 @@ export type { ListMyDependents$Params as ListMyDependents$Params } from './fn/pa
 export { listMyDependents as listMyDependents } from './fn/patients/list-my-dependents';
 export type { AddDependent$Params as AddDependent$Params } from './fn/patients/add-dependent';
 export { addDependent as addDependent } from './fn/patients/add-dependent';
+export type { UpdateDependent$Params as UpdateDependent$Params } from './fn/patients/update-dependent';
+export { updateDependent as updateDependent } from './fn/patients/update-dependent';
+export type { RemoveDependent$Params as RemoveDependent$Params } from './fn/patients/remove-dependent';
+export { removeDependent as removeDependent } from './fn/patients/remove-dependent';
+export type { AddDependentGuardian$Params as AddDependentGuardian$Params } from './fn/patients/add-dependent-guardian';
+export { addDependentGuardian as addDependentGuardian } from './fn/patients/add-dependent-guardian';
 export type { SearchEstablishmentPatients$Params as SearchEstablishmentPatients$Params } from './fn/patients/search-establishment-patients';
 export { searchEstablishmentPatients as searchEstablishmentPatients } from './fn/patients/search-establishment-patients';
 export type { RegisterPatientForEstablishment$Params as RegisterPatientForEstablishment$Params } from './fn/patients/register-patient-for-establishment';
@@ -181,6 +189,8 @@ export type { UpdateMyNotificationPreferences$Params as UpdateMyNotificationPref
 export { updateMyNotificationPreferences as updateMyNotificationPreferences } from './fn/notifications/update-my-notification-preferences';
 export type { ListMyConsents$Params as ListMyConsents$Params } from './fn/conformite/list-my-consents';
 export { listMyConsents as listMyConsents } from './fn/conformite/list-my-consents';
+export type { GetConsentRequirements$Params as GetConsentRequirements$Params } from './fn/conformite/get-consent-requirements';
+export { getConsentRequirements as getConsentRequirements } from './fn/conformite/get-consent-requirements';
 export type { GrantConsent$Params as GrantConsent$Params } from './fn/conformite/grant-consent';
 export { grantConsent as grantConsent } from './fn/conformite/grant-consent';
 export type { RevokeConsent$Params as RevokeConsent$Params } from './fn/conformite/revoke-consent';
