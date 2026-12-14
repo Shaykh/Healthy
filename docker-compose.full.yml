@@ -109,6 +109,15 @@ services:
     environment:
       <<: *backend-environment
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyPatient;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      # Keycloak claims synchronisation (iteration 13, D6): confidential client healthy-patient-admin of the patients realm, development secret by default.
+      # HEALTHY_KC_PATIENT_ADMIN_PROVIDER=Simulator disables the Keycloak calls (unauthenticated development mode).
+      Keycloak__Admin__Provider: ${HEALTHY_KC_PATIENT_ADMIN_PROVIDER:-Http}
+      Keycloak__Admin__BaseUrl: http://keycloak:8080
+      Keycloak__Admin__Realm: patients
+      Keycloak__Admin__ClientId: healthy-patient-admin
+      Keycloak__Admin__ClientSecret: ${HEALTHY_KC_PATIENT_ADMIN_SECRET:-healthy-patient-admin-dev-secret}
+      # Idempotency-Key reservations shared between instances ([Idempotent]).
+      Redis__ConnectionString: redis:6379
     ports:
       - "5165:8080"
     depends_on: *backend-depends-on

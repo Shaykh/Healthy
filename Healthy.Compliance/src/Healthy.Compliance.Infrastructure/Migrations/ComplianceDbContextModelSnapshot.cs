@@ -95,6 +95,75 @@ namespace Healthy.Compliance.Infrastructure.Migrations
                     b.ToTable("admin_audit_log", (string)null);
                 });
 
+            modelBuilder.Entity("Healthy.Compliance.Domain.Entities.Consent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTime>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.Property<Guid>("GrantedByPatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("granted_by_patient_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("patient_id");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId", "GrantedAt")
+                        .HasDatabaseName("ix_consents_patient");
+
+                    b.HasIndex("PatientId", "Kind")
+                        .IsUnique()
+                        .HasDatabaseName("ux_consents_active")
+                        .HasFilter("revoked_at IS NULL");
+
+                    b.ToTable("consents", (string)null);
+                });
+
             modelBuilder.Entity("Healthy.Compliance.Domain.Entities.VerificationDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -181,6 +250,43 @@ namespace Healthy.Compliance.Infrastructure.Migrations
                         .HasDatabaseName("ix_verification_documents_subject");
 
                     b.ToTable("verification_documents", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Shared.Infrastructure.Guardianships.GuardianshipEntry", b =>
+                {
+                    b.Property<Guid>("DependentPatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dependent_patient_id");
+
+                    b.Property<Guid>("GuardianPatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guardian_patient_id");
+
+                    b.Property<string>("GuardianKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("guardian_kind");
+
+                    b.Property<DateTime>("LastEventAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_event_at");
+
+                    b.Property<string>("Relationship")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("relationship");
+
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.HasKey("DependentPatientId", "GuardianPatientId");
+
+                    b.HasIndex("GuardianPatientId")
+                        .HasDatabaseName("ix_guardianships_guardian");
+
+                    b.ToTable("guardianships", (string)null);
                 });
 
             modelBuilder.Entity("Healthy.Shared.Infrastructure.Messaging.ProcessedIntegrationMessage", b =>

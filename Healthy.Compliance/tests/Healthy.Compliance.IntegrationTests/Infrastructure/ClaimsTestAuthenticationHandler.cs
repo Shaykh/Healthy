@@ -27,6 +27,9 @@ public sealed class ClaimsTestAuthenticationHandler(
     /// <summary>Identifiant professionnel (<c>professional_id</c>).</summary>
     public const string ProfessionalHeader = "X-Test-Professional";
 
+    /// <summary>Identifiant patient (<c>patient_id</c>).</summary>
+    public const string PatientHeader = "X-Test-Patient";
+
     /// <summary>Rôles de plateforme (<c>platform_roles</c>, séparés par des virgules).</summary>
     public const string PlatformRolesHeader = "X-Test-Platform-Roles";
 
@@ -44,6 +47,8 @@ public sealed class ClaimsTestAuthenticationHandler(
         claims.AddRange(Split(Request.Headers[PlatformRolesHeader].ToString()).Select(role => new Claim("platform_roles", role)));
         if (Request.Headers.TryGetValue(ProfessionalHeader, out var professional) && !string.IsNullOrEmpty(professional))
             claims.Add(new Claim("professional_id", professional.ToString()));
+        if (Request.Headers.TryGetValue(PatientHeader, out var patient) && !string.IsNullOrEmpty(patient))
+            claims.Add(new Claim("patient_id", patient.ToString()));
         if (Request.Headers.TryGetValue(EstablishmentsHeader, out var establishments) && !string.IsNullOrEmpty(establishments))
             claims.Add(new Claim("establishments", establishments.ToString()));
 

@@ -10,6 +10,11 @@ export interface PatientProfile {
   dateOfBirth?: string;
 
   /**
+   * Date de la dernière annulation d'une demande de suppression par reconnexion (RG-007, D10) ; `null` si aucune. Le client affiche le bandeau « suppression annulée » s'il ne l'a pas encore montré pour cette date.
+   */
+  deletionCancelledAt?: (string | null);
+
+  /**
    * Présente quand `status` vaut `deletion_pending` (RG-007)
    */
   deletionEffectiveAt?: string;

@@ -173,3 +173,146 @@ Doublon `'403'` de `supportChangePatientPhone` : **absent du fichier** à la pr�
 2. Valider les statuts HTTP du contrat (écart 1) et le changement de forme de `Consents` (écart 2).
 3. Valider la sémantique de `removeDependent` (retrait du seul lien de l'appelant, écart 3).
 4. Confirmer le recensement des événements (fiches du § 4) avant tout code de service.
+
+## Point d'arrêt 1 : décisions validées (utilisateur, 14/12/2026)
+
+- Textes de consentement provisoires `terms_of_use` et `data_processing`, version `2026-12` : validés ; ce sont ceux de `Consents:CurrentVersions` (Compliance, Task 7) et de l'`example` de `getConsentRequirements`.
+- Statuts HTTP : `400` pour `patient.underage` et `compliance.unknown_consent_version` ; `403` pour `compliance.consent_requires_legal_representative` ; `409` pour `patient.phone_already_used`, `patient.guardian_limit_reached`, `patient.last_legal_representative`, `patient.deletion_blocked_by_dependent` et `patient.deletion_already_requested`.
+- `Consents` = objet `{patientId, consentsComplete, items}`.
+- `removeDependent` retire seulement le lien de responsabilité de l'appelant (la personne n'est pas supprimée).
+- Fiches d'événements du catalogue § 4 validées telles que rédigées (noms de champs dont `ChangedFields`, `ChangedAt`, `AddedByPatientId`) ; les 13 records de `Healthy.Shared.IntegrationEvents` ont été vérifiés champ pour champ contre ces fiches.
+
+## Avancement Task 4 : identité et infrastructure locale
+
+**Livré**
+
+- Realm `patients` : client confidentiel `healthy-patient-admin` (secret de développement dans l'export et `.env.example`, variable `HEALTHY_KC_PATIENT_ADMIN_SECRET` dans `docker-compose.yml` et `docker-compose.full.yml`). Son compte de service n'a que `view-users` et `manage-users` de `realm-management` ; aucun droit sur `professionals`.
+- `docker-compose.full.yml` : `patient-api` reçoit `Keycloak__Admin__Provider|BaseUrl|Realm|ClientId|ClientSecret` et `Redis__ConnectionString` (`Provider` = `Http` par défaut, `Simulator` via `HEALTHY_KC_PATIENT_ADMIN_PROVIDER`).
+- REV-11-011 (authenticator) : plafond par adresse IP (20 par heure par défaut) et plafond global horaire (1000), options `max-sends-per-address`, `max-sends-global`, `trusted-proxies` (variables `KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_*`). `X-Forwarded-For` n'est lu que si le pair TCP est un proxy de confiance (adresses ou CIDR), première entrée non fiable en partant de la droite ; sans proxy configuré l'en-tête est ignoré. Compteurs consommés seulement quand le SMS part ; refus avec le message existant de RG-002. Valeurs par défaut documentées dans `Healthy.Keycloak/README.md` et `docs/RUNBOOKS.md`.
+- Tests : JUnit (`OtpServiceTest` étendu, `ClientAddressResolverTest`), `PatientAdminClientIT` (5), `SendCeilingsIT` (3 ; CT-13-024).
+
+**Écarts**
+
+- `editUsernameAllowed` passe à `true` dans le realm `patients` : sans cela l'API d'administration refuse le changement de nom d'utilisateur exigé par D9 (RG-080) ; l'utilisateur ne peut toujours pas le modifier lui-même.
+- La pile de développement relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`) car navigateurs locaux et E2E partagent une adresse ; aucun proxy de confiance par défaut. **Pour la recette k3s (Task 13), renseigner `trusted-proxies` avec le réseau de l'Ingress.**
+- Les clés `Keycloak__Admin__*` de Patient ne sont posées que dans `docker-compose.full.yml`.
+
+**Validations** : `./mvnw -B test` (Windows) 45 tests verts ; `./mvnw -B clean verify` (WSL) 45 unitaires et 32 d'intégration verts ; `docker compose up -d --build` : 6 services démarrés, `client_credentials` de `healthy-patient-admin` vérifié à la main.
+
+## Avancement Task 7 : Compliance, consentements et projection des délégations
+
+**Livré**
+
+- Shared : `IGuardianshipReader.IsLegalRepresentativeAsync` (et `NoGuardianshipReader`) ; 13 records d'événements dans `Healthy.Shared.IntegrationEvents` (11 `patient.*`, `compliance.consent-granted` et `-revoked`) conformes aux fiches ; `Infrastructure/Guardianships/` (entité, mapping, projection, lecteur EF, quatre consommateurs, `AddGuardianshipProjection<TContext>()`, `AddGuardianshipSubscriptions(prefix)`) ; `PatientRlsMigrationExtensions` (politique `patient_isolation`, option `includeGuardians`) ; `PlatformEventContractTests` étendu (19 à 32 événements, comptage d'architecture 35 à 48, `patient.admin-action-recorded` `Internal` exclu de la règle « Patient = Personal », test dédié).
+- Compliance : agrégat `Consent`, commandes `GrantConsent` / `RevokeConsent`, requêtes `ListMyConsents` / `GetConsentRequirements` (port `IConsentCatalog`, `Consents:CurrentVersions` dans `appsettings.json`), `ConsentsController`, consommateur de `patient.admin-action-recorded` (journal d'audit, `SourcePatient`).
+- Migration `20261214092454_ConsentsAndGuardianships` : `consents` (RLS `patient_isolation` activée et forcée ; accès si `patient_id = app.patient_id` ou lien `guardianships` actif du patient courant ; index unique du consentement actif par nature) et `guardianships` (sans RLS : identifiants et nature du lien seulement).
+- Routes : `getConsentRequirements` (anonyme), `listMyConsents`, `grantConsent` (`[Idempotent]`), `revokeConsent`. Événements publiés : `compliance.consent-granted`, `compliance.consent-revoked`. Consommés : `patient.admin-action-recorded` et les quatre `patient.dependent-*` ; `patient.account-deleted` n'est volontairement pas consommé (consentements conservés, vérifié par un test d'intégration).
+- Files à ajouter aux runbooks de rejeu DLQ : `compliance.patient.admin-action-recorded`, `compliance.patient.dependent-added`, `-guardian-added`, `-updated`, `-removed`.
+
+**Écarts**
+
+1. Nature de consentement inconnue : `400` de validation générique (le contrat ne définit pas de code stable dédié).
+2. `openapi.yaml` ne déclare pas `404` sur `grantConsent` ni `403` sur `revokeConsent`, que les handlers renvoient (hors portée, aidant) : à ajouter au contrat puis régénérer les clients Angular et Kiota (point en suspens, voir le compte rendu).
+3. `getConsentRequirements` porte `[AllowAnonymous]` et non `[Authorize(Policy = Public)]` : `ContractCoverageTests` l'exige pour `x-policy: POL-100`.
+4. Comportements ajoutés : `grantConsent` sur un consentement déjà actif de la même version renvoie l'existant (`201`, aucun événement) ; un consentement actif d'une version périmée est retiré puis remplacé ; `revokeConsent` d'un consentement déjà retiré renvoie `200` sans événement ; `consentsComplete` vaut `false` si aucun texte requis n'est configuré.
+5. Projection `guardianships` : deux livraisons concurrentes de la même paire peuvent lever une violation d'unicité ; l'exception est propagée, le message est rejoué (retry puis DLQ). Pas d'`INSERT … ON CONFLICT` brut (alertes Semgrep `csharp-sqli`).
+
+**Validations** : Compliance 43 + 51 + 14 + 11 + 9 tests verts ; Shared 61 + 61 + 134 + 121 + 497 ; Staff (non-régression) 85 + 159 + 65 + 15 + 56 ; `dotnet format` Shared et Compliance propre ; intégration WSL Compliance 23 verts, projection Shared 7 verts.
+
+## Avancement Task 5 : Patient, profil, couvertures, proches
+
+**Livré**
+
+- Domaine : `Patient` étendu ; `Accounts/` (`PatientStatus`, `PatientErrors`, `PhoneNumbers`, `Coverage`, `Dependency`, `DeletionRequest`), `IPatientAccountRepository`. RG-003 (`patient.underage`), RG-005 (`missingFields`), RG-006 (`verified = false`), RG-004 (2 responsables au plus, dernier représentant légal d'un mineur).
+- Application : 11 commandes et requêtes avec validateurs et handlers (`UpdateMyPatientProfile`, `GetMyPatientProfile`, `AddDependent`, `AddDependentGuardian`, `UpdateDependent`, `RemoveDependent`, `ListMyDependents`, `RequestAccountDeletion`, `CancelPendingAccountDeletion`, `SupportSearchAccounts`, `SupportGetAccount`, `SupportChangePatientPhone`). Les appels à `IAccessGuard` sont dans les handlers (règle d'architecture 11.A.1).
+- Routes (POL-120, sous `api/v1/patients/me`) : `GET`/`PUT` du profil, `GET` des proches, `POST` d'un proche et `POST …/dependents/{id}/guardians` (`[Idempotent]`), `PUT`/`DELETE` d'un proche, `POST deletion-request` (202). Routes héritées `/api/patients` et leurs tests inchangés ; listes figées inchangées.
+- `PatientGuardianshipReader` (Patient) remplace `NoGuardianshipReader` et implémente `IsGuardianAsync` et `IsLegalRepresentativeAsync` sur `dependencies`.
+- Base : migration `20261214092557_AddPatientAccounts`. Colonnes ajoutées à `Patients` : `Gender`, `Address`, `CommuneCode`, `EmergencyContactName/Phone`, `KeycloakUserId`, `Status`, `DeletionRequestedAt`, `DeletionEffectiveAt` ; tables `Coverages`, `DeletionRequests`, `Dependencies`, `ProcessedIntegrationMessages`. `Patients` sans RLS (routes héritées, synchronisation et tâche la lisent ; **remplacé** au point d'arrêt 2 : voir « Corrections du point d'arrêt 2 »). RLS activée et forcée sur `Coverages` et `DeletionRequests` (`patient_isolation`). `Dependencies` : politique `patient_isolation` = `guardian = app.patient_id OR dependent = app.patient_id OR patient_is_guardian_of(dependent)` ; la fonction `patient_is_guardian_of(uuid)` est `LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp`, propriété du rôle de migration, `EXECUTE` révoqué à PUBLIC et accordé à `healthy_app` ; RLS non forcée sur cette table pour que la fonction (propriétaire) lise hors RLS sans récursion, `healthy_app` y restant soumis.
+- Événements publiés : `patient.registered`, `patient.profile-updated`, `patient.dependent-added`, `-guardian-added`, `-updated`, `-removed`, `patient.phone-changed` (Task 6), `patient.deletion-requested`, `-cancelled`, `patient.account-deleted`, `patient.admin-action-recorded`.
+
+**Écarts**
+
+- Le téléphone reste dans la colonne existante `PhoneNumber` (pas de `phone_e164`) ; le statut est stocké en chaînes `Active`, `DeletionPending`, `Deleted`.
+- Le téléphone est lu dans le claim `phone_number`, à défaut `preferred_username` (égal au numéro dans le realm ; le realm n'a aucun mapper de téléphone, aucun changement de realm).
+- Relation du second responsable : `"other"` par défaut (l'entrée du contrat n'en porte pas) ; ajouter un responsable déjà lié réussit de façon idempotente.
+- La recherche du support ne filtre pas sur `Status = 'Active'` : un compte en attente de suppression reste trouvable.
+- Aucun indicateur « suppression annulée » dans le contrat (**tranché** au point d'arrêt 2 : `PatientProfile.deletionCancelledAt`).
+- Certains tests unitaires ont été écrits après le code (rouge d'abord non strictement respecté pour ceux-là).
+
+## Avancement Task 6 : Patient, synchronisation Keycloak, support, suppression
+
+**Livré**
+
+- Port `IPatientIdentityAdmin` (`SetPatientIdAsync`, `ChangePhoneAsync`, `LogoutAllSessionsAsync`, `DeleteUserAsync`) ; adaptateur HTTP sur l'API d'administration (client `healthy-patient-admin`, `Keycloak:Admin:ClientSecret`, jamais journalisé) et simulateur (`Keycloak:Admin:Provider`).
+- Consommateurs de ses propres événements, une file par clé (rejouable depuis la DLQ) : `patient.identity-sync.registered`, `.phone-changed`, `.deletion-requested`, `.account-deleted` (`ProcessedIntegrationMessages` pour l'idempotence).
+- Support : vue en lecture seule `support_patient_accounts` (`GRANT SELECT` à `healthy_app`) ; routes `supportSearchAccounts`, `supportGetAccount`, `supportChangePatientPhone` (POL-193) ; téléphone masqué sauf les 2 derniers chiffres ; `409 patient.phone_already_used` ; `patient.admin-action-recorded` (`support-view`, `support-change-phone`).
+- Suppression (D10) : refus si seul représentant légal, `deletion_effective_at` = +30 jours, révocation des sessions, annulation à la première requête authentifiée suivante (`CancelPendingDeletionFilter`), tâche de fond horaire `AccountDeletionHostedService` / `DueAccountDeletions` (`FOR UPDATE SKIP LOCKED`, horloge injectée, contexte patient posé par patient), anonymisation, suppression du compte Keycloak sur `patient.account-deleted`.
+- Tests d'intégration (WSL, 49 sur 49) : `AccountsApiTests` (profil, mineur, proches, limite de responsables, numéro inconnu indistinguable, dernier représentant, support, 409, outbox), `AccountDeletionTests` (annulation, échéance avec horloge, exécution unique avec deux instances, proches sans autre responsable, synchronisation rejouée), `IdentityAdminKeycloakTests` (CT-13-019 contre l'image du dépôt et `realm-patients.json` : attribut, nom d'utilisateur et téléphone, sessions, suppression, rejeu, indisponibilité et mauvais secret), `PatientRlsIsolationTests` (14, RLS et vue de support). Hôte de test `AccountsApiHost` (API sous `healthy_app`, horloge réglable).
+
+**Écarts et limites**
+
+- Les consommateurs `patient.identity-sync.*` sont testés par appel direct des handlers, pas de bout en bout par RabbitMQ ni par rejeu de la DLQ (**levé** au point d'arrêt 2 : `IdentitySyncBrokerKeycloakTests`).
+- Fermeture de sessions : le test vérifie le succès de l'appel et une liste de sessions vide, sans session réelle ouverte (pas de connexion OTP en test) (**levé** au point d'arrêt 2).
+- Le claim `patient_id` est vérifié comme attribut Keycloak, pas dans un jeton émis (**levé** au point d'arrêt 2).
+- Projets d'intégration : `ci.yml` et `scripts/ci-local/ci-local-wsl.sh` listaient déjà les projets Patient, Compliance et Shared ; aucune modification.
+- Contrat : `grantConsent` gagne `404` (`patientId` hors de la portée) ; clients Angular (aucun changement généré) et Kiota (`ConsentsRequestBuilder.cs`, `kiota-lock.json`) régénérés.
+
+## Validations du point d'arrêt 2
+
+Voir le compte rendu (nombres de tests par solution et passe WSL).
+
+## Corrections du point d'arrêt 2
+
+Trois corrections décidées par l'utilisateur au point d'arrêt 2 (14/12/2026) ; les tâches 4 à 7 restent non commitées, ces corrections les complètent.
+
+### Correction 1 : bandeau « suppression annulée » (D10)
+
+- Contrat d'abord : `PatientProfile.deletionCancelledAt` (`string`, `date-time`, nullable, `readOnly`) dans `openapi.yaml` ; clients Angular (`patient-profile.ts`) et Kiota (`PatientProfile.cs`, `kiota-lock.json`) régénérés. D10 mis à jour dans le plan (une ligne à l'historique) et CT-13-011 dans le cahier.
+- Patient : colonne `Patients.DeletionCancelledAt`, posée par `Patient.CancelDeletion` (dernière annulation conservée, effacée par `Anonymise`), exposée par `ToProfile` donc par `getMyPatientProfile` et par les autres réponses de profil. Migration **nouvelle** `20261214101050_AddDeletionCancelledAt` (générée par `dotnet ef`) : la migration `AddPatientAccounts` n'est commitée nulle part, mais elle n'a pas été amendée afin de ne pas toucher à son `Designer` ; le même jeu de migrations s'applique donc à toute base déjà migrée pendant le développement.
+- Tests : domaine (`Given_PendingDeletion_When_Cancelling_Then_ActiveAgain` étendu, `Given_ActivePatientNeverCancelled_…`, `Given_CancelledThenRequestedAgain_…`) ; intégration `AccountDeletionTests` (date absente avant, présente après la reconnexion).
+
+### Correction 2 : `Patients` sous RLS activée et forcée (refus de l'écart par l'utilisateur)
+
+Migration **nouvelle** `20261214101142_PatientsRowLevelSecurity` (SQL dans `RlsSql`, inverse dans `RevokeSql`). Inventaire des accès à `Patients` (code et SQL) et mécanisme retenu pour chacun :
+
+| Chemin d'accès | Mécanisme |
+| --- | --- |
+| Routes `self` `/patients/me` (profil, couvertures, suppression, annulation à la reconnexion) | Politique `patient_self_or_guardian` : `Id = app.patient_id` **ou** `KeycloakUserId = app.keycloak_user_id`. La seconde variable est posée à chaque ouverture de connexion par `PatientAccountRlsInterceptor` depuis le `sub` du jeton validé (`ICurrentUser.Subject`) : seule clé connue avant la résolution de l'identifiant. Création au premier appel (`updateMyPatientProfile`) : couverte par le `WITH CHECK` de la même politique (la ligne porte le `sub` de l'appelant ; un autre `sub` est refusé `42501`). |
+| Proches (lecture, modification, `listMyDependents`, `updateDependent`, `removeDependent`) | Même politique, par `patient_is_guardian_of("Id")` (fonction de la migration précédente, `SECURITY DEFINER`, lit `Dependencies` hors RLS) : un responsable (ou co-responsable) lit et modifie la fiche de son proche ; le patient B ne lit ni ne modifie celle d'un proche de A. |
+| `addDependent` (création de la fiche du proche puis du lien) | Politique `patient_dependent_creation` (`FOR INSERT`) : `KeycloakUserId IS NULL` et un contexte patient présent. Le lien est créé dans la même transaction ; l'ordre des écritures est donc **indifférent** (testé dans les deux ordres). La personne créée n'est ensuite lisible que de ses responsables. Sans contexte, ou avec un `sub`, l'insertion est refusée. |
+| `addDependentGuardian` et contrôles d'unicité du téléphone (`409`) | Fonction `patient_find_active_account_by_phone(text) RETURNS uuid` (`SECURITY DEFINER`, `STABLE`, `search_path` fixé, `EXECUTE` à `healthy_app` seulement) : identifiant du **seul** compte actif (identité liée, statut actif, non supprimé) de ce numéro, rien d'autre. `IPatientAccountRepository.FindActiveAccountByPhoneAsync` (renvoyait une fiche) devient `FindActiveAccountIdByPhoneAsync` (renvoie un `Guid?`) ; `IsPhoneUsedByAnotherActiveAccountAsync` utilise la même fonction. La réponse `404` indistinguable de D3 est conservée (test existant vert). |
+| Compteur de numéros de patient (`NextPatientNumberAsync`) | Découvert à l'inventaire : l'initialisation du compteur annuel lisait `MAX(PatientNumber)` sur toute la table, ce que la RLS aurait réduit aux fiches du patient (collision sur l'index unique). Fonction `patient_max_number_sequence(text, integer) RETURNS integer` (`SECURITY DEFINER`, entier seul) ; `PatientRepository` l'appelle. Testé : `Given_LegacyPatientsAndAYear_When_AnAccountIsCreated_…`. |
+| Routes héritées `/api/patients` (personnel) | Portée système nommée `PatientSystemReason.LegacyStaffRoutes`, ouverte par `LegacyStaffSystemAccessFilter` (filtre d'action posé par `[ServiceFilter]` sur `PatientsController` seulement, donc **après** l'autorisation `RequireReceptionistOrAbove`). |
+| Consommateurs `patient.identity-sync.*` | Portée `IdentitySynchronisation`, ouverte par les deux handlers qui lisent une fiche (`phone-changed`, `deletion-requested`) ; `registered` n'accède pas à la base ; `account-deleted` lit `DeletionRequests` sous le contexte du patient (inchangé). |
+| `supportChangePatientPhone` | Portée `SupportPhoneChange`, ouverte par le handler seul (lecture et écriture de la fiche d'un compte quelconque, après POL-193). |
+| Tâche de suppression | Portée `AccountDeletionTask` pour la **liste** des comptes échus (`DueAccountDeletions.ListDueAsync`) ; chaque patient est ensuite traité sous son propre contexte (`app.patient_id`). Correction induite : `AccountDeletionProcessor` enregistre l'anonymisation des proches **avant** le retrait des liens (une fiche de proche n'est écrivable que tant que le lien existe) ; test `Given_SoleDependent_When_Processing_Then_TheDependentIsSavedBeforeItsLinkIsRemoved`. |
+| Vue `support_patient_accounts` et fonctions `SECURITY DEFINER` sous `FORCE` | `FORCE` soumet aussi le propriétaire (rôle de migration), et la vue (non `security_invoker`) comme les fonctions s'exécutent avec ses droits. Politique `patient_owner_read` (`FOR SELECT TO CURRENT_USER USING (true)`, créée par le rôle de migration) : seul le propriétaire lit tout ; les services ne l'utilisent jamais. La vue reste lisible par `healthy_app` sans contexte (test dédié). |
+| `IGuardianshipReader` (`PatientGuardianshipReader`) | Ne lit que `Dependencies` : aucun accès à `Patients`, inchangé. |
+| Consommateurs MedicalRecords et Notification des événements `patient.*` | Ne lisent pas la base de Patient (événements seulement) : inchangés ; leurs tests d'intégration sont verts. |
+
+**Mécanisme d'accès système retenu** (pas de second rôle de base de données : voir « Écarts ») : variable de session `app.patient_system = 'on'`, posée à chaque ouverture de connexion par `PatientAccountRlsInterceptor` **uniquement** quand `IPatientSystemAccess.IsActive` (`AsyncLocal` du flux, singleton `PatientSystemAccess`), c'est-à-dire dans un bloc `using (access.Begin(PatientSystemReason.…))`. Jamais active par défaut. Motifs : liste fermée `LegacyStaffRoutes`, `IdentitySynchronisation`, `SupportPhoneChange`, `AccountDeletionTask`. Politique `patient_system_access` (`USING` et `WITH CHECK` sur `app.patient_system = 'on'`). Preuve qu'aucun autre chemin ne l'ouvre : `PatientSystemAccessArchitectureTests` (types Application : les trois handlers ; Infrastructure : `DueAccountDeletions`, implémentation, intercepteur, enregistrement ; Api : le filtre, porté par `PatientsController` seul et jamais par le contrôleur `/me` ; Domain : aucun ; liste des motifs figée) et `PatientSystemAccessTests` (inactif par défaut, imbrication, fermeture, isolement par flux) ; `PatientsRlsAccessPathsTests` vérifie en base que la variable n'est `on` que dans le bloc.
+
+**Fonctions SQL** : `patient_find_active_account_by_phone(text)`, `patient_max_number_sequence(text, integer)` (nouvelles) et `patient_is_guardian_of(uuid)` (tâche 5). **Politiques de `Patients`** : `patient_self_or_guardian`, `patient_dependent_creation`, `patient_system_access`, `patient_owner_read`.
+
+**Tests ajoutés** : `PatientsTableRlsTests` (12 : lecture et écriture croisées entre A, B et un proche de A, sub seul, premier appel et `WITH CHECK`, création d'un proche dans les deux ordres, insertion sans contexte, responsables d'un proche, recherche par téléphone limitée à un identifiant, séquence maximale, portée système, vue de support sous `FORCE`, RLS activée et forcée avec les quatre politiques) ; `PatientsRlsAccessPathsTests` (4 : routes héritées sous `healthy_app`, compteur annuel, routes `/me` croisées avec un proche, portée système en base) ; `PatientSystemAccessArchitectureTests` (7) ; `PatientSystemAccessTests` (4) ; unitaires : ouverture des portées par les handlers (`DeletionSupportAndIdentityTests`), ordre d'enregistrement de la suppression ; `PatientDatabase` accepte `keycloakUserId` et `system` pour poser les variables.
+
+### Correction 3 : tests manquants de CT-13-019
+
+Réalisés par un fork, uniquement des tests (`IdentitySyncBrokerKeycloakTests`, `TcpProxy`, `OtpBrowser`, variables du conteneur Keycloak de test dans `PatientKeycloakFixture`) :
+
+- `Given_PatientRegisteredOnTheBroker_When_TheConsumerRuns_Then_PatientIdIsInKeycloakAndInTheNextIssuedToken` : jeton émis par le parcours OTP sans `patient_id`, `PUT /me`, `patient.registered` par l'outbox puis RabbitMQ réel, attribut posé dans Keycloak, nouveau jeton **réellement émis** porteur du claim.
+- `Given_RealSessionAndPhoneDeletionEvents_When_ConsumersRun_Then_PhoneChangesSessionIsClosedAndKeycloakAccountIsDeleted` : session ouverte, changement de numéro par le support, jeton de rafraîchissement refusé, demande de suppression, échéance (horloge), suppression du compte Keycloak ; quatre consommateurs, files mortes vides.
+- `Given_RealSession_When_LogoutAllSessionsIsCalled_Then_TheRefreshTokenIsRefusedAfterHavingWorked` : rafraîchissement accepté, puis refusé (`invalid_grant`) après `LogoutAllSessionsAsync`, session réelle ouverte avant.
+- `Given_KeycloakDown_When_RegisteredIsConsumed_Then_RetriedThenDeadLetteredAndReplayedFromTheDlqAppliesTheEffectExactlyOnce` : Keycloak coupé (relais TCP), reprise puis file `patient.identity-sync.registered.dlq` ; Keycloak rétabli, rejeu depuis la DLQ : effet appliqué une fois (1 lecture et 1 écriture vues par le relais) ; deux rejeux supplémentaires sans appel de plus.
+- Parcours OTP : simulateur de SMS activé **sur le conteneur de test seulement** (`KC_SPI_SMS_SENDER_PROVIDER=simulator`, `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true`, plafond par adresse relevé), comme `docker-compose.yml` ; `realm-patients.json` inchangé, aucun flux activé dans le realm de production.
+- Limites : le test de la DLQ remplace les paliers de reprise par une reprise à 200 ms (les paliers par défaut, 5 s, 30 s, 2 min, le rendraient trop long) ; « une seule fois » est prouvé par le comptage des appels HTTP du relais, l'adaptateur ne réécrivant pas une valeur déjà à jour ; les files `patient.identity-sync.*` ont des noms fixes, nettoyés avant et après chaque test, seul l'exchange est unique (`MessagingTestNames`, jamais `healthy.exchange`).
+- CT-13-019 mis à jour dans le cahier (noms exacts).
+
+### Écarts et décisions
+
+1. **Pas de second rôle de base de données** (contrairement au rôle système de Directory, itération 12) : Directory protégeait deux vues en lecture seule ; ici les chemins système doivent lire et écrire `Patients` entièrement (routes héritées, synchronisation, support), ce qu'un second rôle ne borne pas mieux qu'une politique, tout en exigeant un rôle, un secret, une chaîne de connexion et un second `DbContext` par chemin. Le paramètre de session posé par une portée nommée, avec tests d'architecture, est l'option que l'utilisateur a prévue en l'absence d'équivalent. Risque résiduel : un code qui écrit directement `set_config('app.patient_system', …)` ; la relecture couvre ce cas, et le test d'architecture empêche toute nouvelle classe de dépendre du port.
+2. Les migrations `AddDeletionCancelledAt` et `PatientsRowLevelSecurity` sont nouvelles ; `AddPatientAccounts` n'est pas amendée (voir correction 1).
+3. `FindActiveAccountByPhoneAsync` renommé `FindActiveAccountIdByPhoneAsync` (type de retour `Guid?`) : changement de port du domaine, limité à Patient.
+4. `AccountDeletionProcessor` effectue deux `SaveChanges` dans la transaction de la source des suppressions (ordre imposé par la RLS).
+5. Le `sub` d'un professionnel (realm `professionals`) est aussi posé dans `app.keycloak_user_id` sur les routes héritées ; il ne correspond à aucun `KeycloakUserId` de patient (identifiants distincts par realm) et ces routes passent de toute façon par la portée système.
+6. Les tests Patient sous `PatientApiFactory` (routes héritées, base administrateur) ne sont pas soumis à la RLS ; les routes héritées sont donc aussi exercées sous `healthy_app` par `PatientsRlsAccessPathsTests`.

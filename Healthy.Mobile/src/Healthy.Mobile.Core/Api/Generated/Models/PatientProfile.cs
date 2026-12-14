@@ -41,6 +41,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The dateOfBirth property</summary>
         public Date? DateOfBirth { get; set; }
+        /// <summary>Date de la dernière annulation d&apos;une demande de suppression par reconnexion (RG-007, D10) ; `null` si aucune. Le client affiche le bandeau « suppression annulée » s&apos;il ne l&apos;a pas encore montré pour cette date.</summary>
+        public DateTimeOffset? DeletionCancelledAt { get; private set; }
         /// <summary>Présente quand `status` vaut `deletion_pending` (RG-007)</summary>
         public DateTimeOffset? DeletionEffectiveAt { get; set; }
         /// <summary>The email property</summary>
@@ -142,6 +144,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "communeCode", n => { CommuneCode = n.GetStringValue(); } },
                 { "coverages", n => { Coverages = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Coverage>(global::Healthy.Mobile.Core.Api.Generated.Models.Coverage.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "dateOfBirth", n => { DateOfBirth = n.GetDateValue(); } },
+                { "deletionCancelledAt", n => { DeletionCancelledAt = n.GetDateTimeOffsetValue(); } },
                 { "deletionEffectiveAt", n => { DeletionEffectiveAt = n.GetDateTimeOffsetValue(); } },
                 { "email", n => { Email = n.GetStringValue(); } },
                 { "emergencyContact", n => { EmergencyContact = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact>(global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact.CreateFromDiscriminatorValue); } },

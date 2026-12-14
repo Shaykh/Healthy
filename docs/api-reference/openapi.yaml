@@ -2893,7 +2893,7 @@ paths:
     post:
       operationId: grantConsent
       summary: Accorder un consentement
-      description: 'Pour soi ou, avec `patientId`, pour une personne à charge dont l''appelant est représentant légal. Un consentement est accordé pour une version précise : refus `400` `compliance.unknown_consent_version` pour toute autre version que celle en vigueur ; refus `403` `compliance.consent_requires_legal_representative` pour un aidant (RG-004, US-004 critère 3). Inscription : `terms_of_use` et `data_processing` juste après le profil. Publie `compliance.consent-granted`.'
+      description: 'Pour soi ou, avec `patientId`, pour une personne à charge dont l''appelant est représentant légal. Un consentement est accordé pour une version précise : refus `400` `compliance.unknown_consent_version` pour toute autre version que celle en vigueur ; refus `403` `compliance.consent_requires_legal_representative` pour un aidant (RG-004, US-004 critère 3) ; `404` si `patientId` est hors de la portée du demandeur. Inscription : `terms_of_use` et `data_processing` juste après le profil. Publie `compliance.consent-granted`.'
       tags:
       - Conformité
       x-service: Compliance
@@ -2917,6 +2917,8 @@ paths:
         '401':
           $ref: '#/components/responses/Problem'
         '403':
+          $ref: '#/components/responses/Problem'
+        '404':
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
@@ -3820,6 +3822,13 @@ components:
           type: string
           format: date-time
           description: Présente quand `status` vaut `deletion_pending` (RG-007)
+        deletionCancelledAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+          description: Date de la dernière annulation d'une demande de suppression par reconnexion (RG-007, D10) ; `null` si aucune. Le client affiche le bandeau « suppression annulée » s'il ne l'a pas encore montré pour cette date.
         missingFields:
           type: array
           description: Champs manquants pour réserver (RG-005) ; vide quand le profil est complet

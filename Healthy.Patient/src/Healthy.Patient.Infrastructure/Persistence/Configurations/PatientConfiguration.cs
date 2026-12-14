@@ -1,3 +1,4 @@
+using Healthy.Patient.Domain.Accounts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PatientAggregate = Healthy.Patient.Domain.Aggregates.Patient;
@@ -70,7 +71,32 @@ internal sealed class PatientConfiguration : IEntityTypeConfiguration<PatientAgg
             .HasColumnName("LastActivityDate")
             .IsRequired();
 
+        builder.Property(p => p.Gender).HasColumnName("Gender").HasMaxLength(20).IsRequired(false);
+        builder.Property(p => p.Address).HasColumnName("Address").HasMaxLength(500).IsRequired(false);
+        builder.Property(p => p.CommuneCode).HasColumnName("CommuneCode").HasMaxLength(50).IsRequired(false);
+        builder.Property(p => p.EmergencyContactName).HasColumnName("EmergencyContactName").HasMaxLength(200).IsRequired(false);
+        builder.Property(p => p.EmergencyContactPhone).HasColumnName("EmergencyContactPhone").HasMaxLength(50).IsRequired(false);
+        builder.Property(p => p.KeycloakUserId).HasColumnName("KeycloakUserId").HasMaxLength(100).IsRequired(false);
+        builder.Property(p => p.Status).HasColumnName("Status").HasConversion<string>().HasMaxLength(20).HasDefaultValue(PatientStatus.Active).IsRequired();
+        builder.Property(p => p.DeletionRequestedAt).HasColumnName("DeletionRequestedAt").IsRequired(false);
+        builder.Property(p => p.DeletionEffectiveAt).HasColumnName("DeletionEffectiveAt").IsRequired(false);
+        builder.Property(p => p.DeletionCancelledAt).HasColumnName("DeletionCancelledAt").IsRequired(false);
+
         builder.HasQueryFilter(p => p.DeletedAt == null);
+
+        // D6 : un compte d'identité n'est lié qu'à un patient ; le téléphone est unique parmi les comptes actifs (RG-001).
+        builder.HasIndex(p => p.KeycloakUserId)
+            .IsUnique()
+            .HasFilter("\"KeycloakUserId\" IS NOT NULL")
+            .HasDatabaseName("IX_Patients_KeycloakUserId");
+
+        builder.HasIndex(p => p.PhoneNumber)
+            .IsUnique()
+            .HasFilter("\"KeycloakUserId\" IS NOT NULL AND \"Status\" = 'Active'")
+            .HasDatabaseName("IX_Patients_PhoneNumber_ActiveAccounts");
+
+        builder.HasIndex(p => new { p.Status, p.DeletionEffectiveAt })
+            .HasDatabaseName("IX_Patients_Status_DeletionEffectiveAt");
 
         builder.HasIndex(p => p.PatientNumber)
             .IsUnique()

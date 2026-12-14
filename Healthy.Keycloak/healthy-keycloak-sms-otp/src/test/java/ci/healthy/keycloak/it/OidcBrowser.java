@@ -39,9 +39,17 @@ final class OidcBrowser {
     private final String clientId;
     private final String redirectUri;
     private final String verifier;
+    private final String baseUrl;
+    private final Map<String, String> extraHeaders = new LinkedHashMap<>();
     private String formAction;
 
     OidcBrowser(String realm, String clientId, String redirectUri) {
+        this(KeycloakFixture.baseUrl(), realm, clientId, redirectUri);
+    }
+
+    /** Navigateur dirigé vers un autre Keycloak que celui de {@link KeycloakFixture} (conteneur à la configuration particulière). */
+    OidcBrowser(String baseUrl, String realm, String clientId, String redirectUri) {
+        this.baseUrl = baseUrl;
         this.realm = realm;
         this.clientId = clientId;
         this.redirectUri = redirectUri;
@@ -50,10 +58,16 @@ final class OidcBrowser {
         this.verifier = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
+    /** Ajoute un en-tête à tous les envois de formulaire (ex. {@code X-Forwarded-For}, REV-11-011). */
+    OidcBrowser withHeader(String name, String value) {
+        extraHeaders.put(name, value);
+        return this;
+    }
+
     /** Ouvre la page d'autorisation (première page du formulaire de connexion). */
     Page start() throws IOException, InterruptedException {
         var challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(sha256(verifier));
-        var url = KeycloakFixture.baseUrl() + "/realms/" + realm + "/protocol/openid-connect/auth?client_id=" + enc(clientId)
+        var url = baseUrl + "/realms/" + realm + "/protocol/openid-connect/auth?client_id=" + enc(clientId)
                 + "&redirect_uri=" + enc(redirectUri) + "&response_type=code&scope=openid&state=s&code_challenge=" + challenge
                 + "&code_challenge_method=S256";
         return follow(send(HttpRequest.newBuilder(URI.create(url)).GET().build()));
@@ -66,7 +80,7 @@ final class OidcBrowser {
             throw new IllegalStateException("No registration link on the login page");
         }
         var url = matcher.group(1).replace("&amp;", "&");
-        var target = URI.create(KeycloakFixture.baseUrl() + "/").resolve(url);
+        var target = URI.create(baseUrl + "/").resolve(url);
         return follow(send(HttpRequest.newBuilder(target).GET().build()));
     }
 
@@ -74,9 +88,9 @@ final class OidcBrowser {
     Page submit(Map<String, String> fields) throws IOException, InterruptedException {
         var body = fields.entrySet().stream().map(e -> enc(e.getKey()) + "=" + enc(e.getValue()))
                 .collect(Collectors.joining("&"));
-        var request = HttpRequest.newBuilder(URI.create(formAction)).header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
-        return follow(send(request));
+        var builder = HttpRequest.newBuilder(URI.create(formAction)).header("Content-Type", "application/x-www-form-urlencoded");
+        extraHeaders.forEach(builder::header);
+        return follow(send(builder.POST(HttpRequest.BodyPublishers.ofString(body)).build()));
     }
 
     /** Échange le code d'autorisation de la redirection finale contre les jetons. */

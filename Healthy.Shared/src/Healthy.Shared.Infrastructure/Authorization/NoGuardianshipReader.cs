@@ -10,4 +10,8 @@ public sealed class NoGuardianshipReader : IGuardianshipReader
     /// <inheritdoc />
     public Task<bool> IsGuardianAsync(Guid guardianPatientId, Guid patientId, CancellationToken cancellationToken = default) =>
         Task.FromResult(false);
+
+    /// <inheritdoc />
+    public Task<bool> IsLegalRepresentativeAsync(Guid guardianPatientId, Guid patientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(false);
 }

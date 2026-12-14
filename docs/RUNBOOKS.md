@@ -392,6 +392,11 @@ curl -X POST -H "Authorization: Bearer $TOKEN" "http://localhost:8080/admin/real
 
 La révocation d'un appareil depuis le web est un écran de l'itération 13 ; ici la console suffit.
 
+### Plafonds d'envoi de SMS et client `healthy-patient-admin` (itération 13)
+
+- **Plafonds** (REV-11-011) : 5 envois par heure et par numéro (RG-002), **20 par adresse IP** et **1000 au total par heure** (valeurs par défaut du fournisseur). Réglage par `KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS`, `..._MAX_SENDS_GLOBAL` et `..._TRUSTED_PROXIES` (adresses ou blocs CIDR des proxys dont `X-Forwarded-For` est cru ; vide : en-tête ignoré). La pile de développement relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`). Un refus affiche « Trop de codes demandés… » avec l'heure de nouvel essai ; derrière un Ingress, sans `trusted-proxies`, tous les clients comptent pour la même adresse. Détail : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
+- **Client d'administration** : `healthy-patient-admin` (realm `patients`, secret `HEALTHY_KC_PATIENT_ADMIN_SECRET`, valeur de développement dans le realm exporté et `.env.example` seulement), rôles `view-users` et `manage-users` du realm `patients` uniquement. Patient l'utilise pour le claim `patient_id`, le changement de numéro, la fermeture des sessions et la suppression de compte.
+
 ### Construire et tester l'authenticator (Maven)
 
 Maven n'est pas installé : wrapper versionné, JDK 21.

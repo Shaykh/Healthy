@@ -44,8 +44,8 @@ public sealed class EventClassificationRulesTests
 
         MessagingRules.IntegrationEventsAreClassified([assembly], requireAtLeastOneEvent: true).ThrowIfFailed();
 
-        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; 5 de Staff publiés à la Task 7 : 35 au total avec staff.professional-verification-withdrawn, décision du point d'arrêt 3).
-        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(35);
+        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; 5 de Staff publiés à la Task 7 : 35 au total avec staff.professional-verification-withdrawn, décision du point d'arrêt 3) + 13 de l'itération 13 (Patient : 11, Compliance : 2) = 48.
+        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(48);
     }
 
     [Theory]
@@ -58,11 +58,19 @@ public sealed class EventClassificationRulesTests
     {
         var events = typeof(IntegrationEvent).Assembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t) && t.Namespace == ns)
+            // Exception de l'itération 13 : l'événement d'audit de Patient est internal (aucune donnée de patient), comme ceux de Staff et de Directory.
+            .Where(t => t.Name != "PatientAdminActionRecordedIntegrationEvent")
             .ToList();
 
         events.ShouldNotBeEmpty();
         events.ShouldAllBe(t => ((EventClassificationAttribute)Attribute.GetCustomAttribute(t, typeof(EventClassificationAttribute))!).Classification == expected);
     }
+
+    [Fact]
+    public void Given_PatientAuditEvent_When_ReadingAttribute_Then_ItIsInternal() =>
+        ((EventClassificationAttribute)Attribute.GetCustomAttribute(
+            typeof(Healthy.Shared.IntegrationEvents.Patient.PatientAdminActionRecordedIntegrationEvent), typeof(EventClassificationAttribute))!)
+            .Classification.ShouldBe(DataClassification.Internal);
 
     [Fact]
     public void Given_StaffEvents_When_ReadingAttribute_Then_OnlyEventsCarryingEmailsArePersonal()

@@ -31,6 +31,8 @@ public class DependencyInjectionTests
     public void GivenServiceCollection_WhenAddingInfrastructureServices_ThenRegistersDbContext()
     {
         var services = new ServiceCollection();
+        // Fourni par AddSharedApiDefaults dans l'API ; l'intercepteur RLS de Patients le lit à l'ouverture de connexion.
+        services.AddSingleton(Moq.Mock.Of<Healthy.Shared.Application.Identity.ICurrentUser>());
         var configuration = CreateMockConfiguration();
 
         services.AddInfrastructureServices(configuration);
@@ -44,6 +46,8 @@ public class DependencyInjectionTests
     public void GivenServiceCollection_WhenAddingInfrastructureServices_ThenRegistersPatientRepository()
     {
         var services = new ServiceCollection();
+        // Fourni par AddSharedApiDefaults dans l'API ; l'intercepteur RLS de Patients le lit à l'ouverture de connexion.
+        services.AddSingleton(Moq.Mock.Of<Healthy.Shared.Application.Identity.ICurrentUser>());
         var configuration = CreateMockConfiguration();
 
         services.AddInfrastructureServices(configuration);
@@ -103,6 +107,8 @@ public class DependencyInjectionTests
     public void GivenServiceCollection_WhenAddingInfrastructureServices_ThenRepositoryIsScoped()
     {
         var services = new ServiceCollection();
+        // Fourni par AddSharedApiDefaults dans l'API ; l'intercepteur RLS de Patients le lit à l'ouverture de connexion.
+        services.AddSingleton(Moq.Mock.Of<Healthy.Shared.Application.Identity.ICurrentUser>());
         var configuration = CreateMockConfiguration();
 
         services.AddInfrastructureServices(configuration);

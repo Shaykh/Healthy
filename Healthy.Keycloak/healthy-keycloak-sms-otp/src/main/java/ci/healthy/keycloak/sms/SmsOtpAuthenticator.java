@@ -30,6 +30,22 @@ public final class SmsOtpAuthenticator implements Authenticator {
     private static final DateTimeFormatter RETRY_TIME = DateTimeFormatter.ofPattern("HH:mm 'UTC' 'le' dd/MM/yyyy");
 
     private final SecureRandom random = new SecureRandom();
+    private final OtpPolicy policy;
+    private final ClientAddressResolver addressResolver;
+
+    /** Authenticator avec les plafonds par défaut et sans proxy de confiance (l'en-tête {@code X-Forwarded-For} est ignoré). */
+    public SmsOtpAuthenticator() {
+        this(OtpPolicy.defaults(), ClientAddressResolver.parse(""));
+    }
+
+    /**
+     * @param policy          règles du code et plafonds d'envoi (REV-11-011)
+     * @param addressResolver résolution de l'adresse IP du client, avec les proxys de confiance
+     */
+    public SmsOtpAuthenticator(OtpPolicy policy, ClientAddressResolver addressResolver) {
+        this.policy = policy;
+        this.addressResolver = addressResolver;
+    }
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
@@ -63,7 +79,7 @@ public final class SmsOtpAuthenticator implements Authenticator {
     }
 
     private void sendCode(AuthenticationFlowContext context, String phone) {
-        var result = service(context).requestCode(phone);
+        var result = service(context).requestCode(phone, clientAddress(context));
         if (result instanceof OtpService.RateLimited limited) {
             // Le numéro reste mémorisé : l'utilisateur peut en saisir un autre.
             context.getAuthenticationSession().removeAuthNote(NOTE_PHONE);
@@ -127,9 +143,13 @@ public final class SmsOtpAuthenticator implements Authenticator {
         if (sender == null) {
             throw new IllegalStateException("No sms-sender provider is configured (spi-sms-sender-provider)");
         }
-        var policy = OtpPolicy.defaults();
         return new OtpService(policy, new KeycloakOtpStateStore(session.singleUseObjects()), sender, Clock.systemUTC(),
                 new SecureRandomCodeGenerator(random, policy.codeLength()));
+    }
+
+    private String clientAddress(AuthenticationFlowContext context) {
+        var forwarded = context.getHttpRequest().getHttpHeaders().getRequestHeader("X-Forwarded-For");
+        return addressResolver.resolve(context.getConnection().getRemoteAddr(), forwarded);
     }
 
     @Override

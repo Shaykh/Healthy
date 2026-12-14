@@ -130,6 +130,10 @@ public sealed class AccessGuardTests
     }
 
     [Fact]
+    public async Task Given_NoGuardianshipReader_When_AskingLegalRepresentative_Then_False() =>
+        (await new NoGuardianshipReader().IsLegalRepresentativeAsync(PatientId, OtherPatientId)).ShouldBeFalse();
+
+    [Fact]
     public async Task Given_NoGuardianshipReader_When_Asking_Then_NoDelegation() =>
         (await new NoGuardianshipReader().IsGuardianAsync(PatientId, OtherPatientId)).ShouldBeFalse();
 

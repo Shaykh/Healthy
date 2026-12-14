@@ -13,7 +13,7 @@
   "registrationAllowed": false,
   "loginWithEmailAllowed": false,
   "duplicateEmailsAllowed": false,
-  "editUsernameAllowed": false,
+  "editUsernameAllowed": true,
   "resetPasswordAllowed": false,
   "rememberMe": false,
   "accessTokenLifespan": 300,
@@ -184,6 +184,25 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "healthy-patient-admin",
+      "name": "Seneya Patient identity synchronisation",
+      "description": "Confidential client of the Patient service (iteration 13, D6): sets the patient_id and phone attributes, changes the user name, closes sessions and deletes users of this realm through the administration API. Development secret only.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "healthy-patient-admin-dev-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "roles"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "components": {
@@ -271,6 +290,20 @@
         "default-roles-patients",
         "patient"
       ]
+    },
+    {
+      "username": "service-account-healthy-patient-admin",
+      "enabled": true,
+      "serviceAccountClientId": "healthy-patient-admin",
+      "realmRoles": [
+        "default-roles-patients"
+      ],
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users"
+        ]
+      }
     }
   ]
 }

@@ -91,6 +91,11 @@ services:
       # and the sms-simulator resource answers 404.
       KC_SPI_SMS_SENDER_PROVIDER: simulator
       KC_SPI_SMS_SENDER_SIMULATOR_ENABLED: "true"
+      # OTP send ceilings (iteration 13, REV-11-011): the production defaults are 20 per client IP per hour and 1000 per hour for the realm;
+      # the development stack raises the per-IP ceiling because every local browser and E2E run shares one address.
+      KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS: ${HEALTHY_SMS_MAX_SENDS_PER_ADDRESS:-200}
+      KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_GLOBAL: ${HEALTHY_SMS_MAX_SENDS_GLOBAL:-1000}
+      KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_TRUSTED_PROXIES: ${HEALTHY_SMS_TRUSTED_PROXIES:-}
     ports:
       - "8080:8080"
     volumes:

@@ -40,7 +40,9 @@ final class KeycloakFixture {
                 .withEnv("KEYCLOAK_ADMIN", "admin")
                 .withEnv("KEYCLOAK_ADMIN_PASSWORD", "admin")
                 .withEnv("KC_SPI_SMS_SENDER_PROVIDER", "simulator")
-                .withEnv("KC_SPI_SMS_SENDER_SIMULATOR_ENABLED", "true");
+                .withEnv("KC_SPI_SMS_SENDER_SIMULATOR_ENABLED", "true")
+                // Tous les tests partagent l'adresse de l'hôte : le plafond par adresse (REV-11-011) est relevé ici et éprouvé par SendCeilingsIT.
+                .withEnv("KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS", "1000");
         KEYCLOAK.start();
     }
 

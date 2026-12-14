@@ -1,5 +1,5 @@
 {
-  "descriptionHash": "0334D0FE19713141F398195B0784A31C4538EE4C805F07D62E39B69248982011D51CE5B55A3BC43A80A19D771E8E083254D6CCB36654FAC14A60B411111158FF",
+  "descriptionHash": "DEA2437FF5419FFE4525D6A8158306B48D0DD13601521E02EA8EBE50D7785928578F45C9AA6CFCE9BF6D6391B00188F4E5F4035A21E50929B15E7A8D2A1EFA96",
   "descriptionLocation": "../../../../../docs/api-reference/openapi.yaml",
   "lockFileVersion": "1.0.0",
   "kiotaVersion": "1.39.0",
@@ -32,4 +32,4 @@
   "excludePatterns": [],
   "disabledValidationRules": [],
   "allowedExternalOrigins": []
-}
+}
