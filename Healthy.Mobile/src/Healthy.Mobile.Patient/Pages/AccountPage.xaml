@@ -10,6 +10,7 @@
     <ContentPage.Resources>
         <loc:TranslateKeyConverter x:Key="TranslateKey" />
     </ContentPage.Resources>
+    <ScrollView>
     <VerticalStackLayout Spacing="{StaticResource HySpace16}" Padding="24" VerticalOptions="Center">
         <Image Source="{AppThemeBinding Light=seneya_logo.png, Dark=seneya_logo_inverse.png}"
                HeightRequest="72"
@@ -37,10 +38,14 @@
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.signin_other}" Command="{Binding SignInCommand}" AutomationId="SignInOtherButton" />
         </VerticalStackLayout>
 
-        <!-- Connecté : compte créé, profil à compléter (écran de l'itération 13, D17) ; première réponse de la Gateway (CT-11-016). -->
+        <!-- Connecté : compte créé, profil à compléter si besoin ; accès aux écrans du compte (D11) ; première réponse de la Gateway (CT-11-016). -->
         <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsSignedIn}">
             <Label Style="{StaticResource HyH3}" Text="{loc:Translate account.profile.title}" HorizontalTextAlignment="Center" AutomationId="ProfileToComplete" />
             <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.profile.body}" HorizontalTextAlignment="Center" />
+            <Button Text="{loc:Translate account.menu.profile}" Clicked="OnProfileClicked" AutomationId="MenuProfileButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.dependents}" Clicked="OnDependentsClicked" AutomationId="MenuDependentsButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.consents}" Clicked="OnConsentsClicked" AutomationId="MenuConsentsButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.deletion}" Clicked="OnDeletionClicked" AutomationId="MenuDeletionButton" />
             <Label Style="{StaticResource HyCaption}"
                    Text="{Binding GatewayStatusKey, Converter={StaticResource TranslateKey}}"
                    HorizontalTextAlignment="Center"
@@ -48,4 +53,5 @@
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.signout}" Command="{Binding SignOutCommand}" AutomationId="SignOutButton" />
         </VerticalStackLayout>
     </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

@@ -29,6 +29,7 @@ public sealed class SessionService : IAccessTokenSource
     private readonly ISecureTokenStore _store;
     private readonly IDeviceUnlock _deviceUnlock;
     private readonly TimeProvider _clock;
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
     /// <summary>Crée le service ; l'horloge est injectée pour tester la fenêtre de 90 jours.</summary>
     public SessionService(IAuthenticationService authentication, ISecureTokenStore store, IDeviceUnlock deviceUnlock, TimeProvider? clock = null)
@@ -41,6 +42,48 @@ public sealed class SessionService : IAccessTokenSource
 
     /// <inheritdoc />
     public string? AccessToken { get; private set; }
+
+    /// <inheritdoc />
+    public DateTimeOffset? AccessTokenExpiresAt { get; private set; }
+
+    /// <inheritdoc />
+    public async Task<bool> RefreshAccessTokenAsync(string? staleAccessToken, CancellationToken cancellationToken = default)
+    {
+        await _refreshLock.WaitAsync(cancellationToken);
+        try
+        {
+            // Un appel concurrent a déjà remplacé le jeton : inutile de consommer le jeton de rafraîchissement une seconde fois.
+            if (!string.IsNullOrEmpty(AccessToken) && AccessToken != staleAccessToken)
+            {
+                return true;
+            }
+
+            var session = await _store.LoadAsync(cancellationToken);
+            if (session is null)
+            {
+                return false;
+            }
+
+            var refreshed = await _authentication.RefreshAsync(session.RefreshToken, cancellationToken);
+            switch (refreshed.Status)
+            {
+                case RefreshStatus.Succeeded when refreshed.Tokens is not null:
+                    await Adopt(refreshed.Tokens, cancellationToken);
+                    return true;
+                case RefreshStatus.Refused:
+                    AccessToken = null;
+                    AccessTokenExpiresAt = null;
+                    await _store.ClearAsync(cancellationToken);
+                    return false;
+                default:
+                    return false;
+            }
+        }
+        finally
+        {
+            _refreshLock.Release();
+        }
+    }
 
     /// <summary>Décision au démarrage ; une session de 90 jours ou plus est effacée.</summary>
     public async Task<StartupDecision> DecideAsync(CancellationToken cancellationToken = default)
@@ -96,6 +139,7 @@ public sealed class SessionService : IAccessTokenSource
                 return UnlockResult.Unlocked;
             case RefreshStatus.Refused:
                 AccessToken = null;
+                AccessTokenExpiresAt = null;
                 await _store.ClearAsync(cancellationToken);
                 return UnlockResult.SessionExpired;
             default:
@@ -112,6 +156,7 @@ public sealed class SessionService : IAccessTokenSource
     {
         var session = await _store.LoadAsync(cancellationToken);
         AccessToken = null;
+        AccessTokenExpiresAt = null;
         await _store.ClearAsync(cancellationToken);
         try
         {
@@ -126,6 +171,7 @@ public sealed class SessionService : IAccessTokenSource
     private async Task Adopt(AuthTokens tokens, CancellationToken cancellationToken)
     {
         AccessToken = tokens.AccessToken;
+        AccessTokenExpiresAt = JwtClaims.ExpiresAt(tokens.AccessToken);
         await _store.SaveAsync(new StoredSession(tokens.RefreshToken, _clock.GetUtcNow()), cancellationToken);
     }
 }

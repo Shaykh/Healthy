@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             x:DataType="vm:DependentsViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.DependentsPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate dependents.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+                <Label Style="{StaticResource HyH2}" Text="{loc:Translate dependents.title}" SemanticProperties.HeadingLevel="Level1" />
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
+
+                <!-- État vide. -->
+                <Label Style="{StaticResource HyBody}" Text="{loc:Translate dependents.empty}" IsVisible="{Binding IsEmpty}" AutomationId="DependentsEmpty" />
+
+                <VerticalStackLayout Spacing="{StaticResource HySpace12}" BindableLayout.ItemsSource="{Binding Items}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DependentItem">
+                            <Border Style="{StaticResource HyCard}" Padding="12">
+                                <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                                    <Label Style="{StaticResource HyH4}" Text="{Binding DisplayName}" />
+                                    <Label Style="{StaticResource HyBody}" Text="{Binding Relationship, Converter={StaticResource TranslateKey}, ConverterParameter='relationship.'}" />
+                                    <Label Style="{StaticResource HyBodySm}" Text="{Binding RoleKey, Converter={StaticResource TranslateKey}}" />
+                                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.edit}" IsVisible="{Binding CanEdit}" Clicked="OnEditClicked" AutomationId="EditDependentButton" />
+                                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.guardian.add}" IsVisible="{Binding CanEdit}" Clicked="OnGuardianClicked" AutomationId="AddGuardianButton" />
+                                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.consents}" Clicked="OnConsentsClicked" AutomationId="DependentConsentsButton" />
+                                    <Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate dependents.remove}" Clicked="OnRemoveClicked" AutomationId="RemoveDependentButton" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <!-- Confirmation du retrait (le lien de l'appelant seulement). -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsRemovalPending}" AutomationId="RemovalConfirmation">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate dependents.remove.confirm}" />
+                        <Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate dependents.remove.confirm_button}" Command="{Binding ConfirmRemovalCommand}" AutomationId="ConfirmRemovalButton" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate common.cancel}" Command="{Binding CancelRemovalCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Second responsable : numéro d'un compte existant (D3). -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsGuardianFormVisible}" AutomationId="GuardianForm">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyH4}" Text="{loc:Translate dependents.guardian.add}" />
+                        <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate dependents.guardian.hint}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.guardian.phone}" />
+                        <Entry Text="{Binding GuardianPhone}" Keyboard="Telephone" AutomationId="GuardianPhoneEntry" SemanticProperties.Description="{loc:Translate dependents.guardian.phone}" />
+                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Switch IsToggled="{Binding GuardianIsLegalRepresentative, Mode=TwoWay}" SemanticProperties.Description="{loc:Translate dependents.guardian.legal}" />
+                            <Label Style="{StaticResource HyBody}" Text="{loc:Translate dependents.guardian.legal}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Button Text="{loc:Translate common.save}" Command="{Binding SaveGuardianCommand}" AutomationId="SaveGuardianButton" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate common.cancel}" Command="{Binding CancelFormCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button Text="{loc:Translate dependents.add}" Command="{Binding ShowAddCommand}" AutomationId="AddDependentButton" />
+
+                <!-- Formulaire affiché à la demande seulement (leçon RCT-12-03). -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsFormVisible}" AutomationId="DependentForm">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate common.required_hint}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.first_name}" />
+                        <Entry Text="{Binding FirstName}" AutomationId="DependentFirstNameEntry" SemanticProperties.Description="{loc:Translate profile.first_name}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.last_name}" />
+                        <Entry Text="{Binding LastName}" AutomationId="DependentLastNameEntry" SemanticProperties.Description="{loc:Translate profile.last_name}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.birth_date}" />
+                        <DatePicker x:Name="BirthDatePicker" Date="{Binding DateOfBirth, Mode=TwoWay}" AutomationId="DependentBirthDatePicker" SemanticProperties.Description="{loc:Translate profile.birth_date}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.relationship}" />
+                        <Picker ItemsSource="{x:Static vm:DependentsViewModel.Relationships}" SelectedItem="{Binding Relationship, Mode=TwoWay}" AutomationId="RelationshipPicker" SemanticProperties.Description="{loc:Translate dependents.relationship}">
+                            <Picker.ItemDisplayBinding>
+                                <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="relationship." />
+                            </Picker.ItemDisplayBinding>
+                        </Picker>
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.gender}" />
+                        <Picker ItemsSource="{x:Static vm:ProfileViewModel.Genders}" SelectedItem="{Binding Gender, Mode=TwoWay}" AutomationId="DependentGenderPicker" SemanticProperties.Description="{loc:Translate profile.gender}">
+                            <Picker.ItemDisplayBinding>
+                                <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="gender." />
+                            </Picker.ItemDisplayBinding>
+                        </Picker>
+                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Switch IsToggled="{Binding IsLegalRepresentative, Mode=TwoWay}" SemanticProperties.Description="{loc:Translate dependents.legal}" />
+                            <Label Style="{StaticResource HyBody}" Text="{loc:Translate dependents.legal}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Button Text="{loc:Translate common.save}" Command="{Binding SaveCommand}" AutomationId="SaveDependentButton" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate common.cancel}" Command="{Binding CancelFormCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

@@ -75,6 +75,7 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) pour la 
 1. L'écran des consentements affiche les textes `terms_of_use` et `data_processing` (version `2026-12`). Valider sans cocher : refus ; la navigation ne propose que la recherche.
 2. Accorder les deux consentements : accès au reste de l'application. Sur **Consentements** : date et version affichées.
 3. Contrôle de la version inconnue : cas automatisé seulement (le client n'envoie que la version en vigueur).
+4. Retrait après l'inscription (D4) : sur **Consentements**, retirer `data_processing` : aucune redirection vers l'inscription, la navigation (profil, proches, consentements, suppression) reste accessible et un bandeau « Consentement retiré » (lien **Gérer mes consentements**) rappelle que seule la recherche est possible ; rétablir le consentement : le bandeau disparaît. La redirection vers `/onboarding/consents` ne joue que si les deux consentements n'ont jamais été accordés.
 
 ### Profil et couverture (CT-13-004, 005)
 - **Profil** : patiente principale. **Préconditions** : profil créé sans sexe.
@@ -90,7 +91,7 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) pour la 
 
 ### Consentements (CT-13-008, 009)
 - **Profil** : représentante légale, aidante (second compte, ajoutée comme aidante d'un proche). **Préconditions** : un proche avec les deux comptes rattachés.
-1. Représentante légale, **Consentements**, sélection du proche : retirer son consentement au traitement des données (confirmation), constater le statut retiré et la date ; **Rétablir** : nouveau consentement accordé, l'historique est conservé.
+1. Représentante légale, **Consentements**, sélection du proche : retirer son consentement au traitement des données (confirmation), constater le statut retiré et la date ; **Rétablir** : nouveau consentement accordé, l'historique est conservé. Pendant le retrait, aucune redirection vers l'inscription : navigation intacte et bandeau « Consentement retiré » (D4).
 2. Aidante, mêmes écrans pour le même proche : la liste est visible, **aucun bouton** de retrait ni de rétablissement (lecture seule) ; un appel direct est refusé (`compliance.consent_requires_legal_representative`).
 3. Contrôle des événements : cas automatisé (CT-13-022).
 
@@ -145,3 +146,15 @@ Parcourir **Profil**, **Couverture**, **Proches**, **Consentements**, **Supprime
 ## Anomalies
 
 Aucune à ce stade ; les anomalies de la campagne seront tracées dans la note de réalisation, section « Retours de recette » (RCT-13-01 et suivantes).
+
+## Annexe : tests automatisés des tâches 10 à 12
+
+| Cas | Tests (Vitest ou xUnit) |
+| --- | --- |
+| CT-13-002, 003 | `OnboardingProfileComponent` : `Given_ADateOfBirthUnder18_When_Saving_Then_TheInvitationToAddAsADependentIsShownOnScreenAndNothingIsSent`, `Given_TheClaimDoesNotAppearIn30Seconds_When_Saving_Then_CreationInProgressIsShownAndContinueRetriesThenOpensTheNextStep` ; `OnboardingConsentsComponent` : `Given_NothingAccepted_When_Submitting_Then_RefusedWithAMessageAndNoCall`, `Given_BothTextsAccepted_When_Submitting_Then_BothConsentsAreGrantedForTheDisplayedVersionAndTheAccessIsOpened` ; mobile : `OnboardingViewModelTests` |
+| CT-13-004, 005 | `ProfileComponent` : `Given_AProfileWithoutSex_When_Rendered_Then_TheIncompleteBannerListsTheMissingField` ; `CoverageComponent` : `Given_CoveragesWithAndWithoutInsurerAndExpiry_When_Rendered_Then_EachIsShownWithTheNotVerifiedMention` ; mobile : `ProfileViewModelTests` |
+| CT-13-006, 007 | `DependentsComponent` : `Given_TheLastLegalRepresentativeOfAMinor_When_Removing_Then_TheTranslatedRefusalIsShownAndTheDependentStays`, `Given_AThirdGuardian_When_Adding_Then_TheLimitRefusalIsTranslated`, `Given_APhoneWithoutAccount_When_Adding_Then_TheAnswerIsTheGenericNotFoundMessageWithoutRevealingAnything` ; mobile : `DependentsViewModelTests` |
+| CT-13-008, 009 | `ConsentsComponent` : `Given_ADependentOfWhomIAmOnlyTheCarer_When_Selecting_Then_TheScreenIsReadOnlyWithoutAnyButton`, `Given_TheDataProcessingConsent_When_RevokingThenRestoring_Then_TheStatusFollowsAndTheHistoryIsKept` ; mobile : `ConsentsViewModelTests` |
+| CT-13-010, 011 | `AccountDeletionComponent` : `Given_TheOnlyLegalRepresentativeOfADependent_When_Deleting_Then_TheMotivatedRefusalIsShownAndNoDateIsShown` ; `PatientSession` : `Given_ANewCancellationDate_When_Loading_Then_TheNoticeIsShownOnceForThatDate` ; mobile : `AccountDeletionViewModelTests` |
+| REV-11-008 | `BearerTokenHandlerTests.Given_ExpiredAccessToken_When_Sending_Then_RefreshedOnceAndRetried`, `Given_SecondUnauthorized_When_Sending_Then_NoThirdAttempt` |
+| CT-13-013, 015, 016, 025 (Support) | `SupportPatientSearchComponent` : `Given_ValidPhoneWithoutAccount_When_Searched_Then_ShowsNoResult`, `Given_ExistingAccount_When_Searched_Then_ShowsMaskedPhoneOnly`, `Given_NoIdentityCheck_When_Submitted_Then_BlockedNoConfirmationNoCall`, `Given_PhoneAlreadyUsed409_When_Submitted_Then_TranslatedErrorShownInTheFormAndFormStaysOpen` |

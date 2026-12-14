@@ -179,6 +179,17 @@ describe('AuthService', () => {
       expect(service.professionalId()).toBeNull();
     });
 
+    it('Given_PatientIdClaim_When_SyncProfile_Then_ExposedElseNull', () => {
+      const fake = new FakeKeycloak();
+      fake.tokenParsed = { patient_id: 'pt-1' };
+      syncProfile(fake);
+      expect(service.patientId()).toBe('pt-1');
+
+      fake.tokenParsed = { patient_id: '' };
+      syncProfile(fake);
+      expect(service.patientId()).toBeNull();
+    });
+
     it('Given_NameClaims_When_SyncProfile_Then_FirstAndLastNamesAreExposedTrimmedElseNull', () => {
       // Recette it. 12 (RCT-12-18) : prénom et nom saisis à l'inscription Keycloak, repris par « Mon profil ».
       const fake = new FakeKeycloak();

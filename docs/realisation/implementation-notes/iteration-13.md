@@ -381,3 +381,33 @@ Deux corrections décidées par l'utilisateur au point d'arrêt 3 (14/12/2026) ;
 - **Tests** : `AnonymousRoutesContractTests` (Gateway, dérivé de `openapi.yaml`) : `Given_AnonymousOperationsOfTheContract_...Then_EachRouteIsAnonymous` (rouge avant correction : 4 échecs), `Given_ProtectedOperationsOfTheContract_...Then_NoAnonymousRouteServesThem`, `Given_AnonymousRoutesOfTheGateway_...Then_EachOneIsBackedByAnAnonymousOperation`. E2E (`GatewayE2ETests`) : `Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401` (5 routes) et `Gateway_ProtectedDirectoryRoute_WithoutToken_IsStillRefusedWith401`.
 - **Écart** : `search`, `getDirectoryProfessional` et `getDirectoryEstablishment` (fiches publiques) ne sont pas encore implémentées dans Directory (le service répond lui-même `401`, politique de repli, sur ces chemins) : leurs routes de Gateway sont posées et couvertes par le test du contrat, mais le cas E2E n'appelle que les routes anonymes implémentées (`referentials/{kind}`, `consents/requirements`).
 - Anomalie ajoutée au registre de l'itération 12 (`recette/iteration-12.md`, « Anomalies »).
+
+## Task 10 : écrans du web patient
+
+**Livré** : features `onboarding` (profil puis consentements, refus de l'âge côté client et serveur, rafraîchissement du jeton jusqu'au claim `patient_id`, borné à 30 s), `profile` (bandeau `missingFields`, commune de `listReferentials`, couverture « non vérifiée » en section de `/profile`), `dependents` (ajout, modification, retrait, second responsable par téléphone), `consents` (aidant en lecture seule), `account-deletion` ; gardes `registrationGuard` et `onboardingGuard` ; bandeau « suppression annulée » une fois par date (`localStorage`, clé `hy.patient.deletionCancelledShown`) ; signal `AuthService.patientId`. Traductions `errors.patient.*` et `errors.compliance.*` (`fr`, `en`) et clés équivalentes des `ErrorMessages*.resx` (`ErrorCatalogSyncTests` vert). Tests : 147 (patient-web), 262 (shared) ; couverture patient-web : lignes 98,82 %, branches 100 %. **Seuil** (`angular.json`) : lignes 92 à 98, branches 100 maintenu.
+
+**Écarts** : couverture en section de `/profile` et non en page ; helpers (`ActionFeedback`, fil d'Ariane) copiés de pro-portal et non mutualisés ; relations proposées `child`, `parent`, `spouse`, `other` (le contrat les laisse libres) ; composants d'écran écrits avec leurs specs sans passage rouge intermédiaire.
+
+## Task 11 : application Patient et REV-11-008
+
+**Livré** : `BearerTokenHandler` rafraîchit avant expiration (marge 30 s) ou sur `401`, une seule fois, puis rejoue la requête (corps, en-têtes, `Idempotency-Key`) ; `SessionService` verrouille le rafraîchissement ; `JwtClaims`. Tests : `BearerTokenHandlerTests.Given_ExpiredAccessToken_When_Sending_Then_RefreshedOnceAndRetried`, `Given_SecondUnauthorized_When_Sending_Then_NoThirdAttempt`. Pages Profil, Inscription, Proches, Consentements, Suppression (styles `Hy…`, bandeaux hors `ScrollView`), ViewModels testés (Core.Tests : 218, ArchitectureTests : 21 dont `MauiXamlRuntimeTests`). Couverture `Mobile.Core` 98,1 %, **seuil 97 à 98**. **APK Release : 33 174 902 octets (31,6 Mio)**, budget de 40 Mo tenu ; aucun trafic en clair dans le manifeste.
+
+**Écarts** : le Debug interprète le XAML et n'a pas vu une liaison `Picker.ItemsSource` sur liste en lecture seule que le Release refuse (corrigée par `ReadOnlyCollection`) ; `TranslateKeyConverter` étendu (préfixe de clé par `ConverterParameter`) ; genre `female`/`male` et relations libres côté serveur ; `Healthy.Mobile.Pro` non construit ici (à confirmer par la CI) ; `mobile-ios.yml` non déclenché.
+
+## Task 12 : Support du back-office pour les comptes patients
+
+**Livré** : `SupportPatientSearchComponent` dans la page `/support` : recherche E.164 guidée (aide, erreur de format sans appel, état « aucun résultat », `400` traduit), fiche avec téléphone masqué, changement de numéro (formulaire à la demande, `identityCheck` obligatoire, confirmation explicite, `409 patient.phone_already_used` traduit dans le formulaire). Menu Support déjà conditionné par `RequireSupport` (test existant d'`admin-shell`). 324 tests ; couverture lignes 91,45 %, branches 77,87 %. **Seuil** (`angular.json`) : lignes 89 à 91, branches 75 à 77.
+
+**Écarts** : section dans la page et non onglet (préserve les tests existants) ; pas d'indicateur de chargement distinct (bouton désactivé). Les seuils web sont dans `angular.json` ; `.github/coverage-thresholds.json` ne porte que `Mobile.Core` (97 à 98) : aucun seuil n'a baissé.
+
+## Corrections du point d'arrêt 4
+
+### Correction 1 : la redirection vers les consentements ne joue qu'à la fin d'inscription (D4)
+
+**Décision de l'utilisateur** : seule l'absence **d'historique** des consentements `terms_of_use` et `data_processing` renvoie à `/onboarding/consents` ; un patient qui en a retiré un après l'inscription (`consentsComplete = false`, historique présent) garde l'accès au profil, aux proches, aux consentements et à la suppression, avec un bandeau.
+
+**Faisabilité** : `listMyConsents` renvoie l'historique complet, retirés compris (description de l'opération et champ `revokedAt` de `Consent`) : aucune modification de `openapi.yaml`.
+
+**Correction** (`patient-web`) : `PatientSession.consentsEverGranted` (les deux natures présentes dans `items`, ou `consentsComplete` vrai) ; `complete` et les gardes (`registrationGuard`, `onboardingGuard`) s'appuient sur lui ; `consentsWithdrawn` (inscription terminée et `consentsComplete` faux) pilote un bandeau d'avertissement de la coque (`shell.consentsWithdrawn.*`, `fr` et `en`, composant `app-ui-notice`, rôles de la charte, lien vers `/consents`). Tests rouges d'abord : `registration.guard.spec` (retiré après inscription : non redirigé), `patient-session.spec` (jamais accordé, retiré, une seule nature), `shell.component.spec` (bandeau avec lien, absence de bandeau). Le pas-à-pas de CT-13-003 (étape 4) et de CT-13-009 est complété dans la recette.
+
+**Application Patient** : aucune modification. Sa seule redirection vers l'inscription (`ProfilePage`, `AccountPage`) est déclenchée par l'absence de profil (`404`), jamais par l'état des consentements ; le retrait d'un consentement n'y redirige donc pas, et `ConsentsPage` affiche déjà `consents.incomplete` (`IsIncomplete`). Pas de bandeau ajouté sur les autres pages du compte (hors du périmètre demandé : pas de redirection à corriger).

@@ -1,0 +1,58 @@
+<section class="onboarding">
+  <app-ui-page-header [title]="'onboarding.profile.title' | transloco" [intro]="'onboarding.profile.intro' | transloco" />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="onboarding__error">{{ message }}</app-ui-notice>
+  }
+  @if (pending()) {
+    <app-ui-notice severity="info" class="onboarding__pending">
+      {{ 'onboarding.profile.creationInProgress' | transloco }}
+      <button mat-stroked-button type="button" class="onboarding__resume" [disabled]="busy()" (click)="resume()">
+        {{ 'onboarding.profile.continue' | transloco }}
+      </button>
+    </app-ui-notice>
+  }
+
+  <app-ui-section-card [title]="'onboarding.profile.formTitle' | transloco">
+    <p class="onboarding__hint">{{ 'form.requiredHint' | transloco }}</p>
+    <form class="onboarding__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.phone' | transloco }}</mat-label>
+        <input matInput class="onboarding__phone" [value]="auth.preferredUsername() ?? ''" readonly />
+        <mat-hint>{{ 'onboarding.profile.phoneHint' | transloco }}</mat-hint>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.lastName' | transloco }}</mat-label>
+        <input matInput formControlName="lastName" [maxLength]="maxLength" autocomplete="family-name" required />
+        @if (form.controls.lastName.hasError('required')) {
+          <mat-error>{{ 'form.required' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.firstName' | transloco }}</mat-label>
+        <input matInput formControlName="firstName" [maxLength]="maxLength" autocomplete="given-name" required />
+        @if (form.controls.firstName.hasError('required')) {
+          <mat-error>{{ 'form.required' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.dateOfBirth' | transloco }}</mat-label>
+        <input matInput type="date" formControlName="dateOfBirth" autocomplete="bday" required />
+        @if (form.controls.dateOfBirth.hasError('required')) {
+          <mat-error>{{ 'form.required' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'profile.fields.gender' | transloco }}</mat-label>
+        <select matNativeControl formControlName="gender">
+          <option value="">{{ 'profile.fields.genderUnset' | transloco }}</option>
+          <option value="female">{{ 'profile.gender.female' | transloco }}</option>
+          <option value="male">{{ 'profile.gender.male' | transloco }}</option>
+        </select>
+      </mat-form-field>
+      <div class="onboarding__actions">
+        <button mat-flat-button type="submit" class="onboarding__save" [disabled]="busy()">{{ 'onboarding.profile.save' | transloco }}</button>
+      </div>
+    </form>
+  </app-ui-section-card>
+</section>

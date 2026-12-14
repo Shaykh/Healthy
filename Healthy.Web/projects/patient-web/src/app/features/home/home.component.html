@@ -2,10 +2,11 @@
   <h1 class="home__title">{{ 'home.title' | transloco }}</h1>
   <p class="home__lead">{{ 'home.lead' | transloco }}</p>
   <p class="home__soon">{{ 'home.soon' | transloco }}</p>
-  @if (auth.authenticated()) {
+  @if (auth.authenticated() && session.loaded() && !session.loadError() && !session.complete()) {
     <section class="home__pending">
       <h2 class="home__pending-title">{{ 'home.pendingTitle' | transloco }}</h2>
       <p class="home__pending-text">{{ 'home.pendingText' | transloco }}</p>
+      <a class="home__continue" routerLink="/onboarding/profile">{{ 'home.continue' | transloco }}</a>
     </section>
   }
 </section>

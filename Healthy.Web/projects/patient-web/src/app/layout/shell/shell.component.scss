@@ -77,3 +77,36 @@
 .shell__footer-text {
   margin: 0;
 }
+
+.shell__breadcrumb {
+  display: block;
+  margin-bottom: var(--hy-space-16);
+}
+
+
+.shell__cancelled,
+.shell__withdrawn {
+  display: block;
+  margin-bottom: var(--hy-space-16);
+}
+
+.shell__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-16);
+  flex: 1;
+  margin-inline-start: var(--hy-space-24);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--hy-density-touch-target);
+    color: var(--hy-color-text-primary);
+    text-decoration: none;
+  }
+
+  .shell__link--active {
+    font-weight: var(--hy-font-weight-bold);
+    text-decoration: underline;
+  }
+}

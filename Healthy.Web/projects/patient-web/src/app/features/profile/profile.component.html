@@ -1,0 +1,96 @@
+<section class="profile">
+  <app-ui-page-header [title]="'profile.title' | transloco" [intro]="'profile.intro' | transloco" />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="profile__error">{{ message }}</app-ui-notice>
+  }
+  @if (missing().length > 0) {
+    <app-ui-notice severity="info" class="profile__incomplete">
+      <strong>{{ 'profile.incomplete.title' | transloco }}</strong>
+      <p>{{ 'profile.incomplete.hint' | transloco }}</p>
+      <ul>
+        @for (field of missing(); track field) {
+          <li>{{ 'profile.fields.' + field | transloco }}</li>
+        }
+      </ul>
+    </app-ui-notice>
+  }
+
+  <app-ui-section-card [title]="'profile.identityTitle' | transloco">
+    @if (!formOpen()) {
+      <button actions mat-stroked-button type="button" class="profile__open-form" (click)="openForm()">{{ 'profile.edit' | transloco }}</button>
+    }
+    @if (!formOpen()) {
+      <app-ui-info-list class="profile__summary" [emptyLabel]="'profile.notProvided' | transloco" [items]="summaryItems(profile())" />
+    } @else {
+      <p class="profile__hint">{{ 'form.requiredHint' | transloco }}</p>
+      <form class="profile__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.lastName' | transloco }}</mat-label>
+          <input matInput formControlName="lastName" [maxLength]="maxLengths.name" autocomplete="family-name" required />
+          @if (form.controls.lastName.hasError('required')) {
+            <mat-error>{{ 'form.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.firstName' | transloco }}</mat-label>
+          <input matInput formControlName="firstName" [maxLength]="maxLengths.name" autocomplete="given-name" required />
+          @if (form.controls.firstName.hasError('required')) {
+            <mat-error>{{ 'form.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.dateOfBirth' | transloco }}</mat-label>
+          <input matInput type="date" formControlName="dateOfBirth" autocomplete="bday" required />
+          @if (form.controls.dateOfBirth.hasError('required')) {
+            <mat-error>{{ 'form.required' | transloco }}</mat-error>
+          } @else if (form.controls.dateOfBirth.hasError('underage')) {
+            <mat-error>{{ 'errors.patient.underage' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.gender' | transloco }}</mat-label>
+          <select matNativeControl formControlName="gender">
+            <option value="">{{ 'profile.fields.genderUnset' | transloco }}</option>
+            <option value="female">{{ 'profile.gender.female' | transloco }}</option>
+            <option value="male">{{ 'profile.gender.male' | transloco }}</option>
+          </select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.email' | transloco }}</mat-label>
+          <input matInput type="email" formControlName="email" [maxLength]="maxLengths.email" autocomplete="email" />
+          @if (form.controls.email.hasError('email')) {
+            <mat-error>{{ 'form.invalidEmail' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.address' | transloco }}</mat-label>
+          <input matInput formControlName="address" [maxLength]="maxLengths.address" autocomplete="street-address" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.commune' | transloco }}</mat-label>
+          <select matNativeControl formControlName="communeCode">
+            <option value="">{{ 'profile.fields.communePlaceholder' | transloco }}</option>
+            @for (item of communes(); track item.code) {
+              <option [value]="item.code">{{ item.label }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.emergencyName' | transloco }}</mat-label>
+          <input matInput formControlName="emergencyName" [maxLength]="maxLengths.name" />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.emergencyPhone' | transloco }}</mat-label>
+          <input matInput type="tel" formControlName="emergencyPhone" [maxLength]="maxLengths.phone" autocomplete="tel" />
+        </mat-form-field>
+        <div class="profile__actions">
+          <button mat-flat-button type="submit" class="profile__save" [disabled]="busy()">{{ 'profile.save' | transloco }}</button>
+          <button mat-button type="button" class="profile__cancel" (click)="closeForm()">{{ 'profile.cancel' | transloco }}</button>
+        </div>
+      </form>
+    }
+  </app-ui-section-card>
+
+  <hy-coverage />
+</section>

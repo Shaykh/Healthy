@@ -396,5 +396,37 @@
       "roles": "Roles",
       "status": "Status"
     }
+  },
+  "supportPatients": {
+    "title": "Patient accounts",
+    "phoneLabel": "Phone (E.164 format)",
+    "phoneHint": "International format, for example +2250700000001; exact search.",
+    "phoneRequired": "The phone number is required.",
+    "phoneInvalid": "Invalid format: enter “+”, the country code then the number, without spaces (for example +2250700000001).",
+    "search": "Search",
+    "noResult": "No patient account for this number.",
+    "errorTitle": "Patient support",
+    "view": "View record",
+    "phoneMasked": "Phone (masked)",
+    "dateOfBirth": "Date of birth",
+    "dependentsCount": "Number of dependents",
+    "registeredAt": "Registered on",
+    "status": {
+      "active": "Active",
+      "deletion_pending": "Deletion requested"
+    },
+    "change": {
+      "open": "Change phone number",
+      "newPhone": "New phone number (E.164 format)",
+      "identityCheck": "Identity elements checked",
+      "identityCheckRequired": "The identity elements checked are required.",
+      "submit": "Change phone number",
+      "cancel": "Cancel",
+      "confirmHeader": "Confirm phone number change",
+      "confirmMessage": "The account phone number will become {{phone}}, all sessions will be closed and both numbers will receive an SMS. Confirm?",
+      "successTitle": "Phone number changed",
+      "success": "The phone number was changed and the account sessions were closed.",
+      "errorTitle": "Phone number change failed"
+    }
   }
 }

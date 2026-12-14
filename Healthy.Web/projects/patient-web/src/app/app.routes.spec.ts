@@ -4,9 +4,13 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
+import { getConsentRequirements, getMyPatientProfile, listMyConsents, listMyDependents, listReferentials } from '@healthy/shared/api';
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { provideTestTransloco } from '@healthy/shared/i18n';
 import { routes } from './app.routes';
+import { FakeApi, provideFakeApi } from './testing/fake-api';
+import { problem } from './testing/problem';
+import { EN as FULL_EN } from './testing/translations';
 
 const EN = {
   lang: { en: 'English', fr: 'Français' },
@@ -54,6 +58,7 @@ describe('routes with Keycloak enabled (D11)', () => {
       providers: [
         provideRouter(routes),
         provideTestTransloco({ en: EN }),
+        provideFakeApi(new FakeApi().on(getMyPatientProfile, () => { throw problem(404, 'patient.profile_not_found'); })),
         { provide: AUTH_CONFIG, useValue: { enabled: true, url: 'http://kc', realm: 'patients', clientId: 'healthy-patient-web' } },
       ],
     });
@@ -64,6 +69,7 @@ describe('routes with Keycloak enabled (D11)', () => {
     auth.login = login;
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/');
+    await harness.fixture.whenStable();
     harness.detectChanges();
     return { el: harness.fixture.nativeElement as HTMLElement, login };
   };
@@ -75,12 +81,87 @@ describe('routes with Keycloak enabled (D11)', () => {
     expect(el.querySelector('hy-shell')).toBeNull();
   });
 
-  it('Given_ASession_When_TheRootUrlIsOpened_Then_TheHomePageIsDisplayed', async () => {
+  it('Given_ASessionWithoutProfile_When_TheRootUrlIsOpened_Then_TheHomePageRemindsToFinishTheRegistration', async () => {
     const { el, login } = await navigate(true);
 
     expect(login).not.toHaveBeenCalled();
     expect(el.querySelector('hy-shell')).not.toBeNull();
     expect(el.querySelector('h1.home__title')?.textContent).toContain('Welcome');
     expect(el.querySelector('section.home__pending')).not.toBeNull();
+    expect(el.querySelector('a.home__continue')?.getAttribute('href')).toBe('/onboarding/profile');
+  });
+});
+
+describe('registration flow routing (D4, D11)', () => {
+  let profile: 'none' | { id: string };
+  let consentsComplete: boolean;
+
+  const navigate = async (url: string): Promise<{ el: HTMLElement; harness: RouterTestingHarness }> => {
+    const api = new FakeApi()
+      .on(getMyPatientProfile, () => {
+        if (profile === 'none') {
+          throw problem(404, 'patient.profile_not_found');
+        }
+        return profile;
+      })
+      .on(listMyConsents, () => ({ patientId: 'p-1', consentsComplete, items: [] }))
+      .on(getConsentRequirements, () => ({ items: [{ kind: 'terms_of_use', version: '2026-12', text: 'Terms', required: true }] }))
+      .on(listMyDependents, () => [])
+      .on(listReferentials, () => []);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideTestTransloco({ en: FULL_EN }),
+        provideFakeApi(api),
+        { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
+      ],
+    });
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    return { el: harness.fixture.nativeElement as HTMLElement, harness };
+  };
+
+  beforeEach(() => {
+    profile = 'none';
+    consentsComplete = false;
+  });
+
+  it('Given_NoProfile_When_OpeningTheProfileScreen_Then_TheProfileStepOfTheRegistrationIsShown', async () => {
+    const { el, harness } = await navigate('/profile');
+
+    expect(harness.routeNativeElement?.querySelector('hy-onboarding-profile')).not.toBeNull();
+    expect(el.querySelector('nav.shell__nav')).toBeNull();
+  });
+
+  it('Given_NoProfile_When_OpeningTheOnboardingRoot_Then_RedirectedToTheProfileStep', async () => {
+    const { harness } = await navigate('/onboarding');
+
+    expect(harness.routeNativeElement?.querySelector('hy-onboarding-profile')).not.toBeNull();
+  });
+
+  it('Given_AProfileWithoutConsents_When_OpeningTheDependentsScreen_Then_TheConsentsStepIsShownWithTheTexts', async () => {
+    profile = { id: 'p-1' };
+
+    const { harness } = await navigate('/dependents');
+
+    expect(harness.routeNativeElement?.querySelector('hy-onboarding-consents')).not.toBeNull();
+    expect(harness.routeNativeElement?.textContent).toContain('Terms');
+  });
+
+  it('Given_ACompleteRegistration_When_OpeningTheConsentsAndDeletionScreens_Then_TheyOpenWithTheNavigation', async () => {
+    profile = { id: 'p-1' };
+    consentsComplete = true;
+
+    const { el, harness } = await navigate('/consents');
+    expect(harness.routeNativeElement?.querySelector('hy-consents')).not.toBeNull();
+    expect(el.querySelectorAll('nav.shell__nav a').length).toBe(4);
+
+    await harness.navigateByUrl('/account-deletion');
+    expect(harness.routeNativeElement?.querySelector('hy-account-deletion')).not.toBeNull();
+    await harness.navigateByUrl('/onboarding/consents');
+    expect(harness.routeNativeElement?.querySelector('hy-onboarding-consents')).toBeNull();
   });
 });

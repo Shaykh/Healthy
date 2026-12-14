@@ -124,8 +124,8 @@
               "text-summary"
             ],
             "coverageThresholds": {
-              "lines": 89,
-              "branches": 75
+              "lines": 91,
+              "branches": 77
             }
           }
         },
@@ -288,6 +288,7 @@
               "projects/patient-web/src/**/*.ts"
             ],
             "coverageExclude": [
+              "projects/patient-web/src/app/testing/**",
               "projects/patient-web/src/environments/**",
               "**/*.spec.ts"
             ],
@@ -296,7 +297,7 @@
               "text-summary"
             ],
             "coverageThresholds": {
-              "lines": 92,
+              "lines": 98,
               "branches": 100
             }
           }

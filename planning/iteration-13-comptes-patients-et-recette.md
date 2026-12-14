@@ -225,9 +225,9 @@ Expected: vert ; nombre de tests E2E consigné.
 - Modify: `Healthy.Web/projects/patient-web/src/app/features/` (`onboarding`, `profile`, `dependents`, `consents`, `account-deletion`), `shared/` (rafraîchissement du jeton après la création du profil, commune depuis `listReferentials`), `shared/i18n/assets/{fr,en}.json` (`errors.patient.*`, `errors.compliance.*`), `Healthy.Mobile/src/Healthy.Mobile.Core/Resources/` (clés `errors.*`, `ErrorCatalogSyncTests`)
 - Test: specs Vitest
 
-- [ ] **Step 1:** tests rouges d'abord : fin d'inscription (profil puis consentements, refus de l'âge), bandeau de profil incomplet, couverture « non vérifiée », proches (ajout, modification, retrait, second responsable, refus traduits), consentements (aidant en lecture seule), suppression (confirmation, refus, bandeau d'annulation) ; règles de D11 issues de la recette de l'itération 12.
-- [ ] **Step 2:** implémenter (Angular Material, rôles de la charte, OnPush, zoneless) ; seuil de couverture de `patient-web` (cliquet).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : fin d'inscription (profil puis consentements, refus de l'âge), bandeau de profil incomplet, couverture « non vérifiée », proches (ajout, modification, retrait, second responsable, refus traduits), consentements (aidant en lecture seule), suppression (confirmation, refus, bandeau d'annulation) ; règles de D11 issues de la recette de l'itération 12.
+- [x] **Step 2:** implémenter (Angular Material, rôles de la charte, OnPush, zoneless) ; seuil de couverture de `patient-web` (cliquet).
+- [x] **Step 3: Vérifier**
 ```
 cd Healthy.Web && npx ng test patient-web --watch=false --coverage && npx ng test shared --watch=false --coverage
 cd Healthy.Web && npx ng lint && npx ng build patient-web
@@ -242,9 +242,9 @@ Expected: vert.
 - Modify: `Healthy.Mobile/src/Healthy.Mobile.Core/` (`DelegatingHandler` de rafraîchissement, services et ViewModels des écrans), `Healthy.Mobile.UI/`, `Healthy.Mobile.Patient/Pages/` (Profil, Proches, Consentements, Suppression), `AppShell.xaml`
 - Test: `Healthy.Mobile/tests/Healthy.Mobile.Core.Tests/`, `Healthy.Mobile.ArchitectureTests/`
 
-- [ ] **Step 1:** tests rouges d'abord : `BearerTokenHandlerTests.Given_ExpiredAccessToken_When_Sending_Then_RefreshedOnceAndRetried` (et pas de seconde tentative sur un second `401`) ; ViewModels des écrans (mêmes règles que le web) ; XAML compilable en Debug (`MauiXamlRuntimeTests`).
-- [ ] **Step 2:** implémenter (contrôles et styles `Hy…` seulement) ; seuil de couverture de `Mobile.Core` (cliquet).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : `BearerTokenHandlerTests.Given_ExpiredAccessToken_When_Sending_Then_RefreshedOnceAndRetried` (et pas de seconde tentative sur un second `401`) ; ViewModels des écrans (mêmes règles que le web) ; XAML compilable en Debug (`MauiXamlRuntimeTests`).
+- [x] **Step 2:** implémenter (contrôles et styles `Hy…` seulement) ; seuil de couverture de `Mobile.Core` (cliquet).
+- [x] **Step 3: Vérifier**
 ```
 dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests
 dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests
@@ -259,9 +259,9 @@ Expected: vert ; taille de l'APK consignée (budget de 40 Mo).
 - Modify: `Healthy.Web/projects/backoffice/src/app/features/support/` (onglet ou recherche par téléphone, fiche administrative, changement de numéro avec saisie des éléments vérifiés et confirmation), traductions
 - Test: specs Vitest
 
-- [ ] **Step 1:** tests rouges d'abord : recherche (format E.164 guidé, aucun résultat), fiche (téléphone masqué), changement de numéro (motif obligatoire, `409` traduit, confirmation), menu masqué sans `support` ni `platform_admin`.
-- [ ] **Step 2:** implémenter ; seuil de couverture du back-office (cliquet).
-- [ ] **Step 3: Vérifier**
+- [x] **Step 1:** tests rouges d'abord : recherche (format E.164 guidé, aucun résultat), fiche (téléphone masqué), changement de numéro (motif obligatoire, `409` traduit, confirmation), menu masqué sans `support` ni `platform_admin`.
+- [x] **Step 2:** implémenter ; seuil de couverture du back-office (cliquet).
+- [x] **Step 3: Vérifier**
 ```
 cd Healthy.Web && npx ng test backoffice --watch=false --coverage && npx ng lint && npx ng build backoffice
 ```

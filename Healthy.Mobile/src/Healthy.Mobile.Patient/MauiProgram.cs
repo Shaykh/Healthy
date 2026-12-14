@@ -1,9 +1,11 @@
 using Healthy.Mobile.Core.Api;
 using Healthy.Mobile.Core.Authentication;
+using Healthy.Mobile.Core.Patients;
 using Healthy.Mobile.Core.ViewModels;
 using Healthy.Mobile.Patient.Authentication;
 using Healthy.Mobile.Patient.Pages;
 using Healthy.Mobile.Patient.Resources.Strings;
+using Healthy.Mobile.Patient.Storage;
 using Healthy.Mobile.UI.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +33,21 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAccessTokenSource>(provider => provider.GetRequiredService<SessionService>());
         builder.Services.AddSingleton<AccountViewModel>();
         builder.Services.AddTransient<AccountPage>();
+
+        // Écrans du compte patient (D11) : port d'API, mémoire du bandeau « suppression annulée », attente du claim patient_id (D6).
+        builder.Services.AddTransient<IPatientAccountApi, PatientAccountApi>();
+        builder.Services.AddSingleton<IDeletionBannerStore, PreferencesDeletionBannerStore>();
+        builder.Services.AddTransient<PatientIdClaimWaiter>();
+        builder.Services.AddTransient<ProfileViewModel>();
+        builder.Services.AddTransient<ConsentsViewModel>();
+        builder.Services.AddTransient<DependentsViewModel>();
+        builder.Services.AddTransient<AccountDeletionViewModel>();
+        builder.Services.AddTransient<OnboardingViewModel>();
+        builder.Services.AddTransient<ProfilePage>();
+        builder.Services.AddTransient<OnboardingPage>();
+        builder.Services.AddTransient<DependentsPage>();
+        builder.Services.AddTransient<ConsentsPage>();
+        builder.Services.AddTransient<AccountDeletionPage>();
 
         // Client d'API et sonde de la Gateway sur IHttpClientFactory (REV-10-013, D14).
         builder.Services.AddHealthyApiClient();

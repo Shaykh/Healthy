@@ -1,15 +1,26 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { AUTH_CONFIG } from '@healthy/shared/auth';
+import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { provideTestTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
+import { PatientSession } from '../../core/patient-session';
 import { ShellComponent } from './shell.component';
 
 const EN = {
   lang: { en: 'English', fr: 'Français' },
-  shell: { logoAlt: 'Seneya, back to home', language: 'Language', footer: '© {{year}} Seneya. All rights reserved.' },
+  shell: {
+    logoAlt: 'Seneya, back to home',
+    language: 'Language',
+    footer: '© {{year}} Seneya. All rights reserved.',
+    navigation: 'Main navigation',
+    nav: { profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
+    deletionCancelled: { title: 'Deletion cancelled', text: 'Cancelled on {{date}}.', close: 'Close' },
+    consentsWithdrawn: { title: 'Consent withdrawn', text: 'Only searching is available.', link: 'Manage my consents' },
+  },
+  breadcrumb: { navAria: 'Breadcrumb', home: 'Home' },
 };
 const FR = {
   lang: { en: 'English', fr: 'Français' },
@@ -20,14 +31,32 @@ describe('ShellComponent', () => {
   let fixture: ComponentFixture<ShellComponent>;
   let transloco: TranslocoService;
 
-  const create = async (): Promise<HTMLElement> => {
+  interface Options {
+    authenticated?: boolean;
+    complete?: boolean;
+    cancelledAt?: string | null;
+    withdrawn?: boolean;
+  }
+
+  let session: { consentsWithdrawn: ReturnType<typeof signal<boolean>>; complete: ReturnType<typeof signal<boolean>>; cancelledAt: ReturnType<typeof signal<string | null>>; ensureLoaded: ReturnType<typeof vi.fn>; dismissCancelled: ReturnType<typeof vi.fn> };
+
+  const create = async (options: Options = {}): Promise<HTMLElement> => {
+    session = {
+      complete: signal(options.complete ?? false),
+      consentsWithdrawn: signal(options.withdrawn ?? false),
+      cancelledAt: signal(options.cancelledAt ?? null),
+      ensureLoaded: vi.fn(() => Promise.resolve()),
+      dismissCancelled: vi.fn(),
+    };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideTestTransloco({ en: EN, fr: FR }),
         { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
+        { provide: PatientSession, useValue: session },
       ],
     });
+    TestBed.inject(AuthService).authenticated.set(options.authenticated ?? false);
     transloco = TestBed.inject(TranslocoService);
     await firstValueFrom(transloco.load('en'));
     await firstValueFrom(transloco.load('fr'));
@@ -84,5 +113,62 @@ describe('ShellComponent', () => {
 
     expect(transloco.getActiveLang()).toBe('en');
     expect(localStorage.getItem(TRANSLATION_STORAGE_LANG_KEY)).toBeNull();
+  });
+
+  it('Given_ACompleteRegistration_When_Rendered_Then_TheNavigationListsTheFourScreens', async () => {
+    const el = await create({ complete: true });
+
+    const links = Array.from(el.querySelectorAll('nav.shell__nav a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    expect(links).toEqual([
+      ['My profile', '/profile'],
+      ['My dependents', '/dependents'],
+      ['My consents', '/consents'],
+      ['Delete my account', '/account-deletion'],
+    ]);
+  });
+
+  it('Given_AnIncompleteRegistration_When_Rendered_Then_NoNavigationIsOffered', async () => {
+    const el = await create({ complete: false });
+
+    expect(el.querySelector('nav.shell__nav')).toBeNull();
+  });
+
+  it('Given_ASignedInPatient_When_Rendered_Then_TheAccountStateIsLoaded', async () => {
+    await create({ authenticated: true });
+
+    expect(session.ensureLoaded).toHaveBeenCalledOnce();
+  });
+
+  it('Given_NoSession_When_Rendered_Then_TheAccountStateIsNotLoaded', async () => {
+    await create({ authenticated: false });
+
+    expect(session.ensureLoaded).not.toHaveBeenCalled();
+  });
+
+  it('Given_ACancelledDeletion_When_Rendered_Then_TheBannerShowsTheDateAndCanBeDismissed', async () => {
+    const el = await create({ cancelledAt: '2026-12-14T10:00:00Z' });
+
+    expect(el.querySelector('.shell__cancelled')?.textContent).toContain('Deletion cancelled');
+    expect(el.querySelector('.shell__cancelled')?.textContent).toContain('Cancelled on 2026-12-14.');
+
+    (el.querySelector('.shell__cancelled-close') as HTMLButtonElement).click();
+    expect(session.dismissCancelled).toHaveBeenCalledOnce();
+  });
+
+  it('Given_NoCancelledDeletion_When_Rendered_Then_NoBanner', async () => {
+    expect((await create()).querySelector('.shell__cancelled')).toBeNull();
+  });
+
+  it('Given_WithdrawnConsents_When_Rendered_Then_TheBannerLinksToTheConsentsPage', async () => {
+    const el = await create({ complete: true, withdrawn: true });
+
+    const banner = el.querySelector('.shell__withdrawn');
+    expect(banner?.textContent).toContain('Consent withdrawn');
+    expect(banner?.textContent).toContain('Only searching is available.');
+    expect(banner?.querySelector('a')?.getAttribute('href')).toBe('/consents');
+  });
+
+  it('Given_NoWithdrawal_When_Rendered_Then_NoWithdrawalBanner', async () => {
+    expect((await create({ complete: true })).querySelector('.shell__withdrawn')).toBeNull();
   });
 });

@@ -396,5 +396,37 @@
       "roles": "Rôles",
       "status": "Statut"
     }
+  },
+  "supportPatients": {
+    "title": "Comptes patients",
+    "phoneLabel": "Téléphone (format E.164)",
+    "phoneHint": "Format international, par exemple +2250700000001 ; recherche exacte.",
+    "phoneRequired": "Le téléphone est obligatoire.",
+    "phoneInvalid": "Format invalide : saisissez « + », l’indicatif du pays puis le numéro, sans espace (par exemple +2250700000001).",
+    "search": "Rechercher",
+    "noResult": "Aucun compte patient pour ce numéro.",
+    "errorTitle": "Support patients",
+    "view": "Voir la fiche",
+    "phoneMasked": "Téléphone (masqué)",
+    "dateOfBirth": "Date de naissance",
+    "dependentsCount": "Nombre de proches",
+    "registeredAt": "Inscrit le",
+    "status": {
+      "active": "Actif",
+      "deletion_pending": "Suppression demandée"
+    },
+    "change": {
+      "open": "Changer le numéro",
+      "newPhone": "Nouveau numéro (format E.164)",
+      "identityCheck": "Éléments d’identité vérifiés",
+      "identityCheckRequired": "Les éléments d’identité vérifiés sont obligatoires.",
+      "submit": "Changer le numéro",
+      "cancel": "Annuler",
+      "confirmHeader": "Confirmer le changement de numéro",
+      "confirmMessage": "Le numéro du compte deviendra {{phone}}, toutes les sessions seront fermées et les deux numéros recevront un SMS. Confirmer ?",
+      "successTitle": "Numéro modifié",
+      "success": "Le numéro a été changé et les sessions du compte ont été fermées.",
+      "errorTitle": "Échec du changement de numéro"
+    }
   }
 }

@@ -49,7 +49,7 @@ internal sealed class FakeAuthenticationService : IAuthenticationService
 
     public int SignInCalls { get; private set; }
 
-    public string? RefreshedWith { get; private set; }
+    public string? RefreshedWith { get; set; }
 
     public string? SignedOutWith { get; private set; }
 

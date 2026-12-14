@@ -1,0 +1,64 @@
+<app-ui-section-card [title]="'coverage.title' | transloco" [intro]="'coverage.intro' | transloco">
+  @if (!formOpen()) {
+    <button actions mat-stroked-button type="button" class="coverage__open-form" (click)="openForm()">{{ 'coverage.add' | transloco }}</button>
+  }
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="coverage__error">{{ message }}</app-ui-notice>
+  }
+  @if (formOpen()) {
+    <p class="coverage__hint">{{ 'form.requiredHint' | transloco }}</p>
+    <form class="coverage__form" [formGroup]="form" (ngSubmit)="add()" novalidate>
+      <mat-form-field>
+        <mat-label>{{ 'coverage.fields.kind' | transloco }}</mat-label>
+        <select matNativeControl formControlName="kind" required>
+          <option value="cmu">{{ 'coverage.kinds.cmu' | transloco }}</option>
+          <option value="insurance">{{ 'coverage.kinds.insurance' | transloco }}</option>
+        </select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'coverage.fields.number' | transloco }}</mat-label>
+        <input matInput formControlName="number" [maxLength]="maxLengths.number" required />
+        @if (form.controls.number.hasError('required')) {
+          <mat-error>{{ 'form.required' | transloco }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>{{ 'coverage.fields.insurer' | transloco }}</mat-label>
+        <input matInput formControlName="insurerCode" [maxLength]="maxLengths.insurer" [required]="form.controls.kind.value === 'insurance'" />
+      </mat-form-field>
+      @if (form.touched && form.hasError('insurerRequired')) {
+        <p class="coverage__insurer-required" role="alert">{{ 'coverage.errors.insurerRequired' | transloco }}</p>
+      }
+      <mat-form-field>
+        <mat-label>{{ 'coverage.fields.validTo' | transloco }}</mat-label>
+        <input matInput type="date" formControlName="validTo" />
+      </mat-form-field>
+      <div class="coverage__actions">
+        <button mat-flat-button type="submit" class="coverage__save" [disabled]="busy()">{{ 'coverage.save' | transloco }}</button>
+        <button mat-button type="button" class="coverage__cancel" (click)="closeForm()">{{ 'coverage.cancel' | transloco }}</button>
+      </div>
+    </form>
+  } @else if (coverages().length === 0) {
+    <app-ui-empty-state class="coverage__empty" icon="health_and_safety" [message]="'coverage.empty' | transloco" />
+  }
+  @if (coverages().length > 0) {
+    <ul class="coverage__list">
+      @for (item of coverages(); track $index) {
+        <li class="coverage__item">
+          <div class="coverage__main">
+            <strong>{{ 'coverage.kinds.' + item.kind | transloco }}</strong>
+            <span class="coverage__number">{{ item.number }}</span>
+            @if (item.insurerCode) {
+              <span class="coverage__insurer">{{ item.insurerCode }}</span>
+            }
+            @if (item.validTo) {
+              <span class="coverage__valid-to">{{ 'coverage.validTo' | transloco: { date: item.validTo } }}</span>
+            }
+            <app-ui-status-badge class="coverage__unverified" [label]="'coverage.unverified' | transloco" severity="warning" />
+          </div>
+          <button mat-button type="button" class="coverage__remove" [disabled]="busy()" (click)="remove($index)">{{ 'coverage.remove' | transloco }}</button>
+        </li>
+      }
+    </ul>
+  }
+</app-ui-section-card>

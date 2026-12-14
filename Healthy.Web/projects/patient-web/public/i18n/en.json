@@ -6,18 +6,228 @@
   "shell": {
     "logoAlt": "Seneya, back to home",
     "language": "Language",
-    "footer": "© {{year}} Seneya. All rights reserved."
+    "footer": "© {{year}} Seneya. All rights reserved.",
+    "navigation": "Main navigation",
+    "nav": {
+      "profile": "My profile",
+      "dependents": "My dependents",
+      "consents": "My consents",
+      "accountDeletion": "Delete my account"
+    },
+    "deletionCancelled": {
+      "title": "Deletion cancelled",
+      "text": "Your account deletion request was cancelled when you signed in again on {{date}}. Your profile, dependents and consents are intact.",
+      "close": "Close"
+    },
+    "consentsWithdrawn": {
+      "title": "Consent withdrawn",
+      "text": "Without your registration consents, only searching for professionals is available.",
+      "link": "Manage my consents"
+    }
   },
   "home": {
     "title": "Welcome to Seneya",
     "lead": "Your health, made simple: find a professional, book an appointment and follow your care in one place.",
     "soon": "Services are coming soon. This page is the starting point of your patient space.",
-    "pendingTitle": "Account created, profile to complete",
-    "pendingText": "Your account is ready. You will be able to complete your patient profile very soon."
+    "pendingTitle": "Account created, registration to finish",
+    "pendingText": "Your account is ready. Complete your profile, then accept the consents to access your space.",
+    "continue": "Finish my registration"
   },
   "notFound": {
     "title": "Page not found",
     "text": "The requested page does not exist or has been moved.",
     "back": "Back to home"
+  },
+  "breadcrumb": {
+    "navAria": "Breadcrumb",
+    "home": "Home",
+    "profile": "My profile",
+    "dependents": "My dependents",
+    "consents": "My consents",
+    "accountDeletion": "Delete my account"
+  },
+  "form": {
+    "required": "This field is required.",
+    "requiredHint": "Fields marked with an asterisk (*) are required.",
+    "invalidEmail": "The e-mail address is invalid.",
+    "invalidPhone": "Enter the number in international format, for example +2250700000000."
+  },
+  "onboarding": {
+    "profile": {
+      "title": "Your profile",
+      "intro": "Last step before reaching your space: tell us who you are.",
+      "formTitle": "Your identity",
+      "phoneHint": "Your account number, not editable here.",
+      "save": "Save and continue",
+      "saved": "Profile saved.",
+      "creationInProgress": "Your profile is being created. This may take a few moments.",
+      "continue": "Continue"
+    },
+    "consents": {
+      "title": "Your consents",
+      "intro": "Read these texts and accept them to access your space. Without them you can only search for a professional.",
+      "accept": "I have read and I accept",
+      "submit": "Confirm my consents",
+      "mustAccept": "You must accept both texts to continue.",
+      "saved": "Consents saved."
+    }
+  },
+  "profile": {
+    "title": "My profile",
+    "intro": "Your identity, contact details and emergency contact.",
+    "identityTitle": "Identity and contact details",
+    "edit": "Edit my profile",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Profile saved.",
+    "notProvided": "Not provided",
+    "incomplete": {
+      "title": "Incomplete profile",
+      "hint": "To book an appointment, complete the following information:"
+    },
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "dateOfBirth": "Date of birth",
+      "gender": "Sex",
+      "genderUnset": "Not provided",
+      "phone": "Phone",
+      "email": "E-mail",
+      "address": "Address",
+      "commune": "Commune",
+      "communePlaceholder": "Choose a commune",
+      "emergencyContact": "Emergency contact",
+      "emergencyName": "Emergency contact name",
+      "emergencyPhone": "Emergency contact phone"
+    },
+    "gender": {
+      "female": "Female",
+      "male": "Male"
+    }
+  },
+  "coverage": {
+    "title": "Coverage",
+    "intro": "CMU or insurance, declared by you.",
+    "add": "Add a coverage",
+    "save": "Save",
+    "cancel": "Cancel",
+    "empty": "No coverage declared.",
+    "remove": "Remove",
+    "added": "Coverage added.",
+    "removed": "Coverage removed.",
+    "unverified": "Not verified",
+    "validTo": "Valid until {{date}}",
+    "removeConfirmTitle": "Remove this coverage?",
+    "removeConfirmMessage": "The coverage will be removed from your profile.",
+    "kinds": {
+      "cmu": "CMU",
+      "insurance": "Insurance"
+    },
+    "fields": {
+      "kind": "Coverage type",
+      "number": "Number",
+      "insurer": "Insurer",
+      "validTo": "Valid until"
+    },
+    "errors": {
+      "insurerRequired": "The insurer is required for an insurance."
+    }
+  },
+  "dependents": {
+    "title": "My dependents",
+    "intro": "The people whose health you manage: children, parents, spouse.",
+    "listTitle": "Dependents",
+    "add": "Add a dependent",
+    "addTitle": "Add a dependent",
+    "editTitle": "Edit a dependent",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "remove": "Remove",
+    "addGuardian": "Add a second guardian",
+    "empty": "You have no dependent yet.",
+    "added": "Dependent added.",
+    "updated": "Dependent updated.",
+    "removed": "Dependent removed.",
+    "guardianAdded": "Second guardian added.",
+    "guardianTitle": "Add a second guardian",
+    "guardianHint": "Enter the phone number of their Seneya account and the nature of their responsibility.",
+    "guardianSave": "Add the guardian",
+    "removeConfirmTitle": "Remove this dependent?",
+    "removeConfirmMessage": "Your link with {{name}} will be removed. The person is not deleted.",
+    "fields": {
+      "relationship": "Relationship",
+      "legalRepresentative": "I am their legal representative",
+      "guardianPhone": "Second guardian phone",
+      "guardianKind": "Nature of the responsibility"
+    },
+    "relationships": {
+      "child": "Child",
+      "parent": "Parent",
+      "spouse": "Spouse",
+      "other": "Other"
+    },
+    "roles": {
+      "legal": "Legal representative",
+      "carer": "Carer"
+    }
+  },
+  "consents": {
+    "title": "My consents",
+    "intro": "The consents granted for you and for your dependents. You can withdraw and restore them.",
+    "myself": "Myself",
+    "person": "Person concerned",
+    "readOnly": "You are a carer of this dependent: you can read their consents, but only a legal representative can change them.",
+    "currentTitle": "Consents in force",
+    "historyTitle": "History",
+    "empty": "No consent recorded.",
+    "version": "Version {{version}}",
+    "grantedOn": "Granted on {{date}} (version {{version}})",
+    "revokedOn": "Withdrawn on {{date}}",
+    "status": {
+      "granted": "Granted",
+      "revoked": "Withdrawn",
+      "none": "Not granted"
+    },
+    "grant": "Grant",
+    "restore": "Restore",
+    "revoke": "Withdraw",
+    "revokeConfirmTitle": "Withdraw this consent?",
+    "revokeConfirmMessage": "The “{{kind}}” consent will be withdrawn. You can restore it at any time.",
+    "granted": "Consent granted.",
+    "restored": "Consent restored.",
+    "revoked": "Consent withdrawn.",
+    "columns": {
+      "kind": "Consent",
+      "version": "Version",
+      "grantedAt": "Granted on",
+      "revokedAt": "Withdrawn on"
+    },
+    "kinds": {
+      "terms_of_use": "Terms of use",
+      "data_processing": "Personal data processing",
+      "health_data_processing": "Health data processing",
+      "teleconsultation": "Teleconsultation",
+      "record_sharing": "Record sharing",
+      "marketing": "Communications"
+    }
+  },
+  "deletion": {
+    "title": "Delete my account",
+    "intro": "You can request the deletion of your account and personal data.",
+    "whatTitle": "What happens",
+    "effects": {
+      "delay": "The deletion takes effect 30 days after your request.",
+      "cancel": "You can cancel it during this period by signing in again.",
+      "anonymise": "When the period ends, your personal data is anonymised and your account is deleted.",
+      "billing": "Invoices and payments are kept, as required by regulation."
+    },
+    "ask": "Delete my account",
+    "confirmTitle": "Delete your account?",
+    "confirmMessage": "Your account will be deleted in 30 days. You will be signed out. You can cancel by signing in again before then.",
+    "confirmAccept": "Yes, delete my account",
+    "requestedTitle": "Deletion requested",
+    "requestedText": "Your account will be deleted on {{date}}. You are signed out; sign in again before then to cancel the request.",
+    "logout": "Leave"
   }
 }

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             x:DataType="vm:AccountDeletionViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.AccountDeletionPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate deletion.title}">
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+                <Label Style="{StaticResource HyH2}" Text="{loc:Translate deletion.title}" SemanticProperties.HeadingLevel="Level1" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsIdle}">
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate deletion.intro}" />
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate deletion.cancel_hint}" />
+                    <Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate deletion.button}" Command="{Binding AskConfirmationCommand}" AutomationId="DeleteAccountButton" />
+                </VerticalStackLayout>
+
+                <!-- Confirmation explicite : rien n'est envoyé avant ce second temps. -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsConfirming}" AutomationId="DeletionConfirmation">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace12}">
+                        <Label Style="{StaticResource HyH4}" Text="{loc:Translate deletion.confirm_title}" />
+                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate deletion.confirm_body}" />
+                        <Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate deletion.confirm_button}" Command="{Binding ConfirmCommand}" AutomationId="ConfirmDeletionButton" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate common.cancel}" Command="{Binding CancelCommand}" AutomationId="CancelDeletionButton" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsRequested}">
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate deletion.effective_on}" />
+                    <Label Style="{StaticResource HyH3}" Text="{Binding EffectiveAt, StringFormat='{0:d}'}" AutomationId="DeletionEffectiveDate" />
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate deletion.cancel_hint}" />
+                    <Button Text="{loc:Translate onboarding.done.button}" Clicked="OnBackClicked" AutomationId="DeletionBackButton" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

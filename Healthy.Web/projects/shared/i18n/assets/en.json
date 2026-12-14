@@ -62,10 +62,26 @@
       "file_required": "No file was sent.",
       "file_too_large": "The file exceeds the maximum size of 10 MB.",
       "unknown_document_kind": "The document type is unknown.",
-      "unsupported_file_type": "File type not accepted: PDF, JPEG or PNG only."
+      "unsupported_file_type": "File type not accepted: PDF, JPEG or PNG only.",
+      "consent_requires_legal_representative": "Only a legal representative can grant or withdraw a consent for this dependent.",
+      "unknown_consent_version": "This version of the text is no longer in force: reload the page and read the text again.",
+      "unknown_consent_kind": "This consent kind is unknown."
     },
     "verification": {
       "reason_required": "A reason is required."
+    },
+    "patient": {
+      "underage": "You must be 18 to create an account. An adult can add this person as a dependent from their own account.",
+      "phone_already_used": "This phone number is already used by another account.",
+      "guardian_limit_reached": "This person already has two guardians: no more can be added.",
+      "last_legal_representative": "This operation would leave a minor without a legal representative.",
+      "deletion_blocked_by_dependent": "You are the only legal representative of a dependent: add another guardian or remove this dependent before deleting your account.",
+      "deletion_already_requested": "An account deletion has already been requested.",
+      "invalid_coverage": "The coverage information is invalid.",
+      "invalid_phone": "The phone number is invalid: enter it in international format, for example +2250700000000.",
+      "legal_representative_required": "Only a legal representative can perform this action.",
+      "not_found": "This patient was not found.",
+      "profile_not_found": "Your profile does not exist yet: complete your registration."
     }
   },
   "auth": {

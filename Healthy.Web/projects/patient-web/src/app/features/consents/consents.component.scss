@@ -1,0 +1,61 @@
+.consents {
+  display: block;
+  max-inline-size: 64rem;
+  margin: 0 auto;
+}
+
+.consents__person {
+  display: flex;
+  align-items: center;
+  gap: var(--hy-space-8);
+  margin-block-end: var(--hy-space-16);
+}
+
+.consents__select {
+  min-block-size: var(--hy-density-touch-target);
+  padding: 0 var(--hy-space-12);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+}
+
+.consents__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.consents__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hy-space-8);
+  padding: var(--hy-space-12) 0;
+  border-block-start: 1px solid var(--hy-color-border-default);
+}
+
+.consents__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hy-space-12);
+}
+
+.consents__meta {
+  color: var(--hy-color-text-secondary);
+}
+
+.consents__history {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.consents__history th,
+.consents__history td {
+  padding: var(--hy-space-8) var(--hy-space-12);
+  text-align: start;
+  border-block-end: 1px solid var(--hy-color-border-default);
+}

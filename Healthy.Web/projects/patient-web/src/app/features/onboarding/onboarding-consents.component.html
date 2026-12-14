@@ -1,0 +1,30 @@
+<section class="onboarding">
+  <app-ui-page-header [title]="'onboarding.consents.title' | transloco" [intro]="'onboarding.consents.intro' | transloco" />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="onboarding__error">{{ message }}</app-ui-notice>
+  }
+
+  @for (item of requirements(); track item.kind) {
+    <article class="onboarding__consent">
+      <h2 class="onboarding__consent-title">{{ 'consents.kinds.' + item.kind | transloco }}</h2>
+      <p class="onboarding__consent-text">{{ item.text }}</p>
+      <small class="onboarding__consent-version">{{ 'consents.version' | transloco: { version: item.version } }}</small>
+      <label class="onboarding__accept">
+        <input
+          type="checkbox"
+          [attr.data-kind]="item.kind"
+          [checked]="accepted().has(item.kind)"
+          (change)="toggle(item.kind, $any($event.target).checked)"
+        />
+        {{ 'onboarding.consents.accept' | transloco }}
+      </label>
+    </article>
+  }
+
+  <div class="onboarding__actions">
+    <button mat-flat-button type="button" class="onboarding__submit" [disabled]="busy()" (click)="submit()">
+      {{ 'onboarding.consents.submit' | transloco }}
+    </button>
+  </div>
+</section>

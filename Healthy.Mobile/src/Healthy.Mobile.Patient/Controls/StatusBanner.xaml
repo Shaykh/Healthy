@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Healthy.Mobile.Patient.Controls.StatusBanner">
+    <!-- Messages d'erreur et de succès : toujours en haut de l'écran, visibles sans défilement (leçon RCT-12-05). -->
+    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+        <Border x:Name="ErrorBorder"
+                Style="{StaticResource HyCard}"
+                IsVisible="False"
+                Padding="12"
+                BackgroundColor="{AppThemeBinding Light={StaticResource HyDangerContainerLight}, Dark={StaticResource HyDangerContainerDark}}"
+                Stroke="{AppThemeBinding Light={StaticResource HyDangerBorderLight}, Dark={StaticResource HyDangerBorderDark}}"
+                AutomationId="ErrorMessage"
+                SemanticProperties.HeadingLevel="None">
+            <Label x:Name="ErrorLabel"
+                   Style="{StaticResource HyBody}"
+                   TextColor="{AppThemeBinding Light={StaticResource HyDangerTextLight}, Dark={StaticResource HyDangerTextDark}}" />
+        </Border>
+        <Border x:Name="SuccessBorder"
+                Style="{StaticResource HyCard}"
+                IsVisible="False"
+                Padding="12"
+                BackgroundColor="{AppThemeBinding Light={StaticResource HySuccessContainerLight}, Dark={StaticResource HySuccessContainerDark}}"
+                Stroke="{AppThemeBinding Light={StaticResource HySuccessBorderLight}, Dark={StaticResource HySuccessBorderDark}}"
+                AutomationId="SuccessMessage">
+            <Label x:Name="SuccessLabel"
+                   Style="{StaticResource HyBody}"
+                   TextColor="{AppThemeBinding Light={StaticResource HySuccessTextLight}, Dark={StaticResource HySuccessTextDark}}" />
+        </Border>
+    </VerticalStackLayout>
+</ContentView>
