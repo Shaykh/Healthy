@@ -4,6 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="errors.access.out_of_scope" xml:space="preserve"><value>Élément introuvable ou hors de votre portée.</value></data>
   <data name="errors.common.validation" xml:space="preserve"><value>Les données envoyées sont invalides.</value></data>
   <data name="errors.common.conflict" xml:space="preserve"><value>Conflit avec l’état actuel des données.</value></data>
   <data name="errors.common.duplicate" xml:space="preserve"><value>Cet élément existe déjà.</value></data>

@@ -4,6 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="errors.access.out_of_scope" xml:space="preserve"><value>Item not found or outside your scope.</value></data>
   <data name="errors.common.validation" xml:space="preserve"><value>The submitted data is invalid.</value></data>
   <data name="errors.common.conflict" xml:space="preserve"><value>Conflict with the current state of the data.</value></data>
   <data name="errors.common.duplicate" xml:space="preserve"><value>This item already exists.</value></data>
