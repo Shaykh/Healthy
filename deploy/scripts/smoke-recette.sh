@@ -69,6 +69,9 @@ for app in backoffice patient pro; do
   envjs="$(get "https://${app}.${DOMAIN}/env.js" 2> /dev/null || true)"
   if grep -qiE '<(app|hy)-root' <<< "${html}"; then ok "${app}.${DOMAIN} serves the application"; else ko "${app}.${DOMAIN}: no application root in the page"; fi
   if grep -q "https://api.${DOMAIN}" <<< "${envjs}" && grep -q "https://auth.${DOMAIN}" <<< "${envjs}"; then ok "${app} env.js points to the gateway and Keycloak"; else ko "${app} env.js is not configured"; fi
+  # ANO-13-006 : les traductions ne portent pas d'empreinte ; elles sont revalidées à chaque chargement (sinon l'ancienne version reste une heure).
+  i18n_cache="$(get -o /dev/null -D - "https://${app}.${DOMAIN}/i18n/fr.json" 2> /dev/null | tr -d '\r' | grep -i '^cache-control:' | head -1 || true)"
+  if grep -qi 'no-cache' <<< "${i18n_cache}"; then ok "${app} translations are revalidated (${i18n_cache})"; else ko "${app} translations are cached without revalidation (${i18n_cache:-no Cache-Control})"; fi
 done
 
 echo "== Simulated mailbox"
