@@ -291,14 +291,15 @@ describe('DependentsComponent (US-004, RG-004, D3, D11)', () => {
   it('Given_APhoneWithoutAccount_When_Adding_Then_TheAnswerIsTheGenericNotFoundMessageWithoutRevealingAnything', async () => {
     await create([CHILD]);
     api.on(addDependentGuardian, () => {
-      throw problem(404, 'common.not_found');
+      // Code réel du serveur (réponse indistinguable, D3) ; ANO-13-004 : il est traduit, sans le `detail` anglais.
+      throw problem(404, 'access.out_of_scope');
     });
     await screen.click('.dependents__guardian');
 
     await screen.fill('[formControlName="phone"]', '+2250700000099');
     await screen.submit('.dependents__guardian-form');
 
-    expect(screen.text('.dependents__error')).toContain(SHARED.httpError.notFound);
+    expect(screen.text('.dependents__error')).toContain(SHARED.errors.access.out_of_scope);
     expect(screen.text('.dependents__error')).not.toContain('+2250700000099');
   });
 

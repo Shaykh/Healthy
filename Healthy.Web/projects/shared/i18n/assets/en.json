@@ -1,5 +1,8 @@
 {
   "errors": {
+    "access": {
+      "out_of_scope": "Item not found or outside your scope."
+    },
     "common": {
       "validation": "The submitted data is invalid.",
       "conflict": "Conflict with the current state of the data.",

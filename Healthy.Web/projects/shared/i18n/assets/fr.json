@@ -1,5 +1,8 @@
 {
   "errors": {
+    "access": {
+      "out_of_scope": "Élément introuvable ou hors de votre portée."
+    },
     "common": {
       "validation": "Les données envoyées sont invalides.",
       "conflict": "Conflit avec l’état actuel des données.",

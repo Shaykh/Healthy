@@ -310,8 +310,8 @@ Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bl
 | CT-13-005 | Couverture | OK | Utilisateur | 15/12/2026 |  |  |
 | CT-13-006 | Proches | À jouer |  |  |  |  |
 | CT-13-007 | Second responsable | À jouer |  |  |  |  |
-| CT-13-008 | Aidant en lecture seule | À jouer |  |  |  |  |
-| CT-13-009 | Retrait et rétablissement | À jouer |  |  |  |  |
+| CT-13-008 | Aidant en lecture seule | OK | Utilisateur | 15/12/2026 | ANO-13-002 (corrigée avant le jeu) | Lecture du texte permise à l'aidant |
+| CT-13-009 | Retrait et rétablissement | OK | Utilisateur | 15/12/2026 | ANO-13-002 (corrigée avant le jeu) | Texte montré avant rétablissement |
 | CT-13-010 | Demande de suppression, SMS, REV-13-007 | À jouer |  |  |  |  |
 | CT-13-011 | Annulation par reconnexion | À jouer |  |  |  |  |
 | CT-13-013 | Recherche support et journal d'audit | À jouer |  |  |  |  |
@@ -332,6 +332,7 @@ Chaque anomalie est aussi décrite dans la note de réalisation, section « Reto
 | ANO-13-001 | Étape 0 (préparation), bloque tous les cas web patient | Bloquante | Après la connexion d'un nouveau patient, l'accueil de `patient-web` n'offre pas de lien « Terminer mon inscription » ni de menu. Console : `GET https://api.healthy.ci/api/v1/patients/me net::ERR_NAME_NOT_RESOLVED`. Cause : `patient-web` n'enregistrait pas `provideHealthyApi()` ; le client généré gardait l'URL `servers` d'`openapi.yaml` au lieu de la Gateway de `env.js` (même défaut que le back-office à l'itération 12). | Corrigée (test `appConfig (patient-web)` `Given_TheGeneratedApiClient_When_ACallIsMade_Then_ItTargetsTheGatewayWithTheBearerToken`, rouge puis vert) ; redéployée, étape 0 rejouée (OK) |
 | ANO-13-002 | CT-13-003, CT-13-009 | Majeure | **Mes consentements** (web et application Patient) : **Accorder** et **Rétablir** enregistrent le consentement en un clic sans montrer le texte en vigueur, et un texte accepté ne peut pas être relu ; le consentement n'est donc pas éclairé au rétablissement. Décision de l'utilisateur (15/12/2026) : corriger web et mobile (lien « Lire le texte », texte montré avec « J'ai lu et j'accepte » avant d'accorder ou de rétablir). | Corrigée : web (Vitest, 6 tests rouges puis verts) redéployé le 15/12/2026, à rejouer avec CT-13-008 et 009 ; mobile (`ConsentsViewModelTests`, 6 tests) à vérifier à l'étape 10 |
 | ANO-13-003 | CT-13-006 (n° 6) | Mineure | Refus de retrait du dernier représentant légal affiché « Conflit avec l'état actuel des données. » au lieu du message traduit de `patient.last_legal_representative`. Cause : pour une opération à réponse `204`, le client généré lit la réponse en texte (`responseType: 'text'`) ; le problem+json arrivait en chaîne JSON et `httpErrorDetail` (`shared`) ne le décodait pas. Touche les cinq opérations à réponse vide (retrait d'un proche, d'un consentement…), web patient et back-office. | Corrigée (`httpErrorDetail` : `Given_AProblemJsonReadAsText_When_Formatted_Then_ItIsParsedAndTheCodeIsTranslated` rouge puis vert) ; `patient-web` et `backoffice` redéployés le 15/12/2026 ; rejouer CT-13-006 n° 6 |
+| ANO-13-004 | CT-13-007 (étape 3, n° 10) | Mineure | Numéro sans compte : message bilingue « Élément introuvable. The resource was not found. ». Cause : le code partagé `access.out_of_scope` (404 indistinguable, D3) n'avait pas de traduction ; le client ajoutait alors le `detail` anglais du serveur au message du statut. | Corrigée (traductions fr et en ; `shared-translations.spec.ts` : chaque code d'erreur des comptes patients documenté dans `openapi.yaml` est traduit, rouge puis vert) ; applications web redéployées le 15/12/2026 |
 
 ## Annexe : tests automatisés des tâches 10 à 12
 

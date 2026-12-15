@@ -41,6 +41,29 @@ describe('shared translations (assets)', () => {
     },
   );
 
+  // Recette de l'itération 13 (ANO-13-004) : tout code d'erreur stable documenté dans openapi.yaml pour les comptes patients
+  // et les consentements est traduit ; `access.out_of_scope` (404 indistinguable, D3) manquait et le `detail` anglais s'affichait.
+  it.each([
+    'access.out_of_scope',
+    'compliance.consent_requires_legal_representative',
+    'compliance.unknown_consent_kind',
+    'compliance.unknown_consent_version',
+    'patient.deletion_already_requested',
+    'patient.deletion_blocked_by_dependent',
+    'patient.guardian_limit_reached',
+    'patient.invalid_coverage',
+    'patient.invalid_phone',
+    'patient.last_legal_representative',
+    'patient.legal_representative_required',
+    'patient.not_found',
+    'patient.phone_already_used',
+    'patient.profile_not_found',
+    'patient.underage',
+  ])('Given_PatientAccountErrorCode_When_Looked_Up_Then_TranslatedInBothLanguages (%s)', (code) => {
+    expect(leafKeys(fr)).toContain(`errors.${code}`);
+    expect(leafKeys(en)).toContain(`errors.${code}`);
+  });
+
   describe('httpErrorDetail with the shared dictionary', () => {
     const setup = async (lang: 'fr' | 'en'): Promise<TranslocoService> => {
       TestBed.configureTestingModule({
@@ -68,6 +91,21 @@ describe('shared translations (assets)', () => {
       expect(httpErrorDetail(problem('gateway.upstream_timeout', 504), transloco)).toBe(
         en.errors.gateway.upstream_timeout,
       );
+    });
+
+    it.each(['fr', 'en'] as const)('Given_OutOfScopeProblem_When_FormattedIn_%s_Then_OneTranslatedMessageWithoutTheServerDetail', async (lang) => {
+      const transloco = await setup(lang);
+      const error = new HttpErrorResponse({
+        status: 404,
+        error: { code: 'access.out_of_scope', category: 'NotFound', detail: 'The resource was not found.' },
+      });
+
+      const message = httpErrorDetail(error, transloco);
+
+      expect(message).toBe((lang === 'fr' ? fr : en).errors.access.out_of_scope);
+      if (lang === 'fr') {
+        expect(message).not.toContain('The resource was not found.');
+      }
     });
 
     it.each(['fr', 'en'] as const)('Given_NotMemberProblem_When_FormattedIn_%s_Then_TranslatedMessage', async (lang) => {
