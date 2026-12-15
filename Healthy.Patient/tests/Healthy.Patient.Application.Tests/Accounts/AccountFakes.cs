@@ -63,6 +63,24 @@ public sealed class InMemoryAccountRepository : IPatientAccountRepository
     public Task<IReadOnlyList<Dependency>> GetGuardiansOfAsync(Guid dependentPatientId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Dependency>>(Dependencies.Where(d => d.DependentPatientId == dependentPatientId).ToList());
 
+    /// <summary>Patient appelant simulé (équivalent de <c>app.patient_id</c>), posé par <see cref="AccountWorld.SignIn"/>.</summary>
+    public Guid? CallerId { get; set; }
+
+    public Task<IReadOnlyList<DependentGuardianView>> GetDependentGuardiansAsync(Guid dependentPatientId, CancellationToken cancellationToken = default)
+    {
+        // Même règle que la fonction SQL : rien si l'appelant n'est pas responsable ; les comptes supprimés sont écartés.
+        var links = Dependencies.Where(d => d.DependentPatientId == dependentPatientId).ToList();
+        if (CallerId is not { } caller || links.All(l => l.GuardianPatientId != caller))
+            return Task.FromResult<IReadOnlyList<DependentGuardianView>>([]);
+
+        var views = links
+            .Select(l => (Link: l, Patient: Patients.FirstOrDefault(p => p.Id == l.GuardianPatientId)))
+            .Where(x => x.Patient is not null && x.Patient.Status != PatientStatus.Deleted)
+            .Select(x => new DependentGuardianView(x.Patient!.FirstName, x.Patient.LastName, x.Link.LegalRepresentative, x.Link.GuardianPatientId == caller))
+            .ToList();
+        return Task.FromResult<IReadOnlyList<DependentGuardianView>>(views);
+    }
+
     public Task<Dependency?> FindDependencyAsync(Guid guardianPatientId, Guid dependentPatientId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Dependencies.FirstOrDefault(d => d.GuardianPatientId == guardianPatientId && d.DependentPatientId == dependentPatientId));
 
@@ -182,6 +200,7 @@ public sealed class AccountWorld
         User.SetupGet(u => u.IsAuthenticated).Returns(true);
         User.SetupGet(u => u.Subject).Returns(subject);
         User.SetupGet(u => u.PatientId).Returns(patientId);
+        Repository.CallerId = patientId;
         User.SetupGet(u => u.PlatformRoles).Returns(platformRoles.ToHashSet());
     }
 

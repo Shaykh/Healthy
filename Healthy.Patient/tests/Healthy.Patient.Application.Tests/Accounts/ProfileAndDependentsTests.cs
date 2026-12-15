@@ -344,4 +344,33 @@ public sealed class ProfileAndDependentsTests
         item.LegalRepresentative.ShouldBe(true);
         item.Phone.ShouldBeNull();
     }
+
+    [Fact]
+    public async Task Given_DependentWithTwoGuardians_When_Listing_Then_GuardiansCarryNameRoleAndSelfWithoutPhone()
+    {
+        var (guardian, dependentId) = GuardianWithMinor();
+        var second = _w.AddAccount("kc-2", "+2250500000002");
+        await _w.Repository.AddDependencyAsync(Domain.Accounts.Dependency.Create(second.Id, dependentId, "child", false, AccountWorld.Now.UtcDateTime).Value);
+        var handler = new ListMyDependentsQueryHandler(new CurrentPatientResolver(_w.User.Object, _w.Repository), _w.Repository, _w.Context);
+
+        var item = (await handler.HandleAsync(new ListMyDependentsQuery(), CancellationToken.None)).Value.ShouldHaveSingleItem();
+
+        var guardians = item.Guardians.ShouldNotBeNull();
+        guardians.Count.ShouldBe(2);
+        guardians.Single(g => g.Self).LegalRepresentative.ShouldBeTrue();
+        guardians.Single(g => !g.Self).LegalRepresentative.ShouldBeFalse();
+        guardians.ShouldAllBe(g => g.FirstName == "Awa" && g.LastName == "Kone");
+        guardian.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_OwnProfile_When_Reading_Then_GuardiansAreAbsent()
+    {
+        _w.SignIn("kc-1");
+        await Profile().HandleAsync(Command(), CancellationToken.None);
+
+        var profile = (await new GetMyPatientProfileQueryHandler(new CurrentPatientResolver(_w.User.Object, _w.Repository), _w.Repository, _w.Context).HandleAsync(new GetMyPatientProfileQuery(), CancellationToken.None)).Value;
+
+        profile.Guardians.ShouldBeNull();
+    }
 }

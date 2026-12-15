@@ -65,6 +65,24 @@ public sealed class PatientAccountRepository(PatientDbContext context, IPatientR
         await context.Dependencies.Where(d => d.DependentPatientId == dependentPatientId).OrderBy(d => d.CreatedAt).ToListAsync(cancellationToken);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<DependentGuardianView>> GetDependentGuardiansAsync(Guid dependentPatientId, CancellationToken cancellationToken = default)
+    {
+        // Fonction SECURITY DEFINER (EVO-13-001) : la RLS de Patients cache les fiches des autres responsables ; la fonction ne répond qu'à un responsable de cette personne.
+        var rows = await context.Database
+            .SqlQuery<GuardianRow>($"SELECT first_name AS \"FirstName\", last_name AS \"LastName\", legal_representative AS \"LegalRepresentative\", is_self AS \"IsSelf\" FROM patient_dependent_guardians({dependentPatientId})")
+            .ToListAsync(cancellationToken);
+        return rows.Select(r => new DependentGuardianView(r.FirstName, r.LastName, r.LegalRepresentative, r.IsSelf)).ToList();
+    }
+
+    private sealed class GuardianRow
+    {
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public bool LegalRepresentative { get; set; }
+        public bool IsSelf { get; set; }
+    }
+
+    /// <inheritdoc />
     public Task<Dependency?> FindDependencyAsync(Guid guardianPatientId, Guid dependentPatientId, CancellationToken cancellationToken = default) =>
         context.Dependencies.FirstOrDefaultAsync(d => d.GuardianPatientId == guardianPatientId && d.DependentPatientId == dependentPatientId, cancellationToken);
 

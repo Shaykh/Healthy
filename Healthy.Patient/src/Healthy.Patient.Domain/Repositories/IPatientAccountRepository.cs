@@ -56,6 +56,12 @@ public interface IPatientAccountRepository
     /// <summary>Liens de responsabilité (au plus 2) de la personne à charge.</summary>
     Task<IReadOnlyList<Dependency>> GetGuardiansOfAsync(Guid dependentPatientId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Responsables de la personne à charge pour l'affichage (EVO-13-001) : prénom, nom, nature du lien et indicateur <c>self</c> (l'appelant). Vide si l'appelant n'est pas lui-même responsable
+    /// de cette personne ; les comptes supprimés n'y figurent pas.
+    /// </summary>
+    Task<IReadOnlyList<DependentGuardianView>> GetDependentGuardiansAsync(Guid dependentPatientId, CancellationToken cancellationToken = default);
+
     /// <summary>Lien entre le responsable et la personne, ou <see langword="null"/>.</summary>
     Task<Dependency?> FindDependencyAsync(Guid guardianPatientId, Guid dependentPatientId, CancellationToken cancellationToken = default);
 

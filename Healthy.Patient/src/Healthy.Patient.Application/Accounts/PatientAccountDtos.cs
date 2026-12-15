@@ -31,7 +31,15 @@ public sealed record PatientProfileResponse(
     IReadOnlyList<string> MissingFields,
     string? Relationship,
     bool? LegalRepresentative,
-    IReadOnlyList<CoverageDto> Coverages);
+    IReadOnlyList<CoverageDto> Coverages,
+    IReadOnlyList<DependentGuardianDto>? Guardians = null);
+
+/// <summary>Responsable d'une personne à charge (<c>DependentGuardian</c> du contrat, EVO-13-001) : ni téléphone ni identifiant de compte.</summary>
+/// <param name="FirstName">Prénom.</param>
+/// <param name="LastName">Nom.</param>
+/// <param name="LegalRepresentative">Vrai pour un représentant légal, faux pour un aidant.</param>
+/// <param name="Self">Vrai quand ce responsable est l'appelant.</param>
+public sealed record DependentGuardianDto(string FirstName, string LastName, bool LegalRepresentative, bool Self);
 
 /// <summary>Demande de suppression de compte (<c>DeletionRequest</c> du contrat).</summary>
 /// <param name="RequestedAt">Date de la demande.</param>

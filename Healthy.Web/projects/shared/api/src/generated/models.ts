@@ -24,6 +24,7 @@ export type { Coverage } from './models/coverage';
 export type { CoverageCatalog } from './models/coverage-catalog';
 export type { DailyClosing } from './models/daily-closing';
 export type { DeletionRequest } from './models/deletion-request';
+export type { DependentGuardian } from './models/dependent-guardian';
 export type { DependentGuardianInput } from './models/dependent-guardian-input';
 export type { DependentInput } from './models/dependent-input';
 export type { DirectoryEntry } from './models/directory-entry';

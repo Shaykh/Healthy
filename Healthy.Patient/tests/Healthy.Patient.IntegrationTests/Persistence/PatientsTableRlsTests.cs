@@ -224,6 +224,49 @@ public sealed class PatientsTableRlsTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task Given_DependentWithTwoGuardians_When_EachGuardianAsksTheirNames_Then_BothSeeTheListWithSelfAndAStrangerSeesNothing()
+    {
+        // EVO-13-001 : la fonction SECURITY DEFINER lève la RLS de Patients pour le seul nom de l'autre responsable ; sans lien, rien n'est renvoyé.
+        var w = await SeedAsync();
+        var stranger = w.B;
+        var pending = await w.Db.SeedPatientAsync("+2250700000012", status: "DeletionPending");
+        var deleted = await w.Db.SeedPatientAsync("+2250700000013", status: "Deleted");
+        await w.Db.SeedDependencyAsync(pending, w.ChildOfA, legalRepresentative: false);
+        await w.Db.SeedDependencyAsync(deleted, w.ChildOfA, legalRepresentative: false);
+        await using var asA = await PatientDatabase.OpenAsync(w.Db.AppConnectionString, w.A);
+        await using var asCo = await PatientDatabase.OpenAsync(w.Db.AppConnectionString, w.CoGuardianOfA);
+        await using var asStranger = await PatientDatabase.OpenAsync(w.Db.AppConnectionString, stranger);
+        await using var anonymous = await PatientDatabase.OpenAsync(w.Db.AppConnectionString);
+
+        async Task<List<(string First, string Last, bool Legal, bool Self)>> GuardiansAsync(NpgsqlConnection connection)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT first_name, last_name, legal_representative, is_self FROM patient_dependent_guardians(@id)";
+            command.Parameters.AddWithValue("id", w.ChildOfA);
+            var rows = new List<(string, string, bool, bool)>();
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+                rows.Add((reader.GetString(0), reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3)));
+            return rows;
+        }
+
+        var seenByA = await GuardiansAsync(asA);
+        var seenByCo = await GuardiansAsync(asCo);
+
+        // A, le co-responsable et le responsable en attente de suppression ; le compte supprimé (anonymisé) n'apparaît pas.
+        seenByA.Count.ShouldBe(3);
+        seenByCo.Count.ShouldBe(3);
+        seenByA.Count(g => g.Self).ShouldBe(1);
+        seenByCo.Count(g => g.Self).ShouldBe(1);
+        seenByA.Single(g => g.Self).Legal.ShouldBeTrue();
+        seenByA.ShouldAllBe(g => g.First == "Awa" && g.Last == "Test");
+        seenByA.Count(g => !g.Legal).ShouldBe(1, "only the pending guardian is a caregiver here, and the deleted one is hidden");
+        (await GuardiansAsync(asStranger)).ShouldBeEmpty();
+        (await GuardiansAsync(anonymous)).ShouldBeEmpty();
+        deleted.ShouldNotBe(Guid.Empty);
+    }
+
+    [Fact]
     public async Task Given_AccountPendingDeletion_When_AnotherAccountTakesItsPhone_Then_TheUniqueIndexRefusesIt()
     {
         var w = await SeedAsync();

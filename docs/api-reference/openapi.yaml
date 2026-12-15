@@ -1644,6 +1644,7 @@ paths:
     get:
       operationId: listMyDependents
       summary: Lister les personnes à ma charge
+      description: 'Chaque personne porte `guardians` (EVO-13-001) : ses responsables (prénom, nom, nature du lien, `self` pour l''appelant), sans téléphone ni identifiant de compte d''un autre responsable. Les comptes supprimés (anonymisés) n''y figurent pas.'
       tags:
       - Patients
       x-service: Patient
@@ -3850,6 +3851,30 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Coverage'
+        guardians:
+          type: array
+          description: 'Responsables de la personne à charge (EVO-13-001). Renseignée seulement dans les réponses de `listMyDependents` (liste lue comme personnes à charge) ; absente du profil du patient lui-même et des autres opérations.'
+          items:
+            $ref: '#/components/schemas/DependentGuardian'
+    DependentGuardian:
+      type: object
+      description: 'Responsable d''une personne à charge, en minimisation : ni téléphone ni identifiant de compte d''un autre responsable.'
+      required:
+      - firstName
+      - lastName
+      - legalRepresentative
+      - self
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        legalRepresentative:
+          type: boolean
+          description: Vrai pour un représentant légal, faux pour un aidant
+        self:
+          type: boolean
+          description: Vrai quand ce responsable est l'appelant
     PatientProfiles:
       type: array
       items:

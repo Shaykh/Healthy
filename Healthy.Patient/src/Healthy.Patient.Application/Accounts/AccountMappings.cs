@@ -7,9 +7,10 @@ namespace Healthy.Patient.Application.Accounts;
 public static class AccountMappings
 {
     /// <summary>
-    /// Profil complet. <paramref name="link"/> est le lien de l'appelant quand le profil est lu comme personne à charge (<c>relationship</c>, <c>legalRepresentative</c>).
+    /// Profil complet. <paramref name="link"/> est le lien de l'appelant quand le profil est lu comme personne à charge (<c>relationship</c>, <c>legalRepresentative</c>) ;
+    /// <paramref name="guardians"/> n'est renseignée que par la liste des personnes à charge (EVO-13-001).
     /// </summary>
-    public static PatientProfileResponse ToProfile(this PatientAggregate patient, IReadOnlyList<Coverage> coverages, Dependency? link = null) => new(
+    public static PatientProfileResponse ToProfile(this PatientAggregate patient, IReadOnlyList<Coverage> coverages, Dependency? link = null, IReadOnlyList<DependentGuardianDto>? guardians = null) => new(
         patient.Id,
         patient.FirstName,
         patient.LastName,
@@ -26,5 +27,6 @@ public static class AccountMappings
         patient.MissingFields(),
         link?.Relationship,
         link?.LegalRepresentative,
-        coverages.Select(c => new CoverageDto(c.Kind, c.Number, c.InsurerCode, c.ValidTo)).ToList());
+        coverages.Select(c => new CoverageDto(c.Kind, c.Number, c.InsurerCode, c.ValidTo)).ToList(),
+        guardians);
 }

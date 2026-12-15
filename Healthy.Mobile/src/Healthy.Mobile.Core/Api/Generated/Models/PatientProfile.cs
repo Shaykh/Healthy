@@ -77,6 +77,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Gender { get; set; }
 #endif
+        /// <summary>Responsables de la personne à charge (EVO-13-001). Renseignée seulement dans les réponses de `listMyDependents` (liste lue comme personnes à charge) ; absente du profil du patient lui-même et des autres opérations.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.DependentGuardian>? Guardians { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.DependentGuardian> Guardians { get; set; }
+#endif
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
         /// <summary>The lastName property</summary>
@@ -150,6 +158,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "emergencyContact", n => { EmergencyContact = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact>(global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact.CreateFromDiscriminatorValue); } },
                 { "firstName", n => { FirstName = n.GetStringValue(); } },
                 { "gender", n => { Gender = n.GetStringValue(); } },
+                { "guardians", n => { Guardians = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.DependentGuardian>(global::Healthy.Mobile.Core.Api.Generated.Models.DependentGuardian.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "lastName", n => { LastName = n.GetStringValue(); } },
                 { "legalRepresentative", n => { LegalRepresentative = n.GetBoolValue(); } },
@@ -175,6 +184,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.EmergencyContact>("emergencyContact", EmergencyContact);
             writer.WriteStringValue("firstName", FirstName);
             writer.WriteStringValue("gender", Gender);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.DependentGuardian>("guardians", Guardians);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("lastName", LastName);
             writer.WriteBoolValue("legalRepresentative", LegalRepresentative);

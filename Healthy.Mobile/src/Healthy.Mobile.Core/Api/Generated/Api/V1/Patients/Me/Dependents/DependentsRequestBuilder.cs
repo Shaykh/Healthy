@@ -47,7 +47,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents
         {
         }
         /// <summary>
-        /// Lister les personnes à ma charge
+        /// Chaque personne porte `guardians` (EVO-13-001) : ses responsables (prénom, nom, nature du lien, `self` pour l&apos;appelant), sans téléphone ni identifiant de compte d&apos;un autre responsable. Les comptes supprimés (anonymisés) n&apos;y figurent pas.
         /// </summary>
         /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -102,7 +102,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Lister les personnes à ma charge
+        /// Chaque personne porte `guardians` (EVO-13-001) : ses responsables (prénom, nom, nature du lien, `self` pour l&apos;appelant), sans téléphone ni identifiant de compte d&apos;un autre responsable. Les comptes supprimés (anonymisés) n&apos;y figurent pas.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
