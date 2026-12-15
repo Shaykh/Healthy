@@ -335,4 +335,89 @@ describe('DependentsComponent (US-004, RG-004, D3, D11)', () => {
 
     expect(screen.el.querySelector('.dependents__error')).toBeNull();
   });
+
+  describe('EVO-13-001 : détail et second responsable', () => {
+    const WITH_TWO: PatientProfile = {
+      ...CHILD,
+      guardians: [
+        { firstName: 'Awa', lastName: 'Koné', legalRepresentative: true, self: true },
+        { firstName: 'Issa', lastName: 'Traoré', legalRepresentative: false, self: false },
+      ],
+    };
+    const WITH_ONE: PatientProfile = { ...CHILD, guardians: [{ firstName: 'Awa', lastName: 'Koné', legalRepresentative: true, self: true }] };
+
+    it('Given_ADependentWithTwoGuardians_When_Rendered_Then_AddGuardianIsDisabledWithTheReason', async () => {
+      await create([WITH_TWO]);
+
+      const button = screen.el.querySelector('.dependents__guardian') as HTMLButtonElement;
+      const help = screen.el.querySelector('.dependents__guardian-help') as HTMLElement;
+      expect(button.disabled).toBe(true);
+      expect(help.textContent?.trim()).toBe(T.dependents.guardianLimitReached);
+      expect(button.getAttribute('aria-describedby')).toBe(help.id);
+    });
+
+    it('Given_ADependentWithOneGuardian_When_Rendered_Then_AddGuardianIsEnabled', async () => {
+      await create([WITH_ONE]);
+
+      expect((screen.el.querySelector('.dependents__guardian') as HTMLButtonElement).disabled).toBe(false);
+      expect(screen.el.querySelector('.dependents__guardian-help')).toBeNull();
+    });
+
+    it('Given_ADependent_When_OpeningTheDetail_Then_IdentityRelationshipAndGuardiansWithRolesAreShown', async () => {
+      await create([WITH_TWO]);
+      const toggle = screen.el.querySelector('.dependents__detail-toggle') as HTMLElement;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(screen.el.querySelector('.dependents__detail')).toBeNull();
+
+      await screen.click('.dependents__detail-toggle');
+
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      const detail = screen.el.querySelector('.dependents__detail') as HTMLElement;
+      expect(toggle.getAttribute('aria-controls')).toBe(detail.id);
+      expect(detail.getAttribute('role')).toBe('region');
+      const text = detail.textContent ?? '';
+      expect(text).toContain('Kofi');
+      expect(text).toContain('Koné');
+      expect(text).toContain('2018-05-12');
+      expect(text).toContain(T.profile.gender.male);
+      expect(text).toContain(T.dependents.relationships.child);
+      expect(text).toContain(T.dependents.roles.legal);
+      const guardians = Array.from(detail.querySelectorAll('.dependents__detail-guardian')).map((g) => g.textContent?.replace(/\s+/g, ' ').trim());
+      expect(guardians).toHaveLength(2);
+      expect(guardians[0]).toContain(T.dependents.guardianYou);
+      expect(guardians[0]).toContain(T.dependents.roles.legal);
+      expect(guardians[1]).toContain('Issa Traoré');
+      expect(guardians[1]).toContain(T.dependents.roles.carer);
+    });
+
+    it('Given_TheDetail_When_Closed_Then_FocusReturnsToTheTrigger', async () => {
+      await create([WITH_TWO]);
+      const toggle = screen.el.querySelector('.dependents__detail-toggle') as HTMLElement;
+      await screen.click('.dependents__detail-toggle');
+
+      await screen.click('.dependents__detail-close');
+
+      expect(screen.el.querySelector('.dependents__detail')).toBeNull();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(toggle);
+    });
+
+    it('Given_AnOpenDetail_When_TheTriggerIsPressedAgain_Then_TheDetailIsCollapsed', async () => {
+      await create([{ ...PARENT, guardians: [] }]);
+      await screen.click('.dependents__detail-toggle');
+      expect(screen.text('.dependents__detail')).toContain(T.profile.fields.genderUnset);
+
+      await screen.click('.dependents__detail-toggle');
+
+      expect(screen.el.querySelector('.dependents__detail')).toBeNull();
+    });
+
+    it('Given_ADependentWithoutGuardianList_When_OpeningTheDetail_Then_NoGuardianListIsShown', async () => {
+      await create([CHILD]);
+
+      await screen.click('.dependents__detail-toggle');
+
+      expect(screen.el.querySelector('.dependents__detail-guardian')).toBeNull();
+    });
+  });
 });

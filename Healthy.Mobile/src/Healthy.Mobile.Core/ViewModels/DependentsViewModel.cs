@@ -22,6 +22,36 @@ public sealed record DependentItem(PatientProfileModel Profile)
 
     /// <summary>Vrai si l'appelant peut modifier ce proche (le représentant légal seulement ; un aidant lit).</summary>
     public bool CanEdit => Profile.LegalRepresentative != false;
+
+    /// <summary>Vrai quand le proche a déjà deux responsables (RG-004) : l'ajout d'un second responsable n'est plus possible.</summary>
+    public bool GuardianLimitReached => Profile.Guardians.Count >= MaxGuardians;
+
+    /// <summary>Vrai si l'appelant peut ajouter un second responsable (représentant légal, moins de deux responsables).</summary>
+    public bool CanAddGuardian => CanEdit && !GuardianLimitReached;
+
+    /// <summary>Vrai si l'explication « deux responsables » doit être affichée (représentant légal dont l'ajout est refusé).</summary>
+    public bool ShowGuardianLimitHint => CanEdit && GuardianLimitReached;
+
+    /// <summary>Responsables du proche, pour le détail.</summary>
+    public IReadOnlyList<DependentGuardianItem> Guardians => Profile.Guardians.Select(g => new DependentGuardianItem(g)).ToList();
+
+    private const int MaxGuardians = 2;
+}
+
+/// <summary>Responsable affiché dans le détail d'un proche.</summary>
+public sealed record DependentGuardianItem(DependentGuardianModel Guardian)
+{
+    /// <summary>Nom affiché (remplacé par « Vous » à l'écran quand <see cref="IsSelf"/> est vrai).</summary>
+    public string DisplayName => $"{Guardian.FirstName} {Guardian.LastName}".Trim();
+
+    /// <summary>Vrai quand ce responsable est l'appelant.</summary>
+    public bool IsSelf => Guardian.Self;
+
+    /// <summary>Vrai pour un autre responsable (nom affiché tel quel).</summary>
+    public bool IsOther => !Guardian.Self;
+
+    /// <summary>Clé de ressource du rôle : représentant légal ou aidant.</summary>
+    public string RoleKey => Guardian.LegalRepresentative ? "dependents.role.legal" : "dependents.role.caregiver";
 }
 
 /// <summary>
@@ -70,6 +100,9 @@ public sealed partial class DependentsViewModel : PatientScreenViewModel
     private DependentItem? _guardianTarget;
 
     [ObservableProperty]
+    private DependentItem? _detailTarget;
+
+    [ObservableProperty]
     private string _guardianPhone = string.Empty;
 
     [ObservableProperty]
@@ -96,6 +129,9 @@ public sealed partial class DependentsViewModel : PatientScreenViewModel
     /// <summary>Vrai si une confirmation de retrait est demandée.</summary>
     public bool IsRemovalPending => PendingRemoval is not null;
 
+    /// <summary>Vrai si le détail d'un proche est affiché (EVO-13-001).</summary>
+    public bool IsDetailVisible => DetailTarget is not null;
+
     /// <summary>Vrai si le formulaire du second responsable est affiché.</summary>
     public bool IsGuardianFormVisible => GuardianTarget is not null;
 
@@ -112,6 +148,8 @@ public sealed partial class DependentsViewModel : PatientScreenViewModel
 
     partial void OnPendingRemovalChanged(DependentItem? value) => OnPropertyChanged(nameof(IsRemovalPending));
 
+    partial void OnDetailTargetChanged(DependentItem? value) => OnPropertyChanged(nameof(IsDetailVisible));
+
     partial void OnGuardianTargetChanged(DependentItem? value) => OnPropertyChanged(nameof(IsGuardianFormVisible));
 
     /// <summary>Charge la liste des proches.</summary>
@@ -123,6 +161,7 @@ public sealed partial class DependentsViewModel : PatientScreenViewModel
         {
             var result = await _api.ListDependentsAsync(cancellationToken);
             Items.Clear();
+            DetailTarget = null;
             if (!result.IsSuccess)
             {
                 Fail(result.Problem!);
@@ -206,11 +245,30 @@ public sealed partial class DependentsViewModel : PatientScreenViewModel
     [RelayCommand]
     private void CancelRemoval() => PendingRemoval = null;
 
-    /// <summary>Affiche le formulaire du second responsable d'un proche.</summary>
+    /// <summary>Affiche le détail d'un proche : identité, relation, rôle de l'appelant et responsables.</summary>
     [RelayCommand]
+    private void ShowDetail(DependentItem? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        ClearMessages();
+        DetailTarget = item;
+    }
+
+    /// <summary>Referme le détail.</summary>
+    [RelayCommand]
+    private void CloseDetail() => DetailTarget = null;
+
+    private static bool CanShowGuardianForm(DependentItem? item) => item?.CanAddGuardian == true;
+
+    /// <summary>Affiche le formulaire du second responsable d'un proche (non exécutable à deux responsables).</summary>
+    [RelayCommand(CanExecute = nameof(CanShowGuardianForm))]
     private void ShowGuardianForm(DependentItem? item)
     {
-        if (item is null || !item.CanEdit)
+        if (item is not { CanAddGuardian: true })
         {
             return;
         }

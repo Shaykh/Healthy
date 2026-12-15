@@ -30,7 +30,9 @@
                                     <Label Style="{StaticResource HyBody}" Text="{Binding Relationship, Converter={StaticResource TranslateKey}, ConverterParameter='relationship.'}" />
                                     <Label Style="{StaticResource HyBodySm}" Text="{Binding RoleKey, Converter={StaticResource TranslateKey}}" />
                                     <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.edit}" IsVisible="{Binding CanEdit}" Clicked="OnEditClicked" AutomationId="EditDependentButton" />
-                                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.guardian.add}" IsVisible="{Binding CanEdit}" Clicked="OnGuardianClicked" AutomationId="AddGuardianButton" />
+                                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.guardian.add}" IsVisible="{Binding CanEdit}" IsEnabled="{Binding CanAddGuardian}" Clicked="OnGuardianClicked" AutomationId="AddGuardianButton" />
+                                    <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate dependents.guardian.limit}" IsVisible="{Binding ShowGuardianLimitHint}" AutomationId="GuardianLimitHint" />
+                                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.detail}" Clicked="OnDetailClicked" AutomationId="DependentDetailButton" />
                                     <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.consents}" Clicked="OnConsentsClicked" AutomationId="DependentConsentsButton" />
                                     <Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate dependents.remove}" Clicked="OnRemoveClicked" AutomationId="RemoveDependentButton" />
                                 </VerticalStackLayout>
@@ -38,6 +40,38 @@
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
+
+                <!-- Détail d'un proche (EVO-13-001) : identité, relation, rôle de l'appelant et responsables. -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsDetailVisible}" AutomationId="DependentDetail">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyH4}" Text="{Binding DetailTarget.DisplayName}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.detail.first_name}" />
+                        <Label Style="{StaticResource HyBody}" Text="{Binding DetailTarget.Profile.FirstName}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.detail.last_name}" />
+                        <Label Style="{StaticResource HyBody}" Text="{Binding DetailTarget.Profile.LastName}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.detail.birth_date}" />
+                        <Label Style="{StaticResource HyBody}" Text="{Binding DetailTarget.Profile.DateOfBirth, StringFormat='{0:d}'}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.detail.gender}" />
+                        <Label Style="{StaticResource HyBody}" Text="{Binding DetailTarget.Profile.Gender, Converter={StaticResource TranslateKey}, ConverterParameter='gender.'}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.detail.relationship}" />
+                        <Label Style="{StaticResource HyBody}" Text="{Binding DetailTarget.Relationship, Converter={StaticResource TranslateKey}, ConverterParameter='relationship.'}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.detail.my_role}" />
+                        <Label Style="{StaticResource HyBody}" Text="{Binding DetailTarget.RoleKey, Converter={StaticResource TranslateKey}}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.detail.guardians}" />
+                        <VerticalStackLayout Spacing="{StaticResource HySpace4}" BindableLayout.ItemsSource="{Binding DetailTarget.Guardians}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DependentGuardianItem">
+                                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                                        <Label Style="{StaticResource HyBody}" Text="{Binding DisplayName}" IsVisible="{Binding IsOther}" />
+                                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate dependents.guardian.you}" IsVisible="{Binding IsSelf}" />
+                                        <Label Style="{StaticResource HyBodySm}" Text="{Binding RoleKey, Converter={StaticResource TranslateKey}}" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.detail.close}" Command="{Binding CloseDetailCommand}" AutomationId="CloseDependentDetailButton" />
+                    </VerticalStackLayout>
+                </Border>
 
                 <!-- Confirmation du retrait (le lien de l'appelant seulement). -->
                 <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsRemovalPending}" AutomationId="RemovalConfirmation">

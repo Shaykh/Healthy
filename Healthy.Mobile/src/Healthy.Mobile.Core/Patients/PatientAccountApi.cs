@@ -159,6 +159,7 @@ public sealed class PatientAccountApi : IPatientAccountApi
         CommuneCode = profile.CommuneCode,
         EmergencyContact = profile.EmergencyContact is null ? null : new EmergencyContactModel(profile.EmergencyContact.Name, profile.EmergencyContact.Phone),
         Coverages = (profile.Coverages ?? []).Select(c => new CoverageModel(Wire(c.Kind) ?? string.Empty, c.Number, c.InsurerCode, ToDateOnly(c.ValidTo), c.Verified ?? false)).ToList(),
+        Guardians = (profile.Guardians ?? []).Select(g => new DependentGuardianModel(g.FirstName ?? string.Empty, g.LastName ?? string.Empty, g.LegalRepresentative ?? false, g.Self ?? false)).ToList(),
         Status = profile.Status switch
         {
             PatientProfile_status.Active => PatientStatuses.Active,

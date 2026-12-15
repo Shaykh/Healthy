@@ -27,6 +27,78 @@ public class DependentsViewModelTests
         vm.Relationship = "child";
     }
 
+    private static PatientProfileModel WithGuardians(int count) => new()
+    {
+        Id = Guid.NewGuid(),
+        FirstName = "Lou",
+        LastName = "Kone",
+        Relationship = "child",
+        LegalRepresentative = true,
+        DateOfBirth = new DateOnly(2020, 5, 1),
+        Gender = "male",
+        Guardians = new[]
+        {
+            new DependentGuardianModel("Awa", "Kone", true, true),
+            new DependentGuardianModel("Issa", "Traore", false, false),
+        }.Take(count).ToList(),
+    };
+
+    [Fact]
+    public async Task Given_DependentWithTwoGuardians_When_ShowingGuardianForm_Then_CommandIsNotExecutableAndFormStaysClosed()
+    {
+        _api.Dependents = ApiResult<IReadOnlyList<PatientProfileModel>>.Success([WithGuardians(2)]);
+        var vm = new DependentsViewModel(_api);
+        await vm.LoadAsync();
+        var item = vm.Items[0];
+
+        item.GuardianLimitReached.ShouldBeTrue();
+        item.CanAddGuardian.ShouldBeFalse();
+        vm.ShowGuardianFormCommand.CanExecute(item).ShouldBeFalse();
+        vm.ShowGuardianFormCommand.Execute(item);
+
+        vm.IsGuardianFormVisible.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_DependentWithOneGuardian_When_ShowingGuardianForm_Then_FormOpens()
+    {
+        _api.Dependents = ApiResult<IReadOnlyList<PatientProfileModel>>.Success([WithGuardians(1)]);
+        var vm = new DependentsViewModel(_api);
+        await vm.LoadAsync();
+        var item = vm.Items[0];
+
+        item.CanAddGuardian.ShouldBeTrue();
+        vm.ShowGuardianFormCommand.CanExecute(item).ShouldBeTrue();
+        vm.ShowGuardianFormCommand.Execute(item);
+
+        vm.IsGuardianFormVisible.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Given_Dependent_When_ShowingTheDetail_Then_IdentityRoleAndGuardiansAreExposedAndCloseHidesIt()
+    {
+        _api.Dependents = ApiResult<IReadOnlyList<PatientProfileModel>>.Success([WithGuardians(2)]);
+        var vm = new DependentsViewModel(_api);
+        await vm.LoadAsync();
+        vm.IsDetailVisible.ShouldBeFalse();
+
+        vm.ShowDetailCommand.Execute(vm.Items[0]);
+
+        vm.IsDetailVisible.ShouldBeTrue();
+        var detail = vm.DetailTarget!;
+        detail.DisplayName.ShouldBe("Lou Kone");
+        detail.Relationship.ShouldBe("child");
+        detail.RoleKey.ShouldBe("dependents.role.legal");
+        detail.Profile.DateOfBirth.ShouldBe(new DateOnly(2020, 5, 1));
+        detail.Profile.Gender.ShouldBe("male");
+        detail.Guardians.Select(g => (g.DisplayName, g.IsSelf, g.RoleKey)).ShouldBe(
+            [("Awa Kone", true, "dependents.role.legal"), ("Issa Traore", false, "dependents.role.caregiver")]);
+
+        vm.CloseDetailCommand.Execute(null);
+
+        vm.IsDetailVisible.ShouldBeFalse();
+    }
+
     [Fact]
     public async Task Given_NoDependent_When_Loading_Then_EmptyState()
     {

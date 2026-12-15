@@ -35,6 +35,8 @@ public partial class DependentsPage : ContentPage
 
     private void OnGuardianClicked(object? sender, EventArgs e) => _viewModel.ShowGuardianFormCommand.Execute(ItemOf(sender));
 
+    private void OnDetailClicked(object? sender, EventArgs e) => _viewModel.ShowDetailCommand.Execute(ItemOf(sender));
+
     private void OnRemoveClicked(object? sender, EventArgs e) => _viewModel.RequestRemovalCommand.Execute(ItemOf(sender));
 
     private async void OnConsentsClicked(object? sender, EventArgs e)

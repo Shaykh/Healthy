@@ -16,6 +16,13 @@ public sealed record EmergencyContactModel(string? Name, string? Phone);
 /// <summary>Couverture déclarative (CMU ou assurance) ; <see cref="Verified"/> vaut toujours <see langword="false"/> au MVP (RG-006).</summary>
 public sealed record CoverageModel(string Kind, string? Number, string? InsurerCode, DateOnly? ValidTo, bool Verified);
 
+/// <summary>Responsable d'un proche (<c>DependentGuardian</c>, EVO-13-001) : ni téléphone ni identifiant de compte.</summary>
+/// <param name="FirstName">Prénom.</param>
+/// <param name="LastName">Nom.</param>
+/// <param name="LegalRepresentative">Vrai pour un représentant légal, faux pour un aidant.</param>
+/// <param name="Self">Vrai quand ce responsable est l'appelant.</param>
+public sealed record DependentGuardianModel(string FirstName, string LastName, bool LegalRepresentative, bool Self);
+
 /// <summary>Profil d'un patient ou d'un proche (<c>PatientProfile</c>) ; aucun champ n'est journalisé.</summary>
 public sealed record PatientProfileModel
 {
@@ -69,6 +76,9 @@ public sealed record PatientProfileModel
 
     /// <summary>Vrai si l'appelant est représentant légal de ce proche (faux : aidant).</summary>
     public bool? LegalRepresentative { get; init; }
+
+    /// <summary>Responsables du proche (renseignés par la liste des proches seulement, EVO-13-001) ; vide sinon.</summary>
+    public IReadOnlyList<DependentGuardianModel> Guardians { get; init; } = [];
 
     /// <summary>Vrai si le compte est en attente de suppression.</summary>
     public bool IsDeletionPending => Status == PatientStatuses.DeletionPending;

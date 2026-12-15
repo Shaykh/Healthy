@@ -119,6 +119,17 @@
   <data name="dependents.guardian.phone" xml:space="preserve"><value>Phone of their account (+225…)</value></data>
   <data name="dependents.guardian.legal" xml:space="preserve"><value>Legal representative (otherwise caregiver)</value></data>
   <data name="dependents.guardian.hint" xml:space="preserve"><value>The person must already have a Seneya account.</value></data>
+  <data name="dependents.guardian.limit" xml:space="preserve"><value>This dependent already has two guardians.</value></data>
+  <data name="dependents.guardian.you" xml:space="preserve"><value>You</value></data>
+  <data name="dependents.detail" xml:space="preserve"><value>Details</value></data>
+  <data name="dependents.detail.first_name" xml:space="preserve"><value>First name</value></data>
+  <data name="dependents.detail.last_name" xml:space="preserve"><value>Last name</value></data>
+  <data name="dependents.detail.birth_date" xml:space="preserve"><value>Date of birth</value></data>
+  <data name="dependents.detail.gender" xml:space="preserve"><value>Gender</value></data>
+  <data name="dependents.detail.relationship" xml:space="preserve"><value>Relationship</value></data>
+  <data name="dependents.detail.my_role" xml:space="preserve"><value>My role</value></data>
+  <data name="dependents.detail.guardians" xml:space="preserve"><value>Guardians</value></data>
+  <data name="dependents.detail.close" xml:space="preserve"><value>Close the details</value></data>
   <data name="dependents.relationship" xml:space="preserve"><value>Relationship *</value></data>
   <data name="dependents.legal" xml:space="preserve"><value>I am their legal representative (otherwise caregiver)</value></data>
   <data name="dependents.role.legal" xml:space="preserve"><value>Legal representative</value></data>

@@ -145,6 +145,15 @@
     "edit": "Modifier",
     "remove": "Retirer",
     "addGuardian": "Ajouter un second responsable",
+    "guardianLimitReached": "Ce proche a déjà deux responsables.",
+    "detail": "Détail",
+    "closeDetail": "Fermer le détail",
+    "detailTitle": "Détail de {{name}}",
+    "guardianYou": "Vous",
+    "detailFields": {
+      "myRole": "Mon rôle",
+      "guardians": "Responsables"
+    },
     "empty": "Vous n’avez pas encore de proche.",
     "added": "Proche ajouté.",
     "updated": "Proche modifié.",

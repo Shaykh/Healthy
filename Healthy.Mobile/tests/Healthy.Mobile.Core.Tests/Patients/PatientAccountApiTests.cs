@@ -124,6 +124,23 @@ public class PatientAccountApiTests
     }
 
     [Fact]
+    public async Task Given_DependentsJsonWithGuardians_When_Listing_Then_GuardiansAreConverted()
+    {
+        var json = """
+            [{"id":"22222222-2222-2222-2222-222222222222","firstName":"Lou","lastName":"Kone","relationship":"child","legalRepresentative":true,
+              "guardians":[{"firstName":"Awa","lastName":"Kone","legalRepresentative":true,"self":true},{"firstName":"Issa","lastName":"Traore","legalRepresentative":false,"self":false}]}]
+            """;
+        var (api, _) = Create(_ => Json(json));
+
+        var result = await api.ListDependentsAsync();
+
+        var guardians = result.Value.ShouldHaveSingleItem().Guardians;
+        guardians.Count.ShouldBe(2);
+        guardians[0].ShouldBe(new DependentGuardianModel("Awa", "Kone", true, true));
+        guardians[1].ShouldBe(new DependentGuardianModel("Issa", "Traore", false, false));
+    }
+
+    [Fact]
     public async Task Given_DependentsJson_When_Listing_Then_ConvertedList()
     {
         var (api, recorder) = Create(_ => Json($"[{ProfileJson}]"));

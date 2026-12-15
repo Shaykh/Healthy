@@ -145,6 +145,15 @@
     "edit": "Edit",
     "remove": "Remove",
     "addGuardian": "Add a second guardian",
+    "guardianLimitReached": "This dependent already has two guardians.",
+    "detail": "Details",
+    "closeDetail": "Close the details",
+    "detailTitle": "Details of {{name}}",
+    "guardianYou": "You",
+    "detailFields": {
+      "myRole": "My role",
+      "guardians": "Guardians"
+    },
     "empty": "You have no dependent yet.",
     "added": "Dependent added.",
     "updated": "Dependent updated.",

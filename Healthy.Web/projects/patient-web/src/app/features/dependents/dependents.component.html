@@ -103,12 +103,68 @@
               />
             </div>
             <div class="dependents__buttons">
+              <button
+                mat-stroked-button
+                type="button"
+                class="dependents__detail-toggle"
+                [attr.aria-expanded]="detailId() === dependent.id"
+                [attr.aria-controls]="'dependents-detail-' + dependent.id"
+                (click)="toggleDetail(dependent)"
+              >{{ 'dependents.detail' | transloco }}</button>
               @if (dependent.legalRepresentative) {
                 <button mat-stroked-button type="button" class="dependents__edit" (click)="openEdit(dependent)">{{ 'dependents.edit' | transloco }}</button>
-                <button mat-stroked-button type="button" class="dependents__guardian" (click)="openGuardian(dependent)">{{ 'dependents.addGuardian' | transloco }}</button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="dependents__guardian"
+                  [disabled]="guardianLimitReached(dependent)"
+                  [attr.aria-describedby]="guardianLimitReached(dependent) ? 'dependents-guardian-help-' + dependent.id : null"
+                  (click)="openGuardian(dependent)"
+                >{{ 'dependents.addGuardian' | transloco }}</button>
+                @if (guardianLimitReached(dependent)) {
+                  <span class="dependents__guardian-help" [id]="'dependents-guardian-help-' + dependent.id">{{ 'dependents.guardianLimitReached' | transloco }}</span>
+                }
               }
               <button mat-button type="button" class="dependents__remove" [disabled]="busy()" (click)="remove(dependent)">{{ 'dependents.remove' | transloco }}</button>
             </div>
+            @if (detailId() === dependent.id) {
+              <div
+                class="dependents__detail"
+                role="region"
+                [id]="'dependents-detail-' + dependent.id"
+                [attr.aria-labelledby]="'dependents-detail-title-' + dependent.id"
+              >
+                <h3 class="dependents__detail-title" [id]="'dependents-detail-title-' + dependent.id">
+                  {{ 'dependents.detailTitle' | transloco: { name: dependent.firstName + ' ' + dependent.lastName } }}
+                </h3>
+                <dl class="dependents__detail-list">
+                  <dt>{{ 'profile.fields.firstName' | transloco }}</dt>
+                  <dd>{{ dependent.firstName }}</dd>
+                  <dt>{{ 'profile.fields.lastName' | transloco }}</dt>
+                  <dd>{{ dependent.lastName }}</dd>
+                  <dt>{{ 'profile.fields.dateOfBirth' | transloco }}</dt>
+                  <dd>{{ dependent.dateOfBirth }}</dd>
+                  <dt>{{ 'profile.fields.gender' | transloco }}</dt>
+                  <dd>{{ dependent.gender ? ('profile.gender.' + dependent.gender | transloco) : ('profile.fields.genderUnset' | transloco) }}</dd>
+                  <dt>{{ 'dependents.fields.relationship' | transloco }}</dt>
+                  <dd>{{ 'dependents.relationships.' + dependent.relationship | transloco }}</dd>
+                  <dt>{{ 'dependents.detailFields.myRole' | transloco }}</dt>
+                  <dd>{{ (dependent.legalRepresentative ? 'dependents.roles.legal' : 'dependents.roles.carer') | transloco }}</dd>
+                </dl>
+                @if (dependent.guardians?.length) {
+                  <h4 class="dependents__detail-subtitle">{{ 'dependents.detailFields.guardians' | transloco }}</h4>
+                  <ul class="dependents__detail-guardians">
+                    @for (guardian of dependent.guardians; track $index) {
+                      <li class="dependents__detail-guardian">
+                        <span>{{ guardian.self ? ('dependents.guardianYou' | transloco) : guardian.firstName + ' ' + guardian.lastName }}</span>
+                        <span> – {{ (guardian.legalRepresentative ? 'dependents.roles.legal' : 'dependents.roles.carer') | transloco }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+                <button mat-button type="button" class="dependents__detail-close" (click)="closeDetail(dependent)">{{ 'dependents.closeDetail' | transloco }}</button>
+              </div>
+            }
           </li>
         }
       </ul>

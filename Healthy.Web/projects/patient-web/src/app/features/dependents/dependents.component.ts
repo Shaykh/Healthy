@@ -16,13 +16,17 @@ import { orEmpty } from '../../core/text';
 /** Relations proposées pour un proche (le contrat laisse la relation libre ; libellés `dependents.relationships.*`). */
 export const RELATIONSHIPS = ['child', 'parent', 'spouse', 'other'] as const;
 const NAME_MAX_LENGTH = 100;
+/** Nombre maximal de responsables d'un proche (RG-004). */
+const MAX_GUARDIANS = 2;
 
 /**
  * Proches (US-004, RG-004) : liste avec la relation et le rôle (représentant légal ou aidant), ajout, modification et ajout d'un
  * second responsable (réservés au représentant légal), retrait de son propre lien (refusé s'il laisse un mineur sans
  * représentant légal). Formulaires affichés à la demande ; les refus (`patient.last_legal_representative`,
  * `patient.guardian_limit_reached`) sont traduits. Le second responsable est désigné par le numéro de son compte : la réponse
- * à un numéro inconnu est celle d'un refus quelconque (D3).
+ * à un numéro inconnu est celle d'un refus quelconque (D3). EVO-13-001 : le bouton du second responsable est désactivé, avec
+ * son explication visible, quand le proche a déjà deux responsables ; un détail dépliable montre l'identité, la relation, le
+ * rôle de l'appelant et les responsables (« Vous » pour l'appelant).
  */
 @Component({
   selector: 'hy-dependents',
@@ -55,6 +59,8 @@ export class DependentsComponent implements OnInit {
   protected readonly editingId = signal<string | null>(null);
   /** Identifiant du proche dont on ajoute le second responsable (formulaire ouvert), sinon `null`. */
   protected readonly guardianId = signal<string | null>(null);
+  /** Identifiant du proche dont le détail est déplié, sinon `null`. */
+  protected readonly detailId = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     lastName: ['', [Validators.required, Validators.maxLength(NAME_MAX_LENGTH)]],
@@ -72,6 +78,22 @@ export class DependentsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.reload();
+  }
+
+  /** Vrai quand le proche a déjà deux responsables (RG-004) : l'ajout d'un second responsable est alors inutile. */
+  protected guardianLimitReached(dependent: PatientProfile): boolean {
+    return (dependent.guardians?.length ?? 0) >= MAX_GUARDIANS;
+  }
+
+  /** Ouvre ou referme le détail du proche (région dépliée sous la ligne, `aria-expanded` sur le bouton). */
+  protected toggleDetail(dependent: PatientProfile): void {
+    this.detailId.set(this.detailId() === dependent.id ? null : (dependent.id as string));
+  }
+
+  /** Referme le détail et rend le focus au bouton qui l'a ouvert. */
+  protected closeDetail(dependent: PatientProfile): void {
+    this.detailId.set(null);
+    focusAfterRender(this.injector, this.host, `[aria-controls="dependents-detail-${dependent.id}"]`);
   }
 
   protected openAdd(): void {
