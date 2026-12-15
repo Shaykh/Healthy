@@ -9,6 +9,7 @@ import {
 import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 
+import { provideHealthyApi } from '@healthy/shared/api';
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import {
   authBearerInterceptor,
@@ -25,6 +26,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: GATEWAY_CONFIG, useFactory: () => environment },
+    // Client d'API généré : URL racine = Gateway de `env.js` (sans lui, https://api.healthy.ci d'openapi.yaml, ANO-13-001).
+    provideHealthyApi(),
     // Connexion Keycloak de l'application (D11) : l'objet `environment` est relu à chaque appel.
     { provide: AUTH_CONFIG, useFactory: () => environment.keycloak },
     provideAppTransloco(),

@@ -325,7 +325,11 @@ Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bl
 
 ## Anomalies
 
-Aucune à ce stade ; les anomalies de la campagne seront tracées dans la note de réalisation, section « Retours de recette » (RCT-13-01 et suivantes).
+Chaque anomalie est aussi décrite dans la note de réalisation, section « Retours de recette ».
+
+| ANO | CT | Gravité | Description | Statut |
+| --- | --- | --- | --- | --- |
+| ANO-13-001 | Étape 0 (préparation), bloque tous les cas web patient | Bloquante | Après la connexion d'un nouveau patient, l'accueil de `patient-web` n'offre pas de lien « Terminer mon inscription » ni de menu. Console : `GET https://api.healthy.ci/api/v1/patients/me net::ERR_NAME_NOT_RESOLVED`. Cause : `patient-web` n'enregistrait pas `provideHealthyApi()` ; le client généré gardait l'URL `servers` d'`openapi.yaml` au lieu de la Gateway de `env.js` (même défaut que le back-office à l'itération 12). | Corrigée (test `appConfig (patient-web)` `Given_TheGeneratedApiClient_When_ACallIsMade_Then_ItTargetsTheGatewayWithTheBearerToken`, rouge puis vert) ; à redéployer puis rejouer l'étape 0 |
 
 ## Annexe : tests automatisés des tâches 10 à 12
 

@@ -578,3 +578,9 @@ Décision de l'utilisateur (14/12/2026) : REV-13-007 corrigé tout de suite, san
 
 - Tous les jobs verts, sauf : (1) `backend` Shared, Gateway et Appointment, en collision de construction `CS2012` sur la sortie partagée (Defender), relancés en séquentiel avec couverture : verts (Shared 70,2 % >= 60 %, Gateway 89,2 % >= 88 %, Appointment 93,8 % >= 93 %) ; (2) `mobile-generated-client` en échec parce que le client Kiota régénéré (REV-13-007) n'est pas encore commité : le contrôle compare au dépôt, il passera avec le commit des trois fichiers générés et de `kiota-lock.json` ; (3) `Healthy.Notification.IntegrationTests`, un test (`EmailConsumersTests.Given_TeamAddress_When_ProfessionalAndEstablishmentSubmitted_Then_TwoAlertsAreSent`, délai de 15 s) en échec sous charge (passe Windows et WSL en parallèle), vert isolé (5/5 de la classe).
 - Couverture Patient : 88,3 % (seuil 88 %), seuils inchangés.
+
+## Retours de recette
+
+### ANO-13-001 (15/12/2026) : `patient-web` appelait `https://api.healthy.ci`
+
+Constat (étape 0 de la campagne, P2) : après la connexion, l'accueil n'affiche ni le lien « Terminer mon inscription » ni le menu ; la console montre `GET https://api.healthy.ci/api/v1/patients/me net::ERR_NAME_NOT_RESOLVED`, et la Gateway ne reçoit aucun appel. Cause : `app.config.ts` de `patient-web` n'enregistrait pas `provideHealthyApi()`, si bien que `ApiConfiguration.rootUrl` gardait la valeur générée depuis `servers` d'`openapi.yaml`. Les tests de composants simulent `Api` et l'E2E passe par l'API : aucun ne le voyait. Correction : test rouge `appConfig (patient-web)` `Given_TheGeneratedApiClient_When_ACallIsMade_Then_ItTargetsTheGatewayWithTheBearerToken` (requête reçue : `https://api.healthy.ci/api/v1/patients/me`), puis `provideHealthyApi()` ajouté ; `ng test patient-web` (154 tests), `ng lint patient-web` et `ng build patient-web` verts. Limite : l'accueil n'affiche pas `PatientSession.loadError`, ce qui a rendu l'échec silencieux.
