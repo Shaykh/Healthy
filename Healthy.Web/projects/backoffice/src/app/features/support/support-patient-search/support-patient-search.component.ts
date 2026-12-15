@@ -91,14 +91,40 @@ export class SupportPatientSearchComponent {
     }
   }
 
-  /** Ouvre la fiche administrative d'un compte (consultation journalisée par le serveur). */
+  /**
+   * Ouvre la fiche administrative d'un compte (consultation journalisée par le serveur). La fiche déjà affichée n'est pas relue
+   * (ANO-13-005 : chaque clic produisait un appel et une ligne d'audit).
+   */
   async view(patientId: string): Promise<void> {
+    if (this.busy() || this.account()?.id === patientId) {
+      return;
+    }
     this.closeChange();
+    this.busy.set(true);
+    try {
+      await this.loadAccount(patientId);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Lit la fiche (consultation journalisée par le serveur) ; une erreur est notifiée. */
+  private async loadAccount(patientId: string): Promise<void> {
     try {
       this.account.set(await this.api.getPatientAccount(patientId));
     } catch (err) {
       this.notifyError('supportPatients.errorTitle', err);
     }
+  }
+
+  /** Vide le numéro, les résultats et la fiche, puis replace le curseur dans le champ de recherche (ANO-13-005). */
+  newSearch(input: HTMLInputElement): void {
+    this.phone.reset('');
+    this.results.set([]);
+    this.searched.set(false);
+    this.account.set(null);
+    this.closeChange();
+    input.focus();
   }
 
   openChange(): void {
@@ -143,7 +169,7 @@ export class SupportPatientSearchComponent {
         life: 8000,
       });
       this.closeChange();
-      await this.view(patientId);
+      await this.loadAccount(patientId);
     } catch (err) {
       this.changeError.set(httpErrorDetail(err, this.transloco));
       this.notifyError('supportPatients.change.errorTitle', err);

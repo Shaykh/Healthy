@@ -286,4 +286,80 @@ describe('SupportPatientSearchComponent', () => {
 
     expect(el.querySelector('[data-testid="patient-account"]')?.textContent).toContain('Deletion pending');
   });
+
+  // Recette de l'itération 13 (ANO-13-005) : après « Voir la fiche », le bouton restait actif (nouvel appel et nouvelle ligne
+  // d'audit à chaque clic) et une nouvelle recherche n'était plus possible depuis l'écran.
+  describe('ANO-13-005 (DOM)', () => {
+    const typeAndSubmit = async (phone: string): Promise<void> => {
+      const input = el.querySelector<HTMLInputElement>('.support-patients__search input')!;
+      input.value = phone;
+      input.dispatchEvent(new Event('input'));
+      el.querySelector<HTMLButtonElement>('.support-patients__search button[type="submit"]')!.click();
+      await fixture.whenStable();
+      await fixture.whenStable();
+    };
+    const viewButton = (): HTMLButtonElement => el.querySelector<HTMLButtonElement>('[data-testid="patient-result"] button')!;
+
+    it('Given_TheRecordShown_When_ClickingViewAgain_Then_TheButtonIsDisabledAndNoSecondCallIsMade', async () => {
+      api.summaries = [summary];
+      await create();
+      await typeAndSubmit('+2250700000001');
+
+      viewButton().click();
+      await fixture.whenStable();
+      viewButton().click();
+      await fixture.whenStable();
+
+      expect(api.fetched).toEqual(['a1']);
+      expect(viewButton().disabled).toBe(true);
+    });
+
+    it('Given_TheRecordShown_When_SearchingAnotherNumber_Then_TheSearchRunsAndTheRecordIsClosed', async () => {
+      api.summaries = [summary];
+      await create();
+      await typeAndSubmit('+2250700000001');
+      viewButton().click();
+      await fixture.whenStable();
+
+      await typeAndSubmit('+2250700000002');
+
+      expect(api.searched).toEqual(['+2250700000001', '+2250700000002']);
+      expect(el.querySelector('[data-testid="patient-account"]')).toBeNull();
+    });
+
+    it('Given_TheRecordShown_When_ClickingNewSearch_Then_FieldResultsAndRecordAreClearedAndTheFieldIsFocused', async () => {
+      api.summaries = [summary];
+      await create();
+      await typeAndSubmit('+2250700000001');
+      viewButton().click();
+      await fixture.whenStable();
+
+      el.querySelector<HTMLButtonElement>('[data-testid="new-search"]')!.click();
+      await fixture.whenStable();
+
+      const input = el.querySelector<HTMLInputElement>('.support-patients__search input')!;
+      expect(input.value).toBe('');
+      expect(document.activeElement).toBe(input);
+      expect(el.querySelector('[data-testid="patient-result"]')).toBeNull();
+      expect(el.querySelector('[data-testid="patient-account"]')).toBeNull();
+      expect(el.querySelector('[data-testid="no-result"]')).toBeNull();
+      expect(el.querySelector('[data-testid="new-search"]')).toBeNull();
+      expect(api.fetched).toEqual(['a1']);
+    });
+
+    it('Given_APhoneChanged_When_Done_Then_TheRecordIsReadAgainDespiteBeingShown', async () => {
+      api.summaries = [summary];
+      await create();
+      await typeAndSubmit('+2250700000001');
+      viewButton().click();
+      await fixture.whenStable();
+      component.openChange();
+      component.newPhone.setValue('+2250700000004');
+      component.identityCheck.setValue('Identity checked');
+
+      await component.submitChange();
+
+      expect(api.fetched).toEqual(['a1', 'a1']);
+    });
+  });
 });

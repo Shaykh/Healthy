@@ -404,6 +404,7 @@
     "phoneRequired": "Le téléphone est obligatoire.",
     "phoneInvalid": "Format invalide : saisissez « + », l’indicatif du pays puis le numéro, sans espace (par exemple +2250700000001).",
     "search": "Rechercher",
+    "newSearch": "Nouvelle recherche",
     "noResult": "Aucun compte patient pour ce numéro.",
     "errorTitle": "Support patients",
     "view": "Voir la fiche",

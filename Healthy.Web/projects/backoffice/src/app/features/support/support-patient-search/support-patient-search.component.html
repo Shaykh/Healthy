@@ -2,7 +2,7 @@
   <form class="support-patients__search" (submit)="$event.preventDefault(); search()">
     <mat-form-field>
       <mat-label>{{ 'supportPatients.phoneLabel' | transloco }}</mat-label>
-      <input matInput type="tel" inputmode="tel" autocomplete="off" placeholder="+2250700000001" [formControl]="phone" required />
+      <input #phoneInput matInput type="tel" inputmode="tel" autocomplete="off" placeholder="+2250700000001" [formControl]="phone" required />
       <mat-hint>{{ 'supportPatients.phoneHint' | transloco }}</mat-hint>
       <mat-error>
         @if (phone.hasError('pattern')) {
@@ -16,6 +16,12 @@
       <mat-icon aria-hidden="true">search</mat-icon>
       {{ 'supportPatients.search' | transloco }}
     </button>
+    @if (searched() || account()) {
+      <button mat-button type="button" data-testid="new-search" (click)="newSearch(phoneInput)">
+        <mat-icon aria-hidden="true">restart_alt</mat-icon>
+        {{ 'supportPatients.newSearch' | transloco }}
+      </button>
+    }
   </form>
 </app-ui-section-card>
 
@@ -27,7 +33,15 @@
     <span class="support-patients__result-name">{{ result.displayName }}</span>
     <span class="support-patients__result-phone">{{ result.phoneMasked }}</span>
     <app-ui-status-badge [label]="'supportPatients.status.' + result.status | transloco" [severity]="severity(result.status ?? '')" />
-    <button mat-stroked-button type="button" (click)="view(result.id ?? '')">{{ 'supportPatients.view' | transloco }}</button>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="busy() || account()?.id === result.id"
+      [attr.aria-pressed]="account()?.id === result.id"
+      (click)="view(result.id ?? '')"
+    >
+      {{ 'supportPatients.view' | transloco }}
+    </button>
   </div>
 }
 
