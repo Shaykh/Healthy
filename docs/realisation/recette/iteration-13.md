@@ -2,7 +2,7 @@
 
 Périmètre : fin d'inscription du patient (profil, âge minimal, consentements initiaux), couverture déclarative, proches et second responsable, consentements (retrait, rétablissement), demande de suppression de compte (annulation par reconnexion, anonymisation à l'échéance), support des comptes patients (recherche par téléphone, changement de numéro), SMS par Notification (simulateur dans Mailpit), synchronisation du claim `patient_id` ; reprises de l'itération 11 (REV-11-008, REV-11-011, CT-11-017, mesure sur appareil réel) ; environnement de recette k3s et déploiement continu. Plan : [planning/iteration-13-comptes-patients-et-recette.md](../../../planning/iteration-13-comptes-patients-et-recette.md) ; note : [implementation-notes/iteration-13.md](../implementation-notes/iteration-13.md) ; matrice : [matrice-tracabilite.md](matrice-tracabilite.md).
 
-Statut de la campagne : **préparée** (Task 14, 14/12/2026) ; cas automatisés **Auto** (résultat constaté par la CI de la PR, ou validé en local, voir la note) ; cas manuels **À jouer** sur le cluster k3s. **Le cluster k3s est installé (v1.37.3+k3s1, WSL) et déployé par images locales le 14/12/2026 : smoke test vert et restauration d'un pod constatés (agent)** ; le déploiement continu par Flux reste à prouver ; la procédure est dans [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux ».
+Statut de la campagne : **préparée** (Task 14, 14/12/2026) ; cas automatisés **Auto** (résultat constaté par la CI de la PR, ou validé en local, voir la note) ; cas manuels **À jouer** sur le cluster k3s. **Le cluster k3s est installé (v1.37.3+k3s1, WSL), déployé par images locales le 14/12/2026 (smoke test vert et restauration d'un pod constatés par l'agent), puis redéployé le 15/12/2026 depuis le commit `9112ecb` (smoke test vert)** ; le déploiement continu par Flux reste à prouver ; la procédure est dans [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux ».
 
 ## Principe
 
@@ -15,18 +15,71 @@ Statut de la campagne : **préparée** (Task 14, 14/12/2026) ; cas automatisés 
 
 ## Prérequis de l'environnement de recette
 
-Voir [environnement-recette-locale.md](environnement-recette-locale.md) pour la pile locale ; l'environnement de cette itération est le **cluster k3s** (D13, D14), installation, secrets, TLS et Flux dans [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux ». L'environnement ASP.NET du cluster est **`Staging`** (jamais `Production` : les simulateurs de SMS, de stockage et d'administration Keycloak y sont refusés).
+L'environnement de cette itération est le **cluster k3s** (D13, D14) ; installation, secrets, TLS et Flux : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux ». La pile locale ([environnement-recette-locale.md](environnement-recette-locale.md)) ne sert qu'aux volets mobiles (point 7). L'environnement ASP.NET du cluster est **`Staging`** (jamais `Production` : les simulateurs de SMS, de stockage et d'administration Keycloak y sont refusés).
 
-1. **URL de l'environnement k3s** : domaine `recette.seneya.local`, tout en HTTPS par l'Ingress Traefik : Gateway `https://api.recette.seneya.local` (santé : `/health`), Keycloak `https://auth.recette.seneya.local`, back-office `https://backoffice.recette.seneya.local`, web patient `https://patient.recette.seneya.local`, portail pro `https://pro.recette.seneya.local`, Mailpit `https://mail.recette.seneya.local`, MinIO (liens signés) `https://s3.recette.seneya.local`. **Sous Windows** : ajouter ces sept noms au fichier `C:\Windows\System32\drivers\etc\hosts` (adresse du nœud ; `127.0.0.1` si WSL redirige localhost) et importer l'autorité de recette `deploy/tls/ca.crt` (générée par `deploy/scripts/create-tls-recette.sh`, non versionnée) dans les autorités racines de confiance. Vérifier d'abord `bash deploy/scripts/smoke-recette.sh` (vert ; variables `SMOKE_RESOLVE_IP`, `SMOKE_CACERT` ou `SMOKE_INSECURE=1` si le fichier `hosts` n'est pas à jour).
-2. **Déploiement** : la version testée est celle déployée par Flux depuis la branche `deploy/recette` (digests d'images) ; relever le digest ou le tag `sha-<court>` des images dans la note de campagne. Le Job de migrations est terminé (`kubectl -n <espace de recette> get jobs`).
-3. **Comptes de recette** (realms sans utilisateurs de développement ni client `healthy-e2e`, D13) :
-   - **patients** : aucun compte préexistant ; chaque patient de recette **s'inscrit lui-même** par son numéro fictif (`+225 07 00 00 00 01` patiente principale, `+225 07 00 00 00 02` second responsable ou aidante, `+225 07 00 00 00 03` patient sans lien (isolation), `+225 07 00 00 00 04` nouveau numéro de CT-13-015, `+225 07 00 00 00 05` numéro déjà utilisé de CT-13-016) ;
-   - **professionals** (realm `professionals`) : `recette-admin` (`platform_admin`), `recette-verifier` (`verifier`) et `recette-support` (`support`, CT-13-013, 015, 016), créés par l'import du realm de recette ; mot de passe commun = `HEALTHY_RECETTE_PASSWORD` du fichier local **non versionné** `deploy/secrets.recette.env` (modèle : `deploy/secrets.recette.env.example`), transmis hors dépôt ; si Keycloak demande la configuration du TOTP à la première connexion, voir [RUNBOOKS](../../RUNBOOKS.md), « Code à usage unique (TOTP) ».
-4. **Code OTP** : le code à 6 chiffres envoyé à l'inscription ou à la connexion d'un patient se lit par le simulateur de Keycloak, **activé dans le cluster de recette** : `GET https://auth.recette.seneya.local/realms/patients/sms-simulator/messages?phone=<numéro E.164>` ; **aucun SMS réel** (plafonds d'OTP livrés, agrégateur non branché).
-5. **Lecture des SMS simulés dans Mailpit** (D8) : ouvrir `https://mail.recette.seneya.local` ; les SMS de Notification (changement de numéro, suppression demandée, suppression effective) y sont déposés comme des messages d'objet « SMS », destinataire `<numéro>@sms.seneya.local` (par exemple `+22507000001@sms.seneya.local`), texte brut en ASCII de 160 caractères au plus. Recherche : barre de Mailpit (`to:+22507000001@sms.seneya.local`) ou API `GET /api/v1/search?query=to:<destinataire>`. Aucun SMS de bienvenue n'existe.
-6. **Jeux de données** : fictifs ; un enfant de moins de 18 ans (date de naissance fictive, par exemple 2018-05-12) et un parent âgé pour CT-13-006. Aucune donnée réelle.
-7. **Volets mobiles** (CT-13-014, 023, 025) : application Patient (APK Release de la CI) sur **émulateur Android** (`HEALTHY_KC_HOSTNAME` adapté à l'hôte de recette) ou **appareil réel** fourni par l'utilisateur ; mesure de démarrage par `Healthy.Mobile/scripts/measure-android.ps1` sur l'appareil réel (CT-13-025). Compilation iOS : `mobile-ios.yml` déclenché manuellement sur la branche.
-8. **Poste** : navigateur (deux profils ou une fenêtre privée pour jouer deux patients à la fois) ; sous WSL, Docker pour les cas automatisés d'intégration (copie du dépôt hors de `/mnt/c`, projet compose distinct, voir iteration-12).
+1. **Accès depuis Windows** (à refaire après chaque redémarrage de WSL, l'adresse change) :
+   - Relever l'adresse de l'Ingress, dans un terminal WSL : `kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}'` (le 15/12/2026 : `172.17.243.7`). **`127.0.0.1` ne fonctionne pas** : WSL ne relaie pas vers Windows les ports 80 et 443 de l'Ingress (constaté : aucune réponse).
+   - Ouvrir le Bloc-notes **en administrateur**, éditer `C:\Windows\System32\drivers\etc\hosts`, ajouter une ligne (adresse relevée) : `172.17.243.7 api.recette.seneya.local auth.recette.seneya.local backoffice.recette.seneya.local patient.recette.seneya.local pro.recette.seneya.local mail.recette.seneya.local s3.recette.seneya.local`, enregistrer, puis `ipconfig /flushdns`.
+   - Importer l'autorité de recette : double-cliquer `C:\Cheick\healthy\deploy\tls\ca.crt` (non versionné, généré par `deploy/scripts/create-tls-recette.sh`), **Installer le certificat**, **Utilisateur actuel**, **Placer tous les certificats dans le magasin suivant** : *Autorités de certification racines de confiance* ; fermer puis rouvrir le navigateur (Edge et Chrome lisent ce magasin ; Firefox : importer le fichier dans ses propres paramètres de certificats).
+   - Vérifier : `https://api.recette.seneya.local/health` s'ouvre **sans alerte de certificat** et répond `Healthy` ; dans WSL, `bash deploy/scripts/smoke-recette.sh` est vert.
+
+   | Application | URL |
+   | --- | --- |
+   | Web patient | `https://patient.recette.seneya.local` |
+   | Back-office | `https://backoffice.recette.seneya.local` |
+   | Mailpit (SMS simulés) | `https://mail.recette.seneya.local` |
+   | Keycloak (simulateur d'OTP) | `https://auth.recette.seneya.local` |
+   | Gateway | `https://api.recette.seneya.local` (santé : `/health`) |
+   | Portail pro, MinIO | `https://pro.recette.seneya.local`, `https://s3.recette.seneya.local` (hors campagne) |
+
+2. **Version testée** : images construites localement depuis le commit `9112ecb` de la branche `iteration/13_comptes_patients` et chargées dans k3s (`deploy/scripts/deploy-local-images.sh --build --restart`, 15/12/2026) ; le déploiement par Flux n'a lieu qu'après la fusion (CT-13-026, partie 1). Avant de jouer, dans WSL : `kubectl -n healthy get pods` (tous `Running` et prêts) et `kubectl -n healthy get jobs` (`migrations` à `Complete`). Reporter le commit dans le tableau « Campagne ».
+3. **Comptes professionnels** (realm `professionals`, créés par l'import du realm de recette ; aucun utilisateur de développement ni client `healthy-e2e`, D13) : `recette-support` (rôle `support`), `recette-verifier` (rôle `verifier`, sert de compte **sans** droit de support), `recette-admin` (`platform_admin`, non utilisé ici). Mot de passe commun : `HEALTHY_RECETTE_PASSWORD` du fichier local **non versionné** `deploy/secrets.recette.env`, transmis hors dépôt. À la première connexion, Keycloak peut demander de configurer un code TOTP (application d'authentification) : suivre l'écran, voir [RUNBOOKS](../../RUNBOOKS.md), « Code à usage unique (TOTP) ». Les **comptes patients** n'existent pas à l'avance : voir « Jeu de données et ordre de jeu ».
+4. **Code OTP d'un patient** (inscription et connexion) : aucun SMS réel n'est envoyé. Après avoir demandé le code, ouvrir dans un **autre onglet** `https://auth.recette.seneya.local/realms/patients/sms-simulator/messages?phone=%2B2250700000001` (remplacer la fin par le numéro joué ; `%2B` est le « + ») : la réponse liste les messages du numéro, **le plus récent en dernier** ; le code à 6 chiffres y figure. Il est valable **5 minutes** et accepte **3 essais** ; au-delà, redemander un code.
+5. **SMS de Notification dans Mailpit** (D8) : ouvrir `https://mail.recette.seneya.local`. Les SMS (changement de numéro, suppression demandée, suppression effective) y arrivent comme des messages d'objet **« SMS »**, destinataire **numéro sans le « + »** suivi de `@sms.seneya.local`, par exemple `2250700000001@sms.seneya.local` ; texte brut ASCII de 160 caractères au plus. Filtrer avec la barre de recherche : `to:2250700000001@sms.seneya.local`. L'OTP de connexion n'y figure **pas** (point 4), et aucun SMS de bienvenue n'existe.
+6. **Données** : fictives seulement (voir « Jeu de données ») ; aucune donnée réelle, aucune donnée de santé.
+7. **Volets mobiles** (CT-13-023 mobile, CT-13-025 point 1, CT-13-014 en variante) : l'émulateur Android n'atteint pas l'Ingress de k3s et l'APK Release refuse le trafic en clair ; ces volets se jouent donc sur la **pile locale Compose** avec une compilation **Debug** sur émulateur, **en dernier** :
+   1. Dans WSL, arrêter k3s (conflit de ports) : `sudo systemctl stop k3s && sudo /usr/local/bin/k3s-killall.sh`.
+   2. Démarrer la pile locale avec Keycloak joignable depuis l'émulateur : `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build` (copie WSL du dépôt, voir [environnement-recette-locale.md](environnement-recette-locale.md)) ; le code OTP se lit alors à `http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B225…`.
+   3. Émulateur démarré, sous Windows : `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Debug -t:Run`.
+   4. Après les volets mobiles : `docker compose -f docker-compose.yml -f docker-compose.full.yml down`, puis `sudo systemctl start k3s` ; attendre les pods prêts et refaire le smoke test.
+
+   Les patients de la pile locale sont distincts de ceux du cluster : y inscrire de nouveau un patient (numéro `+225 07 00 00 00 01` possible). Mesure de démarrage sur **appareil réel** (APK Release, CT-13-025 point 3) : `pwsh Healthy.Mobile/scripts/measure-android.ps1`. Compilation iOS : `mobile-ios.yml` déclenché manuellement sur la branche (par l'utilisateur).
+8. **Poste** : un navigateur avec **deux profils** (ou une fenêtre normale et une fenêtre privée) pour jouer deux patients en même temps ; un terminal WSL avec `kubectl` (journal d'audit, pods).
+
+## Jeu de données et ordre de jeu
+
+**Comptes patients** (fictifs ; chacun s'inscrit lui-même par OTP) :
+
+| Code | Numéro (E.164) | Personne fictive | Rôle dans la campagne | Inscription |
+| --- | --- | --- | --- | --- |
+| P1 | `+2250700000001` | Aya KOUASSI, née le 14/03/1990 | Patiente principale ; représentante légale d'Awa et de Mariam ; son numéro est changé en P4 (CT-13-015) | Étape 1 (CT-13-001 à 003) |
+| P2 | `+2250700000002` | Yao KOUASSI, né le 02/07/1988 | Second représentant légal d'Awa, aidant de Mariam ; joue la suppression et son annulation (CT-13-010, 011) | Étape 0 (préparation) |
+| P5 | `+2250700000005` | Ama TRAORE, née le 21/11/1995 | Troisième responsable refusé (CT-13-007) ; numéro déjà utilisé (CT-13-016) | Étape 0 (préparation) |
+| P4 | `+2250700000004` | (aucune) | Nouveau numéro de P1 (CT-13-015) : **ne pas inscrire** | Jamais |
+| — | `+2250700000099` | (aucune) | Numéro sans compte (CT-13-007) : **ne pas inscrire** | Jamais |
+
+Le numéro `+2250700000003` (patient sans lien) ne sert qu'aux tests automatisés d'isolation (CT-13-018).
+
+**Proches** (créés par P1) : Awa KOUASSI, enfant, née le 12/05/2018 ; Koffi KOUASSI, parent, né le 01/01/1950 ; Mariam KOUASSI, enfant, née le 01/09/2020.
+
+**Ordre de jeu** (chaque étape suppose les précédentes jouées ; ne pas sauter d'étape) :
+
+| Étape | Cas | Compte(s) |
+| --- | --- | --- |
+| 0 | Préparation : inscription complète de P2 et P5 | P2, P5 |
+| 1 | CT-13-002, 001, 003 | P1 |
+| 2 | CT-13-004, 005 | P1 |
+| 3 | CT-13-006, 007 | P1, P2, P5 |
+| 4 | CT-13-008, 009 | P1, P2 |
+| 5 | CT-13-010, 011 (et constat Mailpit de CT-13-020) | P1, P2 |
+| 6 | CT-13-013 | `recette-support`, `recette-verifier` |
+| 7 | CT-13-014 | P1 |
+| 8 | CT-13-015, 016 (et constat Mailpit de CT-13-020) | `recette-support`, P1 |
+| 9 | CT-13-023 (web et back-office) | P1, `recette-support` |
+| 10 | Volets mobiles : CT-13-023 (mobile), CT-13-025 | pile locale (prérequis 7) |
+| 11 | CT-13-026 partie 1 | après la fusion |
+
+Pour rejouer la campagne depuis zéro, utiliser d'autres numéros fictifs (`+22507000001xx`) en conservant les rôles.
 
 ## Cas de test
 
@@ -61,86 +114,174 @@ Voir [environnement-recette-locale.md](environnement-recette-locale.md) pour la 
 
 ## Pas-à-pas des cas manuels
 
-**Environnement** (valeurs réelles à la Task 13) : URL de `patient-web`, du back-office, de Mailpit et de la Gateway de l'environnement k3s (voir « Prérequis », point 1). Les libellés ci-dessous sont indicatifs, à confirmer aux Tasks 10 à 12 (français ; bascule `en` par le sélecteur de langue). Règles de l'itération 12 à constater partout : formulaires affichés à la demande, messages de succès et d'erreur visibles sans défilement, champs obligatoires signalés, libellés et codes d'erreur traduits, fil d'Ariane sur le web.
+Libellés en français (bascule `en` par le sélecteur **Langue** de l'en-tête). Règles de l'itération 12 à constater partout : formulaires affichés à la demande, messages de succès et d'erreur visibles sans défilement, champs obligatoires signalés, libellés et codes d'erreur traduits, fil d'Ariane sur le back-office. Un écart se note dans « Campagne » avec un identifiant `ANO-13-xxx` et se décrit dans « Anomalies ».
 
-### Inscription et profil (CT-13-001, 002)
-- **Profil** : patiente principale (`+225 07 00 00 00 01`). **Préconditions** : environnement déployé, smoke test vert, Mailpit ouvert.
-1. Ouvrir `patient-web`, **Se connecter**, saisir le numéro ; lire le code dans le simulateur (prérequis 4), le saisir (champ unique à 6 chiffres) ; le compte est créé.
-2. Fin d'inscription : l'écran de **profil** s'ouvre avant l'accès au reste. Saisir une date de naissance de moins de 18 ans : refus avec le message invitant un adulte à ajouter la personne comme proche (`patient.underage`).
-3. Saisir une date de naissance adulte, nom, prénom, puis **Enregistrer** : le profil est créé ; le téléphone affiché est celui du compte (non modifiable dans le formulaire).
-4. Attendu : le portail rafraîchit le jeton (message « création en cours » au-delà de 30 s) ; le jeton suivant porte `patient_id`.
+**Connexion d'un patient** (utilisée dans toutes les étapes) : ouvrir `https://patient.recette.seneya.local` : le site redirige vers l'écran de connexion Seneya (Keycloak) ; saisir le numéro au format international (`+2250700000001`), valider ; lire le code (prérequis 4), le saisir, valider. `patient-web` **n'a pas de bouton de déconnexion** (seul l'écran de suppression propose **Quitter**) : chaque patient joue donc dans **sa propre session de navigateur**, et « se déconnecter » veut dire fermer toutes les fenêtres de cette session. Répartition conseillée : **P1** dans le profil de navigateur n° 1 (fenêtre normale), **P2** dans le profil n° 2 (Edge ou Chrome : *Ajouter un profil*), les autres connexions ponctuelles (P5, variantes de CT-13-014 et CT-13-015) dans une **fenêtre InPrivate** fermée après usage (toutes les fenêtres InPrivate ouvertes partagent la même session).
 
-### Consentements initiaux (CT-13-003)
-- **Profil** : patiente principale. **Préconditions** : profil créé, aucun consentement.
-1. L'écran des consentements affiche les textes `terms_of_use` et `data_processing` (version `2026-12`). Valider sans cocher : refus ; la navigation ne propose que la recherche.
-2. Accorder les deux consentements : accès au reste de l'application. Sur **Consentements** : date et version affichées.
-3. Contrôle de la version inconnue : cas automatisé seulement (le client n'envoie que la version en vigueur).
-4. Retrait après l'inscription (D4) : sur **Consentements**, retirer `data_processing` : aucune redirection vers l'inscription, la navigation (profil, proches, consentements, suppression) reste accessible et un bandeau « Consentement retiré » (lien **Gérer mes consentements**) rappelle que seule la recherche est possible ; rétablir le consentement : le bandeau disparaît. La redirection vers `/onboarding/consents` ne joue que si les deux consentements n'ont jamais été accordés.
+### Étape 0 : préparation (P2, P5)
 
-### Profil et couverture (CT-13-004, 005)
-- **Profil** : patiente principale. **Préconditions** : profil créé sans sexe.
-1. Écran **Profil** : bandeau « profil incomplet » listant le champ manquant (sexe). Renseigner sexe, adresse, commune (liste du référentiel), contact d'urgence : le bandeau disparaît.
-2. Écran **Couverture** : saisir un numéro CMU : affiché avec la mention « non vérifiée ». Ajouter une assurance avec assureur et échéance : même mention.
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | Profil de navigateur n° 2 : connexion avec P2 (`+2250700000002`) | Le compte est créé ; accueil « Compte créé, inscription à terminer » ; **Terminer mon inscription** ouvre l'écran **Votre profil** |
+| 2 | Saisir Prénom `Yao`, Nom `KOUASSI`, Date de naissance `02/07/1988`, Sexe `Homme` ; **Enregistrer et continuer** | L'écran **Vos consentements** s'ouvre (au-delà de 30 s, message « création en cours » puis **Continuer**) |
+| 3 | Cocher **J'ai lu et j'accepte** pour les deux textes ; **Valider mes consentements** | Accueil avec la navigation **Mon profil**, **Mes proches**, **Mes consentements**, **Supprimer mon compte** |
+| 4 | Fenêtre InPrivate : refaire 1 à 3 avec P5 (`+2250700000005`, `Ama TRAORE`, `21/11/1995`, `Femme`) ; fermer la fenêtre InPrivate | P5 inscrit et complet |
 
-### Proches (CT-13-006, 007)
-- **Profil** : patiente principale (représentante légale), second responsable (`+225 07 00 00 00 02`, compte déjà inscrit). **Préconditions** : les deux comptes existent.
-1. Écran **Proches**, **Ajouter un proche** (formulaire à la demande) : un enfant de moins de 18 ans, relation « enfant », représentant légal ; puis un parent âgé, aidant. Les deux apparaissent avec leur relation.
-2. **Modifier** la relation d'un proche, puis **Retirer** le parent âgé (accepté). Tenter de retirer le dernier représentant légal de l'enfant : refus motivé (`patient.last_legal_representative`).
-3. **Ajouter un second responsable** de l'enfant : saisir `+225 07 00 00 00 02` et la nature (représentant légal) : accepté. Tenter un troisième responsable : refus (`patient.guardian_limit_reached`).
-4. Saisir un numéro sans compte (`+225 07 00 00 00 99`) : la réponse est identique à celle d'un numéro existant refusé (même message ; ne rien déduire de l'existence du numéro). Même réponse pour le numéro d'un compte dont la suppression est demandée (REV-13-007 : un compte en attente de suppression ne peut pas être désigné second responsable).
-5. Les deux responsables étant représentants légaux, le second demande la suppression de son compte (admis, il reste un autre représentant légal actif) : le premier ne peut alors plus retirer son propre lien (`patient.last_legal_representative`), ni supprimer son compte (`patient.deletion_blocked_by_dependent`) tant que la demande du second n'est pas annulée (reconnexion).
+### CT-13-002, CT-13-001 : inscription et profil (étape 1, P1)
 
-### Consentements (CT-13-008, 009)
-- **Profil** : représentante légale, aidante (second compte, ajoutée comme aidante d'un proche). **Préconditions** : un proche avec les deux comptes rattachés.
-1. Représentante légale, **Consentements**, sélection du proche : retirer son consentement au traitement des données (confirmation), constater le statut retiré et la date ; **Rétablir** : nouveau consentement accordé, l'historique est conservé. Pendant le retrait, aucune redirection vers l'inscription : navigation intacte et bandeau « Consentement retiré » (D4).
-2. Aidante, mêmes écrans pour le même proche : la liste est visible, **aucun bouton** de retrait ni de rétablissement (lecture seule) ; un appel direct est refusé (`compliance.consent_requires_legal_representative`).
-3. Contrôle des événements : cas automatisé (CT-13-022).
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | Profil de navigateur n° 1 : connexion avec P1 (`+2250700000001`) ; **Terminer mon inscription** | Compte créé ; accueil « Compte créé, inscription à terminer », puis l'écran **Votre profil** ; **aucun menu de navigation** n'est affiché tant que l'inscription n'est pas terminée |
+| 2 | Saisir Prénom `Aya`, Nom `KOUASSI`, Date de naissance `12/05/2010` (moins de 18 ans) ; **Enregistrer et continuer** | **CT-13-002** : refus affiché sous le formulaire : « Vous devez avoir 18 ans pour créer un compte. Un adulte peut ajouter cette personne comme proche depuis son propre compte. » ; on reste sur l'écran |
+| 3 | Corriger la date en `14/03/1990` ; **laisser Sexe à « Non renseigné »** (utile pour CT-13-004) ; **Enregistrer et continuer** | **CT-13-001** : « Profil enregistré. » ; le téléphone affiché est `+2250700000001`, non modifiable ; l'écran **Vos consentements** s'ouvre (au-delà de 30 s : « création en cours » puis **Continuer**, qui finit par ouvrir l'étape suivante) |
 
-### Suppression de compte (CT-13-010, 011)
-- **Profil** : patiente principale ; représentante légale seule d'un proche. **Préconditions** : un compte secondaire jetable pour la suppression effective.
-1. Compte avec un proche dont il est la seule représentante légale : **Supprimer mon compte** : refus motivé (`patient.deletion_blocked_by_dependent`). Même refus si l'autre représentant légal est lui-même en attente de suppression (REV-13-007).
-2. Compte sans proche ou avec un autre responsable : **Supprimer mon compte**, confirmation explicite ; l'écran affiche la date d'effet (+30 jours) ; la session est fermée. Mailpit : SMS à `<numéro>@sms.seneya.local` donnant la date d'effet et le moyen d'annuler.
-3. Se reconnecter par OTP avant l'échéance : bandeau « suppression annulée » ; le profil, les proches et les consentements sont intacts ; une nouvelle demande est possible.
-4. L'anonymisation à l'échéance (CT-13-012) n'est pas jouée à la main (30 jours) ; constat par les tests d'intégration.
+### CT-13-003 : consentements initiaux (étape 1, P1)
 
-### Support (CT-13-013)
-- **Profil** : agent de support (`support`), puis un compte sans ce rôle. **Préconditions** : un patient inscrit (`+225 07 00 00 00 01`).
-1. Back-office, menu **Support**, recherche patients : saisir le numéro en E.164 (format guidé) : la fiche affiche identité, téléphone **masqué sauf les 2 derniers chiffres**, statut, proches sans détail, date d'inscription. Saisir un numéro inconnu ou partiel : « Aucun résultat ».
-2. Contrôler la ligne `support-view` du journal d'audit (requête SQL de [RUNBOOKS](../../RUNBOOKS.md)).
-3. Sans rôle `support` ni `platform_admin` : le menu est absent et l'accès direct est refusé.
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | Sur **Vos consentements** : lire les deux textes (conditions d'utilisation, traitement des données personnelles) | Les deux textes sont affichés avec leur version `2026-12` |
+| 2 | Sans rien cocher, **Valider mes consentements** | Refus avec un message ; on reste sur l'écran |
+| 3 | Dans la barre d'adresse, ouvrir `https://patient.recette.seneya.local/profile` | Retour à l'écran des consentements (l'inscription n'est pas terminée) |
+| 4 | Cocher les deux **J'ai lu et j'accepte** ; **Valider mes consentements** | « Consentements enregistrés. » ; accueil avec la navigation complète |
+| 5 | **Mes consentements** | Les deux consentements « Accordé le <date> (version 2026-12) » |
+| 6 | **Retirer** « Traitement des données personnelles », confirmer | Statut « Retiré » ; **aucune** redirection vers l'inscription ; bandeau « Consentement retiré » (« seule la recherche de professionnels est possible ») avec le lien **Gérer mes consentements** ; la navigation reste accessible |
+| 7 | **Rétablir** ce consentement | « Consentement rétabli. » ; le bandeau disparaît |
 
-### Nouveau téléphone, même numéro (CT-13-014)
-- **Profil** : patiente principale avec profil, un proche et ses consentements. **Préconditions** : appareil ou navigateur différent.
-1. Sur un second navigateur (ou l'application Patient sur un autre appareil), se connecter avec le même numéro : un OTP suffit.
-2. Attendu : profil, proches et consentements retrouvés sans nouvelle inscription.
+Le refus d'une version inconnue n'est pas jouable à la main (le client n'envoie que la version en vigueur) : prouvé par les tests cités.
 
-### Numéro perdu (CT-13-015, 016)
-- **Profil** : patiente principale (`+225 07 00 00 00 01`, connectée sur un navigateur), agent de support. **Préconditions** : un second compte (`+225 07 00 00 00 05`) existe.
-1. Back-office, **Support** : ouvrir la fiche, **Changer le numéro**, saisir `+225 07 00 00 00 04` et les éléments vérifiés (obligatoires), confirmer.
-2. Mailpit : un SMS à l'ancien et un SMS au nouveau numéro (`@sms.seneya.local`, prérequis 5).
-3. La session ouverte de la patiente est fermée à sa prochaine requête ; connexion par OTP avec `+225 07 00 00 00 04` : profil, proches et consentements retrouvés. Ligne `support-change-phone` au journal d'audit.
-4. Refaire un changement vers `+225 07 00 00 00 05` (déjà utilisé) : refus traduit (`409`, `patient.phone_already_used`), aucune modification.
+### CT-13-004, CT-13-005 : profil et couverture (étape 2, P1)
 
-### Écrans et mobile (CT-13-023)
-Parcourir **Profil**, **Couverture**, **Proches**, **Consentements**, **Supprimer mon compte** sur `patient-web` et sur l'application Patient (émulateur ou appareil réel), puis la fiche Support du back-office, en `fr` puis `en` : états vides, erreurs traduites, aucune couleur hors charte ; sur mobile, gros caractères (taille de police système agrandie) et lisibilité en plein soleil (luminosité maximale, ou thème à fort contraste).
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | **Mon profil** | **CT-13-004** : bandeau « Profil incomplet » listant **Sexe** et seulement lui |
+| 2 | **Modifier mon profil** : Sexe `Femme`, Adresse `Rue des Jardins`, Commune (choisir dans la liste), contact d'urgence `Yao KOUASSI` `+2250700000002` ; **Enregistrer** | « Profil enregistré. » ; le bandeau disparaît |
+| 3 | Section **Couverture** (dans **Mon profil**) : **Ajouter une couverture**, Type `CMU`, Numéro `CMU-000123` ; **Enregistrer** | **CT-13-005** : « Couverture ajoutée. » ; la ligne porte la mention « Non vérifiée » |
+| 4 | **Ajouter une couverture**, Type `Assurance`, sans Assureur ; **Enregistrer** | Refus : « L'assureur est obligatoire pour une assurance. » |
+| 5 | Assureur `Assurance Fictive`, Numéro `AF-42`, Valable jusqu'au `31/12/2027` ; **Enregistrer** | Ligne avec l'assureur, « Valable jusqu'au 31/12/2027 » et « Non vérifiée » |
 
-### Mobile (CT-13-025)
-1. Application Patient, connexion ; laisser expirer le jeton d'accès (plus de 5 minutes) puis ouvrir **Profil** : la requête aboutit sans reconnexion (REV-11-008).
-2. `mobile-ios.yml` déclenché manuellement sur la branche : compilation verte (CT-11-017) ; consigner l'échec éventuel comme anomalie de l'itération 11.
-3. Sur appareil réel : `pwsh Healthy.Mobile/scripts/measure-android.ps1` ; consigner la mesure de démarrage.
+### CT-13-006, CT-13-007 : proches (étape 3, P1, P2, P5)
 
-### Environnement k3s (CT-13-026)
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | P1, **Mes proches** | « Vous n'avez pas encore de proche. » |
+| 2 | **Ajouter un proche** : `Awa KOUASSI`, née le `12/05/2018`, Relation `Enfant`, cocher **Je suis son représentant légal** ; **Enregistrer** | **CT-13-006** : « Proche ajouté. » ; Awa apparaît, rôle « Représentant légal » |
+| 3 | **Ajouter un proche** : `Koffi KOUASSI`, né le `01/01/1950`, Relation `Parent`, **sans** cocher la case ; **Enregistrer** | Koffi apparaît, rôle « Aidant » |
+| 4 | Koffi, **Modifier** : Relation `Autre` ; **Enregistrer** | « Proche modifié. » ; la relation affichée change |
+| 5 | Koffi, **Retirer**, confirmer | « Proche retiré. » ; Koffi disparaît de la liste |
+| 6 | Awa, **Retirer**, confirmer | Refus traduit (dernier représentant légal d'un mineur, `patient.last_legal_representative`) ; Awa reste |
+| 7 | Awa, **Ajouter un second responsable** : `+2250700000002`, Nature `Représentant légal` ; **Ajouter le responsable** | **CT-13-007** : « Second responsable ajouté. » |
+| 8 | Profil n° 2 : P2, **Mes proches** | Awa apparaît chez P2, rôle « Représentant légal » |
+| 9 | P1, Awa, **Ajouter un second responsable** : `+2250700000005` | Refus traduit : deux responsables au plus (`patient.guardian_limit_reached`) |
+| 10 | P1, **Ajouter un proche** : `Mariam KOUASSI`, née le `01/09/2020`, `Enfant`, représentante légale ; puis Mariam, **Ajouter un second responsable** : `+2250700000099` | Mariam ajoutée ; pour le numéro sans compte : message générique « introuvable », **sans** indication sur l'existence du numéro ; noter le texte exact |
+| 11 | Mariam, **Ajouter un second responsable** : `+2250700000002`, Nature `Aidant` | « Second responsable ajouté. » ; chez P2, Mariam apparaît avec le rôle « Aidant » |
 
-**Partie 1 : déploiement continu (statut : À jouer après la fusion sur `develop`).** Ce cas exige la fusion de la PR, la publication des images sur GHCR et Flux amorcé sur le dépôt : actions réservées à l'utilisateur (procédure pas à pas : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux »).
-1. Flux amorcé (secrets Git en lecture et en écriture, branche `deploy/recette` créée) ; `flux get sources git` et `flux get kustomizations` sont `Ready`.
-2. Fusionner une PR sur `develop` : `images.yml` publie les 16 images ; relever l'heure de la fusion.
-3. `flux get images all` : les digests de l'overlay de recette sont mis à jour par un commit de Flux **sur `deploy/recette`** (jamais sur `develop`) ; `flux get kustomizations` montre l'application ; relever la durée totale (fusion à pods `Ready`).
-4. Le Job `migrations` est `Complete` (`kubectl -n healthy get jobs`), puis `bash deploy/scripts/smoke-recette.sh` est vert.
+### CT-13-008, CT-13-009 : consentements d'un proche (étape 4, P1, P2)
 
-**Partie 2 : restauration après suppression d'un pod (statut : OK, constaté par l'agent le 14/12/2026 sur le cluster déployé avec des images locales).** `bash deploy/scripts/smoke-recette.sh` vert ; `kubectl -n healthy delete pod -l app.kubernetes.io/name=patient-api` à 18:10:47 : nouveau pod `Ready` à 18:11:02 (15 s), smoke test de nouveau vert. À rejouer par l'utilisateur si besoin :
-1. `bash deploy/scripts/smoke-recette.sh` est vert.
-2. `kubectl -n healthy delete pod -l app.kubernetes.io/name=patient-api` (ou tout autre service) : le pod est recréé et `Ready`.
-3. La santé de la Gateway (`https://api.recette.seneya.local/health`) redevient 200 et le smoke test est de nouveau vert.
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | P1, **Mes consentements**, Personne concernée : `Mariam KOUASSI` | « Aucun consentement enregistré. » ou liste « Non accordé » ; boutons **Accorder** visibles |
+| 2 | **Accorder** « Traitement des données personnelles » | **CT-13-009** : « Consentement accordé. » ; statut « Accordé » |
+| 3 | **Retirer**, confirmer | Statut « Retiré », date affichée ; la ligne reste dans **Historique** |
+| 4 | **Rétablir** | « Consentement rétabli. » ; nouvelle ligne « Accordé » ; l'historique garde le retrait |
+| 5 | P2, **Mes consentements**, Personne concernée : `Mariam KOUASSI` | **CT-13-008** : la liste est visible avec le message « Vous êtes aidant de ce proche… seul un représentant légal peut… » ; **aucun** bouton Accorder, Retirer ou Rétablir |
+| 6 | P2, Personne concernée : `Awa KOUASSI` | Boutons présents (P2 est représentant légal d'Awa) |
+
+Le refus d'un appel direct de l'aidant (`compliance.consent_requires_legal_representative`) et les événements publiés sont prouvés par les tests cités (CT-13-008, CT-13-022).
+
+### CT-13-010, CT-13-011 : suppression de compte (étape 5, P1, P2)
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | P1, **Supprimer mon compte** | Écran « Ce qui se passe » : effet à 30 jours, annulation par reconnexion, anonymisation, factures conservées |
+| 2 | **Supprimer mon compte**, confirmer **Oui, supprimer mon compte** | **CT-13-010** : refus motivé, aucune date affichée (P1 est seule représentante légale de Mariam, `patient.deletion_blocked_by_dependent`) |
+| 3 | P2, **Supprimer mon compte**, confirmer | Accepté (Awa garde P1, Mariam n'a P2 que comme aidant) : « Suppression demandée », date d'effet = aujourd'hui + 30 jours ; **Quitter** déconnecte P2 ; recharger la page ramène à l'écran de connexion |
+| 4 | Mailpit, filtre `to:2250700000002@sms.seneya.local` | Un SMS d'objet « SMS » donnant la date d'effet et le moyen d'annuler ; aucune donnée de santé |
+| 5 | P1, Awa, **Retirer**, confirmer | Refus (`patient.last_legal_representative`) : l'autre représentant légal est en attente de suppression (REV-13-007) |
+| 6 | P1, **Ajouter un proche** `Koffi KOUASSI` (parent, aidant), puis **Ajouter un second responsable** : `+2250700000002` | Même message générique « introuvable » qu'à l'étape 3, n° 10 : un compte en attente de suppression n'est pas désignable |
+| 7 | P1, Koffi, **Retirer** (remise en état) | Koffi retiré |
+| 8 | P2 : connexion par OTP | **CT-13-011** : bandeau « Suppression annulée » (« … annulée par votre reconnexion le <date> … »), bouton **Fermer** ; **Mon profil**, **Mes proches** (Awa, Mariam) et **Mes consentements** intacts |
+| 9 | **Fermer** le bandeau, recharger la page | Le bandeau ne revient pas |
+
+L'anonymisation à l'échéance (CT-13-012) n'est pas jouée à la main (30 jours) : prouvée par les tests d'intégration.
+
+### CT-13-013 : support, recherche d'un compte patient (étape 6)
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | `https://backoffice.recette.seneya.local`, connexion `recette-support` (TOTP si demandé, prérequis 3) | Menu **Support** visible |
+| 2 | **Support**, section **Comptes patients** : saisir `0700000001`, **Rechercher** | Message de format : « Format invalide : saisissez « + », l'indicatif du pays puis le numéro… » ; aucune recherche |
+| 3 | Saisir `+2250700000001`, **Rechercher** | Une ligne : identité `Aya KOUASSI`, téléphone **masqué sauf les 2 derniers chiffres** (`…01`), statut « Actif » |
+| 4 | **Voir la fiche** | Date de naissance, **Nombre de proches** (2 : Awa, Mariam), **Inscrit le**, téléphone masqué ; aucun détail des proches |
+| 5 | Saisir `+2250700000099`, **Rechercher** | « Aucun compte patient pour ce numéro. » |
+| 6 | Terminal WSL : `kubectl -n healthy exec postgres-0 -- psql -U postgres -d HealthyCompliance -c "SELECT occurred_at, action, subject_kind, subject_id FROM admin_audit_log ORDER BY occurred_at DESC LIMIT 10;"` | Des lignes `support-view` récentes : au moins une pour le compte de P1, une de sujet `none` pour la recherche sans résultat ; **le numéro saisi n'apparaît nulle part** |
+| 7 | **Déconnexion** du back-office ; connexion `recette-verifier` | Pas de menu **Support** |
+| 8 | Ouvrir `https://backoffice.recette.seneya.local/support` | Page « Accès refusé » |
+
+### CT-13-014 : nouveau téléphone, même numéro (étape 7, P1)
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | Fenêtre InPrivate (ou autre navigateur) : connexion avec P1 (`+2250700000001`) | Un seul code OTP suffit ; aucune étape d'inscription |
+| 2 | **Mon profil**, **Mes proches**, **Mes consentements** ; fermer la fenêtre InPrivate | Profil complet (sexe, adresse, couvertures), Awa et Mariam, consentements accordés : tout est retrouvé |
+
+Variante sur l'application Patient (pile locale, prérequis 7) : même résultat attendu.
+
+### CT-13-015, CT-13-016 : numéro perdu (étape 8, `recette-support`, P1)
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | P1 reste connectée dans le profil de navigateur n° 1 (ne pas fermer) | — |
+| 2 | Back-office, `recette-support`, **Support**, **Comptes patients** : rechercher `+2250700000001`, **Voir la fiche**, **Changer le numéro** | Formulaire : **Nouveau numéro (format E.164)**, **Éléments d'identité vérifiés** |
+| 3 | Nouveau numéro `+2250700000005`, Éléments `Date de naissance et nom vérifiés par téléphone` ; **Changer le numéro**, confirmer | **CT-13-016** : « Échec du changement de numéro », message traduit (numéro déjà utilisé, `409`, `patient.phone_already_used`) ; le formulaire reste ouvert ; aucun SMS dans Mailpit |
+| 4 | Vider **Éléments d'identité vérifiés**, **Changer le numéro** | « Les éléments d'identité vérifiés sont obligatoires. » ; aucune confirmation proposée |
+| 5 | Nouveau numéro `+2250700000004`, Éléments renseignés ; **Changer le numéro** | **CT-13-015** : fenêtre « Confirmer le changement de numéro » (« … deviendra +2250700000004, toutes les sessions seront fermées et les deux numéros recevront un SMS ») |
+| 6 | Confirmer | « Numéro modifié » ; la fiche affiche le nouveau numéro masqué (`…04`) |
+| 7 | Mailpit : filtres `to:2250700000001@sms.seneya.local` puis `to:2250700000004@sms.seneya.local` | Un SMS d'objet « SMS » à chacun des deux numéros, sans donnée de santé |
+| 8 | Profil n° 1 (P1 connectée à l'étape 1) : recharger la page, ou attendre 5 minutes (durée de vie du jeton) puis ouvrir **Mon profil** | Retour à l'écran de connexion : l'ancienne session est fermée |
+| 9 | Fenêtre InPrivate : connexion avec `+2250700000001` | Le compte d'Aya n'est **pas** retrouvé (le numéro ne lui est plus rattaché : nouveau compte à inscrire ou refus) ; noter le comportement, ne pas poursuivre, fermer la fenêtre |
+| 10 | Profil n° 1 : connexion avec `+2250700000004` | Profil d'Aya, proches et consentements retrouvés ; **Mon profil** affiche `+2250700000004` |
+| 11 | Requête du journal d'audit (CT-13-013, n° 6) | Ligne `support-change-phone` pour le compte d'Aya |
+
+Si le n° 9 crée un compte Keycloak sans profil pour `+2250700000001`, c'est sans incidence sur la suite ; le noter dans le commentaire de la campagne.
+
+### CT-13-023 : écrans (étape 9, puis étape 10 pour le mobile)
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | `patient-web` (P1, numéro `+2250700000004`) : parcourir **Mon profil** (avec **Couverture**), **Mes proches**, **Mes consentements**, **Supprimer mon compte** en `fr` | États vides et messages lisibles, aucun texte technique ni clé de traduction affichée, couleurs de la charte |
+| 2 | Sélecteur **Langue** : `en` ; reparcourir | Tous les libellés et messages d'erreur sont traduits |
+| 3 | Back-office, `recette-support`, **Support**, en `fr` puis `en` | Idem |
+| 4 | Application Patient (pile locale, prérequis 7) : mêmes écrans | Idem, navigation par onglets utilisable |
+| 5 | Réglages Android : taille de police au maximum ; reparcourir | Aucun texte tronqué ni bouton inaccessible |
+| 6 | Luminosité au maximum, en extérieur ou thème à fort contraste | Textes lisibles, contrastes suffisants |
+
+### CT-13-025 : mobile (étape 10)
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | Application Patient (Debug, émulateur, pile locale) : connexion, ouvrir **Profil** ; attendre **plus de 5 minutes** (durée de vie du jeton d'accès) sans toucher l'application ; rouvrir **Profil** | Le profil s'affiche **sans** demande de reconnexion (jeton rafraîchi, REV-11-008) |
+| 2 | Par l'utilisateur : déclencher `mobile-ios.yml` sur la branche dans GitHub Actions | Compilation verte (CT-11-017) ; un échec est consigné comme anomalie |
+| 3 | Appareil réel, APK Release : `pwsh Healthy.Mobile/scripts/measure-android.ps1` | Mesure de démarrage consignée dans le commentaire de la campagne |
+
+### CT-13-026 : environnement k3s
+
+**Partie 1 : déploiement continu (À jouer après la fusion sur `develop`).** Exige la fusion de la PR, la publication des images sur GHCR et Flux amorcé sur le dépôt : actions réservées à l'utilisateur (procédure : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux »).
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | Amorcer Flux (secrets Git en lecture et en écriture, branche `deploy/recette` créée) ; `flux get sources git` et `flux get kustomizations` | Tous `Ready` |
+| 2 | Fusionner une PR sur `develop` ; relever l'heure | `images.yml` publie les 16 images |
+| 3 | `flux get images all` | Digests de l'overlay de recette mis à jour par un commit de Flux **sur `deploy/recette`** (jamais sur `develop`) |
+| 4 | `flux get kustomizations` ; `kubectl -n healthy get pods` | Révision appliquée ; pods prêts ; relever la durée totale (fusion à pods prêts) |
+| 5 | `kubectl -n healthy get jobs` ; `bash deploy/scripts/smoke-recette.sh` | `migrations` à `Complete` ; smoke test vert |
+
+**Partie 2 : restauration après suppression d'un pod (OK, constaté par l'agent le 14/12/2026 : pod `patient-api` supprimé à 18:10:47, nouveau pod prêt à 18:11:02, soit 15 s, smoke test vert).** À rejouer si besoin :
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | `bash deploy/scripts/smoke-recette.sh` | Vert |
+| 2 | `kubectl -n healthy delete pod -l app.kubernetes.io/name=patient-api` ; `kubectl -n healthy get pods -w` | Le pod est recréé et prêt |
+| 3 | `https://api.recette.seneya.local/health` ; smoke test | 200 ; vert |
 
 ## Synthèse de la campagne
 
@@ -155,6 +296,32 @@ Statut : **préparée (14/12/2026), à jouer sur le cluster k3s**. Aucune décis
 | Décision | En attente de la campagne |
 
 Limites connues : adaptateur HTTP de l'agrégateur SMS non branché (simulateur Mailpit), textes juridiques provisoires (version `2026-12`), mesure sur appareil réel, cas E2E Directory à rétablir à l'itération 14.
+
+## Campagne
+
+Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bloqué, Non joué (avec la raison). Version jouée : commit `9112ecb` (prérequis 2).
+
+| CT | Volet joué | Statut | Joué par | Le | Anomalie | Commentaire |
+| --- | --- | --- | --- | --- | --- | --- |
+| CT-13-001 | Inscription et profil | À jouer |  |  |  |  |
+| CT-13-002 | Moins de 18 ans | À jouer |  |  |  |  |
+| CT-13-003 | Consentements initiaux, retrait et bandeau | À jouer |  |  |  |  |
+| CT-13-004 | Profil incomplet | À jouer |  |  |  |  |
+| CT-13-005 | Couverture | À jouer |  |  |  |  |
+| CT-13-006 | Proches | À jouer |  |  |  |  |
+| CT-13-007 | Second responsable | À jouer |  |  |  |  |
+| CT-13-008 | Aidant en lecture seule | À jouer |  |  |  |  |
+| CT-13-009 | Retrait et rétablissement | À jouer |  |  |  |  |
+| CT-13-010 | Demande de suppression, SMS, REV-13-007 | À jouer |  |  |  |  |
+| CT-13-011 | Annulation par reconnexion | À jouer |  |  |  |  |
+| CT-13-013 | Recherche support et journal d'audit | À jouer |  |  |  |  |
+| CT-13-014 | Même numéro, autre appareil | À jouer |  |  |  |  |
+| CT-13-015 | Changement de numéro, SMS, sessions | À jouer |  |  |  |  |
+| CT-13-016 | Numéro déjà utilisé | À jouer |  |  |  |  |
+| CT-13-020 | SMS dans Mailpit (constats des étapes 5 et 8) | À jouer |  |  |  |  |
+| CT-13-023 | Écrans web, back-office, mobile | À jouer |  |  |  |  |
+| CT-13-025 | Jeton rafraîchi, iOS, mesure sur appareil | À jouer |  |  |  |  |
+| CT-13-026 | Partie 1 : déploiement continu | À jouer |  |  |  |  |
 
 ## Anomalies
 

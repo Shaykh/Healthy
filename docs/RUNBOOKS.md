@@ -538,7 +538,7 @@ Relever la **durée** du déploiement (du `apply` au smoke test vert) dans la no
 
 ### Accès depuis Windows
 
-1. Fichier `C:\Windows\System32\drivers\etc\hosts` (administrateur) : `127.0.0.1 api.recette.seneya.local auth.recette.seneya.local backoffice.recette.seneya.local patient.recette.seneya.local pro.recette.seneya.local mail.recette.seneya.local s3.recette.seneya.local` (WSL redirige localhost ; sur une machine distante, l'adresse du nœud).
+1. Fichier `C:\Windows\System32\drivers\etc\hosts` (administrateur) : `<adresse> api.recette.seneya.local auth.recette.seneya.local backoffice.recette.seneya.local patient.recette.seneya.local pro.recette.seneya.local mail.recette.seneya.local s3.recette.seneya.local`, où `<adresse>` est l'adresse de l'Ingress relevée dans WSL par `kubectl -n kube-system get svc traefik -o jsonpath='{.status.loadBalancer.ingress[0].ip}'` (adresse de WSL, qui change à chaque redémarrage de WSL : mettre la ligne à jour) ; **`127.0.0.1` ne convient pas depuis Windows**, WSL ne relayant pas les ports 80 et 443 de l'Ingress (il convient en revanche dans WSL, par exemple pour `SMOKE_RESOLVE_IP`) ; sur une machine distante, l'adresse du nœud. Puis `ipconfig /flushdns`.
 2. Importer `deploy/tls/ca.crt` comme **autorité racine de confiance** (`certmgr.msc`, Autorités de certification racines de confiance), sinon accepter l'exception du navigateur.
 3. Adresses : `https://patient.recette.seneya.local`, `https://pro.recette.seneya.local`, `https://backoffice.recette.seneya.local`, `https://mail.recette.seneya.local` (Mailpit : e-mails et SMS simulés), `https://api.recette.seneya.local/health`.
 
