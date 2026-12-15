@@ -72,6 +72,27 @@ describe('httpErrorDetail', () => {
     expect(httpErrorDetail(err, transloco)).toBe('The submitted data is invalid. Email is invalid.');
   });
 
+  it('Given_AProblemJsonReadAsText_When_Formatted_Then_ItIsParsedAndTheCodeIsTranslated', () => {
+    // Recette de l'itération 13 (ANO-13-003) : une opération à réponse 204 est lue en texte (`responseType: 'text'`) par le
+    // client généré ; son refus arrive alors en chaîne JSON et seul « Conflit… » s'affichait.
+    const body = JSON.stringify({ status: 409, code: 'establishment.not_member', detail: 'Not a member.' });
+    const err = httpError({ status: 409, error: body });
+
+    expect(httpErrorDetail(err, transloco)).toBe('You are not a member of this establishment.');
+  });
+
+  it('Given_AnErrorBodyThatIsPlainText_When_Formatted_Then_OnlyTheStatusMessageIsShown', () => {
+    const err = httpError({ status: 409, error: 'upstream says no' });
+
+    expect(httpErrorDetail(err, transloco)).toBe('Conflict with the current state of the data.');
+  });
+
+  it('Given_AnErrorBodyThatIsAJsonScalar_When_Formatted_Then_OnlyTheStatusMessageIsShown', () => {
+    const err = httpError({ status: 409, error: '42' });
+
+    expect(httpErrorDetail(err, transloco)).toBe('Conflict with the current state of the data.');
+  });
+
   it('Given_ProblemJsonWithTitleOnly_When_Formatted_Then_ReturnsStatusMessageWithoutTitle', () => {
     const err = httpError({ status: 404, error: { title: 'Not Found' } });
 
