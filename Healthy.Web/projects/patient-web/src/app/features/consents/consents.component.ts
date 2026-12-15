@@ -23,6 +23,8 @@ interface Person {
 interface CurrentConsent {
   kind: NonNullable<ConsentRequirement['kind']>;
   version: string;
+  /** Texte en vigueur ; absent : ni lecture ni acceptation possibles. */
+  text: string | null;
   active: Consent | null;
   lastRevoked: Consent | null;
 }
@@ -30,7 +32,8 @@ interface CurrentConsent {
 /**
  * Consentements (US-005, RG-009) : sélection de la personne (soi ou un proche), consentements en vigueur avec retrait
  * (confirmation) et rétablissement (nouveau consentement, l'historique est conservé), historique avec date et version. Pour un
- * aidant, l'écran est en lecture seule : aucun bouton de retrait ni de rétablissement.
+ * aidant, l'écran est en lecture seule : aucun bouton de retrait ni de rétablissement, mais le texte en vigueur reste lisible.
+ * Accorder et rétablir affichent d'abord le texte en vigueur : l'appel n'a lieu qu'après « J'ai lu et j'accepte » (consentement éclairé).
  */
 @Component({
   selector: 'hy-consents',
@@ -55,6 +58,8 @@ export class ConsentsComponent implements OnInit {
   private readonly consents = signal<Consents | null>(null);
   protected readonly loaded = signal(false);
   protected readonly selectedId = signal('');
+  /** Texte déplié : consentement concerné et mode (lecture seule ou acceptation avant enregistrement). */
+  protected readonly viewing = signal<{ kind: string; mode: 'read' | 'accept' } | null>(null);
 
   /** Soi-même puis les proches. */
   protected readonly people = computed<Person[]>(() => [
@@ -69,9 +74,10 @@ export class ConsentsComponent implements OnInit {
   protected readonly history = computed(() => this.consents()?.items ?? []);
   /** Consentements d'inscription (textes en vigueur) avec leur état pour la personne choisie. */
   protected readonly current = computed<CurrentConsent[]>(() =>
-    this.requirements().map(({ kind, version }) => ({
+    this.requirements().map(({ kind, version, text }) => ({
       kind: kind as CurrentConsent['kind'],
       version: version as string,
+      text: text ? text : null,
       active: this.history().find((item) => item.kind === kind && !item.revokedAt) ?? null,
       lastRevoked: this.history().find((item) => item.kind === kind && !!item.revokedAt) ?? null,
     })),
@@ -90,6 +96,7 @@ export class ConsentsComponent implements OnInit {
 
   protected async select(id: string): Promise<void> {
     this.selectedId.set(id);
+    this.viewing.set(null);
     await this.runner.run(this.state, () => this.load());
   }
 
@@ -106,8 +113,24 @@ export class ConsentsComponent implements OnInit {
     });
   }
 
-  /** Accorde (ou rétablit) un consentement pour la version en vigueur. */
+  /** Déplie ou replie le texte en vigueur en lecture seule. */
+  protected toggleReading(item: CurrentConsent): void {
+    const open = this.viewing()?.kind === item.kind && this.viewing()?.mode === 'read';
+    this.viewing.set(open ? null : { kind: item.kind, mode: 'read' });
+  }
+
+  /** Affiche le texte en vigueur avant d'accorder ou de rétablir (bouton désactivé sans texte, et acceptation impossible sans texte affiché). */
+  protected startGrant(item: CurrentConsent): void {
+    this.viewing.set({ kind: item.kind, mode: 'accept' });
+  }
+
+  protected closeText(): void {
+    this.viewing.set(null);
+  }
+
+  /** Accorde (ou rétablit) un consentement pour la version dont le texte vient d'être lu et accepté. */
   protected async grant(item: CurrentConsent): Promise<void> {
+    this.viewing.set(null);
     const patientId = this.selectedId() === this.ownId() ? undefined : this.selectedId();
     await this.change(
       () =>

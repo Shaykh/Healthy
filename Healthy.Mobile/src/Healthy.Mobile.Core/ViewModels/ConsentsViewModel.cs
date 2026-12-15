@@ -52,6 +52,8 @@ public sealed record ConsentItem(Guid Id, string Kind, string Version, DateTimeO
 
 /// <summary>
 /// Écran Consentements (US-005, US-004 c3, D11) : liste, date et version, retrait et rétablissement ; lecture seule pour un aidant.
+/// Le texte en vigueur est lisible pour chaque consentement (aidant compris) ; rétablir affiche d'abord ce texte et n'enregistre qu'après
+/// « J'ai lu et j'accepte » (consentement éclairé).
 /// Sert aussi à la seconde étape de l'inscription : les textes de <c>getConsentRequirements</c> sont acceptés puis accordés (<c>terms_of_use</c>,
 /// <c>data_processing</c>).
 /// </summary>
@@ -70,12 +72,26 @@ public sealed partial class ConsentsViewModel : PatientScreenViewModel
     [ObservableProperty]
     private bool _consentsComplete;
 
+    private ConsentRequirementModel? _shown;
+
+    [ObservableProperty]
+    private bool _isAcceptingShown;
+
     /// <summary>Crée l'écran.</summary>
     public ConsentsViewModel(IPatientAccountApi api)
     {
         _api = api;
         ToggleCommand = new AsyncRelayCommand<ConsentItem>(item => item is null ? Task.CompletedTask : ToggleAsync(item));
         AcceptRequirementsCommand = new AsyncRelayCommand(() => AcceptRequirementsAsync());
+        ReadTextCommand = new RelayCommand<ConsentItem>(item =>
+        {
+            if (item is not null)
+            {
+                ToggleReading(item);
+            }
+        });
+        AcceptShownCommand = new AsyncRelayCommand(() => AcceptShownAsync());
+        CancelShownCommand = new RelayCommand(HideText);
     }
 
     /// <summary>Consentements de la personne.</summary>
@@ -89,6 +105,30 @@ public sealed partial class ConsentsViewModel : PatientScreenViewModel
 
     /// <summary>Accorde les consentements obligatoires cochés (inscription).</summary>
     public IAsyncRelayCommand AcceptRequirementsCommand { get; }
+
+    /// <summary>Affiche ou masque le texte en vigueur d'un consentement, en lecture seule.</summary>
+    public IRelayCommand<ConsentItem> ReadTextCommand { get; }
+
+    /// <summary>« J'ai lu et j'accepte » : rétablit le consentement dont le texte est affiché, pour la version affichée.</summary>
+    public IAsyncRelayCommand AcceptShownCommand { get; }
+
+    /// <summary>Annule le rétablissement : masque le texte sans aucun appel.</summary>
+    public IRelayCommand CancelShownCommand { get; }
+
+    /// <summary>Vrai si un texte en vigueur est affiché.</summary>
+    public bool IsTextShown => _shown is not null;
+
+    /// <summary>Vrai si le texte est affiché en simple lecture (aucune action d'écriture).</summary>
+    public bool IsReadingShown => IsTextShown && !IsAcceptingShown;
+
+    /// <summary>Texte affiché (vide si aucun).</summary>
+    public string ShownText => _shown?.Text ?? string.Empty;
+
+    /// <summary>Version du texte affiché (vide si aucun).</summary>
+    public string ShownVersion => _shown?.Version ?? string.Empty;
+
+    /// <summary>Clé de ressource du libellé du consentement dont le texte est affiché.</summary>
+    public string ShownKindKey => _shown is null ? string.Empty : $"consent.kind.{_shown.Kind}";
 
     /// <summary>Vrai si la liste est chargée sans erreur et que les consentements obligatoires manquent (RG-009).</summary>
     public bool IsIncomplete => !IsLoading && !HasError && !ConsentsComplete;
@@ -198,6 +238,45 @@ public sealed partial class ConsentsViewModel : PatientScreenViewModel
         }
     }
 
+    private void ToggleReading(ConsentItem item)
+    {
+        ClearMessages();
+        var requirement = TextOf(item.Kind);
+        if (requirement is null || _shown?.Kind == item.Kind && !IsAcceptingShown)
+        {
+            HideText();
+            return;
+        }
+
+        Show(requirement, accepting: false);
+    }
+
+    private ConsentRequirementModel? TextOf(string kind) =>
+        _currentRequirements.FirstOrDefault(r => r.Kind == kind && !string.IsNullOrEmpty(r.Text));
+
+    private void Show(ConsentRequirementModel requirement, bool accepting)
+    {
+        _shown = requirement;
+        IsAcceptingShown = accepting;
+        NotifyShown();
+    }
+
+    private void HideText()
+    {
+        _shown = null;
+        IsAcceptingShown = false;
+        NotifyShown();
+    }
+
+    private void NotifyShown()
+    {
+        OnPropertyChanged(nameof(IsTextShown));
+        OnPropertyChanged(nameof(IsReadingShown));
+        OnPropertyChanged(nameof(ShownText));
+        OnPropertyChanged(nameof(ShownVersion));
+        OnPropertyChanged(nameof(ShownKindKey));
+    }
+
     private async Task ToggleAsync(ConsentItem item)
     {
         if (IsReadOnly)
@@ -206,27 +285,61 @@ public sealed partial class ConsentsViewModel : PatientScreenViewModel
         }
 
         ClearMessages();
+        if (!item.IsActive)
+        {
+            // Rétablir : le texte en vigueur est montré d'abord, l'appel n'a lieu qu'après l'acceptation.
+            var requirement = TextOf(item.Kind);
+            if (requirement is null)
+            {
+                HideText();
+                FailWith("consents.text_unavailable");
+                return;
+            }
+
+            Show(requirement, accepting: true);
+            return;
+        }
+
         IsBusy = true;
         try
         {
-            ApiResult result;
-            if (item.IsActive)
-            {
-                result = await _api.RevokeConsentAsync(item.Id);
-            }
-            else
-            {
-                var version = _currentRequirements.FirstOrDefault(r => r.Kind == item.Kind)?.Version ?? item.Version;
-                result = await _api.GrantConsentAsync(item.Kind, version, _patientId);
-            }
-
+            var result = await _api.RevokeConsentAsync(item.Id);
             if (!result.IsSuccess)
             {
                 Fail(result.Problem!);
                 return;
             }
 
-            Succeed(item.IsActive ? "consents.revoked" : "consents.restored");
+            Succeed("consents.revoked");
+            await ReloadAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task AcceptShownAsync()
+    {
+        if (IsReadOnly || !IsAcceptingShown || _shown is null)
+        {
+            return;
+        }
+
+        var shown = _shown;
+        ClearMessages();
+        IsBusy = true;
+        try
+        {
+            var result = await _api.GrantConsentAsync(shown.Kind, shown.Version, _patientId);
+            HideText();
+            if (!result.IsSuccess)
+            {
+                Fail(result.Problem!);
+                return;
+            }
+
+            Succeed("consents.restored");
             await ReloadAsync();
         }
         finally

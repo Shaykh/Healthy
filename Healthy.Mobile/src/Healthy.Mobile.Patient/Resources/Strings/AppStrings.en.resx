@@ -98,6 +98,10 @@
   <data name="consents.status.revoked" xml:space="preserve"><value>Withdrawn</value></data>
   <data name="consents.revoked" xml:space="preserve"><value>The consent has been withdrawn.</value></data>
   <data name="consents.restored" xml:space="preserve"><value>The consent has been restored.</value></data>
+  <data name="consents.read_text" xml:space="preserve"><value>Read the text</value></data>
+  <data name="consents.close_text" xml:space="preserve"><value>Close the text</value></data>
+  <data name="consents.cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="consents.text_unavailable" xml:space="preserve"><value>The current text is unavailable: the consent cannot be restored for now.</value></data>
   <data name="consents.read_only" xml:space="preserve"><value>Read only: only a legal representative can grant or withdraw a consent for this person.</value></data>
   <data name="consents.incomplete" xml:space="preserve"><value>The terms of use and data processing must be accepted to book.</value></data>
   <data name="consents.granted_on" xml:space="preserve"><value>Granted on</value></data>

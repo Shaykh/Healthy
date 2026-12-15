@@ -37,6 +37,14 @@ public partial class ConsentsPage : ContentPage
         await _viewModel.LoadAsync(patient, string.Equals(ReadOnly, "true", StringComparison.OrdinalIgnoreCase));
     }
 
+    private void OnReadTextClicked(object? sender, EventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: ConsentItem item })
+        {
+            _viewModel.ReadTextCommand.Execute(item);
+        }
+    }
+
     private async void OnToggleClicked(object? sender, EventArgs e)
     {
         if (sender is BindableObject { BindingContext: ConsentItem item })

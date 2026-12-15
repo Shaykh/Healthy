@@ -71,18 +71,107 @@ public class ConsentsViewModelTests
         vm.SuccessKey.ShouldBe("consents.revoked");
     }
 
+    private static readonly ApiResult<IReadOnlyList<ConsentRequirementModel>> MarketingText =
+        ApiResult<IReadOnlyList<ConsentRequirementModel>>.Success([new ConsentRequirementModel("marketing", "2027-01", false, "Marketing text"), new ConsentRequirementModel("terms_of_use", "2026-12", true, "Terms text")]);
+
     [Fact]
-    public async Task Given_RevokedConsent_When_Toggling_Then_GrantedAgainWithCurrentVersionForTheDependent()
+    public async Task Given_ARevokedConsent_When_Restoring_Then_TheCurrentTextIsShownAndNothingIsSentBeforeAcceptance()
     {
-        var dependent = Guid.NewGuid();
-        _api.Requirements = ApiResult<IReadOnlyList<ConsentRequirementModel>>.Success([new ConsentRequirementModel("marketing", "2027-01", false, "t")]);
+        _api.Requirements = MarketingText;
         var vm = new ConsentsViewModel(_api);
-        await vm.LoadAsync(dependent);
+        await vm.LoadAsync();
 
         await vm.ToggleCommand.ExecuteAsync(vm.Items[1]);
 
+        vm.IsTextShown.ShouldBeTrue();
+        vm.IsAcceptingShown.ShouldBeTrue();
+        vm.ShownText.ShouldBe("Marketing text");
+        vm.ShownVersion.ShouldBe("2027-01");
+        vm.ShownKindKey.ShouldBe("consent.kind.marketing");
+        _api.Granted.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_TheTextShown_When_Accepting_Then_TheConsentIsGrantedForTheDisplayedVersion()
+    {
+        var dependent = Guid.NewGuid();
+        _api.Requirements = MarketingText;
+        var vm = new ConsentsViewModel(_api);
+        await vm.LoadAsync(dependent);
+        await vm.ToggleCommand.ExecuteAsync(vm.Items[1]);
+
+        await vm.AcceptShownCommand.ExecuteAsync(null);
+
         _api.Granted.ShouldBe([("marketing", "2027-01", (Guid?)dependent)]);
         vm.SuccessKey.ShouldBe("consents.restored");
+        vm.IsTextShown.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_TheTextShown_When_Cancelling_Then_NoCall()
+    {
+        _api.Requirements = MarketingText;
+        var vm = new ConsentsViewModel(_api);
+        await vm.LoadAsync();
+        await vm.ToggleCommand.ExecuteAsync(vm.Items[1]);
+
+        vm.CancelShownCommand.Execute(null);
+        await vm.AcceptShownCommand.ExecuteAsync(null);
+
+        vm.IsTextShown.ShouldBeFalse();
+        _api.Granted.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_AGrantedConsent_When_ReadingTheText_Then_TheTextAndVersionAreShown()
+    {
+        var vm = new ConsentsViewModel(_api);
+        await vm.LoadAsync();
+
+        vm.ReadTextCommand.Execute(vm.Items[0]);
+
+        vm.IsTextShown.ShouldBeTrue();
+        vm.IsAcceptingShown.ShouldBeFalse();
+        vm.IsReadingShown.ShouldBeTrue();
+        vm.ShownText.ShouldBe("CGU");
+        vm.ShownVersion.ShouldBe("2026-12");
+
+        vm.ReadTextCommand.Execute(vm.Items[0]);
+
+        vm.IsTextShown.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_ACarer_When_ReadingTheText_Then_TextShownAndNoWriteAction()
+    {
+        var vm = new ConsentsViewModel(_api);
+        await vm.LoadAsync(Guid.NewGuid(), readOnly: true);
+
+        vm.ReadTextCommand.Execute(vm.Items[0]);
+        await vm.AcceptShownCommand.ExecuteAsync(null);
+
+        vm.ShownText.ShouldBe("CGU");
+        vm.IsAcceptingShown.ShouldBeFalse();
+        _api.Granted.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_NoTextForTheKind_When_RestoringOrReading_Then_NothingIsShownNorSent()
+    {
+        var vm = new ConsentsViewModel(_api);
+        await vm.LoadAsync();
+
+        await vm.ToggleCommand.ExecuteAsync(vm.Items[1]);
+
+        vm.IsTextShown.ShouldBeFalse();
+        vm.ErrorKey.ShouldBe("consents.text_unavailable");
+        _api.Granted.ShouldBeEmpty();
+
+        vm.ReadTextCommand.Execute(vm.Items[1]);
+
+        vm.IsTextShown.ShouldBeFalse();
+        vm.ReadTextCommand.Execute(null);
+        vm.IsTextShown.ShouldBeFalse();
     }
 
     [Fact]

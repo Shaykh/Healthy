@@ -59,3 +59,35 @@
   text-align: start;
   border-block-end: 1px solid var(--hy-color-border-default);
 }
+
+.consents__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hy-space-8);
+}
+
+.consents__text-panel {
+  flex-basis: 100%;
+  padding: var(--hy-space-12) var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+}
+
+.consents__text {
+  margin: 0 0 var(--hy-space-8);
+  white-space: pre-line;
+}
+
+.consents__text-version {
+  color: var(--hy-color-text-secondary);
+}
+
+.consents__text-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+  margin-block-start: var(--hy-space-12);
+}

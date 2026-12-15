@@ -19,6 +19,32 @@
                 <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
                 <Label Style="{StaticResource HyBody}" Text="{loc:Translate consents.read_only}" IsVisible="{Binding IsReadOnly}" AutomationId="ConsentsReadOnly" />
 
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsTextShown}" AutomationId="ConsentTextPanel">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyH4}" Text="{Binding ShownKindKey, Converter={StaticResource TranslateKey}}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Style="{StaticResource HyBody}" Text="{Binding ShownText}" AutomationId="ConsentShownText" />
+                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate consents.version}" />
+                            <Label Style="{StaticResource HyBodySm}" Text="{Binding ShownVersion}" />
+                        </HorizontalStackLayout>
+                        <Button
+                                Text="{loc:Translate consents.accept_label}"
+                                Command="{Binding AcceptShownCommand}"
+                                IsVisible="{Binding IsAcceptingShown}"
+                                AutomationId="AcceptShownConsentButton" />
+                        <Button Style="{StaticResource HySecondaryButton}"
+                                Text="{loc:Translate consents.cancel}"
+                                Command="{Binding CancelShownCommand}"
+                                IsVisible="{Binding IsAcceptingShown}"
+                                AutomationId="CancelShownConsentButton" />
+                        <Button Style="{StaticResource HySecondaryButton}"
+                                Text="{loc:Translate consents.close_text}"
+                                Command="{Binding CancelShownCommand}"
+                                IsVisible="{Binding IsReadingShown}"
+                                AutomationId="CloseConsentTextButton" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <VerticalStackLayout Spacing="{StaticResource HySpace12}" BindableLayout.ItemsSource="{Binding Items}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="vm:ConsentItem">
@@ -34,6 +60,10 @@
                                         <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate consents.granted_on}" />
                                         <Label Style="{StaticResource HyBodySm}" Text="{Binding GrantedAt, StringFormat='{0:d}'}" />
                                     </HorizontalStackLayout>
+                                    <Button Style="{StaticResource HySecondaryButton}"
+                                            Text="{loc:Translate consents.read_text}"
+                                            Clicked="OnReadTextClicked"
+                                            AutomationId="ReadConsentTextButton" />
                                     <Button Style="{StaticResource HySecondaryButton}"
                                             Text="{Binding ActionKey, Converter={StaticResource TranslateKey}}"
                                             IsVisible="{Binding CanChange}"

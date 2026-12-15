@@ -37,15 +37,60 @@
                 <app-ui-status-badge class="consents__status" [label]="'consents.status.none' | transloco" severity="neutral" />
               }
             </div>
-            @if (selected().canEdit) {
-              @if (item.active; as active) {
-                <button mat-stroked-button type="button" class="consents__revoke" [disabled]="busy()" (click)="revoke(active, item.kind)">
-                  {{ 'consents.revoke' | transloco }}
-                </button>
-              } @else {
-                <button mat-flat-button type="button" class="consents__grant" [disabled]="busy()" (click)="grant(item)">
-                  {{ (item.lastRevoked ? 'consents.restore' : 'consents.grant') | transloco }}
-                </button>
+            <div class="consents__actions">
+              <button
+                mat-button
+                type="button"
+                class="consents__read"
+                [disabled]="!item.text"
+                [attr.aria-expanded]="viewing()?.kind === item.kind && viewing()?.mode === 'read'"
+                [attr.aria-controls]="'consents-text-' + item.kind"
+                (click)="toggleReading(item)"
+              >
+                {{ 'consents.readText' | transloco }}
+              </button>
+              @if (selected().canEdit) {
+                @if (item.active; as active) {
+                  <button mat-stroked-button type="button" class="consents__revoke" [disabled]="busy()" (click)="revoke(active, item.kind)">
+                    {{ 'consents.revoke' | transloco }}
+                  </button>
+                } @else {
+                  <button
+                    mat-flat-button
+                    type="button"
+                    class="consents__grant"
+                    [disabled]="busy() || !item.text"
+                    [attr.aria-expanded]="viewing()?.kind === item.kind && viewing()?.mode === 'accept'"
+                    [attr.aria-controls]="'consents-text-' + item.kind"
+                    (click)="startGrant(item)"
+                  >
+                    {{ (item.lastRevoked ? 'consents.restore' : 'consents.grant') | transloco }}
+                  </button>
+                }
+              }
+            </div>
+            @if (viewing(); as open) {
+              @if (open.kind === item.kind && item.text) {
+                <section
+                  class="consents__text-panel"
+                  [id]="'consents-text-' + item.kind"
+                  role="region"
+                  tabindex="-1"
+                  [attr.aria-label]="'consents.kinds.' + item.kind | transloco"
+                >
+                  <p class="consents__text">{{ item.text }}</p>
+                  <small class="consents__text-version">{{ 'consents.version' | transloco: { version: item.version } }}</small>
+                  <div class="consents__text-actions">
+                    @if (open.mode === 'accept' && selected().canEdit) {
+                      <button mat-flat-button type="button" class="consents__accept" [disabled]="busy()" (click)="grant(item)">
+                        {{ 'onboarding.consents.accept' | transloco }}
+                      </button>
+                      <button mat-stroked-button type="button" class="consents__cancel" (click)="closeText()">{{ 'consents.cancel' | transloco }}</button>
+                    } @else {
+                      <button mat-stroked-button type="button" class="consents__close" (click)="closeText()">{{ 'consents.closeText' | transloco }}</button>
+                    }
+                  </div>
+                </section>
               }
             }
           </li>

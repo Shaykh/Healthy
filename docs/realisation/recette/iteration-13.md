@@ -303,11 +303,11 @@ Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bl
 
 | CT | Volet joué | Statut | Joué par | Le | Anomalie | Commentaire |
 | --- | --- | --- | --- | --- | --- | --- |
-| CT-13-001 | Inscription et profil | À jouer |  |  |  |  |
-| CT-13-002 | Moins de 18 ans | À jouer |  |  |  |  |
-| CT-13-003 | Consentements initiaux, retrait et bandeau | À jouer |  |  |  |  |
-| CT-13-004 | Profil incomplet | À jouer |  |  |  |  |
-| CT-13-005 | Couverture | À jouer |  |  |  |  |
+| CT-13-001 | Inscription et profil | OK | Utilisateur | 15/12/2026 | ANO-13-001 (corrigée avant le jeu) | Joué après le redéploiement de `patient-web` |
+| CT-13-002 | Moins de 18 ans | OK | Utilisateur | 15/12/2026 | ANO-13-001 (corrigée avant le jeu) | Joué après le redéploiement de `patient-web` |
+| CT-13-003 | Consentements initiaux, retrait et bandeau | OK | Utilisateur | 15/12/2026 | ANO-13-002 | Conforme au pas-à-pas ; remarque : le texte n'est pas montré au rétablissement (ANO-13-002) |
+| CT-13-004 | Profil incomplet | OK | Utilisateur | 15/12/2026 |  |  |
+| CT-13-005 | Couverture | OK | Utilisateur | 15/12/2026 |  |  |
 | CT-13-006 | Proches | À jouer |  |  |  |  |
 | CT-13-007 | Second responsable | À jouer |  |  |  |  |
 | CT-13-008 | Aidant en lecture seule | À jouer |  |  |  |  |
@@ -329,7 +329,8 @@ Chaque anomalie est aussi décrite dans la note de réalisation, section « Reto
 
 | ANO | CT | Gravité | Description | Statut |
 | --- | --- | --- | --- | --- |
-| ANO-13-001 | Étape 0 (préparation), bloque tous les cas web patient | Bloquante | Après la connexion d'un nouveau patient, l'accueil de `patient-web` n'offre pas de lien « Terminer mon inscription » ni de menu. Console : `GET https://api.healthy.ci/api/v1/patients/me net::ERR_NAME_NOT_RESOLVED`. Cause : `patient-web` n'enregistrait pas `provideHealthyApi()` ; le client généré gardait l'URL `servers` d'`openapi.yaml` au lieu de la Gateway de `env.js` (même défaut que le back-office à l'itération 12). | Corrigée (test `appConfig (patient-web)` `Given_TheGeneratedApiClient_When_ACallIsMade_Then_ItTargetsTheGatewayWithTheBearerToken`, rouge puis vert) ; à redéployer puis rejouer l'étape 0 |
+| ANO-13-001 | Étape 0 (préparation), bloque tous les cas web patient | Bloquante | Après la connexion d'un nouveau patient, l'accueil de `patient-web` n'offre pas de lien « Terminer mon inscription » ni de menu. Console : `GET https://api.healthy.ci/api/v1/patients/me net::ERR_NAME_NOT_RESOLVED`. Cause : `patient-web` n'enregistrait pas `provideHealthyApi()` ; le client généré gardait l'URL `servers` d'`openapi.yaml` au lieu de la Gateway de `env.js` (même défaut que le back-office à l'itération 12). | Corrigée (test `appConfig (patient-web)` `Given_TheGeneratedApiClient_When_ACallIsMade_Then_ItTargetsTheGatewayWithTheBearerToken`, rouge puis vert) ; redéployée, étape 0 rejouée (OK) |
+| ANO-13-002 | CT-13-003, CT-13-009 | Majeure | **Mes consentements** (web et application Patient) : **Accorder** et **Rétablir** enregistrent le consentement en un clic sans montrer le texte en vigueur, et un texte accepté ne peut pas être relu ; le consentement n'est donc pas éclairé au rétablissement. Décision de l'utilisateur (15/12/2026) : corriger web et mobile (lien « Lire le texte », texte montré avec « J'ai lu et j'accepte » avant d'accorder ou de rétablir). | Corrigée : web (Vitest, 6 tests rouges puis verts) redéployé le 15/12/2026, à rejouer avec CT-13-008 et 009 ; mobile (`ConsentsViewModelTests`, 6 tests) à vérifier à l'étape 10 |
 
 ## Annexe : tests automatisés des tâches 10 à 12
 

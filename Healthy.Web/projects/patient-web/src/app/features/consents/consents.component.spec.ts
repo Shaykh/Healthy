@@ -16,8 +16,8 @@ import { ConsentsComponent } from './consents.component';
 
 const REQUIREMENTS = {
   items: [
-    { kind: 'terms_of_use', version: '2026-12', required: true },
-    { kind: 'data_processing', version: '2026-12', required: true },
+    { kind: 'terms_of_use', version: '2026-12', text: 'Terms text', required: true },
+    { kind: 'data_processing', version: '2026-12', text: 'Data text', required: true },
   ],
 };
 const LEGAL: PatientProfile = { id: 'd-1', firstName: 'Kofi', lastName: 'Koné', legalRepresentative: true };
@@ -117,6 +117,8 @@ describe('ConsentsComponent (US-005, US-004 c3, RG-009, D11)', () => {
     expect(notifications.summaries('success')).toEqual([T.consents.revoked]);
 
     await screen.click('[data-kind="data_processing"] .consents__grant');
+    expect(api.paramsOf(grantConsent)).toEqual([]);
+    await screen.click('[data-kind="data_processing"] .consents__accept');
 
     const call = api.paramsOf(grantConsent)[0] as { 'Idempotency-Key': string; body: unknown };
     expect(call.body).toEqual({ kind: 'data_processing', version: '2026-12', patientId: undefined });
@@ -127,10 +129,83 @@ describe('ConsentsComponent (US-005, US-004 c3, RG-009, D11)', () => {
     expect(screen.text('.consents__history')).toContain('2026-12-14');
   });
 
+  const panel = (kind: string): HTMLElement | null => row(kind).querySelector('.consents__text-panel');
+
+  it('Given_ARevokedConsent_When_Restoring_Then_TheCurrentTextIsShownAndNothingIsSentBeforeAcceptance', async () => {
+    await create({ 'p-1': [consent('c-1', 'terms_of_use', { revokedAt: '2026-12-12T10:00:00Z' })] });
+
+    await screen.click('[data-kind="terms_of_use"] .consents__grant');
+
+    expect(panel('terms_of_use')?.textContent).toContain('Terms text');
+    expect(panel('terms_of_use')?.textContent).toContain('2026-12');
+    expect(row('terms_of_use').querySelector('.consents__accept')?.textContent).toContain(T.onboarding.consents.accept);
+    expect(api.paramsOf(grantConsent)).toEqual([]);
+  });
+
+  it('Given_TheTextShown_When_Accepting_Then_TheConsentIsGrantedForTheDisplayedVersion', async () => {
+    await create({ 'p-1': [] });
+
+    await screen.click('[data-kind="data_processing"] .consents__grant');
+    await screen.click('[data-kind="data_processing"] .consents__accept');
+
+    expect((api.paramsOf(grantConsent)[0] as { body: unknown }).body).toEqual({ kind: 'data_processing', version: '2026-12', patientId: undefined });
+    expect(panel('data_processing')).toBeNull();
+  });
+
+  it('Given_TheTextShown_When_Cancelling_Then_NoCall', async () => {
+    await create({ 'p-1': [] });
+
+    await screen.click('[data-kind="data_processing"] .consents__grant');
+    await screen.click('[data-kind="data_processing"] .consents__cancel');
+
+    expect(api.paramsOf(grantConsent)).toEqual([]);
+    expect(panel('data_processing')).toBeNull();
+  });
+
+  it('Given_AGrantedConsent_When_ReadingTheText_Then_TheTextAndVersionAreShown', async () => {
+    await create({ 'p-1': [consent('c-1', 'terms_of_use')] });
+    expect((row('terms_of_use').querySelector('.consents__read') as HTMLElement).getAttribute('aria-expanded')).toBe('false');
+
+    await screen.click('[data-kind="terms_of_use"] .consents__read');
+
+    expect(panel('terms_of_use')?.textContent).toContain('Terms text');
+    expect(panel('terms_of_use')?.textContent).toContain('2026-12');
+    expect(row('terms_of_use').querySelector('.consents__accept')).toBeNull();
+    expect((row('terms_of_use').querySelector('.consents__read') as HTMLElement).getAttribute('aria-expanded')).toBe('true');
+
+    await screen.click('[data-kind="terms_of_use"] .consents__read');
+
+    expect(panel('terms_of_use')).toBeNull();
+  });
+
+  it('Given_ACarer_When_ReadingTheText_Then_TextShownAndNoWriteAction', async () => {
+    await create({ 'p-1': [], 'd-2': [] }, [CARER]);
+    await screen.fill('.consents__select', 'd-2', 'change');
+
+    await screen.click('[data-kind="terms_of_use"] .consents__read');
+
+    expect(panel('terms_of_use')?.textContent).toContain('Terms text');
+    expect(row('terms_of_use').querySelector('.consents__accept')).toBeNull();
+    expect(row('terms_of_use').querySelector('.consents__grant')).toBeNull();
+  });
+
+  it('Given_ARequirementWithoutText_When_Rendered_Then_NoReadingNorGrantingIsPossible', async () => {
+    await create({ 'p-1': [] });
+    api.on(getConsentRequirements, () => ({ items: [{ kind: 'terms_of_use', version: '2026-12', required: true }] }));
+    fixture = TestBed.createComponent(ConsentsComponent);
+    screen = new ScreenHarness(fixture);
+    await screen.settle();
+
+    expect((row('terms_of_use').querySelector('.consents__grant') as HTMLButtonElement).disabled).toBe(true);
+    expect((row('terms_of_use').querySelector('.consents__read') as HTMLButtonElement).disabled).toBe(true);
+    expect(api.paramsOf(grantConsent)).toEqual([]);
+  });
+
   it('Given_AKindNeverGranted_When_Granting_Then_TheGrantedMessageIsNotified', async () => {
     await create({ 'p-1': [] });
 
     await screen.click('[data-kind="terms_of_use"] .consents__grant');
+    await screen.click('[data-kind="terms_of_use"] .consents__accept');
 
     expect(notifications.summaries('success')).toEqual([T.consents.granted]);
   });
@@ -161,6 +236,7 @@ describe('ConsentsComponent (US-005, US-004 c3, RG-009, D11)', () => {
     expect(row('terms_of_use').querySelector('.consents__revoke')).not.toBeNull();
 
     await screen.click('[data-kind="data_processing"] .consents__grant');
+    await screen.click('[data-kind="data_processing"] .consents__accept');
 
     expect((api.paramsOf(grantConsent)[0] as { body: { patientId: string } }).body.patientId).toBe('d-1');
   });
