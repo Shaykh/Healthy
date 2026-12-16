@@ -4,8 +4,9 @@ name: images
 #   - pull_request: build + Trivy scan, no publication;
 #   - push on develop: build + scan, then publication on GHCR (tags sha-<short> and develop);
 #   - workflow_call (from release.yml, tag vX.Y.Z): build + scan, then publication (tags X.Y.Z and X.Y).
-# A vulnerable image is never pushed: the scan job must succeed before the publish job starts, and the publish job scans the
-# image it has just built (same builder) before pushing it (D37).
+# A vulnerable image is never pushed: the publish job scans the image it has just built (same builder) before pushing it (D37).
+# Each image depends on its own scan only (16/12/2026): publish waits for every scan job to finish, but a component that fails
+# its scan does not hold back the others; that component fails again at the blocking scan of its publish job and is not pushed.
 # SLSA provenance and SPDX SBOM are attached by Buildx (D35): no attest-build-provenance, no id-token, no attestations.
 # The `migrations`, `keycloak` and `minio` images are published too: the recette cluster (deploy/k8s, Flux) pulls them.
 on:
@@ -132,7 +133,9 @@ jobs:
   publish:
     name: publish (${{ matrix.component }})
     needs: scan
-    if: github.event_name != 'pull_request'
+    # !cancelled(): run even when another component failed its scan (no per-leg dependency between matrices in GitHub Actions);
+    # the blocking Trivy scan below is the gate of this component.
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The only job allowed to write packages (D14, D35): neither id-token nor attestations.

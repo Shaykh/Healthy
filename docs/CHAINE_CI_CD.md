@@ -60,7 +60,7 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32 ; image Keycloak construite avec le fournisseur, **deux realms** `patients` et `professionals` importés) puis `Healthy.E2E` | Oui |
 | `semgrep` | `code-security.yml` | Image `semgrep/semgrep` épinglée par digest, règles `p/default`, échec sur `ERROR` ; SARIF en artefact | Oui |
 | `gitleaks` | `code-security.yml` | Binaire à version fixe et somme SHA-256 vérifiée, historique complet, `.gitleaks.toml` | Oui |
-| `scan (<composant>)` x11 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : empêche la publication |
+| `scan (<composant>)` x11 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : signale l'image vulnérable (chaque `publish` refait son propre scan bloquant) |
 | `publish (<composant>)` x11 | `images.yml` | Publication GHCR avec provenance et SBOM, vérifiées par le job | Oui |
 
 **Checks à rendre obligatoires** sur `develop` et `main` (si le plan GitHub le permet) : `changes` (à déclarer par le propriétaire du dépôt : sans lui, un échec de la détection laisserait passer la PR, les jobs sautés comptant comme réussis), `backend`, `integration`, `web`, `design-system`, `mobile`, `keycloak`, `quality`, `audit`, `e2e`, `semgrep`, `gitleaks` (les checks `web`, `design-system` et `mobile` ont été à déclarer après l'itération 10 ; le nouveau check **`keycloak`** est à déclarer par le propriétaire du dépôt après la fusion de l'itération 11). Le workflow `images` n'est pas dans la liste (jobs conditionnels par chemins et coûteux en minutes) mais ses échecs doivent être traités avant la fusion.
@@ -151,7 +151,7 @@ Seize composants publiés (onze, plus `patient-web` et `pro-portal` à l'itérat
 
 Chaîne de confiance (D35, D37) :
 
-1. Job `scan` : image construite localement (`load`), puis **Trivy** (image `aquasec/trivy` épinglée par digest) : échec sur `CRITICAL` ou `HIGH` ayant un correctif. Une image vulnérable n'est **jamais poussée** : `publish` dépend de `scan`.
+1. Job `scan` : image construite localement (`load`), puis **Trivy** (image `aquasec/trivy` épinglée par digest) : échec sur `CRITICAL` ou `HIGH` ayant un correctif. Une image vulnérable n'est **jamais poussée** : `publish` attend la fin de tous les `scan`, puis chaque image ne dépend que de **son propre** scan (depuis le 16/12/2026 : un composant vulnérable ne bloque plus la publication des autres, il échoue au second scan de son job `publish`).
 2. Job `publish` (seul à avoir `packages: write`, sans `id-token` ni `attestations`) : sur le **même** builder Buildx, construction locale (`load`), second scan **Trivy** bloquant de cette image, puis publication depuis le cache de couches local du builder, avec **provenance SLSA** (`provenance: mode=max`) et **SBOM SPDX** (`sbom: true`) attachées par Buildx ; le job vérifie leur présence.
 3. Les étiquettes OCI (`org.opencontainers.image.version`, `.revision`, `.source`) viennent des arguments `VERSION` et `REVISION` des Dockerfiles et de `docker/metadata-action`.
 
