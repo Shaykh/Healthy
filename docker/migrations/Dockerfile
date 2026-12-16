@@ -3,7 +3,7 @@
 # Build context: repository root.   docker build -f docker/migrations/Dockerfile .
 # Base images are pinned by digest (D6).
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
 # Directory has a second, read-only context (system role, D3): its migrations belong to DirectoryDbContext (--context).
 # dotnet-ef is aligned with the EF Core version of Directory.Packages.props.
 ARG EF_TOOL_VERSION=10.0.6
@@ -31,7 +31,7 @@ RUN set -e; \
         $context --configuration Release --force --output /bundles/efbundle-$s; \
     done
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:70aed2775011f119f2f2cca25a498b252db7bd67e6a683fd2b76ac729c21e784 AS final
 WORKDIR /app
 COPY --from=build /bundles ./bundles
 COPY docker/migrations/run-migrations.sh ./run-migrations.sh
