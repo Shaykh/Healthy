@@ -315,13 +315,13 @@ Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bl
 | CT-13-010 | Demande de suppression, SMS, REV-13-007 | OK | Utilisateur | 15/12/2026 |  |  |
 | CT-13-011 | Annulation par reconnexion | OK | Utilisateur | 15/12/2026 |  |  |
 | CT-13-013 | Recherche support et journal d'audit | OK | Utilisateur | 15/12/2026 | ANO-13-005, ANO-13-006 (corrigées, rejoué) | Lignes `support-view` en double du premier essai conservées (journal en ajout seul) |
-| CT-13-014 | Même numéro, autre appareil | OK | Utilisateur | 16/12/2026 |  | Volet web ; variante mobile à l'étape 10 |
+| CT-13-014 | Même numéro, autre appareil | OK | Utilisateur | 16/12/2026 |  | Volet web ; variante mobile OK le 16/12/2026 (émulateur, pile locale) |
 | CT-13-015 | Changement de numéro, SMS, sessions | OK | Utilisateur | 16/12/2026 |  | N° 9 : l'ancien numéro ouvre un nouveau compte (accueil « poursuivre l'inscription »), sans rien du compte d'Aya : conforme |
 | CT-13-016 | Numéro déjà utilisé | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-020 | SMS dans Mailpit (constats des étapes 5 et 8) | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-023 | Écrans web et back-office (fr et en) | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-023 | Écrans de l'application Patient (étape 10) | OK | Utilisateur | 16/12/2026 |  | Pile Compose locale, émulateur Android 17 (Debug) |
-| CT-13-025 | Jeton rafraîchi, iOS, mesure sur appareil | À jouer |  |  |  | Constaté le 16/12/2026 hors pas-à-pas : déverrouillage par le code de l'appareil (PIN) OK sur l'émulateur ; n° 1 à 3 à jouer |
+| CT-13-025 | Jeton rafraîchi, iOS, mesure sur appareil | À jouer |  |  |  | Constaté le 16/12/2026 hors pas-à-pas : déverrouillage par le code de l'appareil (PIN) OK sur l'émulateur. N° 1 OK le 16/12/2026 (profil affiché sans reconnexion après plus de 5 minutes) ; n° 2 et 3 à jouer |
 | CT-13-026 | Partie 1 : déploiement continu | À jouer |  |  |  |  |
 
 ## Anomalies
