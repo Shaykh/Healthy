@@ -318,7 +318,7 @@ Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bl
 | CT-13-014 | Même numéro, autre appareil | OK | Utilisateur | 16/12/2026 |  | Volet web ; variante mobile à l'étape 10 |
 | CT-13-015 | Changement de numéro, SMS, sessions | OK | Utilisateur | 16/12/2026 |  | N° 9 : l'ancien numéro ouvre un nouveau compte (accueil « poursuivre l'inscription »), sans rien du compte d'Aya : conforme |
 | CT-13-016 | Numéro déjà utilisé | OK | Utilisateur | 16/12/2026 |  |  |
-| CT-13-020 | SMS dans Mailpit (constats des étapes 5 et 8) | À jouer |  |  |  |  |
+| CT-13-020 | SMS dans Mailpit (constats des étapes 5 et 8) | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-023 | Écrans web, back-office, mobile | À jouer |  |  |  |  |
 | CT-13-025 | Jeton rafraîchi, iOS, mesure sur appareil | À jouer |  |  |  |  |
 | CT-13-026 | Partie 1 : déploiement continu | À jouer |  |  |  |  |
