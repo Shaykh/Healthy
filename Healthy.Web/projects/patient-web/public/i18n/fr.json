@@ -6,18 +6,240 @@
   "shell": {
     "logoAlt": "Seneya, retour à l'accueil",
     "language": "Langue",
-    "footer": "© {{year}} Seneya. Tous droits réservés."
+    "footer": "© {{year}} Seneya. Tous droits réservés.",
+    "navigation": "Navigation principale",
+    "nav": {
+      "profile": "Mon profil",
+      "dependents": "Mes proches",
+      "consents": "Mes consentements",
+      "accountDeletion": "Supprimer mon compte"
+    },
+    "deletionCancelled": {
+      "title": "Suppression annulée",
+      "text": "Votre demande de suppression de compte a été annulée par votre reconnexion le {{date}}. Votre profil, vos proches et vos consentements sont intacts.",
+      "close": "Fermer"
+    },
+    "consentsWithdrawn": {
+      "title": "Consentement retiré",
+      "text": "Sans vos consentements d'inscription, seule la recherche de professionnels est possible.",
+      "link": "Gérer mes consentements"
+    }
   },
   "home": {
     "title": "Bienvenue sur Seneya",
     "lead": "Votre santé, simplement : trouvez un professionnel, prenez rendez-vous et suivez vos soins au même endroit.",
     "soon": "Les services arrivent bientôt. Cette page est le point de départ de votre espace patient.",
-    "pendingTitle": "Compte créé, profil à compléter",
-    "pendingText": "Votre compte est prêt. Vous pourrez compléter votre profil patient très prochainement."
+    "pendingTitle": "Compte créé, inscription à terminer",
+    "pendingText": "Votre compte est prêt. Complétez votre profil puis acceptez les consentements pour accéder à votre espace.",
+    "continue": "Terminer mon inscription"
   },
   "notFound": {
     "title": "Page introuvable",
     "text": "La page demandée n'existe pas ou a été déplacée.",
     "back": "Retour à l'accueil"
+  },
+  "breadcrumb": {
+    "navAria": "Fil d’Ariane",
+    "home": "Accueil",
+    "profile": "Mon profil",
+    "dependents": "Mes proches",
+    "consents": "Mes consentements",
+    "accountDeletion": "Supprimer mon compte"
+  },
+  "form": {
+    "required": "Ce champ est obligatoire.",
+    "requiredHint": "Les champs marqués d’un astérisque (*) sont obligatoires.",
+    "invalidEmail": "L’adresse e-mail est invalide.",
+    "invalidPhone": "Saisissez le numéro au format international, par exemple +2250700000000."
+  },
+  "onboarding": {
+    "profile": {
+      "title": "Votre profil",
+      "intro": "Dernière étape avant d’accéder à votre espace : dites-nous qui vous êtes.",
+      "formTitle": "Votre identité",
+      "phoneHint": "Numéro de votre compte, non modifiable ici.",
+      "save": "Enregistrer et continuer",
+      "saved": "Profil enregistré.",
+      "creationInProgress": "La création de votre profil est en cours. Cela peut prendre quelques instants.",
+      "continue": "Continuer"
+    },
+    "consents": {
+      "title": "Vos consentements",
+      "intro": "Lisez ces textes et acceptez-les pour accéder à votre espace. Sans eux, vous pourrez seulement rechercher un professionnel.",
+      "accept": "J’ai lu et j’accepte",
+      "submit": "Valider mes consentements",
+      "mustAccept": "Vous devez accepter les deux textes pour continuer.",
+      "saved": "Consentements enregistrés."
+    }
+  },
+  "profile": {
+    "title": "Mon profil",
+    "intro": "Votre identité, vos coordonnées et votre contact d’urgence.",
+    "identityTitle": "Identité et coordonnées",
+    "edit": "Modifier mon profil",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saved": "Profil enregistré.",
+    "notProvided": "Non renseigné",
+    "incomplete": {
+      "title": "Profil incomplet",
+      "hint": "Pour prendre rendez-vous, complétez les informations suivantes :"
+    },
+    "fields": {
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "dateOfBirth": "Date de naissance",
+      "gender": "Sexe",
+      "genderUnset": "Non renseigné",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "address": "Adresse",
+      "commune": "Commune",
+      "communePlaceholder": "Choisir une commune",
+      "emergencyContact": "Contact d’urgence",
+      "emergencyName": "Nom du contact d’urgence",
+      "emergencyPhone": "Téléphone du contact d’urgence"
+    },
+    "gender": {
+      "female": "Femme",
+      "male": "Homme"
+    }
+  },
+  "coverage": {
+    "title": "Couverture",
+    "intro": "CMU ou assurance, déclarées par vous.",
+    "add": "Ajouter une couverture",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "empty": "Aucune couverture déclarée.",
+    "remove": "Retirer",
+    "added": "Couverture ajoutée.",
+    "removed": "Couverture retirée.",
+    "unverified": "Non vérifiée",
+    "validTo": "Valable jusqu’au {{date}}",
+    "removeConfirmTitle": "Retirer cette couverture ?",
+    "removeConfirmMessage": "La couverture sera retirée de votre profil.",
+    "kinds": {
+      "cmu": "CMU",
+      "insurance": "Assurance"
+    },
+    "fields": {
+      "kind": "Type de couverture",
+      "number": "Numéro",
+      "insurer": "Assureur",
+      "validTo": "Valable jusqu’au"
+    },
+    "errors": {
+      "insurerRequired": "L’assureur est obligatoire pour une assurance."
+    }
+  },
+  "dependents": {
+    "title": "Mes proches",
+    "intro": "Les personnes dont vous gérez la santé : enfants, parents, conjoint.",
+    "listTitle": "Proches",
+    "add": "Ajouter un proche",
+    "addTitle": "Ajouter un proche",
+    "editTitle": "Modifier un proche",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "remove": "Retirer",
+    "addGuardian": "Ajouter un second responsable",
+    "guardianLimitReached": "Ce proche a déjà deux responsables.",
+    "detail": "Détail",
+    "closeDetail": "Fermer le détail",
+    "detailTitle": "Détail de {{name}}",
+    "guardianYou": "Vous",
+    "detailFields": {
+      "myRole": "Mon rôle",
+      "guardians": "Responsables"
+    },
+    "empty": "Vous n’avez pas encore de proche.",
+    "added": "Proche ajouté.",
+    "updated": "Proche modifié.",
+    "removed": "Proche retiré.",
+    "guardianAdded": "Second responsable ajouté.",
+    "guardianTitle": "Ajouter un second responsable",
+    "guardianHint": "Saisissez le numéro de téléphone de son compte Seneya et la nature de sa responsabilité.",
+    "guardianSave": "Ajouter le responsable",
+    "removeConfirmTitle": "Retirer ce proche ?",
+    "removeConfirmMessage": "Votre lien avec {{name}} sera retiré. La personne n’est pas supprimée.",
+    "fields": {
+      "relationship": "Relation",
+      "legalRepresentative": "Je suis son représentant légal",
+      "guardianPhone": "Téléphone du second responsable",
+      "guardianKind": "Nature de la responsabilité"
+    },
+    "relationships": {
+      "child": "Enfant",
+      "parent": "Parent",
+      "spouse": "Conjoint",
+      "other": "Autre"
+    },
+    "roles": {
+      "legal": "Représentant légal",
+      "carer": "Aidant"
+    }
+  },
+  "consents": {
+    "title": "Mes consentements",
+    "intro": "Les consentements accordés pour vous et pour vos proches. Vous pouvez les retirer et les rétablir.",
+    "myself": "Moi-même",
+    "person": "Personne concernée",
+    "readOnly": "Vous êtes aidant de ce proche : vous pouvez consulter ses consentements, mais seul un représentant légal peut les modifier.",
+    "currentTitle": "Consentements en vigueur",
+    "historyTitle": "Historique",
+    "empty": "Aucun consentement enregistré.",
+    "version": "Version {{version}}",
+    "grantedOn": "Accordé le {{date}} (version {{version}})",
+    "revokedOn": "Retiré le {{date}}",
+    "status": {
+      "granted": "Accordé",
+      "revoked": "Retiré",
+      "none": "Non accordé"
+    },
+    "grant": "Accorder",
+    "restore": "Rétablir",
+    "readText": "Lire le texte",
+    "closeText": "Fermer le texte",
+    "cancel": "Annuler",
+    "revoke": "Retirer",
+    "revokeConfirmTitle": "Retirer ce consentement ?",
+    "revokeConfirmMessage": "Le consentement « {{kind}} » sera retiré. Vous pourrez le rétablir à tout moment.",
+    "granted": "Consentement accordé.",
+    "restored": "Consentement rétabli.",
+    "revoked": "Consentement retiré.",
+    "columns": {
+      "kind": "Consentement",
+      "version": "Version",
+      "grantedAt": "Accordé le",
+      "revokedAt": "Retiré le"
+    },
+    "kinds": {
+      "terms_of_use": "Conditions d’utilisation",
+      "data_processing": "Traitement des données personnelles",
+      "health_data_processing": "Traitement des données de santé",
+      "teleconsultation": "Téléconsultation",
+      "record_sharing": "Partage du dossier",
+      "marketing": "Communications"
+    }
+  },
+  "deletion": {
+    "title": "Supprimer mon compte",
+    "intro": "Vous pouvez demander la suppression de votre compte et de vos données personnelles.",
+    "whatTitle": "Ce qui se passe",
+    "effects": {
+      "delay": "La suppression est effective 30 jours après votre demande.",
+      "cancel": "Vous pouvez l’annuler pendant ce délai en vous reconnectant.",
+      "anonymise": "À l’échéance, vos données personnelles sont anonymisées et votre compte est supprimé.",
+      "billing": "Les factures et paiements sont conservés, conformément à la réglementation."
+    },
+    "ask": "Supprimer mon compte",
+    "confirmTitle": "Supprimer votre compte ?",
+    "confirmMessage": "Votre compte sera supprimé dans 30 jours. Vous serez déconnecté. Vous pouvez annuler en vous reconnectant avant cette date.",
+    "confirmAccept": "Oui, supprimer mon compte",
+    "requestedTitle": "Suppression demandée",
+    "requestedText": "Votre compte sera supprimé le {{date}}. Vous êtes déconnecté ; reconnectez-vous avant cette date pour annuler la demande.",
+    "logout": "Quitter"
   }
 }

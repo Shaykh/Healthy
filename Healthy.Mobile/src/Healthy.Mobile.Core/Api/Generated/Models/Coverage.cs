@@ -35,12 +35,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The validTo property</summary>
         public Date? ValidTo { get; set; }
+        /// <summary>Toujours `false` au MVP, la couverture étant déclarative (RG-006) ; l&apos;interface affiche « non vérifiée »</summary>
+        public bool? Verified { get; private set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Coverage"/> and sets the default values.
         /// </summary>
         public Coverage()
         {
             AdditionalData = new Dictionary<string, object>();
+            Verified = false;
         }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -64,6 +67,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "kind", n => { Kind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Coverage_kind>(); } },
                 { "number", n => { Number = n.GetStringValue(); } },
                 { "validTo", n => { ValidTo = n.GetDateValue(); } },
+                { "verified", n => { Verified = n.GetBoolValue(); } },
             };
         }
         /// <summary>

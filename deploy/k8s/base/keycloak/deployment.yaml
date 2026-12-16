@@ -1,0 +1,147 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  labels:
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/part-of: seneya
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: keycloak
+        app.kubernetes.io/part-of: seneya
+        healthy.seneya/role: identity
+        healthy.seneya/exposed: "true"
+        healthy.seneya/uses-mailpit: "true"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: keycloak
+          image: ghcr.io/shaykh/healthy-keycloak
+          args: ["start-dev", "--import-realm"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: KEYCLOAK_ADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: KEYCLOAK_ADMIN
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: KEYCLOAK_ADMIN_PASSWORD
+            - name: HEALTHY_KC_STAFF_ADMIN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: HEALTHY_KC_STAFF_ADMIN_SECRET
+            - name: HEALTHY_KC_PATIENT_ADMIN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: HEALTHY_KC_PATIENT_ADMIN_SECRET
+            - name: HEALTHY_RECETTE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: HEALTHY_RECETTE_PASSWORD
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: KC_HOSTNAME_STRICT
+              value: "false"
+            - name: KC_HOSTNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: KEYCLOAK_PUBLIC_URL
+            - name: KC_HOSTNAME_ADMIN
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: KEYCLOAK_PUBLIC_URL
+            - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
+              value: "true"
+            - name: KC_SPI_SMS_SENDER_PROVIDER
+              value: simulator
+            - name: KC_SPI_SMS_SENDER_SIMULATOR_ENABLED
+              value: "true"
+            - name: KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: SMS_MAX_SENDS_PER_ADDRESS
+            - name: KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_GLOBAL
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: SMS_MAX_SENDS_GLOBAL
+            - name: KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_TRUSTED_PROXIES
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: SMS_TRUSTED_PROXIES
+            - name: JAVA_OPTS_KC_HEAP
+              value: "-XX:MaxRAMPercentage=70"
+          volumeMounts:
+            - name: data
+              mountPath: /opt/keycloak/data/h2
+            - name: realms
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
+          startupProbe:
+            httpGet:
+              path: /realms/professionals
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /realms/professionals
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /realms/patients
+              port: 8080
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 200m
+              memory: 768Mi
+            limits:
+              memory: 1536Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: keycloak-data
+        - name: realms
+          configMap:
+            name: keycloak-realms

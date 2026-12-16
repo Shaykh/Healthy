@@ -22,6 +22,15 @@ public static class ComplianceTestSupport
         return client;
     }
 
+    /// <summary>Client HTTP identifié comme patient (rôle <c>patient</c>, claim <c>patient_id</c>).</summary>
+    public static HttpClient AsPatient(this HttpClient client, Guid patientId)
+    {
+        client.DefaultRequestHeaders.Add(ClaimsTestAuthenticationHandler.RolesHeader, "patient");
+        client.DefaultRequestHeaders.Add(ClaimsTestAuthenticationHandler.SubjectHeader, $"kc-patient-{patientId:N}");
+        client.DefaultRequestHeaders.Add(ClaimsTestAuthenticationHandler.PatientHeader, patientId.ToString());
+        return client;
+    }
+
     /// <summary>Client HTTP identifié comme administrateur d'un établissement (établissement actif dans l'en-tête).</summary>
     public static HttpClient AsEstablishmentAdmin(this HttpClient client, Guid establishmentId, params string[] establishmentRoles)
     {

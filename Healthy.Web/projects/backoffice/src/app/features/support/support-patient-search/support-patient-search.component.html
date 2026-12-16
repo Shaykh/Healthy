@@ -1,0 +1,96 @@
+<app-ui-section-card [level]="3" [title]="'supportPatients.title' | transloco">
+  <form class="support-patients__search" (submit)="$event.preventDefault(); search()">
+    <mat-form-field>
+      <mat-label>{{ 'supportPatients.phoneLabel' | transloco }}</mat-label>
+      <input #phoneInput matInput type="tel" inputmode="tel" autocomplete="off" placeholder="+2250700000001" [formControl]="phone" required />
+      <mat-hint>{{ 'supportPatients.phoneHint' | transloco }}</mat-hint>
+      <mat-error>
+        @if (phone.hasError('pattern')) {
+          {{ 'supportPatients.phoneInvalid' | transloco }}
+        } @else {
+          {{ 'supportPatients.phoneRequired' | transloco }}
+        }
+      </mat-error>
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="busy()">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      {{ 'supportPatients.search' | transloco }}
+    </button>
+    @if (searched() || account()) {
+      <button mat-button type="button" data-testid="new-search" (click)="newSearch(phoneInput)">
+        <mat-icon aria-hidden="true">restart_alt</mat-icon>
+        {{ 'supportPatients.newSearch' | transloco }}
+      </button>
+    }
+  </form>
+</app-ui-section-card>
+
+@if (searched() && results().length === 0) {
+  <app-ui-empty-state data-testid="no-result" icon="search_off" [message]="'supportPatients.noResult' | transloco" />
+}
+@for (result of results(); track result.id) {
+  <div class="support-patients__result" data-testid="patient-result">
+    <span class="support-patients__result-name">{{ result.displayName }}</span>
+    <span class="support-patients__result-phone">{{ result.phoneMasked }}</span>
+    <app-ui-status-badge [label]="'supportPatients.status.' + result.status | transloco" [severity]="severity(result.status ?? '')" />
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="busy() || account()?.id === result.id"
+      [attr.aria-pressed]="account()?.id === result.id"
+      (click)="view(result.id ?? '')"
+    >
+      {{ 'supportPatients.view' | transloco }}
+    </button>
+  </div>
+}
+
+@if (account(); as a) {
+  <app-ui-section-card data-testid="patient-account" [level]="3" [title]="(a.firstName ?? '') + ' ' + (a.lastName ?? '')">
+    <span actions>
+      <app-ui-status-badge [label]="'supportPatients.status.' + a.status | transloco" [severity]="severity(a.status ?? '')" />
+    </span>
+    <app-ui-info-list
+      emptyLabel="—"
+      [items]="[
+        { label: 'supportPatients.phoneMasked' | transloco, value: a.phoneMasked },
+        { label: 'supportPatients.dateOfBirth' | transloco, value: a.dateOfBirth },
+        { label: 'supportPatients.dependentsCount' | transloco, value: '' + (a.dependentsCount ?? 0) },
+        { label: 'supportPatients.registeredAt' | transloco, value: a.registeredAt },
+      ]"
+    />
+    @if (!changing()) {
+      <button mat-stroked-button type="button" data-testid="open-change" (click)="openChange()">
+        <mat-icon aria-hidden="true">edit</mat-icon>
+        {{ 'supportPatients.change.open' | transloco }}
+      </button>
+    } @else {
+      <form class="support-patients__change-form" data-testid="change-form" (submit)="$event.preventDefault(); submitChange()">
+        @if (changeError(); as error) {
+          <app-ui-notice severity="danger"><span data-testid="change-error">{{ error }}</span></app-ui-notice>
+        }
+        <mat-form-field>
+          <mat-label>{{ 'supportPatients.change.newPhone' | transloco }}</mat-label>
+          <input matInput type="tel" inputmode="tel" autocomplete="off" placeholder="+2250700000002" [formControl]="newPhone" required />
+          <mat-hint>{{ 'supportPatients.phoneHint' | transloco }}</mat-hint>
+          <mat-error>
+            @if (newPhone.hasError('pattern')) {
+              {{ 'supportPatients.phoneInvalid' | transloco }}
+            } @else {
+              {{ 'supportPatients.phoneRequired' | transloco }}
+            }
+          </mat-error>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'supportPatients.change.identityCheck' | transloco }}</mat-label>
+          <textarea matInput rows="3" [formControl]="identityCheck" required></textarea>
+          <mat-error>{{ 'supportPatients.change.identityCheckRequired' | transloco }}</mat-error>
+        </mat-form-field>
+        <div class="support-patients__actions">
+          <button mat-flat-button type="submit" [disabled]="busy()">{{ 'supportPatients.change.submit' | transloco }}</button>
+          <button mat-button type="button" (click)="cancelChange()">{{ 'supportPatients.change.cancel' | transloco }}</button>
+        </div>
+      </form>
+    }
+  </app-ui-section-card>
+}

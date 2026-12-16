@@ -110,6 +110,40 @@ public class PatientDbContextTests : IDisposable
         patientNumberIndex.ShouldNotBeNull();
     }
 
+    [Fact]
+    public void Given_Model_When_InspectingThePhoneIndex_Then_AccountsPendingDeletionOccupyTheirNumber()
+    {
+        var phoneIndex = _context.Model.FindEntityType(typeof(PatientAggregate))!.GetIndexes().Single(i => i.GetDatabaseName() == "IX_Patients_PhoneNumber_ActiveAccounts");
+
+        phoneIndex.IsUnique.ShouldBeTrue();
+        phoneIndex.GetFilter().ShouldNotBeNull().ShouldContain("<> 'Deleted'");
+        phoneIndex.GetFilter()!.ShouldNotContain("= 'Active'");
+    }
+
+    [Fact]
+    public void Given_PhoneMigration_When_ReadingTheFunction_Then_ItCoversAllNonDeletedAccounts()
+    {
+        Healthy.Patient.Infrastructure.Migrations.PhoneUniqueIncludesPendingDeletion.FindOccupiedSql.ShouldContain("p.\"Status\" <> 'Deleted'");
+        Healthy.Patient.Infrastructure.Migrations.PhoneUniqueIncludesPendingDeletion.FindOccupiedSql.ShouldContain("SECURITY DEFINER SET search_path = public, pg_temp");
+        Healthy.Patient.Infrastructure.Migrations.PhoneUniqueIncludesPendingDeletion.FindActiveOnlySql.ShouldContain("= 'Active'");
+    }
+
+    [Fact]
+    public void Given_GuardianMigration_When_ReadingTheSql_Then_FunctionsAreBoundedAndDownIsSymmetric()
+    {
+        var up = Healthy.Patient.Infrastructure.Migrations.GuardianCandidateActiveOnly.UpSql;
+        var down = Healthy.Patient.Infrastructure.Migrations.GuardianCandidateActiveOnly.DownSql;
+
+        up.ShouldContain("p.\"Status\" = 'Active'");
+        up.ShouldContain("p.\"Status\" = 'DeletionPending'");
+        up.Split("SECURITY DEFINER SET search_path = public, pg_temp").Length.ShouldBe(3, "both functions pin the search_path");
+        up.ShouldContain("REVOKE ALL ON FUNCTION patient_find_guardian_candidate_by_phone(text) FROM PUBLIC");
+        up.ShouldContain("REVOKE ALL ON FUNCTION patient_is_co_guardian_pending_deletion(uuid) FROM PUBLIC");
+        up.ShouldContain("TO healthy_app");
+        down.ShouldContain("DROP FUNCTION IF EXISTS patient_find_guardian_candidate_by_phone(text)");
+        down.ShouldContain("DROP FUNCTION IF EXISTS patient_is_co_guardian_pending_deletion(uuid)");
+    }
+
     private static PatientAggregate CreateTestPatient()
     {
         var result = PatientAggregate.Create(

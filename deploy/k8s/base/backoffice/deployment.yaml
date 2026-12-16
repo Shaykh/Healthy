@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backoffice
+  labels:
+    app.kubernetes.io/name: backoffice
+    app.kubernetes.io/part-of: seneya
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backoffice
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backoffice
+        app.kubernetes.io/part-of: seneya
+        healthy.seneya/role: web
+        healthy.seneya/exposed: "true"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backoffice
+          image: ghcr.io/shaykh/healthy-backoffice
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DASHBOARD_GATEWAY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: GATEWAY_PUBLIC_URL
+            - name: DASHBOARD_KEYCLOAK_ENABLED
+              value: "true"
+            - name: DASHBOARD_KEYCLOAK_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: KEYCLOAK_PUBLIC_URL
+            - name: DASHBOARD_KEYCLOAK_REALM
+              value: professionals
+            - name: DASHBOARD_KEYCLOAK_CLIENT_ID
+              value: healthy-backoffice
+          readinessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            periodSeconds: 20
+            timeoutSeconds: 3
+            initialDelaySeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

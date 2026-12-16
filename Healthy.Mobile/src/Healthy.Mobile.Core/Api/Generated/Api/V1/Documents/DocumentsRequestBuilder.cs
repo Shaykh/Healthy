@@ -75,7 +75,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Documents
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n&apos;est ni le professionnel connecté ni un établissement qu&apos;il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).
+        /// PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.file_required` (aucun fichier), `compliance.unknown_document_kind`, `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n&apos;est ni le professionnel connecté ni un établissement qu&apos;il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Document"/></returns>
         /// <param name="body">The request body</param>
@@ -123,7 +123,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Documents
             return requestInfo;
         }
         /// <summary>
-        /// PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n&apos;est ni le professionnel connecté ni un établissement qu&apos;il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).
+        /// PDF, JPEG ou PNG de 10 Mo au plus, type vérifié par la signature du contenu. Refus `400` `compliance.file_required` (aucun fichier), `compliance.unknown_document_kind`, `compliance.unsupported_file_type` et `compliance.file_too_large` ; `404` si `subjectId` n&apos;est ni le professionnel connecté ni un établissement qu&apos;il administre. Le type de dossier se déduit de `kind` (`establishment_authorisation` : établissement ; les autres : professionnel).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

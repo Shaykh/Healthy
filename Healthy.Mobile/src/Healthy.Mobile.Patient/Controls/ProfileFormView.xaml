@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:patients="clr-namespace:Healthy.Mobile.Core.Patients;assembly=Healthy.Mobile.Core"
+             x:DataType="vm:ProfileViewModel"
+             x:Class="Healthy.Mobile.Patient.Controls.ProfileFormView">
+    <ContentView.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+    </ContentView.Resources>
+    <!-- Formulaire du profil et de la couverture, partagé par l'écran Profil et l'inscription (D11). -->
+    <VerticalStackLayout Spacing="{StaticResource HySpace12}">
+        <Label Style="{StaticResource HyH3}" Text="{loc:Translate profile.identity}" SemanticProperties.HeadingLevel="Level2" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.first_name}" />
+        <Entry Text="{Binding FirstName}" AutomationId="FirstNameEntry" SemanticProperties.Description="{loc:Translate profile.first_name}" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.last_name}" />
+        <Entry Text="{Binding LastName}" AutomationId="LastNameEntry" SemanticProperties.Description="{loc:Translate profile.last_name}" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.birth_date}" />
+        <DatePicker x:Name="BirthDatePicker" Date="{Binding DateOfBirth, Mode=TwoWay}" AutomationId="BirthDatePicker" SemanticProperties.Description="{loc:Translate profile.birth_date}" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.gender}" />
+        <Picker ItemsSource="{x:Static vm:ProfileViewModel.Genders}" SelectedItem="{Binding Gender, Mode=TwoWay}" AutomationId="GenderPicker" SemanticProperties.Description="{loc:Translate profile.gender}">
+            <Picker.ItemDisplayBinding>
+                <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="gender." />
+            </Picker.ItemDisplayBinding>
+        </Picker>
+        <VerticalStackLayout Spacing="{StaticResource HySpace4}" IsVisible="{Binding HasAccountPhone}">
+            <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.phone}" />
+            <Label Style="{StaticResource HyBody}" Text="{Binding AccountPhone}" AutomationId="AccountPhone" />
+        </VerticalStackLayout>
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.email}" />
+        <Entry Text="{Binding Email}" Keyboard="Email" AutomationId="EmailEntry" SemanticProperties.Description="{loc:Translate profile.email}" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.address}" />
+        <Entry Text="{Binding Address}" AutomationId="AddressEntry" SemanticProperties.Description="{loc:Translate profile.address}" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.commune}" />
+        <Picker ItemsSource="{Binding Communes}" SelectedItem="{Binding SelectedCommune, Mode=TwoWay}" AutomationId="CommunePicker" SemanticProperties.Description="{loc:Translate profile.commune}">
+            <Picker.ItemDisplayBinding>
+                <Binding x:DataType="patients:CommuneModel" Path="Label" />
+            </Picker.ItemDisplayBinding>
+        </Picker>
+
+        <Label Style="{StaticResource HyH3}" Text="{loc:Translate profile.emergency.title}" SemanticProperties.HeadingLevel="Level2" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.emergency.name}" />
+        <Entry Text="{Binding EmergencyName}" AutomationId="EmergencyNameEntry" SemanticProperties.Description="{loc:Translate profile.emergency.name}" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.emergency.phone}" />
+        <Entry Text="{Binding EmergencyPhone}" Keyboard="Telephone" AutomationId="EmergencyPhoneEntry" SemanticProperties.Description="{loc:Translate profile.emergency.phone}" />
+
+        <Label Style="{StaticResource HyH3}" Text="{loc:Translate profile.coverage.title}" SemanticProperties.HeadingLevel="Level2" />
+        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.coverage.kind}" />
+        <Picker ItemsSource="{x:Static vm:ProfileViewModel.CoverageKinds}" SelectedItem="{Binding CoverageKind, Mode=TwoWay}" AutomationId="CoverageKindPicker" SemanticProperties.Description="{loc:Translate profile.coverage.kind}">
+            <Picker.ItemDisplayBinding>
+                <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="coverage.kind." />
+            </Picker.ItemDisplayBinding>
+        </Picker>
+        <VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding CoverageNeedsNumber}">
+            <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.coverage.number}" />
+            <Entry Text="{Binding CoverageNumber}" AutomationId="CoverageNumberEntry" SemanticProperties.Description="{loc:Translate profile.coverage.number}" />
+        </VerticalStackLayout>
+        <VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding CoverageIsInsurance}">
+            <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.coverage.insurer}" />
+            <Entry Text="{Binding InsurerCode}" AutomationId="InsurerCodeEntry" SemanticProperties.Description="{loc:Translate profile.coverage.insurer}" />
+        </VerticalStackLayout>
+        <Label Style="{StaticResource HyBodySm}"
+               Text="{Binding CoverageUnverifiedKey, Converter={StaticResource TranslateKey}}"
+               IsVisible="{Binding HasCoverage}"
+               AutomationId="CoverageUnverified" />
+    </VerticalStackLayout>
+</ContentView>

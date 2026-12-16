@@ -1,3 +1,4 @@
+using Healthy.Mobile.Core.Patients;
 using Healthy.Mobile.Core.ViewModels;
 
 namespace Healthy.Mobile.Patient.Pages;
@@ -6,14 +7,38 @@ namespace Healthy.Mobile.Patient.Pages;
 public partial class AccountPage : ContentPage
 {
     private readonly AccountViewModel _viewModel;
+    private readonly RegistrationGate _gate;
     private bool _initialized;
 
-    public AccountPage(AccountViewModel viewModel)
+    public AccountPage(AccountViewModel viewModel, RegistrationGate gate)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _gate = gate;
         BindingContext = viewModel;
+        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
+
+    /// <summary>
+    /// À la connexion, un compte sans profil, ou dont les consentements initiaux n'ont jamais été accordés, est dirigé vers la fin d'inscription (US-001 c4, RG-009).
+    /// </summary>
+    private async void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(AccountViewModel.State) || !_viewModel.IsSignedIn)
+        {
+            return;
+        }
+
+        await RegistrationRedirect.GoIfIncompleteAsync(_gate);
+    }
+
+    private async void OnProfileClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("profile");
+
+    private async void OnDependentsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("dependents");
+
+    private async void OnConsentsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("consents");
+
+    private async void OnDeletionClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("deletion");
 
     /// <summary>Au premier affichage : décision de démarrage, puis demande de déverrouillage si une session de moins de 90 jours existe.</summary>
     protected override async void OnAppearing()

@@ -1,6 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 
-import { Api, supportGetEstablishments, supportSearchProfessionals, type EstablishmentSummary, type SupportProfessionalAccount } from '@healthy/shared/api';
+import {
+  Api,
+  supportChangePatientPhone,
+  supportGetAccount,
+  supportGetEstablishments,
+  supportSearchAccounts,
+  supportSearchProfessionals,
+  type EstablishmentSummary,
+  type PatientProfile,
+  type PatientSummary,
+  type SupportPatientAccount,
+  type SupportProfessionalAccount,
+} from '@healthy/shared/api';
 
 /** Assistance : recherche d'un compte professionnel par e-mail (US-016 partielle, RG-019 ; consultation journalisée côté serveur) et noms des établissements de ses appartenances (RCT-12-21). */
 @Injectable({ providedIn: 'root' })
@@ -22,5 +34,20 @@ export class SupportService {
       return [];
     }
     return this.api.invoke(supportGetEstablishments, { ids: distinct });
+  }
+
+  /** Comptes patients dont le téléphone E.164 est exactement celui saisi (RG-019) ; liste vide si aucun. */
+  async searchPatients(phone: string): Promise<PatientSummary[]> {
+    return (await this.api.invoke(supportSearchAccounts, { phone: phone.trim() })).items;
+  }
+
+  /** Fiche administrative d'un compte patient (téléphone masqué ; la consultation est journalisée côté serveur). */
+  getPatientAccount(patientId: string): Promise<SupportPatientAccount> {
+    return this.api.invoke(supportGetAccount, { patientId });
+  }
+
+  /** Changement de numéro d'un compte patient (US-018) ; `identityCheck` consigne les éléments d'identité vérifiés (motif d'audit). */
+  changePatientPhone(patientId: string, newPhone: string, identityCheck: string): Promise<PatientProfile> {
+    return this.api.invoke(supportChangePatientPhone, { patientId, body: { newPhone: newPhone.trim(), identityCheck: identityCheck.trim() } });
   }
 }

@@ -14,7 +14,7 @@
   <data name="account.unlock" xml:space="preserve"><value>Unlock</value></data>
   <data name="account.signin_other" xml:space="preserve"><value>Use another number</value></data>
   <data name="account.profile.title" xml:space="preserve"><value>Account created, profile to complete</value></data>
-  <data name="account.profile.body" xml:space="preserve"><value>Your account is ready. Entering your profile will be available in a later version.</value></data>
+  <data name="account.profile.body" xml:space="preserve"><value>Your account is ready. View or complete your profile, manage your dependents and your consents.</value></data>
   <data name="account.gateway.pending" xml:space="preserve"><value>Checking the server…</value></data>
   <data name="account.gateway.ok" xml:space="preserve"><value>Server reachable.</value></data>
   <data name="account.gateway.ko" xml:space="preserve"><value>Server unreachable.</value></data>
@@ -27,4 +27,128 @@
   <data name="account.unlock.prompt.title" xml:space="preserve"><value>Unlock Seneya</value></data>
   <data name="account.unlock.prompt.description" xml:space="preserve"><value>Confirm your identity to access your account.</value></data>
   <data name="account.unlock.prompt.cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="account.menu.profile" xml:space="preserve"><value>My profile</value></data>
+  <data name="account.menu.dependents" xml:space="preserve"><value>My dependents</value></data>
+  <data name="account.menu.consents" xml:space="preserve"><value>My consents</value></data>
+  <data name="account.menu.deletion" xml:space="preserve"><value>Delete my account</value></data>
+  <data name="common.loading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="common.cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="common.save" xml:space="preserve"><value>Save</value></data>
+  <data name="common.required_hint" xml:space="preserve"><value>Fields marked with an asterisk (*) are required.</value></data>
+  <data name="validation.name_required" xml:space="preserve"><value>First name and last name are required.</value></data>
+  <data name="validation.birthdate_required" xml:space="preserve"><value>The date of birth is required: pick it in the calendar.</value></data>
+  <data name="validation.gender_required" xml:space="preserve"><value>Gender is required.</value></data>
+  <data name="validation.relationship_required" xml:space="preserve"><value>The relationship with this person is required.</value></data>
+  <data name="validation.phone_format" xml:space="preserve"><value>Enter the number in international format: +225 followed by 10 digits, for example +2250700000000.</value></data>
+  <data name="validation.coverage_number_required" xml:space="preserve"><value>The coverage number is required.</value></data>
+  <data name="profile.title" xml:space="preserve"><value>My profile</value></data>
+  <data name="profile.identity" xml:space="preserve"><value>Identity</value></data>
+  <data name="profile.first_name" xml:space="preserve"><value>First name *</value></data>
+  <data name="profile.last_name" xml:space="preserve"><value>Last name *</value></data>
+  <data name="profile.birth_date" xml:space="preserve"><value>Date of birth *</value></data>
+  <data name="profile.gender" xml:space="preserve"><value>Gender *</value></data>
+  <data name="profile.phone" xml:space="preserve"><value>Account phone</value></data>
+  <data name="profile.email" xml:space="preserve"><value>Email address (optional)</value></data>
+  <data name="profile.address" xml:space="preserve"><value>Address (optional)</value></data>
+  <data name="profile.commune" xml:space="preserve"><value>Commune (optional)</value></data>
+  <data name="profile.emergency.title" xml:space="preserve"><value>Emergency contact</value></data>
+  <data name="profile.emergency.name" xml:space="preserve"><value>Contact name</value></data>
+  <data name="profile.emergency.phone" xml:space="preserve"><value>Contact phone (+225…)</value></data>
+  <data name="profile.coverage.title" xml:space="preserve"><value>Health coverage</value></data>
+  <data name="profile.coverage.kind" xml:space="preserve"><value>Coverage type</value></data>
+  <data name="profile.coverage.number" xml:space="preserve"><value>Coverage number</value></data>
+  <data name="profile.coverage.insurer" xml:space="preserve"><value>Insurer code</value></data>
+  <data name="profile.coverage.unverified" xml:space="preserve"><value>Not verified: this coverage is self-declared.</value></data>
+  <data name="profile.saved" xml:space="preserve"><value>Your profile has been saved.</value></data>
+  <data name="profile.incomplete.title" xml:space="preserve"><value>Incomplete profile</value></data>
+  <data name="profile.incomplete.body" xml:space="preserve"><value>This information is missing to book:</value></data>
+  <data name="profile.field.firstName" xml:space="preserve"><value>first name</value></data>
+  <data name="profile.field.lastName" xml:space="preserve"><value>last name</value></data>
+  <data name="profile.field.dateOfBirth" xml:space="preserve"><value>date of birth</value></data>
+  <data name="profile.field.gender" xml:space="preserve"><value>gender</value></data>
+  <data name="profile.deletion_pending" xml:space="preserve"><value>Your account deletion is scheduled for:</value></data>
+  <data name="profile.deletion_cancelled" xml:space="preserve"><value>Your deletion request has been cancelled: you signed in again before it took effect.</value></data>
+  <data name="gender.female" xml:space="preserve"><value>Female</value></data>
+  <data name="gender.male" xml:space="preserve"><value>Male</value></data>
+  <data name="coverage.kind.none" xml:space="preserve"><value>None</value></data>
+  <data name="coverage.kind.cmu" xml:space="preserve"><value>CMU</value></data>
+  <data name="coverage.kind.insurance" xml:space="preserve"><value>Insurance</value></data>
+  <data name="onboarding.title" xml:space="preserve"><value>Finish your registration</value></data>
+  <data name="onboarding.step_profile" xml:space="preserve"><value>Step 1 of 2: your profile</value></data>
+  <data name="onboarding.step_consents" xml:space="preserve"><value>Step 2 of 2: your consents</value></data>
+  <data name="onboarding.intro" xml:space="preserve"><value>To book, we need your profile and then your agreement to the terms of use and data processing.</value></data>
+  <data name="onboarding.continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="onboarding.finish" xml:space="preserve"><value>Finish registration</value></data>
+  <data name="onboarding.token_timeout" xml:space="preserve"><value>Your profile is saved, but your account is not up to date yet. Try again in a moment.</value></data>
+  <data name="onboarding.done.title" xml:space="preserve"><value>Registration complete</value></data>
+  <data name="onboarding.done.body" xml:space="preserve"><value>Thank you. You can now use Seneya.</value></data>
+  <data name="onboarding.done.button" xml:space="preserve"><value>Go to my account</value></data>
+  <data name="consent.kind.terms_of_use" xml:space="preserve"><value>Terms of use</value></data>
+  <data name="consent.kind.data_processing" xml:space="preserve"><value>Data processing</value></data>
+  <data name="consent.kind.health_data_processing" xml:space="preserve"><value>Health data processing</value></data>
+  <data name="consent.kind.teleconsultation" xml:space="preserve"><value>Teleconsultation</value></data>
+  <data name="consent.kind.record_sharing" xml:space="preserve"><value>Record sharing</value></data>
+  <data name="consent.kind.marketing" xml:space="preserve"><value>News and offers</value></data>
+  <data name="consents.title" xml:space="preserve"><value>My consents</value></data>
+  <data name="consents.accept_label" xml:space="preserve"><value>I have read and I accept</value></data>
+  <data name="consents.accept_required" xml:space="preserve"><value>Tick the boxes to accept the required texts.</value></data>
+  <data name="consents.revoke" xml:space="preserve"><value>Withdraw</value></data>
+  <data name="consents.restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="consents.status.active" xml:space="preserve"><value>In force</value></data>
+  <data name="consents.status.revoked" xml:space="preserve"><value>Withdrawn</value></data>
+  <data name="consents.revoked" xml:space="preserve"><value>The consent has been withdrawn.</value></data>
+  <data name="consents.restored" xml:space="preserve"><value>The consent has been restored.</value></data>
+  <data name="consents.read_text" xml:space="preserve"><value>Read the text</value></data>
+  <data name="consents.close_text" xml:space="preserve"><value>Close the text</value></data>
+  <data name="consents.cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="consents.text_unavailable" xml:space="preserve"><value>The current text is unavailable: the consent cannot be restored for now.</value></data>
+  <data name="consents.read_only" xml:space="preserve"><value>Read only: only a legal representative can grant or withdraw a consent for this person.</value></data>
+  <data name="consents.incomplete" xml:space="preserve"><value>The terms of use and data processing must be accepted to book.</value></data>
+  <data name="consents.granted_on" xml:space="preserve"><value>Granted on</value></data>
+  <data name="consents.version" xml:space="preserve"><value>Version</value></data>
+  <data name="consents.empty" xml:space="preserve"><value>No consent recorded.</value></data>
+  <data name="dependents.title" xml:space="preserve"><value>My dependents</value></data>
+  <data name="dependents.empty" xml:space="preserve"><value>You have not added any dependent. Add a child or a parent to manage their health.</value></data>
+  <data name="dependents.add" xml:space="preserve"><value>Add a dependent</value></data>
+  <data name="dependents.edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="dependents.remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="dependents.remove.confirm" xml:space="preserve"><value>Remove your link with this person? They will not be deleted.</value></data>
+  <data name="dependents.remove.confirm_button" xml:space="preserve"><value>Yes, remove</value></data>
+  <data name="dependents.consents" xml:space="preserve"><value>Consents</value></data>
+  <data name="dependents.guardian.add" xml:space="preserve"><value>Add a second guardian</value></data>
+  <data name="dependents.guardian.phone" xml:space="preserve"><value>Phone of their account (+225…)</value></data>
+  <data name="dependents.guardian.legal" xml:space="preserve"><value>Legal representative (otherwise caregiver)</value></data>
+  <data name="dependents.guardian.hint" xml:space="preserve"><value>The person must already have a Seneya account.</value></data>
+  <data name="dependents.guardian.limit" xml:space="preserve"><value>This dependent already has two guardians.</value></data>
+  <data name="dependents.guardian.you" xml:space="preserve"><value>You</value></data>
+  <data name="dependents.detail" xml:space="preserve"><value>Details</value></data>
+  <data name="dependents.detail.first_name" xml:space="preserve"><value>First name</value></data>
+  <data name="dependents.detail.last_name" xml:space="preserve"><value>Last name</value></data>
+  <data name="dependents.detail.birth_date" xml:space="preserve"><value>Date of birth</value></data>
+  <data name="dependents.detail.gender" xml:space="preserve"><value>Gender</value></data>
+  <data name="dependents.detail.relationship" xml:space="preserve"><value>Relationship</value></data>
+  <data name="dependents.detail.my_role" xml:space="preserve"><value>My role</value></data>
+  <data name="dependents.detail.guardians" xml:space="preserve"><value>Guardians</value></data>
+  <data name="dependents.detail.close" xml:space="preserve"><value>Close the details</value></data>
+  <data name="dependents.relationship" xml:space="preserve"><value>Relationship *</value></data>
+  <data name="dependents.legal" xml:space="preserve"><value>I am their legal representative (otherwise caregiver)</value></data>
+  <data name="dependents.role.legal" xml:space="preserve"><value>Legal representative</value></data>
+  <data name="dependents.role.caregiver" xml:space="preserve"><value>Caregiver (read only)</value></data>
+  <data name="dependents.added" xml:space="preserve"><value>The dependent has been added.</value></data>
+  <data name="dependents.updated" xml:space="preserve"><value>The dependent has been updated.</value></data>
+  <data name="dependents.removed" xml:space="preserve"><value>Your link with this dependent has been removed.</value></data>
+  <data name="dependents.guardian_added" xml:space="preserve"><value>The second guardian has been added.</value></data>
+  <data name="relationship.child" xml:space="preserve"><value>Child</value></data>
+  <data name="relationship.parent" xml:space="preserve"><value>Parent</value></data>
+  <data name="relationship.spouse" xml:space="preserve"><value>Spouse</value></data>
+  <data name="relationship.other" xml:space="preserve"><value>Other</value></data>
+  <data name="deletion.title" xml:space="preserve"><value>Delete my account</value></data>
+  <data name="deletion.intro" xml:space="preserve"><value>Your account will be deleted in 30 days. Your administrative data will be anonymised; your invoices and payments are kept.</value></data>
+  <data name="deletion.cancel_hint" xml:space="preserve"><value>To cancel, simply sign in again before that date.</value></data>
+  <data name="deletion.button" xml:space="preserve"><value>Delete my account</value></data>
+  <data name="deletion.confirm_title" xml:space="preserve"><value>Confirm deletion</value></data>
+  <data name="deletion.confirm_body" xml:space="preserve"><value>This action signs you out of all your devices. Do you really want to request the deletion of your account?</value></data>
+  <data name="deletion.confirm_button" xml:space="preserve"><value>Yes, delete my account</value></data>
+  <data name="deletion.requested" xml:space="preserve"><value>Your deletion request has been recorded.</value></data>
+  <data name="deletion.effective_on" xml:space="preserve"><value>Deletion effective on:</value></data>
 </root>

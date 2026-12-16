@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: patient-web
+  labels:
+    app.kubernetes.io/name: patient-web
+    app.kubernetes.io/part-of: seneya
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: patient-web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: patient-web
+        app.kubernetes.io/part-of: seneya
+        healthy.seneya/role: web
+        healthy.seneya/exposed: "true"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: patient-web
+          image: ghcr.io/shaykh/healthy-patient-web
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PATIENT_WEB_GATEWAY_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: GATEWAY_PUBLIC_URL
+            - name: PATIENT_WEB_KEYCLOAK_ENABLED
+              value: "true"
+            - name: PATIENT_WEB_KEYCLOAK_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: healthy-config
+                  key: KEYCLOAK_PUBLIC_URL
+            - name: PATIENT_WEB_KEYCLOAK_REALM
+              value: patients
+            - name: PATIENT_WEB_KEYCLOAK_CLIENT_ID
+              value: healthy-patient-web
+          readinessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8080
+            periodSeconds: 20
+            timeoutSeconds: 3
+            initialDelaySeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

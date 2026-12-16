@@ -19,6 +19,7 @@ import {
   StatusBadgeComponent,
   statusSeverity,
 } from '@healthy/shared/ui';
+import { SupportPatientSearchComponent } from '../support-patient-search/support-patient-search.component';
 import { SupportService } from '../support.service';
 
 /**
@@ -40,6 +41,7 @@ import { SupportService } from '../support.service';
     PageHeaderComponent,
     SectionCardComponent,
     StatusBadgeComponent,
+    SupportPatientSearchComponent,
   ],
   providers: [FORM_FIELD_DEFAULTS],
   changeDetection: ChangeDetectionStrategy.OnPush,

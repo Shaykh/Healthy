@@ -62,6 +62,8 @@ public final class OtpService {
     private static final Logger LOG = Logger.getLogger(OtpService.class);
     private static final String SENDS_PREFIX = "healthy-sms-otp:sends:";
     private static final String CODE_PREFIX = "healthy-sms-otp:code:";
+    private static final String ADDRESS_PREFIX = "healthy-sms-otp:ip:";
+    private static final String GLOBAL_KEY = "healthy-sms-otp:global";
 
     private final OtpPolicy policy;
     private final OtpStateStore store;
@@ -77,9 +79,29 @@ public final class OtpService {
         this.codeSupplier = codeSupplier;
     }
 
-    /** Envoie un nouveau code, sauf si la limite d'envois par heure est atteinte. */
+    /** Envoie un nouveau code sans connaître l'adresse du client : seuls les plafonds du numéro et global s'appliquent. */
     public SendResult requestCode(String phone) {
+        return requestCode(phone, null);
+    }
+
+    /**
+     * Envoie un nouveau code, sauf si une limite est atteinte : plafond global horaire, plafond par adresse IP du client
+     * ({@code clientAddress}, ignoré s'il est nul) puis limite par numéro (RG-002). Les compteurs global et par adresse ne
+     * sont consommés que lorsque le SMS part (REV-11-011).
+     */
+    public SendResult requestCode(String phone, String clientAddress) {
         var now = clock.instant();
+        var globalRetry = windowRetryAt(GLOBAL_KEY, policy.maxSendsGlobal(), now);
+        if (globalRetry != null) {
+            LOG.info("SMS OTP global hourly ceiling reached");
+            return new RateLimited(globalRetry);
+        }
+        var addressKey = clientAddress == null ? null : ADDRESS_PREFIX + clientAddress;
+        var addressRetry = addressKey == null ? null : windowRetryAt(addressKey, policy.maxSendsPerAddress(), now);
+        if (addressRetry != null) {
+            LOG.info("SMS OTP per-address ceiling reached");
+            return new RateLimited(addressRetry);
+        }
         var sendsKey = SENDS_PREFIX + phone;
         var sends = store.get(sendsKey).orElse(null);
 
@@ -110,6 +132,11 @@ public final class OtpService {
         store.put(sendsKey, remaining(windowStart.plus(policy.sendWindow()), now), Map.of(
                 "count", Long.toString(count + 1),
                 "windowStart", Long.toString(windowStart.getEpochSecond())));
+
+        incrementWindow(GLOBAL_KEY, now);
+        if (addressKey != null) {
+            incrementWindow(addressKey, now);
+        }
 
         var code = codeSupplier.get();
         store.put(CODE_PREFIX + phone, policy.codeLifetime(), Map.of(
@@ -149,6 +176,32 @@ public final class OtpService {
                 "attempts", Integer.toString(attempts),
                 "expiresAt", entry.get("expiresAt")));
         return new Wrong(policy.maxAttempts() - attempts);
+    }
+
+    /** Fin de la fenêtre si le plafond {@code max} est atteint dans la fenêtre courante de la clé, sinon {@code null}. */
+    private Instant windowRetryAt(String key, int max, Instant now) {
+        var entry = store.get(key).orElse(null);
+        if (entry == null) {
+            return null;
+        }
+        var end = Instant.ofEpochSecond(Long.parseLong(entry.get("windowStart"))).plus(policy.sendWindow());
+        return now.isBefore(end) && Long.parseLong(entry.get("count")) >= max ? end : null;
+    }
+
+    private void incrementWindow(String key, Instant now) {
+        var entry = store.get(key).orElse(null);
+        long count = 1;
+        var start = now;
+        if (entry != null) {
+            var storedStart = Instant.ofEpochSecond(Long.parseLong(entry.get("windowStart")));
+            if (now.isBefore(storedStart.plus(policy.sendWindow()))) {
+                count = Long.parseLong(entry.get("count")) + 1;
+                start = storedStart;
+            }
+        }
+        store.put(key, remaining(start.plus(policy.sendWindow()), now), Map.of(
+                "count", Long.toString(count),
+                "windowStart", Long.toString(start.getEpochSecond())));
     }
 
     private static Duration remaining(Instant end, Instant now) {

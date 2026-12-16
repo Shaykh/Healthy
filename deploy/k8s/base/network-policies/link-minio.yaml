@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-uses-minio-to-minio
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  # Sortie des pods `uses-minio` vers minio, et entrée correspondante sur minio.
+  podSelector:
+    matchLabels:
+      healthy.seneya/uses-minio: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: minio
+      ports:
+        - {protocol: TCP, port: 9000}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-minio-from-uses-minio
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: minio
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              healthy.seneya/uses-minio: "true"
+      ports:
+        - {protocol: TCP, port: 9000}

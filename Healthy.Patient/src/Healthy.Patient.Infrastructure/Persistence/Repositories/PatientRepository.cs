@@ -146,7 +146,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
 
     /// <summary>
     /// Incrémente atomiquement le compteur de l'année et renvoie le numéro attribué (D21). Au premier incrément d'une année,
-    /// le compteur part du plus grand suffixe existant (lignes supprimées logiquement comprises, AN-01), + 1, dans la même instruction :
+    /// le compteur part du plus grand suffixe existant (lignes supprimées logiquement comprises, AN-01), + 1, dans la même instruction ; la lecture passe par la fonction <c>patient_max_number_sequence</c> (<c>SECURITY DEFINER</c>, entier seul : <c>Patients</c> est sous RLS et l'appelant ne voit que ses fiches) :
     /// une base existante continue sans collision. L'incrément n'est pas dans la transaction de <c>SaveChanges</c> (aucune transaction
     /// explicite n'englobe la création) : si la création échoue ensuite, le numéro est perdu (trou accepté par D21).
     /// </summary>
@@ -162,9 +162,7 @@ public sealed class PatientRepository(PatientDbContext context) : IPatientReposi
                 INSERT INTO "AnnualNumberCounters" ("Year", "LastValue")
                 VALUES (
                     CAST(@year AS integer),
-                    COALESCE((SELECT MAX(CAST(substring("PatientNumber" FROM CAST(@suffixStart AS integer)) AS integer))
-                              FROM "Patients"
-                              WHERE "PatientNumber" LIKE @pattern), 0) + 1)
+                    patient_max_number_sequence(@pattern, CAST(@suffixStart AS integer)) + 1)
                 ON CONFLICT ("Year") DO UPDATE SET "LastValue" = "AnnualNumberCounters"."LastValue" + 1
                 RETURNING "LastValue"
                 """;

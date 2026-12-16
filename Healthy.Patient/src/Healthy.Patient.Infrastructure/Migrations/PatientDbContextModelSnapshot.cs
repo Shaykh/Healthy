@@ -22,11 +22,123 @@ namespace Healthy.Patient.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Healthy.Patient.Domain.Accounts.Coverage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("InsurerCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("ValidTo")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId")
+                        .HasDatabaseName("IX_Coverages_PatientId");
+
+                    b.ToTable("Coverages", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Patient.Domain.Accounts.DeletionRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("EffectiveAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExecutedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("KeycloakUserId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId")
+                        .HasDatabaseName("IX_DeletionRequests_PatientId");
+
+                    b.ToTable("DeletionRequests", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Patient.Domain.Accounts.Dependency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DependentPatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GuardianPatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("LegalRepresentative")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Relationship")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DependentPatientId")
+                        .HasDatabaseName("IX_Dependencies_DependentPatientId");
+
+                    b.HasIndex("GuardianPatientId", "DependentPatientId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Dependencies_Guardian_Dependent");
+
+                    b.ToTable("Dependencies", (string)null);
+                });
+
             modelBuilder.Entity("Healthy.Patient.Domain.Aggregates.Patient", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("Address");
+
+                    b.Property<string>("CommuneCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("CommuneCode");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -45,16 +157,48 @@ namespace Healthy.Patient.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("DeletedAt");
 
+                    b.Property<DateTime?>("DeletionCancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DeletionCancelledAt");
+
+                    b.Property<DateTime?>("DeletionEffectiveAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DeletionEffectiveAt");
+
+                    b.Property<DateTime?>("DeletionRequestedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("DeletionRequestedAt");
+
                     b.Property<string>("Email")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("Email");
+
+                    b.Property<string>("EmergencyContactName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("EmergencyContactName");
+
+                    b.Property<string>("EmergencyContactPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("EmergencyContactPhone");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("FirstName");
+
+                    b.Property<string>("Gender")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("Gender");
+
+                    b.Property<string>("KeycloakUserId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("KeycloakUserId");
 
                     b.Property<DateTimeOffset>("LastActivityDate")
                         .HasColumnType("timestamp with time zone")
@@ -77,6 +221,14 @@ namespace Healthy.Patient.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("PhoneNumber");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Active")
+                        .HasColumnName("Status");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("UpdatedAt");
@@ -88,12 +240,25 @@ namespace Healthy.Patient.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("KeycloakUserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Patients_KeycloakUserId")
+                        .HasFilter("\"KeycloakUserId\" IS NOT NULL");
+
                     b.HasIndex("PatientNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_Patients_PatientNumber");
 
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Patients_PhoneNumber_ActiveAccounts")
+                        .HasFilter("\"KeycloakUserId\" IS NOT NULL AND \"Status\" <> 'Deleted'");
+
                     b.HasIndex("LastName", "FirstName")
                         .HasDatabaseName("IX_Patients_LastName_FirstName");
+
+                    b.HasIndex("Status", "DeletionEffectiveAt")
+                        .HasDatabaseName("IX_Patients_Status_DeletionEffectiveAt");
 
                     b.ToTable("Patients", (string)null);
                 });
@@ -111,6 +276,23 @@ namespace Healthy.Patient.Infrastructure.Migrations
                     b.HasKey("Year");
 
                     b.ToTable("AnnualNumberCounters", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Shared.Infrastructure.Messaging.ProcessedIntegrationMessage", b =>
+                {
+                    b.Property<string>("MessageId")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("MessageId");
+
+                    b.ToTable("ProcessedIntegrationMessages", (string)null);
                 });
 
             modelBuilder.Entity("Healthy.Shared.Infrastructure.Outbox.OutboxMessage", b =>

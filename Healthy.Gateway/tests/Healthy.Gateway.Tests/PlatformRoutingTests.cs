@@ -28,6 +28,9 @@ public class PlatformRoutingTests
     }
 
     [Theory]
+    [InlineData("/api/v1/patients/{**catch-all}", "patient-api")]
+    [InlineData("/api/v1/consents/{**catch-all}", "compliance-api")]
+    [InlineData("/api/v1/support/accounts/{**catch-all}", "patient-api")]
     [InlineData("/api/v1/establishments/{**catch-all}", "directory-api")]
     [InlineData("/api/v1/directory/{**catch-all}", "directory-api")]
     [InlineData("/api/v1/verifications/establishments/{**catch-all}", "directory-api")]
@@ -57,6 +60,17 @@ public class PlatformRoutingTests
         clusters.ShouldContain("directory-api");
         clusters.ShouldContain("compliance-api");
         config.Routes.ShouldAllBe(route => clusters.Contains(route.ClusterId!));
+    }
+
+    [Fact]
+    public void Given_ConsentRequirementsRoute_When_ReadingProxyConfiguration_Then_ItIsAnonymousAndOtherConsentRoutesAreNot()
+    {
+        var config = LoadConfig();
+
+        var requirements = config.Routes.Single(route => route.Match.Path == "/api/v1/consents/requirements");
+        requirements.ClusterId.ShouldBe("compliance-api");
+        requirements.AuthorizationPolicy.ShouldBe("anonymous");
+        config.Routes.Single(route => route.Match.Path == "/api/v1/consents/{**catch-all}").AuthorizationPolicy.ShouldBeNull();
     }
 
     [Fact]

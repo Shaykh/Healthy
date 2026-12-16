@@ -1,0 +1,175 @@
+<section class="dependents">
+  <app-ui-page-header [title]="'dependents.title' | transloco" [intro]="'dependents.intro' | transloco" />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="dependents__error">{{ message }}</app-ui-notice>
+  }
+
+  <app-ui-section-card [title]="'dependents.listTitle' | transloco">
+    @if (!formOpen()) {
+      <button actions mat-flat-button type="button" class="dependents__open-add" (click)="openAdd()">{{ 'dependents.add' | transloco }}</button>
+    }
+    @if (formOpen()) {
+      <h3 class="dependents__form-title">{{ (editingId() === null ? 'dependents.addTitle' : 'dependents.editTitle') | transloco }}</h3>
+      <p class="dependents__hint">{{ 'form.requiredHint' | transloco }}</p>
+      <form class="dependents__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.lastName' | transloco }}</mat-label>
+          <input matInput formControlName="lastName" [maxLength]="maxLength" required />
+          @if (form.controls.lastName.hasError('required')) {
+            <mat-error>{{ 'form.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.firstName' | transloco }}</mat-label>
+          <input matInput formControlName="firstName" [maxLength]="maxLength" required />
+          @if (form.controls.firstName.hasError('required')) {
+            <mat-error>{{ 'form.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.dateOfBirth' | transloco }}</mat-label>
+          <input matInput type="date" formControlName="dateOfBirth" required />
+          @if (form.controls.dateOfBirth.hasError('required')) {
+            <mat-error>{{ 'form.required' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'profile.fields.gender' | transloco }}</mat-label>
+          <select matNativeControl formControlName="gender">
+            <option value="">{{ 'profile.fields.genderUnset' | transloco }}</option>
+            <option value="female">{{ 'profile.gender.female' | transloco }}</option>
+            <option value="male">{{ 'profile.gender.male' | transloco }}</option>
+          </select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'dependents.fields.relationship' | transloco }}</mat-label>
+          <select matNativeControl formControlName="relationship" required>
+            @for (relationship of relationships; track relationship) {
+              <option [value]="relationship">{{ 'dependents.relationships.' + relationship | transloco }}</option>
+            }
+          </select>
+        </mat-form-field>
+        <label class="dependents__legal">
+          <input type="checkbox" formControlName="legalRepresentative" />
+          {{ 'dependents.fields.legalRepresentative' | transloco }}
+        </label>
+        <div class="dependents__actions">
+          <button mat-flat-button type="submit" class="dependents__save" [disabled]="busy()">{{ 'dependents.save' | transloco }}</button>
+          <button mat-button type="button" class="dependents__cancel" (click)="closeForm()">{{ 'dependents.cancel' | transloco }}</button>
+        </div>
+      </form>
+    }
+
+    @if (guardianId() !== null) {
+      <h3 class="dependents__form-title">{{ 'dependents.guardianTitle' | transloco }}</h3>
+      <p class="dependents__hint">{{ 'dependents.guardianHint' | transloco }}</p>
+      <form class="dependents__form dependents__guardian-form" [formGroup]="guardianForm" (ngSubmit)="addGuardian()" novalidate>
+        <mat-form-field>
+          <mat-label>{{ 'dependents.fields.guardianPhone' | transloco }}</mat-label>
+          <input matInput type="tel" formControlName="phone" placeholder="+2250700000000" autocomplete="off" required />
+          @if (guardianForm.controls.phone.hasError('required')) {
+            <mat-error>{{ 'form.required' | transloco }}</mat-error>
+          } @else if (guardianForm.controls.phone.hasError('pattern')) {
+            <mat-error>{{ 'form.invalidPhone' | transloco }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>{{ 'dependents.fields.guardianKind' | transloco }}</mat-label>
+          <select matNativeControl formControlName="legalRepresentative">
+            <option value="true">{{ 'dependents.roles.legal' | transloco }}</option>
+            <option value="false">{{ 'dependents.roles.carer' | transloco }}</option>
+          </select>
+        </mat-form-field>
+        <div class="dependents__actions">
+          <button mat-flat-button type="submit" class="dependents__guardian-save" [disabled]="busy()">{{ 'dependents.guardianSave' | transloco }}</button>
+          <button mat-button type="button" class="dependents__guardian-cancel" (click)="closeGuardian()">{{ 'dependents.cancel' | transloco }}</button>
+        </div>
+      </form>
+    }
+
+    @if (dependents().length > 0) {
+      <ul class="dependents__list">
+        @for (dependent of dependents(); track dependent.id) {
+          <li class="dependents__item" [attr.data-id]="dependent.id">
+            <div class="dependents__main">
+              <strong class="dependents__name">{{ dependent.firstName }} {{ dependent.lastName }}</strong>
+              <span class="dependents__relationship">{{ 'dependents.relationships.' + dependent.relationship | transloco }}</span>
+              <span class="dependents__birth">{{ dependent.dateOfBirth }}</span>
+              <app-ui-status-badge
+                class="dependents__role"
+                [label]="(dependent.legalRepresentative ? 'dependents.roles.legal' : 'dependents.roles.carer') | transloco"
+                [severity]="dependent.legalRepresentative ? 'info' : 'neutral'"
+              />
+            </div>
+            <div class="dependents__buttons">
+              <button
+                mat-stroked-button
+                type="button"
+                class="dependents__detail-toggle"
+                [attr.aria-expanded]="detailId() === dependent.id"
+                [attr.aria-controls]="'dependents-detail-' + dependent.id"
+                (click)="toggleDetail(dependent)"
+              >{{ 'dependents.detail' | transloco }}</button>
+              @if (dependent.legalRepresentative) {
+                <button mat-stroked-button type="button" class="dependents__edit" (click)="openEdit(dependent)">{{ 'dependents.edit' | transloco }}</button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="dependents__guardian"
+                  [disabled]="guardianLimitReached(dependent)"
+                  [attr.aria-describedby]="guardianLimitReached(dependent) ? 'dependents-guardian-help-' + dependent.id : null"
+                  (click)="openGuardian(dependent)"
+                >{{ 'dependents.addGuardian' | transloco }}</button>
+                @if (guardianLimitReached(dependent)) {
+                  <span class="dependents__guardian-help" [id]="'dependents-guardian-help-' + dependent.id">{{ 'dependents.guardianLimitReached' | transloco }}</span>
+                }
+              }
+              <button mat-button type="button" class="dependents__remove" [disabled]="busy()" (click)="remove(dependent)">{{ 'dependents.remove' | transloco }}</button>
+            </div>
+            @if (detailId() === dependent.id) {
+              <div
+                class="dependents__detail"
+                role="region"
+                [id]="'dependents-detail-' + dependent.id"
+                [attr.aria-labelledby]="'dependents-detail-title-' + dependent.id"
+              >
+                <h3 class="dependents__detail-title" [id]="'dependents-detail-title-' + dependent.id">
+                  {{ 'dependents.detailTitle' | transloco: { name: dependent.firstName + ' ' + dependent.lastName } }}
+                </h3>
+                <dl class="dependents__detail-list">
+                  <dt>{{ 'profile.fields.firstName' | transloco }}</dt>
+                  <dd>{{ dependent.firstName }}</dd>
+                  <dt>{{ 'profile.fields.lastName' | transloco }}</dt>
+                  <dd>{{ dependent.lastName }}</dd>
+                  <dt>{{ 'profile.fields.dateOfBirth' | transloco }}</dt>
+                  <dd>{{ dependent.dateOfBirth }}</dd>
+                  <dt>{{ 'profile.fields.gender' | transloco }}</dt>
+                  <dd>{{ dependent.gender ? ('profile.gender.' + dependent.gender | transloco) : ('profile.fields.genderUnset' | transloco) }}</dd>
+                  <dt>{{ 'dependents.fields.relationship' | transloco }}</dt>
+                  <dd>{{ 'dependents.relationships.' + dependent.relationship | transloco }}</dd>
+                  <dt>{{ 'dependents.detailFields.myRole' | transloco }}</dt>
+                  <dd>{{ (dependent.legalRepresentative ? 'dependents.roles.legal' : 'dependents.roles.carer') | transloco }}</dd>
+                </dl>
+                @if (dependent.guardians?.length) {
+                  <h4 class="dependents__detail-subtitle">{{ 'dependents.detailFields.guardians' | transloco }}</h4>
+                  <ul class="dependents__detail-guardians">
+                    @for (guardian of dependent.guardians; track $index) {
+                      <li class="dependents__detail-guardian">
+                        <span>{{ guardian.self ? ('dependents.guardianYou' | transloco) : guardian.firstName + ' ' + guardian.lastName }}</span>
+                        <span> – {{ (guardian.legalRepresentative ? 'dependents.roles.legal' : 'dependents.roles.carer') | transloco }}</span>
+                      </li>
+                    }
+                  </ul>
+                }
+                <button mat-button type="button" class="dependents__detail-close" (click)="closeDetail(dependent)">{{ 'dependents.closeDetail' | transloco }}</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (loaded() && !formOpen()) {
+      <app-ui-empty-state class="dependents__empty" icon="group" [message]="'dependents.empty' | transloco" />
+    }
+  </app-ui-section-card>
+</section>

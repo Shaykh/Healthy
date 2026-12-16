@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             x:DataType="vm:ProfileViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.ProfilePage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate profile.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+                <Label Style="{StaticResource HyH2}" Text="{loc:Translate profile.title}" SemanticProperties.HeadingLevel="Level1" />
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
+
+                <!-- Profil incomplet (RG-005) : champs manquants pour réserver. -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding HasMissingFields}" AutomationId="IncompleteProfile"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource HyWarningContainerLight}, Dark={StaticResource HyWarningContainerDark}}"
+                        Stroke="{AppThemeBinding Light={StaticResource HyWarningBorderLight}, Dark={StaticResource HyWarningBorderDark}}">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace4}">
+                        <Label Style="{StaticResource HyH4}" Text="{loc:Translate profile.incomplete.title}" TextColor="{AppThemeBinding Light={StaticResource HyWarningTextLight}, Dark={StaticResource HyWarningTextDark}}" />
+                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate profile.incomplete.body}" TextColor="{AppThemeBinding Light={StaticResource HyWarningTextLight}, Dark={StaticResource HyWarningTextDark}}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding MissingFieldKeys}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Label Style="{StaticResource HyBody}" Text="{Binding ., Converter={StaticResource TranslateKey}, StringFormat='• {0}'}" TextColor="{AppThemeBinding Light={StaticResource HyWarningTextLight}, Dark={StaticResource HyWarningTextDark}}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Suppression en cours (RG-007) et suppression annulée (une seule fois par date, D10). -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsDeletionPending}" AutomationId="DeletionPending"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource HyInfoContainerLight}, Dark={StaticResource HyInfoContainerDark}}"
+                        Stroke="{AppThemeBinding Light={StaticResource HyInfoBorderLight}, Dark={StaticResource HyInfoBorderDark}}">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace4}">
+                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate profile.deletion_pending}" TextColor="{AppThemeBinding Light={StaticResource HyInfoTextLight}, Dark={StaticResource HyInfoTextDark}}" />
+                        <Label Style="{StaticResource HyH4}" Text="{Binding DeletionEffectiveAt, StringFormat='{0:d}'}" TextColor="{AppThemeBinding Light={StaticResource HyInfoTextLight}, Dark={StaticResource HyInfoTextDark}}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding ShowDeletionCancelled}" AutomationId="DeletionCancelled"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource HySuccessContainerLight}, Dark={StaticResource HySuccessContainerDark}}"
+                        Stroke="{AppThemeBinding Light={StaticResource HySuccessBorderLight}, Dark={StaticResource HySuccessBorderDark}}">
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate profile.deletion_cancelled}" TextColor="{AppThemeBinding Light={StaticResource HySuccessTextLight}, Dark={StaticResource HySuccessTextDark}}" />
+                </Border>
+
+                <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate common.required_hint}" />
+                <controls:ProfileFormView />
+                <Button Text="{loc:Translate common.save}" Command="{Binding SaveCommand}" AutomationId="SaveProfileButton" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

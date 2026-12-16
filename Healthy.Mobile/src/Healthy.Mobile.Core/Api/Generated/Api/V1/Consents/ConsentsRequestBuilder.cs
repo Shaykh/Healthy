@@ -2,6 +2,7 @@
 #pragma warning disable CS0618
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Item;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me;
+using Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Requirements;
 using Healthy.Mobile.Core.Api.Generated.Models;
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
@@ -23,6 +24,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me.MeRequestBuilder Me
         {
             get => new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Me.MeRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The requirements property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Requirements.RequirementsRequestBuilder Requirements
+        {
+            get => new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Requirements.RequirementsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>Gets an item from the Healthy.Mobile.Core.Api.Generated.api.v1.consents.item collection</summary>
         /// <param name="position">Unique identifier of the item</param>
@@ -53,7 +59,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents
         {
         }
         /// <summary>
-        /// Accorder un consentement
+        /// Pour soi ou, avec `patientId`, pour une personne à charge dont l&apos;appelant est représentant légal. Un consentement est accordé pour une version précise : refus `400` `compliance.unknown_consent_kind` pour un type de consentement inconnu ; refus `400` `compliance.unknown_consent_version` pour toute autre version que celle en vigueur ; refus `403` `compliance.consent_requires_legal_representative` pour un aidant (RG-004, US-004 critère 3) ; `404` si `patientId` est hors de la portée du demandeur. Inscription : `terms_of_use` et `data_processing` juste après le profil. Publie `compliance.consent-granted`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Consent"/></returns>
         /// <param name="body">The request body</param>
@@ -62,6 +68,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.Consent?> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.ConsentInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -78,11 +85,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents
                 { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Consent>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Consent.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Accorder un consentement
+        /// Pour soi ou, avec `patientId`, pour une personne à charge dont l&apos;appelant est représentant légal. Un consentement est accordé pour une version précise : refus `400` `compliance.unknown_consent_kind` pour un type de consentement inconnu ; refus `400` `compliance.unknown_consent_version` pour toute autre version que celle en vigueur ; refus `403` `compliance.consent_requires_legal_representative` pour un aidant (RG-004, US-004 critère 3) ; `404` si `patientId` est hors de la portée du demandeur. Inscription : `terms_of_use` et `data_processing` juste après le profil. Publie `compliance.consent-granted`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

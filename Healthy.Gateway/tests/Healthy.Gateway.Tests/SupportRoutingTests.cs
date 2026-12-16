@@ -51,4 +51,40 @@ public class SupportRoutingTests
         response.IsSuccessStatusCode.ShouldBeTrue(await response.Content.ReadAsStringAsync());
         (await response.Content.ReadAsStringAsync()).ShouldBe(expectedBackend);
     }
+
+    /// <summary>
+    /// Itération 13 (Task 9) : <c>/api/v1/support/accounts</c> est servi par Patient (et non par Staff, propriétaire du reste de <c>/api/v1/support/</c>),
+    /// <c>/api/v1/consents</c> par Compliance, <c>/api/v1/patients</c> par Patient.
+    /// </summary>
+    [Theory]
+    [InlineData("/api/v1/support/accounts?phone=%2B2250700000001", "patient")]
+    [InlineData("/api/v1/support/accounts/3f2b8c1e-0000-4000-8000-000000000001/phone", "patient")]
+    [InlineData("/api/v1/support/professionals?email=a@b.c", "staff")]
+    [InlineData("/api/v1/consents/requirements", "compliance")]
+    [InlineData("/api/v1/consents/me", "compliance")]
+    [InlineData("/api/v1/patients/me", "patient")]
+    public async Task Given_PatientAccountPath_When_Proxying_Then_TheOwningServiceAnswers(string path, string expectedBackend)
+    {
+        var (staff, staffAddress) = await StartBackendAsync("staff");
+        await using var _staff = staff;
+        var (patient, patientAddress) = await StartBackendAsync("patient");
+        await using var _patient = patient;
+        var (compliance, complianceAddress) = await StartBackendAsync("compliance");
+        await using var _compliance = compliance;
+        await using var gateway = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("RateLimiting:Disabled", "true");
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
+            builder.UseSetting("ReverseProxy:Clusters:staff-api:Destinations:default:Address", staffAddress);
+            builder.UseSetting("ReverseProxy:Clusters:patient-api:Destinations:default:Address", patientAddress);
+            builder.UseSetting("ReverseProxy:Clusters:compliance-api:Destinations:default:Address", complianceAddress);
+        });
+        using var client = gateway.CreateClient();
+
+        var response = await client.GetAsync(path);
+
+        response.IsSuccessStatusCode.ShouldBeTrue(await response.Content.ReadAsStringAsync());
+        (await response.Content.ReadAsStringAsync()).ShouldBe(expectedBackend);
+    }
 }

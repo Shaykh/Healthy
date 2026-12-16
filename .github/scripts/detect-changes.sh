@@ -9,7 +9,7 @@
 #   backend        liste JSON des solutions à tester (job backend, en matrice, et étapes du job integration) ;
 #   integration    true si une solution dotée de tests d'intégration est concernée ;
 #   format         solutions à vérifier par dotnet format (job quality), séparées par des espaces ;
-#   web, design_system, mobile, keycloak, e2e, audit : true ou false.
+#   web, design_system, mobile, keycloak, e2e, audit, k8s : true ou false.
 #
 # Règle de prudence : un fichier qui ne relève d'aucune règle et n'est pas déclaré sans effet (documentation, planning…)
 # déclenche tous les jobs. Toute modification de ce script, de son test ou de ci.yml déclenche aussi tous les jobs.
@@ -20,7 +20,7 @@ SOLUTIONS=(Shared Gateway Appointment Billing Inventory MedicalRecords Notificat
 INTEGRATION_SOLUTIONS=(Shared Billing Patient Staff Inventory Appointment MedicalRecords Notification Compliance Directory)
 
 declare -A backend=()
-all=false web=false design_system=false mobile=false keycloak=false e2e=false audit=false format_e2e=false
+all=false web=false design_system=false mobile=false keycloak=false e2e=false audit=false k8s=false format_e2e=false
 unknown=()
 
 all_backend() { local s; for s in "${SOLUTIONS[@]}"; do backend[$s]=1; done; }
@@ -72,9 +72,15 @@ classify() {
       design_system=true; web=true; mobile=true; e2e=true ;;
     Healthy.Mobile/*)
       mobile=true ;;
-    # Le test d'intégration de l'authenticator importe les realms de docker/keycloak.
+    # Le test d'intégration de l'authenticator importe les realms de docker/keycloak ; les realms de recette en sont dérivés (job k8s).
     Healthy.Keycloak/* | docker/keycloak/*)
-      keycloak=true; e2e=true ;;
+      keycloak=true; e2e=true; k8s=true ;;
+    # Manifestes de l'environnement de recette (Kustomize, Flux, scripts) : job k8s seulement.
+    deploy/*)
+      k8s=true ;;
+    # Les scripts SQL de PostgreSQL sont copiés dans les manifestes (job k8s) et montés dans la pile complète.
+    docker/postgres/*)
+      e2e=true; k8s=true ;;
     # L'image MinIO construite depuis les sources est utilisée par MinioFixture (Shared.Testing : tests de Shared et de Compliance) et par la pile complète.
     docker/minio/*)
       backend[Shared]=1; backend[Compliance]=1; e2e=true ;;
@@ -101,7 +107,7 @@ fi
 
 if [[ "$all" == true ]]; then
   all_backend
-  web=true design_system=true mobile=true keycloak=true e2e=true audit=true format_e2e=true
+  web=true design_system=true mobile=true keycloak=true e2e=true audit=true k8s=true format_e2e=true
 fi
 
 backend_json="" format="" integration=false
@@ -126,6 +132,7 @@ done
   echo "keycloak=${keycloak}"
   echo "e2e=${e2e}"
   echo "audit=${audit}"
+  echo "k8s=${k8s}"
 } >> "${GITHUB_OUTPUT:-/dev/stdout}"
 
 if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
@@ -143,6 +150,7 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "| keycloak | ${keycloak} |"
     echo "| e2e | ${e2e} |"
     echo "| audit | ${audit} |"
+    echo "| k8s | ${k8s} |"
     if [[ ${#unknown[@]} -gt 0 ]]; then
       echo
       echo "Fichiers sans règle (tous les jobs lancés) : ${unknown[*]}"

@@ -13,6 +13,9 @@ public sealed class AdminAuditEntry
     /// <summary>Origine : action de Directory reçue par événement.</summary>
     public const string SourceDirectory = "directory";
 
+    /// <summary>Origine : action du support sur un compte patient, reçue par événement (itération 13, D9).</summary>
+    public const string SourcePatient = "patient";
+
     /// <summary>Origine : lecture d'un justificatif, écrite directement par Compliance.</summary>
     public const string SourceCompliance = "compliance";
 

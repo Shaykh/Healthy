@@ -1,7 +1,13 @@
 using System.Reflection;
 using FluentValidation;
+using Healthy.Patient.Application.Accounts;
+using Healthy.Patient.Application.Deletion;
+using Healthy.Patient.Application.IntegrationEvents;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Healthy.Patient.Application;
 
@@ -18,6 +24,17 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
         services.AddCqrsHandlers(Assembly.GetExecutingAssembly());
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<CurrentPatientResolver>();
+        services.AddScoped<DependentAccess>();
+        services.AddScoped<AccountDeletionProcessor>();
+
+        // Synchronisation Keycloak (D6, D9, D10) : Patient consomme ses propres événements.
+        services.AddScoped<IIntegrationEventHandler<PatientRegisteredIntegrationEvent>, PatientRegisteredIdentitySyncHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientPhoneChangedIntegrationEvent>, PatientPhoneChangedIdentitySyncHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientDeletionRequestedIntegrationEvent>, PatientDeletionRequestedIdentitySyncHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientAccountDeletedIntegrationEvent>, PatientAccountDeletedIdentitySyncHandler>();
 
         return services;
     }

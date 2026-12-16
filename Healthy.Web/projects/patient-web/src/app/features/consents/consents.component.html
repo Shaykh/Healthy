@@ -1,0 +1,128 @@
+<section class="consents">
+  <app-ui-page-header [title]="'consents.title' | transloco" [intro]="'consents.intro' | transloco" />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="consents__error">{{ message }}</app-ui-notice>
+  }
+
+  @if (loaded()) {
+    @if (people().length > 1) {
+      <label class="consents__person">
+        <span>{{ 'consents.person' | transloco }}</span>
+        <select class="consents__select" [value]="selectedId()" (change)="select($any($event.target).value)">
+          @for (person of people(); track person.id) {
+            <option [value]="person.id" [selected]="person.id === selectedId()">{{ person.label }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    @if (!selected().canEdit) {
+      <app-ui-notice severity="info" class="consents__readonly">{{ 'consents.readOnly' | transloco }}</app-ui-notice>
+    }
+
+    <app-ui-section-card [title]="'consents.currentTitle' | transloco">
+      <ul class="consents__list">
+        @for (item of current(); track item.kind) {
+          <li class="consents__item" [attr.data-kind]="item.kind">
+            <div class="consents__main">
+              <strong>{{ 'consents.kinds.' + item.kind | transloco }}</strong>
+              @if (item.active; as active) {
+                <app-ui-status-badge class="consents__status" [label]="'consents.status.granted' | transloco" severity="success" />
+                <span class="consents__meta">{{ 'consents.grantedOn' | transloco: { date: (active.grantedAt | date: 'yyyy-MM-dd'), version: active.version } }}</span>
+              } @else if (item.lastRevoked; as revoked) {
+                <app-ui-status-badge class="consents__status" [label]="'consents.status.revoked' | transloco" severity="warning" />
+                <span class="consents__meta">{{ 'consents.revokedOn' | transloco: { date: (revoked.revokedAt | date: 'yyyy-MM-dd') } }}</span>
+              } @else {
+                <app-ui-status-badge class="consents__status" [label]="'consents.status.none' | transloco" severity="neutral" />
+              }
+            </div>
+            <div class="consents__actions">
+              <button
+                mat-button
+                type="button"
+                class="consents__read"
+                [disabled]="!item.text"
+                [attr.aria-expanded]="viewing()?.kind === item.kind && viewing()?.mode === 'read'"
+                [attr.aria-controls]="'consents-text-' + item.kind"
+                (click)="toggleReading(item)"
+              >
+                {{ 'consents.readText' | transloco }}
+              </button>
+              @if (selected().canEdit) {
+                @if (item.active; as active) {
+                  <button mat-stroked-button type="button" class="consents__revoke" [disabled]="busy()" (click)="revoke(active, item.kind)">
+                    {{ 'consents.revoke' | transloco }}
+                  </button>
+                } @else {
+                  <button
+                    mat-flat-button
+                    type="button"
+                    class="consents__grant"
+                    [disabled]="busy() || !item.text"
+                    [attr.aria-expanded]="viewing()?.kind === item.kind && viewing()?.mode === 'accept'"
+                    [attr.aria-controls]="'consents-text-' + item.kind"
+                    (click)="startGrant(item)"
+                  >
+                    {{ (item.lastRevoked ? 'consents.restore' : 'consents.grant') | transloco }}
+                  </button>
+                }
+              }
+            </div>
+            @if (viewing(); as open) {
+              @if (open.kind === item.kind && item.text) {
+                <section
+                  class="consents__text-panel"
+                  [id]="'consents-text-' + item.kind"
+                  role="region"
+                  tabindex="-1"
+                  [attr.aria-label]="'consents.kinds.' + item.kind | transloco"
+                >
+                  <p class="consents__text">{{ item.text }}</p>
+                  <small class="consents__text-version">{{ 'consents.version' | transloco: { version: item.version } }}</small>
+                  <div class="consents__text-actions">
+                    @if (open.mode === 'accept' && selected().canEdit) {
+                      <button mat-flat-button type="button" class="consents__accept" [disabled]="busy()" (click)="grant(item)">
+                        {{ 'onboarding.consents.accept' | transloco }}
+                      </button>
+                      <button mat-stroked-button type="button" class="consents__cancel" (click)="closeText()">{{ 'consents.cancel' | transloco }}</button>
+                    } @else {
+                      <button mat-stroked-button type="button" class="consents__close" (click)="closeText()">{{ 'consents.closeText' | transloco }}</button>
+                    }
+                  </div>
+                </section>
+              }
+            }
+          </li>
+        }
+      </ul>
+    </app-ui-section-card>
+
+    <app-ui-section-card [title]="'consents.historyTitle' | transloco">
+      @if (history().length > 0) {
+        <table class="consents__history">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'consents.columns.kind' | transloco }}</th>
+              <th scope="col">{{ 'consents.columns.version' | transloco }}</th>
+              <th scope="col">{{ 'consents.columns.grantedAt' | transloco }}</th>
+              <th scope="col">{{ 'consents.columns.revokedAt' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of history(); track row.id) {
+              <tr>
+                <td>{{ 'consents.kinds.' + row.kind | transloco }}</td>
+                <td>{{ row.version }}</td>
+                <td>{{ row.grantedAt | date: 'yyyy-MM-dd' }}</td>
+                <td>{{ row.revokedAt ? (row.revokedAt | date: 'yyyy-MM-dd') : '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <app-ui-empty-state class="consents__empty" icon="fact_check" [message]="'consents.empty' | transloco" />
+      }
+    </app-ui-section-card>
+  }
+</section>

@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Healthy.Patient.Api.Filters;
 using Healthy.Patient.Application.Commands.CreatePatient;
 using Healthy.Patient.Application.Commands.DeletePatient;
 using Healthy.Patient.Application.Commands.UpdateLastActivityDate;
@@ -24,6 +25,7 @@ namespace Healthy.Patient.Api.Controllers;
 [Route("api/[controller]")]
 [Route("api/v{version:apiVersion}/[controller]")]
 [Authorize(Policy = Policies.RequireReceptionistOrAbove)]
+[ServiceFilter(typeof(LegacyStaffSystemAccessFilter))]
 public sealed class PatientsController : ControllerBase
 {
     /// <summary>

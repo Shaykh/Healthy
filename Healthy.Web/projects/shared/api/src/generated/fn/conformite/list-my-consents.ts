@@ -10,11 +10,17 @@ import { RequestBuilder } from '../../request-builder';
 import { Consents } from '../../models/consents';
 
 export interface ListMyConsents$Params {
+
+/**
+ * Personne à charge concernée ; absent, le demandeur
+ */
+  patientId?: string;
 }
 
 export function listMyConsents(http: HttpClient, rootUrl: string, params?: ListMyConsents$Params, context?: HttpContext): Observable<StrictHttpResponse<Consents>> {
   const rb = new RequestBuilder(rootUrl, listMyConsents.PATH, 'get');
   if (params) {
+    rb.query('patientId', params.patientId, {});
   }
 
   return http.request(

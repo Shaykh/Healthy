@@ -11,6 +11,14 @@
         />
       </picture>
     </a>
+    @if (session.complete()) {
+      <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
+        <a routerLink="/profile" routerLinkActive="shell__link--active">{{ 'shell.nav.profile' | transloco }}</a>
+        <a routerLink="/dependents" routerLinkActive="shell__link--active">{{ 'shell.nav.dependents' | transloco }}</a>
+        <a routerLink="/consents" routerLinkActive="shell__link--active">{{ 'shell.nav.consents' | transloco }}</a>
+        <a routerLink="/account-deletion" routerLinkActive="shell__link--active">{{ 'shell.nav.accountDeletion' | transloco }}</a>
+      </nav>
+    }
     <div class="shell__tools">
       <app-account-menu />
       <label class="shell__lang">
@@ -23,6 +31,23 @@
     </div>
   </header>
   <main class="shell__content">
+    @if (session.cancelledAt(); as cancelledAt) {
+      <app-ui-notice severity="info" class="shell__cancelled">
+        <strong>{{ 'shell.deletionCancelled.title' | transloco }}</strong>
+        <p>{{ 'shell.deletionCancelled.text' | transloco: { date: (cancelledAt | date: 'yyyy-MM-dd') } }}</p>
+        <button mat-button type="button" class="shell__cancelled-close" (click)="session.dismissCancelled()">{{ 'shell.deletionCancelled.close' | transloco }}</button>
+      </app-ui-notice>
+    }
+    @if (session.consentsWithdrawn()) {
+      <app-ui-notice severity="warning" class="shell__withdrawn">
+        <strong>{{ 'shell.consentsWithdrawn.title' | transloco }}</strong>
+        <p>
+          {{ 'shell.consentsWithdrawn.text' | transloco }}
+          <a routerLink="/consents">{{ 'shell.consentsWithdrawn.link' | transloco }}</a>
+        </p>
+      </app-ui-notice>
+    }
+    <hy-route-breadcrumb class="shell__breadcrumb" />
     <router-outlet />
   </main>
   <footer class="shell__footer">

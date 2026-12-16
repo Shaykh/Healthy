@@ -1,0 +1,11 @@
+.deletion {
+  display: block;
+  max-inline-size: 48rem;
+  margin: 0 auto;
+}
+
+.deletion__effects {
+  margin: 0 0 var(--hy-space-16);
+  padding-inline-start: var(--hy-space-24);
+  line-height: 1.6;
+}

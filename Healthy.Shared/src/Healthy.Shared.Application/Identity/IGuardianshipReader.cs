@@ -11,4 +11,10 @@ public interface IGuardianshipReader
     /// <param name="patientId">Identifiant patient de la personne dont il serait responsable.</param>
     /// <param name="cancellationToken">Jeton d'annulation.</param>
     Task<bool> IsGuardianAsync(Guid guardianPatientId, Guid patientId, CancellationToken cancellationToken = default);
+
+    /// <summary>Indique si le patient <paramref name="guardianPatientId"/> est <b>représentant légal</b> (et non simple aidant) du patient <paramref name="patientId"/> (D5, itération 13).</summary>
+    /// <param name="guardianPatientId">Identifiant patient de l'utilisateur.</param>
+    /// <param name="patientId">Identifiant patient de la personne dont il serait représentant légal.</param>
+    /// <param name="cancellationToken">Jeton d'annulation.</param>
+    Task<bool> IsLegalRepresentativeAsync(Guid guardianPatientId, Guid patientId, CancellationToken cancellationToken = default);
 }

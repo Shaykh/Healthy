@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.Item.Phone
         {
         }
         /// <summary>
-        /// Changer le numéro d&apos;un patient après vérification d&apos;identité (numéro perdu)
+        /// Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l&apos;ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d&apos;un autre compte, y compris un compte en attente de suppression (US-018 critère 3). `400` `patient.invalid_phone` si `newPhone` n&apos;est pas au format E.164. `404` `patient.not_found` si le compte n&apos;existe pas.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile"/></returns>
         /// <param name="body">The request body</param>
@@ -44,6 +44,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.Item.Phone
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile?> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.PhoneChangeInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -61,11 +62,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Support.Accounts.Item.Phone
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Changer le numéro d&apos;un patient après vérification d&apos;identité (numéro perdu)
+        /// Met à jour Patient et le compte Keycloak, révoque toutes les sessions du compte, publie `patient.phone-changed` (un SMS est envoyé à l&apos;ancien et au nouveau numéro, RG-080) et `patient.admin-action-recorded` (action `support-change-phone`, `identityCheck` en motif). Refus `409` `patient.phone_already_used` si le nouveau numéro est celui d&apos;un autre compte, y compris un compte en attente de suppression (US-018 critère 3). `400` `patient.invalid_phone` si `newPhone` n&apos;est pas au format E.164. `404` `patient.not_found` si le compte n&apos;existe pas.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

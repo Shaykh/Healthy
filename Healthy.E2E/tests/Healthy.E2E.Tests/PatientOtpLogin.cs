@@ -26,7 +26,34 @@ public static partial class PatientOtpLogin
     public static string NewPhoneNumber() => $"+225{RandomNumberGenerator.GetInt32(1_000_000_000, int.MaxValue)}";
 
     /// <summary>Parcourt le flux jusqu'à la redirection finale et renvoie le jeton d'accès du realm <c>patients</c>.</summary>
-    public static async Task<string> SignInAsync(string keycloakBaseUrl, string phone)
+    public static async Task<string> SignInAsync(string keycloakBaseUrl, string phone) =>
+        (await SignInWithTokensAsync(keycloakBaseUrl, phone)).AccessToken;
+
+    /// <summary>Jetons d'une session du realm <c>patients</c>.</summary>
+    public sealed record Tokens(string AccessToken, string RefreshToken);
+
+    /// <summary>
+    /// Renouvelle une session par son jeton de rafraîchissement (client public <c>healthy-patient-web</c>). Renvoie le statut HTTP et, si le
+    /// renouvellement est accepté, les nouveaux jetons ; <c>400</c> (<c>invalid_grant</c>) quand la session a été révoquée.
+    /// </summary>
+    public static async Task<(HttpStatusCode Status, Tokens? Tokens)> RefreshAsync(string keycloakBaseUrl, string refreshToken)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["client_id"] = ClientId,
+            ["refresh_token"] = refreshToken
+        });
+        using var response = await http.PostAsync($"{keycloakBaseUrl}/realms/patients/protocol/openid-connect/token", form);
+        if (response.StatusCode != HttpStatusCode.OK)
+            return (response.StatusCode, null);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return (response.StatusCode, new Tokens(doc.RootElement.GetProperty("access_token").GetString()!, doc.RootElement.GetProperty("refresh_token").GetString()!));
+    }
+
+    /// <summary>Parcourt le flux jusqu'à la redirection finale et renvoie les jetons d'accès et de rafraîchissement du realm <c>patients</c>.</summary>
+    public static async Task<Tokens> SignInWithTokensAsync(string keycloakBaseUrl, string phone)
     {
         var realmUrl = $"{keycloakBaseUrl}/realms/patients";
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true, CookieContainer = new CookieContainer() };
@@ -62,7 +89,7 @@ public static partial class PatientOtpLogin
         if (tokenResponse.StatusCode != HttpStatusCode.OK)
             throw new InvalidOperationException($"Token request failed ({(int)tokenResponse.StatusCode}): {content}");
         using var doc = JsonDocument.Parse(content);
-        return doc.RootElement.GetProperty("access_token").GetString()!;
+        return new Tokens(doc.RootElement.GetProperty("access_token").GetString()!, doc.RootElement.GetProperty("refresh_token").GetString()!);
     }
 
     /// <summary>Lit le dernier code envoyé au numéro par le simulateur (le plus récent message est le dernier de la liste).</summary>

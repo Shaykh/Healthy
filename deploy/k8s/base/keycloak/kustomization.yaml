@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml
+# realm-*.json : générés par deploy/scripts/build-recette-realms.py à partir de docker/keycloak/ (sans utilisateur de développement,
+# sans client healthy-e2e) ; le job `k8s` de ci.yml vérifie qu'ils sont à jour.
+configMapGenerator:
+  - name: keycloak-realms
+    files:
+      - realm-patients.json
+      - realm-professionals.json
+generatorOptions:
+  disableNameSuffixHash: false

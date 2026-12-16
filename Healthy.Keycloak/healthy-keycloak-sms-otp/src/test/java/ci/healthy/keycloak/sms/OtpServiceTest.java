@@ -251,4 +251,78 @@ class OtpServiceTest {
 
         assertThat(service.requestCode("+2250700000002")).isInstanceOf(Sent.class);
     }
+
+    @Test
+    void Given_SameAddress_When_LimitReachedAcrossNumbers_Then_RefusedWithRetryTimeAndNoSms() {
+        var limited = new OtpService(new OtpPolicy(6, Duration.ofMinutes(5), 3, 5, Duration.ofHours(1), Duration.ofHours(1), 3, 1000),
+                new InMemoryOtpStateStore(clock), sender, clock, new SecureRandomCodeGenerator(new SecureRandom(), 6));
+        for (int i = 0; i < 3; i++) {
+            assertThat(limited.requestCode("+22507000001" + i + "0", "203.0.113.7")).isInstanceOf(Sent.class);
+        }
+
+        var result = limited.requestCode("+2250700000199", "203.0.113.7");
+
+        assertThat(result).isEqualTo(new RateLimited(START.plus(Duration.ofHours(1))));
+        assertThat(sender.phones).hasSize(3);
+    }
+
+    @Test
+    void Given_AddressLimitReached_When_OtherAddressRequests_Then_Sent() {
+        var limited = new OtpService(new OtpPolicy(6, Duration.ofMinutes(5), 3, 5, Duration.ofHours(1), Duration.ofHours(1), 1, 1000),
+                new InMemoryOtpStateStore(clock), sender, clock, new SecureRandomCodeGenerator(new SecureRandom(), 6));
+        limited.requestCode(PHONE, "203.0.113.7");
+
+        assertThat(limited.requestCode("+2250700000002", "203.0.113.8")).isInstanceOf(Sent.class);
+    }
+
+    @Test
+    void Given_AddressWindowElapsed_When_Requested_Then_CounterRestarts() {
+        var limited = new OtpService(new OtpPolicy(6, Duration.ofMinutes(5), 3, 5, Duration.ofHours(1), Duration.ofHours(1), 1, 1000),
+                new InMemoryOtpStateStore(clock), sender, clock, new SecureRandomCodeGenerator(new SecureRandom(), 6));
+        limited.requestCode(PHONE, "203.0.113.7");
+        clock.advance(Duration.ofHours(1));
+
+        assertThat(limited.requestCode("+2250700000002", "203.0.113.7")).isInstanceOf(Sent.class);
+    }
+
+    @Test
+    void Given_GlobalHourlyCeilingReached_When_AnyoneRequests_Then_RefusedUntilWindowEnds() {
+        var limited = new OtpService(new OtpPolicy(6, Duration.ofMinutes(5), 3, 5, Duration.ofHours(1), Duration.ofHours(1), 100, 2),
+                new InMemoryOtpStateStore(clock), sender, clock, new SecureRandomCodeGenerator(new SecureRandom(), 6));
+        limited.requestCode(PHONE, "203.0.113.1");
+        limited.requestCode("+2250700000002", "203.0.113.2");
+
+        var result = limited.requestCode("+2250700000003", "203.0.113.3");
+
+        assertThat(result).isEqualTo(new RateLimited(START.plus(Duration.ofHours(1))));
+        assertThat(sender.phones).hasSize(2);
+    }
+
+    @Test
+    void Given_RefusedForTheNumber_When_Requested_Then_GlobalCeilingIsNotConsumed() {
+        var limited = new OtpService(new OtpPolicy(6, Duration.ofMinutes(5), 3, 1, Duration.ofHours(1), Duration.ofHours(1), 100, 2),
+                new InMemoryOtpStateStore(clock), sender, clock, new SecureRandomCodeGenerator(new SecureRandom(), 6));
+        limited.requestCode(PHONE, "203.0.113.1");
+        limited.requestCode(PHONE, "203.0.113.1");
+        limited.requestCode(PHONE, "203.0.113.1");
+
+        assertThat(limited.requestCode("+2250700000002", "203.0.113.2")).isInstanceOf(Sent.class);
+    }
+
+    @Test
+    void Given_NoAddress_When_Requested_Then_OnlyNumberAndGlobalLimitsApply() {
+        var limited = new OtpService(new OtpPolicy(6, Duration.ofMinutes(5), 3, 5, Duration.ofHours(1), Duration.ofHours(1), 1, 1000),
+                new InMemoryOtpStateStore(clock), sender, clock, new SecureRandomCodeGenerator(new SecureRandom(), 6));
+
+        assertThat(limited.requestCode(PHONE, null)).isInstanceOf(Sent.class);
+        assertThat(limited.requestCode("+2250700000002", null)).isInstanceOf(Sent.class);
+    }
+
+    @Test
+    void Given_Defaults_When_Read_Then_TwentyPerAddressAndThousandGlobalPerHour() {
+        var defaults = OtpPolicy.defaults();
+
+        assertThat(defaults.maxSendsPerAddress()).isEqualTo(20);
+        assertThat(defaults.maxSendsGlobal()).isEqualTo(1000);
+    }
 }

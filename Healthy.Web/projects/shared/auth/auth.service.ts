@@ -72,6 +72,8 @@ export class AuthService {
   readonly establishments = signal<EstablishmentMembership[]>([]);
   /** Identifiant du profil professionnel (claim `professional_id`, D7) ; `null` tant que Staff ne l'a pas synchronisé. */
   readonly professionalId = signal<string | null>(null);
+  /** Identifiant du patient (claim `patient_id`, D6 de l'itération 13) ; `null` tant que Patient ne l'a pas synchronisé. */
+  readonly patientId = signal<string | null>(null);
   /** Prénom saisi à l'inscription (claim `given_name` de la portée `profile`), ou `null` ; repris par « Mon profil » (RCT-12-18). */
   readonly givenName = signal<string | null>(null);
   /** Nom saisi à l'inscription (claim `family_name`), ou `null`. */
@@ -109,6 +111,7 @@ export class AuthService {
       this.effectiveRoles.set([]);
       this.establishments.set([]);
       this.professionalId.set(null);
+      this.patientId.set(null);
       this.givenName.set(null);
       this.familyName.set(null);
     }
@@ -140,6 +143,8 @@ export class AuthService {
     this.establishments.set(parseEstablishmentsClaim(parsed?.['establishments']));
     const professionalId = parsed?.['professional_id'];
     this.professionalId.set(typeof professionalId === 'string' && professionalId !== '' ? professionalId : null);
+    const patientId = parsed?.['patient_id'];
+    this.patientId.set(typeof patientId === 'string' && patientId !== '' ? patientId : null);
     this.givenName.set(nameClaim(parsed?.['given_name']));
     this.familyName.set(nameClaim(parsed?.['family_name']));
   }

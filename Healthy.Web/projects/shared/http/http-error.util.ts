@@ -69,6 +69,23 @@ function statusMessageKey(status: number): string {
 }
 
 /**
+ * Corps d'erreur exploitable : une opération à réponse vide (`204`) est lue en texte par le client généré
+ * (`responseType: 'text'`), si bien que son problem+json arrive en chaîne JSON ; il est alors décodé (ANO-13-003).
+ * Un texte qui n'est pas un objet JSON est ignoré.
+ */
+function problemBody(error: unknown): unknown {
+  if (typeof error !== 'string') {
+    return error;
+  }
+  try {
+    const parsed: unknown = JSON.parse(error);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Message traduit d'un code d'erreur stable (extension `code` du problem+json, format C11) : clé `errors.<code>`
  * (`auth.unauthenticated` donne `errors.auth.unauthenticated`). Retourne `null` si le code est absent ou si la clé n'existe pas.
  */
@@ -97,17 +114,17 @@ export function httpErrorDetail(err: unknown, transloco: Pick<TranslocoService, 
   if (!(err instanceof HttpErrorResponse)) {
     return transloco.translate('httpError.unexpected');
   }
-  const byCode = codeMessage(err.error, transloco);
+  const body = problemBody(err.error);
+  const byCode = codeMessage(body, transloco);
   if (byCode !== null) {
-    const { code, detail, errors } = err.error as { code: string; detail?: unknown; errors?: unknown };
+    const { code, detail, errors } = body as { code: string; detail?: unknown; errors?: unknown };
     // Les codes génériques des fabriques d'erreurs ne disent rien de la cause : le `detail` métier suit le message traduit.
     const businessDetail = GENERIC_CODES.has(code) && typeof detail === 'string' && detail.length > 0 ? [detail] : [];
-    const missing = missingDocumentsMessage(err.error, transloco);
+    const missing = missingDocumentsMessage(body, transloco);
     return [byCode, ...businessDetail, ...(missing ? [missing] : []), ...fieldErrorMessages(errors)].join(' ');
   }
   const key = statusMessageKey(err.status);
   const parts = [transloco.translate(key, { status: err.status })];
-  const body = err.error;
   if (body && typeof body === 'object') {
     const { detail, title, errors } = body as { detail?: unknown; title?: unknown; errors?: unknown };
     const apiMessages = [detail, ...fieldErrorMessages(errors)].filter(

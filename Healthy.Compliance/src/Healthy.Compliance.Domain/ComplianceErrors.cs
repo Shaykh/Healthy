@@ -20,4 +20,12 @@ public static class ComplianceErrors
     /// <summary>Justificatif introuvable (ou hors de la portée de l'utilisateur, la ressource n'est pas révélée).</summary>
     public static Error DocumentNotFound(Guid documentId) =>
         Error.NotFound("compliance.document_not_found", "Document", documentId);
+
+    /// <summary>Version de consentement autre que celle en vigueur (<c>400</c>).</summary>
+    public static readonly Error UnknownConsentVersion =
+        Error.Validation("compliance.unknown_consent_version", "The consent version is not the one currently in force.");
+
+    /// <summary>Seul un représentant légal accorde ou retire un consentement pour une personne à charge (<c>403</c>, RG-004).</summary>
+    public static readonly Error ConsentRequiresLegalRepresentative =
+        Error.Forbidden("compliance.consent_requires_legal_representative", "Only a legal representative can grant or revoke a consent for a dependent.");
 }

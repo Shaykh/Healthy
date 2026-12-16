@@ -106,3 +106,12 @@ dotnet test Healthy.Notification/Healthy.Notification.slnx --filter "Category=In
 ```
 
 Sur un poste Windows où Docker n'est disponible que sous WSL, voir la section « Tests » du [README racine](../README.md#tests).
+
+## SMS (itération 13, D8)
+
+Notification est le **seul émetteur de SMS** (port `ISmsSender`). `Sms:Provider` (`HEALTHY_SMS_PROVIDER`) vaut `Mailpit` par défaut : le **simulateur** dépose chaque SMS dans Mailpit (destinataire `<numéro sans +>@sms.seneya.local`, objet `SMS`, texte brut), lisible par l'API de Mailpit ; `Simulator` (mémoire) sert aux tests et est refusé en Production. **Aucun adaptateur HTTP d'agrégateur** à ce jour (contrat inconnu) : aucun SMS réel ne part.
+
+- **Projection `patient_contacts`** (table `PatientContacts`) alimentée par `patient.registered` et `patient.phone-changed`, purgée à `patient.account-deleted` (numéro effacé, ligne conservée comme pierre tombale : un événement de contact tardif est ignoré, REV-13-003) ; événements `personal` consommés par Notification seule (règle 6.3).
+- **SMS livrés** : changement de numéro (ancien et nouveau numéro), suppression demandée, suppression effective ; aucun SMS de bienvenue. Gabarits `fr` en ASCII de 160 caractères au plus.
+- **Journal `sms_log`** (table `SmsLogs`) : numéro masqué, gabarit, statut `sent`, jamais le texte ; index unique d'idempotence.
+- **Files** : `notification.patient.registered`, `.phone-changed`, `.deletion-requested`, `.account-deleted` (reprise à paliers puis `.dlq`).

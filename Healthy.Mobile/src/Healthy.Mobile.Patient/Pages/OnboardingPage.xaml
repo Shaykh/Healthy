@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             x:DataType="vm:OnboardingViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.OnboardingPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate onboarding.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+                <Label Style="{StaticResource HyH2}" Text="{loc:Translate onboarding.title}" SemanticProperties.HeadingLevel="Level1" />
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+
+                <!-- Étape 1 : profil (RG-003 : refus sous 18 ans, message traduit en haut de l'écran). -->
+                <VerticalStackLayout Spacing="{StaticResource HySpace16}" IsVisible="{Binding IsProfileStep}">
+                    <Label Style="{StaticResource HyH4}" Text="{loc:Translate onboarding.step_profile}" />
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate onboarding.intro}" />
+                    <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate common.required_hint}" />
+                    <controls:ProfileFormView BindingContext="{Binding Profile}" />
+                    <Button Text="{loc:Translate onboarding.continue}" Command="{Binding SubmitProfileCommand}" AutomationId="OnboardingContinueButton" />
+                </VerticalStackLayout>
+
+                <!-- Étape 2 : textes en vigueur (getConsentRequirements), à cocher avant de continuer (RG-009). -->
+                <VerticalStackLayout Spacing="{StaticResource HySpace16}" IsVisible="{Binding IsConsentsStep}">
+                    <Label Style="{StaticResource HyH4}" Text="{loc:Translate onboarding.step_consents}" />
+                    <VerticalStackLayout Spacing="{StaticResource HySpace12}" BindableLayout.ItemsSource="{Binding Consents.Requirements}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RequirementItem">
+                                <Border Style="{StaticResource HyCard}" Padding="12">
+                                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                                        <Label Style="{StaticResource HyH4}" Text="{Binding KindKey, Converter={StaticResource TranslateKey}}" />
+                                        <Label Style="{StaticResource HyBodySm}" Text="{Binding Version, StringFormat='v{0}'}" />
+                                        <Label Style="{StaticResource HyBody}" Text="{Binding Text}" />
+                                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                                            <CheckBox IsChecked="{Binding IsAccepted, Mode=TwoWay}" AutomationId="AcceptCheckBox" SemanticProperties.Description="{loc:Translate consents.accept_label}" />
+                                            <Label Style="{StaticResource HyBody}" Text="{loc:Translate consents.accept_label}" VerticalOptions="Center" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Button Text="{loc:Translate onboarding.finish}" Command="{Binding SubmitConsentsCommand}" AutomationId="OnboardingFinishButton" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsDone}">
+                    <Label Style="{StaticResource HyH3}" Text="{loc:Translate onboarding.done.title}" AutomationId="OnboardingDone" />
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate onboarding.done.body}" />
+                    <Button Text="{loc:Translate onboarding.done.button}" Clicked="OnDoneClicked" AutomationId="OnboardingDoneButton" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,25 @@
+<section class="deletion">
+  <app-ui-page-header [title]="'deletion.title' | transloco" [intro]="'deletion.intro' | transloco" />
+
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="deletion__error">{{ message }}</app-ui-notice>
+  }
+
+  @if (requested(); as request) {
+    <app-ui-notice severity="success" class="deletion__requested">
+      <strong>{{ 'deletion.requestedTitle' | transloco }}</strong>
+      <p>{{ 'deletion.requestedText' | transloco: { date: (request.effectiveAt | date: 'yyyy-MM-dd') } }}</p>
+    </app-ui-notice>
+    <button mat-flat-button type="button" class="deletion__logout" (click)="logout()">{{ 'deletion.logout' | transloco }}</button>
+  } @else {
+    <app-ui-section-card [title]="'deletion.whatTitle' | transloco">
+      <ul class="deletion__effects">
+        <li>{{ 'deletion.effects.delay' | transloco }}</li>
+        <li>{{ 'deletion.effects.cancel' | transloco }}</li>
+        <li>{{ 'deletion.effects.anonymise' | transloco }}</li>
+        <li>{{ 'deletion.effects.billing' | transloco }}</li>
+      </ul>
+      <button mat-flat-button type="button" class="deletion__ask" [disabled]="busy()" (click)="ask()">{{ 'deletion.ask' | transloco }}</button>
+    </app-ui-section-card>
+  }
+</section>

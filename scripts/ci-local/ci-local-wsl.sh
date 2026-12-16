@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ci-local-wsl.sh : volet Docker de ci-local.sh, exécuté sous WSL.
-#   jobs integration, keycloak et e2e de ci.yml ; semgrep et gitleaks de code-security.yml.
+#   jobs integration, keycloak, e2e et k8s de ci.yml ; semgrep et gitleaks de code-security.yml.
 # Les versions (image semgrep, gitleaks) sont celles de code-security.yml : les tenir alignées.
 # Usage (appelé par ci-local.sh) : bash ci-local-wsl.sh <dépôt /mnt/c/...> <dossier de sortie /mnt/c/...>
 #
@@ -22,6 +22,14 @@ log() { echo "$(date +%H:%M:%S) [wsl] $*" >> "$S"; }
 rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude /Healthy.Web/dist --exclude .angular --exclude target "$SRC/" "$WORK/"
 cd "$WORK" || exit 2
 log "copy ready: $(git log --oneline -1)"
+
+# --- k8s : manifestes de recette (job k8s ; binaires à somme vérifiée dans ~/.local/bin) ---
+(
+  export PATH="$HOME/.local/bin:$PATH"
+  bash deploy/scripts/install-tools.sh kustomize kubeconform > "$OUT/k8s.log" 2>&1 \
+    && bash deploy/scripts/validate-k8s.sh >> "$OUT/k8s.log" 2>&1
+  log "k8s exit=$?"
+)
 
 # --- semgrep et gitleaks (lecture seule, en arrière-plan) ---
 (

@@ -1,0 +1,38 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-uses-keycloak-to-keycloak
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  # Sortie des pods `uses-keycloak` vers keycloak, et entrée correspondante sur keycloak.
+  podSelector:
+    matchLabels:
+      healthy.seneya/uses-keycloak: "true"
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: keycloak
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-keycloak-from-uses-keycloak
+  labels:
+    app.kubernetes.io/part-of: seneya
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              healthy.seneya/uses-keycloak: "true"
+      ports:
+        - {protocol: TCP, port: 8080}

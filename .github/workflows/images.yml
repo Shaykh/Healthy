@@ -1,13 +1,13 @@
 name: images
 
-# Container images (9 published components: 7 APIs, Gateway, back-office), Iteration 06, Task 10 (D11, D12, D35, D37).
+# Container images (16 published components: 9 APIs, Gateway, 3 web applications, migrations job, Keycloak, MinIO), Iteration 06, Task 10 (D11, D12, D35, D37).
 #   - pull_request: build + Trivy scan, no publication;
 #   - push on develop: build + scan, then publication on GHCR (tags sha-<short> and develop);
 #   - workflow_call (from release.yml, tag vX.Y.Z): build + scan, then publication (tags X.Y.Z and X.Y).
 # A vulnerable image is never pushed: the scan job must succeed before the publish job starts, and the publish job scans the
 # image it has just built (same builder) before pushing it (D37).
 # SLSA provenance and SPDX SBOM are attached by Buildx (D35): no attest-build-provenance, no id-token, no attestations.
-# The `migrations` image is a local helper of the "full" compose and is not published.
+# The `migrations`, `keycloak` and `minio` images are published too: the recette cluster (deploy/k8s, Flux) pulls them.
 on:
   pull_request:
     branches: [develop, main]
@@ -48,6 +48,8 @@ jobs:
           - { component: appointment-api, dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile }
           - { component: billing-api, dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile }
           - { component: backoffice, dockerfile: Healthy.Web/projects/backoffice/Dockerfile }
+          - { component: patient-web, dockerfile: Healthy.Web/projects/patient-web/Dockerfile }
+          - { component: pro-portal, dockerfile: Healthy.Web/projects/pro-portal/Dockerfile }
           - { component: compliance-api, dockerfile: Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile }
           - { component: directory-api, dockerfile: Healthy.Directory/src/Healthy.Directory.Api/Dockerfile }
           - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
@@ -56,6 +58,9 @@ jobs:
           - { component: notification-api, dockerfile: Healthy.Notification/src/Healthy.Notification.Api/Dockerfile }
           - { component: patient-api, dockerfile: Healthy.Patient/src/Healthy.Patient.Api/Dockerfile }
           - { component: staff-api, dockerfile: Healthy.Staff/src/Healthy.Staff.Api/Dockerfile }
+          - { component: migrations, dockerfile: docker/migrations/Dockerfile }
+          - { component: keycloak, dockerfile: docker/keycloak/Dockerfile }
+          - { component: minio, dockerfile: docker/minio/Dockerfile, context: ./docker/minio }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -79,7 +84,7 @@ jobs:
       - name: Build image (local, not pushed)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: ${{ matrix.context || '.' }}
           file: ${{ matrix.dockerfile }}
           push: false
           load: true
@@ -141,6 +146,8 @@ jobs:
           - { component: appointment-api, dockerfile: Healthy.Appointment/src/Healthy.Appointment.Api/Dockerfile }
           - { component: billing-api, dockerfile: Healthy.Billing/src/Healthy.Billing.Api/Dockerfile }
           - { component: backoffice, dockerfile: Healthy.Web/projects/backoffice/Dockerfile }
+          - { component: patient-web, dockerfile: Healthy.Web/projects/patient-web/Dockerfile }
+          - { component: pro-portal, dockerfile: Healthy.Web/projects/pro-portal/Dockerfile }
           - { component: compliance-api, dockerfile: Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile }
           - { component: directory-api, dockerfile: Healthy.Directory/src/Healthy.Directory.Api/Dockerfile }
           - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
@@ -149,6 +156,9 @@ jobs:
           - { component: notification-api, dockerfile: Healthy.Notification/src/Healthy.Notification.Api/Dockerfile }
           - { component: patient-api, dockerfile: Healthy.Patient/src/Healthy.Patient.Api/Dockerfile }
           - { component: staff-api, dockerfile: Healthy.Staff/src/Healthy.Staff.Api/Dockerfile }
+          - { component: migrations, dockerfile: docker/migrations/Dockerfile }
+          - { component: keycloak, dockerfile: docker/keycloak/Dockerfile }
+          - { component: minio, dockerfile: docker/minio/Dockerfile, context: ./docker/minio }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -188,7 +198,7 @@ jobs:
       - name: Build image (local, not pushed)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: ${{ matrix.context || '.' }}
           file: ${{ matrix.dockerfile }}
           push: false
           load: true
@@ -216,7 +226,7 @@ jobs:
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: ${{ matrix.context || '.' }}
           file: ${{ matrix.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}

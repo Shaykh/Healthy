@@ -13,6 +13,10 @@ public class HealthyApiHttpClientTests
     private sealed class Source : IAccessTokenSource
     {
         public string? AccessToken { get; set; } = "token-1";
+
+        public DateTimeOffset? AccessTokenExpiresAt => null;
+
+        public Task<bool> RefreshAccessTokenAsync(string? staleAccessToken, CancellationToken cancellationToken = default) => Task.FromResult(false);
     }
 
     private static ServiceProvider CreateProvider(HttpMessageHandler stub, string baseUrl = "http://gateway.test:5160")

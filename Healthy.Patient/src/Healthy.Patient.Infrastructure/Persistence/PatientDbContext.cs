@@ -1,3 +1,5 @@
+using Healthy.Patient.Domain.Accounts;
+using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
@@ -9,12 +11,18 @@ namespace Healthy.Patient.Infrastructure.Persistence;
 /// Contexte de base de données Entity Framework Core des patients.
 /// Implémente <c>IHasOutbox</c> pour l'outbox transactionnelle (même transaction de base de données que les données métier).
 /// </summary>
-public sealed class PatientDbContext(DbContextOptions<PatientDbContext> options) : DbContext(options), IHasOutbox
+public sealed class PatientDbContext(DbContextOptions<PatientDbContext> options) : DbContext(options), IHasOutbox, IProcessedMessageStoreDbContext
 {
     private readonly AuditableEntityInterceptor _auditableEntityInterceptor = new();
 
     public DbSet<PatientAggregate> Patients { get; set; } = null!;
     public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
+    public DbSet<Coverage> Coverages { get; set; } = null!;
+    public DbSet<Dependency> Dependencies { get; set; } = null!;
+    public DbSet<DeletionRequest> DeletionRequests { get; set; } = null!;
+
+    /// <inheritdoc />
+    public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -25,6 +33,13 @@ public sealed class PatientDbContext(DbContextOptions<PatientDbContext> options)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PatientDbContext).Assembly);
+        modelBuilder.Entity<ProcessedIntegrationMessage>(e =>
+        {
+            e.ToTable("ProcessedIntegrationMessages");
+            e.HasKey(x => x.MessageId);
+            e.Property(x => x.MessageId).HasMaxLength(512);
+            e.Property(x => x.ExpiresAtUtc).IsRequired();
+        });
         modelBuilder.Entity<OutboxMessage>(e =>
         {
             e.ToTable("OutboxMessages");

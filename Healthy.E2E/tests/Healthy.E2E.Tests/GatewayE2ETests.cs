@@ -47,6 +47,37 @@ public sealed class GatewayE2ETests
 
     #endregion
 
+    #region Routes anonymes du contrat
+
+    // Anomalie de l'itération 12 corrigée à l'itération 13 : la politique de repli de la Gateway refusait en 401 les routes publiques du contrat (POL-100).
+    // Seules les opérations anonymes déjà implémentées par un service sont appelées : search, fiches professionnelle et établissement de l'annuaire
+    // n'existent pas encore dans Directory (le service refuserait lui-même en 401) ; leurs routes de Gateway sont couvertes par AnonymousRoutesContractTests.
+    // Les statuts métier (200, 400, 404) importent peu ici : seul le refus d'authentification (401) et les erreurs serveur sont exclus.
+    [Theory]
+    [InlineData("/api/v1/directory/referentials/specialties")]
+    [InlineData("/api/v1/consents/requirements")]
+    public async Task Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401(string path)
+    {
+        var response = await _fixture.GetAsync(path, authenticated: false);
+
+        response.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized, path);
+        ((int)response.StatusCode).ShouldBeLessThan(500, path);
+    }
+
+    [Fact]
+    public async Task Gateway_ProtectedDirectoryRoute_WithoutToken_IsStillRefusedWith401()
+    {
+        // Le détail d'un référentiel (/{kind}/{code}) n'est pas anonyme : la route anonyme dédiée ne doit pas l'ouvrir.
+        if (_fixture.AuthMode != E2EAuthMode.Keycloak)
+            return; // en mode Development, aucune route n'exige de jeton
+
+        var response = await _fixture.GetAsync("/api/v1/directory/referentials/specialties/x", authenticated: false);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    #endregion
+
     #region Routage Gateway vers API (requêtes authentifiées)
 
     // Routes réellement exposées : pas de liste à la racine pour Appointment, MedicalRecords et Notification.

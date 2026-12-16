@@ -1,0 +1,31 @@
+# Sources Git de l'environnement de recette (D14). Flux TIRE le dépôt : aucun accès entrant au cluster depuis GitHub.
+# Deux GitRepository sur la même branche `deploy/recette` (jamais `develop`) :
+#   - healthy-recette         : lecture seule (jeton ou clé de déploiement en lecture), lu par la Kustomization ;
+#   - healthy-recette-writer  : jeton avec droit d'écriture, lu UNIQUEMENT par l'automatisation d'images (poussée des digests sur
+#                               deploy/recette). Protéger `develop` et `main` par des règles de branche : ce jeton ne doit pas pouvoir y pousser.
+# Secrets (créés à la main, voir docs/RUNBOOKS.md) : healthy-git-read et healthy-git-write, dans l'espace flux-system.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: healthy-recette
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: https://github.com/Shaykh/Healthy.git
+  ref:
+    branch: deploy/recette
+  secretRef:
+    name: healthy-git-read
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: healthy-recette-writer
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: https://github.com/Shaykh/Healthy.git
+  ref:
+    branch: deploy/recette
+  secretRef:
+    name: healthy-git-write

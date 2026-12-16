@@ -73,7 +73,7 @@ Routes de `PatientsController`, disponibles sous `/api/patients` et `/api/v1/pat
 
 ## Événements d'intégration
 
-Le service publie deux événements, écrits dans l'outbox par les handlers d'événements de domaine (`IOutboxWriter`) ; il n'en consomme aucun. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
+Le service publie les deux événements hérités ci-dessous (les événements des comptes patients sont listés en fin de document), écrits dans l'outbox par les handlers d'événements de domaine (`IOutboxWriter`) ; il consomme ses propres événements pour la synchronisation Keycloak (voir « Comptes patients »). Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
 
 | Routing key | Déclencheur | Consommateurs |
 | --- | --- | --- |
@@ -89,3 +89,15 @@ dotnet test Healthy.Patient/Healthy.Patient.slnx --filter "Category=Integration"
 ```
 
 Sur un poste Windows où Docker n'est disponible que sous WSL, voir la section « Tests » du [README racine](../README.md#tests).
+
+## Comptes patients (itération 13)
+
+Le service porte désormais le **compte patient** (D6) : la table héritée `Patients` est étendue (sexe, adresse, code commune, contact d'urgence, `KeycloakUserId`, statut, dates de suppression), avec `Coverages` (couvertures déclaratives, `verified = false`, RG-006), `Dependencies` (proches, deux responsables au plus, RG-004) et `DeletionRequests`. Les routes et événements hérités ci-dessus ne changent pas.
+
+- **Routes `self`** (POL-120, `/api/v1/patients/me`) : profil (`GET`/`PUT`, création au premier appel, `patient.underage` sous 18 ans, `missingFields`), proches (`GET`, `POST`, `PUT`/`DELETE` par identifiant, `POST …/{dependentId}/guardians`) et `POST deletion-request`. `[Idempotent]` sur les créations.
+- **Support** (POL-193) : `supportSearchAccounts`, `supportGetAccount`, `supportChangePatientPhone`, lus par la vue `support_patient_accounts` (téléphone masqué sauf les deux derniers chiffres) ; chaque consultation et changement publie `patient.admin-action-recorded`.
+- **Isolation** : RLS par `app.patient_id` ; accès système à `Patients` par le paramètre de session `app.patient_system` (portée `IPatientSystemAccess`, motifs fermés, jamais actif par défaut).
+- **Synchronisation Keycloak** : port `IPatientIdentityAdmin` (adaptateur sur le client confidentiel `healthy-patient-admin` du realm `patients`, secret `HEALTHY_KC_PATIENT_ADMIN_SECRET` ; simulateur pour les tests) déclenché par ses propres événements (files `patient.identity-sync.*`, rejouables depuis la DLQ) : claim `patient_id`, changement de numéro, révocation des sessions, suppression du compte.
+- **Suppression de compte** (D10) : effective à +30 jours, annulée par la première requête authentifiée suivante ; tâche de fond horaire `AccountDeletionHostedService` (`FOR UPDATE SKIP LOCKED`) qui anonymise puis publie `patient.account-deleted`.
+- **Événements publiés** : `patient.registered`, `patient.profile-updated`, `patient.dependent-*`, `patient.phone-changed`, `patient.deletion-requested`, `patient.deletion-cancelled`, `patient.account-deleted`, `patient.admin-action-recorded` (statut « Réalisé (itération 13) » au [catalogue](../docs/events/catalogue-evenements.md)). Le téléphone ne figure que dans `patient.registered` et `patient.phone-changed` (règle 6.3).
+- **Exploitation** : rejeu de la synchronisation et tâche de suppression dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md).

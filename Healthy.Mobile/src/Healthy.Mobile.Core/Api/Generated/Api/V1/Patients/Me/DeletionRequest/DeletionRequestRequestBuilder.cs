@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.DeletionRequest
         {
         }
         /// <summary>
-        /// Demander la suppression de mon compte (effective après 30 jours)
+        /// La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l&apos;échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d&apos;une personne à charge (un autre représentant légal lui-même en attente de suppression ne compte pas), et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.DeletionRequest"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -42,6 +42,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.DeletionRequest
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.DeletionRequest?> PostAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -57,11 +58,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.DeletionRequest
                 { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.DeletionRequest>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.DeletionRequest.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Demander la suppression de mon compte (effective après 30 jours)
+        /// La suppression prend effet 30 jours après la demande (`deletionEffectiveAt` du profil) et toutes les sessions du compte sont révoquées ; une reconnexion avant l&apos;échéance annule la demande (`patient.deletion-cancelled`, RG-007). Refus `409` `patient.deletion_blocked_by_dependent` si le patient est le seul représentant légal d&apos;une personne à charge (un autre représentant légal lui-même en attente de suppression ne compte pas), et `409` `patient.deletion_already_requested` si une demande est déjà en cours. Publie `patient.deletion-requested`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

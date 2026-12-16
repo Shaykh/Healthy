@@ -1,0 +1,28 @@
+.profile {
+  display: block;
+  max-inline-size: 64rem;
+  margin: 0 auto;
+}
+
+.profile__form {
+  display: grid;
+  gap: var(--hy-space-16);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.profile__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+}
+
+.profile__hint {
+  margin: 0 0 var(--hy-space-16);
+  color: var(--hy-color-text-secondary);
+}
+
+.profile__incomplete ul {
+  margin: var(--hy-space-8) 0 0;
+  padding-inline-start: var(--hy-space-24);
+}

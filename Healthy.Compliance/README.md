@@ -36,9 +36,15 @@ Port `IDocumentStore` : adaptateur S3 (`AWSSDK.S3`, compatible MinIO) ou simulat
 
 Table `admin_audit_log`, **ajout seul** : la migration retire `UPDATE`, `DELETE` et `TRUNCATE` au rôle `healthy_app` (test sur base réelle). Alimentée de façon idempotente (`source_event_id`) par `staff.admin-action-recorded` et `directory.admin-action-recorded`, et directement par les lectures de justificatifs (`read-document`, `read-documents`). Requête de consultation : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md).
 
+## Consentements (itération 13, D4, D5)
+
+Table `consents` (transverse au patient, **RLS `patient_isolation`** par `app.patient_id`, étendue aux personnes à charge par la projection `guardianships`), un consentement par version de texte ; le retrait conserve la ligne, le rétablissement en crée une nouvelle (index unique sur le consentement actif d'une nature). Routes : `getConsentRequirements` (anonyme), `listMyConsents` (`consentsComplete`, RG-009), `grantConsent` (`Idempotency-Key`), `revokeConsent`. Textes et versions en vigueur : `Consents:CurrentVersions` (liste de `Kind`, `Version`, `Required`, `Text` ; textes provisoires `2026-12` dans `appsettings.json`) ; toute autre version : `400` `compliance.unknown_consent_version`. Pour une personne à charge, seul un **représentant légal** accorde ou retire (`403` `compliance.consent_requires_legal_representative` pour un aidant, `404` hors portée). Les consentements sont conservés après `patient.account-deleted` (preuve, RG-007 : événement non consommé).
+
+La projection `guardianships` (table par service, code générique dans `Healthy.Shared.Infrastructure.Guardianships`) est alimentée de façon idempotente et insensible à l'ordre par `patient.dependent-added`, `-guardian-added`, `-updated` et `-removed` (pierre tombale du retrait) ; `IGuardianshipReader` la lit (`IsGuardianAsync`, `IsLegalRepresentativeAsync`).
+
 ## Événements
 
-Publié : `compliance.verification-document-added` (identifiants seulement, jamais le nom du fichier). Consommés : `staff.admin-action-recorded`, `directory.admin-action-recorded`. Fiches : [catalogue](../docs/events/catalogue-evenements.md).
+Publiés : `compliance.verification-document-added` (identifiants seulement, jamais le nom du fichier), `compliance.consent-granted` et `compliance.consent-revoked` (identifiants, nature et version). Consommés : `staff.admin-action-recorded`, `directory.admin-action-recorded`, `patient.admin-action-recorded` (journal d'audit) et `patient.dependent-*` (projection `guardianships`). Fiches : [catalogue](../docs/events/catalogue-evenements.md).
 
 ## Tests
 

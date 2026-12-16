@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Item.Revoke
         {
         }
         /// <summary>
-        /// Retirer un consentement
+        /// Le retrait conserve la ligne (historique) ; un nouveau `grantConsent` le rétablit (US-005). Refus `403` `compliance.consent_requires_legal_representative` pour un aidant. `404` hors de la portée du demandeur. Publie `compliance.consent-revoked`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Consent"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -63,7 +63,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.Item.Revoke
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Consent>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Consent.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Retirer un consentement
+        /// Le retrait conserve la ligne (historique) ; un nouveau `grantConsent` le rétablit (US-005). Refus `403` `compliance.consent_requires_legal_representative` pour un aidant. `404` hors de la portée du demandeur. Publie `compliance.consent-revoked`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

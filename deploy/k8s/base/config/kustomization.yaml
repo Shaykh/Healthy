@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Valeurs par défaut inertes : l'overlay de l'environnement les remplace (behavior: merge). Les secrets ne sont jamais ici
+# (Secret `healthy-secrets`, créé par deploy/scripts/create-secrets-recette.sh).
+configMapGenerator:
+  - name: healthy-config
+    literals:
+      - ASPNETCORE_ENVIRONMENT=Staging
+      - Authentication__Realms__Professionals__Authority=http://keycloak:8080/realms/professionals
+      - Authentication__Realms__Patients__Authority=http://keycloak:8080/realms/patients
+      - Authentication__RequireHttpsMetadata=false
+      - Authentication__Audience=healthy-api
+      - Redis__ConnectionString=redis:6379
+      - GATEWAY_PUBLIC_URL=https://api.invalid
+      - KEYCLOAK_PUBLIC_URL=https://auth.invalid
+      - MINIO_PUBLIC_URL=https://s3.invalid
+      - INVITATIONS_BASE_URL=https://pro.invalid/invitation
+      - EMAIL_FROM=noreply@seneya.local
+      - VERIFICATION_TEAM_EMAIL=verification@seneya.local
+      - SMS_MAX_SENDS_PER_ADDRESS=20
+      - SMS_MAX_SENDS_GLOBAL=1000
+      - SMS_TRUSTED_PROXIES=

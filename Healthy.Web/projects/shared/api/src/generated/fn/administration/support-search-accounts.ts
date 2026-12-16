@@ -17,18 +17,20 @@ export interface SupportSearchAccounts$Params {
  * Champs à renvoyer, séparés par des virgules (sobriété réseau)
  */
   fields?: string;
-  phone?: string;
-  email?: string;
+
+/**
+ * Numéro E.164 exact, ex. +2250700000001
+ */
+  phone: string;
 }
 
-export function supportSearchAccounts(http: HttpClient, rootUrl: string, params?: SupportSearchAccounts$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedPatientSummaries>> {
+export function supportSearchAccounts(http: HttpClient, rootUrl: string, params: SupportSearchAccounts$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedPatientSummaries>> {
   const rb = new RequestBuilder(rootUrl, supportSearchAccounts.PATH, 'get');
   if (params) {
     rb.query('page', params.page, {});
     rb.query('pageSize', params.pageSize, {});
     rb.query('fields', params.fields, {});
     rb.query('phone', params.phone, {});
-    rb.query('email', params.email, {});
   }
 
   return http.request(

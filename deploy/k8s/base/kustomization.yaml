@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace
+  - config
+  - network-policies
+  - postgres
+  - rabbitmq
+  - redis
+  - mailpit
+  - minio
+  - keycloak
+  - migrations
+  - appointment-api
+  - billing-api
+  - inventory-api
+  - medicalrecords-api
+  - notification-api
+  - patient-api
+  - staff-api
+  - directory-api
+  - compliance-api
+  - gateway
+  - backoffice
+  - patient-web
+  - pro-portal

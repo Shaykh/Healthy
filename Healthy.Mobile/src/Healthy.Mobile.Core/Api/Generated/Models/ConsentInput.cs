@@ -16,9 +16,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>The kind property</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.ConsentInput_kind? Kind { get; set; }
-        /// <summary>The patientId property</summary>
+        /// <summary>Personne à charge concernée ; absent, le demandeur</summary>
         public Guid? PatientId { get; set; }
-        /// <summary>The version property</summary>
+        /// <summary>Version en vigueur du texte (`getConsentRequirements`) ; toute autre est refusée (`compliance.unknown_consent_version`)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Version { get; set; }

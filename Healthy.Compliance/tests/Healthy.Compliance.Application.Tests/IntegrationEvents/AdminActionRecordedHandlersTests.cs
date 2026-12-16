@@ -4,6 +4,7 @@ using Healthy.Compliance.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Directory;
+using Healthy.Shared.IntegrationEvents.Patient;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -79,6 +80,29 @@ public sealed class AdminActionRecordedHandlersTests
 
         _repository.Verify(r => r.AppendAsync(
             It.Is<AdminAuditEntry>(e => e.Source == "directory" && e.SubjectId == "specialties/CARDIO" && e.Reason == "new specialty" && e.SourceEventId == integrationEvent.EventId),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_PatientAuditEvent_When_Handled_Then_EntryAppendedWithPatientSource()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+        var integrationEvent = new PatientAdminActionRecordedIntegrationEvent
+        {
+            ActorId = "kc-support",
+            ActorRoles = ["support"],
+            Action = "support-change-phone",
+            SubjectKind = "patient",
+            SubjectId = Guid.NewGuid().ToString(),
+            Reason = "identity checked by phone",
+            OccurredAt = DateTime.UtcNow
+        };
+
+        await new PatientAdminActionRecordedIntegrationEventHandler(_repository.Object, NullLogger<PatientAdminActionRecordedIntegrationEventHandler>.Instance)
+            .HandleAsync(integrationEvent);
+
+        _repository.Verify(r => r.AppendAsync(
+            It.Is<AdminAuditEntry>(e => e.Source == "patient" && e.SubjectKind == "patient" && e.Action == "support-change-phone" && e.SourceEventId == integrationEvent.EventId),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 }

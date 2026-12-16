@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { Api, getMyPatientProfile } from '@healthy/shared/api';
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { ActiveEstablishmentService, ESTABLISHMENT_HEADER } from '@healthy/shared/establishment';
 import { GATEWAY_CONFIG } from '@healthy/shared/http';
@@ -59,6 +60,21 @@ describe('appConfig (patient-web)', () => {
     const request = controller.expectOne(`${gatewayUrl}/api/v1/directory/search`);
     expect(request.request.headers.has(ESTABLISHMENT_HEADER)).toBe(false);
     request.flush({});
+  });
+
+  it('Given_TheGeneratedApiClient_When_ACallIsMade_Then_ItTargetsTheGatewayWithTheBearerToken', async () => {
+    // Recette de l'itération 13 (ANO-13-001) : sans provideHealthyApi, le client généré visait https://api.healthy.ci
+    // (net::ERR_NAME_NOT_RESOLVED) et l'accueil n'offrait pas de lien pour terminer l'inscription.
+    vi.spyOn(TestBed.inject(AuthService), 'getAccessToken').mockReturnValue('jwt-1');
+    const gatewayUrl = TestBed.inject(GATEWAY_CONFIG).gatewayUrl;
+
+    const call = TestBed.inject(Api).invoke(getMyPatientProfile);
+
+    await flushPromises();
+    const request = controller.expectOne((r) => r.url === `${gatewayUrl}/api/v1/patients/me`);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-1');
+    request.flush({ id: 'p-1' });
+    await expect(call).resolves.toMatchObject({ id: 'p-1' });
   });
 
   it('Given_AGatewayCall_When_Sent_Then_TheCorrelationIdInterceptorIsRegistered', async () => {

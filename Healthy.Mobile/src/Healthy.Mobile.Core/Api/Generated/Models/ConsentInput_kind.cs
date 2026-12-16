@@ -8,6 +8,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     public enum ConsentInput_kind
     #pragma warning restore CS1591
     {
+        [EnumMember(Value = "terms_of_use")]
+        #pragma warning disable CS1591
+        Terms_of_use,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "data_processing")]
+        #pragma warning disable CS1591
+        Data_processing,
+        #pragma warning restore CS1591
         [EnumMember(Value = "health_data_processing")]
         #pragma warning disable CS1591
         Health_data_processing,

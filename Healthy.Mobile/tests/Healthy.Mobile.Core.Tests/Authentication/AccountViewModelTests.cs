@@ -233,4 +233,35 @@ public class AccountViewModelTests
 
         viewModel.State.ShouldBe(AccountState.SignedIn);
     }
+
+
+    [Theory]
+    [InlineData(AccountMessage.None, "")]
+    [InlineData(AccountMessage.SessionExpired, "account.message.session_expired")]
+    [InlineData(AccountMessage.SignInFailed, "account.message.signin_failed")]
+    [InlineData(AccountMessage.UnlockDenied, "account.message.unlock_denied")]
+    [InlineData(AccountMessage.NoDeviceLock, "account.message.no_device_lock")]
+    [InlineData(AccountMessage.Unavailable, "account.message.unavailable")]
+    public void Given_Message_When_ReadingMessageKey_Then_ResourceKeyMatches(AccountMessage message, string expectedKey)
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.Message = message;
+
+        viewModel.MessageKey.ShouldBe(expectedKey);
+        viewModel.HasMessage.ShouldBe(message != AccountMessage.None);
+    }
+
+    [Theory]
+    [InlineData(true, "account.gateway.ok")]
+    [InlineData(false, "account.gateway.ko")]
+    [InlineData(null, "account.gateway.pending")]
+    public void Given_GatewayState_When_ReadingStatusKey_Then_ResourceKeyMatches(bool? reachable, string expectedKey)
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.GatewayReachable = reachable;
+
+        viewModel.GatewayStatusKey.ShouldBe(expectedKey);
+    }
 }

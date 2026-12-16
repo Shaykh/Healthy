@@ -15,14 +15,19 @@ namespace Healthy.Compliance.IntegrationTests.Infrastructure;
 /// <param name="postgresConnectionString">Chaîne de connexion de la base de test (superutilisateur : les migrations créent le schéma).</param>
 /// <param name="rabbitConnectionString">Chaîne <c>amqp://</c> du courtier, ou vide.</param>
 /// <param name="exchange">Exchange unique du test, ou vide sans courtier.</param>
+/// <param name="migrationConnectionString">Chaîne du rôle propriétaire qui migre le schéma (RLS : l'API tourne alors sous <c>healthy_app</c>), ou <see langword="null"/>.</param>
 /// <param name="documentStoreSettings">Réglages <c>DocumentStore:*</c> à imposer (clé sans préfixe) ; par défaut <c>Provider=Simulator</c>.</param>
 public sealed class ComplianceApiFactory(
     string postgresConnectionString,
     string rabbitConnectionString = "",
     string exchange = "",
-    IReadOnlyDictionary<string, string>? documentStoreSettings = null)
+    IReadOnlyDictionary<string, string>? documentStoreSettings = null,
+    string? migrationConnectionString = null)
     : ApiFactoryBase<Program, ComplianceDbContext>(postgresConnectionString, rabbitConnectionString, exchange)
 {
+    /// <inheritdoc />
+    protected override string MigrationConnectionString => migrationConnectionString ?? postgresConnectionString;
+
     /// <inheritdoc />
     protected override bool UseTestAuthentication => false;
 

@@ -4,6 +4,7 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="errors.access.out_of_scope" xml:space="preserve"><value>Item not found or outside your scope.</value></data>
   <data name="errors.common.validation" xml:space="preserve"><value>The submitted data is invalid.</value></data>
   <data name="errors.common.conflict" xml:space="preserve"><value>Conflict with the current state of the data.</value></data>
   <data name="errors.common.duplicate" xml:space="preserve"><value>This item already exists.</value></data>
@@ -56,4 +57,18 @@
   <data name="errors.compliance.unknown_document_kind" xml:space="preserve"><value>The document type is unknown.</value></data>
   <data name="errors.compliance.unsupported_file_type" xml:space="preserve"><value>File type not accepted: PDF, JPEG or PNG only.</value></data>
   <data name="errors.verification.reason_required" xml:space="preserve"><value>A reason is required.</value></data>
+  <data name="errors.patient.underage" xml:space="preserve"><value>You must be 18 to create an account. An adult can add this person as a dependent from their own account.</value></data>
+  <data name="errors.patient.phone_already_used" xml:space="preserve"><value>This phone number is already used by another account.</value></data>
+  <data name="errors.patient.guardian_limit_reached" xml:space="preserve"><value>This person already has two guardians: no more can be added.</value></data>
+  <data name="errors.patient.last_legal_representative" xml:space="preserve"><value>This operation would leave a minor without a legal representative.</value></data>
+  <data name="errors.patient.deletion_blocked_by_dependent" xml:space="preserve"><value>You are the only legal representative of a dependent: add another guardian or remove this dependent before deleting your account.</value></data>
+  <data name="errors.patient.deletion_already_requested" xml:space="preserve"><value>An account deletion has already been requested.</value></data>
+  <data name="errors.patient.invalid_coverage" xml:space="preserve"><value>The coverage information is invalid.</value></data>
+  <data name="errors.patient.invalid_phone" xml:space="preserve"><value>The phone number is invalid: enter it in international format, for example +2250700000000.</value></data>
+  <data name="errors.patient.legal_representative_required" xml:space="preserve"><value>Only a legal representative can perform this action.</value></data>
+  <data name="errors.patient.not_found" xml:space="preserve"><value>This patient was not found.</value></data>
+  <data name="errors.patient.profile_not_found" xml:space="preserve"><value>Your profile does not exist yet: complete your registration.</value></data>
+  <data name="errors.compliance.consent_requires_legal_representative" xml:space="preserve"><value>Only a legal representative can grant or withdraw a consent for this dependent.</value></data>
+  <data name="errors.compliance.unknown_consent_version" xml:space="preserve"><value>This version of the text is no longer in force: reload the page and read the text again.</value></data>
+  <data name="errors.compliance.unknown_consent_kind" xml:space="preserve"><value>This consent kind is unknown.</value></data>
 </root>

@@ -1,3 +1,4 @@
+using Healthy.Compliance.Application;
 using Healthy.Compliance.Application.Ports;
 using Healthy.Compliance.Domain.Repositories;
 using Healthy.Compliance.Infrastructure.Persistence;
@@ -7,10 +8,12 @@ using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Establishments;
+using Healthy.Shared.Infrastructure.Guardianships;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
 using Healthy.Shared.IntegrationEvents.Directory;
+using Healthy.Shared.IntegrationEvents.Patient;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +31,9 @@ public static class DependencyInjection
 
     /// <summary>Nom de la file de consommation de <c>directory.admin-action-recorded</c>.</summary>
     public const string DirectoryAuditQueue = "compliance.directory.admin-action-recorded";
+
+    /// <summary>Nom de la file de consommation de <c>patient.admin-action-recorded</c>.</summary>
+    public const string PatientAuditQueue = "compliance.patient.admin-action-recorded";
 
     /// <summary>
     /// Ajoute la base, l'unité de travail, l'outbox, les repositories, le stockage objet (<c>DocumentStore:Provider</c>) et les abonnements
@@ -53,6 +59,10 @@ public static class DependencyInjection
         services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<ComplianceDbContext>()));
         services.AddScoped<IVerificationDocumentRepository, VerificationDocumentRepository>();
         services.AddScoped<IAdminAuditRepository, AdminAuditRepository>();
+        services.AddScoped<IConsentRepository, ConsentRepository>();
+        services.AddOptions<ConsentOptions>().Bind(configuration.GetSection(ConsentOptions.SectionName));
+        services.AddSingleton<IConsentCatalog, ConfigurationConsentCatalog>();
+        services.AddGuardianshipProjection<ComplianceDbContext>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.TryAddSingleton(TimeProvider.System);
@@ -63,7 +73,9 @@ public static class DependencyInjection
 
         services.AddIntegrationEventConsumer(config => config
             .AddSubscription<StaffAdminActionRecordedIntegrationEvent>(StaffAuditQueue, "staff.admin-action-recorded")
-            .AddSubscription<DirectoryAdminActionRecordedIntegrationEvent>(DirectoryAuditQueue, "directory.admin-action-recorded"));
+            .AddSubscription<DirectoryAdminActionRecordedIntegrationEvent>(DirectoryAuditQueue, "directory.admin-action-recorded")
+            .AddSubscription<PatientAdminActionRecordedIntegrationEvent>(PatientAuditQueue, "patient.admin-action-recorded")
+            .AddGuardianshipSubscriptions("compliance"));
 
         return services;
     }
