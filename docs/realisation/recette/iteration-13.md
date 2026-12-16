@@ -320,7 +320,7 @@ Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bl
 | CT-13-016 | Numéro déjà utilisé | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-020 | SMS dans Mailpit (constats des étapes 5 et 8) | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-023 | Écrans web et back-office (fr et en) | OK | Utilisateur | 16/12/2026 |  |  |
-| CT-13-023 | Écrans de l'application Patient (étape 10) | À jouer |  |  |  |  |
+| CT-13-023 | Écrans de l'application Patient (étape 10) | OK | Utilisateur | 16/12/2026 |  | Pile Compose locale, émulateur Android 17 (Debug) |
 | CT-13-025 | Jeton rafraîchi, iOS, mesure sur appareil | À jouer |  |  |  |  |
 | CT-13-026 | Partie 1 : déploiement continu | À jouer |  |  |  |  |
 
@@ -337,6 +337,7 @@ Chaque anomalie est aussi décrite dans la note de réalisation, section « Reto
 | EVO-13-001 | CT-13-006, CT-13-007 | Évolution | « Ajouter un second responsable » actif alors que le proche a déjà deux responsables (refus seulement après envoi) ; pas de détail consultable d'un proche. Décision de l'utilisateur (15/12/2026) : faire maintenant, web et mobile (responsables de chaque proche dans `listMyDependents`, sans téléphone ; bouton désactivé avec explication ; détail du proche). | Réalisée (contrat `PatientProfile.guardians`, migration `20261215100000_DependentGuardiansFunction`, tests rouges puis verts : Application, intégration croisée, Vitest, mobile) ; déployée et validée le 15/12/2026 (CT-13-006 et 007 OK) ; mobile à vérifier à l'étape 10 |
 | ANO-13-005 | CT-13-013 | Majeure | Back-office, **Support › Comptes patients** : après **Voir la fiche**, le bouton reste actif et chaque clic relit la fiche (appel au serveur et nouvelle ligne `support-view` au journal d'audit) ; aucune manière évidente de lancer une nouvelle recherche. | Corrigée : bouton désactivé pour la fiche affichée (aucun nouvel appel), bouton **Nouvelle recherche** (vide le numéro, les résultats et la fiche, curseur dans le champ) ; tests Vitest par le DOM rouges puis verts ; redéployée le 15/12/2026 ; rejouer CT-13-013 |
 | ANO-13-006 | CT-13-013 | Mineure | Bouton **Nouvelle recherche** non traduit après le déploiement. Cause : nginx des trois applications web servait `/i18n/*.json` (sans empreinte) avec `expires 1h` ; le navigateur gardait l'ancienne traduction une heure après chaque déploiement. | Corrigée : `location ^~ /i18n/` avec `Cache-Control: no-cache` (revalidation par ETag) dans les trois `nginx.conf` ; contrôle ajouté au smoke test (rouge sur les trois applications, puis vert) ; redéployées le 15/12/2026 |
+| ANO-13-007 | Étape 10 (ANO-13-002 mobile) | Majeure | Application Patient, **Mes consentements** : après un retrait puis un rétablissement, le même consentement apparaît deux fois (en vigueur et retiré, chacun avec son action) ; chaque nouveau cycle ajoute une carte. Cause : une carte par enregistrement de l'historique au lieu d'une par nature (le web n'a pas le défaut). | Corrigée (`ConsentsViewModelTests`, 2 tests rouges puis verts) ; application réinstallée sur l'émulateur le 16/12/2026 ; à rejouer |
 
 ## Annexe : tests automatisés des tâches 10 à 12
 

@@ -34,6 +34,51 @@ public class ConsentsViewModelTests
     }
 
     [Fact]
+    public async Task Given_AHistoryWithSeveralRecordsOfTheSameKind_When_Loading_Then_OneItemPerKindShowingTheCurrentState()
+    {
+        // ANO-13-007 : chaque retrait puis rétablissement ajoutait une carte « Traitement des données ».
+        var now = DateTimeOffset.UtcNow;
+        var activeProcessing = Guid.NewGuid();
+        var latestRevokedMarketing = Guid.NewGuid();
+        _api.Consents = ApiResult<ConsentsModel>.Success(new ConsentsModel(Guid.NewGuid(), true,
+        [
+            new ConsentModel(Guid.NewGuid(), "data_processing", "2026-12", now.AddMinutes(-20), now.AddMinutes(-15)),
+            new ConsentModel(activeProcessing, "data_processing", "2026-12", now.AddMinutes(-5), null),
+            new ConsentModel(Guid.NewGuid(), "data_processing", "2026-12", now.AddMinutes(-10), now.AddMinutes(-8)),
+            new ConsentModel(Guid.NewGuid(), "marketing", "2026-01", now.AddMinutes(-30), now.AddMinutes(-25)),
+            new ConsentModel(latestRevokedMarketing, "marketing", "2026-01", now.AddMinutes(-12), now.AddMinutes(-3)),
+        ]));
+        var vm = new ConsentsViewModel(_api);
+
+        await vm.LoadAsync();
+
+        vm.Items.Select(i => i.Kind).ShouldBe(["data_processing", "marketing"]);
+        vm.Items.Select(i => i.Id).ShouldBe([activeProcessing, latestRevokedMarketing]);
+        vm.Items.Select(i => i.IsActive).ShouldBe([true, false]);
+    }
+
+    [Fact]
+    public async Task Given_ARestoredConsent_When_TheListIsReloaded_Then_NoDuplicateItemAppears()
+    {
+        _api.Requirements = ApiResult<IReadOnlyList<ConsentRequirementModel>>.Success([new ConsentRequirementModel("marketing", "2026-01", false, "Marketing text")]);
+        var vm = new ConsentsViewModel(_api);
+        await vm.LoadAsync();
+        var now = DateTimeOffset.UtcNow;
+        _api.Consents = ApiResult<ConsentsModel>.Success(new ConsentsModel(Guid.NewGuid(), true,
+        [
+            new ConsentModel(Terms, "terms_of_use", "2026-12", now, null),
+            new ConsentModel(Marketing, "marketing", "2026-01", now.AddMinutes(-10), now.AddMinutes(-5)),
+            new ConsentModel(Guid.NewGuid(), "marketing", "2026-01", now, null),
+        ]));
+
+        await vm.ToggleCommand.ExecuteAsync(vm.Items[1]);
+        await vm.AcceptShownCommand.ExecuteAsync(null);
+
+        vm.Items.Count(i => i.Kind == "marketing").ShouldBe(1);
+        vm.Items.Single(i => i.Kind == "marketing").IsActive.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Given_ServerError_When_Loading_Then_ErrorKeyAndEmptyList()
     {
         _api.Consents = ApiResult<ConsentsModel>.Failure(FakePatientAccountApi.Problem("common.route_not_found", 404));

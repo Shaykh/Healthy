@@ -51,7 +51,7 @@ public sealed record ConsentItem(Guid Id, string Kind, string Version, DateTimeO
 }
 
 /// <summary>
-/// Écran Consentements (US-005, US-004 c3, D11) : liste, date et version, retrait et rétablissement ; lecture seule pour un aidant.
+/// Écran Consentements (US-005, US-004 c3, D11) : un élément par nature (état en vigueur ou retiré), date et version, retrait et rétablissement ; lecture seule pour un aidant.
 /// Le texte en vigueur est lisible pour chaque consentement (aidant compris) ; rétablir affiche d'abord ce texte et n'enregistre qu'après
 /// « J'ai lu et j'accepte » (consentement éclairé).
 /// Sert aussi à la seconde étape de l'inscription : les textes de <c>getConsentRequirements</c> sont acceptés puis accordés (<c>terms_of_use</c>,
@@ -155,11 +155,7 @@ public sealed partial class ConsentsViewModel : PatientScreenViewModel
             var requirements = await _api.GetConsentRequirementsAsync(cancellationToken);
             _currentRequirements = requirements.Value ?? [];
             ConsentsComplete = consents.Value!.ConsentsComplete;
-            Items.Clear();
-            foreach (var item in consents.Value.Items)
-            {
-                Items.Add(new ConsentItem(item.Id, item.Kind, item.Version, item.GrantedAt, item.IsActive, !readOnly));
-            }
+            Fill(consents.Value.Items, !readOnly);
         }
         finally
         {
@@ -357,12 +353,23 @@ public sealed partial class ConsentsViewModel : PatientScreenViewModel
         }
 
         ConsentsComplete = consents.Value!.ConsentsComplete;
-        Items.Clear();
-        foreach (var item in consents.Value.Items)
-        {
-            Items.Add(new ConsentItem(item.Id, item.Kind, item.Version, item.GrantedAt, item.IsActive, !IsReadOnly));
-        }
-
+        Fill(consents.Value.Items, !IsReadOnly);
         OnPropertyChanged(nameof(IsIncomplete));
+    }
+
+    /// <summary>
+    /// Remplit la liste avec un seul élément par nature de consentement (ANO-13-007) : l'historique renvoie un enregistrement par accord, donc
+    /// chaque retrait suivi d'un rétablissement en ajoute un. L'élément retenu est celui en vigueur, sinon le dernier accordé ; l'ordre est celui
+    /// de la première apparition de la nature.
+    /// </summary>
+    private void Fill(IReadOnlyList<ConsentModel> history, bool canChange)
+    {
+        Items.Clear();
+        foreach (var records in history.GroupBy(record => record.Kind))
+        {
+            var current = records.FirstOrDefault(record => record.IsActive)
+                ?? records.OrderByDescending(record => record.GrantedAt ?? DateTimeOffset.MinValue).First();
+            Items.Add(new ConsentItem(current.Id, current.Kind, current.Version, current.GrantedAt, current.IsActive, canChange));
+        }
     }
 }
