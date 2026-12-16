@@ -238,7 +238,7 @@ Variante sur l'application Patient (pile locale, prérequis 7) : même résultat
 | 6 | Confirmer | « Numéro modifié » ; la fiche affiche le nouveau numéro masqué (`…04`) |
 | 7 | Mailpit : filtres `to:2250700000001@sms.seneya.local` puis `to:2250700000004@sms.seneya.local` | Un SMS d'objet « SMS » à chacun des deux numéros, sans donnée de santé |
 | 8 | Profil n° 1 (P1 connectée à l'étape 1) : recharger la page, ou attendre 5 minutes (durée de vie du jeton) puis ouvrir **Mon profil** | Retour à l'écran de connexion : l'ancienne session est fermée |
-| 9 | Fenêtre InPrivate : connexion avec `+2250700000001` | Le compte d'Aya n'est **pas** retrouvé (le numéro ne lui est plus rattaché : nouveau compte à inscrire ou refus) ; noter le comportement, ne pas poursuivre, fermer la fenêtre |
+| 9 | Fenêtre InPrivate : connexion avec `+2250700000001` | Le compte d'Aya n'est **pas** retrouvé : le numéro, libéré, ouvre un **nouveau compte** et l'accueil propose de poursuivre l'inscription (comportement voulu : un numéro réattribué par l'opérateur doit pouvoir s'inscrire) ; ne pas poursuivre, fermer la fenêtre |
 | 10 | Profil n° 1 : connexion avec `+2250700000004` | Profil d'Aya, proches et consentements retrouvés ; **Mon profil** affiche `+2250700000004` |
 | 11 | Requête du journal d'audit (CT-13-013, n° 6) | Ligne `support-change-phone` pour le compte d'Aya |
 
@@ -315,9 +315,9 @@ Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bl
 | CT-13-010 | Demande de suppression, SMS, REV-13-007 | OK | Utilisateur | 15/12/2026 |  |  |
 | CT-13-011 | Annulation par reconnexion | OK | Utilisateur | 15/12/2026 |  |  |
 | CT-13-013 | Recherche support et journal d'audit | OK | Utilisateur | 15/12/2026 | ANO-13-005, ANO-13-006 (corrigées, rejoué) | Lignes `support-view` en double du premier essai conservées (journal en ajout seul) |
-| CT-13-014 | Même numéro, autre appareil | À jouer |  |  |  |  |
-| CT-13-015 | Changement de numéro, SMS, sessions | À jouer |  |  |  |  |
-| CT-13-016 | Numéro déjà utilisé | À jouer |  |  |  |  |
+| CT-13-014 | Même numéro, autre appareil | OK | Utilisateur | 16/12/2026 |  | Volet web ; variante mobile à l'étape 10 |
+| CT-13-015 | Changement de numéro, SMS, sessions | OK | Utilisateur | 16/12/2026 |  | N° 9 : l'ancien numéro ouvre un nouveau compte (accueil « poursuivre l'inscription »), sans rien du compte d'Aya : conforme |
+| CT-13-016 | Numéro déjà utilisé | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-020 | SMS dans Mailpit (constats des étapes 5 et 8) | À jouer |  |  |  |  |
 | CT-13-023 | Écrans web, back-office, mobile | À jouer |  |  |  |  |
 | CT-13-025 | Jeton rafraîchi, iOS, mesure sur appareil | À jouer |  |  |  |  |
