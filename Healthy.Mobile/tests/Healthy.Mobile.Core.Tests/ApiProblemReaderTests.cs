@@ -127,4 +127,37 @@ public class ApiProblemReaderTests
         problem.CorrelationId.ShouldBe("c-1");
         problem.Errors["slot"].ShouldBe(["Taken"]);
     }
+
+    [Fact]
+    public void Given_GeneratedProblemWithVariousErrorShapes_When_Mapped_Then_EachShapeBecomesMessages()
+    {
+        var generated = new Healthy.Mobile.Core.Api.Generated.Models.Problem { Status = 400, Errors = new Healthy.Mobile.Core.Api.Generated.Models.Problem_errors() };
+        generated.Errors.AdditionalData["plain"] = "Required";
+        generated.Errors.AdditionalData["untypedText"] = new Microsoft.Kiota.Abstractions.Serialization.UntypedString("Too short");
+        generated.Errors.AdditionalData["untypedList"] = new Microsoft.Kiota.Abstractions.Serialization.UntypedArray(
+            [new Microsoft.Kiota.Abstractions.Serialization.UntypedString("A"), new Microsoft.Kiota.Abstractions.Serialization.UntypedString("B")]);
+        generated.Errors.AdditionalData["empty"] = null;
+        generated.Errors.AdditionalData["number"] = 42;
+
+        var problem = ApiProblem.From(generated);
+
+        problem.Code.ShouldBe("common.validation");
+        problem.Errors["plain"].ShouldBe(["Required"]);
+        problem.Errors["untypedText"].ShouldBe(["Too short"]);
+        problem.Errors["untypedList"].ShouldBe(["A", "B"]);
+        problem.Errors["empty"].ShouldBeEmpty();
+        problem.Errors["number"].ShouldBe(["42"]);
+    }
+
+    [Theory]
+    [InlineData("[1, 2]")]
+    [InlineData("\"text\"")]
+    public void Given_BodyThatIsNotAJsonObject_When_Parsed_Then_GenericProblemOfTheStatusIsReturned(string body)
+    {
+        var problem = ApiProblemReader.Parse(body, 503);
+
+        problem.Status.ShouldBe(503);
+        problem.Code.ShouldBe("common.internal");
+        problem.Errors.ShouldBeEmpty();
+    }
 }

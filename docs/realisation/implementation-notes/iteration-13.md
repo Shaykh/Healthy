@@ -629,3 +629,14 @@ Constat (CT-13-013) : après **Voir la fiche**, le bouton reste actif ; chaque c
 ### ANO-13-006 (15/12/2026) : traductions gardées en cache une heure
 
 Constat (CT-13-013) : le bouton **Nouvelle recherche** du back-office s'affiche par sa clé alors que le serveur sert bien `supportPatients.newSearch`. Cause : les `nginx.conf` de `backoffice`, `patient-web` et `pro-portal` appliquaient `expires 1h` à tout `.json`, y compris `/i18n/fr.json` et `/i18n/en.json`, qui ne portent pas d'empreinte ; après un déploiement, le navigateur gardait l'ancienne traduction. Correction : contrôle ajouté à `deploy/scripts/smoke-recette.sh` (en-tête `Cache-Control` de `/i18n/fr.json` de chaque application : rouge sur les trois, `max-age=3600`), puis `location ^~ /i18n/` avec `Cache-Control: no-cache` (revalidation par ETag) dans les trois configurations ; `nginx -t` correct ; applications redéployées, smoke test vert.
+
+### Couverture après les retours de recette (16/12/2026)
+
+Constat (CI locale, cliquet de `.github/coverage-thresholds.json`, fichier inchangé) : couverture de lignes **Patient 87,9 % < 88 %** et **Mobile.Core 97,8 % < 98 %**. Le code ajouté pendant la recette (EVO-13-001, ANO-13-002) et l'infrastructure sans Docker (tâche de suppression, gestion des défaillances du repository) n'étaient pas assez couverts. Aucun code de production ni configuration de couverture modifiés, aucune exclusion ajoutée.
+
+Tests ajoutés :
+- Patient, `Healthy.Patient.Infrastructure.Tests` : `PatientRepositoryFailureTests` (9 tests, chaque opération du repository renvoie une erreur `Internal` quand la persistance échoue, contexte libéré) ; `AccountDeletionHostedServiceTests` (7 tests : fournée vide, un contexte patient par compte, compte pris par une autre instance, échec isolé, annulation propagée, boucle de la tâche de fond au démarrage et en échec).
+- Patient, `Healthy.Patient.Api.Tests` : `LegacyStaffSystemAccessFilterTests` (2 tests : portée `LegacyStaffRoutes` ouverte puis refermée, même en cas d'échec de l'action).
+- Mobile.Core, `Healthy.Mobile.Core.Tests` : dans `AccountViewModelTests`, clés de message et d'état de la Gateway ; dans `ApiProblemReaderTests`, formes d'erreurs du client généré (texte, `UntypedString`, `UntypedArray`, nul, nombre) et corps JSON qui n'est pas un objet.
+
+Résultats (mesure identique à `ci-local.sh`) : **Patient 91,0 %** (seuil 88), **Mobile.Core 98,6 %** (seuil 98). Les chemins SQL du repository (compteur annuel, vue du support, `FOR UPDATE SKIP LOCKED`) restent couverts par les tests d'intégration seulement.
