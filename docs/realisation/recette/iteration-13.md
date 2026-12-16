@@ -294,7 +294,7 @@ Statut : **jouée du 15 au 16/12/2026** sur le cluster k3s (volets web et back-o
 | Anomalies | 7 anomalies et 1 évolution, toutes corrigées et rejouées OK : 1 bloquante (ANO-13-001), 3 majeures (ANO-13-002, 005, 007), 3 mineures (ANO-13-003, 004, 006) ; évolution EVO-13-001 décidée pendant la campagne et réalisée (web et mobile). Chaque correction a commencé par un test rouge |
 | Mesure Android (CT-13-025) | Xiaomi M2007J20CG, Android 12 : Patient 31,7 Mo, 1 508 ms, 180,1 Mo ; Pro 29,9 Mo, 1 113 ms, 154,4 Mo ; budgets respectés (la mémoire de Patient est la plus proche de son budget de 200 Mo) |
 | CT-13-026 (k3s) | Partie 1 : à jouer après la fusion (Flux, branche `deploy/recette`) ; partie 2 : OK (14/12/2026, 15 s) ; manifestes validés par le job `k8s` |
-| Décision | **Proposée** : recette prononcée sans réserve bloquante, sous la seule réserve de CT-13-026 partie 1, à constater après la fusion. Décision à prendre par l'utilisateur |
+| Décision | **Recette prononcée le 16/12/2026 par l'utilisateur**, sans réserve bloquante, sous la seule réserve de CT-13-026 partie 1, à constater après la fusion |
 
 Constats de fonctionnement retenus pendant la campagne (conformes, sans anomalie) : un numéro libéré par un changement de numéro ouvre un nouveau compte à la connexion suivante (CT-13-015 n° 9) ; l'application mobile montre une carte par consentement et ne détaille pas l'historique, que le web garde (ANO-13-007).
 

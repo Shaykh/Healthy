@@ -483,6 +483,8 @@ Deux corrections décidées par l'utilisateur au point d'arrêt 3 (14/12/2026) ;
 
 **Itération non close.** Proposition : clore l'itération 13 après (1) fusion de la PR, amorçage de Flux et preuve du déploiement continu (CT-13-026, partie 1), (2) CI de la PR verte, (3) recette manuelle jouée sur le cluster k3s, (4) revue de fin d'itération, (5) `mobile-ios.yml` et mesure sur appareil réel ou réserve renouvelée par écrit. Le cluster étant opérationnel, la Task 13 n'a plus à être détachée en itération 13 bis.
 
+État au 16/12/2026 : (3) fait, **recette prononcée par l'utilisateur** sous la seule réserve de CT-13-026 partie 1 (7 anomalies et 1 évolution corrigées et rejouées, voir « Retours de recette » et le cahier) ; (4) fait (revues de fin 1 et 2) ; (5) fait (`mobile-ios.yml` vert sur la branche, mesure sur un appareil Android réel dans les budgets). Restent (1) et (2) : CI de la PR, fusion, puis CT-13-026 partie 1 par Flux.
+
 ## Résultat de `ci-local.sh` (14/12/2026)
 
 Deux passages complets (journaux `ci-local-it13-final` et `-final2` dans `%TEMP%`). Le premier a échoué sur des **collisions de construction** (CS2012 sur `Healthy.Shared.Testing`, `deps.json` verrouillé) et sur un conflit de port 9000 : la pile Compose `hs-it` (conteneurs `healthy-*` à nom fixe) tournait encore pendant la passe WSL ; elle a été arrêtée, volumes conservés. Le second passage donne, **après correction** :
