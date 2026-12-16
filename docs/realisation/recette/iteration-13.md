@@ -321,7 +321,7 @@ Une ligne par cas manuel ou volet manuel ; Statut : OK, KO (avec l'anomalie), Bl
 | CT-13-020 | SMS dans Mailpit (constats des étapes 5 et 8) | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-023 | Écrans web et back-office (fr et en) | OK | Utilisateur | 16/12/2026 |  |  |
 | CT-13-023 | Écrans de l'application Patient (étape 10) | OK | Utilisateur | 16/12/2026 |  | Pile Compose locale, émulateur Android 17 (Debug) |
-| CT-13-025 | Jeton rafraîchi, iOS, mesure sur appareil | À jouer |  |  |  | Constaté le 16/12/2026 hors pas-à-pas : déverrouillage par le code de l'appareil (PIN) OK sur l'émulateur. N° 1 OK le 16/12/2026 (profil affiché sans reconnexion après plus de 5 minutes) ; n° 2 et 3 à jouer |
+| CT-13-025 | Jeton rafraîchi, iOS, mesure sur appareil | À jouer |  |  |  | Constaté le 16/12/2026 hors pas-à-pas : déverrouillage par le code de l'appareil (PIN) OK sur l'émulateur. N° 1 OK le 16/12/2026 (profil affiché sans reconnexion après plus de 5 minutes). N° 3 OK le 16/12/2026, `measure-android.ps1`, Xiaomi M2007J20CG, Android 12 (API 31), 5,5 Go de RAM, APK Release, 5 démarrages à froid : Patient APK 31,7 Mo, démarrage moyen 1 508 ms (1 339 à 2 144), PSS 180,1 Mo ; Pro APK 29,9 Mo, 1 113 ms (1 046 à 1 329), PSS 154,4 Mo ; budgets (40 Mo, 4 s, 200 Mo) respectés. N° 2 (`mobile-ios.yml`) à jouer |
 | CT-13-026 | Partie 1 : déploiement continu | À jouer |  |  |  |  |
 
 ## Anomalies
