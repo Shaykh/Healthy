@@ -164,6 +164,67 @@ namespace Healthy.Compliance.Infrastructure.Migrations
                     b.ToTable("consents", (string)null);
                 });
 
+            modelBuilder.Entity("Healthy.Compliance.Domain.Entities.CoverageCatalogVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<Guid[]>("ConventionedEstablishmentIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("conventioned_establishment_ids");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("imported_at");
+
+                    b.Property<string>("ImportedBy")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("imported_by");
+
+                    b.Property<DateOnly>("ReferenceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("reference_date");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("source");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ImportedAt")
+                        .HasDatabaseName("ix_coverage_catalog_versions_imported_at");
+
+                    b.ToTable("coverage_catalog_versions", (string)null);
+                });
+
             modelBuilder.Entity("Healthy.Compliance.Domain.Entities.VerificationDocument", b =>
                 {
                     b.Property<Guid>("Id")
@@ -361,6 +422,40 @@ namespace Healthy.Compliance.Infrastructure.Migrations
                     b.HasIndex("ProcessedAtUtc", "LockedUntilUtc", "CreatedAtUtc");
 
                     b.ToTable("OutboxMessages", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Compliance.Domain.Entities.CoverageCatalogVersion", b =>
+                {
+                    b.OwnsMany("Healthy.Compliance.Domain.Entities.CoveredService", "CoveredServices", b1 =>
+                        {
+                            b1.Property<Guid>("version_id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Code")
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("code");
+
+                            b1.Property<string>("Label")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("label");
+
+                            b1.Property<decimal>("PatientShareRate")
+                                .HasPrecision(5, 4)
+                                .HasColumnType("numeric(5,4)")
+                                .HasColumnName("patient_share_rate");
+
+                            b1.HasKey("version_id", "Code");
+
+                            b1.ToTable("coverage_catalog_services", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("version_id");
+                        });
+
+                    b.Navigation("CoveredServices");
                 });
 #pragma warning restore 612, 618
         }

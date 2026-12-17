@@ -75,6 +75,21 @@ public sealed class AdminAuditEntry
             RecordedAt = DateTime.UtcNow
         };
 
+    /// <summary>Crée une ligne pour l'import d'une version du catalogue CMU (action <c>import-coverage-catalog</c>, itération 14).</summary>
+    public static AdminAuditEntry ForCoverageCatalogImport(string actorId, IEnumerable<string> actorRoles, Guid versionId, DateTime occurredAt) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            Source = SourceCompliance,
+            ActorId = actorId,
+            ActorRoles = actorRoles.ToArray(),
+            Action = "import-coverage-catalog",
+            SubjectKind = "coverage-catalog",
+            SubjectId = versionId.ToString(),
+            OccurredAt = occurredAt,
+            RecordedAt = DateTime.UtcNow
+        };
+
     /// <summary>Crée une ligne pour la lecture d'un justificatif par un rôle de plateforme (US-012 critère 1).</summary>
     public static AdminAuditEntry ForDocumentRead(
         string actorId, IEnumerable<string> actorRoles, string action, string subjectKind, string subjectId, DateTime occurredAt) =>

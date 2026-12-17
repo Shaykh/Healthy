@@ -28,4 +28,12 @@ public static class ComplianceErrors
     /// <summary>Seul un représentant légal accorde ou retire un consentement pour une personne à charge (<c>403</c>, RG-004).</summary>
     public static readonly Error ConsentRequiresLegalRepresentative =
         Error.Forbidden("compliance.consent_requires_legal_representative", "Only a legal representative can grant or revoke a consent for a dependent.");
+
+    /// <summary>Catalogue CMU refusé à l'import (<c>400</c>) ; <paramref name="reason"/> précise la règle violée.</summary>
+    public static Error InvalidCoverageCatalog(string reason) =>
+        Error.Validation("compliance.invalid_coverage_catalog", $"The coverage catalog is invalid: {reason}.");
+
+    /// <summary>Aucun catalogue CMU importé (<c>404</c>).</summary>
+    public static readonly Error CoverageCatalogMissing =
+        Error.NotFound("compliance.coverage_catalog_missing", "CoverageCatalog", "current");
 }
