@@ -475,6 +475,23 @@ dotnet run -- rebuild-search
 
 Seuil de similarité du texte : `Directory:Search:SimilarityThreshold` (défaut 0,5).
 
+## Catalogue CMU : import et historique (itération 14)
+
+Le catalogue de couverture CMU (prestations couvertes, part restant à la charge du patient, établissements conventionnés) est tenu par **Compliance** (`coverage_catalog_versions` et `coverage_catalog_services`, sans RLS, versions en ajout seul). Information déclarative : aucune convention avec la CNAM, aucune donnée officielle n'est livrée. La version en vigueur est la plus récemment importée ; les précédentes sont conservées.
+
+**Importer** (rôle `platform_admin`) : écran « Catalogue CMU » du back-office (dépôt du fichier JSON, aperçu du nombre de prestations et d'établissements, confirmation, historique des versions), ou par l'API :
+
+```bash
+curl -X PUT http://localhost:5160/api/v1/admin/coverage/catalog \
+  -H "Authorization: Bearer $TOKEN_PLATFORM_ADMIN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  --data @docs/realisation/recette/donnees/catalogue-cmu-recette.json
+```
+
+Format du fichier : `source` (200 caractères au plus), `referenceDate` (`AAAA-MM-JJ`, non future), `coveredServices` (au moins une prestation : `code` unique, `label`, `patientShareRate` de 0 à 1), `conventionedEstablishmentIds` (UUID uniques des établissements conventionnés, éventuellement aucun). Toute erreur renvoie `400` `compliance.invalid_coverage_catalog` et **rien** n'est écrit. Le jeu **fictif** de recette est `docs/realisation/recette/donnees/catalogue-cmu-recette.json` (remplacer les identifiants d'établissements par ceux de la recette).
+
+L'import écrit dans une seule transaction la version, la ligne `import-coverage-catalog` du journal d'audit (voir « Consulter le journal d'audit ») et l'événement `compliance.coverage-catalog-imported` (outbox), consommé par Directory pour `accepts_cmu` des fiches ; un rejeu avec la même `Idempotency-Key` ne crée pas de deuxième version. **Lire** : `GET /api/v1/coverage/catalog` (anonyme ; `404` `compliance.coverage_catalog_missing` avant tout import) et `GET /api/v1/admin/coverage/catalog/versions` (historique, `platform_admin`). Revenir à une version précédente : réimporter son contenu (une nouvelle version est créée).
+
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 
 ### Lire les SMS simulés dans Mailpit

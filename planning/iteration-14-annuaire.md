@@ -152,21 +152,21 @@ Livrer l'annuaire du MVP (US-020 à US-028) sur le web patient et l'application 
 
 - [x] **Step 1:** `NotYetRouted` réduite à `listAvailableSlots` (et au webhook de paiement, déjà présent) ; limitation de débit des routes anonymes vérifiée par un test.
 - [x] **Step 2:** cas E2E `search` et fiches rétablis.
-- [ ] **Step 3:** **point d'arrêt 2** (tâches 4 à 6).
+- [x] **Step 3:** **point d'arrêt 2** (tâches 4 à 6).
 
 ### Task 7: Patient, favoris (D8)
 
 **Files:** `Healthy.Patient/src/…` (agrégat ou entité `Favorite`, `directory_listings`, consommateur de `directory.listing-changed`, routes), migration avec RLS ; anonymisation (D10 de l'itération 13) étendue aux favoris ; tests Domain, API, intégration croisée.
 
-- [ ] **Step 1:** tests rouges (limite de 50, doublon, indisponible, isolation entre deux patients).
-- [ ] **Step 2:** implémentation, idempotence de `addFavorite`.
+- [x] **Step 1:** tests rouges (limite de 50, doublon, indisponible, isolation entre deux patients).
+- [x] **Step 2:** implémentation, idempotence de `addFavorite`.
 
 ### Task 8: Compliance, catalogue CMU (D9)
 
 **Files:** `Healthy.Compliance/src/…` (versions du catalogue, import, lecture, audit, événement), migration ; tests ; `Healthy.Web/projects/backoffice/` (écran « Catalogue CMU ») ; jeu de recette fictif `docs/realisation/recette/donnees/catalogue-cmu-recette.json`.
 
-- [ ] **Step 1:** tests rouges (import valide et invalide, atomicité, version en vigueur, date, refus sans `platform_admin`, journal d'audit).
-- [ ] **Step 2:** service et route ; écran du back-office (Vitest) ; cas E2E anonyme `/api/v1/coverage/catalog` de `Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401` rétabli (retiré au point d'arrêt 2, décision de l'utilisateur du 17/12/2026).
+- [x] **Step 1:** tests rouges (import valide et invalide, atomicité, version en vigueur, date, refus sans `platform_admin`, journal d'audit).
+- [x] **Step 2:** service et route ; écran du back-office (Vitest) ; cas E2E anonyme `/api/v1/coverage/catalog` de `Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401` rétabli (retiré au point d'arrêt 2, décision de l'utilisateur du 17/12/2026).
 - [ ] **Step 3:** **point d'arrêt 3** (tâches 7 et 8).
 
 ### Task 9: Web patient et portail pro (D10 à D12)
