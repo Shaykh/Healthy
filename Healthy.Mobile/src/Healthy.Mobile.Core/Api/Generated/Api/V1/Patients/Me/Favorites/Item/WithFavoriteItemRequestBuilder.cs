@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites.Item
         {
         }
         /// <summary>
-        /// Retirer un favori
+        /// Refus `404` `patient.favorite_not_found` pour un favori inexistant ou appartenant à un autre patient.
         /// </summary>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -60,7 +60,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites.Item
             await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Retirer un favori
+        /// Refus `404` `patient.favorite_not_found` pour un favori inexistant ou appartenant à un autre patient.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

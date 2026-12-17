@@ -692,7 +692,7 @@ paths:
     post:
       operationId: addFavorite
       summary: Ajouter un professionnel ou un établissement à mes favoris
-      description: 'Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l''annuaire.'
+      description: 'Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l''annuaire ou non publiée.'
       tags:
       - Annuaire
       x-service: Patient
@@ -727,6 +727,7 @@ paths:
     delete:
       operationId: removeFavorite
       summary: Retirer un favori
+      description: 'Refus `404` `patient.favorite_not_found` pour un favori inexistant ou appartenant à un autre patient.'
       tags:
       - Annuaire
       x-service: Patient
@@ -3072,6 +3073,29 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
+  /api/v1/admin/coverage/catalog/versions:
+    get:
+      operationId: listCoverageCatalogVersions
+      summary: Historique des versions du catalogue de couverture CMU (back-office)
+      description: 'Liste les versions importées du catalogue, de la plus récente (en vigueur) à la plus ancienne, pour l''écran « Catalogue CMU » du back-office. `importedBy` est l''identifiant de l''administrateur qui a importé, jamais son nom ni son e-mail. Réservé à `platform_admin`.'
+      tags:
+      - Administration
+      x-service: Compliance
+      x-policy: POL-192
+      x-abac: none
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CoverageCatalogVersionSummary'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
   /api/v1/documents:
     get:
       operationId: listVerificationDocuments
@@ -4831,6 +4855,42 @@ components:
       - referenceDate
       - coveredServices
       - conventionedEstablishmentIds
+    CoverageCatalogVersionSummary:
+      type: object
+      description: Une version importée du catalogue de couverture CMU (historique du back-office)
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+        referenceDate:
+          type: string
+          format: date
+        importedAt:
+          type: string
+          format: date-time
+        importedBy:
+          type: string
+          description: Identifiant de l'administrateur qui a importé (jamais un nom ni un e-mail)
+        serviceCount:
+          type: integer
+          minimum: 0
+        conventionedEstablishmentCount:
+          type: integer
+          minimum: 0
+        current:
+          type: boolean
+          description: Vrai pour la version en vigueur
+      required:
+      - id
+      - source
+      - referenceDate
+      - importedAt
+      - importedBy
+      - serviceCount
+      - conventionedEstablishmentCount
+      - current
     DocumentUpload:
       type: object
       properties:

@@ -73,7 +73,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l&apos;annuaire.
+        /// Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l&apos;annuaire ou non publiée.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Favorite"/></returns>
         /// <param name="body">The request body</param>
@@ -125,7 +125,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites
             return requestInfo;
         }
         /// <summary>
-        /// Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l&apos;annuaire.
+        /// Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l&apos;annuaire ou non publiée.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

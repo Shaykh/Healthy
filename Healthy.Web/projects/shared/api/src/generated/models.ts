@@ -23,6 +23,7 @@ export type { Consents } from './models/consents';
 export type { Coverage } from './models/coverage';
 export type { CoverageCatalog } from './models/coverage-catalog';
 export type { CoverageCatalogImport } from './models/coverage-catalog-import';
+export type { CoverageCatalogVersionSummary } from './models/coverage-catalog-version-summary';
 export type { CoveredService } from './models/covered-service';
 export type { DailyClosing } from './models/daily-closing';
 export type { DeletionRequest } from './models/deletion-request';
