@@ -45,7 +45,11 @@ LABEL org.opencontainers.image.title="healthy-minio" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 
 # "apk upgrade": the alpine:3.22 image is not rebuilt for every security fix of its packages (busybox, OpenSSL).
-RUN apk upgrade --no-cache \
+# APK_REFRESH (date of the build, passed by the images workflow) is part of the cache key of this layer: a cached layer
+# (GHA cache) is reused on the same day only, so a security fix published by Alpine since is picked up by the next build.
+ARG APK_REFRESH=local
+RUN echo "apk refresh: ${APK_REFRESH}" \
+    && apk upgrade --no-cache \
     && apk add --no-cache ca-certificates \
     && addgroup -S -g 10001 minio \
     && adduser -S -u 10001 -G minio -h /data minio \
