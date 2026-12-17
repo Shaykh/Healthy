@@ -133,6 +133,34 @@ public sealed class PlatformJourneyE2ETests
             return current.GetProperty("status").GetString() == "published";
         });
         await EventuallyAsync("establishment e-mail in Mailpit", async () => await CountMailsAsync(email) >= 2);
+
+        // 12. Annuaire public (itération 14, CT-14-019) : sans jeton, la projection (asynchrone) expose le praticien et l'établissement publiés.
+        await EventuallyAsync("professional in the anonymous search", async () =>
+        {
+            var search = await _fixture.SendAsync(HttpMethod.Get, "/api/v1/directory/search?q=Kouassi&commune=cocody", authenticated: false);
+            search.StatusCode.ShouldBe(HttpStatusCode.OK, await search.Content.ReadAsStringAsync());
+            return (await ReadAsync(search)).GetProperty("items").EnumerateArray().Any(item => item.GetProperty("id").GetGuid() == professionalId);
+        });
+        var professionalProfile = await _fixture.SendAsync(HttpMethod.Get, $"/api/v1/directory/professionals/{professionalId}", authenticated: false);
+        professionalProfile.StatusCode.ShouldBe(HttpStatusCode.OK, await professionalProfile.Content.ReadAsStringAsync());
+        var professionalJson = await ReadAsync(professionalProfile);
+        professionalJson.GetProperty("verified").GetBoolean().ShouldBeTrue();
+        professionalJson.GetProperty("acts").EnumerateArray().Any(a => a.GetProperty("feeXof").GetInt32() == 15000).ShouldBeTrue();
+        professionalJson.GetProperty("practiceSites").GetArrayLength().ShouldBeGreaterThan(0);
+
+        var establishmentProfile = await _fixture.SendAsync(HttpMethod.Get, $"/api/v1/directory/establishments/{establishmentId}", authenticated: false);
+        establishmentProfile.StatusCode.ShouldBe(HttpStatusCode.OK, await establishmentProfile.Content.ReadAsStringAsync());
+        var establishmentJson = await ReadAsync(establishmentProfile);
+        establishmentJson.GetProperty("sites").GetArrayLength().ShouldBeGreaterThan(0);
+        establishmentJson.GetProperty("practitioners").EnumerateArray().Any(p => p.GetProperty("id").GetGuid() == professionalId).ShouldBeTrue();
+
+        // Une fiche inconnue (ou non publiée) est introuvable pour tous.
+        foreach (var kind in new[] { "professionals", "establishments" })
+        {
+            var missing = await _fixture.SendAsync(HttpMethod.Get, $"/api/v1/directory/{kind}/{Guid.NewGuid()}", authenticated: false);
+            missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            (await missing.Content.ReadAsStringAsync()).ShouldContain("directory.not_found");
+        }
     }
 
     [Fact]

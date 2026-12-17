@@ -43,12 +43,28 @@ public class PlatformRoutingTests
     [InlineData("/api/v1/support/establishments/{**catch-all}", "directory-api")]
     [InlineData("/api/v1/admin/professionals/{**catch-all}", "staff-api")]
     [InlineData("/api/v1/admin/establishments/{**catch-all}", "directory-api")]
+    [InlineData("/api/v1/admin/coverage/{**catch-all}", "compliance-api")]
     [InlineData("/api/v1/documents/{**catch-all}", "compliance-api")]
     public void Given_PlatformPath_When_ReadingProxyConfiguration_Then_RouteTargetsTheOwningService(string path, string clusterId)
     {
         var config = LoadConfig();
 
         config.Routes.ShouldContain(route => route.Match.Path == path && route.ClusterId == clusterId);
+    }
+
+    [Fact]
+    public void Given_CoverageCatalogRoutes_When_ReadingProxyConfiguration_Then_ReadIsAnonymousAndAdminImportIsProtected()
+    {
+        var config = LoadConfig();
+
+        var publicRoute = config.Routes.Single(route => route.RouteId == "coverage-catalog-public-v1");
+        publicRoute.ClusterId.ShouldBe("compliance-api");
+        publicRoute.AuthorizationPolicy.ShouldBe("anonymous");
+        publicRoute.Match.Path.ShouldBe("/api/v1/coverage/catalog");
+        publicRoute.Match.Methods.ShouldBe(new[] { "GET" });
+
+        var adminRoute = config.Routes.Single(route => route.Match.Path == "/api/v1/admin/coverage/{**catch-all}");
+        adminRoute.AuthorizationPolicy.ShouldBeNull();
     }
 
     [Fact]

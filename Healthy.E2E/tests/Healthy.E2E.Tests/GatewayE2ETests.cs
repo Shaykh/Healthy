@@ -50,12 +50,15 @@ public sealed class GatewayE2ETests
     #region Routes anonymes du contrat
 
     // Anomalie de l'itération 12 corrigée à l'itération 13 : la politique de repli de la Gateway refusait en 401 les routes publiques du contrat (POL-100).
-    // Seules les opérations anonymes déjà implémentées par un service sont appelées : search, fiches professionnelle et établissement de l'annuaire
-    // n'existent pas encore dans Directory (le service refuserait lui-même en 401) ; leurs routes de Gateway sont couvertes par AnonymousRoutesContractTests.
+    // Itération 14 : la recherche et les fiches de l'annuaire sont servies par Directory ; les cas anonymes retirés à l'itération 13 (routes non servies) sont rétablis.
     // Les statuts métier (200, 400, 404) importent peu ici : seul le refus d'authentification (401) et les erreurs serveur sont exclus.
     [Theory]
     [InlineData("/api/v1/directory/referentials/specialties")]
     [InlineData("/api/v1/consents/requirements")]
+    [InlineData("/api/v1/directory/search")]
+    [InlineData("/api/v1/directory/search?q=pediatre&commune=yopougon&sort=fee")]
+    [InlineData("/api/v1/directory/professionals/00000000-0000-0000-0000-000000000001")]
+    [InlineData("/api/v1/directory/establishments/00000000-0000-0000-0000-000000000001")]
     public async Task Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401(string path)
     {
         var response = await _fixture.GetAsync(path, authenticated: false);
