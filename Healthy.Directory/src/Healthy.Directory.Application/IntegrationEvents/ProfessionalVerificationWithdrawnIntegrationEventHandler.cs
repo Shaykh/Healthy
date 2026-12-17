@@ -19,6 +19,7 @@ public sealed class ProfessionalVerificationWithdrawnIntegrationEventHandler(
     IEstablishmentContextAccessor contextAccessor,
     IEstablishmentRepository repository,
     IUnitOfWork unitOfWork,
+    ISearchProjector projector,
     ILogger<ProfessionalVerificationWithdrawnIntegrationEventHandler> logger) : IIntegrationEventHandler<ProfessionalVerificationWithdrawnIntegrationEvent>
 {
     public async Task HandleAsync(ProfessionalVerificationWithdrawnIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
@@ -37,7 +38,7 @@ public sealed class ProfessionalVerificationWithdrawnIntegrationEventHandler(
         foreach (var establishmentId in await lookup.GetEstablishmentIdsAsync(integrationEvent.ProfessionalId, cancellationToken))
         {
             using (contextAccessor.Use(establishmentId))
-                await PublicationRefresh.RunAsync(repository, unitOfWork, establishmentId, cancellationToken);
+                await PublicationRefresh.RunAsync(repository, unitOfWork, projector, establishmentId, cancellationToken);
         }
     }
 }

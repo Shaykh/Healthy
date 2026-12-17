@@ -135,6 +135,6 @@ public sealed class RlsIsolationTests(PostGisFixture postgis)
         var database = await DirectoryDatabase.CreateAsync(postgis);
         await using var anonymous = await DirectoryDatabase.OpenAsync(database.AppConnectionString);
 
-        (await DirectoryDatabase.ScalarAsync(anonymous, "SELECT count(*) FROM \"ReferentialEntries\"")).ShouldBe(45);
+        (await DirectoryDatabase.ScalarAsync(anonymous, "SELECT count(*) FROM \"ReferentialEntries\"")).ShouldBe(124); // 45 entrées de référentiel + 79 quartiers amorcés (itération 14, D7)
     }
 }

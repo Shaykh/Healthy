@@ -1,3 +1,4 @@
+using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Common;
 using Healthy.Directory.Application.DTOs;
 using Healthy.Directory.Application.Mappings;
@@ -21,6 +22,7 @@ public sealed class UpdateEstablishmentSettingsCommandHandler(
     ICurrentUser user,
     IOutboxWriter outboxWriter,
     IUnitOfWork unitOfWork,
+    ISearchProjector projector,
     TimeProvider timeProvider) : ICommandHandler<UpdateEstablishmentSettingsCommand, Result<EstablishmentSettingsResponse>>
 {
     public async Task<Result<EstablishmentSettingsResponse>> HandleAsync(UpdateEstablishmentSettingsCommand command, CancellationToken cancellationToken)
@@ -72,6 +74,7 @@ public sealed class UpdateEstablishmentSettingsCommandHandler(
             },
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await projector.RebuildEstablishmentAsync(command.EstablishmentId, cancellationToken);
 
         return Result.Success(settings.ToResponse());
     }

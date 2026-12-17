@@ -64,11 +64,18 @@ public sealed class ArchitectureTests
         MessagingRules.NoMediatRDependency(Service.Domain, Service.Application, Service.Infrastructure, Service.Api).ThrowIfFailed();
     }
 
-    // Règle 9.E.1 : toute entité qui expose EstablishmentId implémente IEstablishmentScoped.
+    // Règle 9.E.1 : toute entité qui expose EstablishmentId implémente IEstablishmentScoped. Exception figée (itération 14, D3) : les deux projections publiques qui portent
+    // l'établissement comme simple donnée (`SearchEntry`, `PublicAct`) sont hors RLS ; la liste de ces tables est elle-même figée par PublicTablesArchitectureTests.
+    private static readonly string[] PublicTablesExposingEstablishmentId =
+    [
+        "Healthy.Directory.Domain.SearchEntry",
+        "Healthy.Directory.Domain.PublicAct"
+    ];
+
     [Fact]
     public void Given_EntitiesExposingEstablishmentId_When_CheckingMarker_Then_AllImplementIEstablishmentScoped()
     {
-        EstablishmentRules.EntitiesWithEstablishmentIdAreScoped([Service.Domain, Service.Infrastructure]).ThrowIfFailed();
+        EstablishmentRules.EntitiesWithEstablishmentIdAreScoped([Service.Domain, Service.Infrastructure], PublicTablesExposingEstablishmentId).ThrowIfFailed();
     }
 
     // Règle 9.E.2 : aucun appel à IgnoreQueryFilters() (Directory n'a aucune exception).

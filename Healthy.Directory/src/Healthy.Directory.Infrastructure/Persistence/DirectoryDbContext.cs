@@ -17,7 +17,7 @@ namespace Healthy.Directory.Infrastructure.Persistence;
 /// car les handlers d'administration (D3) et les consommateurs changent d'établissement par <c>IEstablishmentContextAccessor.Use</c> après la création du
 /// contexte (scoped). Le filtre global et la RLS restent alignés : l'intercepteur de connexion relit le même contexte à chaque ouverture.
 /// L'établissement n'a pas de colonne <c>EstablishmentId</c> : c'est lui-même l'établissement (filtre sur <c>Id</c>, RLS sur la colonne <c>Id</c>).
-/// Les référentiels et <c>ProfessionalStates</c> sont transverses (ni filtre ni RLS).
+/// Les référentiels et <c>ProfessionalStates</c> sont transverses (ni filtre ni RLS). Les projections publiques de la recherche (<c>SearchEntries</c>, <c>PractitionerProfiles</c>, <c>PublicActs</c>, <c>PractitionerAvailabilities</c>, <c>CoverageCatalogStates</c>, itération 14, D3) le sont aussi : exception figée par <c>PublicTablesArchitectureTests</c>.
 /// </remarks>
 public sealed class DirectoryDbContext : DbContext, IHasOutbox, IProcessedMessageStoreDbContext, IEstablishmentFilterSource
 {
@@ -48,6 +48,11 @@ public sealed class DirectoryDbContext : DbContext, IHasOutbox, IProcessedMessag
     public DbSet<EstablishmentPractitioner> EstablishmentPractitioners { get; set; } = null!;
     public DbSet<ProfessionalState> ProfessionalStates { get; set; } = null!;
     public DbSet<ReferentialEntry> ReferentialEntries { get; set; } = null!;
+    public DbSet<SearchEntry> SearchEntries { get; set; } = null!;
+    public DbSet<PractitionerProfile> PractitionerProfiles { get; set; } = null!;
+    public DbSet<PublicAct> PublicActs { get; set; } = null!;
+    public DbSet<PractitionerAvailability> PractitionerAvailabilities { get; set; } = null!;
+    public DbSet<CoverageCatalogState> CoverageCatalogStates { get; set; } = null!;
     public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
     public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; set; } = null!;
 

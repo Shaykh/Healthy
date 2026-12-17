@@ -20,9 +20,10 @@
     <PackageReference Include="RabbitMQ.Client" />
   </ItemGroup>
 
-  <!-- Référentiels initiaux (D15) : migration de données lue depuis un fichier versionné. -->
+  <!-- Référentiels initiaux (D15) et quartiers d'Abidjan (itération 14, D7) : migrations de données lues depuis des fichiers versionnés. -->
   <ItemGroup>
     <EmbeddedResource Include="Seed\referentials.json" LogicalName="Healthy.Directory.Seed.referentials.json" />
+    <EmbeddedResource Include="Seed\neighbourhoods.json" LogicalName="Healthy.Directory.Seed.neighbourhoods.json" />
   </ItemGroup>
 
 </Project>

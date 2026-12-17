@@ -50,6 +50,19 @@ internal static class DirectoryMappings
         settings.Version,
         settings.EffectiveFrom);
 
+    /// <summary>Lieu d'exercice publié, d'après une ligne de la projection de recherche (aucune donnée non publique).</summary>
+    public static PublicSiteResponse ToPublicSite(this SearchEntry entry) => new(
+        entry.SiteId,
+        entry.EstablishmentId,
+        entry.EstablishmentName,
+        entry.SiteName,
+        entry.CommuneCode,
+        entry.NeighbourhoodCode,
+        entry.AddressLine,
+        entry.Landmark,
+        entry.Latitude is { } latitude && entry.Longitude is { } longitude ? new GeoPointResponse(latitude, longitude) : null,
+        OpeningHoursOf(entry.OpeningHoursJson));
+
     public static ReferentialItemResponse ToResponse(this ReferentialEntry entry) =>
         new(entry.Code, entry.Label, entry.ParentCode, entry.Active, entry.RequiresOrderRegistration);
 }

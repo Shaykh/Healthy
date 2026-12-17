@@ -20,13 +20,13 @@ public sealed class EstablishmentCommandTests
     private readonly Fakes _fakes = new();
 
     private VerifyEstablishmentCommandHandler VerifyHandler() =>
-        new(_fakes.Repository.Object, _fakes.User.Object, _fakes.Context.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Time);
+        new(_fakes.Repository.Object, _fakes.User.Object, _fakes.Context.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Projector.Object, _fakes.Time);
 
     private RejectEstablishmentCommandHandler RejectHandler() =>
         new(_fakes.Repository.Object, _fakes.User.Object, _fakes.Context.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Time);
 
     private SuspendEstablishmentCommandHandler SuspendHandler() =>
-        new(_fakes.Repository.Object, _fakes.User.Object, _fakes.Context.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Time);
+        new(_fakes.Repository.Object, _fakes.User.Object, _fakes.Context.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Projector.Object, _fakes.Time);
 
     private CreateEstablishmentCommandHandler CreateHandler() =>
         new(_fakes.Repository.Object, _fakes.User.Object, _fakes.Context.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Time);
@@ -66,7 +66,7 @@ public sealed class EstablishmentCommandTests
     public async Task Given_AnotherActiveEstablishment_When_Updating_Then_TheResourceIsNotFoundAndNothingIsLoaded()
     {
         _fakes.Guard.Setup(g => g.IsActiveEstablishment(It.IsAny<Guid>())).Returns(Result.Failure(AccessGuardErrors.OutOfScope));
-        var handler = new UpdateEstablishmentCommandHandler(_fakes.Repository.Object, _fakes.Guard.Object, _fakes.UnitOfWork.Object);
+        var handler = new UpdateEstablishmentCommandHandler(_fakes.Repository.Object, _fakes.Guard.Object, _fakes.UnitOfWork.Object, _fakes.Projector.Object);
 
         var result = await handler.HandleAsync(new UpdateEstablishmentCommand(Guid.NewGuid(), "X", "clinic", null, null), CancellationToken.None);
 

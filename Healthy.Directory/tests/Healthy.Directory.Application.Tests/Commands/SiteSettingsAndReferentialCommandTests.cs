@@ -18,10 +18,10 @@ public sealed class SiteSettingsAndReferentialCommandTests
         ReferentialEntry.Create(kind, code, code, parent, active, null).Value;
 
     private AddSiteCommandHandler AddSiteHandler() =>
-        new(_fakes.Repository.Object, _fakes.Referentials.Object, _fakes.Guard.Object, _fakes.UnitOfWork.Object);
+        new(_fakes.Repository.Object, _fakes.Referentials.Object, _fakes.Guard.Object, _fakes.UnitOfWork.Object, _fakes.Projector.Object);
 
     private UpdateEstablishmentSettingsCommandHandler SettingsHandler() =>
-        new(_fakes.Repository.Object, _fakes.Guard.Object, _fakes.User.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Time);
+        new(_fakes.Repository.Object, _fakes.Guard.Object, _fakes.User.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Projector.Object, _fakes.Time);
 
     private UpsertReferentialCommandHandler UpsertHandler() =>
         new(_fakes.Referentials.Object, _fakes.User.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Time);

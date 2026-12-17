@@ -44,4 +44,10 @@ public static class DirectoryErrors
 
     /// <summary>Entrée de référentiel invalide (code, libellé, parent).</summary>
     public static Error InvalidReferentialItem(string message) => Error.Validation("directory.invalid_referential_item", message);
+
+    /// <summary>Recherche invalide (bornes, position incomplète, tri par distance sans position) : <c>400</c> <c>directory.invalid_search</c>.</summary>
+    public static Error InvalidSearch(string message) => Error.Validation("directory.invalid_search", message);
+
+    /// <summary>Fiche publique non publiée ou inconnue : <c>404</c> <c>directory.not_found</c> (même réponse dans les deux cas).</summary>
+    public static Error PublicProfileNotFound(Guid id) => Error.NotFound("directory.not_found", "Directory entry", id);
 }

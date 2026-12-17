@@ -1,3 +1,4 @@
+using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Common;
 using Healthy.Directory.Application.DTOs;
 using Healthy.Directory.Application.Mappings;
@@ -18,7 +19,8 @@ public sealed class AddSiteCommandHandler(
     IEstablishmentRepository repository,
     IReferentialRepository referentials,
     IAccessGuard accessGuard,
-    IUnitOfWork unitOfWork) : ICommandHandler<AddSiteCommand, Result<SiteResponse>>
+    IUnitOfWork unitOfWork,
+    ISearchProjector projector) : ICommandHandler<AddSiteCommand, Result<SiteResponse>>
 {
     public async Task<Result<SiteResponse>> HandleAsync(AddSiteCommand command, CancellationToken cancellationToken)
     {
@@ -45,6 +47,7 @@ public sealed class AddSiteCommandHandler(
 
         await repository.AddSiteAsync(created.Value, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await projector.RebuildEstablishmentAsync(command.EstablishmentId, cancellationToken);
         return Result.Success(created.Value.ToResponse());
     }
 }

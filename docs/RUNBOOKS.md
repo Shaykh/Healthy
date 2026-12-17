@@ -458,6 +458,23 @@ docker exec -e PGPASSWORD=healthy_migrator_dev healthy-postgres \
 
 Colonnes en `snake_case` (voir la migration de Compliance) ; adapter la clause `WHERE` à l'acteur (`actor_id`), à l'action ou au sujet (`subject_kind`, `subject_id`). Le rôle `healthy_migrator` est utilisé ici en lecture seule ; ne jamais modifier la table à la main.
 
+## Annuaire : projection de recherche et `rebuild-search` (itération 14)
+
+La recherche publique lit la table `SearchEntries` de Directory (projection sans RLS, sans donnée de santé ni contact, exception figée par `PublicTablesArchitectureTests`). Elle est tenue à jour par les événements `staff.professional-profile-changed`, `staff.act-changed`, `staff.membership-changed`, `staff.professional-*`, `appointment.slots-changed` et `compliance.coverage-catalog-imported`, et par les commandes de l'établissement.
+
+**Reconstruction complète** (idempotente : rejouée, elle ne change rien ; sans effet si la projection est déjà exacte) :
+
+```bash
+cd Healthy.Directory/src/Healthy.Directory.Api
+ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=HealthyDirectory;Username=healthy_app;Password=$HEALTHY_DB_APP_PASSWORD" \
+ConnectionStrings__DirectorySystem="Host=localhost;Port=5432;Database=HealthyDirectory;Username=healthy_directory_system;Password=$HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD" \
+dotnet run -- rebuild-search
+```
+
+(ou `dotnet Healthy.Directory.Api.dll rebuild-search` depuis l'image). Il n'y a aucune route HTTP. Le processus affiche le nombre d'établissements recalculés et se termine ; les événements `directory.listing-changed` (nom ou publication modifiés) sont écrits dans l'outbox et partent au démarrage suivant du service. À utiliser après une restauration, un défaut prolongé de la messagerie ou un écart constaté entre une fiche et la recherche.
+
+Seuil de similarité du texte : `Directory:Search:SimilarityThreshold` (défaut 0,5).
+
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 
 ### Lire les SMS simulés dans Mailpit
