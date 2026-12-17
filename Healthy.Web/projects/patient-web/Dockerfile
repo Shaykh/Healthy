@@ -18,8 +18,11 @@ RUN npx ng build patient-web
 FROM nginxinc/nginx-unprivileged:alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS final
 # Alpine packages of the base image are upgraded at build time: the pinned base image lags behind the security fixes
 # of Alpine (Trivy blocks CRITICAL and HIGH vulnerabilities that have a fix, D12). Back to the non-root user afterwards.
+# APK_REFRESH (date of the build, passed by the images workflow) is part of the cache key of this layer: a cached layer
+# (GHA cache) is reused on the same day only, so a security fix published by Alpine since is picked up by the next build.
+ARG APK_REFRESH=local
 USER root
-RUN apk upgrade --no-cache
+RUN echo "apk refresh: ${APK_REFRESH}" && apk upgrade --no-cache
 USER 101
 COPY Healthy.Web/projects/patient-web/docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chmod=755 Healthy.Web/projects/patient-web/docker/40-env.sh /docker-entrypoint.d/40-env.sh

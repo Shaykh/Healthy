@@ -80,6 +80,8 @@ jobs:
             version="${GITHUB_REF_NAME}"
           fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          # Date of the build: refreshes the cached "apk upgrade" layer of the Alpine images once a day (see their Dockerfile).
+          echo "apk_refresh=$(date -u +%F)" >> "${GITHUB_OUTPUT}"
       # Local build (no push) scanned by Trivy: first gate (fast failure, SARIF artifact). The publish job rebuilds and scans again on its own
       # builder before pushing, so the guarantee does not depend on the GHA cache being found.
       - name: Build image (local, not pushed)
@@ -93,6 +95,7 @@ jobs:
           build-args: |
             VERSION=${{ steps.args.outputs.version }}
             REVISION=${{ github.sha }}
+            APK_REFRESH=${{ steps.args.outputs.apk_refresh }}
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
       # Blocking on CRITICAL and HIGH vulnerabilities that have a fix (D12); SARIF kept as an artifact (no code scanning, D10).
@@ -185,6 +188,8 @@ jobs:
           else
             echo "version=${GITHUB_REF_NAME}" >> "${GITHUB_OUTPUT}"
           fi
+          # Date of the build: refreshes the cached "apk upgrade" layer of the Alpine images once a day (see their Dockerfile).
+          echo "apk_refresh=$(date -u +%F)" >> "${GITHUB_OUTPUT}"
       - name: Image metadata (tags and labels)
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -210,6 +215,7 @@ jobs:
           build-args: |
             VERSION=${{ steps.args.outputs.version }}
             REVISION=${{ github.sha }}
+            APK_REFRESH=${{ steps.args.outputs.apk_refresh }}
           cache-from: type=gha,scope=${{ matrix.component }}
       - name: Trivy scan (blocking, before push)
         env:
@@ -237,6 +243,7 @@ jobs:
           build-args: |
             VERSION=${{ steps.args.outputs.version }}
             REVISION=${{ github.sha }}
+            APK_REFRESH=${{ steps.args.outputs.apk_refresh }}
           sbom: true
           provenance: mode=max
           cache-from: type=gha,scope=${{ matrix.component }}
