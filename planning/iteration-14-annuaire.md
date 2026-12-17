@@ -130,28 +130,28 @@ Livrer l'annuaire du MVP (US-020 à US-028) sur le web patient et l'application 
 
 **Files:** `Healthy.Directory/src/{Domain,Application,Infrastructure,Api}/…` ; migration `AddSearchProjection` (tables `search_entries`, `public_acts`, index, quartiers) ; `Healthy.Staff/src/…` (publication de `staff.professional-profile-changed`) ; tests Domain, Application, Infrastructure, intégration, architecture.
 
-- [ ] **Step 1:** test rouge : un praticien vérifié, membre `practitioner` actif d'un établissement publié, avec un acte, produit une ligne par site ; sans acte, suspendu ou retiré : aucune ligne.
-- [ ] **Step 2:** entités et migration ; exception « table publique sans RLS » figée par un test d'architecture.
-- [ ] **Step 3:** service de recalcul par établissement et par praticien ; consommateurs (`staff.professional-registered`, `staff.professional-profile-changed`, `staff.act-changed`, `staff.professional-*`, `staff.membership-changed`, `compliance.coverage-catalog-imported`, `appointment.slots-changed`) et déclencheurs internes ; publication de `directory.listing-changed` par l'outbox.
-- [ ] **Step 4:** Staff : `staff.professional-profile-changed` publié à chaque modification du profil (test de contrat).
-- [ ] **Step 5:** commande `rebuild-search` (reconstruction complète, idempotente) ; tests de rejeu et d'ordre indifférent (CT-14-016).
-- [ ] **Step 6:** quartiers amorcés (D7).
+- [x] **Step 1:** test rouge : un praticien vérifié, membre `practitioner` actif d'un établissement publié, avec un acte, produit une ligne par site ; sans acte, suspendu ou retiré : aucune ligne.
+- [x] **Step 2:** entités et migration ; exception « table publique sans RLS » figée par un test d'architecture.
+- [x] **Step 3:** service de recalcul par établissement et par praticien ; consommateurs (`staff.professional-registered`, `staff.professional-profile-changed`, `staff.act-changed`, `staff.professional-*`, `staff.membership-changed`, `compliance.coverage-catalog-imported`, `appointment.slots-changed`) et déclencheurs internes ; publication de `directory.listing-changed` par l'outbox.
+- [x] **Step 4:** Staff : `staff.professional-profile-changed` publié à chaque modification du profil (test de contrat).
+- [x] **Step 5:** commande `rebuild-search` (reconstruction complète, idempotente) ; tests de rejeu et d'ordre indifférent (CT-14-016).
+- [x] **Step 6:** quartiers amorcés (D7).
 
 ### Task 5: Directory, recherche et fiches publiques (D5, D6)
 
 **Files:** `Healthy.Directory/src/{Application,Infrastructure,Api}/…` (requêtes `SearchDirectory`, `GetProfessionalPublicProfile`, `GetEstablishmentPublicProfile`, contrôleur public) ; `Contract/legacy-*.txt` inchangées ; tests API, intégration PostgreSQL, `FromServicesResolutionTests`, `CqrsConventions`.
 
-- [ ] **Step 1:** tests rouges des critères de CT-14-001 à 009 (intégration sur PostgreSQL réel avec PostGIS).
-- [ ] **Step 2:** requête de recherche (filtres, géographie, tri, regroupement par praticien, pagination, `fields`) ; validation (`directory.invalid_search`).
-- [ ] **Step 3:** fiches publiques ; `404` `directory.not_found`.
-- [ ] **Step 4:** mesure de CT-14-021 consignée.
+- [x] **Step 1:** tests rouges des critères de CT-14-001 à 009 (intégration sur PostgreSQL réel avec PostGIS).
+- [x] **Step 2:** requête de recherche (filtres, géographie, tri, regroupement par praticien, pagination, `fields`) ; validation (`directory.invalid_search`).
+- [x] **Step 3:** fiches publiques ; `404` `directory.not_found`.
+- [x] **Step 4:** mesure de CT-14-021 consignée.
 
 ### Task 6: Gateway et E2E anonymes
 
 **Files:** `Healthy.Gateway/src/Healthy.Gateway/appsettings.json` (route `coverage-catalog-public-v1`, route d'administration du catalogue), tests de la Gateway ; `Healthy.E2E/…` (cas anonymes rétablis).
 
-- [ ] **Step 1:** `NotYetRouted` réduite à `listAvailableSlots` ; limitation de débit des routes anonymes vérifiée par un test.
-- [ ] **Step 2:** cas E2E `search` et fiches rétablis.
+- [x] **Step 1:** `NotYetRouted` réduite à `listAvailableSlots` (et au webhook de paiement, déjà présent) ; limitation de débit des routes anonymes vérifiée par un test.
+- [x] **Step 2:** cas E2E `search` et fiches rétablis.
 - [ ] **Step 3:** **point d'arrêt 2** (tâches 4 à 6).
 
 ### Task 7: Patient, favoris (D8)
@@ -166,7 +166,7 @@ Livrer l'annuaire du MVP (US-020 à US-028) sur le web patient et l'application 
 **Files:** `Healthy.Compliance/src/…` (versions du catalogue, import, lecture, audit, événement), migration ; tests ; `Healthy.Web/projects/backoffice/` (écran « Catalogue CMU ») ; jeu de recette fictif `docs/realisation/recette/donnees/catalogue-cmu-recette.json`.
 
 - [ ] **Step 1:** tests rouges (import valide et invalide, atomicité, version en vigueur, date, refus sans `platform_admin`, journal d'audit).
-- [ ] **Step 2:** service et route ; écran du back-office (Vitest).
+- [ ] **Step 2:** service et route ; écran du back-office (Vitest) ; cas E2E anonyme `/api/v1/coverage/catalog` de `Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401` rétabli (retiré au point d'arrêt 2, décision de l'utilisateur du 17/12/2026).
 - [ ] **Step 3:** **point d'arrêt 3** (tâches 7 et 8).
 
 ### Task 9: Web patient et portail pro (D10 à D12)

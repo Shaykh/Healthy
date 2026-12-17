@@ -70,6 +70,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 1 : trace de réalisation | Steps 1 à 3 faits (voir « Avancement Task 1 ») |
 | Task 2 : cahier de recette | Step 1 fait (voir « Avancement Task 2 ») |
 | Task 3 : contrat | Steps 1 à 4 faits ; Step 5 (point d'arrêt 1) en attente de validation de l'utilisateur (voir « Avancement Task 3 ») |
+| Task 4 : Directory, projection et Staff | Steps 1 à 6 faits (voir « Avancement Task 4 » et « Avancement Tasks 4 et 5 ») |
+| Task 5 : recherche et fiches | Steps 1 à 4 faits ; CT-14-021 mesuré |
+| Task 6 : Gateway et E2E anonymes | Steps 1 et 2 faits ; E2E écrits, exécution sous WSL : voir « Validations des Tasks 4 à 6 » ; Step 3 (point d'arrêt 2) en attente de validation |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 14
 
@@ -168,7 +171,7 @@ Validation de l'utilisateur le 17/12/2026 (décisions ci-dessous) ; contrat et l
 | Treichville (`treichville`) | `treichville-arras` : Arras ; `treichville-avenue-16` : Avenue 16 ; `treichville-belleville` : Belleville ; `treichville-biafra` : Biafra ; `treichville-habitat` : Habitat |
 | Yopougon (`yopougon`) | `yopougon-ananeraie` : Ananeraie ; `yopougon-andokoi` : Andokoi ; `yopougon-gesco` : Gesco ; `yopougon-maroc` : Maroc ; `yopougon-millionnaire` : Millionnaire ; `yopougon-niangon` : Niangon ; `yopougon-selmer` : Selmer ; `yopougon-sicogi` : Sicogi ; `yopougon-sideci` : Sideci ; `yopougon-toit-rouge` : Toit Rouge ; `yopougon-wassakara` : Wassakara |
 
-Total : 68 quartiers. Le jeu de recette (D13) devra utiliser des quartiers de cette liste (par exemple `yopougon-niangon`, `cocody-riviera-2`).
+Total : 79 quartiers (correction d'une erreur de comptage : la liste annonçait 68 ; les 13 communes totalisent 10+6+3+5+4+12+6+5+3+5+4+5+11 = 79). Le jeu de recette (D13) devra utiliser des quartiers de cette liste (par exemple `yopougon-niangon`, `cocody-riviera-2`).
 
 ## Validations de la Task 3
 
@@ -184,6 +187,72 @@ Total : 68 quartiers. Le jeu de recette (D13) devra utiliser des quartiers de ce
 | Lint de l'OpenAPI | Aucun outil de lint de contrat dans le dépôt ni dans `ci.yml` (seul le contrôle de régénération des clients) ; lecture stricte du YAML et résolution des `$ref` vérifiées par script ponctuel |
 
 Aucun code de service modifié ; aucun test existant supprimé ni affaibli.
+
+## Avancement Task 4 : Staff, profil public et genre fermé
+
+Ordre suivi pour le contrat Staff (demande du coordinateur) : (1) `openapi.yaml` aligné d'abord (`gender` en liste fermée sur `ProfessionalProfileInput` et `ProfessionalProfile`), (2) clients Angular et Kiota régénérés (fichiers en LF), (3) écrans et tests web/mobile corrigés, (4) code Staff.
+
+- Événement `staff.professional-profile-changed` (public : `ProfessionalId`, `DisplayName`, `Gender?`, `Profession?`, `SpecialtyCodes`, `Bio?`), état complet des attributs publics, publié par l'outbox à l'inscription et à chaque modification du profil (`UpdateMyProfessionalProfileCommandHandler`).
+- Genre : liste fermée `female`, `male`, non renseigné (`Genders`), validation, contrainte `CK_Professionals_Gender` ; migration `ProfessionalGenderClosedList` qui normalise les valeurs existantes (casse et espaces ignorés, toute autre valeur devient `NULL`).
+- Écran du profil du portail pro : seules les deux valeurs sont proposées.
+- Les trois tests Staff qui affirmaient « aucun événement » à l'inscription affirment désormais « seulement l'événement de profil ».
+- Contrat : `PlatformEventContractTests` couvre `staff.professional-profile-changed`, `directory.listing-changed`, `appointment.slots-changed` et `compliance.coverage-catalog-imported` (36 événements ; classification : 52 événements, les nouveaux sont `Public`).
+
+## Avancement Tasks 4 et 5 : Directory, projection, recherche et fiches
+
+- **Projection** (`search_entries`, D3) : `SearchProjectionBuilder` (Domain, pur) calcule une ligne par (praticien, site) et par (établissement, site) pour un établissement `Published` ; un praticien apparaît s'il est vérifié, membre `practitioner` actif, avec un profil et au moins un acte non supprimé dans cet établissement. Texte normalisé en C# (`TextNormalizer`) ; `SearchVector` (`to_tsvector('french', …)`) et `Location` (geography) sont des colonnes générées stockées ; index GIN, GiST, trigramme et btree. Table **sans RLS** (exception figée par `PublicTablesArchitectureTests`, qui impose aussi l'absence de colonne de contact ou de santé) ; `SearchEntry` et `PublicAct` exposent `EstablishmentId` sans être `IEstablishmentScoped` (exceptions de la règle 9.E.1, listées).
+- **Recalcul par clé** : `SearchProjector` compare l'état voulu et l'état stocké et met à jour en place ; `directory.listing-changed` n'est écrit (outbox) que si le nom ou la publication change. Chaque entité de projection garde la date de l'événement (`UpdatedAt`) et ignore un événement plus ancien ; les actes gardent une pierre tombale (ordre indifférent, rejeu sans effet : CT-14-016).
+- **Consommateurs** : `staff.professional-profile-changed`, `staff.act-changed` (échec définitif sans `EstablishmentId`), `appointment.slots-changed`, `compliance.coverage-catalog-imported` (ne recalcule que la différence symétrique) ; `membership-changed` et `professional-*` existants recalculent via `PublicationRefresh`. Les commandes AddSite, UpdateEstablishment, UpdateEstablishmentSettings, VerifyEstablishment et SuspendEstablishment recalculent après `SaveChanges`.
+- **`rebuild-search`** : commande CLI `dotnet Healthy.Directory.Api.dll rebuild-search` (aucune route HTTP), idempotente ; runbook dans [RUNBOOKS.md](../../RUNBOOKS.md).
+- **Quartiers** (D7) : migration de données `SeedNeighbourhoods` (fichier embarqué `Seed/neighbourhoods.json`, 79 entrées, codes `<commune>-<quartier>`, `parentCode` = commune). La liste de la note annonçait 68 quartiers : **correction d'une erreur de comptage**, la liste en contient 79 (confirmé par le coordinateur). Le test `RlsIsolationTests` attend 124 entrées de référentiel (45 + 79).
+- **Recherche** (`GET /api/v1/directory/search`, anonyme) : requête SQL unique (`SqlQueryRaw`), CTE filtrée, `DISTINCT ON (Kind, TargetId)` (un praticien multi-sites sur une ligne, site le plus proche), total par `count(*) OVER()`, tri disponibilité (défaut), distance ou tarif ; texte : recherche plein texte OU similarité (`similarity`, `word_similarity`, seuil `Directory:Search:SimilarityThreshold`, défaut 0,5, **retenu par l'utilisateur le 17/12/2026, à ajuster en recette sur le jeu de données D13**). Rayon 5 km par défaut, 1 à 50 km. `directory.invalid_search` décidé par le gestionnaire (latitude sans longitude, bornes, `sort=distance` sans position, tarif négatif, mode ou genre hors liste, page hors 1 à 100). `fields` réduit la réponse dans le contrôleur (`id` et `kind` toujours présents).
+- **Fiches** : `GET /api/v1/directory/professionals/{id}` et `/establishments/{id}` ; `404` `directory.not_found` si la cible n'est pas publiée.
+
+### Décisions et écarts de la projection
+
+- `acceptedPaymentMeans` est dérivé des paramètres : `on_site` si le paiement sur place est autorisé, `online` si le pourcentage d'acompte est supérieur à 0.
+- `services` de la fiche établissement = union des codes de spécialité de ses praticiens publiés.
+- `modes` vaut toujours `["in_person"]` : Staff ne porte aucun modèle de mode de consultation.
+- Deux migrations (`AddSearchProjection`, `SeedNeighbourhoods`) au lieu d'une : la seconde est une migration de données sans modèle.
+- Cohérence : les gestionnaires de commande recalculent après un premier `SaveChanges` (deux validations distinctes) ; en cas d'échec entre les deux, `rebuild-search` est le remède.
+- Un changement de nom de praticien présent dans plusieurs établissements produit un événement `directory.listing-changed` par établissement recalculé (doublons tolérés : le consommateur est idempotent par clé).
+- **Processus** : pour Directory, le code de production a été écrit avant les tests (la règle « test rouge d'abord » n'a pas été suivie) ; les tests ont ensuite été ajoutés et vérifiés. Staff a respecté l'ordre.
+
+### Mesure de CT-14-021
+
+Test `SearchPerformanceTests` (PostgreSQL + PostGIS réels, WSL), 2 000 entrées insérées en masse puis `ANALYZE`, 15 mesures après échauffement par scénario, appel HTTP complet :
+
+| Scénario | Médiane | Maximum |
+| --- | --- | --- |
+| `q=praticien` + position + rayon 10 km | 13,6 ms | 20,1 ms |
+| `q=pediatre` + commune + tri distance | 12,3 ms | 21,6 ms |
+| filtres seuls (spécialité, genre, CMU, tarif) | 4,1 ms | 5,4 ms |
+| texte avec faute de frappe | 14,9 ms | 25,1 ms |
+
+Objectif : moins de 300 ms ; atteint avec une large marge. Poste de développement, base vide hors ces lignes ; à confirmer sur la recette.
+
+## Avancement Task 6 : Gateway et E2E anonymes
+
+- Routes ajoutées à la Gateway : `coverage-catalog-public-v1` (`GET /api/v1/coverage/catalog`, anonyme) et `admin-coverage-v1` (`/api/v1/admin/coverage/{**catch-all}`, politique par défaut), toutes deux vers Compliance (le service n'expose pas encore ces routes : Tasks 7 et 8).
+- `NotYetRouted` réduite à `GET /api/v1/slots` (`listAvailableSlots`) **et au webhook de paiement `POST /api/v1/payments/webhooks/{provider}`**, qui y figurait déjà ; le plan ne citait que `listAvailableSlots` : le webhook reste hors Gateway (**décision de l'utilisateur du 17/12/2026** : conservé dans `NotYetRouted`, relève des itérations de paiement).
+- `AnonymousRateLimitingTests` : plafond abaissé à 3 requêtes par minute, `429` démontré sur les cinq routes anonymes.
+- E2E : cas `search` et fiches rétablis ; étape 12 ajoutée au parcours du Dr Kouassi (recherche anonyme, fiche praticien avec un acte à 15 000 XOF, fiche établissement, `404 directory.not_found`).
+
+## Validations des Tasks 4 à 6
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet test Healthy.Directory.slnx --filter "Category!=Integration"` | vert : Domain 101, Application 94, Infrastructure 32, Api 3, Architecture 16 |
+| `dotnet test Healthy.Shared.slnx --filter "Category!=Integration"` | vert (Architecture 142, Infrastructure 501, Web 121, Application 61, Domain 61) |
+| Staff, Gateway (tests sans Docker) | verts (Staff : Domain 94, Application 162, Infrastructure 66, Architecture 15, Api 56 ; Gateway 82) |
+| `dotnet format … --verify-no-changes` (Directory, Shared, Staff, Gateway) | OK (après correction des espaces blancs des nouveaux fichiers) |
+| Web : `ng test shared` 282, `ng test pro-portal` 295, `ng lint`, `ng build` des trois applications | verts |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` | 250 verts |
+| Intégration Directory (WSL, copie hors `/mnt/c`) | 62 verts (dont 12 cas de recherche et la mesure CT-14-021) |
+| Intégration Staff (WSL) | 45 verts |
+| E2E (pile complète sous WSL, mode Keycloak, 17/12/2026) | **38 sur 39 verts** (seul échec retiré ensuite, voir ci-après, sans nouveau passage) ; `GET /api/v1/coverage/catalog` sans jeton répondait `401` : la Gateway laisse passer la requête (route `coverage-catalog-public-v1` anonyme, requête visible dans les journaux de Compliance), mais Compliance ne sert pas encore la route (Task 8) et sa politique par défaut exige l'authentification. **Décision de l'utilisateur** : le cas `[InlineData("/api/v1/coverage/catalog")]` de `Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401` est retiré et sera rétabli à la Task 8. Pile construite en série (`COMPOSE_PARALLEL_LIMIT=1`, `COMPOSE_BAKE=false`) : la construction parallèle faisait tomber WSL (`Wsl/Service/0x8007274c`) ; SDK de `~/.dotnet` (10.0.403) à mettre dans le `PATH`, le `dotnet` du système (10.0.115) ne satisfait pas `global.json`. Parcours du Dr Kouassi (étape 12 : recherche, fiches, `404 directory.not_found`) vert. |
+
+Le test `RlsIsolationTests.Given_TransverseTables_When_ReadingWithoutContext_Then_TheyAreVisible` passe de 45 à 124 entrées (45 + 79 quartiers amorcés) : changement légitime de la valeur attendue, aucun test affaibli.
 
 ## Ecarts au plan
 
