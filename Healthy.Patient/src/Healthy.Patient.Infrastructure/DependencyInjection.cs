@@ -11,6 +11,7 @@ using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
+using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -61,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<PatientDbContext>()));
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IPatientAccountRepository, PatientAccountRepository>();
+        services.AddScoped<IFavoriteRepository, FavoriteRepository>();
         services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<PatientDbContext>());
         services.AddScoped<IDueAccountDeletions, DueAccountDeletions>();
         services.AddScoped<ISupportPatientAccountReader, SupportPatientAccountReader>();
@@ -76,7 +78,8 @@ public static class DependencyInjection
             .AddSubscription<PatientRegisteredIntegrationEvent>("patient.identity-sync.registered", "patient.registered")
             .AddSubscription<PatientPhoneChangedIntegrationEvent>("patient.identity-sync.phone-changed", "patient.phone-changed")
             .AddSubscription<PatientDeletionRequestedIntegrationEvent>("patient.identity-sync.deletion-requested", "patient.deletion-requested")
-            .AddSubscription<PatientAccountDeletedIntegrationEvent>("patient.identity-sync.account-deleted", "patient.account-deleted"));
+            .AddSubscription<PatientAccountDeletedIntegrationEvent>("patient.identity-sync.account-deleted", "patient.account-deleted")
+            .AddSubscription<DirectoryListingChangedIntegrationEvent>("patient.directory.listing-changed", "directory.listing-changed"));
 
         AddPatientIdentityAdmin(services, configuration, environment);
 

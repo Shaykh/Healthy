@@ -263,6 +263,60 @@ namespace Healthy.Patient.Infrastructure.Migrations
                     b.ToTable("Patients", (string)null);
                 });
 
+            modelBuilder.Entity("Healthy.Patient.Domain.Favorites.DirectoryListing", b =>
+                {
+                    b.Property<string>("TargetKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("Published")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TargetKind", "TargetId");
+
+                    b.ToTable("directory_listings", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Patient.Domain.Favorites.Favorite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId", "TargetKind", "TargetId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_favorites_Patient_Target");
+
+                    b.ToTable("favorites", (string)null);
+                });
+
             modelBuilder.Entity("Healthy.Patient.Infrastructure.Persistence.AnnualNumberCounter", b =>
                 {
                     b.Property<int>("Year")

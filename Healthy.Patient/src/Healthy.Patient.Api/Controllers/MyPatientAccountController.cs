@@ -4,12 +4,16 @@ using Healthy.Patient.Api.Filters;
 using Healthy.Patient.Application.Accounts;
 using Healthy.Patient.Application.Commands.AddDependent;
 using Healthy.Patient.Application.Commands.AddDependentGuardian;
+using Healthy.Patient.Application.Commands.AddFavorite;
 using Healthy.Patient.Application.Commands.RemoveDependent;
+using Healthy.Patient.Application.Commands.RemoveFavorite;
 using Healthy.Patient.Application.Commands.RequestAccountDeletion;
 using Healthy.Patient.Application.Commands.UpdateDependent;
 using Healthy.Patient.Application.Commands.UpdateMyPatientProfile;
+using Healthy.Patient.Application.Favorites;
 using Healthy.Patient.Application.Queries.GetMyPatientProfile;
 using Healthy.Patient.Application.Queries.ListMyDependents;
+using Healthy.Patient.Application.Queries.ListMyFavorites;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.Infrastructure.Authorization;
@@ -139,6 +143,46 @@ public sealed class MyPatientAccountController : ControllerBase
 
         var version = HttpContext.GetRequestedApiVersion()?.ToString() ?? "1.0";
         return Created($"/api/v{version}/patients/me/dependents/{dependentId}", result.Value);
+    }
+
+    /// <summary>Mes favoris (<c>listMyFavorites</c>) ; un favori dont la fiche n'est plus publiée est renvoyé <c>available = false</c> (RG-028).</summary>
+    [HttpGet("favorites")]
+    [Authorize(Policy = Policies.PatientSelf)]
+    [ProducesResponseType(typeof(IReadOnlyList<FavoriteResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListFavorites(
+        [FromServices] IQueryHandler<ListMyFavoritesQuery, Result<IReadOnlyList<FavoriteResponse>>> handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new ListMyFavoritesQuery(), cancellationToken);
+        return result.IsFailure ? result.Error.ToObjectResult() : Ok(result.Value);
+    }
+
+    /// <summary>Ajoute un favori (<c>addFavorite</c>) : 50 au plus, un seul par cible (RG-028).</summary>
+    [HttpPost("favorites")]
+    [Idempotent]
+    [Authorize(Policy = Policies.PatientSelf)]
+    [ProducesResponseType(typeof(FavoriteResponse), StatusCodes.Status201Created)]
+    public async Task<IActionResult> AddFavorite(
+        [FromServices] ICommandHandler<AddFavoriteCommand, Result<FavoriteResponse>> handler,
+        [FromBody] FavoriteRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new AddFavoriteCommand(request.TargetId ?? Guid.Empty, request.TargetKind ?? string.Empty), cancellationToken);
+        if (result.IsFailure)
+            return result.Error.ToObjectResult();
+
+        var version = HttpContext.GetRequestedApiVersion()?.ToString() ?? "1.0";
+        return Created($"/api/v{version}/patients/me/favorites/{result.Value.Id}", result.Value);
+    }
+
+    /// <summary>Retire un favori (<c>removeFavorite</c>).</summary>
+    [HttpDelete("favorites/{favoriteId:guid}")]
+    [Authorize(Policy = Policies.PatientSelf)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveFavorite(
+        [FromServices] ICommandHandler<RemoveFavoriteCommand, Result> handler, Guid favoriteId, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new RemoveFavoriteCommand(favoriteId), cancellationToken);
+        return result.IsFailure ? result.Error.ToObjectResult() : NoContent();
     }
 
     /// <summary>Demande la suppression de mon compte, effective après 30 jours (<c>requestAccountDeletion</c>).</summary>

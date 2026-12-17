@@ -30,7 +30,8 @@ public sealed class AccountDeletionHostedServiceTests
             Mock.Of<IOutboxWriter>(),
             Mock.Of<IUnitOfWork>(),
             TimeProvider.System,
-            NullLogger<AccountDeletionProcessor>.Instance);
+            NullLogger<AccountDeletionProcessor>.Instance,
+            Mock.Of<IFavoriteRepository>());
 
         var services = new ServiceCollection();
         services.AddSingleton(_due.Object);

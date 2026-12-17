@@ -1,4 +1,5 @@
 using Healthy.Patient.Domain.Accounts;
+using Healthy.Patient.Domain.Favorites;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
@@ -20,6 +21,8 @@ public sealed class PatientDbContext(DbContextOptions<PatientDbContext> options)
     public DbSet<Coverage> Coverages { get; set; } = null!;
     public DbSet<Dependency> Dependencies { get; set; } = null!;
     public DbSet<DeletionRequest> DeletionRequests { get; set; } = null!;
+    public DbSet<Favorite> Favorites { get; set; } = null!;
+    public DbSet<DirectoryListing> DirectoryListings { get; set; } = null!;
 
     /// <inheritdoc />
     public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; set; } = null!;

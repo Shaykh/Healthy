@@ -9,7 +9,7 @@ namespace Healthy.Patient.Application.Deletion;
 
 /// <summary>
 /// Exécute la suppression d'un compte patient arrivé à échéance (RG-007, D10) : dans la transaction qui verrouille sa ligne (<c>FOR UPDATE SKIP LOCKED</c>, une seule instance), retire ses liens de
-/// responsabilité (un <c>patient.dependent-removed</c> par lien, pour les projections), anonymise les proches qui n'avaient pas d'autre responsable, supprime ses couvertures, clôt la demande,
+/// responsabilité (un <c>patient.dependent-removed</c> par lien, pour les projections), anonymise les proches qui n'avaient pas d'autre responsable, supprime ses couvertures et ses favoris (D8, RG-028), clôt la demande,
 /// anonymise ses données administratives et publie <c>patient.account-deleted</c> (identifiant seul). La suppression du compte d'identité est faite par le consommateur de cet événement
 /// (rejouable) ; Notification envoie le SMS de confirmation puis purge le contact ; les consentements sont conservés (preuve) ; factures et paiements aussi.
 /// Deux représentants légaux d'un même mineur ne peuvent pas être tous deux en attente (REV-13-007 : chaque demande et chaque retrait de lien est refusé si l'autre représentant légal est en attente) ;
@@ -22,7 +22,8 @@ public sealed class AccountDeletionProcessor(
     IOutboxWriter outboxWriter,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
-    ILogger<AccountDeletionProcessor> logger)
+    ILogger<AccountDeletionProcessor> logger,
+    IFavoriteRepository favorites)
 {
     /// <summary>Traite le patient ; renvoie <see langword="false"/> si une autre instance le traite ou s'il n'est plus échu.</summary>
     public async Task<bool> ProcessAsync(Guid patientId, CancellationToken cancellationToken)
@@ -63,6 +64,7 @@ public sealed class AccountDeletionProcessor(
         }
 
         await accounts.ReplaceCoveragesAsync(patientId, [], cancellationToken);
+        await favorites.RemoveAllAsync(patientId, cancellationToken);
 
         var request = await accounts.FindOpenDeletionRequestAsync(patientId, cancellationToken);
         if (request is null)
