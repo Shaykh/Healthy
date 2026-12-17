@@ -20,6 +20,7 @@
     "navVerifications": "Verifications",
     "navSuspensions": "Suspensions",
     "navReferentials": "Referentials",
+    "navCoverage": "CMU catalogue",
     "navSupport": "Support"
   },
   "breadcrumb": {
@@ -34,6 +35,7 @@
     "verificationFile": "File",
     "suspensions": "Suspensions",
     "referentials": "Referentials",
+    "coverage": "CMU catalogue",
     "support": "Support"
   },
   "accessDenied": {
@@ -363,6 +365,38 @@
     "activeBadge": "Active",
     "inactive": "Inactive"
   },
+  "coverageCatalog": {
+    "title": "CMU catalogue",
+    "intro": "Services covered by the CMU and conventioned establishments, shown to patients for information only. An import creates a new version that replaces the one in force; earlier versions are kept.",
+    "importTitle": "Import a catalogue",
+    "chooseFile": "Choose a JSON file",
+    "previewTitle": "Preview before import",
+    "source": "Source",
+    "referenceDate": "Reference date",
+    "services": "Services",
+    "establishments": "Conventioned establishments",
+    "confirm": "Confirm the import",
+    "cancel": "Cancel",
+    "imported": "Catalogue imported",
+    "errorTitle": "CMU catalogue",
+    "historyTitle": "Version history",
+    "empty": "No version imported.",
+    "current": "In force",
+    "columns": {
+      "source": "Source",
+      "referenceDate": "Reference date",
+      "importedAt": "Imported on",
+      "importedBy": "Imported by",
+      "services": "Services",
+      "establishments": "Establishments",
+      "status": "Status"
+    },
+    "errors": {
+      "notJson": "The file is not valid JSON.",
+      "invalidShape": "The file does not match the expected format (source, reference date, services, conventioned establishments)."
+    }
+  },
+
   "support": {
     "title": "Support",
     "emailLabel": "E-mail",

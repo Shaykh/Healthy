@@ -48,7 +48,7 @@ function buildModel(
       { label: detailLabel ?? t('breadcrumb.patientFallback', { id }) },
     ];
   }
-  for (const section of ['verifications', 'suspensions', 'referentials', 'support']) {
+  for (const section of ['verifications', 'suspensions', 'referentials', 'coverage', 'support']) {
     if (u === `/${section}`) {
       return [{ label: t(`breadcrumb.${section}`) }];
     }

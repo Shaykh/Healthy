@@ -20,6 +20,7 @@
     "navVerifications": "Vérifications",
     "navSuspensions": "Suspensions",
     "navReferentials": "Référentiels",
+    "navCoverage": "Catalogue CMU",
     "navSupport": "Support"
   },
   "breadcrumb": {
@@ -34,6 +35,7 @@
     "verificationFile": "Dossier",
     "suspensions": "Suspensions",
     "referentials": "Référentiels",
+    "coverage": "Catalogue CMU",
     "support": "Support"
   },
   "accessDenied": {
@@ -363,6 +365,38 @@
     "activeBadge": "Actif",
     "inactive": "Inactif"
   },
+  "coverageCatalog": {
+    "title": "Catalogue CMU",
+    "intro": "Prestations couvertes par la CMU et établissements conventionnés, affichés aux patients à titre informatif. Un import crée une nouvelle version et remplace celle en vigueur ; les versions précédentes sont conservées.",
+    "importTitle": "Importer un catalogue",
+    "chooseFile": "Choisir un fichier JSON",
+    "previewTitle": "Aperçu avant import",
+    "source": "Source",
+    "referenceDate": "Date de référence",
+    "services": "Prestations",
+    "establishments": "Établissements conventionnés",
+    "confirm": "Confirmer l’import",
+    "cancel": "Annuler",
+    "imported": "Catalogue importé",
+    "errorTitle": "Catalogue CMU",
+    "historyTitle": "Historique des versions",
+    "empty": "Aucune version importée.",
+    "current": "En vigueur",
+    "columns": {
+      "source": "Source",
+      "referenceDate": "Date de référence",
+      "importedAt": "Importé le",
+      "importedBy": "Importé par",
+      "services": "Prestations",
+      "establishments": "Établissements",
+      "status": "Statut"
+    },
+    "errors": {
+      "notJson": "Le fichier n’est pas un JSON valide.",
+      "invalidShape": "Le fichier ne respecte pas le format attendu (source, date de référence, prestations, établissements conventionnés)."
+    }
+  },
+
   "support": {
     "title": "Support",
     "emailLabel": "E-mail",

@@ -55,6 +55,7 @@ public sealed class GatewayE2ETests
     [Theory]
     [InlineData("/api/v1/directory/referentials/specialties")]
     [InlineData("/api/v1/consents/requirements")]
+    [InlineData("/api/v1/coverage/catalog")]
     [InlineData("/api/v1/directory/search")]
     [InlineData("/api/v1/directory/search?q=pediatre&commune=yopougon&sort=fee")]
     [InlineData("/api/v1/directory/professionals/00000000-0000-0000-0000-000000000001")]

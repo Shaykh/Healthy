@@ -1,0 +1,62 @@
+.coverage__import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Le champ natif est masqué : le bouton Material l'ouvre ; il reste atteignable par programme. */
+.coverage__file {
+  display: none;
+}
+
+.coverage__error {
+  margin: 0.75rem 0 0;
+  color: var(--hy-color-danger-text);
+}
+
+.coverage__preview {
+  max-width: 32rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--hy-color-surface-sunken);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+}
+
+.coverage__preview-title {
+  margin: 0 0 0.5rem;
+}
+
+.coverage__facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+
+  dt {
+    color: var(--hy-color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--hy-color-text-primary);
+  }
+}
+
+.coverage__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.coverage__table {
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-background-color: var(--hy-color-surface-default);
+  --mat-table-row-item-outline-color: var(--hy-color-border-default);
+  --mat-table-header-headline-color: var(--hy-color-text-primary);
+  --mat-table-row-item-label-text-color: var(--hy-color-text-primary);
+
+  width: 100%;
+}

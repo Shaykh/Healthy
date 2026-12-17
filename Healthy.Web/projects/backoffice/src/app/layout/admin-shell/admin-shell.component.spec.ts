@@ -103,6 +103,7 @@ describe('AdminShellComponent (zoneless)', () => {
       '/verifications',
       '/suspensions',
       '/referentials',
+      '/coverage',
       '/support',
     ]);
     expect(el.querySelector('.shell__auth-btn')).toBeNull();
@@ -132,9 +133,9 @@ describe('AdminShellComponent (zoneless)', () => {
 
   it.each([
     [['RequireVerifier'], ['/', '/verifications']],
-    [['RequirePlatformAdmin'], ['/', '/suspensions', '/referentials']],
+    [['RequirePlatformAdmin'], ['/', '/suspensions', '/referentials', '/coverage']],
     [['RequireSupport'], ['/', '/support']],
-    [['RequireVerifier', 'RequirePlatformAdmin', 'RequireSupport'], ['/', '/verifications', '/suspensions', '/referentials', '/support']],
+    [['RequireVerifier', 'RequirePlatformAdmin', 'RequireSupport'], ['/', '/verifications', '/suspensions', '/referentials', '/coverage', '/support']],
   ])('Given_PlatformPolicies_When_Rendered_Then_OnlyTheirMenus', async (policies, expected) => {
     auth.enabled = true;
     auth.policies = policies;
