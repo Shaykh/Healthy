@@ -47,7 +47,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites
         {
         }
         /// <summary>
-        /// Lister mes favoris
+        /// Le nom et la disponibilité viennent de la projection `directory_listings` ; un favori dont la fiche n&apos;est plus publiée est renvoyé avec `available` à `false` (RG-028). Aucun favori : liste vide.
         /// </summary>
         /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.Favorite&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -73,7 +73,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// Ajouter un professionnel ou un établissement à mes favoris
+        /// Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l&apos;annuaire.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Favorite"/></returns>
         /// <param name="body">The request body</param>
@@ -82,6 +82,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.Favorite?> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.FavoriteInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -98,11 +100,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites
                 { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Favorite>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Favorite.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Lister mes favoris
+        /// Le nom et la disponibilité viennent de la projection `directory_listings` ; un favori dont la fiche n&apos;est plus publiée est renvoyé avec `available` à `false` (RG-028). Aucun favori : liste vide.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -121,7 +125,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites
             return requestInfo;
         }
         /// <summary>
-        /// Ajouter un professionnel ou un établissement à mes favoris
+        /// Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l&apos;annuaire.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

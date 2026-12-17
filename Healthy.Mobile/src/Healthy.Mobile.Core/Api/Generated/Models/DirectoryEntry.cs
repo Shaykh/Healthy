@@ -12,7 +12,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     public partial class DirectoryEntry : IAdditionalDataHolder, IParsable
     #pragma warning restore CS1591
     {
-        /// <summary>The acceptsCmu property</summary>
+        /// <summary>Établissement conventionné au catalogue CMU en vigueur (D9)</summary>
         public bool? AcceptsCmu { get; set; }
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
@@ -32,14 +32,22 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string DisplayName { get; set; }
 #endif
-        /// <summary>The distanceMeters property</summary>
+        /// <summary>Distance à la position fournie ; absent sans `lat` et `lon`</summary>
         public int? DistanceMeters { get; set; }
-        /// <summary>Montant en francs CFA (XOF), entier</summary>
+        /// <summary>Tarif « à partir de » (acte le plus bas, RG-025), en francs CFA (XOF), entier</summary>
         public int? FeeMinXof { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
         /// <summary>The kind property</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_kind? Kind { get; set; }
+        /// <summary>Point de repère du site</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Landmark { get; set; }
+#nullable restore
+#else
+        public string Landmark { get; set; }
+#endif
         /// <summary>The modes property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -56,8 +64,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Neighbourhood { get; set; }
 #endif
-        /// <summary>The nextAvailableAt property</summary>
+        /// <summary>Prochaine disponibilité ; absente tant que l&apos;agenda n&apos;est pas livré (itération 15, D1)</summary>
         public DateTimeOffset? NextAvailableAt { get; set; }
+        /// <summary>Site retenu pour l&apos;entrée (le plus proche avec une position, sinon le premier par nom)</summary>
+        public Guid? SiteId { get; set; }
         /// <summary>The specialties property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -66,7 +76,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public List<string> Specialties { get; set; }
 #endif
-        /// <summary>Mention « Sponsorisé » obligatoire si vrai (H4)</summary>
+        /// <summary>Mention « Sponsorisé » obligatoire si vrai (H4) ; toujours `false` tant que H4 n&apos;est pas levée</summary>
         public bool? Sponsored { get; set; }
         /// <summary>The verified property</summary>
         public bool? Verified { get; set; }
@@ -102,9 +112,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "feeMinXof", n => { FeeMinXof = n.GetIntValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "kind", n => { Kind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_kind>(); } },
+                { "landmark", n => { Landmark = n.GetStringValue(); } },
                 { "modes", n => { Modes = n.GetCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_modes>()?.AsList(); } },
                 { "neighbourhood", n => { Neighbourhood = n.GetStringValue(); } },
                 { "nextAvailableAt", n => { NextAvailableAt = n.GetDateTimeOffsetValue(); } },
+                { "siteId", n => { SiteId = n.GetGuidValue(); } },
                 { "specialties", n => { Specialties = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "sponsored", n => { Sponsored = n.GetBoolValue(); } },
                 { "verified", n => { Verified = n.GetBoolValue(); } },
@@ -124,9 +136,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteIntValue("feeMinXof", FeeMinXof);
             writer.WriteGuidValue("id", Id);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_kind>("kind", Kind);
+            writer.WriteStringValue("landmark", Landmark);
             writer.WriteCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_modes>("modes", Modes);
             writer.WriteStringValue("neighbourhood", Neighbourhood);
             writer.WriteDateTimeOffsetValue("nextAvailableAt", NextAvailableAt);
+            writer.WriteGuidValue("siteId", SiteId);
             writer.WriteCollectionOfPrimitiveValues<string>("specialties", Specialties);
             writer.WriteBoolValue("sponsored", Sponsored);
             writer.WriteBoolValue("verified", Verified);

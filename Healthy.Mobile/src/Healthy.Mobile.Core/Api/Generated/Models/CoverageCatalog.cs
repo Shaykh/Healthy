@@ -2,6 +2,7 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
+using Microsoft.Kiota.Abstractions;
 using System.Collections.Generic;
 using System.IO;
 using System;
@@ -25,11 +26,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         /// <summary>The coveredServices property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.CoverageCatalog_coveredServices>? CoveredServices { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.CoveredService>? CoveredServices { get; set; }
 #nullable restore
 #else
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.CoverageCatalog_coveredServices> CoveredServices { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.CoveredService> CoveredServices { get; set; }
 #endif
+        /// <summary>Date de référence du catalogue importé</summary>
+        public Date? ReferenceDate { get; set; }
         /// <summary>The source property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -38,7 +41,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Source { get; set; }
 #endif
-        /// <summary>The updatedAt property</summary>
+        /// <summary>Date d&apos;import de la version en vigueur, affichée au patient (RG-029)</summary>
         public DateTimeOffset? UpdatedAt { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.CoverageCatalog"/> and sets the default values.
@@ -66,7 +69,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "conventionedEstablishmentIds", n => { ConventionedEstablishmentIds = n.GetCollectionOfPrimitiveValues<Guid?>()?.AsList(); } },
-                { "coveredServices", n => { CoveredServices = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.CoverageCatalog_coveredServices>(global::Healthy.Mobile.Core.Api.Generated.Models.CoverageCatalog_coveredServices.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "coveredServices", n => { CoveredServices = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.CoveredService>(global::Healthy.Mobile.Core.Api.Generated.Models.CoveredService.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "referenceDate", n => { ReferenceDate = n.GetDateValue(); } },
                 { "source", n => { Source = n.GetStringValue(); } },
                 { "updatedAt", n => { UpdatedAt = n.GetDateTimeOffsetValue(); } },
             };
@@ -79,7 +83,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfPrimitiveValues<Guid?>("conventionedEstablishmentIds", ConventionedEstablishmentIds);
-            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.CoverageCatalog_coveredServices>("coveredServices", CoveredServices);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.CoveredService>("coveredServices", CoveredServices);
+            writer.WriteDateValue("referenceDate", ReferenceDate);
             writer.WriteStringValue("source", Source);
             writer.WriteDateTimeOffsetValue("updatedAt", UpdatedAt);
             writer.WriteAdditionalData(AdditionalData);

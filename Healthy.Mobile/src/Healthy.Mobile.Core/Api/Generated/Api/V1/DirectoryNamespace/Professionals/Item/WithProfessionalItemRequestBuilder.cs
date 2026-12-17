@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Profession
         {
         }
         /// <summary>
-        /// Fiche publique d&apos;un professionnel
+        /// Identité publique, badge vérifié (RG-026), actes avec durée, tarif, acompte et prise en charge CMU (RG-025), lieux de chaque établissement publié (position, point de repère, horaires). Aucun créneau avant l&apos;itération 15 (D1). Fiche non publiée ou inconnue : `404` `directory.not_found`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalPublicProfile"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -57,7 +57,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Profession
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalPublicProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalPublicProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Fiche publique d&apos;un professionnel
+        /// Identité publique, badge vérifié (RG-026), actes avec durée, tarif, acompte et prise en charge CMU (RG-025), lieux de chaque établissement publié (position, point de repère, horaires). Aucun créneau avant l&apos;itération 15 (D1). Fiche non publiée ou inconnue : `404` `directory.not_found`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

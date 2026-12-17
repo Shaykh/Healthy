@@ -76,15 +76,15 @@ Livrer l'annuaire du MVP (US-020 à US-028) sur le web patient et l'application 
 - Create: `docs/realisation/implementation-notes/iteration-14.md`
 - Modify: `docs/realisation/README.md` (section « Iteration 14 - Annuaire » : contrats ci-dessus ; statut), `docs/realisation/recette/matrice-tracabilite.md`
 
-- [ ] **Step 1:** créer la branche `iteration/14_annuaire` depuis `develop` à jour ; consigner la référence de base (`git rev-parse HEAD`).
-- [ ] **Step 2:** créer la note (décisions D1 à D17, réponses aux points ouverts, validations attendues, prérequis : Docker sous WSL, cluster k3s de recette, accès de l'utilisateur au cluster pour Flux).
-- [ ] **Step 3:** compléter la matrice (D17) : une ligne par critère d'US, critères reportés à l'itération 15 avec leur renvoi.
+- [x] **Step 1:** créer la branche `iteration/14_annuaire` depuis `develop` à jour ; consigner la référence de base (`git rev-parse HEAD`).
+- [x] **Step 2:** créer la note (décisions D1 à D17, réponses aux points ouverts, validations attendues, prérequis : Docker sous WSL, cluster k3s de recette, accès de l'utilisateur au cluster pour Flux).
+- [x] **Step 3:** compléter la matrice (D17) : une ligne par critère d'US, critères reportés à l'itération 15 avec leur renvoi.
 
 ### Task 2: Rédiger le cahier de recette
 
 **Files:** Create: `docs/realisation/recette/iteration-14.md`
 
-- [ ] **Step 1:** cas de test dérivés des critères d'acceptation, prérequis (jeu de données D13, comptes de recette), pas-à-pas des cas manuels joués sur le cluster k3s (volets mobiles : émulateur ou appareil réel) :
+- [x] **Step 1:** cas de test dérivés des critères d'acceptation, prérequis (jeu de données D13, comptes de recette), pas-à-pas des cas manuels joués sur le cluster k3s (volets mobiles : émulateur ou appareil réel) :
 
 | CT | Objet | Couvre | Type |
 | --- | --- | --- | --- |
@@ -120,11 +120,11 @@ Livrer l'annuaire du MVP (US-020 à US-028) sur le web patient et l'application 
 - Modify: `docs/api-reference/openapi.yaml`, `docs/events/catalogue-evenements.md`, `docs/cadrage/HEALTHY-Securite.md` (§ 4 : POL-120 `self` pour les favoris, `adminImportCoverageCatalog` dans POL-192), `docs/cadrage/HEALTHY-Architecture-Technique.md` (§ 7 : `search_entries` (D3), `public_acts`, `favorites`, `directory_listings`, `coverage_catalog_versions`)
 - Regenerate: `Healthy.Web/projects/shared/api/src/generated/`, `Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/`
 
-- [ ] **Step 1:** appliquer D2 à `openapi.yaml` (paramètres, schémas, codes d'erreur, `adminImportCoverageCatalog`, `Idempotency-Key` de `addFavorite`).
-- [ ] **Step 2:** catalogue § 6.2 : trois événements nouveaux (D4, D8, D9) avec producteur, consommateurs, champs, classification `public` ; consommateurs nouveaux de `staff.professional-registered`, `staff.act-changed` et `appointment.slots-changed` par Directory.
-- [ ] **Step 3:** sécurité et DAT (fichiers ci-dessus) ; liste des quartiers à valider (D7).
-- [ ] **Step 4:** régénérer les deux clients ; `git status --porcelain` ne montre que les fichiers générés attendus.
-- [ ] **Step 5:** **point d'arrêt 1** : validation du contrat et de la liste des quartiers par l'utilisateur avant tout code de service.
+- [x] **Step 1:** appliquer D2 à `openapi.yaml` (paramètres, schémas, codes d'erreur, `adminImportCoverageCatalog`, `Idempotency-Key` de `addFavorite`).
+- [x] **Step 2:** catalogue § 6.2 : trois événements nouveaux (D4, D8, D9) avec producteur, consommateurs, champs, classification `public` ; consommateurs nouveaux de `staff.professional-registered`, `staff.act-changed` et `appointment.slots-changed` par Directory.
+- [x] **Step 3:** sécurité et DAT (fichiers ci-dessus) ; liste des quartiers à valider (D7).
+- [x] **Step 4:** régénérer les deux clients ; `git status --porcelain` ne montre que les fichiers générés attendus.
+- [x] **Step 5:** **point d'arrêt 1** : validation du contrat et de la liste des quartiers par l'utilisateur avant tout code de service.
 
 ### Task 4: Directory, projection de recherche (D3, D4, D7)
 

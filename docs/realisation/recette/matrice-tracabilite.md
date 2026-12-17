@@ -141,3 +141,34 @@ Critères reportés avec leur itération de vérification (D1) : US-003 c1 (bloc
 | REV-11-011 | Plafond d'envois d'OTP par adresse IP et plafond global horaire | CT-13-024 | JUnit et intégration Keycloak | Auto (JUnit et intégration Keycloak) |
 | REV-11-008, CT-11-017, réserve de l'itération 11 | Jeton mobile rafraîchi une fois ; compilation iOS par `mobile-ios.yml` ; mesure de démarrage sur appareil réel | CT-13-025 | `BearerTokenHandlerTests` ; `mobile-ios.yml` ; manuel (appareil) | Jeton rafraîchi et reprise d'inscription : Auto ; `mobile-ios.yml` et mesure sur appareil réel : À jouer |
 | D13, D14 | Environnement de recette k3s : déploiement continu (Flux CD), Job de migrations, smoke test | CT-13-026 | `deploy/scripts/smoke-recette.sh` ; constat | Manifestes validés par le job `k8s` (Auto) ; déploiement continu : À jouer après la fusion ; smoke test et restauration d'un pod : OK (constaté par l'agent le 14/12/2026 sur k3s, images locales) |
+
+## Iteration 14 - Annuaire
+
+Critères livrés **jusqu'à l'API** et vérifiés de bout en bout à l'**itération 15** (D1 : l'agenda et `appointment.slots-changed` n'existent pas avant) : US-020 c2 (tri par prochaine disponibilité ; l'itération 14 prouve le repli sur la distance), US-022 c2 (« disponible avant »), US-023 c1 (créneaux des deux lieux ; l'itération 14 vérifie les deux lieux, sans créneaux). Reprises : CT-13-026 partie 1 (Flux, D15), Keycloak 26.8.3 (D14).
+
+| Identifiant | Exigence | CT | Test automatisé | Statut |
+| --- | --- | --- | --- | --- |
+| US-020 c1 | « pediatre » sans accent, avec une faute légère : les pédiatres sont trouvés ; recherche par nom et par établissement (RG-023) | CT-14-001 | Tests d'intégration de Directory (PostgreSQL, `unaccent`, `pg_trgm`) ; manuel | À livrer (Tasks 4 et 5) |
+| US-020 c2 | Commune Yopougon : seuls ses résultats, quartier ; **tri par prochaine disponibilité vérifié à l'itération 15** (D1), repli sur la distance puis le nom ici | CT-14-002 | Tests d'intégration de Directory ; manuel | À livrer (Tasks 4 et 5) ; critère complet : itération 15 |
+| US-020 c3 | Praticien suspendu, vérification retirée, établissement non publié, praticien sans acte : absents (RG-020) | CT-14-003 | Tests d'intégration et de contrat d'événement de Directory ; manuel | À livrer (Tasks 4 et 5) |
+| US-021 c1, c2 | Position autorisée : distance par résultat, rayon par défaut 5 km (1 à 50) ; refus de la géolocalisation : choix de la commune (RG-022) | CT-14-004 | Tests API et d'intégration de Directory ; manuel (mobile, web) | À livrer (Tasks 5, 9, 10) |
+| US-022 c1 | Filtres combinés (CMU, tarif maximal, mode, sexe, spécialité) : tous satisfaits (RG-024) | CT-14-005, CT-14-015 | Tests d'intégration de Directory ; manuel | À livrer (Tasks 4, 5, 9) |
+| US-022 c2 | « Disponible avant » : créneau avant la date ; **vérifié de bout en bout à l'itération 15** (D1), prouvé ici au niveau de l'API sur des valeurs posées par `appointment.slots-changed` | CT-14-006 | Test d'intégration RabbitMQ de Directory | À livrer jusqu'à l'API (Tasks 4 et 5) ; vérification : itération 15 |
+| RG-027, D5 | Pagination par 20, `fields` réduit, un praticien multi-sites sur une ligne | CT-14-007 | Tests API et d'intégration de Directory | À livrer (Task 5) |
+| US-023 c1 | Praticien dans deux établissements : les deux lieux ; **créneaux vérifiés à l'itération 15** (D1) | CT-14-008 | Tests API et d'intégration de Directory ; manuel | À livrer (Task 5) ; volet créneaux : itération 15 |
+| US-023 c2 | Acte avec acompte : montant affiché ; tarif « à partir de », badge vérifié (RG-025, RG-026) ; fiche non publiée : `404` `directory.not_found` | CT-14-008 | Tests API et d'intégration de Directory ; manuel | À livrer (Task 5) |
+| US-024 c1 | Fiche d'établissement : sites, horaires, point de repère, moyens de paiement, praticiens publiés | CT-14-009 | Tests API de Directory ; manuel | À livrer (Task 5) |
+| US-025 c1 | Itinéraire : application de cartes ouverte sur le site ; sans position, adresse et point de repère copiés (D11) | CT-14-010 | Manuel (mobile, web) ; tests Vitest et ViewModel du lien | À livrer (Tasks 9 et 10) |
+| US-026 c1 | Partage par WhatsApp ou SMS : fiche ouverte sur le web patient sans compte (D11) | CT-14-011 | Manuel ; specs Vitest du routage public | À livrer (Tasks 9 et 10) |
+| US-027 c1 | 51e favori refusé avec un message (`patient.favorite_limit_reached`), doublon refusé (RG-028) | CT-14-012 | Tests Domain, API et d'intégration de Patient ; manuel | À livrer (Task 7) |
+| US-027 c2 | Favori dépublié : grisé « Indisponible » (`available = false`) | CT-14-012 | Tests d'intégration de Patient (projection `directory_listings`) ; manuel | À livrer (Task 7) |
+| D8, P4 | Isolation des favoris entre deux patients (RLS par `app.patient_id`) | CT-14-013 | Test croisé d'intégration de Patient | À livrer (Task 7) |
+| US-028 c1, RG-029, D9 | Catalogue CMU importé par `platform_admin` (aperçu, confirmation, historique), date affichée ; avant import : message ; import invalide refusé ; action au journal d'audit | CT-14-014 | Tests API et d'intégration de Compliance, Vitest du back-office ; manuel | À livrer (Task 8) |
+| D3, D4 | Projection `search_entries` : rejeu sans effet de bord, reconstruction identique, ordre indifférent | CT-14-016 | Tests d'intégration de Directory | À livrer (Task 4) |
+| POL-100, POL-120, POL-192 | Politique de chaque route nouvelle ou servie égale à son `x-policy` ; limitation de débit des routes anonymes | CT-14-017 | `ContractCoverageTests` (Directory, Patient, Compliance), `Healthy.Gateway.Tests` | Contrat posé (Task 3) ; à livrer (Tasks 5 à 8) |
+| Catalogue § 6 | `staff.professional-profile-changed`, `directory.listing-changed`, `compliance.coverage-catalog-imported` conformes à leur fiche | CT-14-018 | Tests de contrat d'événements | Fiches posées (Task 3) ; à livrer (Tasks 4, 7, 8) |
+| Parcours | Recherche anonyme, fiche, connexion, favori, dépublication puis favori indisponible ; cas anonymes `search` et fiches rétablis | CT-14-019 | `Healthy.E2E` | À livrer (Task 6) |
+| D10 à D12 | Écrans `patient-web`, application Patient, back-office, portail pro ; cartes (Leaflet, Mapsui), mode « données réduites » | CT-14-020, CT-14-025 | Specs Vitest, tests ViewModel ; manuel | À livrer (Tasks 8 à 10) |
+| D5 | Performance de la recherche : moins de 300 ms côté service pour 2 000 entrées | CT-14-021 | Mesure consignée | À livrer (Task 5) |
+| D14 | Keycloak 26.8.3 : OTP SMS, inscription, TOTP, claims, audience `healthy-api` ; scan Trivy à 0, toutes les images publiées | CT-14-022, CT-14-023 | JUnit, intégration Keycloak, E2E, `images.yml` | À livrer (Task 12) |
+| D15, CT-13-026 partie 1 | Flux amorcé, digests mis à jour sur `deploy/recette`, Job de migrations, smoke test | CT-14-024 | `deploy/scripts/smoke-recette.sh` ; constat | À constater après la fusion (utilisateur) |

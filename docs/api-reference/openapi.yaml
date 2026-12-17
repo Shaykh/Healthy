@@ -38,6 +38,7 @@ paths:
     get:
       operationId: searchDirectory
       summary: Rechercher des professionnels et des établissements (spécialité, commune, proximité, disponibilité, tarif, CMU, mode, sexe)
+      description: 'Filtres combinables (RG-024) ; recherche textuelle sans accent, tolérante à une faute légère (RG-023) ; sans `commune`, `neighbourhood` ni position : toutes les entrées publiées (RG-022). `radiusKm` (défaut 5, de 1 à 50) ne s''applique qu''avec `lat` et `lon` ; `distanceMeters` n''est renvoyé qu''avec une position. Tri (`sort`, RG-021) : `availability` (défaut : prochaine disponibilité la plus proche, puis distance, puis nom ; tant qu''aucune disponibilité n''est connue, retombe sur la distance puis sur le nom, D1), `distance` (exige `lat` et `lon`) ou `fee` (tarif « à partir de » croissant). `availableBefore` ne retient que les entrées dont la prochaine disponibilité est antérieure. Résultats regroupés par praticien (le site le plus proche, ou le premier par nom sans position), 20 par page par défaut (RG-027) ; `fields` réduit la réponse (mode « données réduites »). `sponsored` est toujours `false` (H4). Refus `400` `directory.invalid_search` : `radiusKm` hors de 1 à 50, `lat` sans `lon` (ou l''inverse), latitude ou longitude hors bornes, `sort=distance` sans position, `maxFeeXof` négatif.'
       tags:
       - Annuaire
       x-service: Directory
@@ -67,14 +68,22 @@ paths:
         in: query
         schema:
           type: number
+          minimum: -90
+          maximum: 90
       - name: lon
         in: query
         schema:
           type: number
+          minimum: -180
+          maximum: 180
       - name: radiusKm
         in: query
         schema:
           type: number
+          minimum: 1
+          maximum: 50
+          default: 5
+        description: Rayon de recherche en kilomètres, appliqué seulement avec `lat` et `lon` (RG-022)
       - name: availableBefore
         in: query
         schema:
@@ -84,6 +93,7 @@ paths:
         in: query
         schema:
           type: integer
+          minimum: 0
       - name: acceptsCmu
         in: query
         schema:
@@ -92,10 +102,28 @@ paths:
         in: query
         schema:
           type: string
+          enum:
+          - in_person
+          - teleconsultation
+          - home_visit
       - name: gender
+        in: query
+        description: Sexe du praticien (profil) ; sans effet sur les établissements
+        schema:
+          type: string
+          enum:
+          - female
+          - male
+      - name: sort
         in: query
         schema:
           type: string
+          enum:
+          - availability
+          - distance
+          - fee
+          default: availability
+        description: Tri des résultats (RG-021) ; `distance` exige `lat` et `lon`
       security: []
       responses:
         '200':
@@ -104,10 +132,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedDirectoryEntries'
+        '400':
+          $ref: '#/components/responses/Problem'
   /api/v1/directory/professionals/{professionalId}:
     get:
       operationId: getProfessionalPublicProfile
       summary: Fiche publique d'un professionnel
+      description: 'Identité publique, badge vérifié (RG-026), actes avec durée, tarif, acompte et prise en charge CMU (RG-025), lieux de chaque établissement publié (position, point de repère, horaires). Aucun créneau avant l''itération 15 (D1). Fiche non publiée ou inconnue : `404` `directory.not_found`.'
       tags:
       - Annuaire
       x-service: Directory
@@ -134,6 +165,7 @@ paths:
     get:
       operationId: getEstablishmentPublicProfile
       summary: Fiche publique d'un établissement
+      description: 'Sites (position, point de repère, horaires), moyens de paiement acceptés (paramètres de l''établissement), praticiens publiés (US-024), mention « conventionné CMU ». Fiche non publiée ou inconnue : `404` `directory.not_found`.'
       tags:
       - Annuaire
       x-service: Directory
@@ -640,6 +672,7 @@ paths:
     get:
       operationId: listMyFavorites
       summary: Lister mes favoris
+      description: 'Le nom et la disponibilité viennent de la projection `directory_listings` ; un favori dont la fiche n''est plus publiée est renvoyé avec `available` à `false` (RG-028). Aucun favori : liste vide.'
       tags:
       - Annuaire
       x-service: Patient
@@ -659,11 +692,14 @@ paths:
     post:
       operationId: addFavorite
       summary: Ajouter un professionnel ou un établissement à mes favoris
+      description: 'Refus `409` `patient.favorite_limit_reached` au 51e favori (RG-028) et `409` `patient.favorite_already_exists` pour une cible déjà en favori ; `400` `common.validation` pour une cible de nature inconnue ; `404` `directory.not_found` pour une cible inconnue de l''annuaire.'
       tags:
       - Annuaire
       x-service: Patient
       x-policy: POL-120
       x-abac: self
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -682,6 +718,10 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/patients/me/favorites/{favoriteId}:
     delete:
@@ -2985,6 +3025,7 @@ paths:
     get:
       operationId: getCoverageCatalog
       summary: Prestations couvertes par la CMU et établissements conventionnés
+      description: 'Sert la version en vigueur du catalogue, avec sa date de mise à jour (`updatedAt`, RG-029). Tant qu''aucun catalogue n''est importé : `404` `compliance.coverage_catalog_missing`. Information déclarative, sans convention avec la CNAM (hypothèse CMU).'
       tags:
       - Conformité
       x-service: Compliance
@@ -2998,6 +3039,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CoverageCatalog'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/admin/coverage/catalog:
+    put:
+      operationId: adminImportCoverageCatalog
+      summary: Importer le catalogue de couverture CMU (back-office)
+      description: 'Remplace atomiquement le catalogue en vigueur par une nouvelle version (l''ancienne est conservée), publie `compliance.coverage-catalog-imported` et inscrit l''action `import-coverage-catalog` au journal d''audit. `Idempotency-Key` : un rejeu avec la même clé renvoie la même réponse sans nouvelle version. Refus `400` `compliance.invalid_coverage_catalog` : source vide, date de référence absente ou future, aucune prestation, code de prestation en double ou part du patient hors de 0 à 1, identifiant d''établissement invalide ou en double. Réservé à `platform_admin`.'
+      tags:
+      - Administration
+      x-service: Compliance
+      x-policy: POL-192
+      x-abac: none
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoverageCatalogImport'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverageCatalog'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '400':
+          $ref: '#/components/responses/Problem'
   /api/v1/documents:
     get:
       operationId: listVerificationDocuments
@@ -3145,6 +3219,10 @@ components:
           enum:
           - professional
           - establishment
+        siteId:
+          type: string
+          format: uuid
+          description: Site retenu pour l'entrée (le plus proche avec une position, sinon le premier par nom)
         displayName:
           type: string
         specialties:
@@ -3155,14 +3233,19 @@ components:
           type: string
         neighbourhood:
           type: string
+        landmark:
+          type: string
+          description: Point de repère du site
         distanceMeters:
           type: integer
+          description: Distance à la position fournie ; absent sans `lat` et `lon`
         feeMinXof:
           type: integer
           minimum: 0
-          description: Montant en francs CFA (XOF), entier
+          description: Tarif « à partir de » (acte le plus bas, RG-025), en francs CFA (XOF), entier
         acceptsCmu:
           type: boolean
+          description: Établissement conventionné au catalogue CMU en vigueur (D9)
         modes:
           type: array
           items:
@@ -3175,10 +3258,11 @@ components:
           type: boolean
         sponsored:
           type: boolean
-          description: Mention « Sponsorisé » obligatoire si vrai (H4)
+          description: Mention « Sponsorisé » obligatoire si vrai (H4) ; toujours `false` tant que H4 n'est pas levée
         nextAvailableAt:
           type: string
           format: date-time
+          description: Prochaine disponibilité ; absente tant que l'agenda n'est pas livré (itération 15, D1)
     PagedDirectoryEntries:
       type: object
       properties:
@@ -3219,12 +3303,18 @@ components:
           type: boolean
         practiceSites:
           type: array
+          description: Lieux d'exercice, un par site de chaque établissement publié (position, point de repère, horaires)
           items:
-            $ref: '#/components/schemas/Site'
+            $ref: '#/components/schemas/PublicSite'
         acts:
           type: array
+          description: Actes publiés (durée, tarif, acompte, prise en charge CMU, RG-025)
           items:
-            $ref: '#/components/schemas/Act'
+            $ref: '#/components/schemas/PublicAct'
+        feeMinXof:
+          type: integer
+          minimum: 0
+          description: Tarif « à partir de » (acte le plus bas, RG-025), en francs CFA (XOF), entier
         acceptedPaymentMeans:
           type: array
           items:
@@ -3243,14 +3333,101 @@ components:
           type: boolean
         sites:
           type: array
+          description: Sites publiés (position, point de repère, horaires)
           items:
-            $ref: '#/components/schemas/Site'
+            $ref: '#/components/schemas/PublicSite'
         services:
           type: array
           items:
             type: string
         acceptsCmu:
           type: boolean
+          description: Établissement conventionné au catalogue CMU en vigueur (D9)
+        acceptedPaymentMeans:
+          type: array
+          description: Moyens de paiement des paramètres de l'établissement
+          items:
+            type: string
+        practitioners:
+          type: array
+          description: Praticiens publiés de l'établissement (US-024)
+          items:
+            $ref: '#/components/schemas/PublicPractitionerSummary'
+    PublicSite:
+      type: object
+      description: Lieu d'exercice tel que l'annuaire le publie (aucune donnée non publique)
+      properties:
+        id:
+          type: string
+          format: uuid
+        establishmentId:
+          type: string
+          format: uuid
+        establishmentName:
+          type: string
+        name:
+          type: string
+        commune:
+          type: string
+        neighbourhood:
+          type: string
+        addressLine:
+          type: string
+        landmark:
+          type: string
+        location:
+          $ref: '#/components/schemas/GeoPoint'
+        openingHours:
+          type: object
+          description: Horaires tels que saisis ; absent si non renseignés
+      required:
+      - id
+      - name
+    PublicAct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        establishmentId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        durationMinutes:
+          type: integer
+        feeXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier
+        depositXof:
+          type: integer
+          minimum: 0
+          description: Montant en francs CFA (XOF), entier ; zéro si aucun acompte
+        cmuCovered:
+          type: boolean
+          description: Acte pris en charge par la CMU (affichage informatif, RG-025)
+      required:
+      - id
+      - label
+      - feeXof
+    PublicPractitionerSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        specialties:
+          type: array
+          items:
+            type: string
+        verified:
+          type: boolean
+      required:
+      - id
+      - displayName
     ReferentialItem:
       type: object
       properties:
@@ -4586,14 +4763,7 @@ components:
         coveredServices:
           type: array
           items:
-            type: object
-            properties:
-              code:
-                type: string
-              label:
-                type: string
-              patientShareRate:
-                type: number
+            $ref: '#/components/schemas/CoveredService'
         conventionedEstablishmentIds:
           type: array
           items:
@@ -4601,9 +4771,58 @@ components:
             format: uuid
         source:
           type: string
+        referenceDate:
+          type: string
+          format: date
+          description: Date de référence du catalogue importé
         updatedAt:
           type: string
           format: date-time
+          description: Date d'import de la version en vigueur, affichée au patient (RG-029)
+    CoveredService:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        patientShareRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Part restant à la charge du patient (de 0 à 1)
+      required:
+      - code
+      - label
+      - patientShareRate
+    CoverageCatalogImport:
+      type: object
+      description: Catalogue de couverture CMU à importer (version complète, remplace la version en vigueur)
+      properties:
+        source:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Origine du fichier (ex. « recette, fictif » pour le jeu de recette)
+        referenceDate:
+          type: string
+          format: date
+          description: Date de référence du catalogue, non future
+        coveredServices:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CoveredService'
+        conventionedEstablishmentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - source
+      - referenceDate
+      - coveredServices
+      - conventionedEstablishmentIds
     DocumentUpload:
       type: object
       properties:

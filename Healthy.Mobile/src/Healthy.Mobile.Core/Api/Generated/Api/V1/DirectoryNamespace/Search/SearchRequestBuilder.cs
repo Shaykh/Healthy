@@ -22,7 +22,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public SearchRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/directory/search{?acceptsCmu*,availableBefore*,commune*,fields*,gender*,lat*,lon*,maxFeeXof*,mode*,neighbourhood*,page*,pageSize*,q*,radiusKm*,specialty*}", pathParameters)
+        public SearchRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/directory/search{?acceptsCmu*,availableBefore*,commune*,fields*,gender*,lat*,lon*,maxFeeXof*,mode*,neighbourhood*,page*,pageSize*,q*,radiusKm*,sort*,specialty*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,15 +30,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public SearchRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/directory/search{?acceptsCmu*,availableBefore*,commune*,fields*,gender*,lat*,lon*,maxFeeXof*,mode*,neighbourhood*,page*,pageSize*,q*,radiusKm*,specialty*}", rawUrl)
+        public SearchRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/directory/search{?acceptsCmu*,availableBefore*,commune*,fields*,gender*,lat*,lon*,maxFeeXof*,mode*,neighbourhood*,page*,pageSize*,q*,radiusKm*,sort*,specialty*}", rawUrl)
         {
         }
         /// <summary>
-        /// Rechercher des professionnels et des établissements (spécialité, commune, proximité, disponibilité, tarif, CMU, mode, sexe)
+        /// Filtres combinables (RG-024) ; recherche textuelle sans accent, tolérante à une faute légère (RG-023) ; sans `commune`, `neighbourhood` ni position : toutes les entrées publiées (RG-022). `radiusKm` (défaut 5, de 1 à 50) ne s&apos;applique qu&apos;avec `lat` et `lon` ; `distanceMeters` n&apos;est renvoyé qu&apos;avec une position. Tri (`sort`, RG-021) : `availability` (défaut : prochaine disponibilité la plus proche, puis distance, puis nom ; tant qu&apos;aucune disponibilité n&apos;est connue, retombe sur la distance puis sur le nom, D1), `distance` (exige `lat` et `lon`) ou `fee` (tarif « à partir de » croissant). `availableBefore` ne retient que les entrées dont la prochaine disponibilité est antérieure. Résultats regroupés par praticien (le site le plus proche, ou le premier par nom sans position), 20 par page par défaut (RG-027) ; `fields` réduit la réponse (mode « données réduites »). `sponsored` est toujours `false` (H4). Refus `400` `directory.invalid_search` : `radiusKm` hors de 1 à 50, `lat` sans `lon` (ou l&apos;inverse), latitude ou longitude hors bornes, `sort=distance` sans position, `maxFeeXof` négatif.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedDirectoryEntries"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.PagedDirectoryEntries?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -49,10 +50,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
-            return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedDirectoryEntries>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedDirectoryEntries.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedDirectoryEntries>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedDirectoryEntries.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Rechercher des professionnels et des établissements (spécialité, commune, proximité, disponibilité, tarif, CMU, mode, sexe)
+        /// Filtres combinables (RG-024) ; recherche textuelle sans accent, tolérante à une faute légère (RG-023) ; sans `commune`, `neighbourhood` ni position : toutes les entrées publiées (RG-022). `radiusKm` (défaut 5, de 1 à 50) ne s&apos;applique qu&apos;avec `lat` et `lon` ; `distanceMeters` n&apos;est renvoyé qu&apos;avec une position. Tri (`sort`, RG-021) : `availability` (défaut : prochaine disponibilité la plus proche, puis distance, puis nom ; tant qu&apos;aucune disponibilité n&apos;est connue, retombe sur la distance puis sur le nom, D1), `distance` (exige `lat` et `lon`) ou `fee` (tarif « à partir de » croissant). `availableBefore` ne retient que les entrées dont la prochaine disponibilité est antérieure. Résultats regroupés par praticien (le site le plus proche, ou le premier par nom sans position), 20 par page par défaut (RG-027) ; `fields` réduit la réponse (mode « données réduites »). `sponsored` est toujours `false` (H4). Refus `400` `directory.invalid_search` : `radiusKm` hors de 1 à 50, `lat` sans `lon` (ou l&apos;inverse), latitude ou longitude hors bornes, `sort=distance` sans position, `maxFeeXof` négatif.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -80,7 +85,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search.SearchRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Rechercher des professionnels et des établissements (spécialité, commune, proximité, disponibilité, tarif, CMU, mode, sexe)
+        /// Filtres combinables (RG-024) ; recherche textuelle sans accent, tolérante à une faute légère (RG-023) ; sans `commune`, `neighbourhood` ni position : toutes les entrées publiées (RG-022). `radiusKm` (défaut 5, de 1 à 50) ne s&apos;applique qu&apos;avec `lat` et `lon` ; `distanceMeters` n&apos;est renvoyé qu&apos;avec une position. Tri (`sort`, RG-021) : `availability` (défaut : prochaine disponibilité la plus proche, puis distance, puis nom ; tant qu&apos;aucune disponibilité n&apos;est connue, retombe sur la distance puis sur le nom, D1), `distance` (exige `lat` et `lon`) ou `fee` (tarif « à partir de » croissant). `availableBefore` ne retient que les entrées dont la prochaine disponibilité est antérieure. Résultats regroupés par praticien (le site le plus proche, ou le premier par nom sans position), 20 par page par défaut (RG-027) ; `fields` réduit la réponse (mode « données réduites »). `sponsored` est toujours `false` (H4). Refus `400` `directory.invalid_search` : `radiusKm` hors de 1 à 50, `lat` sans `lon` (ou l&apos;inverse), latitude ou longitude hors bornes, `sort=distance` sans position, `maxFeeXof` négatif.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class SearchRequestBuilderGetQueryParameters 
@@ -116,19 +121,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search
             [QueryParameter("fields")]
             public string Fields { get; set; }
 #endif
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-            #pragma warning disable CS1591
+            /// <summary>Sexe du praticien (profil) ; sans effet sur les établissements</summary>
             [QueryParameter("gender")]
-            public string? Gender { get; set; }
-            #pragma warning restore CS1591
-#nullable restore
-#else
-            #pragma warning disable CS1591
-            [QueryParameter("gender")]
-            public string Gender { get; set; }
-            #pragma warning restore CS1591
-#endif
+            public global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search.GetGenderQueryParameterType? Gender { get; set; }
             #pragma warning disable CS1591
             [QueryParameter("lat")]
             public double? Lat { get; set; }
@@ -141,19 +136,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search
             [QueryParameter("maxFeeXof")]
             public int? MaxFeeXof { get; set; }
             #pragma warning restore CS1591
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
             #pragma warning disable CS1591
             [QueryParameter("mode")]
-            public string? Mode { get; set; }
+            public global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search.GetModeQueryParameterType? Mode { get; set; }
             #pragma warning restore CS1591
-#nullable restore
-#else
-            #pragma warning disable CS1591
-            [QueryParameter("mode")]
-            public string Mode { get; set; }
-            #pragma warning restore CS1591
-#endif
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
             #pragma warning disable CS1591
@@ -188,10 +174,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search
             public string Q { get; set; }
             #pragma warning restore CS1591
 #endif
-            #pragma warning disable CS1591
+            /// <summary>Rayon de recherche en kilomètres, appliqué seulement avec `lat` et `lon` (RG-022)</summary>
             [QueryParameter("radiusKm")]
             public double? RadiusKm { get; set; }
-            #pragma warning restore CS1591
+            /// <summary>Tri des résultats (RG-021) ; `distance` exige `lat` et `lon`</summary>
+            [QueryParameter("sort")]
+            public global::Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Search.GetSortQueryParameterType? Sort { get; set; }
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
             #pragma warning disable CS1591

@@ -11,12 +11,18 @@ import { Favorite } from '../../models/favorite';
 import { FavoriteInput } from '../../models/favorite-input';
 
 export interface AddFavorite$Params {
+
+/**
+ * Clé d'idempotence générée par le client, conservée 24 h
+ */
+  'Idempotency-Key': string;
       body: FavoriteInput
 }
 
 export function addFavorite(http: HttpClient, rootUrl: string, params: AddFavorite$Params, context?: HttpContext): Observable<StrictHttpResponse<Favorite>> {
   const rb = new RequestBuilder(rootUrl, addFavorite.PATH, 'post');
   if (params) {
+    rb.header('Idempotency-Key', params['Idempotency-Key'], {});
     rb.body(params.body, 'application/json');
   }
 
