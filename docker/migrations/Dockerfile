@@ -3,7 +3,7 @@
 # Build context: repository root.   docker build -f docker/migrations/Dockerfile .
 # Base images are pinned by digest (D6).
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS build
 # Directory has a second, read-only context (system role, D3): its migrations belong to DirectoryDbContext (--context).
 # dotnet-ef is aligned with the EF Core version of Directory.Packages.props.
 ARG EF_TOOL_VERSION=10.0.6
