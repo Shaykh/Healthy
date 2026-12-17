@@ -120,6 +120,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      # The MinIO image is compiled from source (Go module and build caches: several GB) next to the other images: free the
+      # preinstalled toolchains this job never uses, otherwise the build fails with "no space left on device".
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/swift /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          docker image prune --all --force
+          df -h /
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
@@ -594,6 +602,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      # The MinIO image is compiled from source (Go module and build caches: several GB) next to the other images: free the
+      # preinstalled toolchains this job never uses, otherwise the build fails with "no space left on device".
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/swift /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          docker image prune --all --force
+          df -h /
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false

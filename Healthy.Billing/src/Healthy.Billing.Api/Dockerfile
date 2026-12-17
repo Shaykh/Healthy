@@ -3,7 +3,7 @@
 #   docker build -f Healthy.Billing/src/Healthy.Billing.Api/Dockerfile .
 # Base images are pinned by digest (D6); Dependabot (ecosystem docker) keeps them up to date.
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY Healthy.Shared/src Healthy.Shared/src
@@ -11,7 +11,7 @@ COPY Healthy.Billing/src Healthy.Billing/src
 RUN dotnet restore Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj
 RUN dotnet publish Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:70aed2775011f119f2f2cca25a498b252db7bd67e6a683fd2b76ac729c21e784 AS final
 # The aspnet image has neither curl nor wget: curl is needed by the HEALTHCHECK (D26).
 RUN apt-get update \
     && apt-get install --no-install-recommends -y curl \
