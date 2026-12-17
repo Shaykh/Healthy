@@ -61,6 +61,52 @@ public sealed class ProfessionalCommandTests
         var result = await UpdateHandler().HandleAsync(Profile(), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
+        _fakes.Enqueued.Select(e => e.RoutingKey).ShouldBe(["staff.professional-profile-changed"]);
+    }
+
+    [Fact]
+    public async Task Given_FirstCall_When_UpdatingProfile_Then_ProfileChangedEventCarriesTheFullPublicStateWithoutEmail()
+    {
+        KnownReferentials();
+        _fakes.Professionals.Setup(p => p.GetByKeycloakUserIdAsync("kc-user-1", It.IsAny<CancellationToken>())).ReturnsAsync((Professional?)null);
+
+        var result = await UpdateHandler().HandleAsync(Profile(), CancellationToken.None);
+
+        var changed = PlatformFakes.Events<ProfessionalProfileChangedIntegrationEvent>(_fakes.Enqueued, "staff.professional-profile-changed").Single();
+        changed.ProfessionalId.ShouldBe(result.Value.Id);
+        changed.DisplayName.ShouldBe("Aya Kouassi");
+        changed.Gender.ShouldBe("female");
+        changed.Profession.ShouldBe("medecin");
+        changed.SpecialtyCodes.ShouldBe(["cardiologie"]);
+        changed.Bio.ShouldBeNull();
+        changed.OccurredOn.ShouldBe(PlatformFakes.Now);
+    }
+
+    [Fact]
+    public async Task Given_ExistingProfile_When_GenderBioAndSpecialtiesChange_Then_ProfileChangedEventCarriesTheNewState()
+    {
+        KnownReferentials();
+        var existing = PlatformFakes.DraftProfessional();
+        _fakes.Professionals.Setup(p => p.GetByKeycloakUserIdAsync("kc-user-1", It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+
+        await UpdateHandler().HandleAsync(Profile("medecin", "pediatrie") with { Gender = "male", Bio = "Pediatre" }, CancellationToken.None);
+
+        var changed = PlatformFakes.Events<ProfessionalProfileChangedIntegrationEvent>(_fakes.Enqueued, "staff.professional-profile-changed").Single();
+        changed.Gender.ShouldBe("male");
+        changed.Bio.ShouldBe("Pediatre");
+        changed.SpecialtyCodes.ShouldBe(["pediatrie"]);
+    }
+
+    [Fact]
+    public async Task Given_UnknownGender_When_UpdatingProfile_Then_TheProfileIsRefusedWithoutEvent()
+    {
+        KnownReferentials();
+        _fakes.Professionals.Setup(p => p.GetByKeycloakUserIdAsync("kc-user-1", It.IsAny<CancellationToken>())).ReturnsAsync((Professional?)null);
+
+        var result = await UpdateHandler().HandleAsync(Profile() with { Gender = "other" }, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("staff.invalid_profile");
         _fakes.Enqueued.ShouldBeEmpty();
     }
 
@@ -92,7 +138,7 @@ public sealed class ProfessionalCommandTests
         var result = await UpdateHandler().HandleAsync(Profile() with { Bio = "Nouvelle bio" }, CancellationToken.None);
 
         result.Value.VerificationStatus.ShouldBe("verified");
-        _fakes.Enqueued.ShouldBeEmpty();
+        _fakes.Enqueued.Select(e => e.RoutingKey).ShouldBe(["staff.professional-profile-changed"]);
     }
 
     [Fact]
@@ -104,7 +150,7 @@ public sealed class ProfessionalCommandTests
 
         await UpdateHandler().HandleAsync(Profile("infirmier"), CancellationToken.None);
 
-        _fakes.Enqueued.ShouldBeEmpty();
+        _fakes.Enqueued.Select(e => e.RoutingKey).ShouldBe(["staff.professional-profile-changed"]);
     }
     [Fact]
     public async Task Given_UnknownProfession_When_UpdatingProfile_Then_ReferentialCodeIsRefused()

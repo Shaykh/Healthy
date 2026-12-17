@@ -13,7 +13,8 @@ namespace Healthy.Staff.Application.Commands.UpdateMyProfessionalProfile;
 /// <summary>
 /// Crée le professionnel au premier appel (clé : <c>sub</c> du jeton, adresse : claim <c>email</c>) ou modifie son profil (D6). La profession et les spécialités nouvellement
 /// choisies doivent exister et être actives dans le référentiel local (D15) ; une entrée désactivée reste acceptée sur un profil qui la porte déjà. Publie
-/// <c>staff.professional-registered</c> au premier renseignement du profil (alimente Notification et la synchronisation Keycloak).
+/// <c>staff.professional-registered</c> au premier renseignement du profil (alimente Notification et la synchronisation Keycloak), puis
+/// <c>staff.professional-profile-changed</c> (état public complet, pour Directory) à chaque appel réussi, inscription comprise.
 /// </summary>
 public sealed class UpdateMyProfessionalProfileCommandHandler(
     IProfessionalRepository professionals,
@@ -70,6 +71,21 @@ public sealed class UpdateMyProfessionalProfileCommandHandler(
                 },
                 cancellationToken);
         }
+
+        // Itération 14 (D4) : état complet des attributs publics, à l'inscription et à chaque modification du profil (aucun e-mail).
+        await outboxWriter.EnqueueAsync(
+            "staff.professional-profile-changed",
+            new ProfessionalProfileChangedIntegrationEvent
+            {
+                ProfessionalId = professional.Id,
+                DisplayName = professional.DisplayName,
+                Gender = professional.Gender,
+                Profession = professional.Profession,
+                SpecialtyCodes = professional.SpecialtyCodes,
+                Bio = professional.Bio,
+                OccurredOn = now
+            },
+            cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

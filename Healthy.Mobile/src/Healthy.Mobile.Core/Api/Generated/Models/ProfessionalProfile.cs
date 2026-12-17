@@ -38,14 +38,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string FirstName { get; set; }
 #endif
-        /// <summary>The gender property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public string? Gender { get; set; }
-#nullable restore
-#else
-        public string Gender { get; set; }
-#endif
+        /// <summary>Liste fermée (itération 14) ; absent si non renseigné</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile_gender? Gender { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
         /// <summary>The lastName property</summary>
@@ -118,7 +112,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "bio", n => { Bio = n.GetStringValue(); } },
                 { "documents", n => { Documents = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.DocumentRef>(global::Healthy.Mobile.Core.Api.Generated.Models.DocumentRef.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "firstName", n => { FirstName = n.GetStringValue(); } },
-                { "gender", n => { Gender = n.GetStringValue(); } },
+                { "gender", n => { Gender = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile_gender>(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "lastName", n => { LastName = n.GetStringValue(); } },
                 { "orderNumber", n => { OrderNumber = n.GetStringValue(); } },
@@ -138,7 +132,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteStringValue("bio", Bio);
             writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.DocumentRef>("documents", Documents);
             writer.WriteStringValue("firstName", FirstName);
-            writer.WriteStringValue("gender", Gender);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfile_gender>("gender", Gender);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("lastName", LastName);
             writer.WriteStringValue("orderNumber", OrderNumber);

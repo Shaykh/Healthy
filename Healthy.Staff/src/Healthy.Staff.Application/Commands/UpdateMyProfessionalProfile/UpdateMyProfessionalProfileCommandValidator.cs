@@ -1,4 +1,5 @@
 using FluentValidation;
+using Healthy.Staff.Domain;
 
 namespace Healthy.Staff.Application.Commands.UpdateMyProfessionalProfile;
 
@@ -10,7 +11,7 @@ public sealed class UpdateMyProfessionalProfileCommandValidator : AbstractValida
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(100);
         RuleFor(x => x.LastName).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Profession).NotEmpty().MaximumLength(100);
-        RuleFor(x => x.Gender).MaximumLength(30);
+        RuleFor(x => x.Gender).MaximumLength(30).Must(g => Genders.IsValid(Genders.Normalise(g))).WithMessage("The gender must be 'female' or 'male'.");
         RuleFor(x => x.OrderNumber).MaximumLength(100);
         RuleFor(x => x.Bio).MaximumLength(2000);
         RuleFor(x => x.SpecialtyCodes).NotNull().Must(c => c is null || c.Count <= 10).WithMessage("At most 10 specialties are allowed.");

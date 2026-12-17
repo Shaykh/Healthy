@@ -30,14 +30,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string FirstName { get; set; }
 #endif
-        /// <summary>The gender property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public string? Gender { get; set; }
-#nullable restore
-#else
-        public string Gender { get; set; }
-#endif
+        /// <summary>Liste fermée (itération 14) ; absent si non renseigné</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfileInput_gender? Gender { get; set; }
         /// <summary>The lastName property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -97,7 +91,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             {
                 { "bio", n => { Bio = n.GetStringValue(); } },
                 { "firstName", n => { FirstName = n.GetStringValue(); } },
-                { "gender", n => { Gender = n.GetStringValue(); } },
+                { "gender", n => { Gender = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfileInput_gender>(); } },
                 { "lastName", n => { LastName = n.GetStringValue(); } },
                 { "orderNumber", n => { OrderNumber = n.GetStringValue(); } },
                 { "profession", n => { Profession = n.GetStringValue(); } },
@@ -113,7 +107,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("bio", Bio);
             writer.WriteStringValue("firstName", FirstName);
-            writer.WriteStringValue("gender", Gender);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.ProfessionalProfileInput_gender>("gender", Gender);
             writer.WriteStringValue("lastName", LastName);
             writer.WriteStringValue("orderNumber", OrderNumber);
             writer.WriteStringValue("profession", Profession);

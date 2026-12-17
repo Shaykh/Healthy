@@ -27,6 +27,19 @@ public sealed class ModelAndMigrationTests
         new AddProfessionalsMembershipsActs().UpOperations.OfType<SqlOperation>().Select(op => op.Sql);
 
     [Fact]
+    public void Given_GenderMigration_When_ReadingUp_Then_ExistingValuesAreNormalisedBeforeTheClosedListConstraint()
+    {
+        var operations = new ProfessionalGenderClosedList().UpOperations;
+
+        var sql = operations.OfType<SqlOperation>().Single().Sql;
+        sql.ShouldContain("lower(btrim(\"Gender\"))");
+        sql.ShouldContain("ELSE NULL");
+        operations.ToList().IndexOf(operations.OfType<SqlOperation>().Single())
+            .ShouldBeLessThan(operations.ToList().IndexOf(operations.OfType<AddCheckConstraintOperation>().Single()));
+        operations.OfType<AddCheckConstraintOperation>().Single().Sql.ShouldBe("\"Gender\" IN ('female', 'male')");
+    }
+
+    [Fact]
     public void Given_Model_When_CheckingScopedEntities_Then_OnlyMembershipsAndActsAreFiltered()
     {
         using var context = NewContext();

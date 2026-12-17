@@ -12,6 +12,7 @@ import {
   listReferentials,
   listVerificationDocuments,
   ProfessionalProfile,
+  ProfessionalProfileInput,
   ReferentialItem,
   submitProfessionalForVerification,
   updateMyProfessionalProfile,
@@ -231,13 +232,13 @@ export class ProfileComponent implements OnInit {
       return;
     }
     const raw = this.form.getRawValue();
-    const body = {
+    const body: ProfessionalProfileInput = {
       firstName: raw.firstName.trim(),
       lastName: raw.lastName.trim(),
       profession: raw.profession,
       specialtyCodes: raw.specialtyCodes,
       orderNumber: raw.orderNumber.trim() || undefined,
-      gender: raw.gender || undefined,
+      gender: raw.gender === 'female' || raw.gender === 'male' ? raw.gender : undefined,
       bio: raw.bio.trim() || undefined,
     };
     const firstSave = this.profile() === null;

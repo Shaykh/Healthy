@@ -3631,6 +3631,10 @@ components:
           type: string
         gender:
           type: string
+          description: Liste fermée (itération 14) ; absent si non renseigné
+          enum:
+          - female
+          - male
         profession:
           type: string
         specialtyCodes:
@@ -3676,6 +3680,10 @@ components:
           type: string
         gender:
           type: string
+          description: Liste fermée (itération 14) ; absent si non renseigné
+          enum:
+          - female
+          - male
         bio:
           type: string
         documents:

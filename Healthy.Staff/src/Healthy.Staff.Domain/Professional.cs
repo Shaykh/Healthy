@@ -25,7 +25,7 @@ public sealed class Professional : AggregateRoot
     /// <summary>Nom.</summary>
     public string LastName { get; private set; } = string.Empty;
 
-    /// <summary>Genre, facultatif.</summary>
+    /// <summary>Genre, facultatif : <c>female</c> ou <c>male</c> (liste fermée, <see cref="Genders"/>) ; <see langword="null"/> si non renseigné.</summary>
     public string? Gender { get; private set; }
 
     /// <summary>Code de la profession (référentiel <c>professions</c>) ; vide pour un profil non renseigné.</summary>
@@ -64,6 +64,9 @@ public sealed class Professional : AggregateRoot
     /// <summary>Date du premier renseignement du profil (publication de <c>staff.professional-registered</c>) ; <see langword="null"/> pour un profil minimal.</summary>
     public DateTime? RegisteredAt { get; private set; }
 
+    /// <summary>Nom affiché sur la fiche publique : prénom puis nom.</summary>
+    public string DisplayName => $"{FirstName} {LastName}".Trim();
+
     /// <summary>Professionnel vérifié (RG-011).</summary>
     public bool IsVerified => Status == VerificationStatus.Verified;
 
@@ -89,6 +92,10 @@ public sealed class Professional : AggregateRoot
         if (string.IsNullOrWhiteSpace(profession))
             return Result.Failure<bool>(StaffErrors.InvalidProfile("The profession is required."));
 
+        var normalisedGender = Genders.Normalise(gender);
+        if (!Genders.IsValid(normalisedGender))
+            return Result.Failure<bool>(StaffErrors.InvalidProfile("The gender must be 'female' or 'male'."));
+
         var newOrderNumber = Clean(orderNumber);
         var verifiedFieldsChanged = Profession != profession.Trim() || !string.Equals(OrderNumber, newOrderNumber, StringComparison.Ordinal);
         if (verifiedFieldsChanged && Status is VerificationStatus.Pending or VerificationStatus.Verified)
@@ -101,7 +108,7 @@ public sealed class Professional : AggregateRoot
 
         FirstName = firstName.Trim();
         LastName = lastName.Trim();
-        Gender = Clean(gender);
+        Gender = normalisedGender;
         Profession = profession.Trim();
         SpecialtyCodes = specialtyCodes.ToList();
         OrderNumber = newOrderNumber;

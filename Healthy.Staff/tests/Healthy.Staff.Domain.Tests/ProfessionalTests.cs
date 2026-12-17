@@ -37,6 +37,39 @@ public sealed class ProfessionalTests
         professional.RegisteredAt.ShouldBe(Now);
     }
 
+    [Theory]
+    [InlineData("female", "female")]
+    [InlineData(" Male ", "male")]
+    [InlineData("FEMALE", "female")]
+    [InlineData(null, null)]
+    [InlineData("  ", null)]
+    public void Given_GenderOfTheClosedList_When_ProfileUpdated_Then_ItIsStoredNormalised(string? input, string? expected)
+    {
+        var professional = Professional.CreateShell("kc-1", "a@b.ci");
+
+        professional.UpdateProfile("Aya", "Kouassi", input, "medecin", [], null, null, null, Now).IsSuccess.ShouldBeTrue();
+
+        professional.Gender.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("other")]
+    [InlineData("femme")]
+    [InlineData("f")]
+    public void Given_GenderOutsideTheClosedList_When_ProfileUpdated_Then_Rejected(string gender)
+    {
+        var result = Professional.CreateShell("kc-1", "a@b.ci").UpdateProfile("Aya", "Kouassi", gender, "medecin", [], null, null, null, Now);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("staff.invalid_profile");
+    }
+
+    [Fact]
+    public void Given_Profile_When_ReadingDisplayName_Then_ItIsFirstNameThenLastName()
+    {
+        Draft().DisplayName.ShouldBe("Aya Kouassi");
+    }
+
     [Fact]
     public void Given_ShellWithoutEmail_When_ProfileUpdatedWithEmail_Then_EmailIsLowercasedAndStored()
     {
