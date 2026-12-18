@@ -8,7 +8,7 @@ using Xunit;
 namespace Healthy.E2E.Tests;
 
 /// <summary>
-/// CT-12-022 : parcours 3.2 du chapeau des spécifications (« le Dr Kouassi rejoint la plateforme ») de bout en bout sur la pile complète, jusqu'à l'état
+/// CT-12-022 et CT-14-019 : parcours 3.2 du chapeau des spécifications (« le Dr Kouassi rejoint la plateforme ») de bout en bout sur la pile complète, jusqu'à l'état
 /// « publié » : compte créé dans Keycloak, profil, justificatifs, vérification par la vérificatrice, établissement, site, acte, vérification de
 /// l'établissement ; les claims <c>professional_id</c> et <c>establishments</c> sont rafraîchis par la synchronisation de Staff (D7) et les e-mails sont
 /// lus par l'API de Mailpit (D8). Exige le mode Keycloak.
@@ -161,6 +161,41 @@ public sealed class PlatformJourneyE2ETests
             missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
             (await missing.Content.ReadAsStringAsync()).ShouldContain("directory.not_found");
         }
+
+        // 13. Favori (itération 14, REV-14-004, CT-14-019) : un patient connecté par OTP met le praticien publié en favori (la fiche « disponible » de Patient vient de
+        // directory.listing-changed par RabbitMQ), puis la suspension du praticien par platform-admin le rend indisponible.
+        var patientPhone = PatientOtpLogin.NewPhoneNumber();
+        var patientToken = await PatientOtpLogin.SignInAsync(_fixture.KeycloakBaseUrl, patientPhone);
+        var patientProfile = await SendAsync(patientToken, HttpMethod.Put, "/api/v1/patients/me", new { firstName = "Awa", lastName = "Kone", dateOfBirth = "1990-05-12", gender = "female" });
+        patientProfile.StatusCode.ShouldBe(HttpStatusCode.OK, await patientProfile.Content.ReadAsStringAsync());
+
+        Guid favoriteId = Guid.Empty;
+        await EventuallyAsync("favorite added once the listing reached Patient", async () =>
+        {
+            var added = await SendAsync(patientToken, HttpMethod.Post, "/api/v1/patients/me/favorites", new { targetId = professionalId, targetKind = "professional" }, idempotent: true);
+            if (added.StatusCode == HttpStatusCode.NotFound)
+                return false; // directory.not_found : la projection directory_listings de Patient n'a pas encore reçu la fiche.
+            added.StatusCode.ShouldBe(HttpStatusCode.Created, await added.Content.ReadAsStringAsync());
+            favoriteId = (await ReadAsync(added)).GetProperty("id").GetGuid();
+            return true;
+        });
+        var duplicate = await SendAsync(patientToken, HttpMethod.Post, "/api/v1/patients/me/favorites", new { targetId = professionalId, targetKind = "professional" }, idempotent: true);
+        duplicate.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await duplicate.Content.ReadAsStringAsync()).ShouldContain("patient.favorite_already_exists");
+        var favorite = (await ReadAsync(await SendAsync(patientToken, HttpMethod.Get, "/api/v1/patients/me/favorites"))).EnumerateArray().Single(f => f.GetProperty("id").GetGuid() == favoriteId);
+        favorite.GetProperty("available").GetBoolean().ShouldBeTrue();
+        favorite.GetProperty("targetId").GetGuid().ShouldBe(professionalId);
+
+        var platformAdmin = await _fixture.RequestProfessionalTokenAsync("platform-admin", "pro-dev-password");
+        var suspended = await SendAsync(platformAdmin, HttpMethod.Post, $"/api/v1/professionals/{professionalId}/suspend", new { reason = "E2E review", cancelUpcomingAppointments = false });
+        suspended.StatusCode.ShouldBe(HttpStatusCode.OK, await suspended.Content.ReadAsStringAsync());
+
+        await EventuallyAsync("favorite unavailable after the suspension", async () =>
+        {
+            var current = (await ReadAsync(await SendAsync(patientToken, HttpMethod.Get, "/api/v1/patients/me/favorites"))).EnumerateArray().Single(f => f.GetProperty("id").GetGuid() == favoriteId);
+            return !current.GetProperty("available").GetBoolean();
+        });
+        (await _fixture.SendAsync(HttpMethod.Get, $"/api/v1/directory/professionals/{professionalId}", authenticated: false)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]
