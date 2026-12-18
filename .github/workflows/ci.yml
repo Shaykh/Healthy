@@ -640,6 +640,7 @@ jobs:
           E2E__AuthMode: Keycloak
         run: >
           dotnet test Healthy.E2E/Healthy.E2E.slnx
+          --filter "Category!=Seed"
           --logger "trx;LogFileName=E2E.trx"
           --results-directory "${{ runner.temp }}/results"
       - name: Collect container logs

@@ -482,15 +482,39 @@ Le catalogue de couverture CMU (prestations couvertes, part restant à la charge
 **Importer** (rôle `platform_admin`) : écran « Catalogue CMU » du back-office (dépôt du fichier JSON, aperçu du nombre de prestations et d'établissements, confirmation, historique des versions), ou par l'API :
 
 ```bash
+# Jeton du compte platform-admin du realm de développement (client healthy-e2e, flux par mot de passe : développement et pile Compose seulement)
+TOKEN_PLATFORM_ADMIN=$(curl -s -d grant_type=password -d client_id=healthy-e2e -d username=platform-admin -d password=pro-dev-password \
+  http://localhost:8080/realms/professionals/protocol/openid-connect/token | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
 curl -X PUT http://localhost:5160/api/v1/admin/coverage/catalog \
   -H "Authorization: Bearer $TOKEN_PLATFORM_ADMIN" -H "Content-Type: application/json" \
   -H "Idempotency-Key: $(uuidgen)" \
   --data @docs/realisation/recette/donnees/catalogue-cmu-recette.json
 ```
 
-Format du fichier : `source` (200 caractères au plus), `referenceDate` (`AAAA-MM-JJ`, non future), `coveredServices` (au moins une prestation : `code` unique, `label`, `patientShareRate` de 0 à 1), `conventionedEstablishmentIds` (UUID uniques des établissements conventionnés, éventuellement aucun). Toute erreur renvoie `400` `compliance.invalid_coverage_catalog` et **rien** n'est écrit. Le jeu **fictif** de recette est `docs/realisation/recette/donnees/catalogue-cmu-recette.json` (remplacer les identifiants d'établissements par ceux de la recette).
+Format du fichier : `source` (200 caractères au plus), `referenceDate` (`AAAA-MM-JJ`, non future), `coveredServices` (au moins une prestation : `code` unique, `label`, `patientShareRate` de 0 à 1), `conventionedEstablishmentIds` (UUID uniques des établissements conventionnés, éventuellement aucun). Toute erreur renvoie `400` `compliance.invalid_coverage_catalog` et **rien** n'est écrit. Le jeu **fictif** de recette est `docs/realisation/recette/donnees/catalogue-cmu-recette.json` (remplacer les identifiants d'établissements par ceux de la recette). Commande jouée le 18/12/2026 sur la pile Compose : `200`, nouvelle version visible dans l'historique (`/api/v1/admin/coverage/catalog/versions`) ; les identifiants du fichier sont des valeurs fictives, le jeu de données de recette (voir plus bas) les remplace par ceux des établissements créés.
 
 L'import écrit dans une seule transaction la version, la ligne `import-coverage-catalog` du journal d'audit (voir « Consulter le journal d'audit ») et l'événement `compliance.coverage-catalog-imported` (outbox), consommé par Directory pour `accepts_cmu` des fiches ; un rejeu avec la même `Idempotency-Key` ne crée pas de deuxième version. **Lire** : `GET /api/v1/coverage/catalog` (anonyme ; `404` `compliance.coverage_catalog_missing` avant tout import) et `GET /api/v1/admin/coverage/catalog/versions` (historique, `platform_admin`). Revenir à une version précédente : réimporter son contenu (une nouvelle version est créée).
+
+## Jeu de données de recette (itération 14, D13)
+
+Le jeu d'annuaire est créé **par l'API** de la Gateway (parcours réels : comptes Keycloak, profils, justificatifs, vérifications, établissements, invitations, actes, catalogue CMU), donc avec de vraies projections. Il est porté par les tests de la catégorie **`Seed`** de `Healthy.E2E` (`Healthy.E2E/tests/Healthy.E2E.Tests/Seed/`), qui sont **ignorés par défaut** : ni `dotnet test` ordinaire ni le job `e2e` de la CI ne créent de données.
+
+Contenu (tout est fictif) : **6 établissements** sur 4 communes (Yopougon, Cocody, Marcory, Plateau), chacun avec un site (quartier du référentiel, position, point de repère, horaires) ; **12 praticiens** (`seed.pro01@recette.seneya.local` à `seed.pro12@recette.seneya.local`, numéros d'ordre `CI-SEED-P01` à `P12`, mot de passe `seed-pro-password-1`), dont le praticien 3 sur deux établissements et le **praticien 12 suspendu** ; un acte avec **acompte** (pédiatrie, cabinet de Niangon : 15 000 XOF dont 3 000 d'acompte) ; deux établissements **conventionnés** (1 et 4) par l'import du catalogue CMU de recette. Numéros de téléphone des établissements : `+2250700000201` à `+2250700000206` (plan de recette, série `+22507000002xx`).
+
+Lancer contre une Gateway (pile Compose ou cluster de recette), Keycloak et Mailpit joignables depuis le poste :
+
+```bash
+E2E__SeedEnabled=true E2E__AuthMode=Keycloak E2E__GatewayBaseUrl=http://localhost:5160 \
+E2E__KeycloakBaseUrl=http://localhost:8080 E2E__KeycloakTokenUrl=http://localhost:8080/realms/professionals/protocol/openid-connect/token \
+E2E__MailpitBaseUrl=http://localhost:8025 \
+  dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "Category=Seed"
+```
+
+Réglages facultatifs : `E2E__StaffAdminSecret` (secret du client `healthy-staff-admin`), `E2E__SeedProPassword`, `E2E__SeedVerifierUsername` et `E2E__SeedVerifierPassword` (compte `verifier`), `E2E__SeedAdminUsername` et `E2E__SeedAdminPassword` (compte `platform_admin`), `E2E__SeedCatalogPath` (catalogue CMU ; par défaut `docs/realisation/recette/donnees/catalogue-cmu-recette.json`, dont les identifiants d'établissements sont **remplacés** par ceux du jeu). Sur le cluster de recette, les hôtes sont ceux de `*.recette.seneya.local` (`E2E__GatewayBaseUrl=https://api.recette.seneya.local`, etc.) et les comptes de vérification et d'administration sont ceux du realm de recette.
+
+Limitation de débit : les routes anonymes de la Gateway répondent `429` au-delà de 100 requêtes par minute et par adresse ; les tests de lecture de l'annuaire attendent puis reprennent.
+
+**Idempotence** : chaque étape lit l'état avant d'écrire (compte existant, profil, statut de vérification, établissement par son nom, site, appartenance, acte, catalogue en vigueur) ; relancer le jeu ne crée **aucun doublon**. Le premier test relit ensuite l'annuaire par la Gateway et vérifie les 11 praticiens publiés (une ligne chacun), les 6 établissements et les 2 conventionnés ; le second contrôle la recherche (« pediatre » à Yopougon, faute de frappe légère) et journalise les temps de CT-14-021 (`SEED-TIMING`). Durée : plusieurs minutes au premier passage (vérifications et projections asynchrones).
 
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 
