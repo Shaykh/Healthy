@@ -18,18 +18,18 @@ class SendCeilingsIT {
     private static final String TRUSTED_DOCKER_NETWORKS = "172.16.0.0/12, 10.0.0.0/8, 192.168.0.0/16";
 
     private static KeycloakContainer container(int perAddress, int global, String trustedProxies) {
-        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:25.0");
+        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.3");
         var keycloak = new KeycloakContainer(image)
                 .withProviderClassesFrom("target/classes")
                 .withRealmImportFiles("/realm-patients.json")
-                .withEnv("KEYCLOAK_ADMIN", "admin")
-                .withEnv("KEYCLOAK_ADMIN_PASSWORD", "admin")
-                .withEnv("KC_SPI_SMS_SENDER_PROVIDER", "simulator")
-                .withEnv("KC_SPI_SMS_SENDER_SIMULATOR_ENABLED", "true")
-                .withEnv("KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS", Integer.toString(perAddress))
-                .withEnv("KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_GLOBAL", Integer.toString(global));
+                .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
+                .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")
+                .withEnv("KC_SPI_SMS_SENDER__PROVIDER", "simulator")
+                .withEnv("KC_SPI_SMS_SENDER__SIMULATOR__ENABLED", "true")
+                .withEnv("KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_ADDRESS", Integer.toString(perAddress))
+                .withEnv("KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_GLOBAL", Integer.toString(global));
         if (trustedProxies != null) {
-            keycloak.withEnv("KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_TRUSTED_PROXIES", trustedProxies);
+            keycloak.withEnv("KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__TRUSTED_PROXIES", trustedProxies);
         }
         return keycloak;
     }

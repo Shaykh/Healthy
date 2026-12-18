@@ -37,16 +37,16 @@ spec:
             - name: http
               containerPort: 8080
           env:
-            - name: KEYCLOAK_ADMIN
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
               valueFrom:
                 secretKeyRef:
                   name: healthy-secrets
-                  key: KEYCLOAK_ADMIN
-            - name: KEYCLOAK_ADMIN_PASSWORD
+                  key: KC_BOOTSTRAP_ADMIN_USERNAME
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: healthy-secrets
-                  key: KEYCLOAK_ADMIN_PASSWORD
+                  key: KC_BOOTSTRAP_ADMIN_PASSWORD
             - name: HEALTHY_KC_STAFF_ADMIN_SECRET
               valueFrom:
                 secretKeyRef:
@@ -80,21 +80,21 @@ spec:
                   key: KEYCLOAK_PUBLIC_URL
             - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
               value: "true"
-            - name: KC_SPI_SMS_SENDER_PROVIDER
+            - name: KC_SPI_SMS_SENDER__PROVIDER
               value: simulator
-            - name: KC_SPI_SMS_SENDER_SIMULATOR_ENABLED
+            - name: KC_SPI_SMS_SENDER__SIMULATOR__ENABLED
               value: "true"
-            - name: KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS
+            - name: KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_ADDRESS
               valueFrom:
                 configMapKeyRef:
                   name: healthy-config
                   key: SMS_MAX_SENDS_PER_ADDRESS
-            - name: KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_GLOBAL
+            - name: KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_GLOBAL
               valueFrom:
                 configMapKeyRef:
                   name: healthy-config
                   key: SMS_MAX_SENDS_GLOBAL
-            - name: KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_TRUSTED_PROXIES
+            - name: KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__TRUSTED_PROXIES
               valueFrom:
                 configMapKeyRef:
                   name: healthy-config

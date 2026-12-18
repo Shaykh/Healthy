@@ -10,8 +10,8 @@ Extension Keycloak de Seneya : seule partie en Java du dépôt (guide de concept
 | `OtpService`, `OtpPolicy` | Règles de RG-002 : code à 6 chiffres, 5 minutes, 3 essais (au-delà, nouveau code exigé), 5 envois par heure et par numéro (au-delà, refus d'une heure avec l'heure de nouvel essai). Sans dépendance à Keycloak, testé unitairement |
 | `ClientAddressResolver` | Adresse IP du client pour le plafond par adresse (REV-11-011) : `X-Forwarded-For` n'est lu que si le pair TCP est un **proxy de confiance** (adresses ou blocs CIDR), sinon l'en-tête est ignoré (un client le forgerait) ; dans une chaîne, la première entrée non fiable en partant de la droite. Aucune résolution DNS |
 | `KeycloakOtpStateStore` | Compteurs et empreintes des codes dans le `SingleUseObjectProvider` de Keycloak (partagé entre les nœuds, durée de vie bornée). Le code n'est jamais stocké en clair ni journalisé ; l'empreinte SHA-256 sans sel d'un code à 6 chiffres **n'est pas une protection** (retrouvable en une fraction de seconde par qui lit l'entrée) : seules la durée de vie de 5 minutes et le stockage interne protègent. La vérification retire l'entrée de façon atomique (`take`) : 3 essais au plus, même en parallèle |
-| SPI `sms-sender` (`SmsSender`, `SmsSenderProvider`) | Port d'envoi de SMS, choisi par `--spi-sms-sender-provider=<id>` (variable `KC_SPI_SMS_SENDER_PROVIDER`). Seul **`simulator`** est livré (D4), **inactif par défaut** : il n'est enregistré qu'avec `--spi-sms-sender-simulator-enabled=true` (variable `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED`, REV-11-001) ; l'adaptateur HTTP de l'agrégateur arrivera avec son contrat (avant la recette de l'itération 13) |
-| `SmsSimulatorResource` | `GET /realms/patients/sms-simulator/messages?phone=%2B2250700000001` : derniers messages du numéro, du plus ancien au plus récent. N'est enregistrée que si le simulateur est explicitement activé (`KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true`) : sinon `404`. **Développement, CI et recette uniquement** (aucune authentification) |
+| SPI `sms-sender` (`SmsSender`, `SmsSenderProvider`) | Port d'envoi de SMS, choisi par `--spi-sms-sender-provider=<id>` (variable `KC_SPI_SMS_SENDER__PROVIDER`). Seul **`simulator`** est livré (D4), **inactif par défaut** : il n'est enregistré qu'avec `--spi-sms-sender-simulator-enabled=true` (variable `KC_SPI_SMS_SENDER__SIMULATOR__ENABLED`, REV-11-001) ; l'adaptateur HTTP de l'agrégateur arrivera avec son contrat (avant la recette de l'itération 13) |
+| `SmsSimulatorResource` | `GET /realms/patients/sms-simulator/messages?phone=%2B2250700000001` : derniers messages du numéro, du plus ancien au plus récent. N'est enregistrée que si le simulateur est explicitement activé (`KC_SPI_SMS_SENDER__SIMULATOR__ENABLED=true`) : sinon `404`. **Développement, CI et recette uniquement** (aucune authentification) |
 | Thème de connexion `seneya` | Gabarits FreeMarker `sms-phone.ftl` et `sms-code.ftl`, messages `fr` et `en` ; hérite du thème `keycloak` |
 
 ## Construire et tester
@@ -34,13 +34,13 @@ cd ~/hs-it11/Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B verify
 
 ## Versions et licences
 
-Le fournisseur est compilé contre **la version exacte de l'image** (`keycloak.version` = 25.0.6, image `quay.io/keycloak/keycloak:25.0@sha256:82c5b7a1…`) : l'API des SPI n'est stable qu'à version donnée. La montée de version de Keycloak se fait en une fois (POM, `docker/keycloak/Dockerfile`, `docker-compose.yml`) et est testée par le job CI `keycloak` ; Dependabot ne propose donc pas `org.keycloak:*`.
+Le fournisseur est compilé contre **la version exacte de l'image** (`keycloak.version` = 26.8.3, image `quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b…`) : l'API des SPI n'est stable qu'à version donnée. La montée de version de Keycloak se fait en une fois (POM, `docker/keycloak/Dockerfile`, `docker-compose.yml`) et est testée par le job CI `keycloak` ; Dependabot ne propose donc pas `org.keycloak:*`.
 
 Dépendances, toutes **hors du JAR livré** (portée `provided` ou `test`) :
 
 | Dépendance | Portée | Licence |
 | --- | --- | --- |
-| `org.keycloak:keycloak-core`, `-server-spi`, `-server-spi-private`, `-services` 25.0.6 | provided | Apache-2.0 |
+| `org.keycloak:keycloak-core`, `-server-spi`, `-server-spi-private`, `-services` 26.8.3 | provided | Apache-2.0 |
 | `org.jboss.logging:jboss-logging` | provided | Apache-2.0 |
 | `jakarta.ws.rs:jakarta.ws.rs-api` | provided | EPL-2.0 / GPL-2.0 avec exception classpath (fournie par Keycloak) |
 | `org.junit.jupiter:junit-jupiter` | test | EPL-2.0 |
@@ -61,9 +61,11 @@ En plus des 5 envois par heure et par numéro (RG-002), l'authenticator limite l
 
 | Option Keycloak (`--spi-authenticator-healthy-sms-otp-…`) | Variable d'environnement | Défaut | Rôle |
 | --- | --- | --- | --- |
-| `max-sends-per-address` | `KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS` | 20 | envois par adresse IP du client et par heure, tous numéros confondus |
-| `max-sends-global` | `KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_GLOBAL` | 1000 | envois par heure pour tout le realm |
-| `trusted-proxies` | `KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_TRUSTED_PROXIES` | vide | adresses ou blocs CIDR (séparés par des virgules) des proxys dont l'en-tête `X-Forwarded-For` est cru ; vide : l'en-tête est ignoré et l'adresse du pair TCP est comptée |
+| `max-sends-per-address` | `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_ADDRESS` | 20 | envois par adresse IP du client et par heure, tous numéros confondus |
+| `max-sends-global` | `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_GLOBAL` | 1000 | envois par heure pour tout le realm |
+| `trusted-proxies` | `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__TRUSTED_PROXIES` | vide | adresses ou blocs CIDR (séparés par des virgules) des proxys dont l'en-tête `X-Forwarded-For` est cru ; vide : l'en-tête est ignoré et l'adresse du pair TCP est comptée |
+
+**Format des options (Keycloak 26).** Une option d'un fournisseur s'écrit `--spi-<spi>--<fournisseur>--<option>` (séparateur `--`), et la variable d'environnement `KC_SPI_<SPI>__<FOURNISSEUR>__<OPTION>` (séparateur `__`, tirets remplacés par des soulignés). L'ancien format (`KC_SPI_SMS_SENDER_SIMULATOR_ENABLED`) est ambigu quand un nom contient un tiret : Keycloak 26 le signale par un avertissement (`legacy format`) et ne le traite pas comme option de construction. Les variables de ce dépôt sont toutes au nouveau format.
 
 Derrière la Gateway ou un Ingress, renseigner `trusted-proxies` avec l'adresse de ce proxy, sinon toutes les requêtes comptent pour la même adresse. Le proxy doit **ajouter** l'adresse du client à la fin de `X-Forwarded-For` (comportement par défaut de Traefik, nginx et YARP). La pile de développement (`docker-compose.yml`) relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`), car navigateurs locaux et tests E2E partagent une adresse. Tests : `OtpServiceTest`, `ClientAddressResolverTest`, `SendCeilingsIT`.
 
@@ -73,4 +75,4 @@ Le client confidentiel `healthy-patient-admin` (flux `client_credentials`, secre
 
 ## Image
 
-`docker/keycloak/Dockerfile` (contexte : racine du dépôt) construit le JAR avec le wrapper puis l'ajoute à l'image Keycloak (`/opt/keycloak/providers`, `kc.sh build`). `docker-compose.yml` l'utilise et importe les deux realms ; le simulateur y est activé explicitement (`KC_SPI_SMS_SENDER_PROVIDER=simulator` et `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true`).
+`docker/keycloak/Dockerfile` (contexte : racine du dépôt) construit le JAR avec le wrapper puis l'ajoute à l'image Keycloak (`/opt/keycloak/providers`, `kc.sh build`). `docker-compose.yml` l'utilise et importe les deux realms ; le simulateur y est activé explicitement (`KC_SPI_SMS_SENDER__PROVIDER=simulator` et `KC_SPI_SMS_SENDER__SIMULATOR__ENABLED=true`).

@@ -97,7 +97,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "healthy-api",
+            "included.custom.audience": "healthy-api",
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -161,7 +161,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "healthy-api",
+            "included.custom.audience": "healthy-api",
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -200,6 +200,8 @@
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": true,
       "defaultClientScopes": [
+        "basic",
+        "kc-admin-api",
         "roles"
       ],
       "optionalClientScopes": []

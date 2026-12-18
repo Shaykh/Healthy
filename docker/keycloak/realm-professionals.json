@@ -46,6 +46,7 @@
   "maxDeltaTimeSeconds": 43200,
   "quickLoginCheckMilliSeconds": 1000,
   "browserFlow": "pro-browser",
+  "registrationFlow": "pro-registration",
   "roles": {
     "realm": [
       {
@@ -193,7 +194,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "healthy-api",
+            "included.custom.audience": "healthy-api",
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -289,7 +290,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "healthy-api",
+            "included.custom.audience": "healthy-api",
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -381,7 +382,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "healthy-api",
+            "included.custom.audience": "healthy-api",
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -475,7 +476,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "healthy-api",
+            "included.custom.audience": "healthy-api",
             "id.token.claim": "false",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
@@ -545,6 +546,8 @@
       "serviceAccountsEnabled": true,
       "fullScopeAllowed": true,
       "defaultClientScopes": [
+        "basic",
+        "kc-admin-api",
         "roles"
       ],
       "optionalClientScopes": []
@@ -577,9 +580,59 @@
         "condUserRole": "mfa_required",
         "negate": "true"
       }
+    },
+    {
+      "alias": "pro-registration-password",
+      "config": {
+        "always_set_password_on_register_form": "true"
+      }
     }
   ],
   "authenticationFlows": [
+    {
+      "alias": "pro-registration",
+      "description": "Seneya professional registration (D14: the password is asked on the form, as in Keycloak 25, even with Verify Email)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": true,
+          "autheticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticator": "registration-page-form",
+          "flowAlias": "pro-registration-form"
+        }
+      ]
+    },
+    {
+      "alias": "pro-registration-form",
+      "description": "Registration form of the professionals realm",
+      "providerId": "form-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticator": "registration-user-creation"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 50,
+          "userSetupAllowed": false,
+          "authenticator": "registration-password-action",
+          "authenticatorConfig": "pro-registration-password"
+        }
+      ]
+    },
     {
       "alias": "pro-browser",
       "description": "Seneya professional sign-in: password, TOTP mandatory for privileged roles (D6)",

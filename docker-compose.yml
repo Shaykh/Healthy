@@ -65,7 +65,7 @@ services:
       retries: 5
 
   keycloak:
-    # Keycloak 25.0 with the SMS one-time-password authenticator (D15): docker/keycloak/Dockerfile builds it with the Maven wrapper.
+    # Keycloak 26.8 with the SMS one-time-password authenticator (D15): docker/keycloak/Dockerfile builds it with the Maven wrapper.
     build:
       context: .
       dockerfile: docker/keycloak/Dockerfile
@@ -73,8 +73,8 @@ services:
     container_name: healthy-keycloak
     command: start-dev --import-realm
     environment:
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-admin}
       KC_HTTP_ENABLED: "true"
       KC_HOSTNAME_STRICT: "false"
       # Single issuer seen from the host and from the containers (D24): a token obtained on http://localhost:8080
@@ -89,13 +89,13 @@ services:
       # (development, CI and acceptance only; a real aggregator adapter replaces it by configuration).
       # The simulator is registered only when explicitly enabled (REV-11-001): without the "enabled" option no sms-sender provider exists
       # and the sms-simulator resource answers 404.
-      KC_SPI_SMS_SENDER_PROVIDER: simulator
-      KC_SPI_SMS_SENDER_SIMULATOR_ENABLED: "true"
+      KC_SPI_SMS_SENDER__PROVIDER: simulator
+      KC_SPI_SMS_SENDER__SIMULATOR__ENABLED: "true"
       # OTP send ceilings (iteration 13, REV-11-011): the production defaults are 20 per client IP per hour and 1000 per hour for the realm;
       # the development stack raises the per-IP ceiling because every local browser and E2E run shares one address.
-      KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS: ${HEALTHY_SMS_MAX_SENDS_PER_ADDRESS:-200}
-      KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_GLOBAL: ${HEALTHY_SMS_MAX_SENDS_GLOBAL:-1000}
-      KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_TRUSTED_PROXIES: ${HEALTHY_SMS_TRUSTED_PROXIES:-}
+      KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_ADDRESS: ${HEALTHY_SMS_MAX_SENDS_PER_ADDRESS:-200}
+      KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_GLOBAL: ${HEALTHY_SMS_MAX_SENDS_GLOBAL:-1000}
+      KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__TRUSTED_PROXIES: ${HEALTHY_SMS_TRUSTED_PROXIES:-}
     ports:
       - "8080:8080"
     volumes:

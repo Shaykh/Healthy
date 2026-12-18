@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 namespace Healthy.Staff.Infrastructure.Identity;
 
 /// <summary>
-/// Adaptateur HTTP de <see cref="IProfessionalIdentityAdmin"/> sur l'API d'administration de Keycloak 25 (D7). Authentification par le flux <i>client credentials</i> du client
+/// Adaptateur HTTP de <see cref="IProfessionalIdentityAdmin"/> sur l'API d'administration de Keycloak 26 (D7). Authentification par le flux <i>client credentials</i> du client
 /// confidentiel <c>healthy-staff-admin</c> (jeton mis en cache jusqu'à son expiration, renouvelé une fois sur un <c>401</c>). Les attributs sont écrits en lisant l'utilisateur complet
 /// puis en le renvoyant modifié (les autres attributs sont préservés) ; une valeur déjà à jour n'est pas réécrite. <c>mfa_required</c> est un rôle de realm : le client n'a pas
 /// <c>view-realm</c>, le rôle est donc retrouvé dans les listes <c>role-mappings/realm</c> de l'utilisateur. Le secret n'apparaît ni dans un journal ni dans un message d'exception.

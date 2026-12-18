@@ -56,7 +56,7 @@ public static partial class PatientOtpLogin
     public static async Task<Tokens> SignInWithTokensAsync(string keycloakBaseUrl, string phone)
     {
         var realmUrl = $"{keycloakBaseUrl}/realms/patients";
-        using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true, CookieContainer = new CookieContainer() };
+        using var handler = new LoopbackCookieHandler();
         using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(30) };
 
         var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));

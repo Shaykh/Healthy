@@ -8,7 +8,7 @@ import org.keycloak.provider.EnvironmentDependentProviderFactory;
 
 /**
  * Fabrique du simulateur SMS, identifiant {@code simulator} (D4). Le simulateur n'est enregistré que sur activation
- * explicite : {@code spi-sms-sender-simulator-enabled=true} (variable {@code KC_SPI_SMS_SENDER_SIMULATOR_ENABLED}), faux
+ * explicite : {@code spi-sms-sender-simulator-enabled=true} (variable {@code KC_SPI_SMS_SENDER__SIMULATOR__ENABLED}), faux
  * par défaut (REV-11-001). Sans lui, aucun fournisseur {@code sms-sender} n'existe et l'authenticator échoue proprement.
  */
 public final class SimulatorSmsSenderProviderFactory implements SmsSenderProviderFactory, EnvironmentDependentProviderFactory {
