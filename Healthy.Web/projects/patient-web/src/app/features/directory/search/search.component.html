@@ -130,7 +130,7 @@
         {{ 'directory.search.list' | transloco }}
       </button>
       <button mat-stroked-button type="button" class="search__view-map" [attr.aria-pressed]="filters().view === 'map'" (click)="apply({ view: 'map', page: filters().page })">
-        {{ 'directory.search.map' | transloco }}
+        {{ 'directory.search.map.label' | transloco }}
       </button>
     </div>
   } @else if (filters().view === 'map') {

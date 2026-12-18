@@ -302,6 +302,7 @@
       "viewLabel": "Display",
       "list": "List",
       "map": {
+        "label": "Map",
         "aria": "Map of the results",
         "error": "The map could not be loaded. The list remains available.",
         "disabled": "The map is turned off in reduced data mode. Turn the mode off to see the results on a map.",

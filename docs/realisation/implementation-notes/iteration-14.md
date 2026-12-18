@@ -593,3 +593,13 @@ Une première exécution a échoué avant toute écriture (la fixture demandait 
 Annuaire de la recette après le jeu : 11 praticiens et 6 établissements, dont 4 praticiens et 2 établissements acceptant la CMU ; aucun doublon ; le praticien suspendu est absent.
 
 Suite à donner : une authentification durable des tests `Seed` sur la recette (flux navigateur, sans *password grant*), et la documentation des variables `E2E__KeycloakUsername` et `E2E__KeycloakPassword` dans les runbooks.
+
+## Retour de recette : libellé du bouton carte (18/12/2026)
+
+**Constat** (CT-14-001, 002, 003) : sur la page de recherche, le bouton de bascule vers la carte affichait la clé `directory.search.map` au lieu de « Carte » (fr) ou « Map » (en).
+
+**Cause** : dans `fr.json` et `en.json`, `directory.search.map` est un **objet** (`aria`, `error`, `disabled`, `noPosition`, `empty`, `previewOpen`, `previewClose`) ; il ne peut pas porter en plus un texte. Transloco ne trouvait aucune traduction et affichait la clé. Les tests Vitest ne vérifiaient pas le libellé du bouton, d'où l'absence de détection.
+
+**Correction** : clé `directory.search.map.label` ajoutée aux deux fichiers (« Carte » / « Map ») et utilisée par `search.component.html`. Aucun changement de contrat ni de comportement.
+
+**Suite à donner** : test de non-régression sur le libellé du bouton ; recherche d'autres clés utilisées à la fois comme texte et comme préfixe d'un groupe. Non rejoué en recette à la date de la note.

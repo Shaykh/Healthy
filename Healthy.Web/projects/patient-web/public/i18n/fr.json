@@ -302,6 +302,7 @@
       "viewLabel": "Affichage",
       "list": "Liste",
       "map": {
+        "label": "Carte",
         "aria": "Carte des résultats",
         "error": "La carte n’a pas pu être chargée. La liste reste disponible.",
         "disabled": "La carte est désactivée en mode données réduites. Désactivez le mode pour voir les résultats sur une carte.",

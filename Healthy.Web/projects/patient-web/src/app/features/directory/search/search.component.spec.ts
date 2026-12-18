@@ -486,6 +486,15 @@ describe('SearchComponent (US-020 à US-022, US-027, D10, D12)', () => {
       expect(localStorage.getItem(REDUCED_DATA_KEY)).toBe('false');
       expect(screen.el.querySelector('button.search__view-map')).not.toBeNull();
     });
+
+    it('Given_TheMapViewIsOffered_When_Rendered_Then_TheButtonShowsItsTranslatedLabelNotItsKey', async () => {
+      await open();
+
+      const label = screen.text('button.search__view-map');
+
+      expect(label).toContain(T.directory.search.map.label);
+      expect(label).not.toContain('directory.search.map');
+    });
   });
 
   describe('carte des résultats (D12, CT-14-025)', () => {
