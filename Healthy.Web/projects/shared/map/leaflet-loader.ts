@@ -7,12 +7,20 @@ import { Injectable } from '@angular/core';
 export type LeafletApi = typeof import('leaflet');
 
 /**
+ * API de Leaflet tirée du module chargé : Leaflet 1.9 est un module UMD (CommonJS) ; une fois empaqueté pour la production,
+ * l'import dynamique n'en expose que l'export `default`, alors que les exports nommés existent en développement et en test.
+ */
+export function leafletFrom(module: LeafletApi | { default: LeafletApi }): LeafletApi {
+  return 'default' in module && typeof module.default?.map === 'function' ? module.default : (module as LeafletApi);
+}
+
+/**
  * Charge Leaflet à la demande (import dynamique) : la bibliothèque n'est téléchargée que si une carte est réellement affichée,
  * jamais en mode « données réduites ». Isolé pour être remplacé dans les tests.
  */
 @Injectable({ providedIn: 'root' })
 export class LeafletLoader {
   load(): Promise<LeafletApi> {
-    return import('leaflet');
+    return import('leaflet').then((module) => leafletFrom(module as LeafletApi | { default: LeafletApi }));
   }
 }

@@ -118,9 +118,9 @@ function hoursText(hours: PublicSite['openingHours']): string {
       margin: 0;
     }
 
+    /* Pas de hauteur fixe : le canevas partagé a une hauteur minimale de 20rem ; une hauteur plus petite le ferait déborder de la fiche. */
     .site-card__map {
       display: block;
-      block-size: 16rem;
       margin-block-start: var(--hy-space-12);
     }
 

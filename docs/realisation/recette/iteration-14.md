@@ -193,5 +193,7 @@ Procédure : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux »
 | --- | --- | --- | --- | --- | --- |
 | ANO-14-01 | CT-14-001, 002, 003 | Le bouton de bascule vers la carte affiche la clé `directory.search.map` | `directory.search.map` est un groupe de clés, sans texte propre | Clé `directory.search.map.label` (fr, en) ; test du libellé (commit `8d532ba`) | Corrigée, vérifiée le 18/12/2026 |
 | ANO-14-02 | CT-14-001, 002, 003 | Après un rechargement de `/search`, les libellés des listes déroulantes des filtres chevauchent la valeur affichée | Libellé d'un `select matNativeControl` non flottant tant que les traductions ne sont pas chargées | `floatLabel="always"` sur les six listes ; test rouge puis vert (commit `9d30e31`) | Corrigée, vérifiée le 18/12/2026 |
+| ANO-14-03 | CT-14-008, 009 | Les cartes des fiches restent grises : « La carte n’a pas pu être chargée » | Bundle de production : `import('leaflet')` n'expose que `default`, `leaflet.map` est indéfini | `leafletFrom` dans `LeafletLoader` ; test rouge puis vert | Corrigée, à vérifier en recette |
+| ANO-14-04 | CT-14-008, 009 | Le cadre de la carte et son message débordent de la fiche du site | Hôte de la carte limité à 16rem, canevas d'au moins 20rem | Hauteur fixe retirée de `site-card` | Corrigée, à vérifier en recette |
 
 Détail : [note de l'itération 14](../implementation-notes/iteration-14.md), sections « Retour de recette ».

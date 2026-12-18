@@ -613,3 +613,15 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 **Correction** : `floatLabel="always"` sur les six champs à sélection native de `search.component.html` (rendu identique à l'état attendu). Test : `Given_NativeSelectFilters_When_Rendered_Then_TheirLabelsAlwaysFloat`, rouge puis vert.
 
 **Suite à donner** : d'autres écrans ont le même motif (`select matNativeControl` dont la première option est traduite et vide de valeur) : backoffice (référentiels, personnel, suspensions), patient-web (proches, inscription, profil, couverture), pro-portal (établissement, actes, profil). À vérifier écran par écran, hors du périmètre de ce retour.
+
+## Retour de recette : cartes des fiches (18/12/2026)
+
+**Constat** (CT-14-008, 009) : sur les fiches praticien et établissement, la carte de chaque site reste grise avec « La carte n’a pas pu être chargée. » ; le cadre de la carte et ce message débordent de la fiche et chevauchent la section suivante (« Moyens de paiement »).
+
+**Cause de l'échec de chargement (ANO-14-03)** : Leaflet 1.9 est un module UMD (CommonJS). Dans le bundle de production, le chunk chargé par `import('leaflet')` n'exporte que `default` (constaté dans l'image déployée) ; `leaflet.map` est donc `undefined` et `MapComponent.start` passe en erreur. Les tests remplacent `LeafletLoader`, le défaut n'était visible qu'en production. Touche toutes les cartes (recherche, fiches, portail pro).
+
+**Correction** : `leafletFrom` (`projects/shared/map/leaflet-loader.ts`) prend l'export `default` quand il porte l'API, sinon le module tel quel ; test `leaflet-loader.spec.ts`, rouge puis vert.
+
+**Cause du débordement (ANO-14-04)** : `site-card` fixait la hauteur de l'hôte de la carte à 16rem, alors que le canevas partagé a une hauteur minimale de 20rem. **Correction** : hauteur fixe retirée (la carte prend 20rem dans la fiche).
+
+**« Aucun créneau »** : conforme à D1, la fiche praticien n'affiche aucun créneau ; elle affiche le message `directory.professional.noSlots` (« La prise de rendez-vous arrive bientôt… ») sous les actes. Aucune modification.
