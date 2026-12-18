@@ -84,6 +84,10 @@ public sealed class SearchDirectoryTests(PostGisFixture postgis)
         around.ShouldAllBe(i => i.GetProperty("distanceMeters").GetInt32() <= 5000);
         around.Select(i => i.GetProperty("displayName").GetString()).ShouldNotContain("Fatou Traoré");
         around.Single(i => i.GetProperty("displayName").GetString() == "Yao Kouassi").GetProperty("distanceMeters").GetInt32().ShouldBeInRange(1, 400);
+        // Position du site retenu (contrat : DirectoryEntry.location).
+        var yao = around.Single(i => i.GetProperty("displayName").GetString() == "Yao Kouassi").GetProperty("location");
+        yao.GetProperty("latitude").GetDouble().ShouldBe(5.340, 0.0001);
+        yao.GetProperty("longitude").GetDouble().ShouldBe(-4.090, 0.0001);
 
         (await ProfessionalsAsync(s, position + "&radiusKm=20")).ShouldContain("Fatou Traoré");
         var byDistance = await ProfessionalsAsync(s, position + "&radiusKm=20&sort=distance");

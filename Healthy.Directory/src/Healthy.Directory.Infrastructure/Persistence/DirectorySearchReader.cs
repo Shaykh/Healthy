@@ -101,7 +101,7 @@ internal sealed class DirectorySearchReader(DirectoryDbContext context, IConfigu
             .Append("WITH filtered AS (SELECT s.*, ").Append(distance).Append(" AS \"DistanceMeters\" FROM \"SearchEntries\" s WHERE ").Append(string.Join(" AND ", conditions)).Append("), ")
             .Append("picked AS (SELECT DISTINCT ON (\"Kind\", \"TargetId\") * FROM filtered ORDER BY \"Kind\", \"TargetId\", \"DistanceMeters\" NULLS LAST, \"SiteName\", \"SiteId\") ")
             .Append("SELECT \"Kind\", \"TargetId\", \"SiteId\", \"DisplayName\", \"SpecialtyCodes\", \"CommuneCode\", \"NeighbourhoodCode\", \"Landmark\", \"DistanceMeters\", \"FeeMinXof\", ")
-            .Append("\"AcceptsCmu\", \"Modes\", \"Verified\", \"NextAvailableAt\", count(*) OVER() AS \"Total\" FROM picked ORDER BY ").Append(order)
+            .Append("\"AcceptsCmu\", \"Modes\", \"Verified\", \"NextAvailableAt\", \"Latitude\", \"Longitude\", count(*) OVER() AS \"Total\" FROM picked ORDER BY ").Append(order)
             .Append(" OFFSET @skip LIMIT @take").ToString();
 
         parameters.Add(new NpgsqlParameter("skip", NpgsqlDbType.Integer) { Value = criteria.Skip });
@@ -119,7 +119,7 @@ internal sealed class DirectorySearchReader(DirectoryDbContext context, IConfigu
         return new DirectorySearchPage(
             rows.Select(r => new DirectorySearchRow(
                 r.Kind, r.TargetId, r.SiteId, r.DisplayName, r.SpecialtyCodes, r.CommuneCode, r.NeighbourhoodCode, r.Landmark, r.DistanceMeters, r.FeeMinXof, r.AcceptsCmu,
-                r.Modes, r.Verified, r.NextAvailableAt)).ToList(),
+                r.Modes, r.Verified, r.NextAvailableAt, r.Latitude, r.Longitude)).ToList(),
             total);
     }
 
@@ -175,6 +175,8 @@ internal sealed class DirectorySearchReader(DirectoryDbContext context, IConfigu
         public string[] Modes { get; set; } = [];
         public bool Verified { get; set; }
         public DateTime? NextAvailableAt { get; set; }
+        public double? Latitude { get; set; }
+        public double? Longitude { get; set; }
         public long Total { get; set; }
     }
 }

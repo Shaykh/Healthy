@@ -48,6 +48,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Landmark { get; set; }
 #endif
+        /// <summary>The location property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Healthy.Mobile.Core.Api.Generated.Models.GeoPoint? Location { get; set; }
+#nullable restore
+#else
+        public global::Healthy.Mobile.Core.Api.Generated.Models.GeoPoint Location { get; set; }
+#endif
         /// <summary>The modes property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -66,7 +74,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>Prochaine disponibilité ; absente tant que l&apos;agenda n&apos;est pas livré (itération 15, D1)</summary>
         public DateTimeOffset? NextAvailableAt { get; set; }
-        /// <summary>Site retenu pour l&apos;entrée (le plus proche avec une position, sinon le premier par nom)</summary>
+        /// <summary>Site retenu pour l&apos;entrée (le plus proche avec une position, sinon le premier par nom) ; `location` donne sa position, absente si le site n&apos;en a pas</summary>
         public Guid? SiteId { get; set; }
         /// <summary>The specialties property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -113,6 +121,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "kind", n => { Kind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_kind>(); } },
                 { "landmark", n => { Landmark = n.GetStringValue(); } },
+                { "location", n => { Location = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.GeoPoint>(global::Healthy.Mobile.Core.Api.Generated.Models.GeoPoint.CreateFromDiscriminatorValue); } },
                 { "modes", n => { Modes = n.GetCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_modes>()?.AsList(); } },
                 { "neighbourhood", n => { Neighbourhood = n.GetStringValue(); } },
                 { "nextAvailableAt", n => { NextAvailableAt = n.GetDateTimeOffsetValue(); } },
@@ -137,6 +146,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteGuidValue("id", Id);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_kind>("kind", Kind);
             writer.WriteStringValue("landmark", Landmark);
+            writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.GeoPoint>("location", Location);
             writer.WriteCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.DirectoryEntry_modes>("modes", Modes);
             writer.WriteStringValue("neighbourhood", Neighbourhood);
             writer.WriteDateTimeOffsetValue("nextAvailableAt", NextAvailableAt);

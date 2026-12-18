@@ -8,7 +8,7 @@ namespace Healthy.Directory.Application.Queries.SearchDirectory;
 
 /// <summary>
 /// Recherche publique de l'annuaire (US-020 à US-022). Valide la requête (<c>directory.invalid_search</c>), normalise le texte (RG-023), puis lit une page de la
-/// projection : résultats regroupés par praticien, 20 par page (RG-027). La distance n'est renvoyée qu'avec une position ; <c>sponsored</c> est toujours faux (H4).
+/// projection : résultats regroupés par praticien, 20 par page (RG-027). La distance n'est renvoyée qu'avec une position, la position du site retenu seulement s'il en a une ; <c>sponsored</c> est toujours faux (H4).
 /// </summary>
 public sealed class SearchDirectoryQueryHandler(IDirectorySearchReader reader) : IQueryHandler<SearchDirectoryQuery, Result<PagedDirectoryResponse>>
 {
@@ -66,7 +66,8 @@ public sealed class SearchDirectoryQueryHandler(IDirectorySearchReader reader) :
             row.Modes,
             row.Verified,
             false,
-            row.NextAvailableAt)).ToList();
+            row.NextAvailableAt,
+            row.Latitude is { } latitude && row.Longitude is { } longitude ? new GeoPointResponse(latitude, longitude) : null)).ToList();
 
         return Result.Success(new PagedDirectoryResponse(items, page, pageSize, result.TotalCount));
     }

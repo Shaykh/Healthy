@@ -76,7 +76,8 @@ public sealed record DirectoryEntryResponse(
     IReadOnlyList<string> Modes,
     bool Verified,
     bool Sponsored,
-    DateTime? NextAvailableAt)
+    DateTime? NextAvailableAt,
+    GeoPointResponse? Location)
 {
     /// <summary>
     /// Représentation JSON de l'entrée : les valeurs nulles sont omises (<c>distanceMeters</c> sans position, <c>nextAvailableAt</c> sans disponibilité) et, si
@@ -100,7 +101,8 @@ public sealed record DirectoryEntryResponse(
             ["modes"] = Modes,
             ["verified"] = Verified,
             ["sponsored"] = Sponsored,
-            ["nextAvailableAt"] = NextAvailableAt
+            ["nextAvailableAt"] = NextAvailableAt,
+            ["location"] = Location
         };
 
         return all

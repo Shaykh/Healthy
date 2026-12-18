@@ -3246,7 +3246,9 @@ components:
         siteId:
           type: string
           format: uuid
-          description: Site retenu pour l'entrée (le plus proche avec une position, sinon le premier par nom)
+          description: Site retenu pour l'entrée (le plus proche avec une position, sinon le premier par nom) ; `location` donne sa position, absente si le site n'en a pas
+        location:
+          $ref: '#/components/schemas/GeoPoint'
         displayName:
           type: string
         specialties:

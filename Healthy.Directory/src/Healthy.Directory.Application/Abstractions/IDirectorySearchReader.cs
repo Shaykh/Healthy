@@ -25,7 +25,8 @@ public sealed record DirectorySearchCriteria(
 /// <summary>Ligne de résultat : le site retenu pour un praticien ou un établissement (le plus proche, sinon le premier par nom).</summary>
 public sealed record DirectorySearchRow(
     string Kind, Guid TargetId, Guid SiteId, string DisplayName, string[] SpecialtyCodes, string CommuneCode, string? NeighbourhoodCode, string? Landmark,
-    double? DistanceMeters, int? FeeMinXof, bool AcceptsCmu, string[] Modes, bool Verified, DateTime? NextAvailableAt);
+    double? DistanceMeters, int? FeeMinXof, bool AcceptsCmu, string[] Modes, bool Verified, DateTime? NextAvailableAt,
+    double? Latitude, double? Longitude);
 
 /// <summary>Page de lignes et nombre total d'entrées (après regroupement par praticien).</summary>
 public sealed record DirectorySearchPage(IReadOnlyList<DirectorySearchRow> Rows, int TotalCount);

@@ -92,7 +92,7 @@ public sealed class SearchDirectoryQueryTests
     [Fact]
     public async Task Given_RowsWithPosition_When_Searching_Then_DistanceIsRoundedAndSponsoredIsAlwaysFalse()
     {
-        var row = new DirectorySearchRow("professional", Guid.NewGuid(), Guid.NewGuid(), "Awa Konan", ["pediatrie"], "yopougon", null, null, 1234.6, 15000, false, ["in_person"], true, null);
+        var row = new DirectorySearchRow("professional", Guid.NewGuid(), Guid.NewGuid(), "Awa Konan", ["pediatrie"], "yopougon", null, null, 1234.6, 15000, false, ["in_person"], true, null, 5.3364, -4.0267);
         _reader.Setup(r => r.SearchAsync(It.IsAny<DirectorySearchCriteria>(), It.IsAny<CancellationToken>())).ReturnsAsync(new DirectorySearchPage([row], 1));
 
         var withPosition = await Run(Query(lat: 5.33, lon: -4.08));
@@ -105,9 +105,26 @@ public sealed class SearchDirectoryQueryTests
     }
 
     [Fact]
+    public async Task Given_RowWithSitePosition_When_Searching_Then_TheEntryCarriesTheSiteLocation()
+    {
+        var withSite = new DirectorySearchRow("professional", Guid.NewGuid(), Guid.NewGuid(), "Awa Konan", ["pediatrie"], "yopougon", null, null, null, 15000, false, ["in_person"], true, null, 5.3364, -4.0267);
+        var withoutSite = withSite with { TargetId = Guid.NewGuid(), Latitude = null, Longitude = null };
+        _reader.Setup(r => r.SearchAsync(It.IsAny<DirectorySearchCriteria>(), It.IsAny<CancellationToken>())).ReturnsAsync(new DirectorySearchPage([withSite, withoutSite], 2));
+
+        var result = await Run(Query());
+
+        result.Value.Items[0].Location.ShouldNotBeNull();
+        result.Value.Items[0].Location!.Latitude.ShouldBe(5.3364);
+        result.Value.Items[0].Location!.Longitude.ShouldBe(-4.0267);
+        result.Value.Items[1].Location.ShouldBeNull();
+        result.Value.Items[0].ToFieldMap(null).ShouldContainKey("location");
+        result.Value.Items[1].ToFieldMap(null).ShouldNotContainKey("location");
+    }
+
+    [Fact]
     public void Given_Entry_When_BuildingTheFieldMap_Then_NullsAreOmittedAndFieldsReduceTheResponse()
     {
-        var entry = new DirectoryEntryResponse(Guid.NewGuid(), "professional", Guid.NewGuid(), "Awa Konan", ["pediatrie"], "yopougon", null, null, null, 15000, false, ["in_person"], true, false, null);
+        var entry = new DirectoryEntryResponse(Guid.NewGuid(), "professional", Guid.NewGuid(), "Awa Konan", ["pediatrie"], "yopougon", null, null, null, 15000, false, ["in_person"], true, false, null, null);
 
         var full = entry.ToFieldMap(null);
         var reduced = entry.ToFieldMap(new HashSet<string> { "displayName", "unknown" });
