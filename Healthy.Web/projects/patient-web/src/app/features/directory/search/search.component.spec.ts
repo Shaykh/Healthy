@@ -487,6 +487,19 @@ describe('SearchComponent (US-020 à US-022, US-027, D10, D12)', () => {
       expect(screen.el.querySelector('button.search__view-map')).not.toBeNull();
     });
 
+    it('Given_NativeSelectFilters_When_Rendered_Then_TheirLabelsAlwaysFloat', async () => {
+      // Au rechargement, la première option (« Toutes les … ») est encore vide tant que les traductions ne sont pas chargées :
+      // MatInput ne ferait pas flotter le libellé, qui chevaucherait la valeur affichée.
+      await open();
+
+      const fields = Array.from(screen.el.querySelectorAll('.search__filters mat-form-field')).filter((f) => f.querySelector('select'));
+
+      expect(fields.length).toBeGreaterThan(0);
+      for (const field of fields) {
+        expect(field.classList.contains('mat-mdc-form-field-label-always-float')).toBe(true);
+      }
+    });
+
     it('Given_TheMapViewIsOffered_When_Rendered_Then_TheButtonShowsItsTranslatedLabelNotItsKey', async () => {
       await open();
 

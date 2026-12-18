@@ -603,3 +603,13 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 **Correction** : clé `directory.search.map.label` ajoutée aux deux fichiers (« Carte » / « Map ») et utilisée par `search.component.html`. Aucun changement de contrat ni de comportement.
 
 **Suite à donner** : test de non-régression sur le libellé du bouton ; recherche d'autres clés utilisées à la fois comme texte et comme préfixe d'un groupe. Non rejoué en recette à la date de la note.
+
+## Retour de recette : libellés des filtres illisibles après rechargement (18/12/2026)
+
+**Constat** : après un rechargement (F5) de `/search`, dans la zone « Filtres », le libellé de chaque liste déroulante (Spécialité, Commune, Sexe du praticien, Type de consultation) chevauche la valeur affichée (« Toutes les spécialités », « Indifférent »). Le tri n'est pas touché.
+
+**Cause** : un `<select matNativeControl>` ne fait flotter son libellé que si la valeur est non vide ou si la première option a un texte (`MatInput.shouldLabelFloat`). Au rechargement, la première option (`value=""`, texte traduit) est encore vide au premier rendu, faute de traductions chargées. Ensuite, `mat-form-field` (OnPush) n'est pas averti quand le texte de l'option change. En navigation interne, les traductions sont déjà chargées, d'où l'absence du défaut. Le tri n'est pas touché, car sa valeur n'est jamais vide.
+
+**Correction** : `floatLabel="always"` sur les six champs à sélection native de `search.component.html` (rendu identique à l'état attendu). Test : `Given_NativeSelectFilters_When_Rendered_Then_TheirLabelsAlwaysFloat`, rouge puis vert.
+
+**Suite à donner** : d'autres écrans ont le même motif (`select matNativeControl` dont la première option est traduite et vide de valeur) : backoffice (référentiels, personnel, suspensions), patient-web (proches, inscription, profil, couverture), pro-portal (établissement, actes, profil). À vérifier écran par écran, hors du périmètre de ce retour.

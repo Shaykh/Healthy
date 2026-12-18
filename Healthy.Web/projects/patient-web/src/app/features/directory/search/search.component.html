@@ -35,7 +35,7 @@
 
   <fieldset class="search__filters">
     <legend class="search__filters-title">{{ 'directory.search.filtersTitle' | transloco }}</legend>
-    <mat-form-field>
+    <mat-form-field floatLabel="always">
       <mat-label>{{ 'directory.search.specialtyLabel' | transloco }}</mat-label>
       <select matNativeControl class="search__specialty" (change)="apply({ specialty: selectValue($event) })">
         <option value="">{{ 'directory.search.anySpecialty' | transloco }}</option>
@@ -44,7 +44,7 @@
         }
       </select>
     </mat-form-field>
-    <mat-form-field>
+    <mat-form-field floatLabel="always">
       <mat-label>{{ 'directory.search.communeLabel' | transloco }}</mat-label>
       <select matNativeControl class="search__commune" (change)="onCommune(selectValue($event))">
         <option value="">{{ 'directory.search.anyCommune' | transloco }}</option>
@@ -54,7 +54,7 @@
       </select>
     </mat-form-field>
     @if (neighbourhoods().length > 0) {
-      <mat-form-field>
+      <mat-form-field floatLabel="always">
         <mat-label>{{ 'directory.search.neighbourhoodLabel' | transloco }}</mat-label>
         <select matNativeControl class="search__neighbourhood" (change)="apply({ neighbourhood: selectValue($event) })">
           <option value="">{{ 'directory.search.anyNeighbourhood' | transloco }}</option>
@@ -68,7 +68,7 @@
       <mat-label>{{ 'directory.search.maxFee' | transloco }}</mat-label>
       <input matInput type="number" min="0" step="500" inputmode="numeric" class="search__max-fee" [value]="filters().maxFeeXof ?? ''" (change)="onFee($event)" />
     </mat-form-field>
-    <mat-form-field>
+    <mat-form-field floatLabel="always">
       <mat-label>{{ 'directory.search.gender.label' | transloco }}</mat-label>
       <select matNativeControl class="search__gender" (change)="apply({ gender: $any(selectValue($event)) })">
         <option value="">{{ 'directory.search.gender.any' | transloco }}</option>
@@ -76,7 +76,7 @@
         <option value="male" [selected]="filters().gender === 'male'">{{ 'directory.search.gender.male' | transloco }}</option>
       </select>
     </mat-form-field>
-    <mat-form-field>
+    <mat-form-field floatLabel="always">
       <mat-label>{{ 'directory.search.mode.label' | transloco }}</mat-label>
       <select matNativeControl class="search__mode" (change)="apply({ mode: $any(selectValue($event)) })">
         <option value="">{{ 'directory.search.mode.any' | transloco }}</option>
@@ -85,7 +85,7 @@
         <option value="home_visit" [selected]="filters().mode === 'home_visit'">{{ 'directory.search.mode.home_visit' | transloco }}</option>
       </select>
     </mat-form-field>
-    <mat-form-field>
+    <mat-form-field floatLabel="always">
       <mat-label>{{ 'directory.search.sort.label' | transloco }}</mat-label>
       <select matNativeControl class="search__sort" (change)="apply({ sort: $any(selectValue($event)) })">
         <option value="availability" [selected]="filters().sort === 'availability'">{{ 'directory.search.sort.availability' | transloco }}</option>
