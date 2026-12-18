@@ -573,3 +573,23 @@ E2E__KeycloakBaseUrl=http://localhost:8080 E2E__KeycloakTokenUrl=http://localhos
 E2E__MailpitBaseUrl=http://localhost:8025 \
   dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "Category=Seed"
 ```
+
+## Mise en place de la recette sur k3s (18/12/2026)
+
+### Remise à zéro des données (décision de l'utilisateur)
+
+Keycloak 26.8.3 ne démarrait pas sur la base H2 du volume `keycloak-data`, créée par Keycloak 25 (« Wrong user name or password », redémarrages en boucle). Sur décision de l'utilisateur, **remise à zéro complète** : tous les déploiements ramenés à zéro, suppression des volumes `data-postgres-0`, `data-rabbitmq-0`, `keycloak-data` et `minio-data` et du Job `migrations`, puis redéploiement (`deploy-local-images.sh --restart`). Smoke test : **SMOKE: OK**. Cette montée de version sur un volume existant reste à documenter dans les runbooks (suite à donner).
+
+### Jeu de recette par un client temporaire (décision de l'utilisateur)
+
+Les realms de recette ne contiennent pas le client `healthy-e2e` (retiré volontairement par `build-recette-realms.py`), alors que les tests `Seed` obtiennent leurs jetons par *password grant* de ce client. Sur décision de l'utilisateur, solution ponctuelle :
+
+1. ajout de `healthy-e2e` (définition reprise de `docker/keycloak/realm-professionals.json`) au realm `professionals` de la recette, par l'API d'administration de Keycloak (compte d'amorçage, secrets lus sans affichage) ;
+2. exécution des tests `Seed` avec les comptes `recette-admin` (fixture et administrateur de plateforme) et `recette-verifier` ;
+3. **suppression du client** (piège `EXIT`, donc même en cas d'échec : HTTP 204), puis **vérification de son absence** (« client healthy-e2e absent du realm de recette: OK »).
+
+Une première exécution a échoué avant toute écriture (la fixture demandait par défaut le compte de développement `e2e-admin`, absent de la recette) ; le client a été supprimé et l'absence vérifiée, puis l'exécution a été relancée avec `E2E__KeycloakUsername=recette-admin`. Seconde exécution réussie (environ 3 min 30). Le client a été supprimé de nouveau, et son absence vérifiée.
+
+Annuaire de la recette après le jeu : 11 praticiens et 6 établissements, dont 4 praticiens et 2 établissements acceptant la CMU ; aucun doublon ; le praticien suspendu est absent.
+
+Suite à donner : une authentification durable des tests `Seed` sur la recette (flux navigateur, sans *password grant*), et la documentation des variables `E2E__KeycloakUsername` et `E2E__KeycloakPassword` dans les runbooks.
