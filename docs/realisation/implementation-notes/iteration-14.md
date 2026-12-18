@@ -74,6 +74,54 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 5 : recherche et fiches | Steps 1 à 4 faits ; CT-14-021 mesuré |
 | Task 6 : Gateway et E2E anonymes | Steps 1 et 2 faits ; E2E écrits, exécution sous WSL : voir « Validations des Tasks 4 à 6 » ; Step 3 (point d'arrêt 2) en attente de validation |
 
+## Avancement Task 9 : web patient et portail pro
+
+Steps 1 à 3 faits (`Healthy.Web` seul ; client d'API généré non modifié ; aucun commit).
+
+**Livré**
+- **Routes publiques (step 1)** : dans `patient-web`, la coque n'a plus de garde ; `''`, `search`, `professionals/:id`, `establishments/:id` et `coverage` sont publiques ; `favorites`, `onboarding`, `profile`, `dependents`, `consents` et `account-deletion` restent derrière `authGuard`.
+- **Écrans (step 2)** : recherche (filtres dans l'URL, « autour de moi », rayon 1 à 50, pagination, aperçu), fiches praticien et établissement, favoris (proposés après connexion : `?favorite=add` rejoué au retour), couverture CMU ; navigation de la coque et accès depuis l'accueil ; libellés et erreurs problem+json `fr` et `en` (clés `errors.directory.*`, `errors.patient.favorite_*`, `errors.compliance.coverage_catalog_*`). Itinéraire et partage (D11) : `geo:` sur mobile, lien de cartes en ligne sinon ; partage = lien de la fiche publique (`HEALTHY_PATIENT_WEB_BASE_URL`) avec bouton « copier le lien ». Géolocalisation demandée à l'usage seulement ; un refus renvoie au choix d'une commune.
+- **Carte (step 3)** : composant partagé `app-ui-map` (`shared/map`, Leaflet chargé à la demande). URL des tuiles et attribution en configuration d'exécution (`PATIENT_WEB_MAP_TILE_URL`, `PATIENT_WEB_MAP_ATTRIBUTION`, `PATIENT_WEB_DIRECTIONS_URL`, `HEALTHY_PATIENT_WEB_BASE_URL`, `PRO_PORTAL_MAP_TILE_URL`, `PRO_PORTAL_MAP_ATTRIBUTION`). Mode « données réduites » (`hy.patient.reducedData`, défaut `navigator.connection.saveData`) : aucune carte, Leaflet non chargé, aucune tuile, champs réduits demandés à la recherche. `pro-portal` : choix du quartier (filtré par commune, remis à zéro au changement de commune), carte cliquable qui renseigne latitude et longitude (6 décimales), la position saisie ou géolocalisée marque la carte ; quartier affiché dans la liste des sites.
+- **Leaflet 1.9.4** (version exacte, D12), licence **BSD-2-Clause**. Pas de `@types/leaflet` (aucune dépendance supplémentaire) : déclaration ambiante minimale `shared/map/leaflet.d.ts`. `leaflet.css` du paquet ajouté aux `styles` de `patient-web` et `pro-portal` ; `allowedCommonJsDependencies: ["leaflet"]` (le module n'est pas ESM). Marqueurs : `divIcon` stylés par les rôles `--hy-color-*` ; `check-hardcoded-colors.sh` : aucune couleur en dur.
+
+**Écarts et décisions**
+- **Position des résultats (écart levé)** : `DirectoryEntry` ne portait pas de position ; le contrat est étendu (`DirectoryEntry.location`, position du site retenu, client régénéré par l'implémenteur). Les marqueurs de la carte des résultats lisent désormais `entry.location` ; le service de repli `ResultPositions` (lecture des fiches publiques, cache, état « localisation en cours ») est supprimé. Test rouge constaté d'abord (2 échecs d'assertion : marqueurs et note « sans position »). Les résultats sans `location` restent signalés par la note « sans position connue ».
+- L'accueil `/` devient public : le test de routes « racine + garde → login » a été déplacé sur `/profile`, et la liste des clés de fil d'Ariane attendues du test de `route-breadcrumb` étendue (changements justifiés, aucun test supprimé ni affaibli).
+- `pro-portal` : un test existant n'attendait qu'une commune, la commune ajoutée au jeu de test a été retirée. Un test a été ajouté à `profile.component.spec.ts` (genre `male` envoyé) : la branche correspondante (ligne 241) n'était pas couverte et empêchait le seuil de branches à 100 %.
+- **Chemins publics alignés avec le mobile** : les fiches du web patient sont servies sous `/directory/professionals/:id` et `/directory/establishments/:id` (routes, liens des cartes de résultat, favoris, couverture, fiche établissement et lien de partage `shareUrl`). `search` et `coverage` restent à la racine. Rouge constaté d'abord (10 échecs d'assertion sur les URL), puis vert. Les anciens chemins `/professionals/:id` et `/establishments/:id` ne sont plus servis (rien n'était encore publié).
+- `HEALTHY_PATIENT_WEB_BASE_URL` n'est pas ajoutée à `docker-compose.full.yml` (hors périmètre confié).
+- Le canal de compte rendu vers l'implémenteur (`SendMessage`) était injoignable : aucun point d'avancement intermédiaire n'a pu être envoyé.
+
+**Tests rouges constatés (exécution, échec d'assertion)**, contre un squelette ou une fonction vide :
+| Sous-ensemble | Rouges | Cause |
+| --- | --- | --- |
+| `shared/map` (composant) | 8 sur 10 | assertions (aucune carte créée, aucune tuile, aucun marqueur) |
+| `directory-query`, `directory-links` | 22 | assertions sur les paramètres et liens (fonctions vides) |
+| `reduced-data`, `favorites.service` | 6 sur 8 | assertions ; un `TypeError` |
+| `app.routes` (routes publiques) | 5 | `login` appelé sur une route devenue publique |
+| `directory-referentials` | 3 | assertions (`result-positions` supprimé avec le repli) |
+| `search` | 23 sur 26 | assertions contre le composant vide |
+| `record-actions` | 9 sur 10 | assertions et `TypeError` (clic sur un bouton absent) ; le premier rouge venait en partie d'une erreur d'installation du test (NG04002), corrigée puis reconfirmée contre un squelette |
+| `site-card` | 9 sur 10 | assertions |
+| fiches praticien, établissement, favoris, couverture | 28 sur 30 | assertions (`expected '' to contain …`, longueur 0) |
+| coque et accueil | 3 | navigation et CTA absents |
+| `pro-portal` (quartiers et carte) | 12 sur 15 | pas de `app-ui-map` ni de liste de quartiers (assertions) |
+
+Les tests ajoutés ensuite pour atteindre 100 % de branches (réponses périmées, états de chargement, refus, fiches minimales, code de quartier inconnu, genre `male`) ont été écrits après l'implémentation, sans rouge préalable.
+
+**Validations**
+| Commande | Résultat |
+| --- | --- |
+| `ng test patient-web --coverage` | 340 verts ; branches 100 % |
+| `ng test pro-portal --coverage` | 312 verts ; seuils atteints |
+| `ng test shared --coverage` | 292 verts ; seuils atteints |
+| `ng lint` | OK (réf. triple barre de `leaflet-loader.ts` justifiée par un commentaire `eslint-disable`) |
+| `ng build patient-web`, `ng build pro-portal` | OK, sans avertissement |
+| `npm audit --omit=dev` | 0 vulnérabilité (la CI lance `npm audit --json`, analysé par `check-audit.sh`, `jq` absent du poste) |
+| `check-hardcoded-colors.sh Healthy.Web/projects` | aucune couleur en dur |
+
+`.github/coverage-thresholds.json` ne porte aucune clé web (seuils dans `angular.json`) : rien à relever.
+
 ## Avancement Task 1 : trace de réalisation de l'itération 14
 
 - **Step 1 : branche.** Branche `iteration/14_annuaire` créée avant l'implémentation depuis `develop` ; référence de base `65457a019c98fb5de04a710b8bd57b54e85fe0c8` (voir « Decisions initiales »).
@@ -292,3 +340,86 @@ Le test `RlsIsolationTests.Given_TransverseTables_When_ReadingWithoutContext_The
 | Intégration Compliance (WSL) | 32 sur 33 au premier passage ; l'échec (`Given_SameIdempotencyKey_When_ImportingTwice…`, `422 idempotency.key_reused`) était un **défaut du test** (corps différent à chaque appel) : corps unique, 9 sur 9 verts ensuite sur `CoverageCatalogApiTests` |
 | **Contrôle négatif** (copie WSL seulement : politique RLS de `favorites` retirée de la migration, `MaxPerPatient` relevé à 5 000) | 5 échecs sur 13 : les 4 tests croisés de `FavoritesRlsIsolationTests` (hors lecture publique) et la limite de 50 ; la copie a ensuite été resynchronisée (`rsync --delete`) avant la construction des images, vérifié identique à `/mnt/c` (règle et migration) |
 | E2E (pile `hs-it` reconstruite en série, mode Keycloak) | 39 sur 39 verts, cas `/api/v1/coverage/catalog` rétabli compris |
+
+## Avancement Task 10 : application Patient
+
+**Livré** (`Healthy.Mobile.{Core,UI,Patient}`, Android ; aucune modification de `Healthy.Mobile.Pro`, ni des clients Kiota générés) :
+
+- **Core** (`Healthy.Mobile.Core/Directory/` et `ViewModels/`, sans dépendance à MAUI) : modèles et ports (`IDirectoryApi`, `IDirectoryCache`, `IDataSavingSettings`, `ILocationProvider`, `INativeActions`, `IKeyValueStore`), adaptateur Kiota `DirectoryApi` (recherche, fiches, référentiels, favoris avec `Idempotency-Key`, catalogue CMU ; erreurs problem+json rendues en `ApiResult`), `StoredDirectoryCache` (JSON dans un stockage clé-valeur : derniers résultats, derniers favoris ; contenu illisible = pas de cache), `ShareLinks`, `MapMarkers`, `DirectoryOptions` (section `HealthyDirectory` : `PatientWebBaseUrl`, `TileUrlTemplate`, `TileAttribution`), view models `SearchViewModel`, `ProfessionalViewModel`, `EstablishmentViewModel`, `FavoritesViewModel`, `CoverageViewModel`.
+- **Patient** : pages Recherche (champ unique, filtres de RG-024, bascule liste et carte, « Autour de moi », choix de la commune si la localisation est refusée, « Élargir la recherche » quand rien n'est trouvé, interrupteur « Mode données réduites »), Fiche praticien, Fiche établissement, Favoris (« Indisponible » écrit et grisé), Couverture CMU (message si le catalogue est absent) ; onglets Recherche et Favoris ajoutés, **Recherche devient le premier onglet** (l'annuaire est public : l'application n'ouvre plus sur la connexion) ; géolocalisation demandée à l'usage (`Permissions.LocationWhenInUse`, refus : commune) ; itinéraire `Map.OpenAsync` (intention `geo:` déclarée dans `<queries>`), sans position adresse et point de repère copiés ; partage natif (`Share.RequestAsync`) du lien `HEALTHY_PATIENT_WEB_BASE_URL` + `/directory/professionals/{id}` ou `/directory/establishments/{id}` (**chemins à servir par le web patient**, constante unique dans `ShareLinks`) ; libellés fr et en (`AppStrings*.resx`), messages d'erreur par code stable (`ErrorMessages*.resx` alignés sur le catalogue web : `directory.not_found`, `directory.invalid_search`, `patient.favorite_*`, `compliance.coverage_catalog_missing` ; `ErrorCatalogSyncTests` vert).
+- **Mode « données réduites »** (paramètre mémorisé dans les préférences, interrupteur de l'écran Recherche) : `fields` réduit (`SearchViewModel.ReducedFields`), carte désactivée, **aucune tuile jamais demandée** : `DirectoryMapView` ne crée la carte Mapsui (donc le fond de carte) qu'à l'activation et la détruit à la désactivation ; hors connexion, même règle (liste en cache seulement). Tests Core : `MapAllowed` faux, bascule sans effet, carte refermée au changement de réglage.
+- **Hors connexion** : à la première page d'une recherche ou des favoris, une panne de connexion (502, 503, 504) affiche le cache avec le bandeau « Hors connexion : … enregistré le <date> » ; une erreur métier n'utilise jamais le cache ; favoris en lecture seule hors connexion ; le cache des favoris est effacé à la détection d'une session absente.
+- **Mapsui** : paquet **`Mapsui.Maui` 5.3.0, licence MIT** (nuspec NuGet vérifié le 17/12/2026), version épinglée dans `Directory.Packages.props` (gestion centralisée) et référencée par le seul projet Patient (absent de Pro et de Core) ; dépendances transitives BruTile 6.0.0, SkiaSharp 3.119.4. Le paquet cible net9.0 (android35.0) et dépend de `Microsoft.Maui.Controls` 9.0.120 : résolu sur 10.0.110 sans erreur (avertissements NU1608 sur des paquets Xamarin.AndroidX, sans effet sur le build). Tuiles : URL et attribution lues de la configuration (OpenStreetMap par défaut), en-tête `User-Agent` posé (politique d'usage d'OSM), jamais de clé.
+
+**Écarts et décisions**
+
+- **Contrat** : `DirectoryEntry` n'avait aucune position (carte des résultats impossible) ; décision de l'utilisateur : `location` ajouté au contrat (porté par l'implémenteur). `DirectoryEntry.location` est servi et le client Kiota régénéré : `DirectoryApi` renseigne `Position` depuis `Location` (test d'adaptateur rouge par assertion `entry.Position` avant le code), les marqueurs de la carte des résultats sont donc branchés (limite levée).
+- **Horaires** de la fiche établissement : l'objet libre `openingHours` est rendu en lignes `clé : valeur` (aucun format n'est défini au contrat).
+- **Aperçu de lien** : sans aperçu (rendu côté client, D11).
+- **Images à la demande** (D10) : l'annuaire n'expose aucune image ; le mode « données réduites » agit sur `fields` et la carte.
+- **Quartier** : filtre non proposé sur mobile (commune seulement) ; le critère existe côté API.
+- **Onglets** : cinq onglets (Recherche, Favoris, Compte, Accueil, Paramètres). Au démarrage, la session n'est reprise que sur l'onglet Compte (biométrie) : un utilisateur déjà connecté voit « Connectez-vous » sur Favoris tant qu'il n'a pas ouvert Compte (le bouton y mène).
+- **Format** : fichiers neufs en LF ; l'ordre des `using` de `MauiProgram.cs` corrigé par `dotnet format`.
+- Fichier hors `Healthy.Mobile` modifié : `Directory.Packages.props` (une ligne `PackageVersion`).
+- Non couvert par des tests automatiques (comportement natif ou rendu) : pages XAML, `DirectoryMapView`, géolocalisation, `Map.OpenAsync`, partage ; ils relèvent de la recette manuelle (CT-14-004, 010, 011, 020, 025) sur émulateur ou appareil. Le XAML est compilé par XamlC en Release (une erreur de type `Picker.ItemsSource` y a été corrigée).
+
+**Tests rouges constatés** (`dotnet test Healthy.Mobile.Core.Tests`, squelettes inertes aux signatures finales d'abord, puis implémentation) :
+
+| Comportement | Tests | Résultat avant implémentation |
+| --- | --- | --- |
+| Recherche (champs réduits, carte interdite, cache, hors connexion, localisation accordée ou refusée, commune, élargissement, pagination, marqueurs, tarif invalide, filtres), favoris, fiches (itinéraire, partage, favori, connexion requise), couverture, liens de partage, marqueurs | 46 | 46 en échec : 33 par assertion Shouldly (`ShouldAssertException`), 13 par `InvalidOperationException`/`ArgumentOutOfRangeException`/`NullReferenceException` (un appel jamais fait, une fiche non chargée), aucun par compilation |
+| Adaptateur Kiota `DirectoryApi` | 15 | 15 en échec (7 assertions, 8 `InvalidOperationException` : aucune requête envoyée) |
+| `StoredDirectoryCache` | 5 | 2 en échec par assertion (relecture après sauvegarde) ; les 3 autres (rien en cache, contenu corrompu, effacement) passaient avec le squelette, vrais trivialement |
+| Effacement des seuls favoris (cache et session absente) | 2 | 2 en échec par assertion |
+| Mode « indifférent » des listes de filtres (`any` : aucun filtre) | 1 | **non constaté en échec** : implémentation écrite avec le test (écart à la règle) |
+| Position des résultats (`location`) dans l'adaptateur | 1 | échec par assertion (`entry.Position`) constaté avant le code |
+| Horaires dans l'adaptateur (assertion ajoutée à un test existant) | 1 | échec de compilation (`CS8603`) corrigé avant d'avoir vu l'assertion échouer (écart à la règle) |
+
+**Validations** : voir le tableau ci-dessous (complété en fin de lot).
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` | 324 verts (250 avant, 74 ajoutés) |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` | 21 verts |
+| `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` | OK (après correction de l'ordre des `using`) |
+| `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` | OK (0 erreur, XAML compilé) |
+| `dotnet list Healthy.Mobile.slnx package --vulnerable --include-transitive` | aucun paquet vulnérable (rapport sans entrée `frameworks`) ; `check-audit.sh` non exécutable ici (`jq` absent du poste), à confirmer par la CI |
+| `bash .github/scripts/check-hardcoded-colors.sh Healthy.Mobile/src` | aucune couleur en dur |
+
+**Couverture de `Healthy.Mobile.Core`** (mesure comme la CI, code généré exclu) : 96,9 % (2275/2347) avant, **98,8 % (2320/2347)** après, pour un cliquet à 98 % (seuil inchangé, aucun code exclu). Ajout de `Directory/CoverageGapTests.cs` (13 tests) : branches d'un code **déjà correct** (retrait refusé hors connexion, partage sans fiche chargée, erreurs de fiche et de favori, valeurs d'énumération et horaires de types variés, erreur serveur sans corps problem+json, membres calculés et sémantique de valeur des modèles). Ce sont des tests de couverture, non écrits rouges : aucun comportement nouveau, aucun défaut trouvé. Reste non couvert : l'expression régulière E164 générée et quelques lignes de `Dependents`, `Consents` et `ProfileViewModel` (hors annuaire).
+
+## Écart au contrat : `DirectoryEntry.location` (point d'arrêt 4)
+
+- **Constat** : un résultat de recherche (`DirectoryEntry`) ne portait pas de position (seulement `distanceMeters`), ce qui rendait impossible la carte des résultats de D12. **Décision de l'utilisateur (17/12/2026)** : ajouter `location` (`GeoPoint`, optionnel : position du site retenu `siteId`, absente si le site n'a pas de position).
+- **Fait** : contrat d'abord (`openapi.yaml`, description de `siteId` et propriété `location`) ; Directory : `DirectorySearchRow.Latitude/Longitude`, `DirectoryEntryResponse.Location` (omise de la réponse JSON quand elle est nulle, comme les autres champs ; incluse dans `fields` si demandée), colonnes lues par la requête de recherche unique ; clients Angular et Kiota régénérés (un seul agent) puis marqueurs web et mobile branchés sur `entry.location` (les forks avaient d'abord lu la position dans les fiches publiques, code de repli supprimé).
+- **Test rouge d'abord, constaté par exécution** : `Given_RowWithSitePosition_When_Searching_Then_TheEntryCarriesTheSiteLocation` ; après ajout des paramètres et du champ avec une valeur toujours nulle, il échoue par **assertion** (`result.Value.Items[0].Location` attendu non nul) ; puis implémentation (vert). Le premier essai, avant les squelettes, échouait à la compilation (types absents), non retenu comme rouge. Intégration (PostgreSQL réel, WSL) : `SearchDirectoryTests` étendu (position de `Yao Kouassi` = 5,340 / -4,090) : 62 tests verts.
+- **Chemins publics de partage (coordination web et mobile)** : le mobile partage `{HEALTHY_PATIENT_WEB_BASE_URL}/directory/professionals/{id}` et `/directory/establishments/{id}` ; le web patient servait `/professionals/:id` : **aligné sur le mobile** (fiches sous `/directory/...`, `search` et `coverage` à la racine ; anciens chemins non servis ; 10 tests rouges par assertion puis verts).
+
+## Avancement Task 11 : jeu de données de recette (D13)
+
+- **Livré** (`Healthy.E2E/tests/Healthy.E2E.Tests/Seed/`) : `RecetteDataSet` (12 praticiens fictifs `seed.proNN@recette.seneya.local`, 6 établissements sur Yopougon, Cocody, Marcory et Plateau avec un quartier du référentiel, une position et un point de repère, 13 appartenances dont le praticien 3 sur deux établissements, praticien 12 suspendu, acte avec acompte de 3 000 XOF au cabinet de Niangon, établissements 1 et 4 conventionnés) ; `RecetteSeeder` (création **par l'API** de la Gateway : compte Keycloak par `healthy-staff-admin`, profil, trois justificatifs, vérification par `platform-verifier`, établissement, site, justificatif d'autorisation, soumission et vérification, invitation lue dans Mailpit puis acceptation, acte, suspension et import du catalogue CMU par `platform-admin`) ; `SeedFactAttribute` ; `RecetteSeedTests` (catégorie `Seed`) ; `SeedFactAttributeTests`.
+- **Idempotence** : chaque étape lit l'état avant d'écrire (compte Keycloak `409` toléré, profil, statut, établissement par son nom dans `mine`, site, justificatif, appartenance, acte, catalogue en vigueur comparé à la source et aux identifiants). Preuve : trois passages consécutifs réussis (puis un quatrième après l'import manuel du runbook) sur la pile `hs-it`, aucun doublon ensuite : 6 établissements du jeu (une ligne chacun, base de Directory), 12 praticiens `seed.pro%` pour 12 adresses distinctes et 13 actes pour 13 appartenances (base de Staff) ; l'annuaire (vu par la Gateway) compte exactement les 11 praticiens publiés (le suspendu est absent, une ligne par praticien) et 6 établissements ; filtre « CMU acceptée » : les deux établissements conventionnés.
+- **Catalogue CMU** : le fichier `catalogue-cmu-recette.json` est lu tel quel, mais ses identifiants d'établissements fictifs sont **remplacés** par ceux des établissements conventionnés créés par le jeu (point resté ouvert au point d'arrêt 3, résolu). Si le catalogue en vigueur diffère (source ou identifiants), une nouvelle version est importée ; sinon rien n'est fait. Constaté : après l'import manuel du runbook (identifiants fictifs), le jeu a rétabli le catalogue aligné.
+- **Garde-fou** : `SeedFact` est ignoré tant que `E2E__SeedEnabled=true` n'est pas posé (constaté : `dotnet test Healthy.E2E.slnx` sans l'interrupteur, 2 ignorés), et `ci.yml` filtre en plus `Category!=Seed` pour le job `e2e` (une ligne ajoutée au plan : écart mineur, défense en profondeur). Le test `SeedFactAttributeTests` vérifie l'ignorance par défaut.
+- **Défauts du jeu trouvés par l'exécution réelle** (corrigés) : (1) hors `practice`, le créateur n'a que `establishment_admin` (`EstablishmentCreatedIntegrationEventHandler`), donc l'établissement « clinic » restait `verified` faute de praticien (RG-013) : le jeu ajoute le rôle `practitioner` par `PUT /memberships/{id}` ; (2) le jeton d'invitation se lit dans le lien de l'e-mail et commence par l'identifiant de l'établissement (le texte ne cite pas son nom) ; (3) une recherche textuelle trouve aussi un praticien par le **nom de son établissement** (D3) : « pediatre » à Yopougon renvoie aussi la cardiologue du cabinet de pédiatrie, l'assertion est donc d'appartenance (praticiens 1 et 7 trouvés, 12 jamais) ; (4) la limitation de débit anonyme (100 requêtes par minute) a renvoyé `429` aux lectures répétées : les lectures anonymes du jeu attendent puis reprennent.
+- **Contrôles sur le jeu** : « pediatre » à Yopougon trouve Aya Konaté et Awa Coulibaly, la faute légère « pediatrre » aussi (RG-023), jamais la suspendue ; mesure de CT-14-021 par la Gateway (15 appels par requête, médianes) : 3,0 à 9,0 ms pour le texte, la position avec rayon et la spécialité (maximum 77 ms, premier appel) ; objectif de 300 ms atteint, sur 17 entrées seulement (la mesure à 2 000 entrées reste celle de la Task 5).
+- **Runbook** : section « Jeu de données de recette » de `docs/RUNBOOKS.md`. La commande `curl` d'import du catalogue a été **jouée** sur la pile (`200`, version visible dans l'historique) : elle suppose un jeton `platform_admin` que le runbook n'expliquait pas ; l'obtention du jeton (flux par mot de passe du client `healthy-e2e`, compte `platform-admin` de développement) a été ajoutée.
+- **Numéros** : établissements `+2250700000201` à `+2250700000206` (série `+22507000002xx` du plan de numérotation de recette, hors des numéros de patients `+22507000000xx` et `+22507000001xx`).
+- Non joué : le jeu contre le **cluster k3s** (comptes de vérification et d'administration du realm de recette, hôtes `*.recette.seneya.local`) ; réglages documentés au runbook.
+
+## Validations des Tasks 9 à 11 (point d'arrêt 4)
+
+| Commande | Résultat |
+| --- | --- |
+| `npx ng test shared`, `patient-web`, `pro-portal --watch=false --coverage` | 292, 340 (branches 100 %), 312 verts, seuils de `angular.json` tenus (aucune clé web dans `.github/coverage-thresholds.json`) |
+| `npx ng lint`, `npx ng build patient-web`, `pro-portal` | verts, sans avertissement ; `npm audit --omit=dev` : aucune vulnérabilité (Leaflet 1.9.4, BSD-2-Clause) ; `check-audit.sh` non rejoué (`jq` absent) |
+| `dotnet test Healthy.Mobile.Core.Tests` / `ArchitectureTests` | 337 / 21 verts ; `dotnet format … --verify-no-changes` OK ; `dotnet build … Healthy.Mobile.Patient -f net10.0-android -c Release` OK (Mapsui.Maui 5.3.0, MIT) |
+| Couverture `Healthy.Mobile.Core` (mesure de la CI : coverlet, ReportGenerator, client Kiota exclu) | 96,9 % au premier passage (**sous le cliquet de 98 %**, détecté par la mesure) puis **98,8 %** après 13 tests de couverture de code correct (non écrits en rouge, consigné) ; seuil inchangé, non relevé (gain trop faible pour un seuil stable) |
+| `dotnet test Healthy.Directory.slnx --filter "Category!=Integration"` ; `dotnet format` | verts (101, 95, 32, 16, 3) ; format OK |
+| `dotnet test Healthy.E2E.slnx` hors WSL (jeu `Seed` ignoré) | garde-fou vert, 2 `Seed` ignorés ; format OK |
+| WSL (copie `~/hs-it`, pile `hs-it` construite en série, `COMPOSE_PARALLEL_LIMIT=1`) : `/health` | 200 |
+| WSL : E2E (`Category!=Seed`, mode Keycloak) | 40 sur 40 verts |
+| WSL : intégration Directory | 62 sur 62 verts (dont la position `location` de la recherche) |
+| WSL : jeu `Seed`, passes 1 à 3 (et 4e après l'import manuel du runbook) | 2 tests verts à chaque passe ; aucun doublon (6 établissements, 12 praticiens, 13 actes) |
+
+Incident d'environnement : la VM WSL s'arrêtait à vide entre deux commandes (conteneurs sortis en code 255, journal `Wsl/Service/0x8007274c` vu une fois) ; pile relancée par `docker compose up -d` et un processus `wsl` de maintien. Jamais de `wsl --shutdown`.

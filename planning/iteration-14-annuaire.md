@@ -167,28 +167,28 @@ Livrer l'annuaire du MVP (US-020 à US-028) sur le web patient et l'application 
 
 - [x] **Step 1:** tests rouges (import valide et invalide, atomicité, version en vigueur, date, refus sans `platform_admin`, journal d'audit).
 - [x] **Step 2:** service et route ; écran du back-office (Vitest) ; cas E2E anonyme `/api/v1/coverage/catalog` de `Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401` rétabli (retiré au point d'arrêt 2, décision de l'utilisateur du 17/12/2026).
-- [ ] **Step 3:** **point d'arrêt 3** (tâches 7 et 8).
+- [x] **Step 3:** **point d'arrêt 3** (tâches 7 et 8).
 
 ### Task 9: Web patient et portail pro (D10 à D12)
 
 **Files:** `Healthy.Web/projects/patient-web/` (routes publiques, recherche, fiches, favoris, couverture, itinéraire, partage), `pro-portal/` (carte Leaflet du site, quartiers), `shared/` ; tests Vitest.
 
-- [ ] **Step 1:** routage public sans `authGuard` pour la recherche, les fiches et la couverture ; tests.
-- [ ] **Step 2:** écrans et composants (charte uniquement) ; `fr` et `en`.
-- [ ] **Step 3:** composant de carte Leaflet partagé (URL des tuiles et attribution en configuration d'exécution) : bascule liste et carte de la recherche, carte de la fiche (`patient-web`), position du site (`pro-portal`) ; désactivé en mode « données réduites ».
+- [x] **Step 1:** routage public sans `authGuard` pour la recherche, les fiches et la couverture ; tests.
+- [x] **Step 2:** écrans et composants (charte uniquement) ; `fr` et `en`.
+- [x] **Step 3:** composant de carte Leaflet partagé (URL des tuiles et attribution en configuration d'exécution) : bascule liste et carte de la recherche, carte de la fiche (`patient-web`), position du site (`pro-portal`) ; désactivé en mode « données réduites ».
 
 ### Task 10: Application Patient (D10, D11)
 
 **Files:** `Healthy.Mobile/src/Healthy.Mobile.{Core,UI,Patient}/` ; tests Core et architecture.
 
-- [ ] **Step 1:** pages Recherche (bascule liste et carte Mapsui), Fiche praticien, Fiche établissement, Favoris, Couverture ; géolocalisation à l'usage ; itinéraire et partage natifs.
-- [ ] **Step 2:** mode « données réduites » et cache local (derniers résultats, favoris) marqués « hors connexion ».
+- [x] **Step 1:** pages Recherche (bascule liste et carte Mapsui), Fiche praticien, Fiche établissement, Favoris, Couverture ; géolocalisation à l'usage ; itinéraire et partage natifs.
+- [x] **Step 2:** mode « données réduites » et cache local (derniers résultats, favoris) marqués « hors connexion ».
 
 ### Task 11: Jeu de données de recette (D13)
 
 **Files:** `Healthy.E2E/tests/…` (catégorie `Seed`), `docs/RUNBOOKS.md`.
 
-- [ ] **Step 1:** jeu D13 créé par l'API contre une URL de Gateway (pile Compose ou cluster k3s) ; idempotent (relance sans doublon).
+- [x] **Step 1:** jeu D13 créé par l'API contre une URL de Gateway (pile Compose ou cluster k3s) ; idempotent (relance sans doublon).
 - [ ] **Step 2:** **point d'arrêt 4** (tâches 9 à 11), recette manuelle de l'annuaire possible.
 
 ### Task 12: Migration vers Keycloak 26.8.3 (D14)
