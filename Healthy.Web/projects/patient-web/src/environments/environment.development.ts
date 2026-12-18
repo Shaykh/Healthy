@@ -14,4 +14,11 @@ export const environment: AppEnvironment = {
     realm: 'patients',
     clientId: 'healthy-patient-web',
   },
+  /** Tuiles OpenStreetMap (développement et recette seulement, D12) ; liens construits sur l'origine de la page. */
+  directory: {
+    tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '© OpenStreetMap contributors',
+    directionsUrl: 'https://www.openstreetmap.org/directions?to={lat}%2C{lon}',
+    publicBaseUrl: 'http://localhost:4201',
+  },
 };

@@ -26,7 +26,7 @@ import { RouteBreadcrumbComponent } from '../breadcrumb/route-breadcrumb.compone
 })
 export class ShellComponent implements OnInit {
   private readonly transloco = inject(TranslocoService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   protected readonly session = inject(PatientSession);
 
   readonly activeLang = toSignal(

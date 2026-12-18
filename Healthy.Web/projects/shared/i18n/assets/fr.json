@@ -58,7 +58,9 @@
       "missing_authorisation": "L’autorisation d’exercer est obligatoire : déposez-la avant de soumettre l’établissement.",
       "missing_site": "Au moins un site complet (commune, adresse ou point de repère, horaires) est obligatoire avant de soumettre l’établissement.",
       "referential_kind_not_found": "Ce référentiel n’existe pas.",
-      "setting_out_of_bounds": "Une valeur du paramétrage est hors des bornes autorisées."
+      "setting_out_of_bounds": "Une valeur du paramétrage est hors des bornes autorisées.",
+      "not_found": "Cette fiche n'existe pas ou n'est plus publiée.",
+      "invalid_search": "Les critères de recherche sont invalides : vérifiez le rayon (1 à 50 km), la position et le tri."
     },
     "compliance": {
       "document_not_found": "Ce justificatif est introuvable.",
@@ -68,7 +70,9 @@
       "unsupported_file_type": "Type de fichier non accepté : PDF, JPEG ou PNG uniquement.",
       "consent_requires_legal_representative": "Seul un représentant légal peut accorder ou retirer un consentement pour ce proche.",
       "unknown_consent_version": "Cette version du texte n’est plus en vigueur : rechargez la page et relisez le texte.",
-      "unknown_consent_kind": "Ce type de consentement est inconnu."
+      "unknown_consent_kind": "Ce type de consentement est inconnu.",
+      "coverage_catalog_missing": "Le catalogue de la CMU n'est pas encore publié.",
+      "invalid_coverage_catalog": "Le fichier du catalogue CMU est invalide."
     },
     "verification": {
       "reason_required": "Un motif est obligatoire."
@@ -84,7 +88,10 @@
       "invalid_phone": "Le numéro de téléphone est invalide : saisissez-le au format international, par exemple +2250700000000.",
       "legal_representative_required": "Seul un représentant légal peut effectuer cette action.",
       "not_found": "Ce patient est introuvable.",
-      "profile_not_found": "Votre profil n’existe pas encore : complétez votre inscription."
+      "profile_not_found": "Votre profil n’existe pas encore : complétez votre inscription.",
+      "favorite_limit_reached": "Vous avez atteint la limite de 50 favoris : retirez-en un avant d’en ajouter un autre.",
+      "favorite_already_exists": "Cette fiche est déjà dans vos favoris.",
+      "favorite_not_found": "Ce favori est introuvable."
     }
   },
   "auth": {

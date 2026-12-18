@@ -169,6 +169,21 @@ describe('ProfileComponent (US-007, D16)', () => {
     expect(api.paramsOf(updateMyProfessionalProfile)).toHaveLength(1);
   });
 
+  it('Given_AChosenGender_When_Saved_Then_ItIsSent', async () => {
+    await create('none');
+    await openForm();
+    api.on(updateMyProfessionalProfile, () => profile());
+    await type('firstName', 'Awa');
+    await type('lastName', 'Traoré');
+    await pick('profession', 'doctor');
+    await type('orderNumber', 'CI-123');
+    await pick('gender', 'male');
+
+    await submitForm();
+
+    expect(api.paramsOf(updateMyProfessionalProfile)[0]).toMatchObject({ body: { gender: 'male' } });
+  });
+
   it('Given_ValidForm_When_FirstSaved_Then_ProfileIsCreatedAndTheTokenIsRefreshedUntilProfessionalId', async () => {
     await create('none');
     await openForm();

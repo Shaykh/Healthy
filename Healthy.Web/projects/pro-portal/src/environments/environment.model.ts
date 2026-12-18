@@ -13,15 +13,23 @@ export interface KeycloakEnvironmentConfig {
   clientId: string;
 }
 
+/** Carte des sites (Leaflet, D12) : tuiles et attribution fournies à l'exécution. */
+export interface MapEnvironmentConfig {
+  tileUrl: string;
+  attribution: string;
+}
+
 /** Configuration de l'application : URL de la Gateway et connexion Keycloak (D11). */
 export interface AppEnvironment {
   production: boolean;
   gatewayUrl: string;
   keycloak: KeycloakEnvironmentConfig;
+  map: MapEnvironmentConfig;
 }
 
 /** Valeurs d'exécution optionnelles lues dans `window.__env` (fichier `env.js`, chargé par index.html). */
 export interface RuntimeEnvironment {
   gatewayUrl?: string;
   keycloak?: Partial<KeycloakEnvironmentConfig>;
+  map?: Partial<MapEnvironmentConfig>;
 }

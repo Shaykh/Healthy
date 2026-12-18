@@ -13,15 +13,29 @@ export interface KeycloakEnvironmentConfig {
   clientId: string;
 }
 
-/** Configuration de l'application : URL de la Gateway et connexion Keycloak (D11). */
+/** Annuaire : tuiles de carte, itinéraire et lien de partage (D11, D12) ; jamais de clé dans le code. */
+export interface DirectoryEnvironmentConfig {
+  /** Modèle d'URL des tuiles (`{z}/{x}/{y}`) ; OpenStreetMap en développement et en recette. */
+  tileUrl: string;
+  /** Attribution affichée sur la carte. */
+  attribution: string;
+  /** Modèle de lien d'itinéraire en ligne (`{lat}`, `{lon}`), utilisé hors mobile. */
+  directionsUrl: string;
+  /** URL de base du web patient pour les liens de partage (`HEALTHY_PATIENT_WEB_BASE_URL`) ; vide : l'origine de la page. */
+  publicBaseUrl: string;
+}
+
+/** Configuration de l'application : URL de la Gateway, connexion Keycloak (D11) et annuaire. */
 export interface AppEnvironment {
   production: boolean;
   gatewayUrl: string;
   keycloak: KeycloakEnvironmentConfig;
+  directory: DirectoryEnvironmentConfig;
 }
 
 /** Valeurs d'exécution optionnelles lues dans `window.__env` (fichier `env.js`, chargé par index.html). */
 export interface RuntimeEnvironment {
   gatewayUrl?: string;
   keycloak?: Partial<KeycloakEnvironmentConfig>;
+  directory?: Partial<DirectoryEnvironmentConfig>;
 }

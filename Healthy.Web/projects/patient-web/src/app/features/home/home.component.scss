@@ -49,3 +49,20 @@
   margin-block-start: var(--hy-space-12);
   color: var(--hy-color-text-link);
 }
+
+.home__find {
+  margin-top: var(--hy-space-24);
+}
+
+.home__find-hint {
+  margin: 0 0 var(--hy-space-12);
+  color: var(--hy-color-text-secondary);
+}
+
+.home__cta {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--hy-density-touch-target);
+  margin-inline-end: var(--hy-space-16);
+  color: var(--hy-color-text-link);
+}

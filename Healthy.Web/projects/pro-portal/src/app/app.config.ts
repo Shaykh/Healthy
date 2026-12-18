@@ -18,6 +18,7 @@ import {
   GATEWAY_CONFIG,
   gatewayBaseUrlInterceptor,
 } from '@healthy/shared/http';
+import { MAP_CONFIG } from '@healthy/shared/map';
 import { provideAppTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 
 import { environment } from '../environments/environment';
@@ -30,6 +31,7 @@ export const appConfig: ApplicationConfig = {
     // Connexion Keycloak de l'application (D11) : l'objet `environment` est relu à chaque appel.
     { provide: AUTH_CONFIG, useFactory: () => environment.keycloak },
     provideHealthyApi(),
+    { provide: MAP_CONFIG, useFactory: () => ({ tileUrl: environment.map.tileUrl, attribution: environment.map.attribution }) },
     provideAppTransloco(),
     provideAppInitializer(() => {
       const transloco = inject(TranslocoService);

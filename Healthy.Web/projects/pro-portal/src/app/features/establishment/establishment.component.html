@@ -154,6 +154,10 @@
             <dl class="establishment__site-details">
               <dt>{{ 'establishment.sites.commune' | transloco }}</dt>
               <dd>{{ communeLabel(site.commune) }}</dd>
+              @if (site.neighbourhood) {
+                <dt>{{ 'establishment.sites.neighbourhood' | transloco }}</dt>
+                <dd class="establishment__site-neighbourhood">{{ neighbourhoodLabel(site.neighbourhood) }}</dd>
+              }
               @if (site.addressLine) {
                 <dt>{{ 'establishment.sites.address' | transloco }}</dt>
                 <dd>{{ site.addressLine }}</dd>
@@ -204,6 +208,17 @@
               <mat-error>{{ 'establishment.errors.required' | transloco }}</mat-error>
             }
           </mat-form-field>
+          @if (siteNeighbourhoods().length > 0) {
+            <mat-form-field>
+              <mat-label>{{ 'establishment.sites.neighbourhood' | transloco }}</mat-label>
+              <select matNativeControl formControlName="neighbourhoodCode">
+                <option value="">{{ 'establishment.sites.noNeighbourhood' | transloco }}</option>
+                @for (item of siteNeighbourhoods(); track item.code) {
+                  <option [value]="item.code">{{ item.label }}</option>
+                }
+              </select>
+            </mat-form-field>
+          }
           <mat-form-field>
             <mat-label>{{ 'establishment.sites.address' | transloco }}</mat-label>
             <input matInput formControlName="addressLine" [maxLength]="maxLengths.address" />
@@ -220,6 +235,14 @@
             <mat-label>{{ 'establishment.sites.longitude' | transloco }}</mat-label>
             <input matInput inputmode="decimal" formControlName="longitude" />
           </mat-form-field>
+          <app-ui-map
+            class="establishment__map"
+            [pickable]="true"
+            [selected]="sitePoint()"
+            [ariaLabel]="'establishment.sites.mapLabel' | transloco"
+            [errorLabel]="'establishment.sites.mapError' | transloco"
+            (pick)="pickPoint($event)"
+          />
           <mat-form-field>
             <mat-label>{{ 'establishment.sites.openingHours' | transloco }}</mat-label>
             <input matInput formControlName="openingHours" />

@@ -90,7 +90,8 @@
   margin-bottom: var(--hy-space-16);
 }
 
-.shell__nav {
+.shell__nav,
+.shell__directory-nav {
   display: flex;
   flex-wrap: wrap;
   gap: var(--hy-space-16);

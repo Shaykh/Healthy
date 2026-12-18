@@ -131,7 +131,18 @@ describe('RouteBreadcrumbComponent', () => {
   it('Given_TheApplicationRoutes_When_Inspected_Then_EveryPageButHomeHasATranslatedBreadcrumbLabel', () => {
     const keys = breadcrumbKeys(appRoutes);
 
-    expect(keys).toEqual(['breadcrumb.profile', 'breadcrumb.dependents', 'breadcrumb.consents', 'breadcrumb.accountDeletion']);
+    // Les cinq écrans de l'annuaire (itération 14) s'ajoutent aux quatre écrans du compte.
+    expect(keys).toEqual([
+      'breadcrumb.search',
+      'breadcrumb.professional',
+      'breadcrumb.establishment',
+      'breadcrumb.coverage',
+      'breadcrumb.favorites',
+      'breadcrumb.profile',
+      'breadcrumb.dependents',
+      'breadcrumb.consents',
+      'breadcrumb.accountDeletion',
+    ]);
     for (const key of keys) {
       expect(typeof lookup(enPortal, key), `${key} (en)`).toBe('string');
       expect(typeof lookup(frPortal, key), `${key} (fr)`).toBe('string');

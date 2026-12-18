@@ -12,6 +12,7 @@ import {
   listReferentials,
   listSites,
   listVerificationDocuments,
+  Site,
   submitEstablishmentForVerification,
   updateEstablishment,
   uploadVerificationDocument,
@@ -19,6 +20,8 @@ import {
 import { AuthService, EstablishmentMembership } from '@healthy/shared/auth';
 import { ActiveEstablishmentService, EstablishmentNamesService, TokenRefreshService } from '@healthy/shared/establishment';
 import { provideTestTransloco } from '@healthy/shared/i18n';
+import { LeafletLoader, MapComponent } from '@healthy/shared/map';
+import { By } from '@angular/platform-browser';
 
 import { FakeApi, provideFakeApi } from '../../testing/fake-api';
 import { problem } from '../../testing/problem';
@@ -56,7 +59,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
     }
   };
 
-  const create = async (options: { active?: boolean; roles?: string[]; current?: Establishment } = {}): Promise<void> => {
+  const create = async (options: { active?: boolean; roles?: string[]; current?: Establishment; sites?: Site[] } = {}): Promise<void> => {
     sessionStorage.clear();
     keycloakEnabled = true;
     const { active = true, roles = ['establishment_admin'], current = establishment() } = options;
@@ -64,10 +67,18 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
     summaries.set(active ? [{ id: ID }] : []);
     api = new FakeApi()
       .on(getEstablishment, () => current)
-      .on(listSites, () => [])
+      .on(listSites, () => options.sites ?? [])
       .on(listVerificationDocuments, () => [])
       .on(listReferentials, (p: { kind: string }) =>
-        p.kind === 'communes' ? [{ code: 'cocody', label: 'Cocody', active: true }] : [],
+        p.kind === 'communes'
+          ? [{ code: 'cocody', label: 'Cocody', active: true }]
+          : p.kind === 'neighbourhoods'
+            ? [
+                { code: 'cocody-riviera', label: 'Riviera', parentCode: 'cocody' },
+                { code: 'cocody-angre', label: 'Angré', parentCode: 'cocody' },
+                { code: 'yopougon-sicogi', label: 'Sicogi', parentCode: 'yopougon' },
+              ]
+            : [],
       );
     refreshUntil = vi.fn(() => Promise.resolve(true));
     load = vi.fn(() => Promise.resolve());
@@ -78,6 +89,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
         provideFakeNotifications(notifications),
+        { provide: LeafletLoader, useValue: { load: () => Promise.reject(new Error('no leaflet in tests')) } },
         { provide: TokenRefreshService, useValue: { refreshUntil } },
         { provide: EstablishmentNamesService, useValue: { load, summaries, nameOf: (id: string) => id } },
         { provide: AuthService, useValue: { isKeycloakEnabled: () => keycloakEnabled, establishments: memberships } },
@@ -302,6 +314,138 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
     /** Champs qui rendent un site complet (RG-012) en plus du nom et de la commune. */
     const COMPLETE = { landmark: 'Face à la pharmacie', openingHours: 'Lun-Ven 8h-17h' };
+
+    describe('quartiers et carte (D7, D12)', () => {
+      afterEach(() => vi.unstubAllGlobals());
+
+      const siteMap = (): MapComponent => fixture.debugElement.query(By.directive(MapComponent)).componentInstance as MapComponent;
+      const neighbourhoodOptions = (): string[] =>
+        Array.from(el.querySelectorAll('form.establishment__site select[formControlName="neighbourhoodCode"] option')).map((o) => o.textContent?.trim() ?? '');
+
+      it('Given_NoCommune_When_TheSiteFormOpens_Then_NoNeighbourhoodIsOffered', async () => {
+        await create();
+        await openSiteForm();
+
+        expect(el.querySelector('select[formControlName="neighbourhoodCode"]')).toBeNull();
+      });
+
+      it('Given_ACommune_When_Chosen_Then_OnlyItsNeighbourhoodsAreOffered', async () => {
+        await create();
+
+        await fillSite({ communeCode: 'cocody' });
+
+        expect(neighbourhoodOptions()).toEqual(['No neighbourhood', 'Riviera', 'Angré']);
+      });
+
+      it('Given_AChosenNeighbourhood_When_TheSiteIsAdded_Then_ItsCodeIsSent', async () => {
+        await create();
+        api.on(addSite, () => ({ id: 's1', complete: true }));
+
+        await fillSite({ name: 'Siège', communeCode: 'cocody', ...COMPLETE });
+        await fill('select[formControlName="neighbourhoodCode"]', 'cocody-riviera', 'change');
+        await submitForm('form.establishment__site');
+
+        expect(api.paramsOf(addSite)[0]).toMatchObject({ body: { communeCode: 'cocody', neighbourhoodCode: 'cocody-riviera' } });
+      });
+
+      it('Given_NoNeighbourhood_When_TheSiteIsAdded_Then_NoCodeIsSent', async () => {
+        await create();
+        api.on(addSite, () => ({ id: 's1', complete: true }));
+
+        await fillSite({ name: 'Siège', communeCode: 'cocody', ...COMPLETE });
+        await submitForm('form.establishment__site');
+
+        expect((api.paramsOf(addSite)[0] as { body: Record<string, unknown> }).body['neighbourhoodCode']).toBeUndefined();
+      });
+
+      it('Given_AChosenNeighbourhood_When_TheCommuneChanges_Then_TheNeighbourhoodIsReset', async () => {
+        await create();
+        await fillSite({ communeCode: 'cocody' });
+        await fill('select[formControlName="neighbourhoodCode"]', 'cocody-riviera', 'change');
+
+        await fill('select[formControlName="communeCode"]', '', 'change');
+        expect(el.querySelector('select[formControlName="neighbourhoodCode"]')).toBeNull();
+        await fill('select[formControlName="communeCode"]', 'cocody', 'change');
+
+        expect((el.querySelector('select[formControlName="neighbourhoodCode"]') as HTMLSelectElement).value).toBe('');
+      });
+
+      it('Given_ASiteWithANeighbourhood_When_Listed_Then_ItsLabelIsShown', async () => {
+        await create({ sites: [{ id: 's1', name: 'Siège', commune: 'cocody', neighbourhood: 'cocody-riviera', landmark: 'x', complete: true }] });
+
+        expect(el.querySelector('.establishment__site-neighbourhood')?.textContent).toContain('Riviera');
+      });
+
+      it('Given_AnUnknownNeighbourhoodCode_When_Listed_Then_TheCodeIsShown', async () => {
+        await create({ sites: [{ id: 's1', name: 'Siège', commune: 'cocody', neighbourhood: 'inconnu', landmark: 'x', complete: true }] });
+
+        expect(el.querySelector('.establishment__site-neighbourhood')?.textContent).toContain('inconnu');
+      });
+
+      it('Given_AClickOnTheMap_When_Picked_Then_LatitudeAndLongitudeAreFilledWithSixDecimals', async () => {
+        await create();
+        await openSiteForm();
+
+        siteMap().pick.emit({ latitude: 5.3512345678, longitude: -4.0123456789 });
+        await settle();
+
+        expect((el.querySelector('[formControlName="latitude"]') as HTMLInputElement).value).toBe('5.351235');
+        expect((el.querySelector('[formControlName="longitude"]') as HTMLInputElement).value).toBe('-4.012346');
+      });
+
+      it('Given_APickedPoint_When_TheSiteIsAdded_Then_TheLocationIsSent', async () => {
+        await create();
+        api.on(addSite, () => ({ id: 's1', complete: true }));
+        await fillSite({ name: 'Siège', communeCode: 'cocody', ...COMPLETE });
+
+        siteMap().pick.emit({ latitude: 5.35, longitude: -4.01 });
+        await settle();
+        await submitForm('form.establishment__site');
+
+        expect(api.paramsOf(addSite)[0]).toMatchObject({ body: { location: { latitude: 5.35, longitude: -4.01 } } });
+      });
+
+      it('Given_TypedCoordinates_When_Valid_Then_TheMapMarksThem', async () => {
+        await create();
+        await fillSite({ latitude: '5.36', longitude: '-4.02' });
+
+        expect(siteMap().selected()).toEqual({ latitude: 5.36, longitude: -4.02 });
+        expect(siteMap().pickable()).toBe(true);
+      });
+
+      it.each([
+        [{ latitude: '5.36', longitude: '' }],
+        [{ latitude: '95', longitude: '-4' }],
+        [{ latitude: 'abc', longitude: '-4' }],
+        [{ latitude: '', longitude: '' }],
+      ])('Given_IncompleteOrInvalidCoordinates_When_Typed_Then_NoPointIsMarked (%j)', async (values) => {
+        await create();
+        await fillSite(values);
+
+        expect(siteMap().selected()).toBeNull();
+      });
+
+      it('Given_TheBrowserPosition_When_UseMyPosition_Then_TheMapMarksIt', async () => {
+        await create();
+        await openSiteForm();
+        vi.stubGlobal('navigator', {
+          geolocation: {
+            getCurrentPosition: (ok: (p: { coords: { latitude: number; longitude: number } }) => void) => ok({ coords: { latitude: 5.36, longitude: -4.01 } }),
+          },
+        });
+
+        (el.querySelector('.establishment__use-position') as HTMLButtonElement).click();
+        await settle();
+
+        expect(siteMap().selected()).toEqual({ latitude: 5.36, longitude: -4.01 });
+      });
+
+      it('Given_ASiteFormClosed_When_TheCardIsShown_Then_NoMapIsCreated', async () => {
+        await create();
+
+        expect(el.querySelector('app-ui-map')).toBeNull();
+      });
+    });
 
     it('Given_AnEstablishment_When_Opened_Then_TheSiteFormIsHiddenUntilAddASiteIsClicked', async () => {
       // RCT-12-09 : le formulaire n'apparaît qu'à la demande, sous la liste des sites enregistrés.

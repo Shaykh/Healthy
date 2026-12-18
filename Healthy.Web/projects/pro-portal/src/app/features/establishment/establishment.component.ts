@@ -1,3 +1,4 @@
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, signal, untracked } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -44,6 +45,7 @@ import {
   statusSeverity,
 } from '@healthy/shared/ui';
 
+import { MapComponent, MapPosition } from '@healthy/shared/map';
 import { checkDocumentFile } from '../../core/document-file';
 import { focusAfterRender } from '../../core/focus';
 import { orEmpty } from '../../core/text';
@@ -110,6 +112,7 @@ export function openingHoursText(openingHours: Site['openingHours']): string {
     TranslocoPipe,
     EmptyStateComponent,
     InfoListComponent,
+    MapComponent,
     NoticeComponent,
     PageHeaderComponent,
     SectionCardComponent,
@@ -138,6 +141,7 @@ export class EstablishmentComponent {
   protected readonly sites = signal<Site[]>([]);
   protected readonly documents = signal<Document[]>([]);
   protected readonly communes = signal<ReferentialItem[]>([]);
+  protected readonly neighbourhoods = signal<ReferentialItem[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly positionError = signal<string | null>(null);
   protected readonly pending = signal(false);
@@ -192,6 +196,7 @@ export class EstablishmentComponent {
     {
       name: ['', [Validators.required, Validators.maxLength(ESTABLISHMENT_MAX_LENGTHS.siteName)]],
       communeCode: ['', Validators.required],
+      neighbourhoodCode: [''],
       addressLine: ['', Validators.maxLength(ESTABLISHMENT_MAX_LENGTHS.address)],
       landmark: ['', Validators.maxLength(ESTABLISHMENT_MAX_LENGTHS.address)],
       latitude: [''],
@@ -201,7 +206,25 @@ export class EstablishmentComponent {
     { validators: [positionValidator, addressOrLandmarkValidator] },
   );
 
+  private readonly siteValue = toSignal(this.siteForm.valueChanges, { initialValue: this.siteForm.getRawValue() });
+  /** Quartiers de la commune choisie (D7) ; aucun tant qu'aucune commune n'est choisie. */
+  protected readonly siteNeighbourhoods = computed(() => {
+    const commune = this.siteValue().communeCode;
+    return commune ? this.neighbourhoods().filter((item) => item.parentCode === commune) : [];
+  });
+  /** Point marqué sur la carte du site : les coordonnées saisies si elles sont complètes et dans leurs bornes, sinon aucun. */
+  protected readonly sitePoint = computed<MapPosition | null>(() => {
+    const { latitude = '', longitude = '' } = this.siteValue();
+    if (latitude.trim() === '' || longitude.trim() === '') {
+      return null;
+    }
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { latitude: lat, longitude: lng } : null;
+  });
+
   constructor() {
+    this.siteForm.controls.communeCode.valueChanges.subscribe(() => this.siteForm.controls.neighbourhoodCode.setValue(''));
     effect(() => {
       const id = this.active.establishmentId();
       untracked(() => void this.load(id));
@@ -258,6 +281,16 @@ export class EstablishmentComponent {
       this.show(await this.api.invoke(submitEstablishmentForVerification, { establishmentId: id, 'X-Establishment-Id': id }));
       this.feedback.success('establishment.submittedNotice');
     });
+  }
+
+  /** Libellé d'un quartier du référentiel ; le code s'il est inconnu. */
+  protected neighbourhoodLabel(code: string | undefined): string {
+    return this.neighbourhoods().find((item) => item.code === code)?.label ?? orEmpty(code);
+  }
+
+  /** Point choisi par un clic sur la carte : les coordonnées du formulaire sont renseignées (6 décimales, D12). */
+  protected pickPoint(point: MapPosition): void {
+    this.siteForm.patchValue({ latitude: point.latitude.toFixed(6), longitude: point.longitude.toFixed(6) });
   }
 
   /** Libellé d'une commune du référentiel ; le code s'il est inconnu. */
@@ -338,6 +371,7 @@ export class EstablishmentComponent {
         body: {
           name: raw.name.trim(),
           communeCode: raw.communeCode,
+          neighbourhoodCode: raw.neighbourhoodCode || undefined,
           addressLine: raw.addressLine.trim() || undefined,
           landmark: raw.landmark.trim() || undefined,
           location: hasPosition ? { latitude: Number(raw.latitude), longitude: Number(raw.longitude) } : undefined,
@@ -404,16 +438,18 @@ export class EstablishmentComponent {
       return;
     }
     await this.run(async () => {
-      const [establishment, sites, documents, communes] = await Promise.all([
+      const [establishment, sites, documents, communes, neighbourhoods] = await Promise.all([
         this.api.invoke(getEstablishment, { establishmentId: id, 'X-Establishment-Id': id }),
         this.api.invoke(listSites, { establishmentId: id, 'X-Establishment-Id': id }),
         this.api.invoke(listVerificationDocuments, { subjectId: id }),
         this.api.invoke(listReferentials, { kind: 'communes' }),
+        this.api.invoke(listReferentials, { kind: 'neighbourhoods' }),
       ]);
       this.show(establishment);
       this.sites.set(sites);
       this.documents.set(documents);
       this.communes.set(communes);
+      this.neighbourhoods.set(neighbourhoods);
     });
   }
 

@@ -12,7 +12,10 @@
       "profile": "My profile",
       "dependents": "My dependents",
       "consents": "My consents",
-      "accountDeletion": "Delete my account"
+      "accountDeletion": "Delete my account",
+      "search": "Find a professional",
+      "coverage": "CMU coverage",
+      "favorites": "My favorites"
     },
     "deletionCancelled": {
       "title": "Deletion cancelled",
@@ -23,7 +26,8 @@
       "title": "Consent withdrawn",
       "text": "Without your registration consents, only searching for professionals is available.",
       "link": "Manage my consents"
-    }
+    },
+    "directoryNavigation": "Directory navigation"
   },
   "home": {
     "title": "Welcome to Seneya",
@@ -31,7 +35,10 @@
     "soon": "Services are coming soon. This page is the starting point of your patient space.",
     "pendingTitle": "Account created, registration to finish",
     "pendingText": "Your account is ready. Complete your profile, then accept the consents to access your space.",
-    "continue": "Finish my registration"
+    "continue": "Finish my registration",
+    "findCta": "Find a professional",
+    "findHint": "Search by name, specialty or place, without an account.",
+    "coverageCta": "What the CMU covers"
   },
   "notFound": {
     "title": "Page not found",
@@ -44,7 +51,12 @@
     "profile": "My profile",
     "dependents": "My dependents",
     "consents": "My consents",
-    "accountDeletion": "Delete my account"
+    "accountDeletion": "Delete my account",
+    "search": "Find a professional",
+    "professional": "Professional",
+    "establishment": "Establishment",
+    "coverage": "CMU coverage",
+    "favorites": "My favorites"
   },
   "form": {
     "required": "This field is required.",
@@ -241,5 +253,180 @@
     "requestedTitle": "Deletion requested",
     "requestedText": "Your account will be deleted on {{date}}. You are signed out; sign in again before then to cancel the request.",
     "logout": "Leave"
+  },
+  "directory": {
+    "search": {
+      "title": "Find a professional or an establishment",
+      "lead": "Search by name, specialty, municipality or around you. No account needed.",
+      "queryLabel": "Name, specialty or establishment",
+      "queryPlaceholder": "For example: pediatrician",
+      "submit": "Search",
+      "shortcuts": "Common specialties",
+      "specialtyLabel": "Specialty",
+      "anySpecialty": "All specialties",
+      "filtersTitle": "Filters",
+      "communeLabel": "Municipality",
+      "anyCommune": "All municipalities",
+      "neighbourhoodLabel": "Neighbourhood",
+      "anyNeighbourhood": "All neighbourhoods",
+      "cmuOnly": "CMU accepted",
+      "maxFee": "Maximum fee (XOF)",
+      "gender": {
+        "label": "Practitioner gender",
+        "any": "Any",
+        "female": "Female",
+        "male": "Male"
+      },
+      "mode": {
+        "label": "Consultation type",
+        "any": "Any",
+        "in_person": "At the practice",
+        "teleconsultation": "Teleconsultation",
+        "home_visit": "Home visit"
+      },
+      "sort": {
+        "label": "Sort by",
+        "availability": "Availability",
+        "distance": "Distance",
+        "fee": "Fee"
+      },
+      "aroundMe": "Around me",
+      "locating": "Locating you...",
+      "aroundActive": "Around you, within {{km}} km",
+      "clearPosition": "Stop searching around me",
+      "radius": "Radius (km)",
+      "positionDenied": "Location was not shared. Choose a municipality instead.",
+      "positionUnavailable": "Location is not available on this device. Choose a municipality instead.",
+      "reducedData": "Reduced data mode",
+      "reducedDataHint": "List only, fewer details, no map: saves your mobile data.",
+      "viewLabel": "Display",
+      "list": "List",
+      "map": {
+        "aria": "Map of the results",
+        "error": "The map could not be loaded. The list remains available.",
+        "disabled": "The map is turned off in reduced data mode. Turn the mode off to see the results on a map.",
+        "noPosition": "{{count}} result(s) without a known position are not shown on the map.",
+        "empty": "None of the results has a known position.",
+        "previewOpen": "Open the record",
+        "previewClose": "Close the preview"
+      },
+      "results": "{{count}} result(s)",
+      "resultsPage": "Page {{page}} of {{pages}}",
+      "loading": "Searching...",
+      "previous": "Previous page",
+      "next": "Next page",
+      "error": "The search could not be completed.",
+      "retry": "Try again",
+      "empty": {
+        "title": "No result",
+        "text": "Nothing matches your search. Widen the area or relax a filter.",
+        "widenRadius": "Widen to {{km}} km",
+        "clearCommune": "Search all municipalities",
+        "clearFilters": "Clear the filters"
+      }
+    },
+    "card": {
+      "professional": "Professional",
+      "establishment": "Establishment",
+      "verified": "Verified",
+      "cmu": "CMU accepted",
+      "feeFrom": "From {{fee}} XOF",
+      "distanceKm": "{{value}} km away",
+      "distanceM": "{{value}} m away",
+      "landmark": "Near: {{landmark}}",
+      "open": "View the record"
+    },
+    "common": {
+      "loading": "Loading...",
+      "retry": "Try again",
+      "verifiedTitle": "Verified profile",
+      "notVerified": "Not verified",
+      "itinerary": "Directions",
+      "itineraryCopied": "Address copied: {{text}}",
+      "itineraryNothing": "No address or landmark is known for this place.",
+      "copyFailed": "Copy failed. Select the text and copy it manually.",
+      "share": "Share",
+      "copyLink": "Copy the link",
+      "linkCopied": "Link copied.",
+      "favoriteAdd": "Add to my favorites",
+      "favoriteRemove": "Remove from my favorites",
+      "favoriteSignIn": "Sign in to add to favorites",
+      "favoriteAdded": "Added to your favorites.",
+      "favoriteRemoved": "Removed from your favorites.",
+      "site": "Place",
+      "address": "Address",
+      "landmark": "Landmark",
+      "hours": "Opening hours",
+      "noHours": "Not specified",
+      "noAddress": "Address not specified",
+      "noPosition": "Position not specified",
+      "mapAria": "Map of the place",
+      "mapError": "The map could not be loaded.",
+      "mapDisabled": "The map is turned off in reduced data mode."
+    },
+    "professional": {
+      "title": "Professional record",
+      "specialties": "Specialties",
+      "profession": "Profession",
+      "about": "About",
+      "acts": "Acts and fees",
+      "actsEmpty": "No act published.",
+      "actDuration": "{{minutes}} min",
+      "actFee": "{{fee}} XOF",
+      "actDeposit": "Deposit: {{fee}} XOF",
+      "actCmu": "Covered by the CMU",
+      "feeFrom": "From {{fee}} XOF",
+      "sites": "Where to find this professional",
+      "sitesEmpty": "No place published.",
+      "paymentMeans": "Payment means",
+      "noSlots": "Booking opens soon: available times will appear here.",
+      "notFound": "This record does not exist or is no longer published.",
+      "backToSearch": "Back to the search"
+    },
+    "establishment": {
+      "title": "Establishment record",
+      "services": "Specialties offered",
+      "sites": "Places and opening hours",
+      "sitesEmpty": "No place published.",
+      "practitioners": "Practitioners",
+      "practitionersEmpty": "No practitioner published.",
+      "paymentMeans": "Payment means",
+      "cmuAccepted": "CMU accepted",
+      "notFound": "This record does not exist or is no longer published."
+    },
+    "payment": {
+      "on_site": "On site",
+      "online": "Online deposit"
+    },
+    "favorites": {
+      "title": "My favorites",
+      "lead": "The professionals and establishments you saved.",
+      "empty": "You have no favorite yet. Open a record and choose \"Add to my favorites\".",
+      "emptyAction": "Find a professional",
+      "unavailable": "Unavailable",
+      "unavailableHint": "This record is no longer published.",
+      "remove": "Remove",
+      "open": "Open",
+      "professional": "Professional",
+      "establishment": "Establishment",
+      "count": "{{count}} of 50 favorites",
+      "loadError": "Your favorites could not be loaded."
+    },
+    "coverage": {
+      "title": "What the CMU covers",
+      "lead": "Universal health coverage (CMU): covered services, the share left to pay and the establishments under agreement. Information only.",
+      "updatedAt": "Catalogue updated on {{date}}",
+      "referenceDate": "Reference date: {{date}}",
+      "source": "Source: {{source}}",
+      "services": "Covered services",
+      "patientShare": "You pay {{percent}}%",
+      "servicesEmpty": "No covered service listed.",
+      "establishments": "Establishments under agreement",
+      "establishmentsEmpty": "No establishment under agreement.",
+      "establishmentsCount": "{{count}} establishment(s) under agreement",
+      "findCmu": "Find a CMU establishment",
+      "missing": "The CMU catalogue has not been published yet. Check back later.",
+      "loadError": "The catalogue could not be loaded."
+    }
   }
 }

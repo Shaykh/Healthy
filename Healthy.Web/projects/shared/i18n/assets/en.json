@@ -58,7 +58,9 @@
       "missing_authorisation": "The authorisation to practise is required: upload it before submitting the establishment.",
       "missing_site": "At least one complete site (municipality, address or landmark, opening hours) is required before submitting the establishment.",
       "referential_kind_not_found": "This referential does not exist.",
-      "setting_out_of_bounds": "A setting value is outside the allowed bounds."
+      "setting_out_of_bounds": "A setting value is outside the allowed bounds.",
+      "not_found": "This record does not exist or is no longer published.",
+      "invalid_search": "The search criteria are invalid: check the radius (1 to 50 km), the position and the sort order."
     },
     "compliance": {
       "document_not_found": "This document was not found.",
@@ -68,7 +70,9 @@
       "unsupported_file_type": "File type not accepted: PDF, JPEG or PNG only.",
       "consent_requires_legal_representative": "Only a legal representative can grant or withdraw a consent for this dependent.",
       "unknown_consent_version": "This version of the text is no longer in force: reload the page and read the text again.",
-      "unknown_consent_kind": "This consent kind is unknown."
+      "unknown_consent_kind": "This consent kind is unknown.",
+      "coverage_catalog_missing": "The CMU catalogue has not been published yet.",
+      "invalid_coverage_catalog": "The CMU catalogue file is invalid."
     },
     "verification": {
       "reason_required": "A reason is required."
@@ -84,7 +88,10 @@
       "invalid_phone": "The phone number is invalid: enter it in international format, for example +2250700000000.",
       "legal_representative_required": "Only a legal representative can perform this action.",
       "not_found": "This patient was not found.",
-      "profile_not_found": "Your profile does not exist yet: complete your registration."
+      "profile_not_found": "Your profile does not exist yet: complete your registration.",
+      "favorite_limit_reached": "You have reached the limit of 50 favorites: remove one before adding another.",
+      "favorite_already_exists": "This record is already in your favorites.",
+      "favorite_not_found": "This favorite was not found."
     }
   },
   "auth": {
