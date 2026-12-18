@@ -17,4 +17,11 @@ public interface ISearchProjector
     /// <summary>Reconstruction complète : recalcule chaque établissement connu et retire les lignes des établissements disparus (<c>rebuild-search</c>).</summary>
     /// <returns>Nombre d'établissements recalculés.</returns>
     Task<int> RebuildAllAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Republie <c>directory.listing-changed</c> pour <b>chaque</b> cible, même sans changement (REV-14-003, option <c>--republish</c> de <c>rebuild-search</c>) : <c>Published = true</c> pour chaque cible
+    /// présente dans la recherche, <c>Published = false</c> pour chaque établissement ou praticien connu mais absent. Les événements sont écrits dans l'outbox et validés par cet appel ; le consommateur de Patient est un upsert idempotent.
+    /// </summary>
+    /// <returns>Nombre d'événements écrits.</returns>
+    Task<int> RepublishListingsAsync(CancellationToken cancellationToken = default);
 }

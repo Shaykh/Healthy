@@ -344,6 +344,54 @@ public sealed class SearchDirectoryTests(PostGisFixture postgis)
         (await s.SnapshotAsync()).ShouldBe(reference);
     }
 
+
+    [Fact]
+    public async Task Given_ActReassignedToAnotherPractitioner_When_ActChangedIsConsumed_Then_TheActMovesAndBothRowsAreRecalculated()
+    {
+        var standard = await StandardAsync();
+        await using var s = standard.World;
+        // Nouveau praticien de la même clinique, sans acte : absent de la recherche (RG-020).
+        var p4 = Guid.NewGuid();
+        foreach (var integrationEvent in s.PractitionerEvents(p4, standard.E1, "Fatou Diallo", "cardiologie", "female", 40000).Where(e => e is not ActChangedIntegrationEvent))
+            await s.SendAsync(integrationEvent);
+        (await ProfessionalsAsync(s)).ShouldNotContain("Fatou Diallo");
+
+        // L'unique acte de Yao Kouassi (P2) est réattribué à P4 (updateAct le permet) : même identifiant d'acte, même établissement.
+        var yaoAct = s.PractitionerEvents(standard.P2, standard.E1, "Yao Kouassi", "cardiologie", "male", 25000).OfType<ActChangedIntegrationEvent>().Single();
+        await s.SendAsync(yaoAct with { ProfessionalId = p4, FeeXof = 40000, OccurredOn = DateTime.UtcNow.AddMinutes(5) });
+
+        var items = (await s.SearchAsync()).GetProperty("items").EnumerateArray().Where(i => i.GetProperty("kind").GetString() == "professional").ToList();
+        items.Select(i => i.GetProperty("displayName").GetString()).ShouldNotContain("Yao Kouassi");
+        items.Single(i => i.GetProperty("displayName").GetString() == "Fatou Diallo").GetProperty("feeMinXof").GetInt32().ShouldBe(40000);
+    }
+
+    [Fact]
+    public async Task Given_ExactProjection_When_RebuildingWithRepublish_Then_EveryPublishedTargetEmitsListingChanged()
+    {
+        var standard = await StandardAsync();
+        await using var s = standard.World;
+        // Praticien connu (profil) mais non publié : sa fiche est republiée « non publiée ».
+        var unpublished = Guid.NewGuid();
+        await s.SendAsync(new ProfessionalProfileChangedIntegrationEvent { ProfessionalId = unpublished, DisplayName = "Non Publié", Profession = "doctor", SpecialtyCodes = ["pediatrie"], OccurredOn = DateTime.UtcNow });
+        const string Listing = "SELECT count(*) FROM \"OutboxMessages\" WHERE \"RoutingKey\" = 'directory.listing-changed'";
+        var before = await s.CountAsync(Listing);
+        var reference = await s.SnapshotAsync();
+
+        using (var scope = s.Factory.Services.CreateScope())
+        {
+            var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<RebuildSearchCommand, Result<int>>>();
+            // Sans l'option, une projection exacte n'émet rien.
+            (await handler.HandleAsync(new RebuildSearchCommand(), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+            (await s.CountAsync(Listing)).ShouldBe(before);
+
+            (await handler.HandleAsync(new RebuildSearchCommand(Republish: true), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+        }
+
+        // 2 établissements et 3 praticiens publiés, plus 1 praticien connu non publié.
+        (await s.CountAsync(Listing)).ShouldBe(before + 6);
+        (await s.CountAsync("SELECT count(*) FROM \"OutboxMessages\" WHERE \"RoutingKey\" = 'directory.listing-changed' AND \"PayloadJson\" ILIKE '%\"published\":false%' AND \"PayloadJson\" ILIKE '%Non Publi%'")).ShouldBe(1);
+        (await s.SnapshotAsync()).ShouldBe(reference);
+    }
     [Fact]
     public async Task Given_TheSameEventsInReverseOrder_When_Projecting_Then_TheResultIsTheSameAsInTheNaturalOrder()
     {

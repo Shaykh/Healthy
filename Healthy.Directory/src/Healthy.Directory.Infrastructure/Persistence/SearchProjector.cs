@@ -37,6 +37,50 @@ internal sealed class SearchProjector(
         }
     }
 
+    public async Task<int> RepublishListingsAsync(CancellationToken cancellationToken = default)
+    {
+        // Cibles présentes dans la recherche : fiche publiée (un praticien publié dans plusieurs établissements n'est republié qu'une fois).
+        var published = (await context.SearchEntries.AsNoTracking().Select(e => new { e.Kind, e.TargetId, e.DisplayName }).ToListAsync(cancellationToken))
+            .GroupBy(e => (e.Kind, e.TargetId))
+            .ToDictionary(g => g.Key, g => g.OrderBy(e => e.DisplayName, StringComparer.Ordinal).First().DisplayName);
+
+        var count = 0;
+        foreach (var ((kind, targetId), displayName) in published.OrderBy(p => p.Key.Kind, StringComparer.Ordinal).ThenBy(p => p.Key.TargetId))
+        {
+            await outbox.EnqueueAsync(ListingRoutingKey, new DirectoryListingChangedIntegrationEvent { Kind = kind, TargetId = targetId, DisplayName = displayName, Published = true }, cancellationToken);
+            count++;
+        }
+
+        // Cibles connues mais non publiées : établissements existants et praticiens ayant un profil, absents de la recherche.
+        foreach (var establishment in (await establishments.SearchAsync(string.Empty, int.MaxValue, cancellationToken)).OrderBy(e => e.Id))
+        {
+            if (published.ContainsKey((SearchKinds.Establishment, establishment.Id)))
+                continue;
+
+            await outbox.EnqueueAsync(
+                ListingRoutingKey,
+                new DirectoryListingChangedIntegrationEvent { Kind = SearchKinds.Establishment, TargetId = establishment.Id, DisplayName = establishment.Name, Published = false },
+                cancellationToken);
+            count++;
+        }
+
+        var profiles = await context.PractitionerProfiles.AsNoTracking().Select(p => new { p.ProfessionalId, p.DisplayName }).ToListAsync(cancellationToken);
+        foreach (var profile in profiles.OrderBy(p => p.ProfessionalId))
+        {
+            if (published.ContainsKey((SearchKinds.Professional, profile.ProfessionalId)))
+                continue;
+
+            await outbox.EnqueueAsync(
+                ListingRoutingKey,
+                new DirectoryListingChangedIntegrationEvent { Kind = SearchKinds.Professional, TargetId = profile.ProfessionalId, DisplayName = profile.DisplayName, Published = false },
+                cancellationToken);
+            count++;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return count;
+    }
+
     public async Task RebuildProfessionalAsync(Guid professionalId, CancellationToken cancellationToken = default)
     {
         foreach (var establishmentId in await lookup.GetEstablishmentIdsAsync(professionalId, cancellationToken))

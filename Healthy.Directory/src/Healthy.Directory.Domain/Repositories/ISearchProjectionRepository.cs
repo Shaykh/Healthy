@@ -29,4 +29,7 @@ public interface ISearchProjectionRepository
 
     /// <summary>Ajoute l'état du catalogue CMU.</summary>
     Task AddCoverageStateAsync(CoverageCatalogState state, CancellationToken cancellationToken = default);
+
+    /// <summary>Établissements dont au moins une ligne de recherche porte <c>AcceptsCmu</c> vrai : état réellement projeté, par opposition au catalogue enregistré.</summary>
+    Task<IReadOnlyCollection<Guid>> GetEstablishmentsAcceptingCmuAsync(CancellationToken cancellationToken = default);
 }

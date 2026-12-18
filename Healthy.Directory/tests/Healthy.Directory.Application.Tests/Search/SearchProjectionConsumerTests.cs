@@ -21,6 +21,9 @@ public sealed class SearchProjectionConsumerTests
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
     private readonly Mock<ISearchProjector> _projector = new();
 
+    public SearchProjectionConsumerTests() =>
+        _projections.Setup(p => p.GetEstablishmentsAcceptingCmuAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
     private ProfessionalProfileChangedIntegrationEventHandler ProfileHandler() =>
         new(_projections.Object, _unitOfWork.Object, _projector.Object, NullLogger<ProfessionalProfileChangedIntegrationEventHandler>.Instance);
 
@@ -152,6 +155,7 @@ public sealed class SearchProjectionConsumerTests
         var removed = Guid.NewGuid();
         var added = Guid.NewGuid();
         _projections.Setup(p => p.GetCoverageStateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(CoverageCatalogState.Create(Guid.NewGuid(), T0, [kept, removed]));
+        _projections.Setup(p => p.GetEstablishmentsAcceptingCmuAsync(It.IsAny<CancellationToken>())).ReturnsAsync([kept, removed]);
 
         await CoverageHandler().HandleAsync(new CoverageCatalogImportedIntegrationEvent { VersionId = Guid.NewGuid(), ImportedAt = T0.AddDays(1), ConventionedEstablishmentIds = [kept, added] });
 
@@ -169,5 +173,58 @@ public sealed class SearchProjectionConsumerTests
 
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
         _projector.Verify(p => p.RebuildEstablishmentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_ActReassignedToAnotherPractitioner_When_ActChangedIsConsumed_Then_TheActMovesAndTheEstablishmentIsRecalculated()
+    {
+        var actId = Guid.NewGuid();
+        var establishmentId = Guid.NewGuid();
+        var oldPractitioner = Guid.NewGuid();
+        var newPractitioner = Guid.NewGuid();
+        var act = PublicAct.Create(actId, oldPractitioner, establishmentId, "Consultation", 30, 15000, 0, false, true, false, T0);
+        _projections.Setup(p => p.GetActAsync(actId, It.IsAny<CancellationToken>())).ReturnsAsync(act);
+
+        await ActHandler().HandleAsync(new ActChangedIntegrationEvent
+        {
+            ActId = actId,
+            ProfessionalId = newPractitioner,
+            EstablishmentId = establishmentId,
+            Label = "Consultation",
+            DurationMinutes = 30,
+            FeeXof = 15000,
+            OccurredOn = T0.AddMinutes(1)
+        });
+
+        act.ProfessionalId.ShouldBe(newPractitioner);
+        _projector.Verify(p => p.RebuildEstablishmentAsync(establishmentId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_RebuildFailsMidway_When_TheSameEventIsRetried_Then_EveryChangedEstablishmentIsRecalculated()
+    {
+        var old = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        var added = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        var state = CoverageCatalogState.Create(Guid.NewGuid(), T0, old);
+        _projections.Setup(p => p.GetCoverageStateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(state);
+        // Les lignes de recherche n'ont pas encore été recalculées : elles portent toujours l'ancien état.
+        _projections.Setup(p => p.GetEstablishmentsAcceptingCmuAsync(It.IsAny<CancellationToken>())).ReturnsAsync(old);
+        var calls = 0;
+        var rebuilt = new List<Guid>();
+        _projector.Setup(p => p.RebuildEstablishmentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Returns((Guid id, CancellationToken _) =>
+            {
+                if (++calls == 2)
+                    throw new InvalidOperationException("transient");
+                rebuilt.Add(id);
+                return Task.CompletedTask;
+            });
+        var integrationEvent = new CoverageCatalogImportedIntegrationEvent { VersionId = Guid.NewGuid(), ImportedAt = T0.AddDays(1), ConventionedEstablishmentIds = added };
+
+        await Should.ThrowAsync<InvalidOperationException>(() => CoverageHandler().HandleAsync(integrationEvent));
+        rebuilt.Clear();
+        await CoverageHandler().HandleAsync(integrationEvent);
+
+        rebuilt.OrderBy(x => x).ShouldBe(old.Concat(added).OrderBy(x => x));
     }
 }

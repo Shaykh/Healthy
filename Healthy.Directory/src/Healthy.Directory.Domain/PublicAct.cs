@@ -61,13 +61,14 @@ public sealed class PublicAct
             UpdatedAt = occurredAt
         };
 
-    /// <summary>Applique un nouvel état ; un événement plus ancien est ignoré.</summary>
+    /// <summary>Applique un nouvel état, y compris le praticien (un acte peut être réattribué dans Staff) ; un événement plus ancien est ignoré. L'établissement d'un acte ne change jamais dans Staff.</summary>
     /// <returns><see langword="true"/> si l'état a été appliqué.</returns>
-    public bool Apply(string label, int durationMinutes, int feeXof, int depositXof, bool cmuCovered, bool onlineBooking, bool deleted, DateTime occurredAt)
+    public bool Apply(Guid professionalId, string label, int durationMinutes, int feeXof, int depositXof, bool cmuCovered, bool onlineBooking, bool deleted, DateTime occurredAt)
     {
         if (occurredAt < UpdatedAt)
             return false;
 
+        ProfessionalId = professionalId;
         Label = label;
         DurationMinutes = durationMinutes;
         FeeXof = feeXof;

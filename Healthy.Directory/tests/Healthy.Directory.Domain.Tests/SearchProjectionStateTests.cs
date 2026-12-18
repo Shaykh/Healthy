@@ -47,7 +47,7 @@ public sealed class SearchProjectionStateTests
     {
         var act = PublicAct.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Consultation", 30, 15000, 0, false, true, deleted: true, T0);
 
-        act.Apply("Consultation", 30, 15000, 0, false, true, deleted: false, T0.AddMinutes(-5)).ShouldBeFalse();
+        act.Apply(act.ProfessionalId, "Consultation", 30, 15000, 0, false, true, deleted: false, T0.AddMinutes(-5)).ShouldBeFalse();
 
         act.Deleted.ShouldBeTrue();
     }

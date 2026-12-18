@@ -33,7 +33,7 @@ public sealed class ActChangedIntegrationEventHandler(
                 cancellationToken);
         }
         else if (!act.Apply(
-            integrationEvent.Label, integrationEvent.DurationMinutes, integrationEvent.FeeXof, integrationEvent.DepositXof, integrationEvent.CmuCovered,
+            integrationEvent.ProfessionalId, integrationEvent.Label, integrationEvent.DurationMinutes, integrationEvent.FeeXof, integrationEvent.DepositXof, integrationEvent.CmuCovered,
             integrationEvent.OnlineBooking, integrationEvent.Deleted, integrationEvent.OccurredOn))
         {
             logger.LogInformation("Act {ActId} event is older than the current state; ignored.", integrationEvent.ActId);

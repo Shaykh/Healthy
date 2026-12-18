@@ -66,4 +66,26 @@ public sealed class PublicTablesArchitectureTests
 
         offenders.ShouldBeEmpty();
     }
+
+    /// <summary>Colonnes exactes des projections publiques (comme <c>DirectoryListing</c> côté Patient) : toute colonne ajoutée est une décision explicite, revue comme donnée publique (REV-14-006).</summary>
+    private static readonly Dictionary<string, string[]> ExpectedPublicColumns = new()
+    {
+        ["SearchEntry"] = ["AcceptsCmu", "AddressLine", "CommuneCode", "DisplayName", "EstablishmentId", "EstablishmentKind", "EstablishmentName", "FeeMinXof", "Gender", "Kind", "Landmark", "Latitude", "Location", "Longitude", "Modes", "NameNormalized", "NeighbourhoodCode", "NextAvailableAt", "OpeningHoursJson", "PaymentMeans", "ProfessionCode", "Published", "SearchText", "SearchVector", "SiteId", "SiteName", "SpecialtyCodes", "SponsoredUntil", "TargetId", "UpdatedAt", "Verified"],
+        ["PublicAct"] = ["ActId", "CmuCovered", "Deleted", "DepositXof", "DurationMinutes", "EstablishmentId", "FeeXof", "Label", "OnlineBooking", "ProfessionalId", "UpdatedAt"],
+        ["PractitionerProfile"] = ["Bio", "DisplayName", "Gender", "Profession", "ProfessionalId", "SpecialtyCodes", "UpdatedAt"],
+        ["PractitionerAvailability"] = ["NextAvailableAt", "ProfessionalId", "SiteId", "UpdatedAt"],
+        ["CoverageCatalogState"] = ["ConventionedEstablishmentIds", "Id", "ImportedAt", "VersionId"]
+    };
+
+    [Fact]
+    public void Given_PublicProjections_When_ReadingTheirColumns_Then_TheColumnsAreTheFrozenOnes()
+    {
+        var actual = EntityTypes()
+            .Where(type => PublicProjections.Contains(type.ClrType.Name))
+            .ToDictionary(type => type.ClrType.Name, type => type.GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray());
+
+        actual.Keys.Order(StringComparer.Ordinal).ShouldBe(ExpectedPublicColumns.Keys.Order(StringComparer.Ordinal));
+        foreach (var (entity, columns) in ExpectedPublicColumns)
+            actual[entity].ShouldBe(columns.Order(StringComparer.Ordinal).ToArray(), customMessage: $"The columns of the public table {entity} are frozen; adding one needs a documented review.");
+    }
 }

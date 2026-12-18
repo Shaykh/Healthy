@@ -165,4 +165,29 @@ public sealed class SearchDirectoryQueryTests
 
         result.Value.ShouldBe(4);
     }
+
+    [Fact]
+    public async Task Given_RepublishOption_When_Handled_Then_ListingsAreRepublishedAfterTheRebuild()
+    {
+        var order = new List<string>();
+        var projector = new Mock<ISearchProjector>();
+        projector.Setup(p => p.RebuildAllAsync(It.IsAny<CancellationToken>())).Callback(() => order.Add("rebuild")).ReturnsAsync(4);
+        projector.Setup(p => p.RepublishListingsAsync(It.IsAny<CancellationToken>())).Callback(() => order.Add("republish")).ReturnsAsync(9);
+
+        var result = await new RebuildSearchCommandHandler(projector.Object).HandleAsync(new RebuildSearchCommand(Republish: true), CancellationToken.None);
+
+        result.Value.ShouldBe(4);
+        order.ShouldBe(["rebuild", "republish"]);
+    }
+
+    [Fact]
+    public async Task Given_NoRepublishOption_When_Handled_Then_ListingsAreNotRepublished()
+    {
+        var projector = new Mock<ISearchProjector>();
+        projector.Setup(p => p.RebuildAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(4);
+
+        await new RebuildSearchCommandHandler(projector.Object).HandleAsync(new RebuildSearchCommand(), CancellationToken.None);
+
+        projector.Verify(p => p.RepublishListingsAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
 }

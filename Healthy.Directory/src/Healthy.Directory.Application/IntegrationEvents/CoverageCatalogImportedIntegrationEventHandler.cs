@@ -9,7 +9,7 @@ namespace Healthy.Directory.Application.IntegrationEvents;
 
 /// <summary>
 /// Projette <c>compliance.coverage-catalog-imported</c> (D9) : les établissements conventionnés du catalogue en vigueur alimentent la colonne <c>accepts_cmu</c>.
-/// Seuls les établissements dont l'état change (ajoutés ou retirés) sont recalculés ; une version plus ancienne que celle en vigueur est ignorée.
+/// Seuls les établissements dont l'état projeté diffère du catalogue sont recalculés (différence entre le catalogue reçu et les lignes de recherche qui portent <c>AcceptsCmu</c>, et non avec l'ancien état enregistré : le nouvel essai après un échec partiel reste complet) ; une version plus ancienne que celle en vigueur est ignorée.
 /// </summary>
 public sealed class CoverageCatalogImportedIntegrationEventHandler(
     ISearchProjectionRepository projections,
@@ -20,16 +20,13 @@ public sealed class CoverageCatalogImportedIntegrationEventHandler(
     public async Task HandleAsync(CoverageCatalogImportedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
     {
         var state = await projections.GetCoverageStateAsync(cancellationToken);
-        HashSet<Guid> previous;
         if (state is null)
         {
-            previous = [];
             await projections.AddCoverageStateAsync(
                 CoverageCatalogState.Create(integrationEvent.VersionId, integrationEvent.ImportedAt, integrationEvent.ConventionedEstablishmentIds), cancellationToken);
         }
         else
         {
-            previous = state.ConventionedEstablishmentIds.ToHashSet();
             if (!state.Apply(integrationEvent.VersionId, integrationEvent.ImportedAt, integrationEvent.ConventionedEstablishmentIds))
             {
                 logger.LogInformation("Coverage catalogue {VersionId} is older than the current one; ignored.", integrationEvent.VersionId);
@@ -40,7 +37,7 @@ public sealed class CoverageCatalogImportedIntegrationEventHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         var current = integrationEvent.ConventionedEstablishmentIds.ToHashSet();
-        var changed = new HashSet<Guid>(previous);
+        var changed = (await projections.GetEstablishmentsAcceptingCmuAsync(cancellationToken)).ToHashSet();
         changed.SymmetricExceptWith(current);
         foreach (var establishmentId in changed)
             await projector.RebuildEstablishmentAsync(establishmentId, cancellationToken);

@@ -33,4 +33,7 @@ internal sealed class SearchProjectionRepository(DirectoryDbContext context) : I
 
     public async Task AddCoverageStateAsync(CoverageCatalogState state, CancellationToken cancellationToken = default) =>
         await context.CoverageCatalogStates.AddAsync(state, cancellationToken);
+
+    public async Task<IReadOnlyCollection<Guid>> GetEstablishmentsAcceptingCmuAsync(CancellationToken cancellationToken = default) =>
+        await context.SearchEntries.AsNoTracking().Where(e => e.AcceptsCmu).Select(e => e.EstablishmentId).Distinct().ToListAsync(cancellationToken);
 }

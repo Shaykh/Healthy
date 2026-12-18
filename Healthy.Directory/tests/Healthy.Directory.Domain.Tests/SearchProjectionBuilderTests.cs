@@ -88,7 +88,7 @@ public sealed class SearchProjectionBuilderTests
     {
         var scenario = new Scenario().WithSite();
         var professionalId = scenario.WithPractitioner();
-        scenario.Acts[0].Apply("Consultation", 30, 15000, 0, false, true, deleted: true, T0.AddMinutes(1));
+        scenario.Acts[0].Apply(scenario.Acts[0].ProfessionalId, "Consultation", 30, 15000, 0, false, true, deleted: true, T0.AddMinutes(1));
 
         scenario.Build().ShouldNotContain(e => e.TargetId == professionalId);
     }
