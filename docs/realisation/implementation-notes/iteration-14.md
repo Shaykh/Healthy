@@ -493,3 +493,53 @@ Mesures de `ci-local.sh` : Patient 90,8 % (seuil 88 relevé à **90**), Complian
 ### Rejets et reports
 
 Task 13 Steps 2 et 3 (campagne sur le cluster k3s, amorçage de Flux, CT-13-026 partie 1, CT-14-023, clôture des itérations 13 et 14) : **reportés par l'utilisateur** ; pas-à-pas dans `docs/RUNBOOKS.md` (Keycloak 26, Flux) et dans le cahier (`docs/realisation/recette/iteration-14.md`). Rien n'a été exécuté sur le cluster.
+
+## Revue de fin 1 (18/12/2026) : correction de REV-14-001 à REV-14-010
+
+Les dix constats (4 majeurs, 6 mineurs) de `docs/realisation/revues/iteration-14-fin-revue-1.md` sont **tous fondés** et corrigés sur décision de l'utilisateur ; le détail (test rouge, constat d'échec, test vert, commit proposé) est dans la section « Correction » de chaque constat. Aucun test existant supprimé ; modifications de tests existantes, justifiées :
+
+- `Given_NewCatalogue_When_Handled_Then_OnlyAddedOrRemovedEstablishmentsAreRecalculated` (REV-14-002) : configure la nouvelle lecture de l'état projeté (égal à l'ancien catalogue) ; mêmes assertions. Le constructeur de `SearchProjectionConsumerTests` configure cette lecture à vide par défaut (doublure Moq).
+- `Given_PublishedProfessional_When_Adding_Then_TheFavoriteIsStoredUnderThePatientContext` (REV-14-005) : l'assertion `UnitOfWork.Saves == 1` est retirée, la validation étant faite par `AddWithinLimitAsync` dans sa transaction ; la persistance est prouvée par les tests d'intégration de `FavoritesApiTests` (inchangés, verts). Le handler ne reçoit plus `IUnitOfWork`.
+- Appels de `PublicAct.Apply` des tests du domaine : nouveau paramètre `professionalId` (REV-14-001).
+
+### Décisions de l'utilisateur
+
+- REV-14-003 : proposition validée (commande `republish-directory` de Staff, option `--republish` de `rebuild-search`, runbook avec `kubectl exec`, aucun manifeste ni contrat modifié), avec la condition de prouver l'absence d'effet de bord dans Appointment. Constat : **Appointment ne consomme pas `staff.act-changed`** (aucun handler, aucune souscription) ; preuve par `ActRepublicationNoSideEffectTests`. Sur décision de l'utilisateur, le catalogue porte « Appointment (durées : prévu, non réalisé, itération 15, agenda) » ; aucune autre modification de ce contrat que cette ligne et la phrase de la fiche `staff.professional-profile-changed` (REV-14-010). Le commentaire XML de `ActChangedIntegrationEvent` (« consommé par Directory et Appointment », code partagé) n'est pas modifié ici.
+
+### Réalisé
+
+- **REV-14-001** : `PublicAct.Apply` applique le praticien. L'établissement d'un acte ne change jamais dans Staff (`Act.Update` n'a pas ce paramètre) : vérifié, non appliqué.
+- **REV-14-002** : le recalcul compare le catalogue reçu aux lignes de recherche qui portent `AcceptsCmu` (`ISearchProjectionRepository.GetEstablishmentsAcceptingCmuAsync`) ; un établissement conventionné non publié est recalculé à chaque import (sans effet, coût négligeable).
+- **REV-14-003** : Staff `republish-directory` (`RepublishDirectoryCommandHandler` : professionnels puis, par établissement ayant des liens d'appartenance, les actes sous contexte d'établissement ; construction des événements partagée avec `UpdateMyProfessionalProfile` par `ProfessionalEvents`) ; Directory `rebuild-search --republish` (`ISearchProjector.RepublishListingsAsync` : un `directory.listing-changed` par cible publiée, et par établissement ou praticien connu non publié). Runbook : « Amorçage d'un environnement existant ». DAT : écarts 10 et 11.
+- **REV-14-004** : étape 13 du parcours du Dr Kouassi (`PlatformJourneyE2ETests`), CT-14-019 mis à jour.
+- **REV-14-005** : `IFavoriteRepository.AddWithinLimitAsync` (transaction, stratégie d'exécution, `SELECT … FOR UPDATE` sur la ligne du patient sous la RLS de `app.patient_id`, contrôle du doublon et de la limite, interception de l'unicité).
+- **REV-14-006** : colonnes exactes des cinq projections publiques figées ; essai de mutation (`Contact` ajouté à `SearchEntry`) : le test échoue, essai annulé.
+- **REV-14-007** : une requête `searchDirectory` par page (50, au plus 5 pages, 30 noms au plus) au lieu d'un appel par établissement ; erreur de recherche sans effet sur l'affichage du catalogue.
+- **REV-14-008** : tests de contrôleurs qui vérifient les arguments transmis et les réponses ; mutations d'essai (arguments échangés dans `Search`, motif de suspension remplacé) : deux tests échouent, mutations annulées.
+- **REV-14-009** : `PatientShareRate` nullable, refus `compliance.invalid_coverage_catalog` avant toute écriture.
+- **REV-14-010** : trace mise à jour (statut, matrice, fiche d'événement, `CLAUDE.md` limité au nom des tables, DAT).
+
+### Rouges constatés (WSL, ancien code compilé dans une copie neuve)
+
+| Constat | Test d'intégration | Échec observé sur l'ancien code |
+| --- | --- | --- |
+| REV-14-001 | `Given_ActReassignedToAnotherPractitioner_When_ActChangedIsConsumed_Then_TheActMovesAndBothRowsAreRecalculated` | `items … should not contain "Yao Kouassi"` |
+| REV-14-003 | `Given_ExactProjection_When_RebuildingWithRepublish_Then_EveryPublishedTargetEmitsListingChanged` | `CountAsync(Listing) should be before + 6 but was before` |
+| REV-14-005 (limite) | `Given_FortyNineFavorites_When_EightAddsRunConcurrently_Then_OnlyOneIsAddedAndTheLimitHolds` | nombre de `201` différent de 1 |
+| REV-14-005 (doublon) | `Given_TheSameTarget_When_EightAddsRunConcurrently_…` | **resté vert** sur l'ancien code : la course n'est pas reproduite par ce test ; défaut fondé par lecture du code, non prouvé par un rouge |
+
+Piège rencontré : `rsync -a` préserve les dates de modification ; après avoir restauré le code final sur la copie, MSBuild a réutilisé les binaires de l'ancien code (premier « vert » en échec sur l'ancien comportement). Les trois fichiers restaurés ont été touchés avant le vrai passage vert.
+
+### Validations
+
+- Hors Docker (Windows) : `dotnet test … --filter "Category!=Integration"` verts pour Directory (101, 99, 32, 36, 17), Patient (43, 155, 93, 21, 51), Compliance (58, 62, 14, 11, 19), Staff (94, 165, 66, 15, 56), Appointment (architecture 13, API 27) et Gateway (82) ; `dotnet format --verify-no-changes` propre pour Directory, Patient, Compliance, Staff, Appointment et E2E ; `ng test patient-web --coverage` 343 verts, branches 100 % ; `ng lint` et `ng build patient-web` sans erreur. Aucun changement de contrat : clients générés inchangés (non régénérés).
+- Couverture de Directory mesurée à 77,4 % (seuil 77 ; 78,2 % avant : `RepublishListingsAsync` n'est couvert que par l'intégration).
+- Intégration (WSL, code final) : Directory 64, Patient 92, Compliance 33, Staff 45 verts.
+### Passe WSL sur la pile complète (`hs-it`, 18/12/2026)
+
+- **E2E complet** (`E2E__AuthMode=Keycloak`, hors `Seed`) : 42 tests, 40 réussis, 2 ignorés (`Seed`), 0 échec ; `PlatformJourneyE2ETests.Given_NewProfessional_When_RunningJourney32_Then_TheEstablishmentIsPublished` vert, étape 13 (CT-14-019) comprise.
+- **Contrôle négatif CT-14-019** : souscription `patient.directory.listing-changed` retirée dans la **copie WSL seulement** (`~/hs-it`), image `patient-api` reconstruite : le parcours échoue (`System.TimeoutException : 'favorite added once the listing reached Patient' did not happen within 60 s`). Copie puis resynchronisée sur le code final (souscription présente), `patient-api` et `directory-api` reconstruits, `/health` 200.
+- **Option `--republish`** : `Healthy.Directory.Api/Program.cs` ne la lisait pas (le runbook n'aurait rien fait) ; corrigé (`new RebuildSearchCommand(Republish: args.Contains("--republish"))`), build et `dotnet format` verts. Pas de test automatisé du point d'entrée (CLI) : constaté par exécution sous WSL.
+- **Runbook de republication joué** (`docker exec`, sans effacer de projection) : `republish-directory` → « 37 professional(s) and 37 act(s) queued » ; `rebuild-search --republish` → « 25 establishment(s) rebuilt » ; ensuite `directory_listings` de Patient compte 62 lignes pour 58 cibles publiées en recherche (les 4 autres : cibles non publiées), la recherche anonyme répond. Limite : le cas « projection vide puis remplie » n'est prouvé que par le test d'intégration (rouge/vert ci-dessus), pas rejoué sur la pile.
+- **Seed** : **échec** (`400 staff.practitioner_requires_verification` à l'invitation du praticien 12, déjà suspendu). La base de la pile contenait un jeu de recette posé à 08:52 par un passage précédent ; la pile ayant été recréée (`down` sans volumes), Keycloak a perdu ses utilisateurs et la base a gardé les siens : le rejeu a recréé des professionnels (11 e-mails en double dans `Professionals`, doublons visibles dans la recherche, par exemple « Awa Coulibaly » deux fois). Le Seed n'est donc pas rejouable après suspension du praticien 12 sur une base dont Keycloak a été réinitialisé. Hors périmètre de la revue, non corrigé ; **remise à zéro recommandée avant la recette** (`docker compose -p hs-it … down -v` puis reconstruction et Seed), non faite sans accord car elle efface les volumes.
+- Dette signalée : le consommateur Staff de `MembershipChangedIntegrationEvent` journalise des `404` Keycloak (utilisateurs absents après la réinitialisation de Keycloak) ; effet de la même cause.

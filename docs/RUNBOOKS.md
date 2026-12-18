@@ -482,6 +482,22 @@ dotnet run -- rebuild-search
 
 (ou `dotnet Healthy.Directory.Api.dll rebuild-search` depuis l'image). Il n'y a aucune route HTTP. Le processus affiche le nombre d'établissements recalculés et se termine ; les événements `directory.listing-changed` (nom ou publication modifiés) sont écrits dans l'outbox et partent au démarrage suivant du service. À utiliser après une restauration, un défaut prolongé de la messagerie ou un écart constaté entre une fiche et la recherche.
 
+
+**Amorçage d'un environnement existant (REV-14-003)** : les projections de Directory ne se remplissent que par les événements. Un professionnel inscrit et un acte créé **avant** le déploiement de l'itération 14 n'ont ni profil ni acte dans Directory tant que rien ne les republie, et `directory_listings` de Patient (favoris) ne connaît aucune fiche : `addFavorite` répond `404 directory.not_found`. À jouer **une fois** à la mise en service de l'itération 14 sur un environnement qui contient déjà des données (la recette k3s notamment), dans cet ordre :
+
+1. **Staff**, republier l'existant : `dotnet Healthy.Staff.Api.dll republish-directory`. La commande écrit dans l'outbox un `staff.professional-profile-changed` par professionnel (tous établissements) et un `staff.act-changed` par acte (établissement par établissement, sous le contexte d'établissement), à la date courante, affiche les compteurs et s'arrête (aucun serveur HTTP). Les événements partent au démarrage suivant du service : **le service Staff doit être démarré** pour les publier. Idempotente : Directory recalcule par clé et ignore un événement plus ancien que son état.
+2. Attendre l'écoulement : file d'attente de Directory vide (`directory.staff.professional-profile-changed`, `directory.staff.act-changed`, console RabbitMQ), outbox de Staff sans message non publié.
+3. **Directory**, republier les fiches vers Patient : `dotnet Healthy.Directory.Api.dll rebuild-search --republish`. Après le recalcul, la commande écrit un `directory.listing-changed` pour **chaque** cible publiée (`published = true`) et chaque cible connue non publiée (établissements, praticiens ayant un profil ; `published = false`), même sans changement. Volume : une ligne d'outbox par cible. Le consommateur de Patient est un upsert par (nature, cible), daté : rejouer l'étape est sans effet de bord. Le service Directory doit être démarré pour publier.
+4. Attendre la file `patient.directory.listing-changed`, puis contrôler : `GET /api/v1/directory/search` trouve un praticien antérieur à l'itération 14, et `POST /api/v1/patients/me/favorites` réussit pour lui.
+
+`staff.act-changed` n'a aucun autre consommateur réalisé (Appointment : prévu, itération 15) : la republication n'a pas d'effet de bord ailleurs (test d'architecture `ActRepublicationNoSideEffectTests`). **Recette k3s** : les commandes se lancent dans les pods existants, sans manifeste ni Job supplémentaire :
+
+```bash
+kubectl -n healthy exec deploy/staff-api -- dotnet Healthy.Staff.Api.dll republish-directory
+kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll rebuild-search --republish
+```
+
+(le pod garde ses variables d'environnement, donc ses chaînes de connexion). Un second passage ne change rien, hormis la republication des mêmes événements.
 Seuil de similarité du texte : `Directory:Search:SimilarityThreshold` (défaut 0,5).
 
 ## Catalogue CMU : import et historique (itération 14)
