@@ -62,8 +62,8 @@ public sealed class CoveredServiceRequest
     /// <summary>Libellé.</summary>
     public string? Label { get; set; }
 
-    /// <summary>Part restant à la charge du patient (0 à 1).</summary>
-    public decimal PatientShareRate { get; set; }
+    /// <summary>Part restant à la charge du patient (0 à 1) ; obligatoire au contrat : une valeur absente est refusée (<c>400</c> <c>compliance.invalid_coverage_catalog</c>).</summary>
+    public decimal? PatientShareRate { get; set; }
 }
 
 /// <summary>Corps de <c>adminImportCoverageCatalog</c> (contrat : <c>CoverageCatalogImport</c>).</summary>

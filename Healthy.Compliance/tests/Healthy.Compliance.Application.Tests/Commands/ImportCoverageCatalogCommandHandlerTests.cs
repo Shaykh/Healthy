@@ -67,6 +67,21 @@ public sealed class ImportCoverageCatalogCommandHandlerTests
     }
 
     [Fact]
+    public async Task Given_ServiceWithoutPatientShare_When_Importing_Then_400InvalidCoverageCatalogAndNothingIsWritten()
+    {
+        var command = Valid() with { CoveredServices = [new CoveredServiceInput("CONSULT-GEN", "Consultation", null)] };
+
+        var result = await Handler().HandleAsync(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("compliance.invalid_coverage_catalog");
+        result.Error.Message.ShouldContain("patient share");
+        _repository.Verify(r => r.AddAsync(It.IsAny<CoverageCatalogVersion>(), It.IsAny<CancellationToken>()), Times.Never);
+        _audit.Verify(a => a.Stage(It.IsAny<AdminAuditEntry>()), Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Given_SaveFails_When_Importing_Then_ExceptionPropagatesSoNothingIsCommitted()
     {
         _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("db down"));

@@ -1,4 +1,5 @@
 using Healthy.Compliance.Application.DTOs;
+using Healthy.Compliance.Domain;
 using Healthy.Compliance.Domain.Entities;
 using Healthy.Compliance.Domain.Repositories;
 using Healthy.Shared.Application.Common;
@@ -26,12 +27,15 @@ public sealed class ImportCoverageCatalogCommandHandler(
 {
     public async Task<Result<CoverageCatalogResponse>> HandleAsync(ImportCoverageCatalogCommand command, CancellationToken cancellationToken)
     {
+        if (command.CoveredServices.Any(s => s.PatientShareRate is null))
+            return Result.Failure<CoverageCatalogResponse>(ComplianceErrors.InvalidCoverageCatalog("each service needs a patient share"));
+
         var now = clock.GetUtcNow().UtcDateTime;
         var actor = user.Subject ?? string.Empty;
         var created = CoverageCatalogVersion.Import(
             command.Source,
             command.ReferenceDate,
-            command.CoveredServices.Select(s => new CoveredService(s.Code, s.Label, s.PatientShareRate)),
+            command.CoveredServices.Select(s => new CoveredService(s.Code, s.Label, s.PatientShareRate!.Value)),
             command.ConventionedEstablishmentIds,
             actor,
             now);
