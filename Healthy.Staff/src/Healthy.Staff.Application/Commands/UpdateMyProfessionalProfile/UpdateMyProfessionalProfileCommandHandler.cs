@@ -3,6 +3,7 @@ using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Identity;
 using Healthy.Shared.Domain.Common;
 using Healthy.Shared.IntegrationEvents.Staff;
+using Healthy.Staff.Application.Common;
 using Healthy.Staff.Application.DTOs;
 using Healthy.Staff.Application.Mappings;
 using Healthy.Staff.Domain;
@@ -73,19 +74,7 @@ public sealed class UpdateMyProfessionalProfileCommandHandler(
         }
 
         // Itération 14 (D4) : état complet des attributs publics, à l'inscription et à chaque modification du profil (aucun e-mail).
-        await outboxWriter.EnqueueAsync(
-            "staff.professional-profile-changed",
-            new ProfessionalProfileChangedIntegrationEvent
-            {
-                ProfessionalId = professional.Id,
-                DisplayName = professional.DisplayName,
-                Gender = professional.Gender,
-                Profession = professional.Profession,
-                SpecialtyCodes = professional.SpecialtyCodes,
-                Bio = professional.Bio,
-                OccurredOn = now
-            },
-            cancellationToken);
+        await outboxWriter.EnqueueAsync("staff.professional-profile-changed", ProfessionalEvents.ProfileChanged(professional, now), cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
