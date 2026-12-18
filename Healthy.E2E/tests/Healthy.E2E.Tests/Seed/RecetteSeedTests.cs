@@ -35,14 +35,14 @@ public sealed class RecetteSeedTests
         // Annuaire (projection asynchrone) : 11 praticiens publiés (le douzième est suspendu), chacun sur une seule ligne (regroupement), 6 établissements.
         var suspendedId = seeder.ProfessionalIds[RecetteDataSet.SuspendedProfessionalIndex];
         var expectedProfessionals = seeder.ProfessionalIds.Where(p => p.Key != RecetteDataSet.SuspendedProfessionalIndex).Select(p => p.Value).Order().ToList();
-        var professionals = await EventuallyAsync("pageSize=100", seeder, "professional", ids => ids.SequenceEqual(expectedProfessionals));
+        var professionals = await EventuallyAsync("pageSize=100", seeder, "professional", ids => ids.SequenceEqual(expectedProfessionals), "the 11 published professionals, one row each, the suspended one absent");
         professionals.ShouldBe(expectedProfessionals);
         professionals.ShouldNotContain(suspendedId);
-        (await EventuallyAsync("pageSize=100", seeder, "establishment", ids => ids.Count == 6)).Count.ShouldBe(6);
+        (await EventuallyAsync("pageSize=100", seeder, "establishment", ids => ids.Count == 6, "the 6 establishments")).Count.ShouldBe(6);
 
         // Établissements conventionnés : filtre « CMU acceptée » après l'import du catalogue (D9, projection asynchrone).
         var conventioned = RecetteDataSet.Establishments.Where(e => e.Conventioned).Select(e => seeder.EstablishmentIds[e.Index]).Order().ToList();
-        (await EventuallyAsync("acceptsCmu=true&pageSize=100", seeder, "establishment", ids => ids.SequenceEqual(conventioned))).ShouldBe(conventioned);
+        (await EventuallyAsync("acceptsCmu=true&pageSize=100", seeder, "establishment", ids => ids.SequenceEqual(conventioned), "exactly the conventioned establishments")).ShouldBe(conventioned);
     }
 
     [SeedFact]
@@ -53,21 +53,23 @@ public sealed class RecetteSeedTests
 
         // « pediatre » sans accent à Yopougon : les pédiatres publiés (praticiens 1 et 7) sont trouvés, le suspendu (12) jamais. Le texte porte aussi sur le nom de
         // l'établissement (D3) : la cardiologue du cabinet de pédiatrie (praticien 3) répond légitimement, d'où l'absence de test d'égalité stricte.
-        var results = await SearchAsync("q=pediatre&commune=yopougon");
-        for (var attempt = 0; attempt < 45 && results.Count(i => i.GetProperty("kind").GetString() == "professional") < 2; attempt++)
-        {
-            await Task.Delay(TimeSpan.FromSeconds(2));
-            results = await SearchAsync("q=pediatre&commune=yopougon");
-        }
-
-        var professionalNames = results.Where(i => i.GetProperty("kind").GetString() == "professional").Select(i => i.GetProperty("displayName").GetString()).ToList();
+        // Attente de l'état final complet (cohérence à terme) : les deux pédiatres présents ET le suspendu absent, avec un délai borné.
+        const string Pediatrics = "q=pediatre&commune=yopougon";
+        var professionalNames = await SeedWait.UntilAsync(
+            "both paediatricians (Aya Konaté, Awa Coulibaly) present and the suspended professional (Estelle Boni) absent",
+            async () => (await SearchAsync(Pediatrics)).Where(i => i.GetProperty("kind").GetString() == "professional").Select(i => i.GetProperty("displayName").GetString()!).ToList(),
+            names => names.Contains("Aya Konaté") && names.Contains("Awa Coulibaly") && !names.Contains("Estelle Boni"),
+            names => string.Join(", ", names));
         professionalNames.ShouldContain("Aya Konaté");
         professionalNames.ShouldContain("Awa Coulibaly");
         professionalNames.ShouldNotContain("Estelle Boni");
 
-        // Faute de frappe légère (RG-023).
-        (await SearchAsync("q=pediatrre&commune=yopougon")).Any(i => i.GetProperty("displayName").GetString() == "Aya Konaté")
-            .ShouldBeTrue("a light typo must still find the paediatrician (RG-023)");
+        // Faute de frappe légère (RG-023) : même projection asynchrone, donc attente bornée de l'état attendu.
+        await SeedWait.UntilAsync(
+            "the light typo 'pediatrre' finds Aya Konaté (RG-023)",
+            async () => (await SearchAsync("q=pediatrre&commune=yopougon")).Select(i => i.GetProperty("displayName").GetString()!).ToList(),
+            names => names.Contains("Aya Konaté"),
+            names => string.Join(", ", names));
 
         // CT-14-021 : médiane de 15 appels par la Gateway, consignée dans le journal du test.
         foreach (var query in new[] { "q=pediatre&commune=yopougon", "lat=5.341&lon=-4.091&radiusKm=10&sort=distance", "specialty=cardiologie" })
@@ -85,19 +87,16 @@ public sealed class RecetteSeedTests
         }
     }
 
-    /// <summary>Relit la recherche jusqu'à ce que la condition soit vraie (projection asynchrone) ou 90 s ; renvoie les identifiants du jeu, triés.</summary>
-    private async Task<List<Guid>> EventuallyAsync(string query, RecetteSeeder seeder, string kind, Func<List<Guid>, bool> done)
+    /// <summary>Relit la recherche jusqu'à ce que la condition soit vraie (projection asynchrone) ou 90 s (<see cref="TimeoutException"/> explicite) ; renvoie les identifiants du jeu, triés.</summary>
+    private Task<List<Guid>> EventuallyAsync(string query, RecetteSeeder seeder, string kind, Func<List<Guid>, bool> done, string expected)
     {
         var known = kind == "professional" ? seeder.ProfessionalIds.Values.ToHashSet() : seeder.EstablishmentIds.Values.ToHashSet();
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(90);
-        while (true)
-        {
-            var ids = (await SearchAsync(query)).Where(i => i.GetProperty("kind").GetString() == kind && known.Contains(i.GetProperty("id").GetGuid()))
-                .Select(i => i.GetProperty("id").GetGuid()).Order().ToList();
-            if (done(ids) || DateTime.UtcNow > deadline)
-                return ids;
-            await Task.Delay(TimeSpan.FromSeconds(2));
-        }
+        return SeedWait.UntilAsync(
+            $"{kind} search '{query}': {expected}",
+            async () => (await SearchAsync(query)).Where(i => i.GetProperty("kind").GetString() == kind && known.Contains(i.GetProperty("id").GetGuid()))
+                .Select(i => i.GetProperty("id").GetGuid()).Order().ToList(),
+            done,
+            ids => $"{ids.Count} id(s): {string.Join(", ", ids)}");
     }
 
     private async Task<List<JsonElement>> SearchAsync(string query)

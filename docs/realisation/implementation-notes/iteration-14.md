@@ -543,3 +543,33 @@ Piège rencontré : `rsync -a` préserve les dates de modification ; après avoi
 - **Runbook de republication joué** (`docker exec`, sans effacer de projection) : `republish-directory` → « 37 professional(s) and 37 act(s) queued » ; `rebuild-search --republish` → « 25 establishment(s) rebuilt » ; ensuite `directory_listings` de Patient compte 62 lignes pour 58 cibles publiées en recherche (les 4 autres : cibles non publiées), la recherche anonyme répond. Limite : le cas « projection vide puis remplie » n'est prouvé que par le test d'intégration (rouge/vert ci-dessus), pas rejoué sur la pile.
 - **Seed** : **échec** (`400 staff.practitioner_requires_verification` à l'invitation du praticien 12, déjà suspendu). La base de la pile contenait un jeu de recette posé à 08:52 par un passage précédent ; la pile ayant été recréée (`down` sans volumes), Keycloak a perdu ses utilisateurs et la base a gardé les siens : le rejeu a recréé des professionnels (11 e-mails en double dans `Professionals`, doublons visibles dans la recherche, par exemple « Awa Coulibaly » deux fois). Le Seed n'est donc pas rejouable après suspension du praticien 12 sur une base dont Keycloak a été réinitialisé. Hors périmètre de la revue, non corrigé ; **remise à zéro recommandée avant la recette** (`docker compose -p hs-it … down -v` puis reconstruction et Seed), non faite sans accord car elle efface les volumes.
 - Dette signalée : le consommateur Staff de `MembershipChangedIntegrationEvent` journalise des `404` Keycloak (utilisateurs absents après la réinitialisation de Keycloak) ; effet de la même cause.
+
+## Jeu de données de recette : deux défauts corrigés (18/12/2026)
+
+### Constats et causes
+
+1. **Test dépendant du moment** : `Given_TheSeededDataset_When_Searching_...` s'arrêtait dès que deux praticiens apparaissaient, puis affirmait l'absence du suspendu (12) ; sur une pile neuve la suspension n'avait pas encore atteint la projection (cohérence à terme). L'assistant `EventuallyAsync` du premier test rendait aussi la main à l'échéance sans erreur explicite.
+2. **Jeu non rejouable après réinitialisation de Keycloak** : `RecetteSeeder` décidait de l'existence d'un praticien **par Keycloak** (création du compte, `409` toléré) puis par `GET /professionals/me` avec le jeton du compte. Un compte Keycloak recréé porte un autre sujet : `GET /me` répondait `404` et le jeu créait un second profil (même e-mail, d'où 11 doublons dans `Professionals` et dans la recherche) ; le praticien 12, déjà suspendu côté ancien profil, échouait ensuite en `400 staff.practitioner_requires_verification` à l'invitation.
+
+### Correctifs (dossier `Seed/` seulement)
+
+- `SeedWait.UntilAsync` : attente bornée (90 s) de l'état final **complet**, `TimeoutException` nommant l'attendu et le dernier état observé ; horloge et attente injectables. Utilisée par les deux tests, par la reprise de la faute de frappe et par `EventuallyAsync` du générateur.
+- `SeedAccountResolver` (port `ISeedAccountGateway`) : le jeu interroge d'abord Staff (`GET /api/v1/admin/professionals?q=<e-mail>`, `platform_admin`, correspondance exacte) puis Keycloak (administration, `view-users`). Profil absent : création du compte Keycloak ; profil unique et compte présent : rien ; profil sans compte Keycloak, ou doublons : arrêt avec un message qui renvoie à la remise à zéro du runbook, **sans rien créer**. Choix de l'arrêt plutôt que de la recréation du compte : l'API ne permet pas de rattacher un nouveau sujet Keycloak à un profil existant (aucune modification de service ni de contrat).
+- Runbook : paragraphes « Attentes » et « État partiel et remise à zéro » de la section du jeu.
+
+### Tests (sans Docker, doublures)
+
+- Rouges constatés d'abord, sur assertion, avec le comportement fautif simulé (attente qui rend la main au premier état ; création inconditionnelle du compte Keycloak) : `SeedWaitTests` (2 sur 3 : l'état partiel est rendu comme final, aucune `TimeoutException`) et `SeedAccountResolverTests` (4 sur 5 : compte créé malgré un profil existant ou des doublons, pas d'arrêt).
+- Verts après les correctifs : `SeedWaitTests` (3) et `SeedAccountResolverTests` (5) ; garde-fou `SeedFactAttributeTests` vert, 2 tests `Seed` ignorés par défaut. `dotnet build` et `dotnet format --verify-no-changes` OK.
+- Incident de méthode : le filtre `Category!=Integration&Category!=Seed` demandé exécute aussi les E2E de la Gateway, qui visent `localhost:5160` par défaut ; un premier passage complet a donc touché la pile en cours de recette (lectures et jetons ; 46 verts, 2 échecs `GatewayResilienceE2ETests` car `docker` est absent de Windows, rien n'a été lancé). Les rejeux suivants ne visent que `FullyQualifiedName~Seed`.
+
+### Validation réelle reportée après la recette
+
+Contre une pile neuve (aucun volume), puis une 2e passe, puis une 3e après `docker compose stop keycloak` et suppression de son seul volume (doit s'arrêter avec le message de remise à zéro, sans doublon) ; sous WSL :
+
+```bash
+E2E__SeedEnabled=true E2E__AuthMode=Keycloak E2E__GatewayBaseUrl=http://localhost:5160 \
+E2E__KeycloakBaseUrl=http://localhost:8080 E2E__KeycloakTokenUrl=http://localhost:8080/realms/professionals/protocol/openid-connect/token \
+E2E__MailpitBaseUrl=http://localhost:8025 \
+  dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "Category=Seed"
+```

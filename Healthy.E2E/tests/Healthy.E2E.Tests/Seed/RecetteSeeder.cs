@@ -46,8 +46,9 @@ public sealed partial class RecetteSeeder
         var verifier = await _fixture.RequestProfessionalTokenAsync(Setting("SeedVerifierUsername", "platform-verifier"), Setting("SeedVerifierPassword", "pro-dev-password"));
         var platformAdmin = await _fixture.RequestProfessionalTokenAsync(Setting("SeedAdminUsername", "platform-admin"), Setting("SeedAdminPassword", "pro-dev-password"));
 
+        var accounts = new SeedAccountResolver(new HttpAccountGateway(this, platformAdmin));
         foreach (var professional in RecetteDataSet.Professionals)
-            await EnsureVerifiedProfessionalAsync(professional, verifier);
+            await EnsureVerifiedProfessionalAsync(professional, verifier, accounts);
 
         foreach (var establishment in RecetteDataSet.Establishments)
             await EnsureEstablishmentAsync(establishment, verifier);
@@ -61,9 +62,10 @@ public sealed partial class RecetteSeeder
 
     // ---- Praticiens -------------------------------------------------------------------------------------------------------------------------------
 
-    private async Task EnsureVerifiedProfessionalAsync(SeedProfessional professional, string verifier)
+    private async Task EnsureVerifiedProfessionalAsync(SeedProfessional professional, string verifier, SeedAccountResolver accounts)
     {
-        await EnsureKeycloakUserAsync(professional);
+        // Staff (API) décide d'abord : un profil existant n'est jamais recréé, et un compte Keycloak manquant arrête le jeu avec un message clair.
+        await accounts.EnsureAsync(professional);
         var token = await _fixture.RequestProfessionalTokenAsync(professional.Email, ProPassword);
 
         var me = await SendAsync(token, HttpMethod.Get, "/api/v1/professionals/me");
@@ -105,35 +107,62 @@ public sealed partial class RecetteSeeder
             (await SendAsync(verifier, HttpMethod.Post, $"/api/v1/professionals/{id}/verify")).StatusCode == HttpStatusCode.OK);
     }
 
-    private static async Task EnsureKeycloakUserAsync(SeedProfessional professional)
+    /// <summary>Accès réel aux comptes : recherche d'administration de Staff par la Gateway et administration Keycloak (client <c>healthy-staff-admin</c>).</summary>
+    private sealed class HttpAccountGateway(RecetteSeeder seeder, string platformAdmin) : ISeedAccountGateway
     {
-        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        using var tokenResponse = await client.PostAsync($"{KeycloakBase}/realms/professionals/protocol/openid-connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        public async Task<IReadOnlyList<ExistingProfessional>> FindProfessionalsByEmailAsync(string email)
         {
-            ["grant_type"] = "client_credentials",
-            ["client_id"] = "healthy-staff-admin",
-            ["client_secret"] = Setting("StaffAdminSecret", "healthy-staff-admin-dev-secret")
-        }));
-        tokenResponse.StatusCode.ShouldBe(HttpStatusCode.OK, "the healthy-staff-admin client must authenticate");
-        var accessToken = (await ReadAsync(tokenResponse)).GetProperty("access_token").GetString()!;
+            var response = await seeder.SendAsync(platformAdmin, HttpMethod.Get, $"/api/v1/admin/professionals?q={Uri.EscapeDataString(email)}");
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await ReadAsync(response)).EnumerateArray()
+                .Where(p => string.Equals(p.GetProperty("email").GetString(), email, StringComparison.OrdinalIgnoreCase))
+                .Select(p => new ExistingProfessional(p.GetProperty("id").GetGuid(), email))
+                .ToList();
+        }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{KeycloakBase}/admin/realms/professionals/users")
+        public async Task<bool> KeycloakUserExistsAsync(string email)
         {
-            Content = new StringContent(JsonSerializer.Serialize(new
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{KeycloakBase}/admin/realms/professionals/users?email={Uri.EscapeDataString(email)}&exact=true");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await StaffAdminTokenAsync(client));
+            using var response = await client.SendAsync(request);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await ReadAsync(response)).GetArrayLength() > 0;
+        }
+
+        public async Task CreateKeycloakUserAsync(SeedProfessional professional)
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{KeycloakBase}/admin/realms/professionals/users")
             {
-                username = professional.Email,
-                email = professional.Email,
-                firstName = professional.FirstName,
-                lastName = professional.LastName,
-                enabled = true,
-                emailVerified = true,
-                credentials = new[] { new { type = "password", value = ProPassword, temporary = false } }
-            }), Encoding.UTF8, "application/json")
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using var response = await client.SendAsync(request);
-        if (response.StatusCode != HttpStatusCode.Conflict)
-            response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+                Content = new StringContent(JsonSerializer.Serialize(new
+                {
+                    username = professional.Email,
+                    email = professional.Email,
+                    firstName = professional.FirstName,
+                    lastName = professional.LastName,
+                    enabled = true,
+                    emailVerified = true,
+                    credentials = new[] { new { type = "password", value = ProPassword, temporary = false } }
+                }), Encoding.UTF8, "application/json")
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await StaffAdminTokenAsync(client));
+            using var response = await client.SendAsync(request);
+            if (response.StatusCode != HttpStatusCode.Conflict)
+                response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        }
+
+        private static async Task<string> StaffAdminTokenAsync(HttpClient client)
+        {
+            using var tokenResponse = await client.PostAsync($"{KeycloakBase}/realms/professionals/protocol/openid-connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "client_credentials",
+                ["client_id"] = "healthy-staff-admin",
+                ["client_secret"] = Setting("StaffAdminSecret", "healthy-staff-admin-dev-secret")
+            }));
+            tokenResponse.StatusCode.ShouldBe(HttpStatusCode.OK, "the healthy-staff-admin client must authenticate");
+            return (await ReadAsync(tokenResponse)).GetProperty("access_token").GetString()!;
+        }
     }
 
     // ---- Établissements ---------------------------------------------------------------------------------------------------------------------------
@@ -383,16 +412,8 @@ public sealed partial class RecetteSeeder
 
     private static async Task<JsonElement> ReadAsync(HttpResponseMessage response) => JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
 
-    private static async Task EventuallyAsync(string what, Func<Task<bool>> probe)
-    {
-        var deadline = DateTime.UtcNow + EventualTimeout;
-        while (!await probe())
-        {
-            if (DateTime.UtcNow > deadline)
-                throw new TimeoutException($"'{what}' did not happen within {EventualTimeout.TotalSeconds:0} s.");
-            await Task.Delay(TimeSpan.FromSeconds(2));
-        }
-    }
+    private static Task EventuallyAsync(string what, Func<Task<bool>> probe) =>
+        SeedWait.UntilAsync(what, probe, reached => reached, _ => "not reached", EventualTimeout);
 
     private async Task<string> RefreshUntilAsync(string email, Func<JsonElement, bool> expected, string claim)
     {

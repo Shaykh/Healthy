@@ -541,6 +541,10 @@ Limitation de débit : les routes anonymes de la Gateway répondent `429` au-del
 
 **Idempotence** : chaque étape lit l'état avant d'écrire (compte existant, profil, statut de vérification, établissement par son nom, site, appartenance, acte, catalogue en vigueur) ; relancer le jeu ne crée **aucun doublon**. Le premier test relit ensuite l'annuaire par la Gateway et vérifie les 11 praticiens publiés (une ligne chacun), les 6 établissements et les 2 conventionnés ; le second contrôle la recherche (« pediatre » à Yopougon, faute de frappe légère) et journalise les temps de CT-14-021 (`SEED-TIMING`). Durée : plusieurs minutes au premier passage (vérifications et projections asynchrones).
 
+**Attentes** : la recherche et le catalogue sont des projections asynchrones ; les tests attendent l'**état final complet** (par exemple les deux pédiatres présents **et** le praticien suspendu absent), dans un délai borné de 90 s, et échouent avec un message qui nomme l'état attendu et le dernier état observé.
+
+**État partiel et remise à zéro** : le jeu cherche d'abord chaque praticien **par l'API de Staff** (recherche d'administration par e-mail), puis seulement dans Keycloak ; il ne crée jamais de profil en double. Si Staff connaît le praticien mais que Keycloak a perdu son compte (conteneur ou volume recréé), ou si des doublons existent déjà, le jeu **s'arrête sans rien créer** : un compte Keycloak neuf ne serait pas rattaché au profil existant. Remise à zéro : arrêter la pile et supprimer **tous** les volumes ensemble (`docker compose down -v`, bases des services et Keycloak, jamais l'un sans l'autre), redémarrer la pile, puis relancer le jeu.
+
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 
 ### Lire les SMS simulés dans Mailpit
