@@ -9,6 +9,9 @@ public sealed class InMemoryFavoriteRepository : IFavoriteRepository
     public List<Favorite> Favorites { get; } = [];
     public List<DirectoryListing> Listings { get; } = [];
 
+    /// <summary>Simule une concurrence : issue imposée à <see cref="AddWithinLimitAsync"/> alors que les contrôles préalables du handler ont réussi.</summary>
+    public FavoriteAddOutcome? ForcedOutcome { get; set; }
+
     public Task<int> CountAsync(Guid patientId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Favorites.Count(f => f.PatientId == patientId));
 
@@ -22,6 +25,20 @@ public sealed class InMemoryFavoriteRepository : IFavoriteRepository
     {
         Favorites.Add(favorite);
         return Task.CompletedTask;
+    }
+
+    public Task<FavoriteAddOutcome> AddWithinLimitAsync(Favorite favorite, int limit, CancellationToken cancellationToken = default)
+    {
+        if (ForcedOutcome is { } forced)
+            return Task.FromResult(forced);
+
+        if (Favorites.Any(f => f.PatientId == favorite.PatientId && f.TargetKind == favorite.TargetKind && f.TargetId == favorite.TargetId))
+            return Task.FromResult(FavoriteAddOutcome.AlreadyExists);
+        if (Favorites.Count(f => f.PatientId == favorite.PatientId) >= limit)
+            return Task.FromResult(FavoriteAddOutcome.LimitReached);
+
+        Favorites.Add(favorite);
+        return Task.FromResult(FavoriteAddOutcome.Added);
     }
 
     public void Remove(Favorite favorite) => Favorites.Remove(favorite);

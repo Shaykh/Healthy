@@ -94,6 +94,38 @@ public sealed class FavoritesApiTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task Given_FortyNineFavorites_When_EightAddsRunConcurrently_Then_OnlyOneIsAddedAndTheLimitHolds()
+    {
+        await using var host = await AccountsApiHost.StartAsync(postgres);
+        var patient = await RegisterAsync(host);
+        for (var i = 0; i < 49; i++)
+            await host.Database.SeedFavoriteAsync(patient.PatientId!.Value);
+        var targets = new List<Guid>();
+        for (var i = 0; i < 8; i++)
+            targets.Add(await PublishAsync(host, name: $"Dr {i}"));
+
+        var responses = await Task.WhenAll(targets.Select(t => host.SendAsync(patient, HttpMethod.Post, Favorites, new { targetId = t, targetKind = "professional" }, idempotent: true)));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.Created).ShouldBe(1);
+        responses.Count(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBe(7);
+        (await host.Database.AdminScalarAsync("SELECT count(*) FROM favorites WHERE \"PatientId\" = @p", ("p", patient.PatientId!.Value))).ShouldBe(50);
+    }
+
+    [Fact]
+    public async Task Given_TheSameTarget_When_EightAddsRunConcurrently_Then_OneIsCreatedAndTheOthersAre409NeverA500()
+    {
+        await using var host = await AccountsApiHost.StartAsync(postgres);
+        var patient = await RegisterAsync(host);
+        var target = await PublishAsync(host);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => host.SendAsync(patient, HttpMethod.Post, Favorites, new { targetId = target, targetKind = "professional" }, idempotent: true)));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.Created).ShouldBe(1);
+        responses.Count(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBe(7);
+        (await host.Database.AdminScalarAsync("SELECT count(*) FROM favorites WHERE \"PatientId\" = @p", ("p", patient.PatientId!.Value))).ShouldBe(1);
+    }
+
+    [Fact]
     public async Task Given_UnknownUnpublishedOrInvalidTargets_When_Adding_Then_404Or400()
     {
         await using var host = await AccountsApiHost.StartAsync(postgres);

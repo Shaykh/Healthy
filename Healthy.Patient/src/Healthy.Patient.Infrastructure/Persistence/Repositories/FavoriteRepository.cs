@@ -1,5 +1,6 @@
 using Healthy.Patient.Domain.Favorites;
 using Healthy.Patient.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Microsoft.EntityFrameworkCore;
 
 namespace Healthy.Patient.Infrastructure.Persistence.Repositories;
@@ -22,6 +23,45 @@ public sealed class FavoriteRepository(PatientDbContext context) : IFavoriteRepo
     /// <inheritdoc />
     public async Task AddAsync(Favorite favorite, CancellationToken cancellationToken = default) =>
         await context.Favorites.AddAsync(favorite, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<FavoriteAddOutcome> AddWithinLimitAsync(Favorite favorite, int limit, CancellationToken cancellationToken = default)
+    {
+        var strategy = context.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            // Une reprise de la stratégie rejoue la transaction entière : l'état suivi d'une tentative précédente ne doit pas survivre.
+            context.ChangeTracker.Clear();
+            await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+
+            // Verrou de la ligne du patient : les ajouts concurrents d'un même patient sont sérialisés (limite et doublon contrôlés sur un état stable).
+            var locked = await context.Database
+                .SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "Patients" WHERE "Id" = {favorite.PatientId} FOR UPDATE""")
+                .ToListAsync(cancellationToken);
+            if (locked.Count == 0)
+                throw new InvalidOperationException("The patient row is not visible under the current context; cannot lock it to add a favorite.");
+
+            if (await context.Favorites.AnyAsync(f => f.PatientId == favorite.PatientId && f.TargetKind == favorite.TargetKind && f.TargetId == favorite.TargetId, cancellationToken))
+                return FavoriteAddOutcome.AlreadyExists;
+            if (await context.Favorites.CountAsync(f => f.PatientId == favorite.PatientId, cancellationToken) >= limit)
+                return FavoriteAddOutcome.LimitReached;
+
+            await context.Favorites.AddAsync(favorite, cancellationToken);
+            try
+            {
+                await context.SaveChangesAsync(cancellationToken);
+            }
+            catch (UniqueConstraintViolationException)
+            {
+                // Filet de sécurité : l'index unique reste la dernière garantie du doublon.
+                context.ChangeTracker.Clear();
+                return FavoriteAddOutcome.AlreadyExists;
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return FavoriteAddOutcome.Added;
+        });
+    }
 
     /// <inheritdoc />
     public void Remove(Favorite favorite) => context.Favorites.Remove(favorite);

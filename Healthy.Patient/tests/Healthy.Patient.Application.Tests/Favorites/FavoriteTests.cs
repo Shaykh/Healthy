@@ -18,7 +18,7 @@ public sealed class FavoriteTests
     private readonly AccountWorld _w = new();
     private readonly InMemoryFavoriteRepository _favorites = new();
 
-    private AddFavoriteCommandHandler Add() => new(new CurrentPatientResolver(_w.User.Object, _w.Repository), _favorites, _w.Context, _w.UnitOfWork, _w.Time);
+    private AddFavoriteCommandHandler Add() => new(new CurrentPatientResolver(_w.User.Object, _w.Repository), _favorites, _w.Context, _w.Time);
 
     private RemoveFavoriteCommandHandler Remove() => new(new CurrentPatientResolver(_w.User.Object, _w.Repository), _favorites, _w.Context, _w.UnitOfWork);
 
@@ -53,7 +53,6 @@ public sealed class FavoriteTests
         result.Value.Available.ShouldBeTrue();
         _favorites.Favorites.ShouldHaveSingleItem().PatientId.ShouldBe(patient.Id);
         _w.Context.PatientContexts.ShouldContain(patient.Id);
-        _w.UnitOfWork.Saves.ShouldBe(1);
     }
 
     [Fact]
@@ -84,6 +83,32 @@ public sealed class FavoriteTests
 
         result.Error.Code.ShouldBe("patient.favorite_limit_reached");
         _favorites.Favorites.Count.ShouldBe(50);
+    }
+
+    [Fact]
+    public async Task Given_UniqueViolationOnSave_When_AddingAFavorite_Then_409AlreadyExists()
+    {
+        SignIn();
+        var listing = Publish();
+        _favorites.ForcedOutcome = Domain.Repositories.FavoriteAddOutcome.AlreadyExists;
+
+        var result = await Add().HandleAsync(new AddFavoriteCommand(listing.TargetId, "professional"), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("patient.favorite_already_exists");
+    }
+
+    [Fact]
+    public async Task Given_LimitReachedUnderLockAfterTheChecks_When_AddingAFavorite_Then_409LimitReached()
+    {
+        SignIn();
+        var listing = Publish();
+        _favorites.ForcedOutcome = Domain.Repositories.FavoriteAddOutcome.LimitReached;
+
+        var result = await Add().HandleAsync(new AddFavoriteCommand(listing.TargetId, "professional"), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe("patient.favorite_limit_reached");
     }
 
     [Fact]

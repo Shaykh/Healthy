@@ -27,13 +27,12 @@ public sealed class AddFavoriteCommandValidator : AbstractValidator<AddFavoriteC
 /// <summary>
 /// Ajoute la cible aux favoris du patient connecté. Ordre des refus : profil absent, cible inconnue ou non publiée dans la projection <c>directory_listings</c>
 /// (<c>404</c> <c>directory.not_found</c>), doublon (<c>409</c> <c>patient.favorite_already_exists</c>), 51e favori (<c>409</c> <c>patient.favorite_limit_reached</c>, RG-028).
-/// L'unicité en base reste le garde-fou d'une concurrence stricte.
+/// Le doublon et la limite sont revérifiés sous verrou de la ligne du patient (<see cref="IFavoriteRepository.AddWithinLimitAsync"/>, REV-14-005) : deux ajouts simultanés sont sérialisés, et l'unicité en base reste le dernier garde-fou (<c>409</c>, jamais une erreur serveur).
 /// </summary>
 public sealed class AddFavoriteCommandHandler(
     CurrentPatientResolver resolver,
     IFavoriteRepository favorites,
     IEstablishmentContextAccessor contextAccessor,
-    IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : ICommandHandler<AddFavoriteCommand, Result<FavoriteResponse>>
 {
     public async Task<Result<FavoriteResponse>> HandleAsync(AddFavoriteCommand command, CancellationToken cancellationToken)
@@ -61,8 +60,14 @@ public sealed class AddFavoriteCommandHandler(
             if (created.IsFailure)
                 return Result.Failure<FavoriteResponse>(created.Error);
 
-            await favorites.AddAsync(created.Value, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            switch (await favorites.AddWithinLimitAsync(created.Value, Favorite.MaxPerPatient, cancellationToken))
+            {
+                case FavoriteAddOutcome.AlreadyExists:
+                    return Result.Failure<FavoriteResponse>(PatientErrors.FavoriteAlreadyExists);
+                case FavoriteAddOutcome.LimitReached:
+                    return Result.Failure<FavoriteResponse>(PatientErrors.FavoriteLimitReached);
+            }
+
             return Result.Success(new FavoriteResponse(created.Value.Id, listing.TargetId, listing.TargetKind, listing.DisplayName, listing.Published));
         }
     }

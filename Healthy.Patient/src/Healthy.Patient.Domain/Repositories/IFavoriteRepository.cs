@@ -2,6 +2,19 @@ using Healthy.Patient.Domain.Favorites;
 
 namespace Healthy.Patient.Domain.Repositories;
 
+/// <summary>Résultat de <see cref="IFavoriteRepository.AddWithinLimitAsync"/>.</summary>
+public enum FavoriteAddOutcome
+{
+    /// <summary>Favori ajouté.</summary>
+    Added,
+
+    /// <summary>La cible est déjà en favori (contrôle sous verrou ou unicité en base).</summary>
+    AlreadyExists,
+
+    /// <summary>La limite est atteinte.</summary>
+    LimitReached
+}
+
 /// <summary>Favori tel que renvoyé au patient : le nom et la disponibilité viennent de la projection <see cref="DirectoryListing"/> (RG-028).</summary>
 public sealed record FavoriteView(Guid Id, Guid TargetId, string TargetKind, string DisplayName, bool Available);
 
@@ -22,6 +35,14 @@ public interface IFavoriteRepository
 
     /// <summary>Ajoute un favori.</summary>
     Task AddAsync(Favorite favorite, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Ajoute le favori <b>sous verrou</b> : dans une transaction, verrouille la ligne du patient (<c>SELECT … FOR UPDATE</c>), revérifie le doublon et la limite, puis valide.
+    /// Deux ajouts simultanés d'un même patient sont ainsi sérialisés (REV-14-005). L'écriture est validée par cette méthode, non par l'unité de travail.
+    /// </summary>
+    /// <param name="favorite">Favori à ajouter.</param>
+    /// <param name="limit">Nombre maximal de favoris par patient.</param>
+    Task<FavoriteAddOutcome> AddWithinLimitAsync(Favorite favorite, int limit, CancellationToken cancellationToken = default);
 
     /// <summary>Retire un favori.</summary>
     void Remove(Favorite favorite);
