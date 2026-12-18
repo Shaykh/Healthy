@@ -5,18 +5,22 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import { Api, CoverageCatalog, getCoverageCatalog, getEstablishmentPublicProfile } from '@healthy/shared/api';
+import { Api, CoverageCatalog, getCoverageCatalog, searchDirectory } from '@healthy/shared/api';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { NoticeComponent } from '@healthy/shared/ui';
 
-/** Établissement conventionné affiché : nom lu sur sa fiche publique. */
+/** Établissement conventionné affiché : nom lu dans les résultats de la recherche. */
 interface ConventionedEstablishment {
   id: string;
   name: string;
 }
 
-/** Nombre maximal de fiches lues pour nommer les établissements conventionnés (le total est toujours affiché). */
+/** Nombre maximal d'établissements nommés (le total du catalogue est toujours affiché). */
 const MAX_NAMED = 30;
+
+/** Taille de page de la recherche (maximum du contrat) et nombre maximal de pages lues : l'appel reste borné quel que soit le catalogue (REV-14-007). */
+const SEARCH_PAGE_SIZE = 50;
+const MAX_SEARCH_PAGES = 5;
 
 /**
  * Couverture CMU (US-028, RG-029) : prestations couvertes, part restant à la charge, établissements conventionnés et date de
@@ -152,7 +156,7 @@ export class CmuCoverageComponent implements OnInit {
     try {
       const catalog = await this.api.invoke(getCoverageCatalog, {});
       this.catalog.set(catalog);
-      void this.nameEstablishments(catalog.conventionedEstablishmentIds ?? []);
+      void this.nameEstablishments();
     } catch (err) {
       if (err instanceof HttpErrorResponse && err.status === 404 && (err.error as { code?: string }).code === 'compliance.coverage_catalog_missing') {
         this.missing.set(true);
@@ -164,18 +168,27 @@ export class CmuCoverageComponent implements OnInit {
     }
   }
 
-  /** Nomme les établissements conventionnés d'après leur fiche publique ; une fiche non publiée est écartée. */
-  private async nameEstablishments(ids: string[]): Promise<void> {
-    const named = await Promise.all(
-      ids.slice(0, MAX_NAMED).map(async (id): Promise<ConventionedEstablishment | null> => {
-        try {
-          const profile = await this.api.invoke(getEstablishmentPublicProfile, { establishmentId: id });
-          return profile.name ? { id, name: profile.name } : null;
-        } catch {
-          return null;
+  /**
+   * Nomme les établissements conventionnés par la recherche publique (`acceptsCmu=true`, données réduites) au lieu d'une lecture de fiche par identifiant :
+   * une requête par page (au plus ${MAX_SEARCH_PAGES}), arrêtée dès que ${MAX_NAMED} établissements sont nommés. Une erreur laisse le catalogue affiché sans noms.
+   */
+  private async nameEstablishments(): Promise<void> {
+    const named: ConventionedEstablishment[] = [];
+    try {
+      for (let page = 1; page <= MAX_SEARCH_PAGES && named.length < MAX_NAMED; page++) {
+        const result = await this.api.invoke(searchDirectory, { acceptsCmu: true, fields: 'id,displayName,commune', pageSize: SEARCH_PAGE_SIZE, page });
+        for (const item of result.items) {
+          if (item.kind === 'establishment' && item.id && item.displayName && named.length < MAX_NAMED) {
+            named.push({ id: item.id, name: item.displayName });
+          }
         }
-      }),
-    );
-    this.establishments.set(named.filter((item): item is ConventionedEstablishment => item !== null));
+        if (result.items.length === 0 || page * SEARCH_PAGE_SIZE >= result.totalCount) {
+          break;
+        }
+      }
+    } catch {
+      // Les noms sont un confort : le catalogue reste affiché.
+    }
+    this.establishments.set(named);
   }
 }

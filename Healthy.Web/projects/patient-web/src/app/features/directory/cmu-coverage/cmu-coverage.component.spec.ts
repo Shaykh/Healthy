@@ -4,7 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { CoverageCatalog, getCoverageCatalog, getEstablishmentPublicProfile } from '@healthy/shared/api';
+import { CoverageCatalog, DirectoryEntry, getCoverageCatalog, getEstablishmentPublicProfile, PagedDirectoryEntries, searchDirectory } from '@healthy/shared/api';
 import { provideTestTransloco } from '@healthy/shared/i18n';
 
 import { FakeApi, provideFakeApi } from '../../../testing/fake-api';
@@ -28,15 +28,16 @@ describe('CmuCoverageComponent (US-028, RG-029)', () => {
   let api: FakeApi;
   let screen: ScreenHarness;
 
-  const open = async (handler: () => CoverageCatalog = () => CATALOG, establishmentName: string | null = 'Clinique du Plateau'): Promise<void> => {
-    api = new FakeApi()
-      .on(getCoverageCatalog, handler)
-      .on(getEstablishmentPublicProfile, (p: { establishmentId: string }) => {
-        if (p.establishmentId === 'e-2') {
-          throw problem(404, 'directory.not_found');
-        }
-        return { id: 'e-1', name: establishmentName ?? undefined };
-      });
+  const entry = (id: string, displayName: string | undefined, kind: 'establishment' | 'professional' = 'establishment'): DirectoryEntry =>
+    ({ id, kind, displayName, commune: 'cocody', acceptsCmu: true }) as DirectoryEntry;
+
+  const DEFAULT_ENTRIES = [entry('e-1', 'Clinique du Plateau'), entry('p-1', 'Dr Kouassi', 'professional')];
+
+  const open = async (handler: () => CoverageCatalog = () => CATALOG, entries: DirectoryEntry[] = DEFAULT_ENTRIES, search?: (params?: unknown) => PagedDirectoryEntries): Promise<void> => {
+    api = new FakeApi().on(getCoverageCatalog, handler).on(
+      searchDirectory,
+      search ?? ((): PagedDirectoryEntries => ({ items: entries, page: 1, pageSize: 50, totalCount: entries.length })),
+    );
     TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'coverage', component: CmuCoverageComponent }, { path: 'search', children: [] }]), provideTestTransloco({ en: EN }), provideFakeApi(api)] });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     const harness = await RouterTestingHarness.create();
@@ -103,11 +104,43 @@ describe('CmuCoverageComponent (US-028, RG-029)', () => {
     expect(screen.el.querySelector('.coverage-cmu__reference')).toBeNull();
   });
 
-  it('Given_AnEstablishmentRecordWithoutName_When_Naming_Then_ItIsLeftOut', async () => {
-    await open(() => CATALOG, null);
+  it('Given_AnEntryWithoutName_When_Naming_Then_ItIsLeftOut', async () => {
+    await open(() => CATALOG, [entry('e-1', undefined)]);
 
     expect(screen.el.querySelectorAll('a.coverage-cmu__establishment')).toHaveLength(0);
     expect(screen.text('.coverage-cmu__count')).toContain('2 establishment(s) under agreement');
+  });
+
+  it('Given_ACatalogueOf30Establishments_When_Opened_Then_OneSearchRequestNamesThemAndNoRecordIsRead', async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => 'e-' + i);
+    const entries = ids.map((id, i) => entry(id, 'Clinique ' + i));
+    await open(() => ({ ...CATALOG, conventionedEstablishmentIds: ids }), entries);
+
+    expect(api.paramsOf(searchDirectory)).toEqual([{ acceptsCmu: true, fields: 'id,displayName,commune', pageSize: 50, page: 1 }]);
+    expect(api.paramsOf(getEstablishmentPublicProfile)).toHaveLength(0);
+    expect(screen.el.querySelectorAll('a.coverage-cmu__establishment')).toHaveLength(30);
+    expect(screen.text('.coverage-cmu__count')).toContain('30 establishment(s) under agreement');
+  });
+
+  it('Given_ResultsSpreadOverSeveralPages_When_Naming_Then_PagesAreReadUntil30AreNamedAndNoFurther', async () => {
+    const pageOf = (page: number): DirectoryEntry[] => Array.from({ length: 20 }, (_, i) => entry('e-' + page + '-' + i, 'Clinique ' + page + '-' + i));
+    await open(() => CATALOG, [], (params?: unknown) => {
+      const page = (params as { page: number }).page;
+      return { items: pageOf(page), page, pageSize: 50, totalCount: 400 };
+    });
+
+    expect(api.paramsOf(searchDirectory).map((p) => (p as { page: number }).page)).toEqual([1, 2]);
+    expect(screen.el.querySelectorAll('a.coverage-cmu__establishment')).toHaveLength(30);
+  });
+
+  it('Given_AFailingSearch_When_Naming_Then_TheCatalogueIsStillShownWithoutNames', async () => {
+    await open(() => CATALOG, [], () => {
+      throw problem(500, 'common.internal');
+    });
+
+    expect(screen.el.querySelector('li.coverage-cmu__service')).not.toBeNull();
+    expect(screen.el.querySelector('.coverage-cmu__error')).toBeNull();
+    expect(screen.el.querySelectorAll('a.coverage-cmu__establishment')).toHaveLength(0);
   });
 
   it('Given_ANotFoundWithAnotherCode_When_Opened_Then_ItIsAnErrorNotTheMissingCatalogueMessage', async () => {
