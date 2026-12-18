@@ -151,4 +151,97 @@
   <data name="deletion.confirm_button" xml:space="preserve"><value>Oui, supprimer mon compte</value></data>
   <data name="deletion.requested" xml:space="preserve"><value>Votre demande de suppression est enregistrée.</value></data>
   <data name="deletion.effective_on" xml:space="preserve"><value>Suppression effective le :</value></data>
+  <data name="tab.search" xml:space="preserve"><value>Recherche</value></data>
+  <data name="tab.favorites" xml:space="preserve"><value>Favoris</value></data>
+  <data name="search.title" xml:space="preserve"><value>Trouver un praticien</value></data>
+  <data name="search.placeholder" xml:space="preserve"><value>Nom, spécialité ou établissement</value></data>
+  <data name="search.button" xml:space="preserve"><value>Rechercher</value></data>
+  <data name="search.near_me" xml:space="preserve"><value>Autour de moi</value></data>
+  <data name="search.specialty" xml:space="preserve"><value>Spécialité</value></data>
+  <data name="search.commune" xml:space="preserve"><value>Commune</value></data>
+  <data name="search.any_feminine" xml:space="preserve"><value>Toutes</value></data>
+  <data name="search.filters" xml:space="preserve"><value>Filtres</value></data>
+  <data name="search.cmu" xml:space="preserve"><value>CMU acceptée</value></data>
+  <data name="search.max_fee" xml:space="preserve"><value>Tarif maximal (XOF)</value></data>
+  <data name="search.mode" xml:space="preserve"><value>Mode de consultation</value></data>
+  <data name="search.gender" xml:space="preserve"><value>Genre du praticien</value></data>
+  <data name="search.sort" xml:space="preserve"><value>Tri</value></data>
+  <data name="search.mode.any" xml:space="preserve"><value>Indifférent</value></data>
+  <data name="search.gender.any" xml:space="preserve"><value>Indifférent</value></data>
+  <data name="search.mode.in_person" xml:space="preserve"><value>Au cabinet</value></data>
+  <data name="search.mode.teleconsultation" xml:space="preserve"><value>Téléconsultation</value></data>
+  <data name="search.mode.home_visit" xml:space="preserve"><value>À domicile</value></data>
+  <data name="search.gender.female" xml:space="preserve"><value>Femme</value></data>
+  <data name="search.gender.male" xml:space="preserve"><value>Homme</value></data>
+  <data name="search.sort.availability" xml:space="preserve"><value>Disponibilité</value></data>
+  <data name="search.sort.distance" xml:space="preserve"><value>Distance</value></data>
+  <data name="search.sort.fee" xml:space="preserve"><value>Tarif</value></data>
+  <data name="search.radius" xml:space="preserve"><value>Rayon autour de moi (km)</value></data>
+  <data name="search.view.list" xml:space="preserve"><value>Liste</value></data>
+  <data name="search.view.map" xml:space="preserve"><value>Carte</value></data>
+  <data name="search.results" xml:space="preserve"><value>résultat(s)</value></data>
+  <data name="search.none" xml:space="preserve"><value>Aucun résultat pour cette recherche.</value></data>
+  <data name="search.widen" xml:space="preserve"><value>Élargir la recherche</value></data>
+  <data name="search.widen_hint" xml:space="preserve"><value>Essayez d'élargir le rayon ou la commune.</value></data>
+  <data name="search.location_refused" xml:space="preserve"><value>La localisation est refusée ou indisponible. Choisissez votre commune pour chercher à proximité.</value></data>
+  <data name="search.invalid_fee" xml:space="preserve"><value>Le tarif maximal doit être un nombre entier positif.</value></data>
+  <data name="search.offline" xml:space="preserve"><value>Hors connexion : derniers résultats enregistrés le</value></data>
+  <data name="search.reduced_switch" xml:space="preserve"><value>Mode données réduites</value></data>
+  <data name="search.reduced_hint" xml:space="preserve"><value>Données réduites : la carte est désactivée et aucun fond de carte n'est téléchargé.</value></data>
+  <data name="search.load_more" xml:space="preserve"><value>Voir plus de résultats</value></data>
+  <data name="search.coverage" xml:space="preserve"><value>Couverture CMU</value></data>
+  <data name="search.verified" xml:space="preserve"><value>Vérifié</value></data>
+  <data name="search.cmu_badge" xml:space="preserve"><value>CMU</value></data>
+  <data name="search.fee_from" xml:space="preserve"><value>À partir de</value></data>
+  <data name="search.kind.professional" xml:space="preserve"><value>Praticien</value></data>
+  <data name="search.kind.establishment" xml:space="preserve"><value>Établissement</value></data>
+  <data name="search.map_preview.open" xml:space="preserve"><value>Ouvrir la fiche</value></data>
+  <data name="search.map_no_position" xml:space="preserve"><value>Les résultats n'indiquent pas encore leur position : ouvrez une fiche pour voir la carte du lieu.</value></data>
+  <data name="profile.professional_title" xml:space="preserve"><value>Fiche praticien</value></data>
+  <data name="profile.establishment_title" xml:space="preserve"><value>Fiche établissement</value></data>
+  <data name="profile.acts" xml:space="preserve"><value>Actes et tarifs</value></data>
+  <data name="profile.fee_from" xml:space="preserve"><value>À partir de (XOF)</value></data>
+  <data name="profile.fee" xml:space="preserve"><value>Tarif (XOF)</value></data>
+  <data name="profile.deposit" xml:space="preserve"><value>Acompte (XOF)</value></data>
+  <data name="profile.duration" xml:space="preserve"><value>Durée (min)</value></data>
+  <data name="profile.cmu_covered" xml:space="preserve"><value>Pris en charge par la CMU</value></data>
+  <data name="profile.sites" xml:space="preserve"><value>Lieux d'exercice</value></data>
+  <data name="profile.landmark" xml:space="preserve"><value>Point de repère</value></data>
+  <data name="profile.opening_hours" xml:space="preserve"><value>Horaires</value></data>
+  <data name="profile.route" xml:space="preserve"><value>Itinéraire</value></data>
+  <data name="profile.share" xml:space="preserve"><value>Partager</value></data>
+  <data name="profile.favorite_add" xml:space="preserve"><value>Ajouter aux favoris</value></data>
+  <data name="profile.favorite_remove" xml:space="preserve"><value>Retirer des favoris</value></data>
+  <data name="profile.sign_in_for_favorite" xml:space="preserve"><value>Connectez-vous pour ajouter ce favori.</value></data>
+  <data name="profile.sign_in" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="profile.payment_means" xml:space="preserve"><value>Moyens de paiement</value></data>
+  <data name="profile.specialties" xml:space="preserve"><value>Spécialités</value></data>
+  <data name="profile.practitioners" xml:space="preserve"><value>Praticiens</value></data>
+  <data name="profile.accepts_cmu" xml:space="preserve"><value>Établissement conventionné CMU</value></data>
+  <data name="profile.map" xml:space="preserve"><value>Carte du lieu</value></data>
+  <data name="profile.back" xml:space="preserve"><value>Retour</value></data>
+  <data name="payment.on_site" xml:space="preserve"><value>Sur place</value></data>
+  <data name="payment.online" xml:space="preserve"><value>En ligne (acompte)</value></data>
+  <data name="route.address_copied" xml:space="preserve"><value>Ce lieu n'a pas de position : l'adresse et le point de repère sont copiés.</value></data>
+  <data name="favorites.title" xml:space="preserve"><value>Mes favoris</value></data>
+  <data name="favorites.empty" xml:space="preserve"><value>Vous n'avez pas encore de favori. Ajoutez-en depuis une fiche.</value></data>
+  <data name="favorites.unavailable" xml:space="preserve"><value>Indisponible</value></data>
+  <data name="favorites.removed" xml:space="preserve"><value>Favori retiré.</value></data>
+  <data name="favorites.added" xml:space="preserve"><value>Ajouté aux favoris.</value></data>
+  <data name="favorites.remove" xml:space="preserve"><value>Retirer</value></data>
+  <data name="favorites.open" xml:space="preserve"><value>Ouvrir la fiche</value></data>
+  <data name="favorites.sign_in" xml:space="preserve"><value>Connectez-vous pour retrouver vos favoris.</value></data>
+  <data name="favorites.offline" xml:space="preserve"><value>Hors connexion : favoris enregistrés le</value></data>
+  <data name="favorites.offline_readonly" xml:space="preserve"><value>Hors connexion : les favoris sont en lecture seule.</value></data>
+  <data name="favorites.kind.professional" xml:space="preserve"><value>Praticien</value></data>
+  <data name="favorites.kind.establishment" xml:space="preserve"><value>Établissement</value></data>
+  <data name="coverage.title" xml:space="preserve"><value>Couverture CMU</value></data>
+  <data name="coverage.intro" xml:space="preserve"><value>Information indicative : consultez votre caisse pour la prise en charge exacte.</value></data>
+  <data name="coverage.services" xml:space="preserve"><value>Prestations couvertes</value></data>
+  <data name="coverage.share" xml:space="preserve"><value>Reste à votre charge</value></data>
+  <data name="coverage.conventioned" xml:space="preserve"><value>Établissements conventionnés</value></data>
+  <data name="coverage.updated" xml:space="preserve"><value>Mis à jour le</value></data>
+  <data name="coverage.source" xml:space="preserve"><value>Source</value></data>
+  <data name="coverage.missing" xml:space="preserve"><value>Le catalogue de couverture n'est pas encore disponible.</value></data>
+  <data name="coverage.find" xml:space="preserve"><value>Chercher un établissement conventionné</value></data>
 </root>

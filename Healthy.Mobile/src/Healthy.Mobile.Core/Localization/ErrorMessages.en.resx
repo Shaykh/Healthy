@@ -71,4 +71,11 @@
   <data name="errors.compliance.consent_requires_legal_representative" xml:space="preserve"><value>Only a legal representative can grant or withdraw a consent for this dependent.</value></data>
   <data name="errors.compliance.unknown_consent_version" xml:space="preserve"><value>This version of the text is no longer in force: reload the page and read the text again.</value></data>
   <data name="errors.compliance.unknown_consent_kind" xml:space="preserve"><value>This consent kind is unknown.</value></data>
+  <data name="errors.directory.not_found" xml:space="preserve"><value>This record does not exist or is no longer published.</value></data>
+  <data name="errors.directory.invalid_search" xml:space="preserve"><value>The search criteria are invalid: check the radius (1 to 50 km), the position and the sort order.</value></data>
+  <data name="errors.compliance.coverage_catalog_missing" xml:space="preserve"><value>The CMU catalogue has not been published yet.</value></data>
+  <data name="errors.compliance.invalid_coverage_catalog" xml:space="preserve"><value>The CMU catalogue file is invalid.</value></data>
+  <data name="errors.patient.favorite_limit_reached" xml:space="preserve"><value>You have reached the limit of 50 favorites: remove one before adding another.</value></data>
+  <data name="errors.patient.favorite_already_exists" xml:space="preserve"><value>This record is already in your favorites.</value></data>
+  <data name="errors.patient.favorite_not_found" xml:space="preserve"><value>This favorite was not found.</value></data>
 </root>

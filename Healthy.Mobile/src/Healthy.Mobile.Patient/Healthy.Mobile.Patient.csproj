@@ -29,6 +29,8 @@
   <ItemGroup>
     <PackageReference Include="Duende.IdentityModel.OidcClient" />
     <PackageReference Include="Plugin.Maui.Biometric" />
+    <!-- Itération 14, D12 : carte (MIT) ; absente de l'application Pro. -->
+    <PackageReference Include="Mapsui.Maui" />
   </ItemGroup>
 
   <!--

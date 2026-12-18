@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             x:DataType="vm:CoverageViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.CoveragePage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate coverage.title}">
+    <ContentPage.Resources>
+        <controls:HasValueConverter x:Key="HasValue" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+                <Label Style="{StaticResource HyH2}" Text="{loc:Translate coverage.title}" SemanticProperties.HeadingLevel="Level1" />
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
+                <Label Style="{StaticResource HyBody}" Text="{loc:Translate coverage.intro}" />
+
+                <!-- Référentiel absent : message, pas une erreur. -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsMissing}" AutomationId="CoverageMissing">
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate coverage.missing}" />
+                </Border>
+
+                <VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding UpdatedAt, Converter={StaticResource HasValue}}">
+                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate coverage.updated}" />
+                        <Label Style="{StaticResource HyBodySm}" Text="{Binding UpdatedAt, StringFormat='{0:d}'}" AutomationId="CoverageUpdatedAt" />
+                    </HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding Source, Converter={StaticResource HasValue}}">
+                        <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate coverage.source}" />
+                        <Label Style="{StaticResource HyBodySm}" Text="{Binding Source}" />
+                    </HorizontalStackLayout>
+                    <Label Style="{StaticResource HyH3}" Text="{loc:Translate coverage.services}" SemanticProperties.HeadingLevel="Level2" />
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}" BindableLayout.ItemsSource="{Binding Services}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CoveredServiceItem">
+                                <Border Style="{StaticResource HyCard}" Padding="12">
+                                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                                        <Label Style="{StaticResource HyH4}" Text="{Binding Label}" />
+                                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding PatientShareText, Converter={StaticResource HasValue}}">
+                                            <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate coverage.share}" />
+                                            <Label Style="{StaticResource HyDataStrong}" Text="{Binding PatientShareText}" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate coverage.conventioned}" />
+                        <Label Style="{StaticResource HyDataStrong}" Text="{Binding ConventionedCount}" AutomationId="ConventionedCount" />
+                    </HorizontalStackLayout>
+                    <Button Text="{loc:Translate coverage.find}" Clicked="OnFindClicked" AutomationId="FindConventionedButton" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

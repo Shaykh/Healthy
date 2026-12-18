@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             x:DataType="vm:FavoritesViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.FavoritesPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate favorites.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+                <Label Style="{StaticResource HyH2}" Text="{loc:Translate favorites.title}" SemanticProperties.HeadingLevel="Level1" />
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
+
+                <!-- Sans session : les favoris se retrouvent après connexion. -->
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedOut}" AutomationId="FavoritesSignedOut">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate favorites.sign_in}" />
+                        <Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="OfflineBanner"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource HyInfoContainerLight}, Dark={StaticResource HyInfoContainerDark}}"
+                        Stroke="{AppThemeBinding Light={StaticResource HyInfoBorderLight}, Dark={StaticResource HyInfoBorderDark}}">
+                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate favorites.offline}" />
+                        <Label Style="{StaticResource HyBody}" Text="{Binding CachedAt, StringFormat='{0:g}'}" />
+                    </HorizontalStackLayout>
+                </Border>
+
+                <Label Style="{StaticResource HyBody}" Text="{loc:Translate favorites.empty}" IsVisible="{Binding IsEmpty}" AutomationId="FavoritesEmpty" />
+
+                <VerticalStackLayout Spacing="{StaticResource HySpace12}" BindableLayout.ItemsSource="{Binding Items}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FavoriteItem">
+                            <!-- Une fiche dépubliée est grisée « Indisponible » (RG-028) : texte secondaire et état écrit, jamais la couleur seule. -->
+                            <Border Style="{StaticResource HyCard}" Padding="12">
+                                <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                                    <Label Style="{StaticResource HyH4}" Text="{Binding Favorite.DisplayName}"
+                                           TextColor="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsAvailable}" Value="False">
+                                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource HyTextMutedLight}, Dark={StaticResource HyTextMutedDark}}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Style="{StaticResource HyBodySm}" Text="{Binding KindKey, Converter={StaticResource TranslateKey}}" />
+                                    <Label Style="{StaticResource HyCaption}" Text="{Binding StatusKey, Converter={StaticResource TranslateKey}}"
+                                           IsVisible="{Binding IsAvailable, Converter={StaticResource Invert}}" AutomationId="FavoriteUnavailable" />
+                                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate favorites.open}" IsVisible="{Binding IsAvailable}" Clicked="OnOpenClicked" AutomationId="OpenFavoriteButton" />
+                                    <Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate favorites.remove}" Clicked="OnRemoveClicked" AutomationId="RemoveFavoriteButton" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

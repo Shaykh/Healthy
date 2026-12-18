@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:dir="clr-namespace:Healthy.Mobile.Core.Directory;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             x:DataType="vm:EstablishmentViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.EstablishmentPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate profile.establishment_title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:JoinConverter x:Key="Join" />
+        <controls:HasValueConverter x:Key="HasValue" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+                <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
+                <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding Profile, Converter={StaticResource HasValue}}">
+                    <Label Style="{StaticResource HyH2}" Text="{Binding Profile.Name}" SemanticProperties.HeadingLevel="Level1" AutomationId="ProfileName" />
+                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyCaption}" Text="{loc:Translate search.verified}" IsVisible="{Binding Profile.Verified}" AutomationId="VerifiedBadge" />
+                        <Label Style="{StaticResource HyCaption}" Text="{loc:Translate profile.accepts_cmu}" IsVisible="{Binding Profile.AcceptsCmu}" AutomationId="CmuBadge" />
+                    </HorizontalStackLayout>
+                    <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.specialties}" />
+                    <Label Style="{StaticResource HyBody}" Text="{Binding Profile.Services, Converter={StaticResource Join}}" />
+
+                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Button x:Name="FavoriteButton" Clicked="OnFavoriteClicked" AutomationId="FavoriteButton" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate profile.share}" Clicked="OnShareClicked" AutomationId="ShareButton" />
+                    </HorizontalStackLayout>
+                    <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding SignInRequired}" AutomationId="SignInForFavorite">
+                        <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Label Style="{StaticResource HyBody}" Text="{loc:Translate profile.sign_in_for_favorite}" />
+                            <Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Label Style="{StaticResource HyH3}" Text="{loc:Translate profile.sites}" SemanticProperties.HeadingLevel="Level2" />
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}" BindableLayout.ItemsSource="{Binding Sites}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="dir:SiteModel">
+                                <Border Style="{StaticResource HyCard}" Padding="12">
+                                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                                        <Label Style="{StaticResource HyH4}" Text="{Binding Name}" />
+                                        <Label Style="{StaticResource HyBodySm}" Text="{Binding AddressLine}" IsVisible="{Binding AddressLine, Converter={StaticResource HasValue}}" />
+                                        <Label Style="{StaticResource HyBodySm}" Text="{Binding Commune}" IsVisible="{Binding Commune, Converter={StaticResource HasValue}}" />
+                                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding Landmark, Converter={StaticResource HasValue}}">
+                                            <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate profile.landmark}" />
+                                            <Label Style="{StaticResource HyBodySm}" Text="{Binding Landmark}" />
+                                        </HorizontalStackLayout>
+                                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding OpeningHours, Converter={StaticResource HasValue}}">
+                                            <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate profile.opening_hours}" />
+                                            <Label Style="{StaticResource HyBodySm}" Text="{Binding OpeningHours}" />
+                                        </HorizontalStackLayout>
+                                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate profile.route}" Clicked="OnRouteClicked" AutomationId="RouteButton" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding MapAllowed}">
+                        <Label Style="{StaticResource HyH3}" Text="{loc:Translate profile.map}" SemanticProperties.HeadingLevel="Level2" />
+                        <controls:DirectoryMapView x:Name="SiteMap" HeightRequest="240" AutomationId="SiteMap" />
+                    </VerticalStackLayout>
+
+                    <Label Style="{StaticResource HyH3}" Text="{loc:Translate profile.practitioners}" SemanticProperties.HeadingLevel="Level2" />
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}" BindableLayout.ItemsSource="{Binding Profile.Practitioners}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="dir:PractitionerSummaryModel">
+                                <Border Style="{StaticResource HyCard}" Padding="12">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnPractitionerTapped" />
+                                    </Border.GestureRecognizers>
+                                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                                        <Label Style="{StaticResource HyH4}" Text="{Binding DisplayName}" />
+                                        <Label Style="{StaticResource HyBodySm}" Text="{Binding Specialties, Converter={StaticResource Join}}" />
+                                        <Label Style="{StaticResource HyCaption}" Text="{loc:Translate search.verified}" IsVisible="{Binding Verified}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <Label Style="{StaticResource HyH3}" Text="{loc:Translate profile.payment_means}" SemanticProperties.HeadingLevel="Level2" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Profile.AcceptedPaymentMeans}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Label Style="{StaticResource HyBody}" Text="{Binding ., Converter={StaticResource TranslateKey}, ConverterParameter='payment.'}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

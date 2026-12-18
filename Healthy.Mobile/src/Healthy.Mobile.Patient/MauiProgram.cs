@@ -1,10 +1,12 @@
 using Healthy.Mobile.Core.Api;
 using Healthy.Mobile.Core.Authentication;
+using Healthy.Mobile.Core.Directory;
 using Healthy.Mobile.Core.Patients;
 using Healthy.Mobile.Core.ViewModels;
 using Healthy.Mobile.Patient.Authentication;
 using Healthy.Mobile.Patient.Pages;
 using Healthy.Mobile.Patient.Resources.Strings;
+using Healthy.Mobile.Patient.Services;
 using Healthy.Mobile.Patient.Storage;
 using Healthy.Mobile.UI.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -49,6 +51,26 @@ public static class MauiProgram
         builder.Services.AddTransient<DependentsPage>();
         builder.Services.AddTransient<ConsentsPage>();
         builder.Services.AddTransient<AccountDeletionPage>();
+
+        // Annuaire (itération 14, D10 à D12) : recherche et fiches publiques, favoris, couverture CMU ; cache hors connexion, données réduites,
+        // géolocalisation et actions natives. Lien des fiches partagées et tuiles de la carte : section HealthyDirectory de la configuration.
+        builder.Services.AddSingleton(builder.Configuration.GetSection(DirectoryOptions.SectionName).Get<DirectoryOptions>() ?? new DirectoryOptions());
+        builder.Services.AddSingleton<IKeyValueStore, PreferencesKeyValueStore>();
+        builder.Services.AddSingleton<IDirectoryCache, StoredDirectoryCache>();
+        builder.Services.AddSingleton<IDataSavingSettings, PreferencesDataSavingSettings>();
+        builder.Services.AddSingleton<ILocationProvider, DeviceLocationProvider>();
+        builder.Services.AddSingleton<INativeActions, DeviceNativeActions>();
+        builder.Services.AddTransient<IDirectoryApi, DirectoryApi>();
+        builder.Services.AddTransient<SearchViewModel>();
+        builder.Services.AddTransient<ProfessionalViewModel>();
+        builder.Services.AddTransient<EstablishmentViewModel>();
+        builder.Services.AddTransient<FavoritesViewModel>();
+        builder.Services.AddTransient<CoverageViewModel>();
+        builder.Services.AddTransient<SearchPage>();
+        builder.Services.AddTransient<ProfessionalPage>();
+        builder.Services.AddTransient<EstablishmentPage>();
+        builder.Services.AddTransient<FavoritesPage>();
+        builder.Services.AddTransient<CoveragePage>();
 
         // Client d'API et sonde de la Gateway sur IHttpClientFactory (REV-10-013, D14).
         builder.Services.AddHealthyApiClient();

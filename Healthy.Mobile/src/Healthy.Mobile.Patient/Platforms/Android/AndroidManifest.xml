@@ -4,10 +4,18 @@
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.USE_BIOMETRIC" />
+	<!-- Itération 14 (US-021) : position demandée à l'usage seulement (recherche autour de moi). -->
+	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 	<!-- Android 11 et plus : WebAuthenticator doit voir les navigateurs à onglets personnalisés. -->
 	<queries>
 		<intent>
 			<action android:name="android.support.customtabs.action.CustomTabsService" />
+		</intent>
+		<!-- Itinéraire (US-025) : Map.OpenAsync ouvre une intention geo: ; Android 11 et plus doit déclarer qu'il la résout. -->
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<data android:scheme="geo" />
 		</intent>
 	</queries>
 </manifest>

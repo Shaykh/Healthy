@@ -1,6 +1,6 @@
 namespace Healthy.Mobile.Patient;
 
-/// <summary>Coque de l'application : onglets Compte, Accueil et Paramètres ; routes des écrans du compte patient.</summary>
+/// <summary>Coque de l'application : onglets Recherche, Favoris, Compte, Accueil et Paramètres ; routes des écrans du compte patient.</summary>
 public partial class AppShell : Shell
 {
     public AppShell()
@@ -11,5 +11,8 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("dependents", typeof(Pages.DependentsPage));
         Routing.RegisterRoute("consents", typeof(Pages.ConsentsPage));
         Routing.RegisterRoute("deletion", typeof(Pages.AccountDeletionPage));
+        Routing.RegisterRoute("professional", typeof(Pages.ProfessionalPage));
+        Routing.RegisterRoute("establishment", typeof(Pages.EstablishmentPage));
+        Routing.RegisterRoute("coverage", typeof(Pages.CoveragePage));
     }
 }
