@@ -423,3 +423,73 @@ Le test `RlsIsolationTests.Given_TransverseTables_When_ReadingWithoutContext_The
 | WSL : jeu `Seed`, passes 1 à 3 (et 4e après l'import manuel du runbook) | 2 tests verts à chaque passe ; aucun doublon (6 établissements, 12 praticiens, 13 actes) |
 
 Incident d'environnement : la VM WSL s'arrêtait à vide entre deux commandes (conteneurs sortis en code 255, journal `Wsl/Service/0x8007274c` vu une fois) ; pile relancée par `docker compose up -d` et un processus `wsl` de maintien. Jamais de `wsl --shutdown`.
+
+### Décisions de l'utilisateur au point d'arrêt 4 (18/12/2026)
+
+| Point | Décision |
+| --- | --- |
+| Rôle `practitioner` du créateur d'un établissement hors cabinet, donné par le jeu de données (`PUT /memberships`) ; le service ne l'octroie qu'aux cabinets (comportement existant, inchangé) | Validé |
+| Filtre `--filter "Category!=Seed"` ajouté au job `e2e` de `ci.yml` | Validé |
+| Seuil de couverture de `Healthy.Mobile.Core` laissé à 98 % (98,8 % mesuré) | Validé |
+| Recette manuelle de l'annuaire | Reportée par l'utilisateur ; la pile WSL `hs-it` est arrêtée (`docker compose down`, volumes conservés : le jeu de données est encore présent au prochain `up -d`) |
+
+## Avancement Task 12 : migration vers Keycloak 26.8.3 (D14)
+
+**Patch de l'essai du 16/12/2026** appliqué (`git apply`, 14 fichiers) après relecture : image et digest (`quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b…`), `keycloak.version` 26.8.3, variables d'amorçage `KC_BOOTSTRAP_ADMIN_USERNAME`/`PASSWORD`, fixtures Java et .NET, compose, déploiement k8s, textes. Aucun écart de fond relevé à la relecture.
+
+**Rouge constaté (Step 1)** : `./mvnw -B clean verify` sous WSL (copie sans `target/`) : 45 tests unitaires verts, **32 tests d'intégration dont 23 en échec** (20 échecs et 3 erreurs), comme à l'essai. Piège d'environnement : le JDK 21 de la VM WSL n'a pas `javac` (`release version 21 not supported`) ; les builds locaux sous WSL utilisent `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`. Le bytecode reste celui de Java 21 (`maven.compiler.release` = 21 dans le pom ; `javap` : major version 65), et la CI reste en JDK 21.
+
+**Causes réelles (Step 2)** : l'analyse de l'essai n'en identifiait que trois, partiellement exactes ; chaque correction a été précédée de la constatation du test rouge.
+
+| Cause | Constat | Correction |
+| --- | --- | --- |
+| (1) `401` de l'API d'administration (`StaffAdminClientIT`, `PatientAdminClientIT`) | Le jeton portait déjà `sub`. Journal Keycloak (`org.keycloak.services:debug`) : `Expected audience not available in the token`. **Keycloak 26.8 contrôle l'audience de l'API d'administration** (`AdminRoot`, `AdminApiAudienceMapper`, portée `kc-admin-api`, option `audienceCheckEnabled` vraie par défaut). | Portées par défaut des clients `healthy-staff-admin` et `healthy-patient-admin` : **`basic` (prévue par D14) et `kc-admin-api`** ; le contrôle d'audience reste actif (moindre privilège inchangé). |
+| (2) audience `healthy-api` absente des jetons professionnels (`aud` = `account`) | Le mapper `oidc-audience-mapper` avec `included.client.audience` n'écrit plus l'audience d'un client qui n'existe pas (`healthy-api` n'est pas un client). | Mappers explicites avec **`included.custom.audience`** (realms `professionals` et `patients`) : `aud` = `["healthy-api","account"]`. |
+| (3a) pages attendues non atteintes (OTP SMS, TOTP, inscription : « Cookie de redémarrage de la connexion non trouvé ») | Keycloak 26.8 pose `Secure; SameSite=None` sur les cookies d'un hôte de boucle locale même en HTTP (mesuré à `curl`). Un navigateur les accepte pour `localhost` ; `java.net.CookieManager` et `CookieContainer` (.NET) ne renvoient jamais un cookie `Secure` sur `http://`. Pour une origine HTTP non locale (`10.0.2.2`, avec `KC_HOSTNAME=http://10.0.2.2:…`) Keycloak pose `SameSite=Lax` **sans** `Secure` (accepté par une WebView) ; la recette est en HTTPS (Traefik TLS, `KC_PROXY_HEADERS`). | **Aucun changement de déploiement.** Les navigateurs de test gardent les cookies par nom sans tenir compte de `Secure` : `LocalCookieJar` (`OidcBrowser`, tests du fournisseur), `LoopbackCookieHandler` (`Healthy.Shared.Testing` pour les tests Patient, copie dans `Healthy.E2E.Tests`). |
+| (3b) inscription sans champ de mot de passe (`ProfessionalRegistrationIT`) | Keycloak 26 n'affiche plus le mot de passe à l'inscription quand « Verify Email » est actif (le compte le fixe après vérification), sauf option `always_set_password_on_register_form` de l'exécution `registration-password-action`. | Flux d'inscription `pro-registration` dans `realm-professionals.json` (formulaire : création du profil puis mot de passe avec l'option à `true`), lié par `registrationFlow` : **comportement fonctionnel inchangé** (mot de passe demandé à l'inscription, adresse vérifiée ensuite). |
+
+**Autres points de D14** : options des fournisseurs au nouveau format `KC_SPI_<SPI>__<FOURNISSEUR>__<OPTION>` (compose, k8s, fixtures, README du fournisseur, runbook ; l'ancien format est signalé « legacy format » par Keycloak 26 pour `simulator-enabled`) ; `deploy/scripts/build-recette-realms.py` inchangé (il dérive les realms de recette de `docker/keycloak/`, **régénérés**, `--check` vert). **`KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD` renommés partout en `KC_BOOTSTRAP_ADMIN_USERNAME` et `KC_BOOTSTRAP_ADMIN_PASSWORD`** (décision de l'utilisateur du 18/12/2026, qui remplace le choix initial de conserver les anciens noms d'entrée) : `.env.example`, compose, secret Kubernetes `healthy-secrets` (clés), `create-secrets-recette.sh`, `deploy/secrets.recette.env.example`, runbook ; un poste existant renomme ses deux clés (marche à suivre au runbook), et le Secret de recette est recréé. Textes « Keycloak 25 » de la documentation XML des adaptateurs d'administration passés à 26.
+
+**Écart à la règle du test rouge** : les corrections des realms et des variables sont de la configuration ; le rouge est celui des 23 tests d'intégration existants (aucun test affaibli ni supprimé) ; les pots à cookies de test sont du code de test sans test propre (leur preuve est le passage des tests de parcours).
+
+## Validations des Tasks 12 et 13 (point d'arrêt 5, 18/12/2026)
+
+| Commande | Résultat |
+| --- | --- |
+| Rouge initial : `./mvnw -B clean verify` après le patch (WSL, `JAVA_HOME` JDK 25, bytecode 21) | 45 unitaires verts, 32 intégration dont **23 en échec** |
+| `./mvnw -B clean verify` après corrections, puis après le renommage des options SPI et des variables | 45 + **32 sur 32** verts (deux fois) |
+| WSL : intégration Staff, Patient, Shared, Notification (Keycloak réel pour Staff et Patient) | 45, 90, 83, 49 verts |
+| WSL : pile construite en série (`COMPOSE_PARALLEL_LIMIT=1`), `/health` | 200 ; le conteneur Keycloak porte `KC_BOOTSTRAP_ADMIN_USERNAME` et `KC_BOOTSTRAP_ADMIN_PASSWORD` |
+| WSL : E2E (`E2E__AuthMode=Keycloak`, hors `Seed`) | 40 sur 40 verts (avant et après le renommage) |
+| Scan Trivy de l'image Keycloak (`healthy/keycloak:dev`, image Trivy épinglée de `images.yml`, `--severity CRITICAL,HIGH --ignore-unfixed --exit-code 1`) | **exit 0, aucune vulnérabilité** (avant et après le renommage) |
+| `deploy/scripts/validate-k8s.sh` (kustomize, kubeconform `-strict`, Flux, garde-fous) | vert ; realms de recette régénérés (`--check` OK) |
+| `dotnet test` hors intégration Shared (886) ; `dotnet format --verify-no-changes` Shared, Staff, Patient, Directory, E2E | verts |
+| Vitest `backoffice` | 351 sur 351 |
+| `scripts/ci-local/ci-local.sh` complet (13:18 à 14:10) | **KO au premier passage pour des causes toutes traitées**, voir ci-dessous |
+
+### `ci-local.sh` : constats et rejeux isolés
+
+| Échec | Cause | Rejeu isolé |
+| --- | --- | --- |
+| `backend Appointment` et `Shared` (`CS2012`) | course de build de `Healthy.Shared` entre trois solutions testées en parallèle (verrou sur `obj`) | Appointment 93,8 % (seuil 93), Gateway 89,2 %, Shared 70 % : verts |
+| `format-Patient` | `PatientKeycloakFixture.cs` en LF après `git apply` (fichiers CRLF du poste) | corrigé (fins de ligne rétablies) ; format vert |
+| **Couverture Directory 73,8 % < 77 %** | ~200 lignes de lecture et de projection SQL (`DirectorySearchReader`, `SearchProjector`) ne sont couvertes que par l'intégration ; les contrôleurs `EstablishmentsController` (0 sur 66) et `PublicDirectoryController` (0 sur 20) n'avaient aucun test unitaire | 33 tests unitaires de contrôleurs (`EstablishmentsControllerTests`, `PublicDirectoryControllerTests`, handlers simulés) : **78,2 %**. Tests de couverture de code correct, non écrits en rouge ; seuil laissé à 77 % (marge 1,2 point) |
+| `web-test-backoffice` | délai Vitest de 5 s dépassé sous charge (le script le signale) | 351 sur 351 seul |
+| Intégration Shared et Patient | course de build entre les deux couloirs WSL | Shared 83, Patient 90 verts |
+| Intégration Notification | `Eventually` de 15 s dépassé sous charge | 49 sur 49 |
+| Job keycloak | échec du démarrage du conteneur sous charge (WSL à 16 de charge) | `./mvnw -B clean verify` 32 sur 32 (deux fois) |
+| `k8s` | `docker/postgres/*.sql` en CRLF dans la copie de travail de ce poste, alors que `.gitattributes` impose LF (le script compare avec `deploy/k8s/base/postgres/`) | artefact local ; vert sur une copie en LF |
+
+Les autres jobs de `ci-local.sh` sont verts : detect-changes, audit, client Angular généré (`git diff` vide), builds web (production et développement), tests web, lint, couleurs, favicon, mobile (couleurs, client Kiota, Core 98 %+, architecture, format, APK Patient et Pro, trafic en clair), format de toutes les solutions, tests unitaires de toutes les solutions, intégration Staff, Appointment, Inventory, MedicalRecords, Compliance, Directory (62), Billing, E2E (40), gitleaks, semgrep. **Une coupure transitoire de WSL (`0x8007274c`) s'est produite sous la charge** de la passe complète ; la passe s'est poursuivie, sans `wsl --shutdown`. Le script ne réessaie pas : les rejeux ci-dessus sont isolés et séquentiels. Piège à retenir : sur ce poste, la passe complète en parallèle produit des courses de build et des délais dépassés ; un rejeu séquentiel par job est le bon diagnostic.
+
+### Seuils de couverture (cliquet, D16)
+
+Mesures de `ci-local.sh` : Patient 90,8 % (seuil 88 relevé à **90**), Compliance 90 % (88 relevé à **89**), Directory 78,2 % (77 inchangé), Staff 88,4 % (88), Notification 88,7 % (83), MedicalRecords 92,2 % (90), Billing 90 % (89), Inventory 89,5 % (88), Gateway 89,2 % (88), Appointment 93,8 % (93), Shared 70 % (60) : seuils des services non touchés laissés tels quels.
+
+### Décision de l'utilisateur du 18/12/2026 : tout renommer
+
+`KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD` n'existent plus : `KC_BOOTSTRAP_ADMIN_USERNAME` et `KC_BOOTSTRAP_ADMIN_PASSWORD` partout, sans conversion (voir « Autres points de D14 » : ce choix remplace la conservation des anciens noms d'entrée). `git grep KEYCLOAK_ADMIN` ne trouve plus que l'explication de migration du runbook et les notes des itérations passées.
+
+### Rejets et reports
+
+Task 13 Steps 2 et 3 (campagne sur le cluster k3s, amorçage de Flux, CT-13-026 partie 1, CT-14-023, clôture des itérations 13 et 14) : **reportés par l'utilisateur** ; pas-à-pas dans `docs/RUNBOOKS.md` (Keycloak 26, Flux) et dans le cahier (`docs/realisation/recette/iteration-14.md`). Rien n'a été exécuté sur le cluster.

@@ -42,9 +42,13 @@ Table `consents` (transverse au patient, **RLS `patient_isolation`** par `app.pa
 
 La projection `guardianships` (table par service, code générique dans `Healthy.Shared.Infrastructure.Guardianships`) est alimentée de façon idempotente et insensible à l'ordre par `patient.dependent-added`, `-guardian-added`, `-updated` et `-removed` (pierre tombale du retrait) ; `IGuardianshipReader` la lit (`IsGuardianAsync`, `IsLegalRepresentativeAsync`).
 
+## Catalogue de couverture CMU (itération 14, D9, US-028)
+
+Tables `coverage_catalog_versions` (source, date de référence, date d'import, auteur ; ajout seul, la plus récente est en vigueur) et `coverage_catalog_services` (prestations couvertes, part restant à la charge, établissements conventionnés), sans RLS (données publiques). Routes (`/api/v1`) : `adminImportCoverageCatalog` (`PUT /admin/coverage/catalog`, POL-192, `[Idempotent]`, `400` `compliance.invalid_coverage_catalog`, remplacement atomique par une nouvelle version), `listCoverageCatalogVersions` (`GET /admin/coverage/catalog/versions`, `platform_admin`) et `getCoverageCatalog` (`GET /coverage/catalog`, anonyme, `404` `compliance.coverage_catalog_missing` avant tout import). L'import écrit dans une seule transaction la version, la ligne `import-coverage-catalog` du journal d'audit et l'événement `compliance.coverage-catalog-imported` (identifiants des établissements conventionnés). Information **déclarative** : aucune convention avec la CNAM, jeu de recette fictif ; procédure : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md).
+
 ## Événements
 
-Publiés : `compliance.verification-document-added` (identifiants seulement, jamais le nom du fichier), `compliance.consent-granted` et `compliance.consent-revoked` (identifiants, nature et version). Consommés : `staff.admin-action-recorded`, `directory.admin-action-recorded`, `patient.admin-action-recorded` (journal d'audit) et `patient.dependent-*` (projection `guardianships`). Fiches : [catalogue](../docs/events/catalogue-evenements.md).
+Publiés : `compliance.verification-document-added` (identifiants seulement, jamais le nom du fichier), `compliance.consent-granted` et `compliance.consent-revoked` (identifiants, nature et version), `compliance.coverage-catalog-imported`. Consommés : `staff.admin-action-recorded`, `directory.admin-action-recorded`, `patient.admin-action-recorded` (journal d'audit) et `patient.dependent-*` (projection `guardianships`). Fiches : [catalogue](../docs/events/catalogue-evenements.md).
 
 ## Tests
 

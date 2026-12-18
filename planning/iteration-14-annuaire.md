@@ -189,21 +189,21 @@ Livrer l'annuaire du MVP (US-020 à US-028) sur le web patient et l'application 
 **Files:** `Healthy.E2E/tests/…` (catégorie `Seed`), `docs/RUNBOOKS.md`.
 
 - [x] **Step 1:** jeu D13 créé par l'API contre une URL de Gateway (pile Compose ou cluster k3s) ; idempotent (relance sans doublon).
-- [ ] **Step 2:** **point d'arrêt 4** (tâches 9 à 11), recette manuelle de l'annuaire possible.
+- [x] **Step 2:** **point d'arrêt 4** (tâches 9 à 11), recette manuelle de l'annuaire possible.
 
 ### Task 12: Migration vers Keycloak 26.8.3 (D14)
 
 **Files:** `docker/keycloak/`, `Healthy.Keycloak/healthy-keycloak-sms-otp/` (pom, tests d'intégration), fixtures .NET (Staff, Patient, Shared), `docker-compose*.yml`, `deploy/k8s/base/keycloak/`, `deploy/scripts/build-recette-realms.py`, `docs/RUNBOOKS.md`, `README.md`, documentation XML des adaptateurs d'administration.
 
-- [ ] **Step 1:** appliquer le patch de l'essai du 16/12/2026 ; constater les 23 tests rouges (`./mvnw -B clean verify` sous WSL, copie sans `target/`).
-- [ ] **Step 2:** corriger les causes (1) à (3) de D14 ; tests verts.
-- [ ] **Step 3:** intégrations Staff et Patient (Keycloak réel), pile complète et E2E ; scan Trivy de l'image à 0.
+- [x] **Step 1:** appliquer le patch de l'essai du 16/12/2026 ; constater les 23 tests rouges (`./mvnw -B clean verify` sous WSL, copie sans `target/`).
+- [x] **Step 2:** corriger les causes (1) à (3) de D14 ; tests verts.
+- [x] **Step 3:** intégrations Staff et Patient (Keycloak réel), pile complète et E2E ; scan Trivy de l'image à 0.
 
 ### Task 13: Documentation, campagne et clôture de l'itération 13 (D15, D16)
 
 **Files:** documentation de D16 ; cahier et note des itérations 13 et 14 ; `planning/README.md`.
 
-- [ ] **Step 1:** documentation alignée ; `ci-local.sh` complet.
+- [x] **Step 1:** documentation alignée ; `ci-local.sh` complet.
 - [ ] **Step 2:** campagne de recette sur le cluster k3s (CT-14-xxx manuels).
 - [ ] **Step 3:** après la fusion : Flux amorcé par l'utilisateur, CT-13-026 partie 1 et CT-14-023 constatés ; itérations 13 et 14 déclarées closes.
 - [ ] **Step 4:** **point d'arrêt 5** (tâches 12 et 13).

@@ -131,7 +131,7 @@ Point d'entrée : la console de compte du realm, `http://localhost:8080/realms/p
 4. **`pro-multi` / `pro-dev-password`**, puis **`platform-support`** : la session s'ouvre **sans** page TOTP.
 5. Avec `pro-multi` connecté, console de compte > **Sécurité du compte** > **Connexion** > « Authentification à deux facteurs » : un authentificateur TOTP **peut être ajouté** (proposé). Une fois ajouté, la connexion suivante de `pro-multi` demande le code.
 
-Pour rejouer le cas : console d'administration `http://localhost:8080/admin` (`admin` / `admin` par défaut, variables `KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD`), realm `professionals`, **Users**, utilisateur, onglet **Credentials**, supprimer la ligne `otp`. Ne pas enchaîner plus de 5 mots de passe erronés : la protection contre la force brute (REV-11-009) verrouille temporairement le compte ; le déverrouiller, si besoin, depuis **Users** > utilisateur > « Unlock » (ou attendre la fin du verrouillage).
+Pour rejouer le cas : console d'administration `http://localhost:8080/admin` (`admin` / `admin` par défaut, variables `KC_BOOTSTRAP_ADMIN_USERNAME` et `KC_BOOTSTRAP_ADMIN_PASSWORD`), realm `professionals`, **Users**, utilisateur, onglet **Credentials**, supprimer la ligne `otp`. Ne pas enchaîner plus de 5 mots de passe erronés : la protection contre la force brute (REV-11-009) verrouille temporairement le compte ; le déverrouiller, si besoin, depuis **Users** > utilisateur > « Unlock » (ou attendre la fin du verrouillage).
 
 ### Application Patient (Android) : CT-11-001 (volet mobile), CT-11-005, CT-11-006 et CT-11-016
 

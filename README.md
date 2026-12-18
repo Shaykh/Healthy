@@ -33,7 +33,7 @@ Healthy/
 ├── Healthy.MedicalRecords/         # Microservice des dossiers médicaux
 ├── Healthy.Billing/                # Microservice de facturation et de paiement
 ├── Healthy.Staff/                  # Microservice du personnel et des employés
-├── Healthy.Directory/              # Microservice de l'annuaire : établissements, sites (PostGIS), paramètres versionnés, référentiels (itération 12)
+├── Healthy.Directory/              # Microservice de l'annuaire : établissements, sites (PostGIS), paramètres versionnés, référentiels (itération 12), projection de recherche et fiches publiques (itération 14)
 ├── Healthy.Compliance/             # Microservice de conformité : justificatifs de vérification (MinIO), journal d'audit des actions administratives (itération 12)
 ├── Healthy.Inventory/              # Microservice de l'inventaire médical (gelé : hors du cahier des besoins, hypothèse H3)
 ├── Healthy.Notification/           # Microservice de notifications (consomme les événements d'intégration)
@@ -142,7 +142,7 @@ docker compose up -d
 | **Mailpit** | 1025 (SMTP), 8025 (boîte web et API) | E-mails de développement de Keycloak (vérification d'adresse) et de Notification. |
 | **RabbitMQ** | 5672 (AMQP), 15672 (console de management) | Événements d'intégration. |
 | **Redis** | 6379 | Cache distribué. Utilisé par la Gateway (et par tout service qui appelle `AddRedisDistributedCache`) quand `Redis:ConnectionString` est renseigné (par exemple `localhost:6379`). |
-| **Keycloak** | 8080 | Authentification. Image construite par `docker/keycloak/Dockerfile` (Keycloak 25.0 et fournisseur « OTP SMS » compilé par Maven) ; realms **`patients`** (connexion par numéro de téléphone et code SMS) et **`professionals`** importés au premier démarrage (`docker/keycloak/realm-patients.json`, `realm-professionals.json`) ; le simulateur SMS est actif (D4). Administration : <http://localhost:8080> (admin / admin par défaut). |
+| **Keycloak** | 8080 | Authentification. Image construite par `docker/keycloak/Dockerfile` (Keycloak 26.8 et fournisseur « OTP SMS » compilé par Maven) ; realms **`patients`** (connexion par numéro de téléphone et code SMS) et **`professionals`** importés au premier démarrage (`docker/keycloak/realm-patients.json`, `realm-professionals.json`) ; le simulateur SMS est actif (D4). Administration : <http://localhost:8080> (admin / admin par défaut). |
 
 Les chaînes de connexion de chaque `appsettings.json` d'API pointent déjà vers `localhost:5432` et `amqp://guest:guest@localhost:5672/`. Renseigner `Redis:ConnectionString` (par exemple `localhost:6379`) dans la Gateway (ou dans un service) pour activer le cache Redis ; le laisser vide pour fonctionner sans Redis.
 
