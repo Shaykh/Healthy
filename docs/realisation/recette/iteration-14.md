@@ -45,11 +45,11 @@ Mêmes prérequis que le [cahier de l'itération 13](iteration-13.md), « Prére
 
 | CT | Cas | Couvre | Tâche | Type | Profil | Test automatisé ou procédure | Statut |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CT-14-001 | « pediatre » sans accent et avec une faute légère trouve les pédiatres ; recherche par nom et par établissement | US-020 c1, RG-023 | 4, 5, 9 | Auto (intégration PostgreSQL) + Manuel | Visiteuse | Tests d'intégration de la recherche (`unaccent`, `pg_trgm`, seuil de similarité en configuration) ; Vitest `SearchComponent` ; pas-à-pas « Recherche » | À jouer |
-| CT-14-002 | Commune Yopougon : seuls les résultats de Yopougon ; quartier ; tri par distance tant qu'aucune disponibilité (D1) | US-020 c2 (partiel, D1), RG-021, RG-022 | 5, 9 | Auto (intégration) + Manuel | Visiteuse | Intégration : filtre par `communeCode` et `neighbourhoodCode`, tri de repli distance puis nom ; pas-à-pas « Recherche ». **Tri par disponibilité : vérifié à l'itération 15** | À jouer |
-| CT-14-003 | Praticien suspendu, vérification retirée, établissement non publié, praticien sans acte : absents | US-020 c3, RG-020 | 4, 5 | Auto (intégration, contrat d'événement) + Manuel | Visiteuse, administrateur | Intégration de la projection (un événement de Staff, Compliance ou Directory retire les lignes) ; pas-à-pas « Recherche » (praticien suspendu du jeu D13 absent) | À jouer |
-| CT-14-004 | Autour de moi : distance par résultat, rayon par défaut 5 km, bornes 1 à 50 ; refus de la géolocalisation : choix de la commune | US-021, RG-022 | 5, 9, 10 | Auto (API, intégration) + Manuel (mobile, web) | Visiteuse | API : `400` `directory.invalid_search` (rayon hors bornes, `lat` sans `lon`, `sort=distance` sans position) ; intégration : `distanceMeters` seulement avec une position ; Core mobile (géolocalisation refusée) ; pas-à-pas « Autour de moi » | À jouer |
-| CT-14-005 | Filtres combinés (CMU, tarif maximal, mode, sexe, spécialité) : tous les résultats satisfont tous les filtres | US-022 c1, RG-024 | 5, 9 | Auto (intégration) + Manuel | Visiteuse | Intégration des combinaisons de filtres ; pas-à-pas « Filtres » | À jouer |
+| CT-14-001 | « pediatre » sans accent et avec une faute légère trouve les pédiatres ; recherche par nom et par établissement | US-020 c1, RG-023 | 4, 5, 9 | Auto (intégration PostgreSQL) + Manuel | Visiteuse | Tests d'intégration de la recherche (`unaccent`, `pg_trgm`, seuil de similarité en configuration) ; Vitest `SearchComponent` ; pas-à-pas « Recherche » | OK (web, 18/12/2026, après ANO-14-01 et ANO-14-02) |
+| CT-14-002 | Commune Yopougon : seuls les résultats de Yopougon ; quartier ; tri par distance tant qu'aucune disponibilité (D1) | US-020 c2 (partiel, D1), RG-021, RG-022 | 5, 9 | Auto (intégration) + Manuel | Visiteuse | Intégration : filtre par `communeCode` et `neighbourhoodCode`, tri de repli distance puis nom ; pas-à-pas « Recherche ». **Tri par disponibilité : vérifié à l'itération 15** | OK (web, 18/12/2026, après ANO-14-01 et ANO-14-02) ; tri par disponibilité : itération 15 |
+| CT-14-003 | Praticien suspendu, vérification retirée, établissement non publié, praticien sans acte : absents | US-020 c3, RG-020 | 4, 5 | Auto (intégration, contrat d'événement) + Manuel | Visiteuse, administrateur | Intégration de la projection (un événement de Staff, Compliance ou Directory retire les lignes) ; pas-à-pas « Recherche » (praticien suspendu du jeu D13 absent) | OK (web, 18/12/2026, après ANO-14-01 et ANO-14-02) |
+| CT-14-004 | Autour de moi : distance par résultat, rayon par défaut 5 km, bornes 1 à 50 ; refus de la géolocalisation : choix de la commune | US-021, RG-022 | 5, 9, 10 | Auto (API, intégration) + Manuel (mobile, web) | Visiteuse | API : `400` `directory.invalid_search` (rayon hors bornes, `lat` sans `lon`, `sort=distance` sans position) ; intégration : `distanceMeters` seulement avec une position ; Core mobile (géolocalisation refusée) ; pas-à-pas « Autour de moi » | OK (web, 18/12/2026) ; mobile : À jouer |
+| CT-14-005 | Filtres combinés (CMU, tarif maximal, mode, sexe, spécialité) : tous les résultats satisfont tous les filtres | US-022 c1, RG-024 | 5, 9 | Auto (intégration) + Manuel | Visiteuse | Intégration des combinaisons de filtres ; pas-à-pas « Filtres » | OK (web, 18/12/2026) |
 | CT-14-006 | « Disponible avant » et tri par disponibilité sur des valeurs posées par `appointment.slots-changed` (événement publié par le test) | US-022 c2, RG-021 (jusqu'à l'API, D1) | 4, 5 | Auto (intégration RabbitMQ) | Sans objet | Intégration : événement publié par le test, `next_available_at` posée, `availableBefore` et `sort=availability` ; **vérifié de bout en bout à l'itération 15** | Auto (jusqu'à l'API) |
 | CT-14-007 | Pagination par 20, `fields` réduit ; un praticien multi-sites n'occupe qu'une ligne | RG-027, D5 | 5 | Auto (API, intégration) | Sans objet | API et intégration : page de 20, `fields` réduit, regroupement par praticien (site le plus proche, ou premier par nom sans position) | Auto |
 | CT-14-008 | Fiche praticien : deux établissements et leurs lieux, actes, tarif « à partir de », acompte, badge vérifié ; fiche non publiée : `404` | US-023 (hors créneaux, D1), RG-025, RG-026 | 5, 9 | Auto (API, intégration) + Manuel | Visiteuse | API : `getProfessionalPublicProfile`, `404` `directory.not_found` ; pas-à-pas « Fiche praticien ». **Créneaux : vérifiés à l'itération 15** (la fiche n'en affiche pas) | À jouer |
@@ -181,8 +181,17 @@ Procédure : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux »
 
 | CT | Date | Version testée | Testeur | Résultat | Anomalie | Commentaire |
 | --- | --- | --- | --- | --- | --- | --- |
-| (à renseigner à la campagne, tâche 13) | | | | | | |
+| CT-14-001 | 18/12/2026 | `9d30e31` (image locale `patient-web`) | Utilisateur | OK (web) | ANO-14-01, ANO-14-02 (corrigées) | Rejoué après redéploiement de `patient-web` |
+| CT-14-002 | 18/12/2026 | idem | Utilisateur | OK (web) | ANO-14-01, ANO-14-02 (corrigées) | Tri par disponibilité reporté à l'itération 15 (D1) |
+| CT-14-003 | 18/12/2026 | idem | Utilisateur | OK (web) | ANO-14-01, ANO-14-02 (corrigées) | |
+| CT-14-004 | 18/12/2026 | idem | Utilisateur | OK (web) | | Volet mobile à jouer |
+| CT-14-005 | 18/12/2026 | idem | Utilisateur | OK (web) | | |
 
 ## Anomalies
 
-Aucune à ce stade (cahier préparé au point d'arrêt 1).
+| Anomalie | CT | Constat | Cause | Correction | Statut |
+| --- | --- | --- | --- | --- | --- |
+| ANO-14-01 | CT-14-001, 002, 003 | Le bouton de bascule vers la carte affiche la clé `directory.search.map` | `directory.search.map` est un groupe de clés, sans texte propre | Clé `directory.search.map.label` (fr, en) ; test du libellé (commit `8d532ba`) | Corrigée, vérifiée le 18/12/2026 |
+| ANO-14-02 | CT-14-001, 002, 003 | Après un rechargement de `/search`, les libellés des listes déroulantes des filtres chevauchent la valeur affichée | Libellé d'un `select matNativeControl` non flottant tant que les traductions ne sont pas chargées | `floatLabel="always"` sur les six listes ; test rouge puis vert (commit `9d30e31`) | Corrigée, vérifiée le 18/12/2026 |
+
+Détail : [note de l'itération 14](../implementation-notes/iteration-14.md), sections « Retour de recette ».
