@@ -648,6 +648,56 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 
 **Réalisation** : constante `DevelopmentHost` (Healthy.Mobile.Core), `10.0.2.2` par défaut, `localhost` avec `-p:HealthyDevHost=localhost` (symbole `HEALTHY_DEV_HOST_LOCALHOST` défini en Debug seulement ; toute autre valeur fait échouer la compilation) ; les trois adresses par défaut de Debug en dérivent. `network_security_config.xml` (Debug seulement) admet aussi `localhost`, sans sous-domaine ni `base-config`. Release inchangé : ni le fichier ni la référence dans l'APK (job `mobile`, `aapt2`). Tests rouges puis verts : `DevelopmentHostTests` (hôte par défaut, adresses dérivées) ; le test d'architecture de la configuration réseau attend désormais `10.0.2.2` **et** `localhost`, et vérifie en plus `includeSubdomains="false"` sur chaque domaine (test adapté, non affaibli : la liste reste fermée). Procédure : prérequis 9 du cahier de recette, README de Healthy.Mobile.
 
+## Retour de recette mobile : hauteur du panneau de recherche (21/12/2026, ANO-14-08)
+
+**Constat** : sur téléphone, le panneau de recherche (champ, boutons, filtres, données réduites, bascule) ne prend pas toute la hauteur de l'écran ; il faut le faire défiler pour en voir le bas.
+
+**Cause** : `SearchPage.xaml` plaçait le panneau dans un `ScrollView` plafonné à 320 (`MaximumHeightRequest`), et réservait le reste de l'écran à la liste des résultats, même vide.
+
+**Correction** : en vue **liste**, le panneau est l'**en-tête** (`CollectionView.Header`) de la liste : la page défile d'un seul tenant, panneau puis résultats, sans défilement imbriqué. En vue **carte**, la carte a besoin d'une hauteur propre (un défilement autour d'elle gênerait ses gestes) : le même panneau est déplacé par le code-behind (`PlaceSearchPanel`, sur le changement de `ShowMap`) dans un hôte défilant au-dessus de la carte, plafonné comme avant. Une seule instance du panneau : les liaisons et les choix de filtres sont conservés d'une vue à l'autre. Tests `SearchPageLayoutTests` (lecture du XAML : panneau en en-tête de la liste, aucune hauteur imposée sur lui ni ses ancêtres), rouges puis verts.
+
+## Retour de recette mobile : rangées de boutons coupées (21/12/2026, ANO-14-09)
+
+**Constat** : sur téléphone, sous le champ de recherche, seuls « Rechercher » et « Autour de moi » sont entièrement visibles ; « Filtres » est coupé par le bord de l'écran.
+
+**Cause** : les rangées de boutons sont des `HorizontalStackLayout`, qui ne passent jamais à la ligne. Même défaut, selon la largeur de l'écran et la taille des caractères, pour « Liste / Carte / Couverture CMU » (recherche) et « Favori / Partager » (fiches praticien et établissement).
+
+**Correction** : les quatre rangées de plusieurs boutons deviennent des `FlexLayout` avec `Wrap="Wrap"` (marge de 8 à droite et en bas de chaque bouton, à la place de l'espacement). Règle `ButtonRowLayoutTests` sur tout le XAML mobile : aucun `HorizontalStackLayout` ne porte deux boutons ou plus, et un `FlexLayout` qui en porte passe à la ligne ; rouge sur les quatre rangées, puis verte.
+
+## Retour de recette mobile : arrêt à l'ouverture d'une fiche (21/12/2026, ANO-14-10)
+
+**Constat** (bloquant) : un clic sur un praticien des résultats arrête l'application. Journal Android : `System.Reflection.AmbiguousMatchException: Ambiguous match found for 'Healthy.Mobile.Patient.Pages.ProfessionalPage System.String Id'`, levée par `ShellContent.ApplyQueryAttributes`.
+
+**Cause** : `ProfessionalPage` et `EstablishmentPage` recevaient le paramètre de navigation `id` dans une propriété `string? Id`, qui masque `Element.Id` (`Guid`) de MAUI. Shell affecte la cible de `[QueryProperty]` par réflexion sur son nom et trouve deux propriétés `Id`. Aucun test n'ouvrait une fiche par la navigation Shell (les ViewModels sont testés seuls) ; le défaut n'apparaît qu'à l'exécution.
+
+**Correction** : propriété renommée `ProfileId` sur les deux fiches, clé de navigation `id` inchangée (recherche, favoris, praticiens d'un établissement, liens partagés). Règle `QueryPropertyTests` : aucune cible de `[QueryProperty]` ne porte le nom d'un membre public hérité de `ContentPage` (`Id`, `Title`, `Parent`, `BindingContext`…) ; rouge sur les deux fiches, puis verte.
+
+## Retour de recette mobile : arrêt à l'affichage d'une carte (21/12/2026, ANO-14-11)
+
+**Constat** (bloquant) : une fois ANO-14-10 corrigée, l'ouverture d'une fiche arrête toujours l'application, plus loin : `Microsoft.Maui.Platform.HandlerNotFoundException: Unable to find a IElementHandler corresponding to SkiaSharp.Views.Maui.Controls.SKGLView`.
+
+**Cause** : le contrôle Mapsui (`DirectoryMapView`, fiches et vue carte de la recherche) dessine dans une surface SkiaSharp dont le gestionnaire MAUI n'est enregistré que par `UseSkiaSharp()` ; `MauiProgram` de l'application Patient ne l'appelait pas. Aucune carte n'avait été affichée sur un appareil avant cette recette (le volet mobile de CT-14-025 était à jouer ; ANO-14-10 masquait le défaut sur les fiches).
+
+**Correction** : `.UseSkiaSharp()` dans `MauiProgram`. Règle `MapHostingTests` : toute application qui référence `Mapsui.Maui` appelle `UseSkiaSharp()` ; rouge, puis verte.
+
+## Retour de recette mobile : arrêt à la bascule Liste / Carte (21/12/2026, ANO-14-12)
+
+**Constat** (bloquant, CT-14-025) : un clic sur « Carte » arrête l'application. Journal Android : `java.lang.IllegalStateException: The specified child already has a parent`, dans `ScrollViewHandler.InsertInsetView`.
+
+**Cause** : régression introduite par la correction d'ANO-14-08. En vue carte, le code-behind déplaçait le panneau de recherche de l'en-tête de la liste vers un `ScrollView` au-dessus de la carte ; retirer l'en-tête d'une `CollectionView` ne détache pas tout de suite la vue native, que le `ScrollView` tentait d'ajouter à son tour. Les tests d'ANO-14-08 lisaient le XAML et ne pouvaient pas voir ce défaut d'exécution.
+
+**Correction** : le panneau ne change plus jamais de parent ; il reste l'en-tête de la liste dans les deux vues. Le code-behind (`ApplyViewMode`) ne règle plus que la source des résultats (vide en vue carte) et la hauteur des lignes de la grille : vue liste, la liste prend tout l'écran et la ligne de la carte est nulle ; vue carte, la liste garde un tiers (le panneau y défile) et la carte deux tiers. L'hôte `MapPanelHost` est supprimé. `SearchPageLayoutTests` vérifie en plus que le code-behind n'affecte ni `Header` ni `Content` et que la liste reste visible dans les deux vues ; rouge, puis vert. Le comportement d'ANO-14-08 en vue liste (vérifié sur le téléphone) est inchangé.
+
+## Retour de recette mobile : bouton de vue active et panneau sans défilement en vue carte (21/12/2026, ANO-14-13)
+
+**Constat** (CT-14-025, mobile) : les boutons « Liste » et « Carte » ont la même apparence, alors que le web marque la vue active depuis ANO-14-06 ; en vue carte, une partie du panneau de recherche est dans une zone qui défile, ce qui gêne la saisie.
+
+**Cause** : les deux boutons portaient le style secondaire en dur ; la correction d'ANO-14-12 fixait la liste (dont le panneau est l'en-tête) au tiers de l'écran, plus petit que le panneau.
+
+**Correction** : comme sur le web, le bouton de la vue active prend le style principal (rempli) et l'autre le style secondaire ; aucun n'est désactivé, pour la même raison qu'au web ; l'indication sémantique « Vue affichée » (`search.view.active`) signale la vue active aux lecteurs d'écran. En vue carte, la ligne de la liste prend la hauteur mesurée du panneau, plafonnée à 60 % de l'espace disponible pour garder une carte utilisable (`SearchMapLayout.PanelHeight`, Core, testé) ; la carte prend le reste. Sur un petit écran où le panneau dépasse ce plafond, il défile encore : c'est un choix assumé, la carte restant prioritaire en vue carte. Le panneau ne change toujours pas de parent (ANO-14-12). Tests `SearchMapLayoutTests` (nouveau) et `SearchPageLayoutTests` complété, rouges puis verts.
+
+**Second essai** (même jour) : sur le téléphone de test (écran d'environ 870 unités), le panneau complet dépasse encore 60 % de la hauteur et défile. Plutôt que de réduire la carte, le panneau est **allégé en vue carte** : le titre (déjà affiché par la barre de navigation), l'interrupteur « données réduites » (qui désactive la carte) et le bouton « Couverture CMU » ne sont affichés qu'en vue liste. La règle de hauteur devient : hauteur naturelle du panneau tant que la carte garde au moins `MinMapHeight` (240 unités) ; au-delà (filtres ouverts), le panneau défile ; sur un écran trop bas (paysage), panneau et carte se partagent la hauteur. Tests `SearchMapLayoutTests` réécrits et `SearchPageLayoutTests` complété (éléments masqués en vue carte), rouges puis verts.
+
 ## Retour de recette : bascule Liste / Carte de la recherche (21/12/2026)
 
 **Constat** (CT-14-025, ANO-14-06) : les boutons « Liste » et « Carte » de la recherche du web patient ont la même apparence (contour) ; rien n'indique visuellement la vue affichée.
