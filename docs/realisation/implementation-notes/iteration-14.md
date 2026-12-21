@@ -602,7 +602,7 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 
 **Correction** : clé `directory.search.map.label` ajoutée aux deux fichiers (« Carte » / « Map ») et utilisée par `search.component.html`. Aucun changement de contrat ni de comportement.
 
-**Suite à donner** : test de non-régression sur le libellé du bouton ; recherche d'autres clés utilisées à la fois comme texte et comme préfixe d'un groupe. Non rejoué en recette à la date de la note.
+**Suite donnée** : test de non-régression `Given_TheMapViewIsOffered_When_Rendered_Then_TheButtonShowsItsTranslatedLabelNotItsKey` ajouté ; cas rejoué et vérifié en recette le 18/12/2026 (REV-14-014). Reste à faire, hors itération : rechercher d'autres clés utilisées à la fois comme texte et comme préfixe d'un groupe.
 
 ## Retour de recette : libellés des filtres illisibles après rechargement (18/12/2026)
 
@@ -698,6 +698,8 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 
 **Second essai** (même jour) : sur le téléphone de test (écran d'environ 870 unités), le panneau complet dépasse encore 60 % de la hauteur et défile. Plutôt que de réduire la carte, le panneau est **allégé en vue carte** : le titre (déjà affiché par la barre de navigation), l'interrupteur « données réduites » (qui désactive la carte) et le bouton « Couverture CMU » ne sont affichés qu'en vue liste. La règle de hauteur devient : hauteur naturelle du panneau tant que la carte garde au moins `MinMapHeight` (240 unités) ; au-delà (filtres ouverts), le panneau défile ; sur un écran trop bas (paysage), panneau et carte se partagent la hauteur. Tests `SearchMapLayoutTests` réécrits et `SearchPageLayoutTests` complété (éléments masqués en vue carte), rouges puis verts.
 
+**Complément** (revue de fin 2, REV-14-011) : la hauteur du panneau est aussi recalculée quand le bandeau de message change de taille ; sans cela, un message affiché en vue carte faisait passer la carte sous `MinMapHeight`.
+
 ## Retour de recette : bascule Liste / Carte de la recherche (21/12/2026)
 
 **Constat** (CT-14-025, ANO-14-06) : les boutons « Liste » et « Carte » de la recherche du web patient ont la même apparence (contour) ; rien n'indique visuellement la vue affichée.
@@ -705,3 +707,26 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 **Cause** : la vue active n'était signalée que par `aria-pressed`, lu par les lecteurs d'écran mais sans rendu.
 
 **Correction** : le bouton de la vue active est **rempli**, l'autre en **contour** (`[matButton]` lié à la vue) ; `aria-pressed` est conservé. Le bouton actif n'est pas désactivé : un bouton désactivé paraîtrait indisponible (contraste réduit) et sortirait de l'ordre de tabulation ; un clic sur la vue active ne change rien. Tests `Given_TheListView…` et `Given_TheMapView…_Then_OnlyThe…ButtonIsMarkedAsTheActiveView`, rouges puis verts.
+
+## Revue de fin 2 (21/12/2026) : correction de REV-14-011 à REV-14-015
+
+Les cinq constats mineurs de `docs/realisation/revues/iteration-14-fin-revue-2.md` (retours de recette, `3552788..da960f4`) sont **tous fondés** et corrigés sur décision de l'utilisateur. Aucun test supprimé ; une assertion renommée et renforcée (REV-14-012).
+
+### Réalisé
+
+- **REV-14-011** : `Banner.SizeChanged` déclenche `ApplyRowHeights` (`SearchPage.xaml.cs`). Test : `SearchPageLayoutTests.Given_SearchPage_When_SwitchingViews_Then_TheCodeBehindAppliesTheCoreRulesForButtonsAndRowHeights` exige les trois abonnements (panneau, page, bandeau) ; rouge (« should contain »), puis vert.
+- **REV-14-012** :
+  - résumé de `SearchPageLayoutTests` corrigé (le panneau reste l'en-tête dans les deux vues) ;
+  - décision « vue active » déplacée en Core : `SearchViewButtons.IsActive(SearchViewKind, bool showMap)`, appelée par `ApplyViewMode` ; tests `SearchViewButtonsTests` (vue liste, vue carte), rouges (CS0103) puis verts ;
+  - le test d'architecture `…_TheActiveViewButtonIsMarkedAndThePanelIsSizedWithoutScrolling` est renommé `…_TheCodeBehindAppliesTheCoreRulesForButtonsAndRowHeights` : il prouve le raccordement à la règle de Core, pas le rendu ;
+  - `MapHostingTests` ignore les lignes en commentaire ; `QueryPropertyTests` reconnaît aussi la chaîne littérale (`[QueryProperty("Id", …)]`) ;
+  - contrôles négatifs, annulés ensuite (fichiers restaurés à l'octet près) : `// .UseSkiaSharp()` dans `MauiProgram.cs` fait échouer `MapHostingTests` (« uses Mapsui but does not call UseSkiaSharp() ») ; `[QueryProperty("Id", "other")]` sur `ProfessionalPage` fait échouer `QueryPropertyTests`.
+- **REV-14-013** : `patient-web/public/i18n/fr.json` et `en.json` remis en CRLF, comme les autres fichiers de traduction ; par rapport à `3552788`, une seule ligne ajoutée par fichier. Avec `core.autocrlf=true`, l'index ne garde le CRLF que si les fichiers sont ajoutés par `git -c core.autocrlf=false add`.
+- **REV-14-014** : en-tête du cahier (campagne jouée les 18 et 21/12/2026, CT-14-023 et CT-14-024 après la fusion) ; versions testées : `8cf2b65` pour CT-14-025 web, `1f86e02` pour CT-14-022 et CT-14-020 web, `3b48628` puis `28fc63e` pour les volets mobiles ; matrice US-020 c1 à c3 « OK (web, 18/12/2026) » ; « suite donnée » d'ANO-14-01 ; `docs/realisation/README.md` et `CLAUDE.md` (hôte `localhost` en Debug).
+- **REV-14-015** : `const isRecord = (value` ; contenu de `<CollectionView.Header>` réindenté d'un niveau (`git diff -w` vide).
+
+### Vérifications
+
+- `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` : 347 sur 347 ; `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` : 31 sur 31 ; `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` : sortie 0.
+- Web : `npx ng lint` sans erreur (4 projets) ; `npx ng test patient-web` : 347 sur 347 ; `npx ng test backoffice` : 353 sur 353.
+- Non rejoué sur le téléphone : REV-14-011 (message du bandeau en vue carte) ; le comportement de la bascule est inchangé par REV-14-012.

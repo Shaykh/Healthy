@@ -2,7 +2,7 @@
 
 Périmètre : recherche de praticiens et d'établissements (texte, commune, quartier, autour de soi, filtres, tri, pagination, données réduites), fiches praticien et établissement, itinéraire, partage, favoris, couverture CMU (catalogue importé par l'exploitant), cartes (Leaflet sur le web, Mapsui sur mobile), projection de recherche de Directory ; migration vers Keycloak 26.8.3, publication de toutes les images, clôture de l'itération 13 (CT-13-026 partie 1). Plan : [planning/iteration-14-annuaire.md](../../../planning/iteration-14-annuaire.md) ; note : [implementation-notes/iteration-14.md](../implementation-notes/iteration-14.md) ; matrice : [matrice-tracabilite.md](matrice-tracabilite.md) ; spécifications : [Annuaire](../../cadrage/HEALTHY-Specifications-Fonctionnelles-Annuaire.md).
 
-Statut de la campagne : **en préparation** (Task 2, point d'arrêt 1, 17/12/2026). Les cas automatisés citent les tests **prévus** ; leurs noms exacts sont reportés ici à la réalisation des tâches 4 à 12 (statut **Auto**, constaté par la CI de la PR). Les cas manuels sont **À jouer** sur le cluster k3s (volets mobiles : émulateur ou appareil réel).
+Statut de la campagne : **jouée avant la fusion** (18 et 21/12/2026) : tous les cas manuels sont OK, web sur le cluster k3s et mobile sur un téléphone en USB contre la pile Compose locale ; anomalies ANO-14-01 à ANO-14-13 corrigées et vérifiées. Restent **CT-14-023** (images.yml) et **CT-14-024** (Flux), à constater après la fusion. Les cas automatisés citent les tests réalisés (statut **Auto**, constaté par la CI de la PR).
 
 ## Principe
 
@@ -227,16 +227,16 @@ Procédure : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux »
 | CT-14-003 | 21/12/2026 | idem | Utilisateur | OK (web) | | Volet « dépublication » : praticien suspendu pendant CT-14-012, absent de la recherche, fiche introuvable (`directory.not_found`) |
 | CT-14-014 | 21/12/2026 | `1f86e02` (image locale `backoffice`) | Utilisateur | OK (web) | ANO-14-05 (corrigée) | Étape 1 non rejouable (catalogue déjà importé par le jeu D13), prouvée par les tests ; volet mobile à jouer |
 | CT-14-015 | 21/12/2026 | idem | Utilisateur | OK (web) | | |
-| CT-14-025 | 21/12/2026 | `1f86e02` (images locales) | Utilisateur | OK (web) | ANO-14-06 (corrigée) | Rejoué après redéploiement de `patient-web` (bascule Liste / Carte vérifiée) ; volet mobile à jouer |
-| CT-14-022 | 21/12/2026 | idem | Utilisateur | OK (web) | | |
-| CT-14-020 | 21/12/2026 | idem | Utilisateur | OK (web) | | Écrans web (patient, back-office, portail pro) ; application Patient à jouer |
-| CT-14-004 | 21/12/2026 | Pile Compose locale, application Patient Debug (`-p:HealthyDevHost=localhost`), téléphone Xiaomi M2007J20CG en USB | Utilisateur | OK (mobile) | ANO-14-08 à 11 (corrigées pendant la séance) | Volet mobile |
+| CT-14-025 | 21/12/2026 | `8cf2b65` (image locale `patient-web` reconstruite avec le correctif d'ANO-14-06  ; autres images inchangées) | Utilisateur | OK (web) | ANO-14-06 (corrigée) | Rejoué après redéploiement de `patient-web` (bascule Liste / Carte vérifiée) ; volet mobile à jouer |
+| CT-14-022 | 21/12/2026 | `1f86e02` (images locales) | Utilisateur | OK (web) | | |
+| CT-14-020 | 21/12/2026 | `1f86e02` (images locales) | Utilisateur | OK (web) | | Écrans web (patient, back-office, portail pro) ; application Patient à jouer |
+| CT-14-004 | 21/12/2026 | `3b48628` (application Patient Debug (`-p:HealthyDevHost=localhost`), pile Compose locale, téléphone Xiaomi M2007J20CG en USB) | Utilisateur | OK (mobile) | ANO-14-08 à 11 (corrigées pendant la séance) | Volet mobile |
 | CT-14-010 | 21/12/2026 | idem | Utilisateur | OK (mobile) | | Volet mobile |
 | CT-14-011 | 21/12/2026 | idem | Utilisateur | OK (mobile) | | Volet mobile ; lien `http://localhost:4201/…` sur la pile locale (prérequis 9, point 8) |
 | CT-14-012 | 21/12/2026 | idem | Utilisateur | OK (mobile) | | Volet mobile |
-| CT-14-025 | 21/12/2026 | idem | Utilisateur | OK (mobile) | ANO-14-12, ANO-14-13 (corrigées pendant la séance) | Volet mobile : bascule Liste / Carte, vue active marquée, panneau sans défilement en vue carte ; étape 4 (« Données réduites » : carte désactivée, liste seule) OK |
-| CT-14-014 | 21/12/2026 | idem | Utilisateur | OK (mobile) | | Volet mobile : écran « Couverture CMU » (étape 8) |
-| CT-14-020 | 21/12/2026 | idem | Utilisateur | OK (mobile) | | Volet mobile : écrans de l'application Patient (données réduites, hors connexion, états vides et erreurs, `fr` et `en`) |
+| CT-14-025 | 21/12/2026 | `28fc63e` (idem, dernier correctif de la séance) | Utilisateur | OK (mobile) | ANO-14-12, ANO-14-13 (corrigées pendant la séance) | Volet mobile : bascule Liste / Carte, vue active marquée, panneau sans défilement en vue carte ; étape 4 (« Données réduites » : carte désactivée, liste seule) OK |
+| CT-14-014 | 21/12/2026 | `28fc63e` (idem) | Utilisateur | OK (mobile) | | Volet mobile : écran « Couverture CMU » (étape 8) |
+| CT-14-020 | 21/12/2026 | `28fc63e` (idem) | Utilisateur | OK (mobile) | | Volet mobile : écrans de l'application Patient (données réduites, hors connexion, états vides et erreurs, `fr` et `en`) |
 
 ## Anomalies
 
