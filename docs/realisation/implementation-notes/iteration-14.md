@@ -625,3 +625,5 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 **Cause du débordement (ANO-14-04)** : `site-card` fixait la hauteur de l'hôte de la carte à 16rem, alors que le canevas partagé a une hauteur minimale de 20rem. **Correction** : hauteur fixe retirée (la carte prend 20rem dans la fiche).
 
 **« Aucun créneau »** : conforme à D1, la fiche praticien n'affiche aucun créneau ; elle affiche le message `directory.professional.noSlots` (« La prise de rendez-vous arrive bientôt… ») sous les actes. Aucune modification.
+
+**Vérification (21/12/2026)** : CT-14-008 et CT-14-009 rejoués sur l'image `patient-web` de `c02fe15` : OK ; ANO-14-03 et ANO-14-04 vérifiées.
