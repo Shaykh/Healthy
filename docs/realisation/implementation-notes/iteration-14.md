@@ -740,3 +740,11 @@ Les cinq constats mineurs de `docs/realisation/revues/iteration-14-fin-revue-2.m
 - `PatientAccountTests` : sujet d'identité absent, prénom ou nom vides et date de naissance future refusés à l'inscription, à la création d'une personne à charge et à la mise à jour ; nouveau téléphone invalide refusé, ancien numéro conservé.
 
 Couverture mesurée comme la CI (`reportgenerator`, mêmes filtres) : **90,1 %** (2 415 lignes sur 2 680). La marge est faible : toute évolution de l'infrastructure de Patient devra apporter ses tests unitaires.
+
+**Bilan de la CI locale** (`ci-local.sh` sur `4b8e919`, puis rejeux) : tout est vert.
+- Backend : tests et seuils de couverture de toutes les solutions (Patient à 90,1 % après les tests ci-dessus) ; `dotnet format` ; audit NuGet et npm.
+- Intégration (WSL) : 10 solutions, 501 tests. Notification a d'abord eu 1 échec sur 49 (`SmsConsumersTests`, 404 de l'API de gestion de RabbitMQ sous charge), puis 49 sur 49 au rejeu seul.
+- Pile complète et E2E : 48 réussis, 2 ignorés ; Keycloak (`mvnw verify`), gitleaks, semgrep OK.
+- `k8s` : échec de la copie locale, pas du dépôt. Les trois scripts de `docker/postgres` étaient en CRLF sur le disque Windows alors que l'index et `.gitattributes` les veulent en LF ; la comparaison octet par octet avec `deploy/k8s/base/postgres` échouait. Réécrits en LF (empreinte Git inchangée), le contrôle passe.
+- Web : builds, lint, couleurs, favicon OK. `backoffice`, `patient-web` et `pro-portal` ont d'abord eu 6 dépassements du délai de 5 s sous la charge de la passe WSL ; rejoués seuls, 353, 347 et 312 tests réussis.
+- Mobile : couleurs, client généré, Core, couverture, architecture, format, APK Patient et Pro, trafic en clair absent de l'APK Release : OK.
