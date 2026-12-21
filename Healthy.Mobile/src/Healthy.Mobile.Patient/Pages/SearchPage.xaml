@@ -19,8 +19,17 @@
         <!-- Messages d'erreur : toujours en haut, visibles sans défilement. -->
         <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
 
-        <ScrollView Grid.Row="1" MaximumHeightRequest="320">
-            <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+        <!--
+          Vue carte : le panneau de recherche est déplacé ici par le code-behind (PlaceSearchPanel), au-dessus de la carte qui garde sa hauteur.
+          Vue liste : le panneau est l'en-tête de la liste et défile avec les résultats, sans hauteur plafonnée (ANO-14-08).
+        -->
+        <ScrollView x:Name="MapPanelHost" Grid.Row="1" MaximumHeightRequest="320" IsVisible="{Binding ShowMap}" />
+
+        <!-- Liste des résultats, précédée du panneau de recherche. -->
+        <CollectionView x:Name="ResultsList" Grid.Row="2" ItemsSource="{Binding Items}" IsVisible="{Binding ShowList}" RemainingItemsThreshold="3"
+                        RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}" AutomationId="ResultsList">
+            <CollectionView.Header>
+            <VerticalStackLayout x:Name="SearchPanel" Spacing="{StaticResource HySpace8}" Padding="0,0,0,8">
                 <Label Style="{StaticResource HyH2}" Text="{loc:Translate search.title}" SemanticProperties.HeadingLevel="Level1" />
                 <Entry x:Name="QueryEntry" Text="{Binding Query}" ReturnType="Search" ReturnCommand="{Binding SearchCommand}"
                        Placeholder="{loc:Translate search.placeholder}" AutomationId="SearchEntry"
@@ -114,11 +123,7 @@
                     </VerticalStackLayout>
                 </Border>
             </VerticalStackLayout>
-        </ScrollView>
-
-        <!-- Liste des résultats. -->
-        <CollectionView Grid.Row="2" ItemsSource="{Binding Items}" IsVisible="{Binding ShowList}" RemainingItemsThreshold="3"
-                        RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}" AutomationId="ResultsList">
+            </CollectionView.Header>
             <CollectionView.ItemsLayout>
                 <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
             </CollectionView.ItemsLayout>

@@ -27,6 +27,35 @@ public partial class SearchPage : ContentPage
         BindingContext = viewModel;
         ResultsMap.Configure(options);
         ResultsMap.MarkerSelected += OnMarkerSelected;
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SearchViewModel.ShowMap))
+            {
+                PlaceSearchPanel();
+            }
+        };
+        PlaceSearchPanel();
+    }
+
+    /// <summary>
+    /// Place l'unique panneau de recherche (ANO-14-08) : en-tête de la liste en vue liste (il défile avec les résultats, toute la hauteur de l'écran),
+    /// hôte défilant au-dessus de la carte en vue carte (la carte garde la hauteur restante). Une vue n'a qu'un parent : il est d'abord retiré de l'autre hôte.
+    /// </summary>
+    private void PlaceSearchPanel()
+    {
+        if (_viewModel.ShowMap)
+        {
+            if (!ReferenceEquals(MapPanelHost.Content, SearchPanel))
+            {
+                ResultsList.Header = null;
+                MapPanelHost.Content = SearchPanel;
+            }
+        }
+        else if (!ReferenceEquals(ResultsList.Header, SearchPanel))
+        {
+            MapPanelHost.Content = null;
+            ResultsList.Header = SearchPanel;
+        }
     }
 
     /// <summary>Texte « true » : ouvre la recherche avec le filtre « CMU acceptée » (depuis l'écran Couverture).</summary>
