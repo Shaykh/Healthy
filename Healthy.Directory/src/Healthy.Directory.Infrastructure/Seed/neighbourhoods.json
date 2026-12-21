@@ -1,0 +1,555 @@
+[
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-abobo-baoule",
+    "label": "Abobo-Baoulé",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-abobo-te",
+    "label": "Abobo-Té",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-anonkoua-koute",
+    "label": "Anonkoua-Kouté",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-avocatier",
+    "label": "Avocatier",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-belleville",
+    "label": "Belleville",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-clouetcha",
+    "label": "Clouetcha",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-ndotre",
+    "label": "N'Dotré",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-pk-18",
+    "label": "PK 18",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-sagbe",
+    "label": "Sagbé",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "abobo-samake",
+    "label": "Samaké",
+    "parentCode": "abobo",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "adjame-220-logements",
+    "label": "220 Logements",
+    "parentCode": "adjame",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "adjame-bracodi",
+    "label": "Bracodi",
+    "parentCode": "adjame",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "adjame-liberte",
+    "label": "Liberté",
+    "parentCode": "adjame",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "adjame-paillet",
+    "label": "Paillet",
+    "parentCode": "adjame",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "adjame-village",
+    "label": "Adjamé Village",
+    "parentCode": "adjame",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "adjame-williamsville",
+    "label": "Williamsville",
+    "parentCode": "adjame",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "anyama-centre",
+    "label": "Anyama Centre",
+    "parentCode": "anyama",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "anyama-ebimpe",
+    "label": "Ébimpé",
+    "parentCode": "anyama",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "anyama-agnissankoi",
+    "label": "Agnissankoi",
+    "parentCode": "anyama",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "attecoube-abobodoume",
+    "label": "Abobodoumé",
+    "parentCode": "attecoube",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "attecoube-agban",
+    "label": "Agban",
+    "parentCode": "attecoube",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "attecoube-boribana",
+    "label": "Boribana",
+    "parentCode": "attecoube",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "attecoube-locodjro",
+    "label": "Locodjro",
+    "parentCode": "attecoube",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "attecoube-sante",
+    "label": "Santé",
+    "parentCode": "attecoube",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "bingerville-centre",
+    "label": "Bingerville Centre",
+    "parentCode": "bingerville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "bingerville-akandje",
+    "label": "Akandjé",
+    "parentCode": "bingerville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "bingerville-feh-kesse",
+    "label": "Féh Kessé",
+    "parentCode": "bingerville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "bingerville-santai",
+    "label": "Santaï",
+    "parentCode": "bingerville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-ambassades",
+    "label": "Ambassades",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-angre",
+    "label": "Angré",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-blockhauss",
+    "label": "Blockhauss",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-danga",
+    "label": "Danga",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-deux-plateaux",
+    "label": "Deux Plateaux",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-faya",
+    "label": "Faya",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-mpouto",
+    "label": "M'Pouto",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-riviera-2",
+    "label": "Riviera 2",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-riviera-3",
+    "label": "Riviera 3",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-riviera-golf",
+    "label": "Riviera Golf",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-riviera-palmeraie",
+    "label": "Riviera Palmeraie",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "cocody-saint-jean",
+    "label": "Saint-Jean",
+    "parentCode": "cocody",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "koumassi-centre",
+    "label": "Koumassi Centre",
+    "parentCode": "koumassi",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "koumassi-grand-campement",
+    "label": "Grand Campement",
+    "parentCode": "koumassi",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "koumassi-prodomo",
+    "label": "Prodomo",
+    "parentCode": "koumassi",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "koumassi-remblais",
+    "label": "Remblais",
+    "parentCode": "koumassi",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "koumassi-sicogi",
+    "label": "Sicogi",
+    "parentCode": "koumassi",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "koumassi-soweto",
+    "label": "Soweto",
+    "parentCode": "koumassi",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "marcory-anoumabo",
+    "label": "Anoumabo",
+    "parentCode": "marcory",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "marcory-bietry",
+    "label": "Biétry",
+    "parentCode": "marcory",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "marcory-residentiel",
+    "label": "Marcory Résidentiel",
+    "parentCode": "marcory",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "marcory-sans-fil",
+    "label": "Sans Fil",
+    "parentCode": "marcory",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "marcory-zone-4",
+    "label": "Zone 4",
+    "parentCode": "marcory",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "plateau-centre",
+    "label": "Plateau Centre",
+    "parentCode": "plateau",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "plateau-cite-administrative",
+    "label": "Cité administrative",
+    "parentCode": "plateau",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "plateau-indenie",
+    "label": "Indénié",
+    "parentCode": "plateau",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "port-bouet-adjouffou",
+    "label": "Adjouffou",
+    "parentCode": "port-bouet",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "port-bouet-aeroport",
+    "label": "Aéroport",
+    "parentCode": "port-bouet",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "port-bouet-gonzagueville",
+    "label": "Gonzagueville",
+    "parentCode": "port-bouet",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "port-bouet-jean-folly",
+    "label": "Jean-Folly",
+    "parentCode": "port-bouet",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "port-bouet-vridi",
+    "label": "Vridi",
+    "parentCode": "port-bouet",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "songon-agban",
+    "label": "Songon Agban",
+    "parentCode": "songon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "songon-dagbe",
+    "label": "Songon Dagbé",
+    "parentCode": "songon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "songon-kassemble",
+    "label": "Songon Kassemblé",
+    "parentCode": "songon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "songon-mbrathe",
+    "label": "Songon M'Brathé",
+    "parentCode": "songon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "treichville-arras",
+    "label": "Arras",
+    "parentCode": "treichville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "treichville-avenue-16",
+    "label": "Avenue 16",
+    "parentCode": "treichville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "treichville-belleville",
+    "label": "Belleville",
+    "parentCode": "treichville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "treichville-biafra",
+    "label": "Biafra",
+    "parentCode": "treichville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "treichville-habitat",
+    "label": "Habitat",
+    "parentCode": "treichville",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-ananeraie",
+    "label": "Ananeraie",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-andokoi",
+    "label": "Andokoi",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-gesco",
+    "label": "Gesco",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-maroc",
+    "label": "Maroc",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-millionnaire",
+    "label": "Millionnaire",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-niangon",
+    "label": "Niangon",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-selmer",
+    "label": "Selmer",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-sicogi",
+    "label": "Sicogi",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-sideci",
+    "label": "Sideci",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-toit-rouge",
+    "label": "Toit Rouge",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  },
+  {
+    "kind": "neighbourhoods",
+    "code": "yopougon-wassakara",
+    "label": "Wassakara",
+    "parentCode": "yopougon",
+    "requiresOrderRegistration": null
+  }
+]

@@ -5,6 +5,7 @@ using Healthy.Patient.Application.Deletion;
 using Healthy.Patient.Application.IntegrationEvents;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -35,6 +36,9 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<PatientPhoneChangedIntegrationEvent>, PatientPhoneChangedIdentitySyncHandler>();
         services.AddScoped<IIntegrationEventHandler<PatientDeletionRequestedIntegrationEvent>, PatientDeletionRequestedIdentitySyncHandler>();
         services.AddScoped<IIntegrationEventHandler<PatientAccountDeletedIntegrationEvent>, PatientAccountDeletedIdentitySyncHandler>();
+
+        // Projection des fiches de l'annuaire pour les favoris (D8, RG-028).
+        services.AddScoped<IIntegrationEventHandler<DirectoryListingChangedIntegrationEvent>, DirectoryListingChangedIntegrationEventHandler>();
 
         return services;
     }

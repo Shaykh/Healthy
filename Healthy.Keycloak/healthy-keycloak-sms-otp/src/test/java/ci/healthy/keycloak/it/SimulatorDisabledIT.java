@@ -17,12 +17,12 @@ class SimulatorDisabledIT {
 
     @Test
     void Given_SimulatorNotExplicitlyEnabled_When_ReadingMessages_Then_ResourceAnswersNotFound() throws Exception {
-        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:25.0");
+        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.3");
         try (var keycloak = new KeycloakContainer(image)
                 .withProviderClassesFrom("target/classes")
                 .withRealmImportFiles("/realm-patients.json")
-                .withEnv("KEYCLOAK_ADMIN", "admin")
-                .withEnv("KEYCLOAK_ADMIN_PASSWORD", "admin")) {
+                .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
+                .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")) {
             keycloak.start();
             var base = keycloak.getAuthServerUrl();
             base = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;

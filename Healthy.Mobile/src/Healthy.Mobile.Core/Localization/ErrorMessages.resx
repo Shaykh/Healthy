@@ -71,4 +71,11 @@
   <data name="errors.compliance.consent_requires_legal_representative" xml:space="preserve"><value>Seul un représentant légal peut accorder ou retirer un consentement pour ce proche.</value></data>
   <data name="errors.compliance.unknown_consent_version" xml:space="preserve"><value>Cette version du texte n’est plus en vigueur : rechargez la page et relisez le texte.</value></data>
   <data name="errors.compliance.unknown_consent_kind" xml:space="preserve"><value>Ce type de consentement est inconnu.</value></data>
+  <data name="errors.directory.not_found" xml:space="preserve"><value>Cette fiche n'existe pas ou n'est plus publiée.</value></data>
+  <data name="errors.directory.invalid_search" xml:space="preserve"><value>Les critères de recherche sont invalides : vérifiez le rayon (1 à 50 km), la position et le tri.</value></data>
+  <data name="errors.compliance.coverage_catalog_missing" xml:space="preserve"><value>Le catalogue de la CMU n'est pas encore publié.</value></data>
+  <data name="errors.compliance.invalid_coverage_catalog" xml:space="preserve"><value>Le fichier du catalogue CMU est invalide.</value></data>
+  <data name="errors.patient.favorite_limit_reached" xml:space="preserve"><value>Vous avez atteint la limite de 50 favoris : retirez-en un avant d’en ajouter un autre.</value></data>
+  <data name="errors.patient.favorite_already_exists" xml:space="preserve"><value>Cette fiche est déjà dans vos favoris.</value></data>
+  <data name="errors.patient.favorite_not_found" xml:space="preserve"><value>Ce favori est introuvable.</value></data>
 </root>

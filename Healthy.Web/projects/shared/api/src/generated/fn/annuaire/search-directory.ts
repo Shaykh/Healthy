@@ -23,12 +23,25 @@ export interface SearchDirectory$Params {
   neighbourhood?: string;
   lat?: number;
   lon?: number;
+
+/**
+ * Rayon de recherche en kilomètres, appliqué seulement avec `lat` et `lon` (RG-022)
+ */
   radiusKm?: number;
   availableBefore?: string;
   maxFeeXof?: number;
   acceptsCmu?: boolean;
-  mode?: string;
-  gender?: string;
+  mode?: 'in_person' | 'teleconsultation' | 'home_visit';
+
+/**
+ * Sexe du praticien (profil) ; sans effet sur les établissements
+ */
+  gender?: 'female' | 'male';
+
+/**
+ * Tri des résultats (RG-021) ; `distance` exige `lat` et `lon`
+ */
+  sort?: 'availability' | 'distance' | 'fee';
 }
 
 export function searchDirectory(http: HttpClient, rootUrl: string, params?: SearchDirectory$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedDirectoryEntries>> {
@@ -49,6 +62,7 @@ export function searchDirectory(http: HttpClient, rootUrl: string, params?: Sear
     rb.query('acceptsCmu', params.acceptsCmu, {});
     rb.query('mode', params.mode, {});
     rb.query('gender', params.gender, {});
+    rb.query('sort', params.sort, {});
   }
 
   return http.request(

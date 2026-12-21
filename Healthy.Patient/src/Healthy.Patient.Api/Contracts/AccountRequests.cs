@@ -29,3 +29,6 @@ public sealed record DependentGuardianRequest(string? Phone, bool LegalRepresent
 
 /// <summary>Corps de <c>supportChangePatientPhone</c> (<c>PhoneChangeInput</c> du contrat).</summary>
 public sealed record PhoneChangeRequest(string? NewPhone, string? IdentityCheck);
+
+/// <summary>Corps de <c>addFavorite</c> (<c>FavoriteInput</c> du contrat).</summary>
+public sealed record FavoriteRequest(Guid? TargetId, string? TargetKind);

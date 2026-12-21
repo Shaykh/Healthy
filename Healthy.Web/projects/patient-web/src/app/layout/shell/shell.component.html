@@ -11,6 +11,13 @@
         />
       </picture>
     </a>
+    <nav class="shell__directory-nav" [attr.aria-label]="'shell.directoryNavigation' | transloco">
+      <a routerLink="/search" routerLinkActive="shell__link--active">{{ 'shell.nav.search' | transloco }}</a>
+      <a routerLink="/coverage" routerLinkActive="shell__link--active">{{ 'shell.nav.coverage' | transloco }}</a>
+      @if (auth.authenticated()) {
+        <a routerLink="/favorites" routerLinkActive="shell__link--active">{{ 'shell.nav.favorites' | transloco }}</a>
+      }
+    </nav>
     @if (session.complete()) {
       <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
         <a routerLink="/profile" routerLinkActive="shell__link--active">{{ 'shell.nav.profile' | transloco }}</a>

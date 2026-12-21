@@ -8,10 +8,11 @@ public sealed class HealthyAuthOptions
 
 #if DEBUG
     /// <summary>
-    /// Realm <c>patients</c> de la pile de développement vu depuis l'émulateur Android (10.0.2.2 est l'hôte de l'émulateur). L'émetteur des jetons est celui
-    /// que Keycloak annonce : la pile se démarre avec <c>KC_HOSTNAME=http://10.0.2.2:8080</c> (voir README de Healthy.Mobile).
+    /// Realm <c>patients</c> de la pile de développement vu depuis l'émulateur ou le téléphone branché en USB (<see cref="DevelopmentHost"/>). L'émetteur des
+    /// jetons est celui que Keycloak annonce : pour l'émulateur, la pile se démarre avec <c>KC_HOSTNAME=http://10.0.2.2:8080</c> ; pour le téléphone, la valeur
+    /// par défaut <c>http://localhost:8080</c> convient (voir README de Healthy.Mobile).
     /// </summary>
-    public const string DefaultAuthority = "http://10.0.2.2:8080/realms/patients";
+    public const string DefaultAuthority = "http://" + DevelopmentHost.Name + ":8080/realms/patients";
 #else
     /// <summary>Realm <c>patients</c> du contrat OpenAPI (<c>securitySchemes</c>) ; à surcharger par la configuration de l'environnement.</summary>
     public const string DefaultAuthority = "https://auth.healthy.ci/realms/patients";

@@ -4,7 +4,11 @@
 export interface ProfessionalProfileInput {
   bio?: string;
   firstName: string;
-  gender?: string;
+
+  /**
+   * Liste fermée (itération 14) ; absent si non renseigné
+   */
+  gender?: 'female' | 'male';
   lastName: string;
   orderNumber?: string;
   profession: string;

@@ -203,6 +203,22 @@ Décisions D1 à D17 du plan : découpage des US (D1), contrat d'abord (D2), sec
 
 Note : [implementation-notes/iteration-13.md](implementation-notes/iteration-13.md) ; cahier de recette : [recette/iteration-13.md](recette/iteration-13.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
 
+## Iteration 14 - Annuaire
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [docs/cadrage/HEALTHY-Architecture-Technique.md](../cadrage/HEALTHY-Architecture-Technique.md) § 3, 7 et 13 : projection `search_entries` (PostGIS, `unaccent`, `pg_trgm`), `public_acts`, `favorites` (RLS par `app.patient_id`), `directory_listings`, `coverage_catalog_versions` ;
+- [docs/cadrage/HEALTHY-Securite.md](../cadrage/HEALTHY-Securite.md) § 4 (POL-100, POL-120 : ABAC `self` pour les favoris, POL-192 : `adminImportCoverageCatalog`) ;
+- [docs/cadrage/HEALTHY-Guide-Conception-Technique.md](../cadrage/HEALTHY-Guide-Conception-Technique.md) A.1 à A.12, B.2, C ;
+- [docs/cadrage/HEALTHY-Specifications-Fonctionnelles-Annuaire.md](../cadrage/HEALTHY-Specifications-Fonctionnelles-Annuaire.md) : US-020 à US-028, RG-020 à RG-029 et § 4 (écrans) ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) : 1 opération ajoutée (`adminImportCoverageCatalog`) ; `searchDirectory`, fiches publiques, favoris et `getCoverageCatalog` complétés (Task 3) ;
+- [docs/events/catalogue-evenements.md](../events/catalogue-evenements.md) § 4 (« Plateforme (itération 14) ») et § 6.2 : `staff.professional-profile-changed`, `directory.listing-changed`, `compliance.coverage-catalog-imported` ;
+- [CLAUDE.md](../../CLAUDE.md) : conventions, langue.
+
+Décisions D1 à D17 du plan : prochaine disponibilité sans agenda (D1), contrat d'abord (D2), projection `search_entries` (D3), alimentation (D4), recherche (D5), fiches (D6), quartiers (D7), favoris (D8), catalogue CMU (D9), écrans patients (D10), itinéraire et partage (D11), cartes (D12), jeu de données de recette (D13), Keycloak 26.8.3 (D14), clôture de l'itération 13 (D15), pile, CI et documentation (D16), traçabilité (D17).
+
+Note : [implementation-notes/iteration-14.md](implementation-notes/iteration-14.md) ; cahier de recette : [recette/iteration-14.md](recette/iteration-14.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -221,3 +237,4 @@ Note : [implementation-notes/iteration-13.md](implementation-notes/iteration-13.
 | 11 | Identité | ✅ Close le 08/12/2026 : tâches 1 à 11 réalisées, revue de fin d'itération traitée (deux tours), recette OK avec réserves (ANO-11-001 corrigée ; CT-11-017 iOS et mesure sur appareil réel à lever au plus tard à la recette de l'itération 13), CI de la PR verte ; branche `iteration/11_identite` (base du diff `cc663bd`) | [iteration-11](implementation-notes/iteration-11.md) |
 | 12 | Professionnels, établissements, vérification | ✅ Close le 11/12/2026 : tâches 1 à 13 réalisées, revue de fin d'itération traitée (REV-12-001 à 007), recette jouée et prononcée OK sans réserve (anomalies RCT-12-01 à 21 corrigées), CI de la PR verte ; branche `iteration/12_professionnels` (base du diff `3edda8a`) | [iteration-12](implementation-notes/iteration-12.md) |
 | 13 | Comptes patients et environnement de recette | 🟡 En cours : Tasks 1 à 3 réalisées (trace, cahier de recette CT-13-001 à 026, contrat et clients régénérés) ; point d'arrêt 1 en attente de validation de l'utilisateur (contrat, textes de consentement) ; branche `iteration/13_comptes_patients` (base du diff `c69aeb0`) | [iteration-13](implementation-notes/iteration-13.md) |
+| 14 | Annuaire | 🟡 En cours : Tasks 1 à 12 et Task 13 Step 1 réalisées, revues de fin d'itération traitées (REV-14-001 à 015) ; recette jouée avant la fusion (18 et 21/12/2026, web sur k3s, mobile sur téléphone USB), sauf CT-14-023 et CT-14-024 ; amorçage de Flux, CT-13-026 partie 1 et clôture des itérations 13 et 14 après la fusion ; branche `iteration/14_annuaire` (base du diff `65457a0`) | [iteration-14](implementation-notes/iteration-14.md) |

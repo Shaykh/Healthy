@@ -1,3 +1,4 @@
+using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Common;
 using Healthy.Directory.Application.DTOs;
 using Healthy.Directory.Application.Mappings;
@@ -23,6 +24,7 @@ public sealed class VerifyEstablishmentCommandHandler(
     IEstablishmentContextAccessor contextAccessor,
     IOutboxWriter outboxWriter,
     IUnitOfWork unitOfWork,
+    ISearchProjector projector,
     TimeProvider timeProvider) : ICommandHandler<VerifyEstablishmentCommand, Result<EstablishmentResponse>>
 {
     public async Task<Result<EstablishmentResponse>> HandleAsync(VerifyEstablishmentCommand command, CancellationToken cancellationToken)
@@ -51,6 +53,7 @@ public sealed class VerifyEstablishmentCommandHandler(
                 AdminAuditEvents.Create(user, liftingSuspension ? "lift-suspension" : "verify", "establishment", establishment.Id.ToString(), null, now, establishment.Id),
                 cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            await projector.RebuildEstablishmentAsync(command.EstablishmentId, cancellationToken);
 
             return Result.Success(establishment.ToResponse(establishment.PublicationBlockers(practitioners)));
         }

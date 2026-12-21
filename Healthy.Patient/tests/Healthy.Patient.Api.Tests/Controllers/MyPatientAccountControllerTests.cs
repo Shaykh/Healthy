@@ -5,13 +5,17 @@ using Healthy.Patient.Api.Controllers;
 using Healthy.Patient.Application.Accounts;
 using Healthy.Patient.Application.Commands.AddDependent;
 using Healthy.Patient.Application.Commands.AddDependentGuardian;
+using Healthy.Patient.Application.Commands.AddFavorite;
 using Healthy.Patient.Application.Commands.RemoveDependent;
+using Healthy.Patient.Application.Commands.RemoveFavorite;
 using Healthy.Patient.Application.Commands.RequestAccountDeletion;
 using Healthy.Patient.Application.Commands.SupportChangePatientPhone;
 using Healthy.Patient.Application.Commands.UpdateDependent;
 using Healthy.Patient.Application.Commands.UpdateMyPatientProfile;
+using Healthy.Patient.Application.Favorites;
 using Healthy.Patient.Application.Queries.GetMyPatientProfile;
 using Healthy.Patient.Application.Queries.ListMyDependents;
+using Healthy.Patient.Application.Queries.ListMyFavorites;
 using Healthy.Patient.Application.Queries.SupportGetAccount;
 using Healthy.Patient.Application.Queries.SupportSearchAccounts;
 using Healthy.Shared.Application.Cqrs;
@@ -171,6 +175,41 @@ public sealed class MyPatientAccountControllerTests
 
         ok.ShouldBeOfType<CreatedResult>().Location.ShouldEndWith($"/dependents/{id}");
         ko.ShouldBeAssignableTo<ObjectResult>()!.StatusCode.ShouldBe(404);
+    }
+
+    [Fact]
+    public async Task Given_Favorites_When_Listing_Then_OkOrProblem()
+    {
+        IReadOnlyList<FavoriteResponse> favorites = [];
+        var ok = await Controller().ListFavorites(Query<ListMyFavoritesQuery, IReadOnlyList<FavoriteResponse>>(Result.Success(favorites)).Object, default);
+        var ko = await Controller().ListFavorites(Query<ListMyFavoritesQuery, IReadOnlyList<FavoriteResponse>>(Result.Failure<IReadOnlyList<FavoriteResponse>>(Failure)).Object, default);
+
+        ok.ShouldBeOfType<OkObjectResult>();
+        ko.ShouldBeAssignableTo<ObjectResult>()!.StatusCode.ShouldBe(404);
+    }
+
+    [Fact]
+    public async Task Given_Favorite_When_Adding_Then_CreatedWithLocationOrProblem()
+    {
+        var response = new FavoriteResponse(Guid.NewGuid(), Guid.NewGuid(), "professional", "Dr Kouassi", true);
+        var request = new FavoriteRequest(response.TargetId, "professional");
+        var ok = await Controller().AddFavorite(Command<AddFavoriteCommand, FavoriteResponse>(Result.Success(response)).Object, request, default);
+        var ko = await Controller().AddFavorite(Command<AddFavoriteCommand, FavoriteResponse>(Result.Failure<FavoriteResponse>(Failure)).Object, request, default);
+
+        ok.ShouldBeOfType<CreatedResult>().Location.ShouldBe($"/api/v1.0/patients/me/favorites/{response.Id}");
+        ko.ShouldBeAssignableTo<ObjectResult>()!.StatusCode.ShouldBe(404);
+    }
+
+    [Fact]
+    public async Task Given_Favorite_When_Removing_Then_NoContentOrProblem()
+    {
+        var removed = new Mock<ICommandHandler<RemoveFavoriteCommand, Result>>();
+        removed.Setup(m => m.HandleAsync(It.IsAny<RemoveFavoriteCommand>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+        var refused = new Mock<ICommandHandler<RemoveFavoriteCommand, Result>>();
+        refused.Setup(m => m.HandleAsync(It.IsAny<RemoveFavoriteCommand>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Failure(Failure));
+
+        (await Controller().RemoveFavorite(removed.Object, Guid.NewGuid(), default)).ShouldBeOfType<NoContentResult>();
+        (await Controller().RemoveFavorite(refused.Object, Guid.NewGuid(), default)).ShouldBeAssignableTo<ObjectResult>()!.StatusCode.ShouldBe(404);
     }
 
     [Fact]

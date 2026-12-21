@@ -2,6 +2,11 @@
   <h1 class="home__title">{{ 'home.title' | transloco }}</h1>
   <p class="home__lead">{{ 'home.lead' | transloco }}</p>
   <p class="home__soon">{{ 'home.soon' | transloco }}</p>
+  <section class="home__find">
+    <p class="home__find-hint">{{ 'home.findHint' | transloco }}</p>
+    <a class="home__find home__cta" routerLink="/search">{{ 'home.findCta' | transloco }}</a>
+    <a class="home__coverage home__cta" routerLink="/coverage">{{ 'home.coverageCta' | transloco }}</a>
+  </section>
   @if (auth.authenticated() && session.loaded() && !session.loadError() && !session.complete()) {
     <section class="home__pending">
       <h2 class="home__pending-title">{{ 'home.pendingTitle' | transloco }}</h2>

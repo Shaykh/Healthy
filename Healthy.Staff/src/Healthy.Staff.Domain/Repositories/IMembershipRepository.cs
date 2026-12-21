@@ -33,6 +33,9 @@ public interface IMembershipRepository
     /// <summary>Liens d'appartenance d'un professionnel, tous établissements confondus (transverse).</summary>
     Task<IReadOnlyList<MembershipLink>> GetLinksAsync(Guid professionalId, CancellationToken cancellationToken = default);
 
+    /// <summary>Établissements ayant au moins une appartenance (lien transverse) : les établissements dont les actes sont à republier (<c>republish-directory</c>).</summary>
+    Task<IReadOnlyList<Guid>> GetLinkedEstablishmentIdsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Liens du professionnel auxquels le rôle <c>practitioner</c> est promis (RG-016).</summary>
     Task<IReadOnlyList<MembershipLink>> GetPendingPractitionerLinksAsync(Guid professionalId, CancellationToken cancellationToken = default);
 }

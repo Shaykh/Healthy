@@ -77,7 +77,7 @@
 
 ### US-028 — Savoir ce que la CMU couvre et où
 **En tant que** patient affilié à la CMU **je veux** savoir quelles prestations sont couvertes et quels établissements sont conventionnés **afin de** limiter mon reste à charge.
-**Couvre** : CI-006, CI-008 · **Règles** : RG-029 · **Politique** : POL-100 · **Contrats** : `getCoverageCatalog`
+**Couvre** : CI-006, CI-008 · **Règles** : RG-029 · **Politique** : POL-100 · **Contrats** : `getCoverageCatalog`, `adminImportCoverageCatalog` (import par l'exploitant, itération 14)
 **Critères d'acceptation**
 - Étant donné le référentiel importé, quand je le consulte, alors sa date de mise à jour est affichée.
 

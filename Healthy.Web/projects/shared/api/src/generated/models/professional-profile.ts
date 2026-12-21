@@ -10,7 +10,11 @@ export interface ProfessionalProfile {
    */
   documents?: Array<DocumentRef>;
   firstName?: string;
-  gender?: string;
+
+  /**
+   * Liste fermée (itération 14) ; absent si non renseigné
+   */
+  gender?: 'female' | 'male';
   id?: string;
   lastName?: string;
   orderNumber?: string;

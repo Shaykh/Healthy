@@ -1,3 +1,4 @@
+using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Common;
 using Healthy.Directory.Domain;
 using Healthy.Directory.Domain.Repositories;
@@ -17,6 +18,7 @@ public sealed class MembershipChangedIntegrationEventHandler(
     IEstablishmentContextAccessor contextAccessor,
     IEstablishmentRepository repository,
     IUnitOfWork unitOfWork,
+    ISearchProjector projector,
     ILogger<MembershipChangedIntegrationEventHandler> logger) : IIntegrationEventHandler<MembershipChangedIntegrationEvent>
 {
     public async Task HandleAsync(MembershipChangedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
@@ -41,7 +43,7 @@ public sealed class MembershipChangedIntegrationEventHandler(
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
-            if (await PublicationRefresh.RunAsync(repository, unitOfWork, establishmentId, cancellationToken))
+            if (await PublicationRefresh.RunAsync(repository, unitOfWork, projector, establishmentId, cancellationToken))
                 logger.LogInformation("Publication status of establishment {EstablishmentId} changed after membership {MembershipId}.", establishmentId, integrationEvent.MembershipId);
         }
     }

@@ -20,6 +20,7 @@ const EN: Translation = {
     verificationFile: 'File',
     suspensions: 'Suspensions',
     referentials: 'Referentials',
+    coverage: 'CMU catalogue',
     support: 'Support',
   },
 };
@@ -37,6 +38,7 @@ const FR: Translation = {
     verificationFile: 'Dossier',
     suspensions: 'Suspensions',
     referentials: 'Référentiels',
+    coverage: 'Catalogue CMU',
     support: 'Support',
   },
 };
@@ -81,6 +83,7 @@ describe('AppBreadcrumbComponent', () => {
           { path: 'verifications/:kind/:id', component: BlankPageComponent },
           { path: 'suspensions', component: BlankPageComponent },
           { path: 'referentials', component: BlankPageComponent },
+          { path: 'coverage', component: BlankPageComponent },
           { path: 'support', component: BlankPageComponent },
         ]),
         provideTransloco({
@@ -131,6 +134,7 @@ describe('AppBreadcrumbComponent', () => {
     ['/verifications/professional/p1', 'File'],
     ['/suspensions', 'Suspensions'],
     ['/referentials', 'Referentials'],
+    ['/coverage', 'CMU catalogue'],
     ['/support', 'Support'],
   ])('Given_PlatformRoute_When_Navigated_Then_CurrentLabelIsTranslated (%s)', async (url, label) => {
     setup();

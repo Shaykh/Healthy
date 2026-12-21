@@ -14,4 +14,8 @@ export const environment: AppEnvironment = {
     realm: 'professionals',
     clientId: 'healthy-pro-web',
   },
+  map: {
+    tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '© OpenStreetMap contributors',
+  },
 };

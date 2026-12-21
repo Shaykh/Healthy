@@ -13,4 +13,8 @@ export const environment: AppEnvironment = {
     realm: runtime.keycloak?.realm ?? 'professionals',
     clientId: runtime.keycloak?.clientId ?? 'healthy-pro-web',
   },
+  map: {
+    tileUrl: runtime.map?.tileUrl || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: runtime.map?.attribution || '© OpenStreetMap contributors',
+  },
 };

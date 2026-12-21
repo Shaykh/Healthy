@@ -11,6 +11,12 @@ window.__env = {
     url: "${PATIENT_WEB_KEYCLOAK_URL:-}",
     realm: "${PATIENT_WEB_KEYCLOAK_REALM:-patients}",
     clientId: "${PATIENT_WEB_KEYCLOAK_CLIENT_ID:-healthy-patient-web}"
+  },
+  directory: {
+    tileUrl: "${PATIENT_WEB_MAP_TILE_URL:-}",
+    attribution: "${PATIENT_WEB_MAP_ATTRIBUTION:-}",
+    directionsUrl: "${PATIENT_WEB_DIRECTIONS_URL:-}",
+    publicBaseUrl: "${HEALTHY_PATIENT_WEB_BASE_URL:-}"
   }
 };
 JS

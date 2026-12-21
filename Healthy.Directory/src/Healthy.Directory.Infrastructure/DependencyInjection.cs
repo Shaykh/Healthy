@@ -8,6 +8,7 @@ using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
+using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Compliance;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,9 @@ public static class DependencyInjection
         services.AddScoped<IPendingVerificationReader, PendingVerificationReader>();
         services.AddScoped<IAdminEstablishmentSearchReader, AdminEstablishmentSearchReader>();
         services.AddScoped<IPractitionerEstablishmentLookup, PractitionerEstablishmentLookup>();
+        services.AddScoped<ISearchProjectionRepository, SearchProjectionRepository>();
+        services.AddScoped<ISearchProjector, SearchProjector>();
+        services.AddScoped<IDirectorySearchReader, DirectorySearchReader>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
         services.AddOutboxProcessor(configuration);
@@ -66,7 +70,11 @@ public static class DependencyInjection
             .AddSubscription<ProfessionalVerifiedIntegrationEvent>("directory.staff.professional-verified", "staff.professional-verified")
             .AddSubscription<ProfessionalSuspendedIntegrationEvent>("directory.staff.professional-suspended", "staff.professional-suspended")
             .AddSubscription<ProfessionalVerificationWithdrawnIntegrationEvent>("directory.staff.professional-verification-withdrawn", "staff.professional-verification-withdrawn")
-            .AddSubscription<VerificationDocumentAddedIntegrationEvent>("directory.compliance.verification-document-added", "compliance.verification-document-added"));
+            .AddSubscription<VerificationDocumentAddedIntegrationEvent>("directory.compliance.verification-document-added", "compliance.verification-document-added")
+            .AddSubscription<ProfessionalProfileChangedIntegrationEvent>("directory.staff.professional-profile-changed", "staff.professional-profile-changed")
+            .AddSubscription<ActChangedIntegrationEvent>("directory.staff.act-changed", "staff.act-changed")
+            .AddSubscription<SlotsChangedIntegrationEvent>("directory.appointment.slots-changed", "appointment.slots-changed")
+            .AddSubscription<CoverageCatalogImportedIntegrationEvent>("directory.compliance.coverage-catalog-imported", "compliance.coverage-catalog-imported"));
 
         return services;
     }

@@ -20,13 +20,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public List<string> AcceptedPaymentMeans { get; set; }
 #endif
-        /// <summary>The acts property</summary>
+        /// <summary>Actes publiés (durée, tarif, acompte, prise en charge CMU, RG-025)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Act>? Acts { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PublicAct>? Acts { get; set; }
 #nullable restore
 #else
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Act> Acts { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PublicAct> Acts { get; set; }
 #endif
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
@@ -46,6 +46,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string DisplayName { get; set; }
 #endif
+        /// <summary>Tarif « à partir de » (acte le plus bas, RG-025), en francs CFA (XOF), entier</summary>
+        public int? FeeMinXof { get; set; }
         /// <summary>The gender property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -56,13 +58,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
-        /// <summary>The practiceSites property</summary>
+        /// <summary>Lieux d&apos;exercice, un par site de chaque établissement publié (position, point de repère, horaires)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Site>? PracticeSites { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite>? PracticeSites { get; set; }
 #nullable restore
 #else
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Site> PracticeSites { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite> PracticeSites { get; set; }
 #endif
         /// <summary>The profession property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -108,12 +110,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "acceptedPaymentMeans", n => { AcceptedPaymentMeans = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
-                { "acts", n => { Acts = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Act>(global::Healthy.Mobile.Core.Api.Generated.Models.Act.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "acts", n => { Acts = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.PublicAct>(global::Healthy.Mobile.Core.Api.Generated.Models.PublicAct.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "bio", n => { Bio = n.GetStringValue(); } },
                 { "displayName", n => { DisplayName = n.GetStringValue(); } },
+                { "feeMinXof", n => { FeeMinXof = n.GetIntValue(); } },
                 { "gender", n => { Gender = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
-                { "practiceSites", n => { PracticeSites = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Site>(global::Healthy.Mobile.Core.Api.Generated.Models.Site.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "practiceSites", n => { PracticeSites = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite>(global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "profession", n => { Profession = n.GetStringValue(); } },
                 { "specialties", n => { Specialties = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "verified", n => { Verified = n.GetBoolValue(); } },
@@ -127,12 +130,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfPrimitiveValues<string>("acceptedPaymentMeans", AcceptedPaymentMeans);
-            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Act>("acts", Acts);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.PublicAct>("acts", Acts);
             writer.WriteStringValue("bio", Bio);
             writer.WriteStringValue("displayName", DisplayName);
+            writer.WriteIntValue("feeMinXof", FeeMinXof);
             writer.WriteStringValue("gender", Gender);
             writer.WriteGuidValue("id", Id);
-            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Site>("practiceSites", PracticeSites);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite>("practiceSites", PracticeSites);
             writer.WriteStringValue("profession", Profession);
             writer.WriteCollectionOfPrimitiveValues<string>("specialties", Specialties);
             writer.WriteBoolValue("verified", Verified);

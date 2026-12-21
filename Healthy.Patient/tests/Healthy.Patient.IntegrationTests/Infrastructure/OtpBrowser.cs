@@ -30,7 +30,7 @@ public sealed partial class OtpBrowser
     public OtpBrowser(string baseUrl)
     {
         _baseUrl = baseUrl;
-        _http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = true, CookieContainer = new CookieContainer() });
+        _http = new HttpClient(new Healthy.Shared.Testing.Web.LoopbackCookieHandler());
         _verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
     }
 

@@ -11,7 +11,7 @@ namespace Healthy.Compliance.Infrastructure.Persistence;
 /// Contexte EF Core de la base <c>HealthyCompliance</c>. Porte l'outbox (<see cref="IHasOutbox"/>) et le store d'idempotence des consommateurs
 /// (<see cref="IProcessedMessageStoreDbContext"/>). Les tables <c>verification_documents</c> et <c>admin_audit_log</c> ne sont pas multi-établissements
 /// (le dossier est désigné par <c>subject_id</c> et contrôlé par <c>IAccessGuard</c>) : ni filtre global, ni RLS d'établissement. <c>consents</c> est transverse au patient
-/// (RLS par <c>app.patient_id</c>, itération 13) ; <c>guardianships</c> est la projection des délégations (D5).
+/// (RLS par <c>app.patient_id</c>, itération 13) ; <c>guardianships</c> est la projection des délégations (D5). <c>coverage_catalog_versions</c> (catalogue CMU, itération 14) : données publiques en ajout seul, sans RLS.
 /// </summary>
 public sealed class ComplianceDbContext(DbContextOptions<ComplianceDbContext> options) : DbContext(options), IHasOutbox, IProcessedMessageStoreDbContext, IGuardianshipsDbContext
 {
@@ -20,6 +20,7 @@ public sealed class ComplianceDbContext(DbContextOptions<ComplianceDbContext> op
     public DbSet<VerificationDocument> VerificationDocuments { get; set; } = null!;
     public DbSet<AdminAuditEntry> AdminAuditLog { get; set; } = null!;
     public DbSet<Consent> Consents { get; set; } = null!;
+    public DbSet<CoverageCatalogVersion> CoverageCatalogVersions { get; set; } = null!;
     public DbSet<GuardianshipEntry> Guardianships { get; set; } = null!;
     public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
     public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; set; } = null!;

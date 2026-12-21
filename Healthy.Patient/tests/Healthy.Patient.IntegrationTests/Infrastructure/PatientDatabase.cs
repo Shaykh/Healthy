@@ -69,6 +69,28 @@ public sealed class PatientDatabase
         return id;
     }
 
+    /// <summary>Insère une ligne de la projection <c>directory_listings</c> (publique, sans RLS) hors contexte.</summary>
+    public async Task SeedListingAsync(string kind, Guid targetId, string displayName, bool published = true)
+    {
+        await using var connection = await OpenAsync(AdminConnectionString);
+        await ExecuteAsync(
+            connection,
+            "INSERT INTO directory_listings (\"TargetKind\", \"TargetId\", \"DisplayName\", \"Published\", \"UpdatedAt\") VALUES (@k, @t, @n, @p, now()) ON CONFLICT DO NOTHING",
+            ("k", kind), ("t", targetId), ("n", displayName), ("p", published));
+    }
+
+    /// <summary>Insère un favori hors RLS.</summary>
+    public async Task<Guid> SeedFavoriteAsync(Guid patientId, string kind = "professional", Guid? targetId = null)
+    {
+        var id = Guid.NewGuid();
+        await using var connection = await OpenAsync(AdminConnectionString);
+        await ExecuteAsync(
+            connection,
+            "INSERT INTO favorites (\"Id\", \"PatientId\", \"TargetKind\", \"TargetId\", \"CreatedAt\") VALUES (@id, @p, @k, @t, now())",
+            ("id", id), ("p", patientId), ("k", kind), ("t", targetId ?? Guid.NewGuid()));
+        return id;
+    }
+
     /// <summary>Insère un lien proche-personne à charge hors RLS.</summary>
     public async Task<Guid> SeedDependencyAsync(Guid guardianId, Guid dependentId, bool legalRepresentative = true)
     {

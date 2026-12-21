@@ -10,6 +10,8 @@ namespace Healthy.Compliance.Infrastructure.Persistence.Repositories;
 /// <summary>Journal d'audit en ajout seul : la ligne est validée aussitôt ; un doublon d'événement d'origine donne <c>Duplicate</c>.</summary>
 public sealed class AdminAuditRepository(ComplianceDbContext context) : IAdminAuditRepository
 {
+    public void Stage(AdminAuditEntry entry) => context.AdminAuditLog.Add(entry);
+
     public async Task<Result> AppendAsync(AdminAuditEntry entry, CancellationToken cancellationToken = default)
     {
         try

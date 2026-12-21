@@ -4,7 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { getConsentRequirements, getMyPatientProfile, listMyConsents, listMyDependents, listReferentials } from '@healthy/shared/api';
+import { getConsentRequirements, getMyPatientProfile, listMyConsents, listMyDependents, listMyFavorites, listReferentials } from '@healthy/shared/api';
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { provideTestTransloco } from '@healthy/shared/i18n';
 import { routes } from './app.routes';
@@ -52,8 +52,28 @@ describe('routes', () => {
   });
 });
 
+describe('private route without Keycloak', () => {
+  it('Given_NoKeycloak_When_TheFavoritesAreOpened_Then_TheScreenLoadsInTheShell', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideTestTransloco({ en: FULL_EN }),
+        provideFakeApi(new FakeApi().on(listMyFavorites, () => [])),
+        { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
+      ],
+    });
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/favorites');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect((harness.fixture.nativeElement as HTMLElement).querySelector('hy-favorites')).not.toBeNull();
+  });
+});
+
 describe('routes with Keycloak enabled (D11)', () => {
-  const navigate = async (authenticated: boolean): Promise<{ el: HTMLElement; login: ReturnType<typeof vi.fn> }> => {
+  const navigate = async (authenticated: boolean, url = '/'): Promise<{ el: HTMLElement; login: ReturnType<typeof vi.fn> }> => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
@@ -68,18 +88,48 @@ describe('routes with Keycloak enabled (D11)', () => {
     const login = vi.fn();
     auth.login = login;
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/');
+    await harness.navigateByUrl(url);
     await harness.fixture.whenStable();
     harness.detectChanges();
     return { el: harness.fixture.nativeElement as HTMLElement, login };
   };
 
-  it('Given_NoSession_When_TheRootUrlIsOpened_Then_TheGuardRedirectsToKeycloakAndNothingIsDisplayed', async () => {
-    const { el, login } = await navigate(false);
+  it('Given_NoSession_When_AProtectedUrlIsOpened_Then_TheGuardRedirectsToKeycloakAndNothingIsDisplayed', async () => {
+    const { el, login } = await navigate(false, '/profile');
 
     expect(login).toHaveBeenCalledOnce();
     expect(el.querySelector('hy-shell')).toBeNull();
   });
+
+  it('Given_NoSession_When_TheRootUrlIsOpened_Then_TheHomePageIsPublic', async () => {
+    const { el, login } = await navigate(false);
+
+    expect(login).not.toHaveBeenCalled();
+    expect(el.querySelector('hy-shell')).not.toBeNull();
+    expect(el.querySelector('h1.home__title')?.textContent).toContain('Welcome');
+  });
+
+  it.each([
+    ['/search', 'hy-search'],
+    ['/directory/professionals/p-1', 'hy-professional-profile'],
+    ['/directory/establishments/e-1', 'hy-establishment-profile'],
+    ['/coverage', 'hy-cmu-coverage'],
+  ])('Given_NoSession_When_APublicDirectoryUrlIsOpened_Then_NoLoginIsRequired (%s)', async (url, selector) => {
+    const { el, login } = await navigate(false, url);
+
+    expect(login).not.toHaveBeenCalled();
+    expect(el.querySelector('hy-shell')).not.toBeNull();
+    expect(el.querySelector(selector)).not.toBeNull();
+  });
+
+  it.each(['/favorites', '/profile', '/dependents', '/consents', '/account-deletion', '/onboarding/profile'])(
+    'Given_NoSession_When_APrivateUrlIsOpened_Then_TheLoginIsRequestedBackToThatUrl (%s)',
+    async (url) => {
+      const { login } = await navigate(false, url);
+
+      expect(login).toHaveBeenCalledWith(url);
+    },
+  );
 
   it('Given_ASessionWithoutProfile_When_TheRootUrlIsOpened_Then_TheHomePageRemindsToFinishTheRegistration', async () => {
     const { el, login } = await navigate(true);

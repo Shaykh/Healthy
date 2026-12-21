@@ -3,7 +3,7 @@ package ci.healthy.keycloak.it;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
-import java.net.CookieManager;
+import java.net.CookieHandler;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
@@ -14,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -33,7 +35,7 @@ final class OidcBrowser {
     private static final Pattern FORM_ACTION = Pattern.compile("<form[^>]*action=\"([^\"]*)\"");
     private static final Pattern REGISTRATION_LINK = Pattern.compile("href=\"([^\"]*login-actions/registration[^\"]*)\"");
 
-    private final HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager())
+    private final HttpClient http = HttpClient.newBuilder().cookieHandler(new LocalCookieJar())
             .followRedirects(HttpClient.Redirect.NEVER).build();
     private final String realm;
     private final String clientId;
@@ -188,5 +190,46 @@ final class OidcBrowser {
             map.put(keyValues[i], keyValues[i + 1]);
         }
         return map;
+    }
+
+    /**
+     * Pot à cookies du test : Keycloak 26 marque ses cookies {@code Secure; SameSite=None} même en HTTP, et {@code java.net.CookieManager}
+     * ne renvoie jamais un cookie {@code Secure} sur {@code http://} (les navigateurs font exception pour {@code localhost}). Ce pot garde donc les
+     * cookies par nom, sans tenir compte de {@code Secure} ni du chemin (un seul realm par navigateur).
+     */
+    private static final class LocalCookieJar extends CookieHandler {
+        private final Map<String, String> cookies = new ConcurrentHashMap<>();
+
+        @Override
+        public Map<String, List<String>> get(URI uri, Map<String, List<String>> requestHeaders) {
+            if (cookies.isEmpty()) {
+                return Map.of();
+            }
+            return Map.of("Cookie", List.of(cookies.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).collect(Collectors.joining("; "))));
+        }
+
+        @Override
+        public void put(URI uri, Map<String, List<String>> responseHeaders) {
+            for (var header : responseHeaders.entrySet()) {
+                if (header.getKey() == null || !"Set-Cookie".equalsIgnoreCase(header.getKey())) {
+                    continue;
+                }
+                for (var raw : header.getValue()) {
+                    var pair = raw.split(";", 2)[0];
+                    var separator = pair.indexOf('=');
+                    if (separator < 0) {
+                        continue;
+                    }
+                    var name = pair.substring(0, separator).trim();
+                    var value = pair.substring(separator + 1).trim();
+                    var lower = raw.toLowerCase();
+                    if (value.isEmpty() || lower.contains("max-age=0") || lower.contains("1970")) {
+                        cookies.remove(name);
+                    } else {
+                        cookies.put(name, value);
+                    }
+                }
+            }
+        }
     }
 }

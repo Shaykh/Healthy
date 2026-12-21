@@ -1,0 +1,219 @@
+<section class="search">
+  <h1 class="search__title">{{ 'directory.search.title' | transloco }}</h1>
+  <p class="search__lead">{{ 'directory.search.lead' | transloco }}</p>
+
+  <form class="search__form" (submit)="submit($event, query.value)" novalidate>
+    <mat-form-field class="search__query-field">
+      <mat-label>{{ 'directory.search.queryLabel' | transloco }}</mat-label>
+      <input
+        matInput
+        #query
+        type="search"
+        class="search__query"
+        [value]="filters().q"
+        [placeholder]="'directory.search.queryPlaceholder' | transloco"
+      />
+    </mat-form-field>
+    <button mat-flat-button type="submit" class="search__submit">{{ 'directory.search.submit' | transloco }}</button>
+  </form>
+
+  @if (shortcuts().length > 0) {
+    <div class="search__shortcuts" role="group" [attr.aria-label]="'directory.search.shortcuts' | transloco">
+      @for (specialty of shortcuts(); track specialty.code) {
+        <button
+          mat-stroked-button
+          type="button"
+          class="search__shortcut"
+          [attr.aria-pressed]="filters().specialty === specialty.code"
+          (click)="apply({ specialty: filters().specialty === specialty.code ? '' : specialty.code })"
+        >
+          {{ specialty.label }}
+        </button>
+      }
+    </div>
+  }
+
+  <fieldset class="search__filters">
+    <legend class="search__filters-title">{{ 'directory.search.filtersTitle' | transloco }}</legend>
+    <mat-form-field floatLabel="always">
+      <mat-label>{{ 'directory.search.specialtyLabel' | transloco }}</mat-label>
+      <select matNativeControl class="search__specialty" (change)="apply({ specialty: selectValue($event) })">
+        <option value="">{{ 'directory.search.anySpecialty' | transloco }}</option>
+        @for (specialty of referentials.specialties(); track specialty.code) {
+          <option [value]="specialty.code" [selected]="filters().specialty === specialty.code">{{ specialty.label }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <mat-form-field floatLabel="always">
+      <mat-label>{{ 'directory.search.communeLabel' | transloco }}</mat-label>
+      <select matNativeControl class="search__commune" (change)="onCommune(selectValue($event))">
+        <option value="">{{ 'directory.search.anyCommune' | transloco }}</option>
+        @for (commune of referentials.communes(); track commune.code) {
+          <option [value]="commune.code" [selected]="filters().commune === commune.code">{{ commune.label }}</option>
+        }
+      </select>
+    </mat-form-field>
+    @if (neighbourhoods().length > 0) {
+      <mat-form-field floatLabel="always">
+        <mat-label>{{ 'directory.search.neighbourhoodLabel' | transloco }}</mat-label>
+        <select matNativeControl class="search__neighbourhood" (change)="apply({ neighbourhood: selectValue($event) })">
+          <option value="">{{ 'directory.search.anyNeighbourhood' | transloco }}</option>
+          @for (neighbourhood of neighbourhoods(); track neighbourhood.code) {
+            <option [value]="neighbourhood.code" [selected]="filters().neighbourhood === neighbourhood.code">{{ neighbourhood.label }}</option>
+          }
+        </select>
+      </mat-form-field>
+    }
+    <mat-form-field>
+      <mat-label>{{ 'directory.search.maxFee' | transloco }}</mat-label>
+      <input matInput type="number" min="0" step="500" inputmode="numeric" class="search__max-fee" [value]="filters().maxFeeXof ?? ''" (change)="onFee($event)" />
+    </mat-form-field>
+    <mat-form-field floatLabel="always">
+      <mat-label>{{ 'directory.search.gender.label' | transloco }}</mat-label>
+      <select matNativeControl class="search__gender" (change)="apply({ gender: $any(selectValue($event)) })">
+        <option value="">{{ 'directory.search.gender.any' | transloco }}</option>
+        <option value="female" [selected]="filters().gender === 'female'">{{ 'directory.search.gender.female' | transloco }}</option>
+        <option value="male" [selected]="filters().gender === 'male'">{{ 'directory.search.gender.male' | transloco }}</option>
+      </select>
+    </mat-form-field>
+    <mat-form-field floatLabel="always">
+      <mat-label>{{ 'directory.search.mode.label' | transloco }}</mat-label>
+      <select matNativeControl class="search__mode" (change)="apply({ mode: $any(selectValue($event)) })">
+        <option value="">{{ 'directory.search.mode.any' | transloco }}</option>
+        <option value="in_person" [selected]="filters().mode === 'in_person'">{{ 'directory.search.mode.in_person' | transloco }}</option>
+        <option value="teleconsultation" [selected]="filters().mode === 'teleconsultation'">{{ 'directory.search.mode.teleconsultation' | transloco }}</option>
+        <option value="home_visit" [selected]="filters().mode === 'home_visit'">{{ 'directory.search.mode.home_visit' | transloco }}</option>
+      </select>
+    </mat-form-field>
+    <mat-form-field floatLabel="always">
+      <mat-label>{{ 'directory.search.sort.label' | transloco }}</mat-label>
+      <select matNativeControl class="search__sort" (change)="apply({ sort: $any(selectValue($event)) })">
+        <option value="availability" [selected]="filters().sort === 'availability'">{{ 'directory.search.sort.availability' | transloco }}</option>
+        <option value="distance" [disabled]="!hasPosition()" [selected]="filters().sort === 'distance'">{{ 'directory.search.sort.distance' | transloco }}</option>
+        <option value="fee" [selected]="filters().sort === 'fee'">{{ 'directory.search.sort.fee' | transloco }}</option>
+      </select>
+    </mat-form-field>
+    <label class="search__check">
+      <input type="checkbox" class="search__cmu" [checked]="filters().acceptsCmu" (change)="apply({ acceptsCmu: $any($event.target).checked })" />
+      {{ 'directory.search.cmuOnly' | transloco }}
+    </label>
+  </fieldset>
+
+  <div class="search__around-row">
+    @if (hasPosition()) {
+      <p class="search__around-active">{{ 'directory.search.aroundActive' | transloco: { km: filters().radiusKm } }}</p>
+      <mat-form-field class="search__radius-field">
+        <mat-label>{{ 'directory.search.radius' | transloco }}</mat-label>
+        <input matInput type="number" inputmode="numeric" class="search__radius" [min]="bounds.min" [max]="bounds.max" step="1" [value]="filters().radiusKm" (change)="onRadius($event)" />
+      </mat-form-field>
+      <button mat-button type="button" class="search__clear-position" (click)="clearPosition()">{{ 'directory.search.clearPosition' | transloco }}</button>
+    } @else {
+      <button mat-stroked-button type="button" class="search__around" [disabled]="locating()" (click)="locate()">
+        {{ (locating() ? 'directory.search.locating' : 'directory.search.aroundMe') | transloco }}
+      </button>
+    }
+    <label class="search__check">
+      <input type="checkbox" class="search__reduced" [checked]="reduced.enabled()" (change)="onReduced($event)" />
+      {{ 'directory.search.reducedData' | transloco }}
+    </label>
+  </div>
+  @if (positionError(); as message) {
+    <app-ui-notice severity="warning" class="search__position-error">{{ message }}</app-ui-notice>
+  }
+  @if (reduced.enabled()) {
+    <p class="search__reduced-hint">{{ 'directory.search.reducedDataHint' | transloco }}</p>
+  }
+
+  @if (!reduced.enabled()) {
+    <div class="search__views" role="group" [attr.aria-label]="'directory.search.viewLabel' | transloco">
+      <!-- La vue active est remplie, l'autre est en contour (ANO-14-06) ; un clic sur la vue active ne change rien. -->
+      <button
+        type="button"
+        class="search__view-list"
+        [matButton]="filters().view === 'list' ? 'filled' : 'outlined'"
+        [attr.aria-pressed]="filters().view === 'list'"
+        (click)="apply({ view: 'list', page: filters().page })"
+      >
+        {{ 'directory.search.list' | transloco }}
+      </button>
+      <button
+        type="button"
+        class="search__view-map"
+        [matButton]="filters().view === 'map' ? 'filled' : 'outlined'"
+        [attr.aria-pressed]="filters().view === 'map'"
+        (click)="apply({ view: 'map', page: filters().page })"
+      >
+        {{ 'directory.search.map.label' | transloco }}
+      </button>
+    </div>
+  } @else if (filters().view === 'map') {
+    <app-ui-notice severity="info" class="search__map-disabled">{{ 'directory.search.map.disabled' | transloco }}</app-ui-notice>
+  }
+
+  @if (loading()) {
+    <p class="search__loading" role="status">{{ 'directory.search.loading' | transloco }}</p>
+  }
+  @if (error(); as message) {
+    <app-ui-notice severity="danger" class="search__error">
+      {{ message }}
+      <button mat-button type="button" class="search__retry" (click)="retry()">{{ 'directory.search.retry' | transloco }}</button>
+    </app-ui-notice>
+  } @else if (result() !== null) {
+    <p class="search__count" role="status">{{ 'directory.search.results' | transloco: { count: total() } }}</p>
+    @if (items().length === 0) {
+      <section class="search__empty">
+        <h2 class="search__empty-title">{{ 'directory.search.empty.title' | transloco }}</h2>
+        <p>{{ 'directory.search.empty.text' | transloco }}</p>
+        <div class="search__empty-actions">
+          @if (canWiden()) {
+            <button mat-stroked-button type="button" class="search__widen" (click)="apply({ radiusKm: widerRadius() })">
+              {{ 'directory.search.empty.widenRadius' | transloco: { km: widerRadius() } }}
+            </button>
+          }
+          @if (filters().commune) {
+            <button mat-stroked-button type="button" class="search__clear-commune" (click)="onCommune('')">{{ 'directory.search.empty.clearCommune' | transloco }}</button>
+          }
+          <button mat-button type="button" class="search__clear-filters" (click)="clearFilters()">{{ 'directory.search.empty.clearFilters' | transloco }}</button>
+        </div>
+      </section>
+    } @else if (showMap()) {
+      <div class="search__map">
+        <app-ui-map
+          class="search__map-canvas"
+          [markers]="markers()"
+          [userPosition]="userPosition()"
+          [ariaLabel]="'directory.search.map.aria' | transloco"
+          [errorLabel]="'directory.search.map.error' | transloco"
+          (markerSelect)="select($event)"
+        />
+        @if (withoutPosition() > 0) {
+          <p class="search__map-note">{{ 'directory.search.map.noPosition' | transloco: { count: withoutPosition() } }}</p>
+        }
+        @if (preview(); as entry) {
+          <aside class="search__preview" [attr.aria-label]="entry.displayName">
+            <hy-result-card [entry]="entry" />
+            <a mat-flat-button class="search__preview-open" [routerLink]="link(entry)">{{ 'directory.search.map.previewOpen' | transloco }}</a>
+            <button mat-button type="button" class="search__preview-close" (click)="previewKey.set(null)">{{ 'directory.search.map.previewClose' | transloco }}</button>
+          </aside>
+        }
+      </div>
+    } @else {
+      <ul class="search__results">
+        @for (entry of items(); track entry.kind + ':' + entry.id) {
+          <li class="result-card"><hy-result-card [entry]="entry" /></li>
+        }
+      </ul>
+    }
+    @if (pages() > 1) {
+      <nav class="search__pages" [attr.aria-label]="'directory.search.resultsPage' | transloco: { page: filters().page, pages: pages() }">
+        @if (filters().page > 1) {
+          <button mat-stroked-button type="button" class="search__previous" (click)="go(filters().page - 1)">{{ 'directory.search.previous' | transloco }}</button>
+        }
+        <span class="search__page">{{ 'directory.search.resultsPage' | transloco: { page: filters().page, pages: pages() } }}</span>
+        @if (filters().page < pages()) {
+          <button mat-stroked-button type="button" class="search__next" (click)="go(filters().page + 1)">{{ 'directory.search.next' | transloco }}</button>
+        }
+      </nav>
+    }
+  }
+</section>

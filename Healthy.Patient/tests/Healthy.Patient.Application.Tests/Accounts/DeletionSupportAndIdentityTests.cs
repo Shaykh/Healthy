@@ -180,7 +180,7 @@ public sealed class DeletionSupportAndIdentityTests
     }
 
     private AccountDeletionProcessor Processor(PassThroughDue due) =>
-        new(due, _w.Repository, _w.Outbox, _w.UnitOfWork, _w.Time, NullLogger<AccountDeletionProcessor>.Instance);
+        new(due, _w.Repository, _w.Outbox, _w.UnitOfWork, _w.Time, NullLogger<AccountDeletionProcessor>.Instance, new Favorites.InMemoryFavoriteRepository());
 
     [Fact]
     public async Task Given_DueAccountWithDependents_When_Processing_Then_AnonymisedLinksRemovedAndOnlySoleDependentAnonymised()
@@ -237,7 +237,7 @@ public sealed class DeletionSupportAndIdentityTests
         (await Request().HandleAsync(new RequestAccountDeletionCommand(), CancellationToken.None)).IsSuccess.ShouldBeTrue();
         _w.Time.Now = AccountWorld.Now.AddDays(31);
         var unitOfWork = new SnapshotUnitOfWork(() => $"{sole.Status}|{_w.Repository.Dependencies.Count}");
-        var processor = new AccountDeletionProcessor(new PassThroughDue(_w), _w.Repository, _w.Outbox, unitOfWork, _w.Time, NullLogger<AccountDeletionProcessor>.Instance);
+        var processor = new AccountDeletionProcessor(new PassThroughDue(_w), _w.Repository, _w.Outbox, unitOfWork, _w.Time, NullLogger<AccountDeletionProcessor>.Instance, new Favorites.InMemoryFavoriteRepository());
 
         (await processor.ProcessAsync(account.Id, CancellationToken.None)).ShouldBeTrue();
 

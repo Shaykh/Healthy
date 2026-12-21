@@ -475,7 +475,10 @@ namespace Healthy.Staff.Infrastructure.Migrations
 
                     b.HasIndex("Status", "SubmittedAt");
 
-                    b.ToTable("Professionals", (string)null);
+                    b.ToTable("Professionals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Professionals_Gender", "\"Gender\" IN ('female', 'male')");
+                        });
                 });
 
             modelBuilder.Entity("Healthy.Staff.Domain.ProfessionalDocument", b =>

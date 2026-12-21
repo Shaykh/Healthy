@@ -5,7 +5,7 @@ using Shouldly;
 namespace Healthy.Shared.ArchitectureTests;
 
 /// <summary>
-/// Contrat des 32 événements de la plateforme (itérations 12 et 13, critère d'acceptation 7, CT-12-023, REV-12-003) : pour chacun, l'ensemble <b>exact</b> des
+/// Contrat des 36 événements de la plateforme (itérations 12 et 13, critère d'acceptation 7, CT-12-023, REV-12-003) : pour chacun, l'ensemble <b>exact</b> des
 /// propriétés publiques propres à l'événement (hors enveloppe <see cref="IntegrationEvent"/>) et la classification de la fiche du § 4 du catalogue
 /// (<c>docs/events/catalogue-evenements.md</c>, « Plateforme (itération 12) »). Un champ ajouté, retiré ou renommé, ou une classification modifiée, fait échouer le test :
 /// la fiche du catalogue doit alors être corrigée d'abord. <c>EstablishmentId</c> appartient à l'enveloppe. La routing key de chaque événement est vérifiée
@@ -21,6 +21,7 @@ public sealed class PlatformEventContractTests
     private static readonly (string Type, DataClassification Classification, string[] Fields)[] Contract =
     [
         ("Staff.ProfessionalRegisteredIntegrationEvent", DataClassification.Personal, ["Email", "FirstName", "LastName", "ProfessionalId"]),
+        ("Staff.ProfessionalProfileChangedIntegrationEvent", DataClassification.Public, ["Bio", "DisplayName", "Gender", "Profession", "ProfessionalId", "SpecialtyCodes"]),
         ("Staff.ProfessionalSubmittedIntegrationEvent", DataClassification.Internal, ["ProfessionalId", "SubmittedAt"]),
         ("Staff.ProfessionalVerifiedIntegrationEvent", DataClassification.Internal, ["Profession", "ProfessionalId", "SpecialtyCodes", "VerifiedAt", "VerifiedBy"]),
         ("Staff.ProfessionalRejectedIntegrationEvent", DataClassification.Internal, ["ProfessionalId", "Reason", "RejectedAt"]),
@@ -52,6 +53,9 @@ public sealed class PlatformEventContractTests
         ("Patient.PatientAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
         ("Compliance.ConsentGrantedIntegrationEvent", DataClassification.Personal, ["ConsentId", "GrantedByPatientId", "Kind", "PatientId", "Version"]),
         ("Compliance.ConsentRevokedIntegrationEvent", DataClassification.Personal, ["ConsentId", "GrantedByPatientId", "Kind", "PatientId", "Version"]),
+        ("Directory.DirectoryListingChangedIntegrationEvent", DataClassification.Public, ["DisplayName", "Kind", "Published", "TargetId"]),
+        ("Compliance.CoverageCatalogImportedIntegrationEvent", DataClassification.Public, ["ConventionedEstablishmentIds", "ImportedAt", "ReferenceDate", "VersionId"]),
+        ("Appointment.SlotsChangedIntegrationEvent", DataClassification.Public, ["NextAvailableAt", "ProfessionalId", "SiteId"]),
     ];
 
     public static TheoryData<string> EventTypes()
@@ -69,13 +73,14 @@ public sealed class PlatformEventContractTests
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
 
     [Fact]
-    public void Given_PlatformEvents_When_Counting_Then_ThereAreThirtyTwoAndTheyAreExactlyTheOnesOfTheNamespaces()
+    public void Given_PlatformEvents_When_Counting_Then_ThereAreThirtySixAndTheyAreExactlyTheOnesOfTheNamespaces()
     {
-        Contract.Length.ShouldBe(32);
+        Contract.Length.ShouldBe(36);
         var platform = EventsAssembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t))
             .Where(t => t.Namespace is "Healthy.Shared.IntegrationEvents.Directory" or "Healthy.Shared.IntegrationEvents.Compliance"
                         || (t.Namespace == "Healthy.Shared.IntegrationEvents.Patient" && t.Name is not ("PatientCreatedIntegrationEvent" or "PatientUpdatedIntegrationEvent"))
+                        || t.Name == "SlotsChangedIntegrationEvent"
                         || (t.Namespace == "Healthy.Shared.IntegrationEvents.Staff" && t.Name is not ("StaffCreatedIntegrationEvent" or "StaffUpdatedIntegrationEvent")))
             .Select(t => $"{t.Namespace!["Healthy.Shared.IntegrationEvents.".Length..]}.{t.Name}")
             .Order(StringComparer.Ordinal);

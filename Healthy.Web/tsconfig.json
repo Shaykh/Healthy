@@ -23,7 +23,8 @@
       "@healthy/shared/auth": ["./projects/shared/auth/index.ts"],
       "@healthy/shared/ui": ["./projects/shared/ui/index.ts"],
       "@healthy/shared/establishment": ["./projects/shared/establishment/index.ts"],
-      "@healthy/shared/api": ["./projects/shared/api/index.ts"]
+      "@healthy/shared/api": ["./projects/shared/api/index.ts"],
+      "@healthy/shared/map": ["./projects/shared/map/index.ts"]
     }
   },
   "angularCompilerOptions": {

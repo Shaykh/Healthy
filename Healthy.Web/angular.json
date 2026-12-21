@@ -219,8 +219,10 @@
             "styles": [
               "../Healthy.DesignSystem/dist/css/healthy-tokens.css",
               "projects/patient-web/src/styles.scss",
-              "node_modules/@material-symbols/font-400/rounded.css"
+              "node_modules/@material-symbols/font-400/rounded.css",
+              "node_modules/leaflet/dist/leaflet.css"
             ],
+            "allowedCommonJsDependencies": ["leaflet"],
             "scripts": [],
             "stylePreprocessorOptions": {
               "includePaths": [
@@ -351,8 +353,10 @@
             "styles": [
               "../Healthy.DesignSystem/dist/css/healthy-tokens.css",
               "projects/pro-portal/src/styles.scss",
-              "node_modules/@material-symbols/font-400/rounded.css"
+              "node_modules/@material-symbols/font-400/rounded.css",
+              "node_modules/leaflet/dist/leaflet.css"
             ],
+            "allowedCommonJsDependencies": ["leaflet"],
             "scripts": [],
             "stylePreprocessorOptions": {
               "includePaths": [

@@ -12,7 +12,10 @@
       "profile": "Mon profil",
       "dependents": "Mes proches",
       "consents": "Mes consentements",
-      "accountDeletion": "Supprimer mon compte"
+      "accountDeletion": "Supprimer mon compte",
+      "search": "Trouver un praticien",
+      "coverage": "Couverture CMU",
+      "favorites": "Mes favoris"
     },
     "deletionCancelled": {
       "title": "Suppression annulée",
@@ -23,7 +26,8 @@
       "title": "Consentement retiré",
       "text": "Sans vos consentements d'inscription, seule la recherche de professionnels est possible.",
       "link": "Gérer mes consentements"
-    }
+    },
+    "directoryNavigation": "Navigation de l'annuaire"
   },
   "home": {
     "title": "Bienvenue sur Seneya",
@@ -31,7 +35,10 @@
     "soon": "Les services arrivent bientôt. Cette page est le point de départ de votre espace patient.",
     "pendingTitle": "Compte créé, inscription à terminer",
     "pendingText": "Votre compte est prêt. Complétez votre profil puis acceptez les consentements pour accéder à votre espace.",
-    "continue": "Terminer mon inscription"
+    "continue": "Terminer mon inscription",
+    "findCta": "Trouver un praticien",
+    "findHint": "Recherchez par nom, spécialité ou lieu, sans compte.",
+    "coverageCta": "Ce que couvre la CMU"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -44,7 +51,12 @@
     "profile": "Mon profil",
     "dependents": "Mes proches",
     "consents": "Mes consentements",
-    "accountDeletion": "Supprimer mon compte"
+    "accountDeletion": "Supprimer mon compte",
+    "search": "Trouver un praticien",
+    "professional": "Praticien",
+    "establishment": "Établissement",
+    "coverage": "Couverture CMU",
+    "favorites": "Mes favoris"
   },
   "form": {
     "required": "Ce champ est obligatoire.",
@@ -241,5 +253,181 @@
     "requestedTitle": "Suppression demandée",
     "requestedText": "Votre compte sera supprimé le {{date}}. Vous êtes déconnecté ; reconnectez-vous avant cette date pour annuler la demande.",
     "logout": "Quitter"
+  },
+  "directory": {
+    "search": {
+      "title": "Trouver un praticien ou un établissement",
+      "lead": "Recherchez par nom, spécialité, commune ou autour de vous. Aucun compte nécessaire.",
+      "queryLabel": "Nom, spécialité ou établissement",
+      "queryPlaceholder": "Par exemple : pédiatre",
+      "submit": "Rechercher",
+      "shortcuts": "Spécialités courantes",
+      "specialtyLabel": "Spécialité",
+      "anySpecialty": "Toutes les spécialités",
+      "filtersTitle": "Filtres",
+      "communeLabel": "Commune",
+      "anyCommune": "Toutes les communes",
+      "neighbourhoodLabel": "Quartier",
+      "anyNeighbourhood": "Tous les quartiers",
+      "cmuOnly": "CMU acceptée",
+      "maxFee": "Tarif maximal (XOF)",
+      "gender": {
+        "label": "Sexe du praticien",
+        "any": "Indifférent",
+        "female": "Femme",
+        "male": "Homme"
+      },
+      "mode": {
+        "label": "Type de consultation",
+        "any": "Indifférent",
+        "in_person": "Au cabinet",
+        "teleconsultation": "Téléconsultation",
+        "home_visit": "À domicile"
+      },
+      "sort": {
+        "label": "Trier par",
+        "availability": "Disponibilité",
+        "distance": "Distance",
+        "fee": "Tarif"
+      },
+      "aroundMe": "Autour de moi",
+      "locating": "Localisation en cours…",
+      "aroundActive": "Autour de vous, dans un rayon de {{km}} km",
+      "clearPosition": "Arrêter la recherche autour de moi",
+      "radius": "Rayon (km)",
+      "positionDenied": "La position n'a pas été partagée. Choisissez plutôt une commune.",
+      "positionUnavailable": "La position n'est pas disponible sur cet appareil. Choisissez plutôt une commune.",
+      "reducedData": "Mode données réduites",
+      "reducedDataHint": "Liste seule, moins de détails, sans carte : économise vos données mobiles.",
+      "viewLabel": "Affichage",
+      "list": "Liste",
+      "map": {
+        "label": "Carte",
+        "aria": "Carte des résultats",
+        "error": "La carte n’a pas pu être chargée. La liste reste disponible.",
+        "disabled": "La carte est désactivée en mode données réduites. Désactivez le mode pour voir les résultats sur une carte.",
+        "noPosition": "{{count}} résultat(s) sans position connue ne figurent pas sur la carte.",
+        "empty": "Aucun résultat n’a de position connue.",
+        "previewOpen": "Ouvrir la fiche",
+        "previewClose": "Fermer l'aperçu"
+      },
+      "results": "{{count}} résultat(s)",
+      "resultsPage": "Page {{page}} sur {{pages}}",
+      "loading": "Recherche en cours…",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "error": "La recherche n'a pas pu aboutir.",
+      "retry": "Réessayer",
+      "empty": {
+        "title": "Aucun résultat",
+        "text": "Rien ne correspond à votre recherche. Élargissez la zone ou assouplissez un filtre.",
+        "widenRadius": "Élargir à {{km}} km",
+        "clearCommune": "Chercher dans toutes les communes",
+        "clearFilters": "Effacer les filtres"
+      }
+    },
+    "card": {
+      "professional": "Praticien",
+      "establishment": "Établissement",
+      "verified": "Vérifié",
+      "cmu": "CMU acceptée",
+      "feeFrom": "À partir de {{fee}} XOF",
+      "distanceKm": "À {{value}} km",
+      "distanceM": "À {{value}} m",
+      "landmark": "Près de : {{landmark}}",
+      "open": "Voir la fiche"
+    },
+    "common": {
+      "loading": "Chargement…",
+      "retry": "Réessayer",
+      "verifiedTitle": "Profil vérifié",
+      "notVerified": "Non vérifié",
+      "itinerary": "Itinéraire",
+      "itineraryCopied": "Adresse copiée : {{text}}",
+      "itineraryNothing": "Aucune adresse ni point de repère n'est connu pour ce lieu.",
+      "copyFailed": "La copie a échoué. Sélectionnez le texte et copiez-le à la main.",
+      "share": "Partager",
+      "copyLink": "Copier le lien",
+      "linkCopied": "Lien copié.",
+      "favoriteAdd": "Ajouter à mes favoris",
+      "favoriteRemove": "Retirer de mes favoris",
+      "favoriteSignIn": "Se connecter pour ajouter aux favoris",
+      "favoriteAdded": "Ajouté à vos favoris.",
+      "favoriteRemoved": "Retiré de vos favoris.",
+      "site": "Lieu",
+      "address": "Adresse",
+      "landmark": "Point de repère",
+      "hours": "Horaires d'ouverture",
+      "noHours": "Non précisés",
+      "noAddress": "Adresse non précisée",
+      "noPosition": "Position non précisée",
+      "mapAria": "Carte du lieu",
+      "mapError": "La carte n’a pas pu être chargée.",
+      "mapDisabled": "La carte est désactivée en mode données réduites."
+    },
+    "professional": {
+      "title": "Fiche du praticien",
+      "specialties": "Spécialités",
+      "profession": "Profession",
+      "about": "À propos",
+      "acts": "Actes et tarifs",
+      "actsEmpty": "Aucun acte publié.",
+      "actDuration": "{{minutes}} min",
+      "actFee": "{{fee}} XOF",
+      "actDeposit": "Acompte : {{fee}} XOF",
+      "actCmu": "Pris en charge par la CMU",
+      "feeFrom": "À partir de {{fee}} XOF",
+      "sites": "Où trouver ce praticien",
+      "sitesEmpty": "Aucun lieu publié.",
+      "paymentMeans": "Moyens de paiement",
+      "noSlots": "La prise de rendez-vous arrive bientôt : les horaires disponibles apparaîtront ici.",
+      "notFound": "Cette fiche n'existe pas ou n'est plus publiée.",
+      "backToSearch": "Retour à la recherche"
+    },
+    "establishment": {
+      "title": "Fiche de l'établissement",
+      "services": "Spécialités proposées",
+      "sites": "Lieux et horaires",
+      "sitesEmpty": "Aucun lieu publié.",
+      "practitioners": "Praticiens",
+      "practitionersEmpty": "Aucun praticien publié.",
+      "paymentMeans": "Moyens de paiement",
+      "cmuAccepted": "CMU acceptée",
+      "notFound": "Cette fiche n'existe pas ou n'est plus publiée."
+    },
+    "payment": {
+      "on_site": "Sur place",
+      "online": "Acompte en ligne"
+    },
+    "favorites": {
+      "title": "Mes favoris",
+      "lead": "Les praticiens et établissements que vous avez enregistrés.",
+      "empty": "Vous n’avez aucun favori. Ouvrez une fiche et choisissez « Ajouter à mes favoris ».",
+      "emptyAction": "Trouver un praticien",
+      "unavailable": "Indisponible",
+      "unavailableHint": "Cette fiche n'est plus publiée.",
+      "remove": "Retirer",
+      "open": "Ouvrir",
+      "professional": "Praticien",
+      "establishment": "Établissement",
+      "count": "{{count}} favoris sur 50",
+      "loadError": "Vos favoris n'ont pas pu être chargés."
+    },
+    "coverage": {
+      "title": "Ce que couvre la CMU",
+      "lead": "Couverture maladie universelle (CMU) : prestations couvertes, part restant à votre charge et établissements conventionnés. À titre d'information.",
+      "updatedAt": "Catalogue mis à jour le {{date}}",
+      "referenceDate": "Date de référence : {{date}}",
+      "source": "Source : {{source}}",
+      "services": "Prestations couvertes",
+      "patientShare": "Reste à votre charge : {{percent}} %",
+      "servicesEmpty": "Aucune prestation couverte listée.",
+      "establishments": "Établissements conventionnés",
+      "establishmentsEmpty": "Aucun établissement conventionné.",
+      "establishmentsCount": "{{count}} établissement(s) conventionné(s)",
+      "findCmu": "Trouver un établissement CMU",
+      "missing": "Le catalogue de la CMU n'est pas encore publié. Revenez plus tard.",
+      "loadError": "Le catalogue n'a pas pu être chargé."
+    }
   }
 }

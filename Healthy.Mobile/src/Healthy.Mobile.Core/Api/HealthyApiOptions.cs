@@ -7,8 +7,8 @@ public sealed class HealthyApiOptions
     public const string SectionName = "HealthyApi";
 
 #if DEBUG
-    /// <summary>URL par défaut : en Debug, la Gateway de développement vue depuis l'émulateur Android (10.0.2.2 est l'hôte de l'émulateur).</summary>
-    public const string DefaultBaseUrl = "http://10.0.2.2:5160";
+    /// <summary>URL par défaut : en Debug, la Gateway de développement vue depuis l'émulateur ou le téléphone branché en USB (<see cref="DevelopmentHost"/>).</summary>
+    public const string DefaultBaseUrl = "http://" + DevelopmentHost.Name + ":5160";
 #else
     /// <summary>URL par défaut : le premier serveur du contrat OpenAPI ; à surcharger par la configuration de l'environnement.</summary>
     public const string DefaultBaseUrl = "https://api.healthy.ci";

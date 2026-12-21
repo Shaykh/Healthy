@@ -11,6 +11,10 @@ window.__env = {
     url: "${PRO_PORTAL_KEYCLOAK_URL:-}",
     realm: "${PRO_PORTAL_KEYCLOAK_REALM:-professionals}",
     clientId: "${PRO_PORTAL_KEYCLOAK_CLIENT_ID:-healthy-pro-web}"
+  },
+  map: {
+    tileUrl: "${PRO_PORTAL_MAP_TILE_URL:-}",
+    attribution: "${PRO_PORTAL_MAP_ATTRIBUTION:-}"
   }
 };
 JS

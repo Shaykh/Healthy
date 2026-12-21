@@ -206,6 +206,7 @@ public class DependencyInjectionTests
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddSingleton(Mock.Of<IPatientRepository>());
         services.AddSingleton(Mock.Of<IPatientAccountRepository>());
+        services.AddSingleton(Mock.Of<IFavoriteRepository>());
         services.AddSingleton(Mock.Of<ISupportPatientAccountReader>());
         services.AddSingleton(Mock.Of<IDueAccountDeletions>());
         services.AddSingleton(Mock.Of<IPatientSystemAccess>());

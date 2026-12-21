@@ -1,3 +1,4 @@
+using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Common;
 using Healthy.Directory.Application.DTOs;
 using Healthy.Directory.Application.Mappings;
@@ -22,6 +23,7 @@ public sealed class SuspendEstablishmentCommandHandler(
     IEstablishmentContextAccessor contextAccessor,
     IOutboxWriter outboxWriter,
     IUnitOfWork unitOfWork,
+    ISearchProjector projector,
     TimeProvider timeProvider) : ICommandHandler<SuspendEstablishmentCommand, Result<EstablishmentResponse>>
 {
     public async Task<Result<EstablishmentResponse>> HandleAsync(SuspendEstablishmentCommand command, CancellationToken cancellationToken)
@@ -54,6 +56,7 @@ public sealed class SuspendEstablishmentCommandHandler(
                 AdminAuditEvents.Create(user, "suspend", "establishment", establishment.Id.ToString(), establishment.SuspensionReason, now, establishment.Id),
                 cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            await projector.RebuildEstablishmentAsync(command.EstablishmentId, cancellationToken);
 
             return Result.Success(establishment.ToResponse([]));
         }

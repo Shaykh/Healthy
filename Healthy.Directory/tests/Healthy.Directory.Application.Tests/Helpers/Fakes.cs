@@ -1,3 +1,4 @@
+using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Domain;
 using Healthy.Directory.Domain.Repositories;
 using Healthy.Shared.Application.Common;
@@ -19,6 +20,7 @@ internal sealed class Fakes
     public Mock<ICurrentUser> User { get; } = new();
     public RecordingOutbox Outbox { get; }
     public Mock<IUnitOfWork> UnitOfWork { get; } = new();
+    public Mock<ISearchProjector> Projector { get; } = new();
     public Mock<IEstablishmentContextAccessor> Context { get; } = new();
     public List<(string RoutingKey, object Event)> Enqueued { get; } = [];
     public List<Guid?> ContextsUsed { get; } = [];

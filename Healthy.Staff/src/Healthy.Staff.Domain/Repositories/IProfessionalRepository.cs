@@ -20,6 +20,9 @@ public interface IProfessionalRepository
     /// </summary>
     Task<IReadOnlyList<Professional>> SearchAsync(string term, int limit, CancellationToken cancellationToken = default);
 
+    /// <summary>Tous les professionnels, du plus ancien au plus récent (commande d'exploitation <c>republish-directory</c>).</summary>
+    Task<IReadOnlyList<Professional>> ListAllAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Ajoute un professionnel.</summary>
     Task AddAsync(Professional professional, CancellationToken cancellationToken = default);
 

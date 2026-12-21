@@ -18,7 +18,7 @@ public sealed class IntegrationEventHandlerTests
     private readonly Fakes _fakes = new();
 
     private MembershipChangedIntegrationEventHandler MembershipHandler() =>
-        new(_fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
+        new(_fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, _fakes.Projector.Object, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
 
     private VerificationDocumentAddedIntegrationEventHandler DocumentHandler() =>
         new(_fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, NullLogger<VerificationDocumentAddedIntegrationEventHandler>.Instance);
@@ -87,7 +87,7 @@ public sealed class IntegrationEventHandlerTests
         _fakes.Repository.Setup(r => r.GetAsync(second.Id, It.IsAny<CancellationToken>())).ReturnsAsync(second);
         _fakes.Repository.Setup(r => r.CountVerifiedActivePractitionersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(0);
         var handler = new ProfessionalSuspendedIntegrationEventHandler(
-            states.Object, lookup.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+            states.Object, lookup.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, _fakes.Projector.Object, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
 
         await handler.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = professionalId, OccurredOn = Fakes.Now });
 
@@ -147,7 +147,7 @@ public sealed class IntegrationEventHandlerTests
     }
 
     private ProfessionalVerificationWithdrawnIntegrationEventHandler WithdrawnHandler(Mock<IProfessionalStateRepository> states, Mock<IPractitionerEstablishmentLookup> lookup) =>
-        new(states.Object, lookup.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, NullLogger<ProfessionalVerificationWithdrawnIntegrationEventHandler>.Instance);
+        new(states.Object, lookup.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, _fakes.Projector.Object, NullLogger<ProfessionalVerificationWithdrawnIntegrationEventHandler>.Instance);
 
     [Fact]
     public async Task Given_UnknownProfessional_When_Verified_Then_TheStateIsCreated()
@@ -157,7 +157,7 @@ public sealed class IntegrationEventHandlerTests
         var lookup = new Mock<IPractitionerEstablishmentLookup>();
         lookup.Setup(l => l.GetEstablishmentIdsAsync(professionalId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var handler = new ProfessionalVerifiedIntegrationEventHandler(
-            states.Object, lookup.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, NullLogger<ProfessionalVerifiedIntegrationEventHandler>.Instance);
+            states.Object, lookup.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.UnitOfWork.Object, _fakes.Projector.Object, NullLogger<ProfessionalVerifiedIntegrationEventHandler>.Instance);
 
         await handler.HandleAsync(new ProfessionalVerifiedIntegrationEvent { ProfessionalId = professionalId, OccurredOn = Fakes.Now });
 

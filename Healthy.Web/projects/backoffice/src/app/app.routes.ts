@@ -76,6 +76,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'coverage',
+        canActivate: [policyGuard(Policies.RequirePlatformAdmin)],
+        loadComponent: () =>
+          import('./features/coverage-catalog/coverage-catalog-page/coverage-catalog-page.component').then(
+            (m) => m.CoverageCatalogPageComponent,
+          ),
+      },
+      {
         path: 'support',
         canActivate: [policyGuard(Policies.RequireSupport)],
         loadComponent: () =>

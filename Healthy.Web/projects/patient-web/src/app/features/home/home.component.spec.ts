@@ -54,6 +54,13 @@ describe('HomeComponent (patient-web, D17)', () => {
     expect(el.querySelector('section.home__pending')).toBeNull();
   });
 
+  it('Given_AnyVisitor_When_Rendered_Then_TheHomeOffersTheSearchAndTheCoverageWithoutAccount', async () => {
+    const el = await render({ authenticated: false });
+
+    expect(el.querySelector('a.home__find')?.getAttribute('href')).toBe('/search');
+    expect(el.querySelector('a.home__coverage')?.getAttribute('href')).toBe('/coverage');
+  });
+
   it('Given_AnIncompleteRegistration_When_Rendered_Then_TheReminderLinksToTheRegistration', async () => {
     const el = await render({ authenticated: true });
 

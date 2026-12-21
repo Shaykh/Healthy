@@ -73,6 +73,16 @@
           <mat-icon aria-hidden="true">list_alt</mat-icon>
           {{ 'shell.navReferentials' | transloco }}
         </a>
+        <a
+          mat-button
+          class="shell__nav-btn"
+          routerLink="/coverage"
+          routerLinkActive="shell__nav-btn--active"
+          ariaCurrentWhenActive="page"
+        >
+          <mat-icon aria-hidden="true">fact_check</mat-icon>
+          {{ 'shell.navCoverage' | transloco }}
+        </a>
       }
       @if (canAccessSupport()) {
         <a

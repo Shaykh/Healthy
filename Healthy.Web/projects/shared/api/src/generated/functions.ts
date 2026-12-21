@@ -93,6 +93,10 @@ export type { SupportGetEstablishments$Params as SupportGetEstablishments$Params
 export { supportGetEstablishments as supportGetEstablishments } from './fn/administration/support-get-establishments';
 export type { SupportSearchAccounts$Params as SupportSearchAccounts$Params } from './fn/administration/support-search-accounts';
 export { supportSearchAccounts as supportSearchAccounts } from './fn/administration/support-search-accounts';
+export type { AdminImportCoverageCatalog$Params as AdminImportCoverageCatalog$Params } from './fn/administration/admin-import-coverage-catalog';
+export { adminImportCoverageCatalog as adminImportCoverageCatalog } from './fn/administration/admin-import-coverage-catalog';
+export type { ListCoverageCatalogVersions$Params as ListCoverageCatalogVersions$Params } from './fn/administration/list-coverage-catalog-versions';
+export { listCoverageCatalogVersions as listCoverageCatalogVersions } from './fn/administration/list-coverage-catalog-versions';
 export type { RequestAccountDeletion$Params as RequestAccountDeletion$Params } from './fn/patients/request-account-deletion';
 export { requestAccountDeletion as requestAccountDeletion } from './fn/patients/request-account-deletion';
 export type { GetMyPatientProfile$Params as GetMyPatientProfile$Params } from './fn/patients/get-my-patient-profile';

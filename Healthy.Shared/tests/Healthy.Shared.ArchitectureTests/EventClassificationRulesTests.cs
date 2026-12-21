@@ -44,8 +44,8 @@ public sealed class EventClassificationRulesTests
 
         MessagingRules.IntegrationEventsAreClassified([assembly], requireAtLeastOneEvent: true).ThrowIfFailed();
 
-        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; 5 de Staff publiés à la Task 7 : 35 au total avec staff.professional-verification-withdrawn, décision du point d'arrêt 3) + 13 de l'itération 13 (Patient : 11, Compliance : 2) = 48.
-        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(48);
+        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; 5 de Staff publiés à la Task 7 : 35 au total avec staff.professional-verification-withdrawn, décision du point d'arrêt 3) + 13 de l'itération 13 (Patient : 11, Compliance : 2) + 1 de l'itération 14 (Staff : `staff.professional-profile-changed`) + 3 (Directory : `directory.listing-changed`, Compliance : `compliance.coverage-catalog-imported`, Appointment : `appointment.slots-changed`) = 52.
+        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(52);
     }
 
     [Theory]
@@ -60,6 +60,8 @@ public sealed class EventClassificationRulesTests
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t) && t.Namespace == ns)
             // Exception de l'itération 13 : l'événement d'audit de Patient est internal (aucune donnée de patient), comme ceux de Staff et de Directory.
             .Where(t => t.Name != "PatientAdminActionRecordedIntegrationEvent")
+            // Exception de l'itération 14 : `appointment.slots-changed` ne porte que des identifiants et une date (public).
+            .Where(t => t.Name != "SlotsChangedIntegrationEvent")
             .ToList();
 
         events.ShouldNotBeEmpty();
@@ -75,7 +77,7 @@ public sealed class EventClassificationRulesTests
     [Fact]
     public void Given_StaffEvents_When_ReadingAttribute_Then_OnlyEventsCarryingEmailsArePersonal()
     {
-        // D8 : l'e-mail d'un professionnel figure dans deux événements seulement, classés personal ; tous les autres événements de Staff sont internal.
+        // D8 : l'e-mail d'un professionnel figure dans deux événements seulement, classés personal ; sauf `staff.professional-profile-changed` (public, itération 14), les autres événements de Staff sont internal.
         var personal = new[] { "ProfessionalRegisteredIntegrationEvent", "MemberInvitedIntegrationEvent" };
         var events = typeof(IntegrationEvent).Assembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t) && t.Namespace == "Healthy.Shared.IntegrationEvents.Staff")
@@ -84,7 +86,7 @@ public sealed class EventClassificationRulesTests
         events.ShouldNotBeEmpty();
         foreach (var type in events)
         {
-            var expected = personal.Contains(type.Name) ? DataClassification.Personal : DataClassification.Internal;
+            var expected = personal.Contains(type.Name) ? DataClassification.Personal : type.Name == "ProfessionalProfileChangedIntegrationEvent" ? DataClassification.Public : DataClassification.Internal;
             ((EventClassificationAttribute)Attribute.GetCustomAttribute(type, typeof(EventClassificationAttribute))!).Classification.ShouldBe(expected, type.Name);
         }
     }

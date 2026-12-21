@@ -24,7 +24,7 @@ final class KeycloakFixture {
     static final Set<String> PHONES_USED = ConcurrentHashMap.newKeySet();
 
     static {
-        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:25.0");
+        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.3");
         var mailpitImage = System.getProperty("mailpit.image",
                 "axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d");
         MAILPIT = new GenericContainer<>(mailpitImage)
@@ -37,12 +37,12 @@ final class KeycloakFixture {
                 .withNetwork(NETWORK)
                 .withProviderClassesFrom("target/classes")
                 .withRealmImportFiles("/realm-patients.json", "/realm-professionals.json")
-                .withEnv("KEYCLOAK_ADMIN", "admin")
-                .withEnv("KEYCLOAK_ADMIN_PASSWORD", "admin")
-                .withEnv("KC_SPI_SMS_SENDER_PROVIDER", "simulator")
-                .withEnv("KC_SPI_SMS_SENDER_SIMULATOR_ENABLED", "true")
+                .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
+                .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")
+                .withEnv("KC_SPI_SMS_SENDER__PROVIDER", "simulator")
+                .withEnv("KC_SPI_SMS_SENDER__SIMULATOR__ENABLED", "true")
                 // Tous les tests partagent l'adresse de l'hôte : le plafond par adresse (REV-11-011) est relevé ici et éprouvé par SendCeilingsIT.
-                .withEnv("KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS", "1000");
+                .withEnv("KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_ADDRESS", "1000");
         KEYCLOAK.start();
     }
 

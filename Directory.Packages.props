@@ -30,6 +30,8 @@
     <!-- Application Patient (itération 11, D12) : client OIDC (Apache-2.0) et biométrie (MIT), licences vérifiées sur NuGet le 07/12/2026. -->
     <PackageVersion Include="Duende.IdentityModel.OidcClient" Version="7.1.1" />
     <PackageVersion Include="Plugin.Maui.Biometric" Version="0.1.2" />
+    <!-- Application Patient (itération 14, D12) : carte des résultats et de la fiche, Mapsui (MIT, sans clé Google), version stable vérifiée sur NuGet le 17/12/2026. -->
+    <PackageVersion Include="Mapsui.Maui" Version="5.3.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="10.0.6" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.6" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.6" />

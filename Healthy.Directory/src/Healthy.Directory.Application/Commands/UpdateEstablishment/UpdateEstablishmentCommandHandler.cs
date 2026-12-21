@@ -1,3 +1,4 @@
+using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Common;
 using Healthy.Directory.Application.DTOs;
 using Healthy.Directory.Application.Mappings;
@@ -13,7 +14,8 @@ namespace Healthy.Directory.Application.Commands.UpdateEstablishment;
 public sealed class UpdateEstablishmentCommandHandler(
     IEstablishmentRepository repository,
     IAccessGuard accessGuard,
-    IUnitOfWork unitOfWork) : ICommandHandler<UpdateEstablishmentCommand, Result<EstablishmentResponse>>
+    IUnitOfWork unitOfWork,
+    ISearchProjector projector) : ICommandHandler<UpdateEstablishmentCommand, Result<EstablishmentResponse>>
 {
     public async Task<Result<EstablishmentResponse>> HandleAsync(UpdateEstablishmentCommand command, CancellationToken cancellationToken)
     {
@@ -27,6 +29,8 @@ public sealed class UpdateEstablishmentCommandHandler(
             return Result.Failure<EstablishmentResponse>(updated.Error);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await projector.RebuildEstablishmentAsync(command.EstablishmentId, cancellationToken);
         return Result.Success(establishment.ToResponse(await EstablishmentScope.BlockersAsync(repository, establishment, cancellationToken)));
     }
 }

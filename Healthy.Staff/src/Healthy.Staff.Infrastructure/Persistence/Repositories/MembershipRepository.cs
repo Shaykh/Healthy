@@ -41,6 +41,9 @@ public sealed class MembershipRepository(StaffDbContext context) : IMembershipRe
             link.Apply(membership);
     }
 
+    public async Task<IReadOnlyList<Guid>> GetLinkedEstablishmentIdsAsync(CancellationToken cancellationToken = default) =>
+        await context.MembershipLinks.AsNoTracking().Select(l => l.LinkedEstablishmentId).Distinct().ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<MembershipLink>> GetLinksAsync(Guid professionalId, CancellationToken cancellationToken = default) =>
         await context.MembershipLinks.AsNoTracking().Where(l => l.ProfessionalId == professionalId).OrderBy(l => l.CreatedAt).ToListAsync(cancellationToken);
 

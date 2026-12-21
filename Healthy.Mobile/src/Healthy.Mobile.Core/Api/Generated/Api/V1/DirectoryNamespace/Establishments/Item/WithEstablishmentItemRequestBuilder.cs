@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Establishm
         {
         }
         /// <summary>
-        /// Fiche publique d&apos;un établissement
+        /// Sites (position, point de repère, horaires), moyens de paiement acceptés (paramètres de l&apos;établissement), praticiens publiés (US-024), mention « conventionné CMU ». Fiche non publiée ou inconnue : `404` `directory.not_found`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPublicProfile"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -57,7 +57,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace.Establishm
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPublicProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPublicProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Fiche publique d&apos;un établissement
+        /// Sites (position, point de repère, horaires), moyens de paiement acceptés (paramètres de l&apos;établissement), praticiens publiés (US-024), mention « conventionné CMU ». Fiche non publiée ou inconnue : `404` `directory.not_found`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

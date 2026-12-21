@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<IVerificationDocumentRepository, VerificationDocumentRepository>();
         services.AddScoped<IAdminAuditRepository, AdminAuditRepository>();
         services.AddScoped<IConsentRepository, ConsentRepository>();
+        services.AddScoped<ICoverageCatalogRepository, CoverageCatalogRepository>();
         services.AddOptions<ConsentOptions>().Bind(configuration.GetSection(ConsentOptions.SectionName));
         services.AddSingleton<IConsentCatalog, ConfigurationConsentCatalog>();
         services.AddGuardianshipProjection<ComplianceDbContext>();

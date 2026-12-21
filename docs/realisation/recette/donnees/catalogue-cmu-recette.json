@@ -1,0 +1,16 @@
+{
+  "source": "FICTIF - jeu de recette Seneya, sans valeur officielle (aucune donnée de la CNAM)",
+  "referenceDate": "2026-12-01",
+  "coveredServices": [
+    { "code": "FICT-CONSULT-GEN", "label": "[Fictif] Consultation de médecine générale", "patientShareRate": 0.1 },
+    { "code": "FICT-CONSULT-SPE", "label": "[Fictif] Consultation de spécialiste", "patientShareRate": 0.2 },
+    { "code": "FICT-PEDIATRIE", "label": "[Fictif] Consultation de pédiatrie", "patientShareRate": 0.1 },
+    { "code": "FICT-BIO-BASE", "label": "[Fictif] Analyses biologiques de base", "patientShareRate": 0.3 },
+    { "code": "FICT-ECHO", "label": "[Fictif] Échographie", "patientShareRate": 0.4 },
+    { "code": "FICT-SOINS", "label": "[Fictif] Soins infirmiers", "patientShareRate": 0 }
+  ],
+  "conventionedEstablishmentIds": [
+    "00000000-0000-0000-0000-00000000c001",
+    "00000000-0000-0000-0000-00000000c002"
+  ]
+}

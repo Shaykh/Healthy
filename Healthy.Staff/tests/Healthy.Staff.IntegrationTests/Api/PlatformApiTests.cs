@@ -67,6 +67,12 @@ public sealed class PlatformApiTests(PostgreSqlFixture postgres)
         var professionalId = profile.GetProperty("id").GetGuid();
         profile.GetProperty("verificationStatus").GetString().ShouldBe("draft");
 
+        // Itération 14 : l'événement de profil public part à l'inscription, sans e-mail.
+        var changed = JsonSerializer.Deserialize<JsonElement>((await OutboxPayloadsAsync(database, "staff.professional-profile-changed")).Single());
+        changed.GetProperty("displayName").GetString().ShouldBe("Awa Kouassi");
+        changed.GetProperty("professionalId").GetGuid().ShouldBe(professionalId);
+        changed.ToString().ShouldNotContain("@");
+
         // Soumission sans justificatif : 400 staff.missing_document ; puis avec les justificatifs projetés.
         var incomplete = await http.SendAsAsync(awa, HttpMethod.Post, "/api/v1/professionals/me/submit");
         incomplete.StatusCode.ShouldBe(HttpStatusCode.BadRequest);

@@ -41,6 +41,20 @@ public static class PatientErrors
     public static readonly Error LegalRepresentativeRequired = Error.Forbidden(
         "patient.legal_representative_required", "Only a legal representative can perform this operation.");
 
+    /// <summary>RG-028 : un patient a au plus 50 favoris.</summary>
+    public static readonly Error FavoriteLimitReached = Error.Conflict(
+        "patient.favorite_limit_reached", "A patient has at most 50 favorites.");
+
+    /// <summary>Le favori n'existe pas ou appartient à un autre patient.</summary>
+    public static Error FavoriteNotFound(Guid favoriteId) => Error.NotFound("patient.favorite_not_found", "Favorite", favoriteId);
+
+    /// <summary>La cible est déjà dans les favoris du patient.</summary>
+    public static readonly Error FavoriteAlreadyExists = Error.Conflict(
+        "patient.favorite_already_exists", "This target is already one of your favorites.");
+
+    /// <summary>La cible est inconnue de l'annuaire ou n'y est pas publiée.</summary>
+    public static Error DirectoryTargetNotFound(Guid targetId) => Error.NotFound("directory.not_found", "Directory entry", targetId);
+
     /// <summary>Couverture invalide (nature inconnue ou numéro manquant).</summary>
     public static Error InvalidCoverage(string reason) => Error.Validation("patient.invalid_coverage", reason);
 }

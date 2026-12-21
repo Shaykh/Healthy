@@ -43,8 +43,8 @@ public sealed class KeycloakFixture : IAsyncLifetime
 
         _container = new ContainerBuilder(Image)
             .WithCommand("start-dev", "--import-realm")
-            .WithEnvironment("KEYCLOAK_ADMIN", AdminUser)
-            .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", AdminPassword)
+            .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", AdminUser)
+            .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", AdminPassword)
             .WithEnvironment("KC_HTTP_ENABLED", "true")
             .WithEnvironment("KC_HOSTNAME_STRICT", "false")
             .WithResourceMapping(new FileInfo(Path.Combine(root, "docker", "keycloak", "realm-professionals.json")), "/opt/keycloak/data/import/")

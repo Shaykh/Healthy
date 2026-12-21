@@ -16,7 +16,8 @@ const EN = {
     language: 'Language',
     footer: '© {{year}} Seneya. All rights reserved.',
     navigation: 'Main navigation',
-    nav: { profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
+    directoryNavigation: 'Directory navigation',
+    nav: { search: 'Find a professional', coverage: 'CMU coverage', favorites: 'My favorites', profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
     deletionCancelled: { title: 'Deletion cancelled', text: 'Cancelled on {{date}}.', close: 'Close' },
     consentsWithdrawn: { title: 'Consent withdrawn', text: 'Only searching is available.', link: 'Manage my consents' },
   },
@@ -85,6 +86,21 @@ describe('ShellComponent', () => {
     expect(el.querySelector('footer')?.textContent).toContain(`© ${new Date().getFullYear()} Seneya. All rights reserved.`);
     expect(el.querySelector('main')).not.toBeNull();
     expect(el.querySelector('header app-account-menu')).not.toBeNull();
+  });
+
+  it('Given_AnAnonymousVisitor_When_Rendered_Then_TheDirectoryNavigationOffersSearchAndCoverageOnly', async () => {
+    const el = await create();
+
+    const links = Array.from(el.querySelectorAll('nav.shell__directory-nav a')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/search', '/coverage']);
+    expect(el.querySelector('nav.shell__nav')).toBeNull();
+  });
+
+  it('Given_ASignedInPatient_When_Rendered_Then_TheFavoritesAreOffered', async () => {
+    const el = await create({ authenticated: true });
+
+    const links = Array.from(el.querySelectorAll('nav.shell__directory-nav a')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/search', '/coverage', '/favorites']);
   });
 
   it('Given_FrenchSelected_When_LanguageChanges_Then_TextsAreTranslatedAndPreferenceIsStored', async () => {

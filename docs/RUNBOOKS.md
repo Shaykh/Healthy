@@ -361,7 +361,7 @@ Les comptes qui portent `mfa_required` doivent saisir, après le mot de passe, u
 **Realm déjà importé.** `--import-realm` n'importe un realm que s'il n'existe pas : une modification de `realm-professionals.json` ne s'applique pas à une pile déjà démarrée. Il faut soit recréer le conteneur `healthy-keycloak` (`docker compose up -d --force-recreate keycloak` ; les comptes et enrôlements créés à la main sont alors perdus), soit appliquer la modification par l'API d'administration. Exemple pour les libellés de la page du code :
 
 ```bash
-docker exec healthy-keycloak bash -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KEYCLOAK_ADMIN" --password "$KEYCLOAK_ADMIN_PASSWORD" --config /tmp/k.config'
+docker exec healthy-keycloak bash -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" --config /tmp/k.config'
 docker exec -i healthy-keycloak /opt/keycloak/bin/kcadm.sh create realms/professionals/localization/fr --config /tmp/k.config -f - <<< '{"loginOtpOneTime":"Code à 6 chiffres affiché par votre application d’authentification (FreeOTP, Google Authenticator ou Microsoft Authenticator), configurée lors de votre première connexion"}'
 docker exec -i healthy-keycloak /opt/keycloak/bin/kcadm.sh create realms/professionals/localization/en --config /tmp/k.config -f - <<< '{"loginOtpOneTime":"6-digit code shown by your authenticator application (FreeOTP, Google Authenticator or Microsoft Authenticator), set up at your first sign-in"}'
 docker exec healthy-keycloak rm -f /tmp/k.config
@@ -369,13 +369,13 @@ docker exec healthy-keycloak rm -f /tmp/k.config
 
 ### Lire un code SMS avec le simulateur
 
-Le fournisseur « OTP SMS » n'envoie aucun SMS en développement : le simulateur (activé explicitement par `KC_SPI_SMS_SENDER_PROVIDER=simulator` et `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true`, valeurs de `docker-compose.yml`) garde les derniers messages par numéro en mémoire. Après avoir saisi le numéro sur la page de connexion :
+Le fournisseur « OTP SMS » n'envoie aucun SMS en développement : le simulateur (activé explicitement par `KC_SPI_SMS_SENDER__PROVIDER=simulator` et `KC_SPI_SMS_SENDER__SIMULATOR__ENABLED=true`, valeurs de `docker-compose.yml`) garde les derniers messages par numéro en mémoire. Après avoir saisi le numéro sur la page de connexion :
 
 ```bash
 curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000000"
 ```
 
-Le code à 6 chiffres est dans le texte du dernier message (le plus récent est en dernier) ; il vaut 5 minutes et accepte 3 essais. Sans l'option `KC_SPI_SMS_SENDER_SIMULATOR_ENABLED=true` (faux par défaut, y compris pour l'image construite), le simulateur et la ressource ne sont pas enregistrés : la route répond `404` et un fournisseur `sms-sender` doit être configuré (production). Le code n'est écrit dans aucun journal. Depuis l'émulateur Android, l'hôte est `10.0.2.2` pour l'application, mais la commande ci-dessus s'exécute sur le poste.
+Le code à 6 chiffres est dans le texte du dernier message (le plus récent est en dernier) ; il vaut 5 minutes et accepte 3 essais. Sans l'option `KC_SPI_SMS_SENDER__SIMULATOR__ENABLED=true` (faux par défaut, y compris pour l'image construite), le simulateur et la ressource ne sont pas enregistrés : la route répond `404` et un fournisseur `sms-sender` doit être configuré (production). Le code n'est écrit dans aucun journal. Depuis l'émulateur Android, l'hôte est `10.0.2.2` pour l'application, mais la commande ci-dessus s'exécute sur le poste.
 
 ### Révoquer une session (CT-11-006)
 
@@ -394,8 +394,17 @@ La révocation d'un appareil depuis le web est un écran de l'itération 13 ; ic
 
 ### Plafonds d'envoi de SMS et client `healthy-patient-admin` (itération 13)
 
-- **Plafonds** (REV-11-011) : 5 envois par heure et par numéro (RG-002), **20 par adresse IP** et **1000 au total par heure** (valeurs par défaut du fournisseur). Réglage par `KC_SPI_AUTHENTICATOR_HEALTHY_SMS_OTP_MAX_SENDS_PER_ADDRESS`, `..._MAX_SENDS_GLOBAL` et `..._TRUSTED_PROXIES` (adresses ou blocs CIDR des proxys dont `X-Forwarded-For` est cru ; vide : en-tête ignoré). La pile de développement relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`). Un refus affiche « Trop de codes demandés… » avec l'heure de nouvel essai ; derrière un Ingress, sans `trusted-proxies`, tous les clients comptent pour la même adresse. Détail : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
+- **Plafonds** (REV-11-011) : 5 envois par heure et par numéro (RG-002), **20 par adresse IP** et **1000 au total par heure** (valeurs par défaut du fournisseur). Réglage par `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_ADDRESS`, `..._MAX_SENDS_GLOBAL` et `..._TRUSTED_PROXIES` (adresses ou blocs CIDR des proxys dont `X-Forwarded-For` est cru ; vide : en-tête ignoré). La pile de développement relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`). Un refus affiche « Trop de codes demandés… » avec l'heure de nouvel essai ; derrière un Ingress, sans `trusted-proxies`, tous les clients comptent pour la même adresse. Détail : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
 - **Client d'administration** : `healthy-patient-admin` (realm `patients`, secret `HEALTHY_KC_PATIENT_ADMIN_SECRET`, valeur de développement dans le realm exporté et `.env.example` seulement), rôles `view-users` et `manage-users` du realm `patients` uniquement. Patient l'utilise pour le claim `patient_id`, le changement de numéro, la fermeture des sessions et la suppression de compte.
+
+### Keycloak 26.8.3 : migration depuis la 25.0 (itération 14, D14)
+
+- **Image** : `quay.io/keycloak/keycloak:26.8.3` (épinglée par digest dans `docker/keycloak/Dockerfile`) et fournisseur « OTP SMS » compilé contre la même version (`keycloak.version` du `pom.xml`) ; la 25.0.6 portait 109 vulnérabilités au scan Trivy, ce qui bloquait la publication de l'image. Reconstruire l'image après tout changement (`docker compose build keycloak`, ou la pile complète en série : `COMPOSE_PARALLEL_LIMIT=1 COMPOSE_BAKE=false docker compose -f docker-compose.yml -f docker-compose.full.yml build`).
+- **Compte d'amorçage** : Keycloak 26 lit `KC_BOOTSTRAP_ADMIN_USERNAME` et `KC_BOOTSTRAP_ADMIN_PASSWORD` (les anciennes `KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD` sont dépréciées). **Ces noms sont utilisés partout, sans conversion** : `.env` (modèle `.env.example`), `deploy/secrets.recette.env` (modèle `deploy/secrets.recette.env.example`), Secret `healthy-secrets`, `docker-compose.yml` et `deploy/k8s/base/keycloak/deployment.yaml`. **Migration d'un poste existant** : dans `.env` et `deploy/secrets.recette.env`, renommer `KEYCLOAK_ADMIN` en `KC_BOOTSTRAP_ADMIN_USERNAME` et `KEYCLOAK_ADMIN_PASSWORD` en `KC_BOOTSTRAP_ADMIN_PASSWORD` (valeurs inchangées) ; sur le cluster de recette, recréer le Secret avec `bash deploy/scripts/create-secrets-recette.sh` (la clé de Secret change de nom) puis `kubectl -n healthy rollout restart deployment/keycloak`. Le compte n'est créé qu'au **premier démarrage** d'un realm `master` vide.
+- **Pas de base persistante** : la pile de développement et la recette démarrent `start-dev --import-realm`, sans volume de base Keycloak : la montée de version consiste à reconstruire l'image et à recréer le conteneur (`docker compose up -d --force-recreate keycloak` ; Kubernetes : `rollout restart deployment/keycloak`). Les realms sont réimportés depuis `docker/keycloak/` ; les comptes créés à la main sont perdus (même effet que « Realm déjà importé » ci-dessus).
+- **Options du fournisseur** : `KC_SPI_SMS_SENDER__*` et `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__*` (valeurs inchangées) ; formes acceptées et avertissements de Keycloak 26 : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
+- **Particularités de Keycloak 26 (realms de ce dépôt)** : (1) l'API d'administration contrôle son audience : les clients `healthy-staff-admin` et `healthy-patient-admin` portent les portées par défaut `basic` et `kc-admin-api` ; sans elles, `401` (journal : `Expected audience not available in the token`, visible avec `KC_LOG_LEVEL=INFO,org.keycloak.services:debug`) ; (2) l'audience `healthy-api` est posée par `included.custom.audience` (`healthy-api` n'est pas un client) ; (3) le realm `professionals` a son flux d'inscription `pro-registration` (mot de passe demandé sur le formulaire, `always_set_password_on_register_form`) ; (4) les cookies de connexion sont `Secure; SameSite=None` sur `localhost` et en HTTPS, `SameSite=Lax` sans `Secure` sur une origine HTTP non locale comme `10.0.2.2` : un client de test sans navigateur doit donc garder les cookies sans tenir compte de `Secure` (`LoopbackCookieHandler`, `LocalCookieJar`). Sous WSL, le JDK 21 de la VM n'a pas `javac` : `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64` pour `./mvnw` (le bytecode reste en Java 21).
+- **Preuves** attendues d'une montée de version : `./mvnw -B clean verify` (tests d'intégration du fournisseur, Docker donc WSL, copie **sans** `target/`), intégrations Staff et Patient (Keycloak réel), E2E (`E2E__AuthMode=Keycloak`), scan Trivy de l'image à 0 comme dans `images.yml`.
 
 ### Construire et tester l'authenticator (Maven)
 
@@ -457,6 +466,84 @@ docker exec -e PGPASSWORD=healthy_migrator_dev healthy-postgres \
 ```
 
 Colonnes en `snake_case` (voir la migration de Compliance) ; adapter la clause `WHERE` à l'acteur (`actor_id`), à l'action ou au sujet (`subject_kind`, `subject_id`). Le rôle `healthy_migrator` est utilisé ici en lecture seule ; ne jamais modifier la table à la main.
+
+## Annuaire : projection de recherche et `rebuild-search` (itération 14)
+
+La recherche publique lit la table `SearchEntries` de Directory (projection sans RLS, sans donnée de santé ni contact, exception figée par `PublicTablesArchitectureTests`). Elle est tenue à jour par les événements `staff.professional-profile-changed`, `staff.act-changed`, `staff.membership-changed`, `staff.professional-*`, `appointment.slots-changed` et `compliance.coverage-catalog-imported`, et par les commandes de l'établissement.
+
+**Reconstruction complète** (idempotente : rejouée, elle ne change rien ; sans effet si la projection est déjà exacte) :
+
+```bash
+cd Healthy.Directory/src/Healthy.Directory.Api
+ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=HealthyDirectory;Username=healthy_app;Password=$HEALTHY_DB_APP_PASSWORD" \
+ConnectionStrings__DirectorySystem="Host=localhost;Port=5432;Database=HealthyDirectory;Username=healthy_directory_system;Password=$HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD" \
+dotnet run -- rebuild-search
+```
+
+(ou `dotnet Healthy.Directory.Api.dll rebuild-search` depuis l'image). Il n'y a aucune route HTTP. Le processus affiche le nombre d'établissements recalculés et se termine ; les événements `directory.listing-changed` (nom ou publication modifiés) sont écrits dans l'outbox et partent au démarrage suivant du service. À utiliser après une restauration, un défaut prolongé de la messagerie ou un écart constaté entre une fiche et la recherche.
+
+
+**Amorçage d'un environnement existant (REV-14-003)** : les projections de Directory ne se remplissent que par les événements. Un professionnel inscrit et un acte créé **avant** le déploiement de l'itération 14 n'ont ni profil ni acte dans Directory tant que rien ne les republie, et `directory_listings` de Patient (favoris) ne connaît aucune fiche : `addFavorite` répond `404 directory.not_found`. À jouer **une fois** à la mise en service de l'itération 14 sur un environnement qui contient déjà des données (la recette k3s notamment), dans cet ordre :
+
+1. **Staff**, republier l'existant : `dotnet Healthy.Staff.Api.dll republish-directory`. La commande écrit dans l'outbox un `staff.professional-profile-changed` par professionnel (tous établissements) et un `staff.act-changed` par acte (établissement par établissement, sous le contexte d'établissement), à la date courante, affiche les compteurs et s'arrête (aucun serveur HTTP). Les événements partent au démarrage suivant du service : **le service Staff doit être démarré** pour les publier. Idempotente : Directory recalcule par clé et ignore un événement plus ancien que son état.
+2. Attendre l'écoulement : file d'attente de Directory vide (`directory.staff.professional-profile-changed`, `directory.staff.act-changed`, console RabbitMQ), outbox de Staff sans message non publié.
+3. **Directory**, republier les fiches vers Patient : `dotnet Healthy.Directory.Api.dll rebuild-search --republish`. Après le recalcul, la commande écrit un `directory.listing-changed` pour **chaque** cible publiée (`published = true`) et chaque cible connue non publiée (établissements, praticiens ayant un profil ; `published = false`), même sans changement. Volume : une ligne d'outbox par cible. Le consommateur de Patient est un upsert par (nature, cible), daté : rejouer l'étape est sans effet de bord. Le service Directory doit être démarré pour publier.
+4. Attendre la file `patient.directory.listing-changed`, puis contrôler : `GET /api/v1/directory/search` trouve un praticien antérieur à l'itération 14, et `POST /api/v1/patients/me/favorites` réussit pour lui.
+
+`staff.act-changed` n'a aucun autre consommateur réalisé (Appointment : prévu, itération 15) : la republication n'a pas d'effet de bord ailleurs (test d'architecture `ActRepublicationNoSideEffectTests`). **Recette k3s** : les commandes se lancent dans les pods existants, sans manifeste ni Job supplémentaire :
+
+```bash
+kubectl -n healthy exec deploy/staff-api -- dotnet Healthy.Staff.Api.dll republish-directory
+kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll rebuild-search --republish
+```
+
+(le pod garde ses variables d'environnement, donc ses chaînes de connexion). Un second passage ne change rien, hormis la republication des mêmes événements.
+Seuil de similarité du texte : `Directory:Search:SimilarityThreshold` (défaut 0,5).
+
+## Catalogue CMU : import et historique (itération 14)
+
+Le catalogue de couverture CMU (prestations couvertes, part restant à la charge du patient, établissements conventionnés) est tenu par **Compliance** (`coverage_catalog_versions` et `coverage_catalog_services`, sans RLS, versions en ajout seul). Information déclarative : aucune convention avec la CNAM, aucune donnée officielle n'est livrée. La version en vigueur est la plus récemment importée ; les précédentes sont conservées.
+
+**Importer** (rôle `platform_admin`) : écran « Catalogue CMU » du back-office (dépôt du fichier JSON, aperçu du nombre de prestations et d'établissements, confirmation, historique des versions), ou par l'API :
+
+```bash
+# Jeton du compte platform-admin du realm de développement (client healthy-e2e, flux par mot de passe : développement et pile Compose seulement)
+TOKEN_PLATFORM_ADMIN=$(curl -s -d grant_type=password -d client_id=healthy-e2e -d username=platform-admin -d password=pro-dev-password \
+  http://localhost:8080/realms/professionals/protocol/openid-connect/token | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+curl -X PUT http://localhost:5160/api/v1/admin/coverage/catalog \
+  -H "Authorization: Bearer $TOKEN_PLATFORM_ADMIN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  --data @docs/realisation/recette/donnees/catalogue-cmu-recette.json
+```
+
+Format du fichier : `source` (200 caractères au plus), `referenceDate` (`AAAA-MM-JJ`, non future), `coveredServices` (au moins une prestation : `code` unique, `label`, `patientShareRate` de 0 à 1), `conventionedEstablishmentIds` (UUID uniques des établissements conventionnés, éventuellement aucun). Toute erreur renvoie `400` `compliance.invalid_coverage_catalog` et **rien** n'est écrit. Le jeu **fictif** de recette est `docs/realisation/recette/donnees/catalogue-cmu-recette.json` (remplacer les identifiants d'établissements par ceux de la recette). Commande jouée le 18/12/2026 sur la pile Compose : `200`, nouvelle version visible dans l'historique (`/api/v1/admin/coverage/catalog/versions`) ; les identifiants du fichier sont des valeurs fictives, le jeu de données de recette (voir plus bas) les remplace par ceux des établissements créés.
+
+L'import écrit dans une seule transaction la version, la ligne `import-coverage-catalog` du journal d'audit (voir « Consulter le journal d'audit ») et l'événement `compliance.coverage-catalog-imported` (outbox), consommé par Directory pour `accepts_cmu` des fiches ; un rejeu avec la même `Idempotency-Key` ne crée pas de deuxième version. **Lire** : `GET /api/v1/coverage/catalog` (anonyme ; `404` `compliance.coverage_catalog_missing` avant tout import) et `GET /api/v1/admin/coverage/catalog/versions` (historique, `platform_admin`). Revenir à une version précédente : réimporter son contenu (une nouvelle version est créée).
+
+## Jeu de données de recette (itération 14, D13)
+
+Le jeu d'annuaire est créé **par l'API** de la Gateway (parcours réels : comptes Keycloak, profils, justificatifs, vérifications, établissements, invitations, actes, catalogue CMU), donc avec de vraies projections. Il est porté par les tests de la catégorie **`Seed`** de `Healthy.E2E` (`Healthy.E2E/tests/Healthy.E2E.Tests/Seed/`), qui sont **ignorés par défaut** : ni `dotnet test` ordinaire ni le job `e2e` de la CI ne créent de données.
+
+Contenu (tout est fictif) : **6 établissements** sur 4 communes (Yopougon, Cocody, Marcory, Plateau), chacun avec un site (quartier du référentiel, position, point de repère, horaires) ; **12 praticiens** (`seed.pro01@recette.seneya.local` à `seed.pro12@recette.seneya.local`, numéros d'ordre `CI-SEED-P01` à `P12`, mot de passe `seed-pro-password-1`), dont le praticien 3 sur deux établissements et le **praticien 12 suspendu** ; un acte avec **acompte** (pédiatrie, cabinet de Niangon : 15 000 XOF dont 3 000 d'acompte) ; deux établissements **conventionnés** (1 et 4) par l'import du catalogue CMU de recette. Numéros de téléphone des établissements : `+2250700000201` à `+2250700000206` (plan de recette, série `+22507000002xx`).
+
+Lancer contre une Gateway (pile Compose ou cluster de recette), Keycloak et Mailpit joignables depuis le poste :
+
+```bash
+E2E__SeedEnabled=true E2E__AuthMode=Keycloak E2E__GatewayBaseUrl=http://localhost:5160 \
+E2E__KeycloakBaseUrl=http://localhost:8080 E2E__KeycloakTokenUrl=http://localhost:8080/realms/professionals/protocol/openid-connect/token \
+E2E__MailpitBaseUrl=http://localhost:8025 \
+  dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "Category=Seed"
+```
+
+Réglages facultatifs : `E2E__StaffAdminSecret` (secret du client `healthy-staff-admin`), `E2E__SeedProPassword`, `E2E__SeedVerifierUsername` et `E2E__SeedVerifierPassword` (compte `verifier`), `E2E__SeedAdminUsername` et `E2E__SeedAdminPassword` (compte `platform_admin`), `E2E__SeedCatalogPath` (catalogue CMU ; par défaut `docs/realisation/recette/donnees/catalogue-cmu-recette.json`, dont les identifiants d'établissements sont **remplacés** par ceux du jeu). Sur le cluster de recette, les hôtes sont ceux de `*.recette.seneya.local` (`E2E__GatewayBaseUrl=https://api.recette.seneya.local`, etc.) et les comptes de vérification et d'administration sont ceux du realm de recette.
+
+Limitation de débit : les routes anonymes de la Gateway répondent `429` au-delà de 100 requêtes par minute et par adresse ; les tests de lecture de l'annuaire attendent puis reprennent.
+
+**Idempotence** : chaque étape lit l'état avant d'écrire (compte existant, profil, statut de vérification, établissement par son nom, site, appartenance, acte, catalogue en vigueur) ; relancer le jeu ne crée **aucun doublon**. Le premier test relit ensuite l'annuaire par la Gateway et vérifie les 11 praticiens publiés (une ligne chacun), les 6 établissements et les 2 conventionnés ; le second contrôle la recherche (« pediatre » à Yopougon, faute de frappe légère) et journalise les temps de CT-14-021 (`SEED-TIMING`). Durée : plusieurs minutes au premier passage (vérifications et projections asynchrones).
+
+**Attentes** : la recherche et le catalogue sont des projections asynchrones ; les tests attendent l'**état final complet** (par exemple les deux pédiatres présents **et** le praticien suspendu absent), dans un délai borné de 90 s, et échouent avec un message qui nomme l'état attendu et le dernier état observé.
+
+**État partiel et remise à zéro** : le jeu cherche d'abord chaque praticien **par l'API de Staff** (recherche d'administration par e-mail), puis seulement dans Keycloak ; il ne crée jamais de profil en double. Si Staff connaît le praticien mais que Keycloak a perdu son compte (conteneur ou volume recréé), ou si des doublons existent déjà, le jeu **s'arrête sans rien créer** : un compte Keycloak neuf ne serait pas rattaché au profil existant. Remise à zéro : arrêter la pile et supprimer **tous** les volumes ensemble (`docker compose down -v`, bases des services et Keycloak, jamais l'un sans l'autre), redémarrer la pile, puis relancer le jeu.
 
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 
@@ -548,6 +635,7 @@ Relever la **durée** du déploiement (du `apply` au smoke test vert) dans la no
 
 Aucun jeton n'est créé par le dépôt. Pas à pas, après la fusion de la PR de l'itération sur `develop` (les images `ghcr.io/shaykh/healthy-*` sont alors publiées par `images.yml`) :
 
+0. **Constater la publication de toutes les images (CT-14-023)** : sur GitHub, onglet Actions, run `images` de `develop` : les 16 jobs `scan` et `publish` sont verts, **Keycloak 26.8.3 compris** (le scan Trivy ne signale plus aucune vulnérabilité `CRITICAL` ou `HIGH` corrigeable) ; sans cela, Flux ne trouverait pas l'image `healthy-keycloak` et le déploiement resterait bloqué. Un run rouge : ne pas amorcer Flux, relever le job en échec.
 1. Créer la branche `deploy/recette` depuis `develop` et la pousser : `git switch -c deploy/recette develop && git push -u origin deploy/recette` ; protéger `develop` et `main` (règles de branche) : seule `deploy/recette` reçoit les mises à jour automatiques de digests.
 2. Créer deux jetons : **lecture seule** du dépôt (contenu) et **écriture limitée** (contenu, dépôt de l'organisation) pour `ImageUpdateAutomation` ; un jeton GHCR `read:packages` pour tirer les images si le paquet est privé.
 3. Installer Flux (pas de `flux bootstrap`, qui écrirait dans le dépôt) : `flux install` (ou `flux install --components=source-controller,kustomize-controller,image-reflector-controller,image-automation-controller`), puis :
@@ -557,8 +645,8 @@ Aucun jeton n'est créé par le dépôt. Pas à pas, après la fusion de la PR d
    GHCR_USER=<compte> GHCR_TOKEN=<jeton> bash deploy/scripts/create-secrets-recette.sh      # crée aussi ghcr-pull (healthy et flux-system)
    kubectl apply -k deploy/k8s/flux
    ```
-4. Vérifier : `flux get sources git`, `flux get kustomizations`, `flux get images all` ; `kubectl -n healthy get pods`.
-5. **Preuve du déploiement continu (CT-13-026, partie 1)** : fusionner une PR de test sur `develop` ; `images.yml` publie ; `flux get images all` montre les nouveaux digests, un commit de Flux apparaît sur `deploy/recette`, Flux applique, le Job de migrations est `Complete`, `smoke-recette.sh` est vert ; consigner la durée totale.
+4. Vérifier : `flux get sources git`, `flux get kustomizations`, `flux get images all` ; `kubectl -n healthy get pods` ; premier déploiement : le Job `migrations` passe à `Complete` (`kubectl -n healthy get job migrations`, `kubectl -n healthy logs job/migrations -c migrate`) avant le démarrage des services.
+5. **Preuve du déploiement continu (CT-13-026, partie 1 ; CT-14-024 du cahier de l'itération 14)** : fusionner une PR de test sur `develop` ; `images.yml` publie ; `flux get images all` montre les nouveaux digests, un commit de Flux apparaît sur `deploy/recette` (`git log origin/deploy/recette`, jamais sur `develop`), Flux applique (`flux get kustomizations`), le Job de migrations est `Complete`, `SMOKE_RESOLVE_IP=127.0.0.1 SMOKE_CACERT=deploy/tls/ca.crt bash deploy/scripts/smoke-recette.sh recette.seneya.local` est vert ; consigner la durée totale (du merge au smoke test vert). Reporter le constat dans la note et le cahier de l'itération 13 (CT-13-026 partie 1), puis déclarer l'itération 13 close dans `planning/README.md`.
 6. Les **manifestes** (pas seulement les digests) sont lus sur `deploy/recette` : après une évolution de `deploy/` sur `develop`, fusionner `develop` dans `deploy/recette` (`git switch deploy/recette && git merge develop && git push`).
 
 Exploitation : `flux suspend kustomization healthy-recette` (gel), `flux reconcile kustomization healthy-recette --with-source` (forcer), `flux resume …`. Rotation d'un secret : modifier `deploy/secrets.recette.env`, relancer `create-secrets-recette.sh`, `kubectl -n healthy rollout restart deployment/<composant>`.

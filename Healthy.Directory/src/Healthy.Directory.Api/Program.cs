@@ -1,5 +1,8 @@
 using Healthy.Directory.Application;
+using Healthy.Directory.Application.Commands.RebuildSearch;
 using Healthy.Directory.Infrastructure;
+using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.Domain.Common;
 using Healthy.Shared.HealthChecks;
 using Healthy.Shared.Web;
 
@@ -11,9 +14,28 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiHealthChecks(builder.Configuration);
 
 var app = builder.Build();
+
+// Commande d'exploitation (D3) : `dotnet Healthy.Directory.Api.dll rebuild-search` reconstruit la projection de recherche puis s'arrête, sans démarrer le serveur HTTP
+// ni les consommateurs (docs/RUNBOOKS.md). L'option `--republish` republie aussi une fiche vers Patient par cible (REV-14-003). Les événements de fiche sont écrits dans l'outbox, publiés au prochain démarrage du service.
+if (args.Contains("rebuild-search", StringComparer.Ordinal))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<RebuildSearchCommand, Result<int>>>();
+    var rebuilt = await handler.HandleAsync(new RebuildSearchCommand(Republish: args.Contains("--republish", StringComparer.Ordinal)), CancellationToken.None);
+    if (rebuilt.IsFailure)
+    {
+        Console.Error.WriteLine($"rebuild-search failed: {rebuilt.Error.Code}");
+        return 1;
+    }
+
+    Console.WriteLine($"rebuild-search: {rebuilt.Value} establishment(s) rebuilt.");
+    return 0;
+}
+
 app.UseSharedApiDefaults();
 
 await app.RunAsync();
+return 0;
 
 /// <summary>Point d'entrée exposé aux tests d'intégration (<c>WebApplicationFactory&lt;Program&gt;</c>).</summary>
 public partial class Program;

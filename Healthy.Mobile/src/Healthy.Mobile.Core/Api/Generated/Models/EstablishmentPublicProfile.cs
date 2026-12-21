@@ -12,7 +12,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     public partial class EstablishmentPublicProfile : IAdditionalDataHolder, IParsable
     #pragma warning restore CS1591
     {
-        /// <summary>The acceptsCmu property</summary>
+        /// <summary>Moyens de paiement des paramètres de l&apos;établissement</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? AcceptedPaymentMeans { get; set; }
+#nullable restore
+#else
+        public List<string> AcceptedPaymentMeans { get; set; }
+#endif
+        /// <summary>Établissement conventionné au catalogue CMU en vigueur (D9)</summary>
         public bool? AcceptsCmu { get; set; }
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
@@ -34,6 +42,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Name { get; set; }
 #endif
+        /// <summary>Praticiens publiés de l&apos;établissement (US-024)</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PublicPractitionerSummary>? Practitioners { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PublicPractitionerSummary> Practitioners { get; set; }
+#endif
         /// <summary>The services property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -42,13 +58,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public List<string> Services { get; set; }
 #endif
-        /// <summary>The sites property</summary>
+        /// <summary>Sites publiés (position, point de repère, horaires)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Site>? Sites { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite>? Sites { get; set; }
 #nullable restore
 #else
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Site> Sites { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite> Sites { get; set; }
 #endif
         /// <summary>The verified property</summary>
         public bool? Verified { get; set; }
@@ -77,12 +93,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "acceptedPaymentMeans", n => { AcceptedPaymentMeans = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "acceptsCmu", n => { AcceptsCmu = n.GetBoolValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
+                { "practitioners", n => { Practitioners = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.PublicPractitionerSummary>(global::Healthy.Mobile.Core.Api.Generated.Models.PublicPractitionerSummary.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "services", n => { Services = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
-                { "sites", n => { Sites = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Site>(global::Healthy.Mobile.Core.Api.Generated.Models.Site.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "sites", n => { Sites = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite>(global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "verified", n => { Verified = n.GetBoolValue(); } },
             };
         }
@@ -93,12 +111,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteCollectionOfPrimitiveValues<string>("acceptedPaymentMeans", AcceptedPaymentMeans);
             writer.WriteBoolValue("acceptsCmu", AcceptsCmu);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("kind", Kind);
             writer.WriteStringValue("name", Name);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.PublicPractitionerSummary>("practitioners", Practitioners);
             writer.WriteCollectionOfPrimitiveValues<string>("services", Services);
-            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Site>("sites", Sites);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.PublicSite>("sites", Sites);
             writer.WriteBoolValue("verified", Verified);
             writer.WriteAdditionalData(AdditionalData);
         }

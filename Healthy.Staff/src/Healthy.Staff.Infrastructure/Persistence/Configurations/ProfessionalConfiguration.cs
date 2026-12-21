@@ -11,7 +11,7 @@ internal sealed class ProfessionalConfiguration : IEntityTypeConfiguration<Profe
 {
     public void Configure(EntityTypeBuilder<Professional> builder)
     {
-        builder.ToTable("Professionals");
+        builder.ToTable("Professionals", t => t.HasCheckConstraint("CK_Professionals_Gender", "\"Gender\" IN ('female', 'male')"));
         builder.HasKey(p => p.Id);
         builder.Property(p => p.KeycloakUserId).HasMaxLength(100).IsRequired();
         builder.Property(p => p.Email).HasMaxLength(320).IsRequired();
