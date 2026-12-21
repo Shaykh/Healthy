@@ -4,8 +4,8 @@ using Shouldly;
 namespace Healthy.Mobile.ArchitectureTests;
 
 /// <summary>
-/// Mise en page de la recherche (ANO-14-08) : en vue liste, le panneau de recherche est l'en-tête de la liste des résultats et défile avec elle,
-/// sans hauteur plafonnée ; en vue carte, il est déplacé au-dessus de la carte (code-behind), dans un hôte défilant.
+/// Mise en page de la recherche (ANO-14-08, ANO-14-12, ANO-14-13) : le panneau de recherche est l'en-tête de la liste des résultats dans les deux vues,
+/// sans hauteur plafonnée en vue liste ; en vue carte, le code-behind règle seulement la hauteur des lignes (panneau, carte), jamais le parent du panneau.
 /// Les projets MAUI ne sont pas chargeables par un projet <c>net10.0</c> : la règle lit la source XAML.
 /// </summary>
 public class SearchPageLayoutTests
@@ -53,15 +53,23 @@ public class SearchPageLayoutTests
             .Attribute("IsVisible").ShouldBeNull("the list hosts the search panel: it stays visible in both views");
     }
 
-    /// <summary>ANO-14-13 : comme sur le web (ANO-14-06), le bouton de la vue affichée se distingue ; en vue carte, le panneau prend sa hauteur naturelle.</summary>
+    /// <summary>
+    /// ANO-14-13, REV-14-011, REV-14-012 : le code-behind tire le style des boutons de la règle testée en Core (<c>SearchViewButtons</c>) et la hauteur
+    /// des lignes de <c>SearchMapLayout</c>, recalculée quand le panneau, la page ou le bandeau de message changent de taille. La lecture de la source
+    /// prouve le raccordement, pas le rendu : le comportement lui-même est testé en Core.
+    /// </summary>
     [Fact]
-    public void Given_SearchPage_When_SwitchingViews_Then_TheActiveViewButtonIsMarkedAndThePanelIsSizedWithoutScrolling()
+    public void Given_SearchPage_When_SwitchingViews_Then_TheCodeBehindAppliesTheCoreRulesForButtonsAndRowHeights()
     {
         var codeBehind = File.ReadAllText(SearchPagePath() + ".cs");
 
-        codeBehind.ShouldContain("ListViewButton.Style =");
-        codeBehind.ShouldContain("MapViewButton.Style =");
+        codeBehind.ShouldContain("SearchViewButtons.IsActive(SearchViewKind.List");
+        codeBehind.ShouldContain("SearchViewButtons.IsActive(SearchViewKind.Map");
         codeBehind.ShouldContain("SearchMapLayout.PanelHeight(");
+        foreach (var source in new[] { "SearchPanel", "Root", "Banner" })
+        {
+            codeBehind.ShouldContain($"{source}.SizeChanged += (_, _) => ApplyRowHeights();");
+        }
     }
 
     /// <summary>

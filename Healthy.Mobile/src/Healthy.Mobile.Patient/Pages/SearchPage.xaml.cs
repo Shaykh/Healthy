@@ -34,9 +34,11 @@ public partial class SearchPage : ContentPage
                 ApplyViewMode();
             }
         };
-        // La hauteur du panneau change avec son contenu (filtres ouverts, choix de la commune…) et celle de la page avec l'orientation.
+        // La hauteur du panneau change avec son contenu (filtres ouverts, choix de la commune…), celle de la page avec l'orientation
+        // et celle du bandeau avec l'affichage d'un message (REV-14-011).
         SearchPanel.SizeChanged += (_, _) => ApplyRowHeights();
         Root.SizeChanged += (_, _) => ApplyRowHeights();
+        Banner.SizeChanged += (_, _) => ApplyRowHeights();
         ApplyViewMode();
     }
 
@@ -49,13 +51,17 @@ public partial class SearchPage : ContentPage
     {
         var map = _viewModel.ShowMap;
         ResultsList.ItemsSource = map ? null : _viewModel.Items;
-        // Style nul : le style implicite des boutons (principal, rempli) s'applique.
-        var secondary = Application.Current!.Resources.TryGetValue("HySecondaryButton", out var style) ? (Style)style : null;
-        ListViewButton.Style = map ? secondary : null;
-        MapViewButton.Style = map ? null : secondary;
-        SemanticProperties.SetHint(ListViewButton, map ? string.Empty : UiLocalizer.Current.Get("search.view.active"));
-        SemanticProperties.SetHint(MapViewButton, map ? UiLocalizer.Current.Get("search.view.active") : string.Empty);
+        MarkViewButton(ListViewButton, SearchViewButtons.IsActive(SearchViewKind.List, map));
+        MarkViewButton(MapViewButton, SearchViewButtons.IsActive(SearchViewKind.Map, map));
         ApplyRowHeights();
+    }
+
+    /// <summary>Bouton de la vue affichée : style implicite (principal, rempli) et indication « Vue affichée » ; sinon style secondaire.</summary>
+    private static void MarkViewButton(Button button, bool active)
+    {
+        var secondary = Application.Current!.Resources.TryGetValue("HySecondaryButton", out var style) ? (Style)style : null;
+        button.Style = active ? null : secondary;
+        SemanticProperties.SetHint(button, active ? UiLocalizer.Current.Get("search.view.active") : string.Empty);
     }
 
     /// <summary>

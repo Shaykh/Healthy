@@ -11,7 +11,8 @@ namespace Healthy.Mobile.ArchitectureTests;
 /// </summary>
 public class QueryPropertyTests
 {
-    private static readonly Regex QueryProperty = new(@"\[QueryProperty\(nameof\((?<name>\w+)\)", RegexOptions.Compiled);
+    /// <summary>Nom de la propriété cible, par <c>nameof</c> ou en chaîne littérale (REV-14-012).</summary>
+    private static readonly Regex QueryProperty = new(@"\[QueryProperty\((?:nameof\((?<name>\w+)\)|""(?<name>\w+)"")", RegexOptions.Compiled);
 
     /// <summary>Membres publics hérités de <c>ContentPage</c> qu'une page pourrait masquer par mégarde.</summary>
     private static readonly HashSet<string> InheritedMembers =

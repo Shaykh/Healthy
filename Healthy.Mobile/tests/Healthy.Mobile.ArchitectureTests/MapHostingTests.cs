@@ -31,7 +31,9 @@ public class MapHostingTests
         apps.ShouldNotBeEmpty();
         foreach (var project in apps)
         {
-            var program = File.ReadAllText(Path.Combine(Path.GetDirectoryName(project)!, "MauiProgram.cs"));
+            // Lignes mises en commentaire ignorées (REV-14-012) : un appel commenté n'enregistre rien.
+            var program = string.Join("\n", File.ReadAllLines(Path.Combine(Path.GetDirectoryName(project)!, "MauiProgram.cs"))
+                .Select(line => line.TrimStart()).Where(line => !line.StartsWith("//", StringComparison.Ordinal)));
             program.ShouldContain(".UseSkiaSharp()", customMessage: $"{Path.GetFileName(project)} uses Mapsui but does not call UseSkiaSharp()");
         }
     }
