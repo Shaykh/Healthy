@@ -235,6 +235,47 @@ public sealed class ProfileAndDependentsTests
     }
 
     [Fact]
+    public async Task Given_OnlyLegalRepresentativeOfAMinor_When_BecomingCaregiver_Then_LastLegalRepresentativeAndNothingPublished()
+    {
+        var (_, dependentId) = GuardianWithMinor();
+        var handler = new UpdateDependentCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time);
+
+        var result = await handler.HandleAsync(new UpdateDependentCommand(dependentId, "Moussa", "Kone", new DateOnly(2018, 3, 1), "male", "child", false), CancellationToken.None);
+
+        result.Error.Code.ShouldBe("patient.last_legal_representative");
+        _w.Outbox.Keys.ShouldNotContain("patient.dependent-updated");
+        _w.Repository.Dependencies.ShouldHaveSingleItem().LegalRepresentative.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Given_AnotherLegalRepresentative_When_BecomingCaregiver_Then_TheChangeIsPublished()
+    {
+        var (guardian, dependentId) = GuardianWithMinor();
+        _w.AddAccount("kc-2", "+2250500000002");
+        await new AddDependentGuardianCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time)
+            .HandleAsync(new AddDependentGuardianCommand(dependentId, "+2250500000002", true), CancellationToken.None);
+        var handler = new UpdateDependentCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time);
+
+        var result = await handler.HandleAsync(new UpdateDependentCommand(dependentId, "Moussa", "Kone", new DateOnly(2018, 3, 1), "male", "child", false), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        _w.Outbox.Single<DependentUpdatedIntegrationEvent>("patient.dependent-updated").ChangedFields.ShouldBe(["legalRepresentative"]);
+        _w.Repository.Dependencies.Single(d => d.GuardianPatientId == guardian.Id).LegalRepresentative.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_FutureBirthDate_When_UpdatingDependent_Then_RefusedAndNothingPublished()
+    {
+        var (_, dependentId) = GuardianWithMinor();
+        var handler = new UpdateDependentCommandHandler(_w.Guard.Object, Access(), _w.Repository, _w.Context, _w.Outbox, _w.UnitOfWork, _w.Time);
+        var tomorrow = DateOnly.FromDateTime(AccountWorld.Now.UtcDateTime).AddDays(1);
+
+        var result = await handler.HandleAsync(new UpdateDependentCommand(dependentId, "Moussa", "Kone", tomorrow, "male", "child", true), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        _w.Outbox.Keys.ShouldNotContain("patient.dependent-updated");
+    }
+    [Fact]
     public async Task Given_OnlyLegalRepresentativeOfAMinor_When_Removing_Then_LastLegalRepresentativeAndLinkKept()
     {
         var (_, dependentId) = GuardianWithMinor();

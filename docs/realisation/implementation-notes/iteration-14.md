@@ -730,3 +730,13 @@ Les cinq constats mineurs de `docs/realisation/revues/iteration-14-fin-revue-2.m
 - `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` : 347 sur 347 ; `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` : 31 sur 31 ; `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` : sortie 0.
 - Web : `npx ng lint` sans erreur (4 projets) ; `npx ng test patient-web` : 347 sur 347 ; `npx ng test backoffice` : 353 sur 353.
 - Non rejoué sur le téléphone : REV-14-011 (message du bandeau en vue carte) ; le comportement de la bascule est inchangé par REV-14-012.
+
+## CI locale avant la PR (21/12/2026) : couverture de Patient sous le seuil
+
+**Constat** : `ci-local.sh` mesure la couverture unitaire de Patient à 89,5 %, sous le seuil de 90 % fixé le 18/12 (`3b60444`). Le correctif de REV-14-005 (`786fd02`, ajout sous verrou de ligne) a ensuite ajouté au `FavoriteRepository` 58 lignes de SQL que seuls les tests d'intégration (PostgreSQL) exercent.
+
+**Correction** : le seuil n'est pas baissé (cliquet). Six tests unitaires sur des règles non couvertes :
+- `ProfileAndDependentsTests` : le seul représentant légal d'un mineur ne peut pas se déclarer aidant (`patient.last_legal_representative`, rien n'est publié) ; avec un autre représentant légal, le changement est publié (`legalRepresentative`) ; date de naissance future refusée ;
+- `PatientAccountTests` : sujet d'identité absent, prénom ou nom vides et date de naissance future refusés à l'inscription, à la création d'une personne à charge et à la mise à jour ; nouveau téléphone invalide refusé, ancien numéro conservé.
+
+Couverture mesurée comme la CI (`reportgenerator`, mêmes filtres) : **90,1 %** (2 415 lignes sur 2 680). La marge est faible : toute évolution de l'infrastructure de Patient devra apporter ses tests unitaires.

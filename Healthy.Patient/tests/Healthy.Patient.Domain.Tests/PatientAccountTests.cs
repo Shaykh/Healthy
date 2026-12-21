@@ -188,6 +188,34 @@ public class PatientAccountTests
     [InlineData("", "")]
     public void Given_Phone_When_Masking_Then_OnlyLastTwoDigitsAreVisible(string phone, string expected) =>
         PhoneNumbers.Mask(phone).ShouldBe(expected);
+
+    [Fact]
+    public void Given_NoIdentitySubject_When_Registering_Then_Refused() =>
+        PatientAggregate.Register(" ", Phone, Adult(), "PAT-2026-00001", Today, Now).IsFailure.ShouldBeTrue();
+
+    [Theory]
+    [InlineData(" ", "Kone", 1990)]
+    [InlineData("Awa", " ", 1990)]
+    [InlineData("Awa", "Kone", 2027)]
+    public void Given_MissingNameOrFutureBirthDate_When_RegisteringOrCreatingDependentOrUpdating_Then_Refused(string firstName, string lastName, int birthYear)
+    {
+        var details = new PatientDetails(firstName, lastName, new DateOnly(birthYear, 5, 12), "female");
+        var patient = PatientAggregate.Register("kc-1", Phone, Adult(), "PAT-2026-00001", Today, Now).Value;
+
+        PatientAggregate.Register("kc-1", Phone, details, "PAT-2026-00002", Today, Now).IsFailure.ShouldBeTrue();
+        PatientAggregate.CreateDependent(details, "PAT-2026-00003", Now).IsFailure.ShouldBeTrue();
+        patient.UpdateProfile(details, requireAdult: true, Today).IsFailure.ShouldBeTrue();
+        patient.FirstName.ShouldBe("Awa");
+    }
+
+    [Fact]
+    public void Given_InvalidNewPhone_When_ChangingPhone_Then_RefusedAndPhoneKept()
+    {
+        var patient = PatientAggregate.Register("kc-1", Phone, Adult(), "PAT-2026-00001", Today, Now).Value;
+
+        patient.ChangePhone("+33612345678", Now).Error.Code.ShouldBe("patient.invalid_phone");
+        patient.PhoneNumber.ShouldBe(Phone);
+    }
 }
 
 /// <summary>Couvertures (RG-006) et liens de responsabilité (RG-004).</summary>
