@@ -627,3 +627,11 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 **« Aucun créneau »** : conforme à D1, la fiche praticien n'affiche aucun créneau ; elle affiche le message `directory.professional.noSlots` (« La prise de rendez-vous arrive bientôt… ») sous les actes. Aucune modification.
 
 **Vérification (21/12/2026)** : CT-14-008 et CT-14-009 rejoués sur l'image `patient-web` de `c02fe15` : OK ; ANO-14-03 et ANO-14-04 vérifiées.
+
+## Retour de recette : format du fichier du catalogue CMU (21/12/2026)
+
+**Constat** (CT-14-014, 015, ANO-14-05) : l'écran « Catalogue CMU » du back-office demande un fichier JSON sans dire lequel ; l'administrateur ne connaît le format qu'en cas de refus (`coverageCatalog.errors.invalidShape` ou `compliance.invalid_coverage_catalog`), sans le détail des règles.
+
+**Évolution** : panneau repliable « Format attendu du fichier » sous le bouton de dépôt (élément natif `details`, accessible au clavier, sans dépendance) : un champ par ligne, avec sa règle (celles du schéma `CoverageCatalogImport` et de `CoverageCatalogVersion.Import` : source de 200 caractères au plus, date non future, au moins une prestation à code unique, part de 0 à 1, UUID sans doublon), puis un exemple. L'exemple est la constante `CATALOG_FILE_EXAMPLE` de `coverage-catalog-file.ts` ; deux tests vérifient qu'il est accepté par `parseCatalogFile` et que le panneau nomme tous les champs, traduits (fr, en). Tests rouges puis verts. Aucun changement de contrat ni de serveur.
+
+**Limite** : le back-office n'offre pas de liste des établissements avec leur identifiant ; l'administrateur doit obtenir les UUID par ailleurs (fiche publique `/establishments/{id}`, recherche de l'annuaire). Hors du périmètre de ce retour.

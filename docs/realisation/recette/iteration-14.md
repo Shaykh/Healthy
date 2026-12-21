@@ -47,7 +47,7 @@ Mêmes prérequis que le [cahier de l'itération 13](iteration-13.md), « Prére
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CT-14-001 | « pediatre » sans accent et avec une faute légère trouve les pédiatres ; recherche par nom et par établissement | US-020 c1, RG-023 | 4, 5, 9 | Auto (intégration PostgreSQL) + Manuel | Visiteuse | Tests d'intégration de la recherche (`unaccent`, `pg_trgm`, seuil de similarité en configuration) ; Vitest `SearchComponent` ; pas-à-pas « Recherche » | OK (web, 18/12/2026, après ANO-14-01 et ANO-14-02) |
 | CT-14-002 | Commune Yopougon : seuls les résultats de Yopougon ; quartier ; tri par distance tant qu'aucune disponibilité (D1) | US-020 c2 (partiel, D1), RG-021, RG-022 | 5, 9 | Auto (intégration) + Manuel | Visiteuse | Intégration : filtre par `communeCode` et `neighbourhoodCode`, tri de repli distance puis nom ; pas-à-pas « Recherche ». **Tri par disponibilité : vérifié à l'itération 15** | OK (web, 18/12/2026, après ANO-14-01 et ANO-14-02) ; tri par disponibilité : itération 15 |
-| CT-14-003 | Praticien suspendu, vérification retirée, établissement non publié, praticien sans acte : absents | US-020 c3, RG-020 | 4, 5 | Auto (intégration, contrat d'événement) + Manuel | Visiteuse, administrateur | Intégration de la projection (un événement de Staff, Compliance ou Directory retire les lignes) ; pas-à-pas « Recherche » (praticien suspendu du jeu D13 absent) | OK (web, 18/12/2026, après ANO-14-01 et ANO-14-02) |
+| CT-14-003 | Praticien suspendu, vérification retirée, établissement non publié, praticien sans acte : absents | US-020 c3, RG-020 | 4, 5 | Auto (intégration, contrat d'événement) + Manuel | Visiteuse, administrateur | Intégration de la projection (un événement de Staff, Compliance ou Directory retire les lignes) ; pas-à-pas « Recherche » (praticien suspendu du jeu D13 absent) | OK (web, 18/12/2026, après ANO-14-01 et ANO-14-02 ; volet « dépublication » le 21/12/2026) |
 | CT-14-004 | Autour de moi : distance par résultat, rayon par défaut 5 km, bornes 1 à 50 ; refus de la géolocalisation : choix de la commune | US-021, RG-022 | 5, 9, 10 | Auto (API, intégration) + Manuel (mobile, web) | Visiteuse | API : `400` `directory.invalid_search` (rayon hors bornes, `lat` sans `lon`, `sort=distance` sans position) ; intégration : `distanceMeters` seulement avec une position ; Core mobile (géolocalisation refusée) ; pas-à-pas « Autour de moi » | OK (web, 18/12/2026) ; mobile : À jouer |
 | CT-14-005 | Filtres combinés (CMU, tarif maximal, mode, sexe, spécialité) : tous les résultats satisfont tous les filtres | US-022 c1, RG-024 | 5, 9 | Auto (intégration) + Manuel | Visiteuse | Intégration des combinaisons de filtres ; pas-à-pas « Filtres » | OK (web, 18/12/2026) |
 | CT-14-006 | « Disponible avant » et tri par disponibilité sur des valeurs posées par `appointment.slots-changed` (événement publié par le test) | US-022 c2, RG-021 (jusqu'à l'API, D1) | 4, 5 | Auto (intégration RabbitMQ) | Sans objet | Intégration : événement publié par le test, `next_available_at` posée, `availableBefore` et `sort=availability` ; **vérifié de bout en bout à l'itération 15** | Auto (jusqu'à l'API) |
@@ -133,10 +133,33 @@ Libellés en français (bascule `en` par le sélecteur **Langue**). Règles des 
 
 ### Catalogue CMU (CT-14-014, 015 ; étape 6)
 
+**Format du fichier** (schéma `CoverageCatalogImport` de l'[OpenAPI](../../api-reference/openapi.yaml)) : un objet JSON en UTF-8, qui remplace en entier la version en vigueur.
+
+| Champ | Type | Règle |
+| --- | --- | --- |
+| `source` | texte | Obligatoire, 1 à 200 caractères ; affiché dans l'aperçu et l'historique |
+| `referenceDate` | date `AAAA-MM-JJ` | Obligatoire, non future |
+| `coveredServices` | tableau | Au moins une prestation ; chacune : `code` (texte, unique dans le fichier), `label` (texte), `patientShareRate` (nombre de 0 à 1 : part restant à la charge du patient, `0.2` = 20 %) |
+| `conventionedEstablishmentIds` | tableau d'UUID | Obligatoire (éventuellement vide) ; identifiants uniques d'établissements de la recette, sinon le filtre « CMU acceptée » ne trouve rien (CT-14-015) |
+
+```json
+{
+  "source": "FICTIF - jeu de recette Seneya, sans valeur officielle (aucune donnée de la CNAM)",
+  "referenceDate": "2026-12-01",
+  "coveredServices": [
+    { "code": "FICT-CONSULT-GEN", "label": "[Fictif] Consultation de médecine générale", "patientShareRate": 0.1 }
+  ],
+  "conventionedEstablishmentIds": ["<UUID d'un établissement de la recette>"]
+}
+```
+
+Toute règle non respectée renvoie `400` `compliance.invalid_coverage_catalog` et aucune version n'est créée. Fichiers : [`catalogue-cmu-recette.json`](donnees/catalogue-cmu-recette.json) (identifiants d'établissements fictifs : le jeu de données D13 les remplace à l'import ; pour un dépôt manuel, y reporter ceux de la recette) et [`catalogue-cmu-invalide.json`](donnees/catalogue-cmu-invalide.json) (aucune prestation, étape 3). Identifiants des établissements conventionnés en vigueur : `GET https://api.recette.seneya.local/api/v1/coverage/catalog` (anonyme), champ `conventionedEstablishmentIds`.
+
 | # | Action | Résultat attendu |
 | --- | --- | --- |
 | 1 | P1, **Couverture CMU** (avant tout import) | Message « référentiel absent » (`compliance.coverage_catalog_missing`), sans erreur technique |
 | 2 | `recette-support`, back-office, écran **Catalogue CMU** | Accès refusé (rôle `platform_admin` requis) |
+| 2 bis | `recette-admin`, **Catalogue CMU** : ouvrir **Format attendu du fichier** | Chaque champ et sa règle, puis un exemple (ANO-14-05) |
 | 3 | `recette-admin`, **Catalogue CMU** : déposer un fichier **invalide** (JSON mal formé ou sans prestation) | Refus avec message traduit (`compliance.invalid_coverage_catalog`) ; aucune version créée |
 | 4 | Déposer `catalogue-cmu-recette.json` | **Aperçu** : nombre de prestations et d'établissements ; source « recette, fictif » visible ; **Confirmer** |
 | 5 | Historique | Une version, avec source, date de référence, date d'import, auteur |
@@ -191,6 +214,7 @@ Procédure : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux »
 | CT-14-010 | 21/12/2026 | idem | Utilisateur | OK (web) | | Volet mobile à jouer |
 | CT-14-011 | 21/12/2026 | idem | Utilisateur | OK (web) | | Volet mobile à jouer ; sans aperçu de lien (limite connue D11) |
 | CT-14-012 | 21/12/2026 | idem | Utilisateur | OK (web) | | Volet mobile à jouer |
+| CT-14-003 | 21/12/2026 | idem | Utilisateur | OK (web) | | Volet « dépublication » : praticien suspendu pendant CT-14-012, absent de la recherche, fiche introuvable (`directory.not_found`) |
 
 ## Anomalies
 
@@ -200,5 +224,6 @@ Procédure : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux »
 | ANO-14-02 | CT-14-001, 002, 003 | Après un rechargement de `/search`, les libellés des listes déroulantes des filtres chevauchent la valeur affichée | Libellé d'un `select matNativeControl` non flottant tant que les traductions ne sont pas chargées | `floatLabel="always"` sur les six listes ; test rouge puis vert (commit `9d30e31`) | Corrigée, vérifiée le 18/12/2026 |
 | ANO-14-03 | CT-14-008, 009 | Les cartes des fiches restent grises : « La carte n’a pas pu être chargée » | Bundle de production : `import('leaflet')` n'expose que `default`, `leaflet.map` est indéfini | `leafletFrom` dans `LeafletLoader` ; test rouge puis vert (commit `c02fe15`) | Corrigée, vérifiée le 21/12/2026 |
 | ANO-14-04 | CT-14-008, 009 | Le cadre de la carte et son message débordent de la fiche du site | Hôte de la carte limité à 16rem, canevas d'au moins 20rem | Hauteur fixe retirée de `site-card` (commit `c02fe15`) | Corrigée, vérifiée le 21/12/2026 |
+| ANO-14-05 | CT-14-014 | L'écran « Catalogue CMU » ne présente pas le format du fichier JSON attendu | Évolution : seules les erreurs de dépôt évoquaient le format | Panneau « Format attendu du fichier » (champs, règles, exemple valide) ; tests rouges puis verts | Corrigée, à vérifier en recette |
 
 Détail : [note de l'itération 14](../implementation-notes/iteration-14.md), sections « Retour de recette ».
