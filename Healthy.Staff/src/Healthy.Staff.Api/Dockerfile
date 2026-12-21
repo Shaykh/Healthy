@@ -11,7 +11,7 @@ COPY Healthy.Staff/src Healthy.Staff/src
 RUN dotnet restore Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj
 RUN dotnet publish Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0@sha256:5cc5fe85eb117efd296c76547c44d24ff2aea1e90000a881f0a1c15748efda60 AS final
 # The aspnet image has neither curl nor wget: curl is needed by the HEALTHCHECK (D26).
 RUN apt-get update \
     && apt-get install --no-install-recommends -y curl \
