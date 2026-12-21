@@ -639,3 +639,11 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 **« Importé par » (décision de l'utilisateur du 21/12/2026)** : l'historique garde l'identifiant de l'administrateur, pas son nom ; la règle du contrat (`importedBy`, « jamais un nom ni un e-mail », 17/12/2026) est maintenue. L'ajout d'un champ `importedByName` renseigné depuis le jeton à l'import a été proposé et écarté.
 
 **Limite** : le back-office n'offre pas de liste des établissements avec leur identifiant ; l'administrateur doit obtenir les UUID par ailleurs (fiche publique `/establishments/{id}`, recherche de l'annuaire). Hors du périmètre de ce retour.
+
+## Retour de recette : bascule Liste / Carte de la recherche (21/12/2026)
+
+**Constat** (CT-14-025, ANO-14-06) : les boutons « Liste » et « Carte » de la recherche du web patient ont la même apparence (contour) ; rien n'indique visuellement la vue affichée.
+
+**Cause** : la vue active n'était signalée que par `aria-pressed`, lu par les lecteurs d'écran mais sans rendu.
+
+**Correction** : le bouton de la vue active est **rempli**, l'autre en **contour** (`[matButton]` lié à la vue) ; `aria-pressed` est conservé. Le bouton actif n'est pas désactivé : un bouton désactivé paraîtrait indisponible (contraste réduit) et sortirait de l'ordre de tabulation ; un clic sur la vue active ne change rien. Tests `Given_TheListView…` et `Given_TheMapView…_Then_OnlyThe…ButtonIsMarkedAsTheActiveView`, rouges puis verts.
