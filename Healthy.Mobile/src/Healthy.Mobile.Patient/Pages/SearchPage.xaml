@@ -28,102 +28,102 @@
         <CollectionView x:Name="ResultsList" Grid.Row="1" RemainingItemsThreshold="3"
                         RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}" AutomationId="ResultsList">
             <CollectionView.Header>
-            <VerticalStackLayout x:Name="SearchPanel" Spacing="{StaticResource HySpace8}" Padding="0,0,0,8">
-                <Label x:Name="PanelTitle" Style="{StaticResource HyH2}" Text="{loc:Translate search.title}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}" SemanticProperties.HeadingLevel="Level1" />
-                <Entry x:Name="QueryEntry" Text="{Binding Query}" ReturnType="Search" ReturnCommand="{Binding SearchCommand}"
-                       Placeholder="{loc:Translate search.placeholder}" AutomationId="SearchEntry"
-                       SemanticProperties.Description="{loc:Translate search.placeholder}" />
-                <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
-                <FlexLayout Wrap="Wrap" AlignItems="Center">
-                    <Button Margin="0,0,8,8" Text="{loc:Translate search.button}" Command="{Binding SearchCommand}" AutomationId="SearchButton" />
-                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.near_me}" Command="{Binding UseMyLocationCommand}" AutomationId="NearMeButton" />
-                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.filters}" Clicked="OnFiltersClicked" AutomationId="FiltersButton" />
-                </FlexLayout>
-                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+                <VerticalStackLayout x:Name="SearchPanel" Spacing="{StaticResource HySpace8}" Padding="0,0,0,8">
+                    <Label x:Name="PanelTitle" Style="{StaticResource HyH2}" Text="{loc:Translate search.title}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}" SemanticProperties.HeadingLevel="Level1" />
+                    <Entry x:Name="QueryEntry" Text="{Binding Query}" ReturnType="Search" ReturnCommand="{Binding SearchCommand}"
+                           Placeholder="{loc:Translate search.placeholder}" AutomationId="SearchEntry"
+                           SemanticProperties.Description="{loc:Translate search.placeholder}" />
+                    <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
+                    <FlexLayout Wrap="Wrap" AlignItems="Center">
+                        <Button Margin="0,0,8,8" Text="{loc:Translate search.button}" Command="{Binding SearchCommand}" AutomationId="SearchButton" />
+                        <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.near_me}" Command="{Binding UseMyLocationCommand}" AutomationId="NearMeButton" />
+                        <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.filters}" Clicked="OnFiltersClicked" AutomationId="FiltersButton" />
+                    </FlexLayout>
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
 
-                <!-- Refus de la géolocalisation : choix de la commune (US-021 c1). -->
-                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding NeedsCommuneChoice}" AutomationId="CommuneChoice"
-                        BackgroundColor="{AppThemeBinding Light={StaticResource HyWarningContainerLight}, Dark={StaticResource HyWarningContainerDark}}"
-                        Stroke="{AppThemeBinding Light={StaticResource HyWarningBorderLight}, Dark={StaticResource HyWarningBorderDark}}">
-                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
-                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.location_refused}" />
-                        <Picker x:Name="ChoicePicker" Title="{loc:Translate search.commune}" SelectedIndexChanged="OnChoiceCommuneChanged" AutomationId="CommuneChoicePicker"
-                                SemanticProperties.Description="{loc:Translate search.commune}" />
+                    <!-- Refus de la géolocalisation : choix de la commune (US-021 c1). -->
+                    <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding NeedsCommuneChoice}" AutomationId="CommuneChoice"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource HyWarningContainerLight}, Dark={StaticResource HyWarningContainerDark}}"
+                            Stroke="{AppThemeBinding Light={StaticResource HyWarningBorderLight}, Dark={StaticResource HyWarningBorderDark}}">
+                        <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.location_refused}" />
+                            <Picker x:Name="ChoicePicker" Title="{loc:Translate search.commune}" SelectedIndexChanged="OnChoiceCommuneChanged" AutomationId="CommuneChoicePicker"
+                                    SemanticProperties.Description="{loc:Translate search.commune}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Hors connexion : derniers résultats enregistrés. -->
+                    <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="OfflineBanner"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource HyInfoContainerLight}, Dark={StaticResource HyInfoContainerDark}}"
+                            Stroke="{AppThemeBinding Light={StaticResource HyInfoBorderLight}, Dark={StaticResource HyInfoBorderDark}}">
+                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.offline}" />
+                            <Label Style="{StaticResource HyBody}" Text="{Binding CachedAt, StringFormat='{0:g}'}" />
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <!-- Filtres (RG-024). -->
+                    <VerticalStackLayout x:Name="FiltersPanel" Spacing="{StaticResource HySpace8}" IsVisible="False">
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.specialty}" />
+                        <Picker x:Name="SpecialtyPicker" SelectedIndexChanged="OnSpecialtyChanged" AutomationId="SpecialtyPicker" SemanticProperties.Description="{loc:Translate search.specialty}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.commune}" />
+                        <Picker x:Name="CommunePicker" SelectedIndexChanged="OnCommuneChanged" AutomationId="CommunePicker" SemanticProperties.Description="{loc:Translate search.commune}" />
+                        <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Switch IsToggled="{Binding AcceptsCmu}" AutomationId="CmuSwitch" SemanticProperties.Description="{loc:Translate search.cmu}" />
+                            <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.cmu}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.max_fee}" />
+                        <Entry Text="{Binding MaxFeeText}" Keyboard="Numeric" AutomationId="MaxFeeEntry" SemanticProperties.Description="{loc:Translate search.max_fee}" />
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.mode}" />
+                        <Picker ItemsSource="{x:Static vm:SearchViewModel.ModeOptions}" SelectedItem="{Binding Mode, Mode=TwoWay}" AutomationId="ModePicker" SemanticProperties.Description="{loc:Translate search.mode}">
+                            <Picker.ItemDisplayBinding>
+                                <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="search.mode." />
+                            </Picker.ItemDisplayBinding>
+                        </Picker>
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.gender}" />
+                        <Picker ItemsSource="{x:Static vm:SearchViewModel.GenderOptions}" SelectedItem="{Binding Gender, Mode=TwoWay}" AutomationId="GenderPicker" SemanticProperties.Description="{loc:Translate search.gender}">
+                            <Picker.ItemDisplayBinding>
+                                <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="search.gender." />
+                            </Picker.ItemDisplayBinding>
+                        </Picker>
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.sort}" />
+                        <Picker ItemsSource="{x:Static vm:SearchViewModel.SortOptions}" SelectedItem="{Binding Sort, Mode=TwoWay}" AutomationId="SortPicker" SemanticProperties.Description="{loc:Translate search.sort}">
+                            <Picker.ItemDisplayBinding>
+                                <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="search.sort." />
+                            </Picker.ItemDisplayBinding>
+                        </Picker>
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.radius}" />
+                        <Slider Minimum="1" Maximum="50" Value="{Binding RadiusKm, Mode=TwoWay}" AutomationId="RadiusSlider" SemanticProperties.Description="{loc:Translate search.radius}" />
+                        <Label Style="{StaticResource HyBodySm}" Text="{Binding RadiusKm, StringFormat='{0:F0} km'}" />
                     </VerticalStackLayout>
-                </Border>
 
-                <!-- Hors connexion : derniers résultats enregistrés. -->
-                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="OfflineBanner"
-                        BackgroundColor="{AppThemeBinding Light={StaticResource HyInfoContainerLight}, Dark={StaticResource HyInfoContainerDark}}"
-                        Stroke="{AppThemeBinding Light={StaticResource HyInfoBorderLight}, Dark={StaticResource HyInfoBorderDark}}">
-                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
-                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.offline}" />
-                        <Label Style="{StaticResource HyBody}" Text="{Binding CachedAt, StringFormat='{0:g}'}" />
+                    <!-- Mode « données réduites » : paramètre de l'application, réglé en vue liste (panneau allégé en vue carte, ANO-14-13). -->
+                    <HorizontalStackLayout x:Name="ReducedDataRow" Spacing="{StaticResource HySpace8}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}">
+                        <Switch x:Name="ReducedSwitch" Toggled="OnReducedToggled" AutomationId="ReducedDataSwitch" SemanticProperties.Description="{loc:Translate search.reduced_switch}" />
+                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.reduced_switch}" VerticalOptions="Center" />
                     </HorizontalStackLayout>
-                </Border>
+                    <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate search.reduced_hint}" IsVisible="{Binding ReducedData}" AutomationId="ReducedHint" />
 
-                <!-- Filtres (RG-024). -->
-                <VerticalStackLayout x:Name="FiltersPanel" Spacing="{StaticResource HySpace8}" IsVisible="False">
-                    <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.specialty}" />
-                    <Picker x:Name="SpecialtyPicker" SelectedIndexChanged="OnSpecialtyChanged" AutomationId="SpecialtyPicker" SemanticProperties.Description="{loc:Translate search.specialty}" />
-                    <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.commune}" />
-                    <Picker x:Name="CommunePicker" SelectedIndexChanged="OnCommuneChanged" AutomationId="CommunePicker" SemanticProperties.Description="{loc:Translate search.commune}" />
-                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
-                        <Switch IsToggled="{Binding AcceptsCmu}" AutomationId="CmuSwitch" SemanticProperties.Description="{loc:Translate search.cmu}" />
-                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.cmu}" VerticalOptions="Center" />
+                    <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
+                    <FlexLayout Wrap="Wrap" AlignItems="Center">
+                        <Button x:Name="ListViewButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.list}" Clicked="OnListClicked" AutomationId="ListViewButton" />
+                        <Button x:Name="MapViewButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.map}" Clicked="OnMapClicked" IsEnabled="{Binding MapAllowed}" AutomationId="MapViewButton" />
+                        <Button x:Name="CoverageButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.coverage}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}" Clicked="OnCoverageClicked" AutomationId="CoverageButton" />
+                    </FlexLayout>
+                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding HasSearched}">
+                        <Label Style="{StaticResource HyBodySm}" Text="{Binding TotalCount}" AutomationId="ResultCount" />
+                        <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate search.results}" />
                     </HorizontalStackLayout>
-                    <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.max_fee}" />
-                    <Entry Text="{Binding MaxFeeText}" Keyboard="Numeric" AutomationId="MaxFeeEntry" SemanticProperties.Description="{loc:Translate search.max_fee}" />
-                    <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.mode}" />
-                    <Picker ItemsSource="{x:Static vm:SearchViewModel.ModeOptions}" SelectedItem="{Binding Mode, Mode=TwoWay}" AutomationId="ModePicker" SemanticProperties.Description="{loc:Translate search.mode}">
-                        <Picker.ItemDisplayBinding>
-                            <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="search.mode." />
-                        </Picker.ItemDisplayBinding>
-                    </Picker>
-                    <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.gender}" />
-                    <Picker ItemsSource="{x:Static vm:SearchViewModel.GenderOptions}" SelectedItem="{Binding Gender, Mode=TwoWay}" AutomationId="GenderPicker" SemanticProperties.Description="{loc:Translate search.gender}">
-                        <Picker.ItemDisplayBinding>
-                            <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="search.gender." />
-                        </Picker.ItemDisplayBinding>
-                    </Picker>
-                    <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.sort}" />
-                    <Picker ItemsSource="{x:Static vm:SearchViewModel.SortOptions}" SelectedItem="{Binding Sort, Mode=TwoWay}" AutomationId="SortPicker" SemanticProperties.Description="{loc:Translate search.sort}">
-                        <Picker.ItemDisplayBinding>
-                            <Binding x:DataType="x:String" Path="." Converter="{StaticResource TranslateKey}" ConverterParameter="search.sort." />
-                        </Picker.ItemDisplayBinding>
-                    </Picker>
-                    <Label Style="{StaticResource HyLabel}" Text="{loc:Translate search.radius}" />
-                    <Slider Minimum="1" Maximum="50" Value="{Binding RadiusKm, Mode=TwoWay}" AutomationId="RadiusSlider" SemanticProperties.Description="{loc:Translate search.radius}" />
-                    <Label Style="{StaticResource HyBodySm}" Text="{Binding RadiusKm, StringFormat='{0:F0} km'}" />
+
+                    <!-- Aucun résultat : proposer d'élargir (US-020). -->
+                    <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding HasNoResults}" AutomationId="NoResults">
+                        <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Label Style="{StaticResource HyH4}" Text="{loc:Translate search.none}" />
+                            <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.widen_hint}" />
+                            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.widen}" Command="{Binding WidenSearchCommand}" AutomationId="WidenButton" />
+                        </VerticalStackLayout>
+                    </Border>
                 </VerticalStackLayout>
-
-                <!-- Mode « données réduites » : paramètre de l'application, réglé en vue liste (panneau allégé en vue carte, ANO-14-13). -->
-                <HorizontalStackLayout x:Name="ReducedDataRow" Spacing="{StaticResource HySpace8}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}">
-                    <Switch x:Name="ReducedSwitch" Toggled="OnReducedToggled" AutomationId="ReducedDataSwitch" SemanticProperties.Description="{loc:Translate search.reduced_switch}" />
-                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.reduced_switch}" VerticalOptions="Center" />
-                </HorizontalStackLayout>
-                <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate search.reduced_hint}" IsVisible="{Binding ReducedData}" AutomationId="ReducedHint" />
-
-                <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
-                <FlexLayout Wrap="Wrap" AlignItems="Center">
-                    <Button x:Name="ListViewButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.list}" Clicked="OnListClicked" AutomationId="ListViewButton" />
-                    <Button x:Name="MapViewButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.map}" Clicked="OnMapClicked" IsEnabled="{Binding MapAllowed}" AutomationId="MapViewButton" />
-                    <Button x:Name="CoverageButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.coverage}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}" Clicked="OnCoverageClicked" AutomationId="CoverageButton" />
-                </FlexLayout>
-                <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding HasSearched}">
-                    <Label Style="{StaticResource HyBodySm}" Text="{Binding TotalCount}" AutomationId="ResultCount" />
-                    <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate search.results}" />
-                </HorizontalStackLayout>
-
-                <!-- Aucun résultat : proposer d'élargir (US-020). -->
-                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding HasNoResults}" AutomationId="NoResults">
-                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
-                        <Label Style="{StaticResource HyH4}" Text="{loc:Translate search.none}" />
-                        <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.widen_hint}" />
-                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.widen}" Command="{Binding WidenSearchCommand}" AutomationId="WidenButton" />
-                    </VerticalStackLayout>
-                </Border>
-            </VerticalStackLayout>
             </CollectionView.Header>
             <CollectionView.ItemsLayout>
                 <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
