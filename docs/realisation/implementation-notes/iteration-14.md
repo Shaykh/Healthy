@@ -640,6 +640,14 @@ Suite à donner : une authentification durable des tests `Seed` sur la recette (
 
 **Limite** : le back-office n'offre pas de liste des établissements avec leur identifiant ; l'administrateur doit obtenir les UUID par ailleurs (fiche publique `/establishments/{id}`, recherche de l'annuaire). Hors du périmètre de ce retour.
 
+## Recette mobile sur téléphone branché en USB (21/12/2026, ANO-14-07)
+
+**Constat** : l'utilisateur préfère jouer les volets mobiles sur un téléphone plutôt que sur l'émulateur. En Debug, les adresses par défaut de l'application (Gateway, Keycloak, web patient) étaient figées sur `10.0.2.2`, l'hôte de l'émulateur, et le trafic en clair n'était admis que vers cet hôte : un téléphone ne pouvait joindre aucune pile.
+
+**Décision de l'utilisateur (21/12/2026)** : téléphone en USB contre la **pile Compose locale**, par `adb reverse` (option écartée : téléphone en Wi-Fi vers k3s, qui demandait une résolution DNS de `*.recette.seneya.local` sur le téléphone, l'exposition de l'Ingress de WSL sur le réseau, la confiance dans l'autorité de recette et une compilation dédiée).
+
+**Réalisation** : constante `DevelopmentHost` (Healthy.Mobile.Core), `10.0.2.2` par défaut, `localhost` avec `-p:HealthyDevHost=localhost` (symbole `HEALTHY_DEV_HOST_LOCALHOST` défini en Debug seulement ; toute autre valeur fait échouer la compilation) ; les trois adresses par défaut de Debug en dérivent. `network_security_config.xml` (Debug seulement) admet aussi `localhost`, sans sous-domaine ni `base-config`. Release inchangé : ni le fichier ni la référence dans l'APK (job `mobile`, `aapt2`). Tests rouges puis verts : `DevelopmentHostTests` (hôte par défaut, adresses dérivées) ; le test d'architecture de la configuration réseau attend désormais `10.0.2.2` **et** `localhost`, et vérifie en plus `includeSubdomains="false"` sur chaque domaine (test adapté, non affaibli : la liste reste fermée). Procédure : prérequis 9 du cahier de recette, README de Healthy.Mobile.
+
 ## Retour de recette : bascule Liste / Carte de la recherche (21/12/2026)
 
 **Constat** (CT-14-025, ANO-14-06) : les boutons « Liste » et « Carte » de la recherche du web patient ont la même apparence (contour) ; rien n'indique visuellement la vue affichée.

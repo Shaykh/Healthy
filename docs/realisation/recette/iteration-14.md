@@ -25,6 +25,16 @@ Mêmes prérequis que le [cahier de l'itération 13](iteration-13.md), « Prére
 6. **Géolocalisation** : sur le web, autoriser la position dans le navigateur (Edge ou Chrome, page `https://patient.recette.seneya.local`) ; pour des résultats prévisibles, simuler la position à Yopougon (outils de développement, Capteurs : latitude `5.3364`, longitude `-4.0870`). Sur émulateur : position réglée dans les paramètres étendus.
 7. **Tuiles de carte** : OpenStreetMap (développement et recette, D12) ; le poste doit joindre `tile.openstreetmap.org`.
 8. **Poste** : deux profils de navigateur (patiente connectée / visiteuse anonyme en fenêtre privée), outils de développement ouverts sur l'onglet Réseau pour CT-14-025.
+9. **Volets mobiles sur un téléphone Android branché en USB** (étape 8 ; alternative à l'émulateur du prérequis 7 de l'itération 13). Le téléphone n'atteint pas l'Ingress de k3s : il joint la **pile Compose locale** par `adb reverse`, avec une application compilée en **Debug** pour l'hôte `localhost` (`-p:HealthyDevHost=localhost`, ANO-14-07) ; l'APK Release n'est pas concerné.
+   1. **Téléphone** : options pour les développeurs et **débogage USB** activés ; brancher, accepter l'empreinte du poste ; sous Windows, `& "$env:ANDROID_HOME\platform-tools\adb.exe" devices` liste l'appareil (`device`, pas `unauthorized`). Accès Internet (Wi-Fi ou données) pour les tuiles OpenStreetMap ; position activée (CT-14-004, 010, 025).
+   2. **WSL, arrêter k3s** (ports 80 et 443, ressources) : `sudo systemctl stop k3s && sudo /usr/local/bin/k3s-killall.sh`.
+   3. **WSL, démarrer la pile Compose** depuis la copie du dépôt ([environnement-recette-locale.md](environnement-recette-locale.md)), **sans** `HEALTHY_KC_HOSTNAME` (l'émetteur par défaut `http://localhost:8080` est celui que voit le téléphone) : `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build`, puis les migrations ([RUNBOOKS](../../RUNBOOKS.md)) ; `curl http://localhost:5160/health` répond.
+   4. **Jeu de données D13 sur cette pile** (les données de k3s n'y sont pas) : commande du [RUNBOOKS](../../RUNBOOKS.md), « Jeu de données de recette », avec `E2E__GatewayBaseUrl=http://localhost:5160` ; elle importe aussi le catalogue CMU de recette.
+   5. **Redirections** (à refaire après chaque débranchement) : `adb reverse tcp:5160 tcp:5160` (Gateway), `adb reverse tcp:8080 tcp:8080` (Keycloak), `adb reverse tcp:4201 tcp:4201` (web patient, liens partagés) ; `adb reverse --list` les affiche.
+   6. **Installer et lancer** l'application : `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Debug -p:HealthyDevHost=localhost -t:Run`.
+   7. **Inscrire P1 sur cette pile** (`+2250700000001`) ; le code SMS se lit sur le poste : `http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000001`.
+   8. **Limite (CT-14-011)** : le lien partagé est `http://localhost:4201/…` ; il s'ouvre sur ce téléphone (redirection active), pas chez un destinataire. Vérifier la forme du lien et le partage natif (WhatsApp ou SMS) ; l'ouverture sans compte est déjà prouvée sur le web.
+   9. **Après les volets mobiles** : `docker compose -f docker-compose.yml -f docker-compose.full.yml down` (sans `-v`), `sudo systemctl start k3s`, attendre les pods prêts, puis le smoke test ; `adb reverse --remove-all`.
 
 ## Jeu de données et ordre de jeu
 
@@ -38,7 +48,7 @@ Mêmes prérequis que le [cahier de l'itération 13](iteration-13.md), « Prére
 | 5 | CT-14-012 (puis CT-14-003 volet « dépublication » si non joué) | P1 |
 | 6 | CT-14-014 (avant import puis import), CT-14-015 | `recette-admin`, `recette-support`, P1 |
 | 7 | CT-14-020, 025 | tous |
-| 8 | Volets mobiles (prérequis 7 de l'itération 13) : CT-14-004, 010, 011, 012, 014, 020, 025 | pile locale |
+| 8 | Volets mobiles (prérequis 9 sur téléphone en USB, ou prérequis 7 de l'itération 13 sur émulateur) : CT-14-004, 010, 011, 012, 014, 020, 025 | pile locale |
 | 9 | CT-14-022 (manuel), CT-14-024 | après la tâche 12 et la fusion |
 
 ## Cas de test
@@ -231,5 +241,6 @@ Procédure : [RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux »
 | ANO-14-04 | CT-14-008, 009 | Le cadre de la carte et son message débordent de la fiche du site | Hôte de la carte limité à 16rem, canevas d'au moins 20rem | Hauteur fixe retirée de `site-card` (commit `c02fe15`) | Corrigée, vérifiée le 21/12/2026 |
 | ANO-14-05 | CT-14-014 | L'écran « Catalogue CMU » ne présente pas le format du fichier JSON attendu | Évolution : seules les erreurs de dépôt évoquaient le format | Panneau « Format attendu du fichier » (champs, règles, exemple valide) ; tests rouges puis verts | Corrigée, vérifiée le 21/12/2026 |
 | ANO-14-06 | CT-14-025 | Les boutons « Liste » et « Carte » se ressemblent : rien n'indique la vue affichée | Les deux boutons en contour ; la vue active n'était signalée que par `aria-pressed` (lecteurs d'écran) | Bouton de la vue active rempli, l'autre en contour (`[matButton]`) ; tests rouges puis verts | Corrigée, vérifiée le 21/12/2026 |
+| ANO-14-07 | Volets mobiles | L'application Patient en Debug ne joint aucune pile depuis un téléphone réel | Adresses de Debug figées sur `10.0.2.2` (hôte de l'émulateur) et clair admis vers cet hôte seulement | Hôte de Debug choisi à la compilation (`-p:HealthyDevHost=localhost`), clair admis vers `localhost` en Debug, `adb reverse` (prérequis 9) ; tests rouges puis verts | Corrigée, à vérifier en recette |
 
 Détail : [note de l'itération 14](../implementation-notes/iteration-14.md), sections « Retour de recette ».
