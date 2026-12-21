@@ -16,20 +16,20 @@
         <controls:InvertBoolConverter x:Key="Invert" />
     </ContentPage.Resources>
     <!--
-      Lignes : message, liste (panneau de recherche en en-tête, puis résultats), carte. Le code-behind (ApplyViewMode) règle leurs hauteurs :
-      vue liste, la liste prend tout l'écran et la carte rien ; vue carte, la liste n'affiche plus de résultats et garde un tiers pour le panneau,
-      la carte les deux tiers. Le panneau ne change jamais de parent (ANO-14-08, ANO-14-12).
+      Lignes : message, liste (panneau de recherche en en-tête, puis résultats), carte. Le code-behind (ApplyRowHeights) règle leurs hauteurs :
+      vue liste, la liste prend tout l'écran et la carte rien ; vue carte, la liste n'affiche plus de résultats et prend la hauteur naturelle du panneau allégé (titre, données réduites et couverture CMU masqués),
+      sans défilement tant que la carte garde sa hauteur minimale (ANO-14-13), la carte le reste. Le panneau ne change jamais de parent (ANO-14-08, ANO-14-12).
     -->
     <Grid x:Name="Root" RowDefinitions="Auto,*,0" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
         <!-- Messages d'erreur : toujours en haut, visibles sans défilement. -->
-        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <controls:StatusBanner x:Name="Banner" Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
 
         <!-- Liste des résultats, précédée du panneau de recherche ; source des éléments posée par le code-behind (vide en vue carte). -->
         <CollectionView x:Name="ResultsList" Grid.Row="1" RemainingItemsThreshold="3"
                         RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}" AutomationId="ResultsList">
             <CollectionView.Header>
             <VerticalStackLayout x:Name="SearchPanel" Spacing="{StaticResource HySpace8}" Padding="0,0,0,8">
-                <Label Style="{StaticResource HyH2}" Text="{loc:Translate search.title}" SemanticProperties.HeadingLevel="Level1" />
+                <Label x:Name="PanelTitle" Style="{StaticResource HyH2}" Text="{loc:Translate search.title}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}" SemanticProperties.HeadingLevel="Level1" />
                 <Entry x:Name="QueryEntry" Text="{Binding Query}" ReturnType="Search" ReturnCommand="{Binding SearchCommand}"
                        Placeholder="{loc:Translate search.placeholder}" AutomationId="SearchEntry"
                        SemanticProperties.Description="{loc:Translate search.placeholder}" />
@@ -97,8 +97,8 @@
                     <Label Style="{StaticResource HyBodySm}" Text="{Binding RadiusKm, StringFormat='{0:F0} km'}" />
                 </VerticalStackLayout>
 
-                <!-- Mode « données réduites » : paramètre de l'application. -->
-                <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
+                <!-- Mode « données réduites » : paramètre de l'application, réglé en vue liste (panneau allégé en vue carte, ANO-14-13). -->
+                <HorizontalStackLayout x:Name="ReducedDataRow" Spacing="{StaticResource HySpace8}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}">
                     <Switch x:Name="ReducedSwitch" Toggled="OnReducedToggled" AutomationId="ReducedDataSwitch" SemanticProperties.Description="{loc:Translate search.reduced_switch}" />
                     <Label Style="{StaticResource HyBody}" Text="{loc:Translate search.reduced_switch}" VerticalOptions="Center" />
                 </HorizontalStackLayout>
@@ -106,9 +106,9 @@
 
                 <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
                 <FlexLayout Wrap="Wrap" AlignItems="Center">
-                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.list}" Clicked="OnListClicked" AutomationId="ListViewButton" />
-                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.map}" Clicked="OnMapClicked" IsEnabled="{Binding MapAllowed}" AutomationId="MapViewButton" />
-                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.coverage}" Clicked="OnCoverageClicked" AutomationId="CoverageButton" />
+                    <Button x:Name="ListViewButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.list}" Clicked="OnListClicked" AutomationId="ListViewButton" />
+                    <Button x:Name="MapViewButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.map}" Clicked="OnMapClicked" IsEnabled="{Binding MapAllowed}" AutomationId="MapViewButton" />
+                    <Button x:Name="CoverageButton" Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.coverage}" IsVisible="{Binding ShowMap, Converter={StaticResource Invert}}" Clicked="OnCoverageClicked" AutomationId="CoverageButton" />
                 </FlexLayout>
                 <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding HasSearched}">
                     <Label Style="{StaticResource HyBodySm}" Text="{Binding TotalCount}" AutomationId="ResultCount" />

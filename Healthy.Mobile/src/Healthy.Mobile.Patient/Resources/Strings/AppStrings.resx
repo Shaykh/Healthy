@@ -179,6 +179,7 @@
   <data name="search.radius" xml:space="preserve"><value>Rayon autour de moi (km)</value></data>
   <data name="search.view.list" xml:space="preserve"><value>Liste</value></data>
   <data name="search.view.map" xml:space="preserve"><value>Carte</value></data>
+  <data name="search.view.active" xml:space="preserve"><value>Vue affichée</value></data>
   <data name="search.results" xml:space="preserve"><value>résultat(s)</value></data>
   <data name="search.none" xml:space="preserve"><value>Aucun résultat pour cette recherche.</value></data>
   <data name="search.widen" xml:space="preserve"><value>Élargir la recherche</value></data>

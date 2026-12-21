@@ -53,6 +53,32 @@ public class SearchPageLayoutTests
             .Attribute("IsVisible").ShouldBeNull("the list hosts the search panel: it stays visible in both views");
     }
 
+    /// <summary>ANO-14-13 : comme sur le web (ANO-14-06), le bouton de la vue affichée se distingue ; en vue carte, le panneau prend sa hauteur naturelle.</summary>
+    [Fact]
+    public void Given_SearchPage_When_SwitchingViews_Then_TheActiveViewButtonIsMarkedAndThePanelIsSizedWithoutScrolling()
+    {
+        var codeBehind = File.ReadAllText(SearchPagePath() + ".cs");
+
+        codeBehind.ShouldContain("ListViewButton.Style =");
+        codeBehind.ShouldContain("MapViewButton.Style =");
+        codeBehind.ShouldContain("SearchMapLayout.PanelHeight(");
+    }
+
+    /// <summary>
+    /// ANO-14-13 : en vue carte, le panneau est allégé pour tenir sans défilement au-dessus de la carte ; le titre (déjà dans la barre de navigation),
+    /// l'interrupteur « données réduites » et l'accès à la couverture CMU ne sont affichés qu'en vue liste.
+    /// </summary>
+    [Theory]
+    [InlineData("PanelTitle")]
+    [InlineData("ReducedDataRow")]
+    [InlineData("CoverageButton")]
+    public void Given_SearchPage_When_ShowingTheMap_Then_SecondaryPanelElementsAreHidden(string name)
+    {
+        var element = SearchPage().Descendants().Single(e => (string?)e.Attribute(X + "Name") == name);
+
+        element.Attribute("IsVisible")?.Value.ShouldBe("{Binding ShowMap, Converter={StaticResource Invert}}");
+    }
+
     [Fact]
     public void Given_SearchPage_When_Read_Then_NothingCapsTheHeightOfTheSearchPanelInTheListView()
     {

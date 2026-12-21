@@ -34,20 +34,47 @@ public partial class SearchPage : ContentPage
                 ApplyViewMode();
             }
         };
+        // La hauteur du panneau change avec son contenu (filtres ouverts, choix de la commune…) et celle de la page avec l'orientation.
+        SearchPanel.SizeChanged += (_, _) => ApplyRowHeights();
+        Root.SizeChanged += (_, _) => ApplyRowHeights();
         ApplyViewMode();
     }
 
     /// <summary>
-    /// Vue liste ou carte (ANO-14-08, ANO-14-12). Le panneau de recherche reste toujours l'en-tête de la liste : le déplacer vers un autre parent arrête
-    /// l'application sur Android (la vue native reste attachée à l'ancien). Seules changent les hauteurs des lignes et la source des résultats :
-    /// vue liste, la liste prend tout l'écran ; vue carte, elle n'affiche plus que le panneau (un tiers, qui défile) et la carte prend les deux tiers.
+    /// Vue liste ou carte (ANO-14-08, ANO-14-12, ANO-14-13). Le panneau de recherche reste toujours l'en-tête de la liste : le déplacer vers un autre parent
+    /// arrête l'application sur Android (la vue native reste attachée à l'ancien). Changent la source des résultats (aucun en vue carte), les hauteurs
+    /// des lignes et le bouton marqué comme vue active (rempli ; l'autre en style secondaire), comme sur le web (ANO-14-06).
     /// </summary>
     private void ApplyViewMode()
     {
         var map = _viewModel.ShowMap;
         ResultsList.ItemsSource = map ? null : _viewModel.Items;
-        Root.RowDefinitions[1].Height = GridLength.Star;
-        Root.RowDefinitions[2].Height = map ? new GridLength(2, GridUnitType.Star) : new GridLength(0);
+        // Style nul : le style implicite des boutons (principal, rempli) s'applique.
+        var secondary = Application.Current!.Resources.TryGetValue("HySecondaryButton", out var style) ? (Style)style : null;
+        ListViewButton.Style = map ? secondary : null;
+        MapViewButton.Style = map ? null : secondary;
+        SemanticProperties.SetHint(ListViewButton, map ? string.Empty : UiLocalizer.Current.Get("search.view.active"));
+        SemanticProperties.SetHint(MapViewButton, map ? UiLocalizer.Current.Get("search.view.active") : string.Empty);
+        ApplyRowHeights();
+    }
+
+    /// <summary>
+    /// Vue liste : la liste (panneau puis résultats) prend tout l'écran, la carte rien. Vue carte : le panneau prend sa hauteur naturelle, sans défilement
+    /// (limitée par <see cref="SearchMapLayout"/>), et la carte le reste ; avant la première mesure, un tiers et deux tiers.
+    /// </summary>
+    private void ApplyRowHeights()
+    {
+        if (!_viewModel.ShowMap)
+        {
+            Root.RowDefinitions[1].Height = GridLength.Star;
+            Root.RowDefinitions[2].Height = new GridLength(0);
+            return;
+        }
+
+        var available = Root.Height - Root.Padding.VerticalThickness - Banner.Height - (2 * Root.RowSpacing);
+        var panel = SearchMapLayout.PanelHeight(SearchPanel.Height, available);
+        Root.RowDefinitions[1].Height = panel is { } height ? new GridLength(height) : GridLength.Star;
+        Root.RowDefinitions[2].Height = panel is null ? new GridLength(2, GridUnitType.Star) : GridLength.Star;
     }
 
     /// <summary>Texte « true » : ouvre la recherche avec le filtre « CMU acceptée » (depuis l'écran Couverture).</summary>
