@@ -15,6 +15,8 @@ password="${HEALTHY_DB_MIGRATOR_PASSWORD:?HEALTHY_DB_MIGRATOR_PASSWORD is requir
 export ConnectionStrings__RabbitMQ="amqp://guest:guest@rabbitmq:5672/"
 # Directory déclare aussi la chaîne du rôle système (lecture seule) : valeur factice, aucune connexion n'est ouverte avec elle.
 export ConnectionStrings__DirectorySystem="Host=${host};Port=${port};Database=HealthyDirectory;Username=healthy_directory_system;Password=unused"
+# Appointment déclare de même la chaîne de son rôle système (lecture seule) : valeur factice.
+export ConnectionStrings__AppointmentSystem="Host=${host};Port=${port};Database=HealthyAppointment;Username=healthy_appointment_system;Password=unused"
 
 for service in Patient Staff Billing Inventory MedicalRecords Appointment Notification Directory Compliance; do
   connection="Host=${host};Port=${port};Database=Healthy${service};Username=${user};Password=${password}"

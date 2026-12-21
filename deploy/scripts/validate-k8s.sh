@@ -12,7 +12,7 @@ CRD_SCHEMAS='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Gro
 
 echo "== Derived files are up to date"
 python3 deploy/scripts/build-recette-realms.py --check
-for f in init.sh init.sql init-database.sql init-directory.sql; do
+for f in init.sh init.sql init-database.sql init-directory.sql init-appointment.sql; do
   cmp -s "docker/postgres/${f}" "deploy/k8s/base/postgres/${f}" || { echo "deploy/k8s/base/postgres/${f} differs from docker/postgres/${f}: copy it" >&2; exit 1; }
 done
 

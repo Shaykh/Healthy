@@ -11,5 +11,6 @@ configMapGenerator:
       - init.sql
       - init-database.sql
       - init-directory.sql
+      - init-appointment.sql
 generatorOptions:
   disableNameSuffixHash: true

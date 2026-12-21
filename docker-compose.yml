@@ -17,6 +17,8 @@ services:
       HEALTHY_DB_MIGRATOR_PASSWORD: ${HEALTHY_DB_MIGRATOR_PASSWORD:-healthy_migrator_dev}
       # Iteration 12 (D3): read-only system role of Directory (pending establishment verifications view only).
       HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD: ${HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD:-healthy_directory_system_dev}
+      # Iteration 15 (D5): read-only system role of Appointment (professional availability windows view only).
+      HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD: ${HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD:-healthy_appointment_system_dev}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -29,6 +31,7 @@ services:
       - ./docker/postgres/init.sql:/opt/healthy/postgres/init.sql:ro
       - ./docker/postgres/init-database.sql:/opt/healthy/postgres/init-database.sql:ro
       - ./docker/postgres/init-directory.sql:/opt/healthy/postgres/init-directory.sql:ro
+      - ./docker/postgres/init-appointment.sql:/opt/healthy/postgres/init-appointment.sql:ro
     healthcheck:
       # TCP probe (-h 127.0.0.1): during init.sh, the image runs a temporary server listening on the Unix socket only;
       # a socket probe would report the container healthy before the real server accepts TCP connections (migrations job).

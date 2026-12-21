@@ -27,9 +27,13 @@ public class PostgreSqlFixture : IAsyncLifetime
     /// <summary>Nom du rôle des services (ni superutilisateur ni <c>BYPASSRLS</c>), identique à celui de <c>docker/postgres/init.sql</c>.</summary>
     public const string AppRole = "healthy_app";
 
+    /// <summary>Rôle système d'Appointment (itération 15, D5), identique à celui de <c>docker/postgres/init.sql</c> : ni superutilisateur ni <c>BYPASSRLS</c>, lecture seule d'une vue.</summary>
+    public const string AppointmentSystemRole = "healthy_appointment_system";
+
     // Mots de passe réservés aux conteneurs de test éphémères ; ils ne servent nulle part ailleurs.
     private const string MigratorPassword = "healthy_migrator_test";
     private const string AppPassword = "healthy_app_test";
+    private const string AppointmentSystemPassword = "healthy_appointment_system_test";
 
     /// <summary>
     /// Chaîne de connexion du rôle applicatif <c>healthy_app</c> vers la base par défaut du conteneur.
@@ -53,8 +57,13 @@ public class PostgreSqlFixture : IAsyncLifetime
     public static string ToMigratorConnectionString(string connectionString) =>
         new NpgsqlConnectionStringBuilder(connectionString) { Username = MigratorRole, Password = MigratorPassword }.ConnectionString;
 
+    /// <summary>Transpose une chaîne de connexion (même base) sous le rôle système d'Appointment.</summary>
+    /// <param name="connectionString">Chaîne de connexion d'une base du conteneur.</param>
+    public static string ToAppointmentSystemConnectionString(string connectionString) =>
+        new NpgsqlConnectionStringBuilder(connectionString) { Username = AppointmentSystemRole, Password = AppointmentSystemPassword }.ConnectionString;
+
     /// <summary>
-    /// Démarre le conteneur puis crée les deux rôles de la plateforme (D2 de l'itération 09), sur le modèle de <c>docker/postgres/init.sql</c>.
+    /// Démarre le conteneur puis crée les rôles de la plateforme (D2 de l'itération 09), sur le modèle de <c>docker/postgres/init.sql</c>.
     /// </summary>
     public virtual async Task InitializeAsync()
     {
@@ -65,8 +74,28 @@ public class PostgreSqlFixture : IAsyncLifetime
         await using var command = admin.CreateCommand();
         command.CommandText =
             $"CREATE ROLE {MigratorRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{MigratorPassword}'; " +
-            $"CREATE ROLE {AppRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{AppPassword}';";
+            $"CREATE ROLE {AppRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{AppPassword}'; " +
+            $"CREATE ROLE {AppointmentSystemRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{AppointmentSystemPassword}';";
         await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>
+    /// Crée une base neuve pour Appointment (voir <see cref="CreateDatabaseAsync"/>), y installe <c>btree_gist</c> et accorde au rôle système d'Appointment
+    /// la connexion et l'usage du schéma, comme <c>docker/postgres/init-appointment.sql</c> ; ses droits sur la vue viennent de la migration.
+    /// </summary>
+    /// <param name="name">Préfixe lisible du nom de base.</param>
+    /// <returns>Chaîne de connexion du superutilisateur du conteneur vers la nouvelle base.</returns>
+    public async Task<string> CreateAppointmentDatabaseAsync(string name)
+    {
+        var connectionString = await CreateDatabaseAsync(name);
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            "CREATE EXTENSION IF NOT EXISTS btree_gist; " +
+            $"GRANT CONNECT ON DATABASE \"{connection.Database}\" TO {AppointmentSystemRole}; GRANT USAGE ON SCHEMA public TO {AppointmentSystemRole};";
+        await command.ExecuteNonQueryAsync();
+        return connectionString;
     }
 
     /// <inheritdoc />

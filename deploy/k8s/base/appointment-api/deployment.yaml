@@ -110,6 +110,13 @@ spec:
               value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672/
             - name: ConnectionStrings__DefaultConnection
               value: Host=postgres;Port=5432;Database=HealthyAppointment;Username=healthy_app;Password=$(HEALTHY_DB_APP_PASSWORD)
+            - name: HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD
+            - name: ConnectionStrings__AppointmentSystem
+              value: Host=postgres;Port=5432;Database=HealthyAppointment;Username=healthy_appointment_system;Password=$(HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD)
           volumeMounts:
             - name: tmp
               mountPath: /tmp

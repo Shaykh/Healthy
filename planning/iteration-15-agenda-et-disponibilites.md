@@ -123,18 +123,18 @@ Livrer US-039 (disponibilités), US-040 (blocages), US-041 (agenda, portail pro 
 
 **Files:** `Healthy.Appointment/src/{Domain,Application,Infrastructure,Api}/…` (projections, consommateurs) ; migration `AddAgenda` (extension `btree_gist`, tables, RLS, vue système, contrainte d'exclusion) ; `Healthy.Directory/src/…` (publication de `directory.site-changed`, commande de rattrapage) ; tests Domain, Infrastructure, intégration (croisés), architecture, contrat.
 
-- [ ] **Step 1:** tests rouges : consommateurs idempotents et rejouables (CT-15-014) ; test croisé entre deux établissements pour chaque table ; colonnes de la vue système figées.
-- [ ] **Step 2:** migration et projections ; règle d'architecture « tables d'Appointment sous RLS sauf vue système listée ».
-- [ ] **Step 3:** Directory : `directory.site-changed` à chaque création, modification ou désactivation de site ; commande de rattrapage (`publish-sites`, idempotente, runbook) ; test de contrat.
+- [x] **Step 1:** tests rouges : consommateurs idempotents et rejouables (CT-15-014) ; test croisé entre deux établissements pour chaque table ; colonnes de la vue système figées.
+- [x] **Step 2:** migration et projections ; règle d'architecture « tables d'Appointment sous RLS sauf vue système listée ».
+- [x] **Step 3:** Directory : `directory.site-changed` à chaque création, modification ou désactivation de site ; commande de rattrapage (`publish-sites`, idempotente, runbook) ; test de contrat.
 
 ### Task 5: Appointment, plages, blocages et créneaux (D3, D5, D6)
 
 **Files:** `Healthy.Appointment/src/…` (agrégats `AvailabilityRule` et période occupée, service de calcul des créneaux, commandes et requêtes, contrôleurs) ; `CqrsConventions` ; `FromServicesResolutionTests` ; `ContractCoverageTests`.
 
-- [ ] **Step 1:** tests rouges de CT-15-001 à 006 et 008 (Domain pour le calcul : durée, pas, délai, horizon, fuseau ; intégration pour le chevauchement entre établissements et la concurrence).
-- [ ] **Step 2:** plages (`create`, `update`, `delete`, `list`) avec vue système et verrou consultatif ; `Idempotency-Key` sur la création.
-- [ ] **Step 3:** blocages (`blockSlots`, `unblockSlots`) sur la contrainte d'exclusion.
-- [ ] **Step 4:** `listAvailableSlots` (anonyme, identifiant déterministe) ; mesure de CT-15-019 (créneaux).
+- [x] **Step 1:** tests rouges de CT-15-001 à 006 et 008 (Domain pour le calcul : durée, pas, délai, horizon, fuseau ; intégration pour le chevauchement entre établissements et la concurrence).
+- [x] **Step 2:** plages (`create`, `update`, `delete`, `list`) avec vue système et verrou consultatif ; `Idempotency-Key` sur la création.
+- [x] **Step 3:** blocages (`blockSlots`, `unblockSlots`) sur la contrainte d'exclusion.
+- [x] **Step 4:** `listAvailableSlots` (anonyme, identifiant déterministe) ; mesure de CT-15-019 (créneaux).
 - [ ] **Step 5:** **point d'arrêt 2** (tâches 4 et 5).
 
 ### Task 6: Agenda, prochaine disponibilité et Gateway (D7, D8, D13)

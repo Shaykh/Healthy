@@ -49,6 +49,8 @@ services:
     environment:
       <<: *backend-environment
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyAppointment;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
+      # Read-only system role (D5): professional availability windows view only.
+      ConnectionStrings__AppointmentSystem: Host=postgres;Port=5432;Database=HealthyAppointment;Username=healthy_appointment_system;Password=${HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD:-healthy_appointment_system_dev}
     ports:
       - "5164:8080"
     depends_on: *backend-depends-on

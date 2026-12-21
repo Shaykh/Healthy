@@ -1,10 +1,13 @@
 using System.Reflection;
 using FluentValidation;
+using Healthy.Appointment.Application.Agenda;
 using Healthy.Appointment.Application.Commands.CancelAppointment;
 using Healthy.Appointment.Application.Commands.CompleteAppointment;
 using Healthy.Appointment.Application.Commands.ConfirmAppointment;
 using Healthy.Appointment.Application.Commands.CreateAppointment;
+using Healthy.Appointment.Application.Commands.DeleteAvailabilityRule;
 using Healthy.Appointment.Application.Commands.MarkAppointmentAsNoShow;
+using Healthy.Appointment.Application.Commands.UnblockSlots;
 using Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 using Healthy.Appointment.Application.DomainEvents.Handlers;
 using Healthy.Appointment.Application.Queries.GetAppointmentById;
@@ -13,12 +16,15 @@ using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Cqrs.Decorators;
+using Healthy.Shared.Application.Establishments;
+using Healthy.Shared.Application.Identity;
 using Healthy.Shared.Application.Logging;
 using Healthy.Shared.Application.Resilience;
 using Healthy.Shared.Domain.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using Shouldly;
 
@@ -177,6 +183,9 @@ public class DependencyInjectionTests
             nameof(UpdateAppointmentNotesCommand),
             nameof(CompleteAppointmentCommand),
             nameof(MarkAppointmentAsNoShowCommand),
+            // Itération 15 : deux commandes sans résultat de l'agenda s'ajoutent aux cinq commandes de rendez-vous.
+            nameof(DeleteAvailabilityRuleCommand),
+            nameof(UnblockSlotsCommand),
         ], ignoreOrder: true);
     }
 
@@ -287,6 +296,14 @@ public class DependencyInjectionTests
         services.AddSingleton(Mock.Of<IOutboxWriter>());
         services.AddSingleton(Mock.Of<ICorrelationIdProvider>());
         services.AddSingleton(Mock.Of<IApplicationRetryPipeline>());
+        // Dépendances de l'agenda (itération 15) : ports du domaine et contexte d'établissement, simulés.
+        services.AddSingleton(Mock.Of<IAgendaRepository>());
+        services.AddSingleton(Mock.Of<IProfessionalWindowsReader>());
+        services.AddSingleton(Mock.Of<IProfessionalLock>());
+        services.AddSingleton(Mock.Of<IEstablishmentContext>());
+        services.AddSingleton(Mock.Of<IEstablishmentContextAccessor>());
+        services.AddSingleton(Mock.Of<ICurrentUser>());
+        services.AddSingleton(Options.Create(new AgendaOptions()));
         services.AddApplicationServices();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }

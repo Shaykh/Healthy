@@ -1,6 +1,9 @@
+using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Commands.AddSite;
+using Healthy.Directory.Application.Commands.PublishSites;
 using Healthy.Directory.Application.Commands.UpdateEstablishmentSettings;
 using Healthy.Directory.Application.Commands.UpsertReferential;
+using Healthy.Directory.Application.DTOs;
 using Healthy.Directory.Application.Tests.Helpers;
 using Healthy.Directory.Domain;
 using Healthy.Shared.IntegrationEvents.Directory;
@@ -18,7 +21,7 @@ public sealed class SiteSettingsAndReferentialCommandTests
         ReferentialEntry.Create(kind, code, code, parent, active, null).Value;
 
     private AddSiteCommandHandler AddSiteHandler() =>
-        new(_fakes.Repository.Object, _fakes.Referentials.Object, _fakes.Guard.Object, _fakes.UnitOfWork.Object, _fakes.Projector.Object);
+        new(_fakes.Repository.Object, _fakes.Referentials.Object, _fakes.Guard.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Projector.Object);
 
     private UpdateEstablishmentSettingsCommandHandler SettingsHandler() =>
         new(_fakes.Repository.Object, _fakes.Guard.Object, _fakes.User.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, _fakes.Projector.Object, _fakes.Time);
@@ -67,6 +70,60 @@ public sealed class SiteSettingsAndReferentialCommandTests
         result.Value.Location.ShouldBeNull();
         _fakes.Repository.Verify(r => r.AddSiteAsync(It.IsAny<Site>(), It.IsAny<CancellationToken>()), Times.Once);
         _fakes.UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_ValidSite_When_AddingASite_Then_SiteChangedIsEnqueuedInTheSameTransaction()
+    {
+        // Itération 15, D4 : directory.site-changed part par l'outbox, avant la validation unique de l'unité de travail.
+        var establishment = GivenADraft();
+        _fakes.Referentials.Setup(r => r.GetAsync(ReferentialKinds.Communes, "cocody", It.IsAny<CancellationToken>())).ReturnsAsync(Entry(ReferentialKinds.Communes, "cocody"));
+
+        var result = await AddSiteHandler().HandleAsync(new AddSiteCommand(establishment.Id, "Site principal", "cocody", null, null, "Repere", null, null, null), CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        var enqueued = _fakes.Enqueued.ShouldHaveSingleItem();
+        enqueued.RoutingKey.ShouldBe("directory.site-changed");
+        var published = enqueued.Event.ShouldBeOfType<SiteChangedIntegrationEvent>();
+        published.SiteId.ShouldBe(result.Value.Id);
+        published.Name.ShouldBe("Site principal");
+        published.Active.ShouldBeTrue();
+        published.EstablishmentId.ShouldBe(establishment.Id);
+    }
+
+    [Fact]
+    public async Task Given_RejectedSite_When_AddingASite_Then_NoSiteChangedIsEnqueued()
+    {
+        var establishment = GivenADraft();
+
+        await AddSiteHandler().HandleAsync(new AddSiteCommand(establishment.Id, "Site", "atlantis", null, null, "Repere", null, null, null), CancellationToken.None);
+
+        _fakes.Enqueued.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_SitesInTwoEstablishments_When_PublishingSites_Then_OneEventPerSiteIsEnqueuedUnderItsEstablishment()
+    {
+        var first = Fakes.Draft();
+        var second = Fakes.Draft();
+        var siteA = Site.Create(first.Id, "A", "cocody", null, null, "R", null, null, null).Value;
+        var siteB = Site.Create(first.Id, "B", "cocody", null, null, "R", null, null, null).Value;
+        var siteC = Site.Create(second.Id, "C", "cocody", null, null, "R", null, null, null).Value;
+        _fakes.Repository.Setup(r => r.GetSitesAsync(first.Id, It.IsAny<CancellationToken>())).ReturnsAsync([siteA, siteB]);
+        _fakes.Repository.Setup(r => r.GetSitesAsync(second.Id, It.IsAny<CancellationToken>())).ReturnsAsync([siteC]);
+        var summaries = new Mock<IAdminEstablishmentSearchReader>();
+        summaries.Setup(r => r.SearchAsync(string.Empty, int.MaxValue, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new EstablishmentSummaryResponse(first.Id, "E1", "clinic", "draft"), new EstablishmentSummaryResponse(second.Id, "E2", "clinic", "draft")]);
+        var handler = new PublishSitesCommandHandler(summaries.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.Outbox, _fakes.UnitOfWork.Object);
+
+        var result = await handler.HandleAsync(new PublishSitesCommand(), CancellationToken.None);
+
+        result.Value.ShouldBe(3);
+        _fakes.Enqueued.Select(e => e.RoutingKey).Distinct().ShouldBe(["directory.site-changed"]);
+        _fakes.Enqueued.Select(e => ((SiteChangedIntegrationEvent)e.Event).SiteId).ShouldBe([siteA.Id, siteB.Id, siteC.Id], ignoreOrder: true);
+        _fakes.Enqueued.Select(e => ((SiteChangedIntegrationEvent)e.Event).EstablishmentId).ShouldBe([first.Id, first.Id, second.Id], ignoreOrder: true);
+        _fakes.ContextsUsed.ShouldBe([first.Id, second.Id], ignoreOrder: true);
+        _fakes.UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]

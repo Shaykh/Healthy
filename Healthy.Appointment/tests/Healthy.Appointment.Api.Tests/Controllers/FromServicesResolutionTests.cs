@@ -30,6 +30,7 @@ public class FromServicesResolutionTests
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test;Username=test;Password=test",
+            ["ConnectionStrings:AppointmentSystem"] = "Host=localhost;Database=test;Username=system;Password=test",
             ["ConnectionStrings:RabbitMQ"] = "amqp://guest:guest@localhost:5672/",
             ["RabbitMQ:ExchangeName"] = "unit-test-exchange"
         });
