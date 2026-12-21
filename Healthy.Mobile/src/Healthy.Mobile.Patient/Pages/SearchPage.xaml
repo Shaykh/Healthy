@@ -34,11 +34,12 @@
                 <Entry x:Name="QueryEntry" Text="{Binding Query}" ReturnType="Search" ReturnCommand="{Binding SearchCommand}"
                        Placeholder="{loc:Translate search.placeholder}" AutomationId="SearchEntry"
                        SemanticProperties.Description="{loc:Translate search.placeholder}" />
-                <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
-                    <Button Text="{loc:Translate search.button}" Command="{Binding SearchCommand}" AutomationId="SearchButton" />
-                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.near_me}" Command="{Binding UseMyLocationCommand}" AutomationId="NearMeButton" />
-                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.filters}" Clicked="OnFiltersClicked" AutomationId="FiltersButton" />
-                </HorizontalStackLayout>
+                <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
+                <FlexLayout Wrap="Wrap" AlignItems="Center">
+                    <Button Margin="0,0,8,8" Text="{loc:Translate search.button}" Command="{Binding SearchCommand}" AutomationId="SearchButton" />
+                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.near_me}" Command="{Binding UseMyLocationCommand}" AutomationId="NearMeButton" />
+                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.filters}" Clicked="OnFiltersClicked" AutomationId="FiltersButton" />
+                </FlexLayout>
                 <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
 
                 <!-- Refus de la géolocalisation : choix de la commune (US-021 c1). -->
@@ -104,11 +105,12 @@
                 </HorizontalStackLayout>
                 <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate search.reduced_hint}" IsVisible="{Binding ReducedData}" AutomationId="ReducedHint" />
 
-                <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
-                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.list}" Clicked="OnListClicked" AutomationId="ListViewButton" />
-                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.map}" Clicked="OnMapClicked" IsEnabled="{Binding MapAllowed}" AutomationId="MapViewButton" />
-                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.coverage}" Clicked="OnCoverageClicked" AutomationId="CoverageButton" />
-                </HorizontalStackLayout>
+                <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
+                <FlexLayout Wrap="Wrap" AlignItems="Center">
+                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.list}" Clicked="OnListClicked" AutomationId="ListViewButton" />
+                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.view.map}" Clicked="OnMapClicked" IsEnabled="{Binding MapAllowed}" AutomationId="MapViewButton" />
+                    <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate search.coverage}" Clicked="OnCoverageClicked" AutomationId="CoverageButton" />
+                </FlexLayout>
                 <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding HasSearched}">
                     <Label Style="{StaticResource HyBodySm}" Text="{Binding TotalCount}" AutomationId="ResultCount" />
                     <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate search.results}" />

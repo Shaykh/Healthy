@@ -29,10 +29,11 @@
                         <Label Style="{StaticResource HyDataStrong}" Text="{Binding Profile.FeeMinXof}" />
                     </HorizontalStackLayout>
 
-                    <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
-                        <Button x:Name="FavoriteButton" Clicked="OnFavoriteClicked" AutomationId="FavoriteButton" />
-                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate profile.share}" Clicked="OnShareClicked" AutomationId="ShareButton" />
-                    </HorizontalStackLayout>
+                    <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
+                    <FlexLayout Wrap="Wrap" AlignItems="Center">
+                        <Button Margin="0,0,8,8" x:Name="FavoriteButton" Clicked="OnFavoriteClicked" AutomationId="FavoriteButton" />
+                        <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate profile.share}" Clicked="OnShareClicked" AutomationId="ShareButton" />
+                    </FlexLayout>
                     <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding SignInRequired}" AutomationId="SignInForFavorite">
                         <VerticalStackLayout Spacing="{StaticResource HySpace8}">
                             <Label Style="{StaticResource HyBody}" Text="{loc:Translate profile.sign_in_for_favorite}" />
