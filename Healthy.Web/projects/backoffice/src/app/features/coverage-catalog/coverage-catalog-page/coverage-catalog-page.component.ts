@@ -15,7 +15,7 @@ import {
   StatusBadgeComponent,
   statusSeverity,
 } from '@healthy/shared/ui';
-import { parseCatalogFile } from '../coverage-catalog-file';
+import { CATALOG_FILE_EXAMPLE, parseCatalogFile } from '../coverage-catalog-file';
 import { CoverageCatalogService } from '../coverage-catalog.service';
 
 /** Aperçu d'un fichier lu, avant confirmation de l'import. */
@@ -23,6 +23,13 @@ export interface CatalogPreview {
   catalog: CoverageCatalogImport;
   serviceCount: number;
   establishmentCount: number;
+}
+
+/** Champ du fichier décrit sous « Format attendu du fichier » : nom JSON, clé de traduction de sa règle, et s'il appartient à une prestation. */
+interface FormatField {
+  name: string;
+  key: string;
+  nested: boolean;
 }
 
 /** Catalogue de couverture CMU (US-028) : dépôt d'un fichier JSON, aperçu, confirmation et historique des versions. */
@@ -51,6 +58,18 @@ export class CoverageCatalogPageComponent {
   /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
   readonly severity = statusSeverity;
   readonly columns = ['source', 'referenceDate', 'importedAt', 'importedBy', 'services', 'establishments', 'status'];
+  /** Champs du fichier attendu (schéma `CoverageCatalogImport` du contrat), dans l'ordre de l'exemple. */
+  readonly formatFields: readonly FormatField[] = [
+    { name: 'source', key: 'source', nested: false },
+    { name: 'referenceDate', key: 'referenceDate', nested: false },
+    { name: 'coveredServices', key: 'coveredServices', nested: false },
+    { name: 'code', key: 'serviceCode', nested: true },
+    { name: 'label', key: 'serviceLabel', nested: true },
+    { name: 'patientShareRate', key: 'servicePatientShareRate', nested: true },
+    { name: 'conventionedEstablishmentIds', key: 'conventionedEstablishmentIds', nested: false },
+  ];
+  /** Exemple de fichier valide, affiché tel quel. */
+  readonly formatExample = CATALOG_FILE_EXAMPLE;
   readonly versions = signal<CoverageCatalogVersionSummary[]>([]);
   readonly loading = signal(false);
   readonly importing = signal(false);

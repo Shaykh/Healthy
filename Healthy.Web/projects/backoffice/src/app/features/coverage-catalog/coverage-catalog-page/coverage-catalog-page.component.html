@@ -9,6 +9,21 @@
     </button>
   </div>
 
+  <details class="coverage__format" data-testid="format">
+    <summary class="coverage__format-title">{{ 'coverageCatalog.format.title' | transloco }}</summary>
+    <p class="coverage__format-intro">{{ 'coverageCatalog.format.intro' | transloco }}</p>
+    <dl class="coverage__facts coverage__format-fields">
+      @for (field of formatFields; track field.name) {
+        <dt [class.coverage__format-nested]="field.nested">
+          <code>{{ field.name }}</code>
+        </dt>
+        <dd>{{ 'coverageCatalog.format.fields.' + field.key | transloco }}</dd>
+      }
+    </dl>
+    <p class="coverage__format-intro">{{ 'coverageCatalog.format.exampleTitle' | transloco }}</p>
+    <pre class="coverage__format-example" data-testid="format-example"><code>{{ formatExample }}</code></pre>
+  </details>
+
   @if (fileErrorKey(); as key) {
     <p class="coverage__error" role="alert" data-testid="file-error">{{ key | transloco }}</p>
   }

@@ -1,4 +1,4 @@
-import { parseCatalogFile } from './coverage-catalog-file';
+import { CATALOG_FILE_EXAMPLE, parseCatalogFile } from './coverage-catalog-file';
 
 const VALID = {
   source: 'fictif',
@@ -30,5 +30,13 @@ describe('parseCatalogFile', () => {
     ['establishment not a string', JSON.stringify({ ...VALID, conventionedEstablishmentIds: [1] })],
   ])('Given_BadShape_When_Parsed_Then_InvalidShapeError (%s)', (_name, text) => {
     expect(parseCatalogFile(text)).toEqual({ ok: false, errorKey: 'coverageCatalog.errors.invalidShape' });
+  });
+
+  it('Given_FormatExample_When_Parsed_Then_ItIsAValidCatalog', () => {
+    const result = parseCatalogFile(CATALOG_FILE_EXAMPLE);
+
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.serviceCount).toBeGreaterThan(0);
+    expect(result.ok && result.establishmentCount).toBeGreaterThan(0);
   });
 });

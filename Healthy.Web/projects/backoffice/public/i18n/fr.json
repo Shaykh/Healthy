@@ -394,6 +394,20 @@
     "errors": {
       "notJson": "Le fichier n’est pas un JSON valide.",
       "invalidShape": "Le fichier ne respecte pas le format attendu (source, date de référence, prestations, établissements conventionnés)."
+    },
+    "format": {
+      "title": "Format attendu du fichier",
+      "intro": "Un fichier JSON (UTF-8) contenant un seul objet avec les champs ci-dessous. Il remplace en entier la version en vigueur : y reprendre toutes les prestations et tous les établissements conventionnés.",
+      "exampleTitle": "Exemple (valeurs fictives) :",
+      "fields": {
+        "source": "Obligatoire. Origine du catalogue (organisme, référence du document), 200 caractères au plus.",
+        "referenceDate": "Obligatoire. Date à laquelle le catalogue fait foi, au format AAAA-MM-JJ, non future.",
+        "coveredServices": "Obligatoire. Liste des prestations couvertes, au moins une ; chaque prestation porte les trois champs suivants.",
+        "serviceCode": "Code de la prestation, unique dans le fichier.",
+        "serviceLabel": "Libellé affiché au patient.",
+        "servicePatientShareRate": "Part restant à la charge du patient, nombre de 0 à 1 (0.2 = 20 % ; 0 = prise en charge totale).",
+        "conventionedEstablishmentIds": "Obligatoire, éventuellement vide. Identifiants (UUID) des établissements conventionnés, sans doublon."
+      }
     }
   },
 

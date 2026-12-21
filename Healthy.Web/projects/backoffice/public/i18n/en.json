@@ -394,6 +394,20 @@
     "errors": {
       "notJson": "The file is not valid JSON.",
       "invalidShape": "The file does not match the expected format (source, reference date, services, conventioned establishments)."
+    },
+    "format": {
+      "title": "Expected file format",
+      "intro": "A JSON file (UTF-8) holding a single object with the fields below. It fully replaces the version in force: include every covered service and every conventioned establishment.",
+      "exampleTitle": "Example (fictitious values):",
+      "fields": {
+        "source": "Required. Origin of the catalogue (body, document reference), at most 200 characters.",
+        "referenceDate": "Required. Date the catalogue applies from, formatted YYYY-MM-DD, not in the future.",
+        "coveredServices": "Required. List of covered services, at least one; each service has the three fields below.",
+        "serviceCode": "Service code, unique within the file.",
+        "serviceLabel": "Label shown to the patient.",
+        "servicePatientShareRate": "Share left to the patient, a number from 0 to 1 (0.2 = 20%; 0 = fully covered).",
+        "conventionedEstablishmentIds": "Required, may be empty. Identifiers (UUID) of the conventioned establishments, without duplicates."
+      }
     }
   },
 

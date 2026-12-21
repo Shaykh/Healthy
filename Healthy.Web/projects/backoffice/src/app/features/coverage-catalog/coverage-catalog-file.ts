@@ -5,7 +5,25 @@ export type ParsedCatalog =
   | { ok: true; catalog: CoverageCatalogImport; serviceCount: number; establishmentCount: number }
   | { ok: false; errorKey: string };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+/**
+ * Exemple de fichier présenté à l'administrateur sous « Format attendu du fichier » ; un test vérifie qu'il est accepté par {@link parseCatalogFile}.
+ * Valeurs fictives : les identifiants d'établissements sont à remplacer par ceux des établissements conventionnés.
+ */
+export const CATALOG_FILE_EXAMPLE = JSON.stringify(
+  {
+    source: 'CNAM - liste des prestations couvertes',
+    referenceDate: '2026-12-01',
+    coveredServices: [
+      { code: 'CONSULT-GEN', label: 'Consultation de médecine générale', patientShareRate: 0.3 },
+      { code: 'SOINS', label: 'Soins infirmiers', patientShareRate: 0 },
+    ],
+    conventionedEstablishmentIds: ['3fa85f64-5717-4562-b3fc-2c963f66afa6'],
+  },
+  null,
+  2,
+);
+
+const isRecord =(value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isService = (value: unknown): boolean =>

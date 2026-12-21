@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import type { CoverageCatalogImport, CoverageCatalogVersionSummary } from '@healthy/shared/api';
 import { HTTP_ERROR_EN, provideTestTransloco } from '@healthy/shared/i18n';
 import { NotificationService, type NotificationMessage } from '@healthy/shared/ui';
+import { parseCatalogFile } from '../coverage-catalog-file';
 import { CoverageCatalogService } from '../coverage-catalog.service';
 import { CoverageCatalogPageComponent } from './coverage-catalog-page.component';
 
@@ -53,6 +54,20 @@ const EN = {
     current: 'In force',
     columns: { source: 'Source', referenceDate: 'Reference date', importedAt: 'Imported on', importedBy: 'Imported by', services: 'Services', establishments: 'Establishments', status: 'Status' },
     errors: { notJson: 'Not JSON', invalidShape: 'Invalid shape' },
+    format: {
+      title: 'Expected file format',
+      intro: 'One JSON object',
+      exampleTitle: 'Example',
+      fields: {
+        source: 'Origin',
+        referenceDate: 'Reference date',
+        coveredServices: 'Covered services',
+        serviceCode: 'Unique code',
+        serviceLabel: 'Label',
+        servicePatientShareRate: 'Patient share',
+        conventionedEstablishmentIds: 'Establishment identifiers',
+      },
+    },
   },
 };
 
@@ -107,6 +122,19 @@ describe('CoverageCatalogPageComponent', () => {
 
     expect(el.querySelectorAll('[data-testid="history-row"]').length).toBe(2);
     expect(el.querySelectorAll('[data-testid="current-badge"]').length).toBe(1);
+  });
+
+  it('Given_ImportCard_When_Rendered_Then_ExpectedFileFormatIsDescribedWithAValidExample', async () => {
+    const el = await create();
+
+    const format = el.querySelector('[data-testid="format"]') as HTMLElement;
+    expect(format.textContent).toContain('Expected file format');
+    for (const field of ['source', 'referenceDate', 'coveredServices', 'code', 'label', 'patientShareRate', 'conventionedEstablishmentIds']) {
+      expect(format.textContent).toContain(field);
+    }
+    expect(format.textContent).not.toContain('coverageCatalog.format');
+    const example = (el.querySelector('[data-testid="format-example"]') as HTMLElement).textContent ?? '';
+    expect(parseCatalogFile(example).ok).toBe(true);
   });
 
   it('Given_HistoryFailure_When_Loaded_Then_ErrorNotified', async () => {
