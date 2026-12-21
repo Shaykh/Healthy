@@ -11,6 +11,7 @@ using Healthy.Mobile.Patient.Storage;
 using Healthy.Mobile.UI.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SkiaSharp.Views.Maui.Controls.Hosting;
 
 namespace Healthy.Mobile.Patient;
 
@@ -22,6 +23,8 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
+            // Surface de dessin SkiaSharp des cartes Mapsui (D12) : sans elle, la première carte affichée arrête l'application (ANO-14-11).
+            .UseSkiaSharp()
             .UseHealthyDesignSystem()
             .UseHealthyMobileUi(AppStrings.ResourceManager);
 
