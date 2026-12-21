@@ -5,7 +5,7 @@ using Healthy.Mobile.UI.Localization;
 namespace Healthy.Mobile.Patient.Pages;
 
 /// <summary>Fiche publique d'un établissement (US-024) : sites, horaires, point de repère, moyens de paiement, praticiens publiés.</summary>
-[QueryProperty(nameof(Id), "id")]
+[QueryProperty(nameof(ProfileId), "id")]
 public partial class EstablishmentPage : ContentPage
 {
     private readonly EstablishmentViewModel _viewModel;
@@ -19,13 +19,13 @@ public partial class EstablishmentPage : ContentPage
         viewModel.PropertyChanged += (_, _) => Refresh();
     }
 
-    /// <summary>Identifiant de la fiche, reçu de la recherche, des favoris ou du lien partagé.</summary>
-    public string? Id { get; set; }
+    /// <summary>Identifiant de la fiche (paramètre de navigation <c>id</c>), reçu de la recherche, des favoris ou du lien partagé. Ne pas nommer <c>Id</c> : masquerait <c>Element.Id</c> (ANO-14-10).</summary>
+    public string? ProfileId { get; set; }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (Guid.TryParse(Id, out var id))
+        if (Guid.TryParse(ProfileId, out var id))
         {
             await _viewModel.LoadAsync(id);
         }
