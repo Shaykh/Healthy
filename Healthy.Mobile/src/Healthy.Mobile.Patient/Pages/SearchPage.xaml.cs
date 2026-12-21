@@ -31,31 +31,23 @@ public partial class SearchPage : ContentPage
         {
             if (e.PropertyName == nameof(SearchViewModel.ShowMap))
             {
-                PlaceSearchPanel();
+                ApplyViewMode();
             }
         };
-        PlaceSearchPanel();
+        ApplyViewMode();
     }
 
     /// <summary>
-    /// Place l'unique panneau de recherche (ANO-14-08) : en-tête de la liste en vue liste (il défile avec les résultats, toute la hauteur de l'écran),
-    /// hôte défilant au-dessus de la carte en vue carte (la carte garde la hauteur restante). Une vue n'a qu'un parent : il est d'abord retiré de l'autre hôte.
+    /// Vue liste ou carte (ANO-14-08, ANO-14-12). Le panneau de recherche reste toujours l'en-tête de la liste : le déplacer vers un autre parent arrête
+    /// l'application sur Android (la vue native reste attachée à l'ancien). Seules changent les hauteurs des lignes et la source des résultats :
+    /// vue liste, la liste prend tout l'écran ; vue carte, elle n'affiche plus que le panneau (un tiers, qui défile) et la carte prend les deux tiers.
     /// </summary>
-    private void PlaceSearchPanel()
+    private void ApplyViewMode()
     {
-        if (_viewModel.ShowMap)
-        {
-            if (!ReferenceEquals(MapPanelHost.Content, SearchPanel))
-            {
-                ResultsList.Header = null;
-                MapPanelHost.Content = SearchPanel;
-            }
-        }
-        else if (!ReferenceEquals(ResultsList.Header, SearchPanel))
-        {
-            MapPanelHost.Content = null;
-            ResultsList.Header = SearchPanel;
-        }
+        var map = _viewModel.ShowMap;
+        ResultsList.ItemsSource = map ? null : _viewModel.Items;
+        Root.RowDefinitions[1].Height = GridLength.Star;
+        Root.RowDefinitions[2].Height = map ? new GridLength(2, GridUnitType.Star) : new GridLength(0);
     }
 
     /// <summary>Texte « true » : ouvre la recherche avec le filtre « CMU acceptée » (depuis l'écran Couverture).</summary>

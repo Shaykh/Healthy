@@ -13,7 +13,7 @@ public class SearchPageLayoutTests
     private static readonly XNamespace Maui = "http://schemas.microsoft.com/dotnet/2021/maui";
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2009/xaml";
 
-    private static XDocument SearchPage()
+    private static string SearchPagePath()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Healthy.Mobile", "Healthy.Mobile.slnx")))
@@ -22,8 +22,10 @@ public class SearchPageLayoutTests
         }
 
         var root = directory?.FullName ?? throw new InvalidOperationException("Healthy.Mobile.slnx not found above the test assembly.");
-        return XDocument.Load(Path.Combine(root, "Healthy.Mobile", "src", "Healthy.Mobile.Patient", "Pages", "SearchPage.xaml"));
+        return Path.Combine(root, "Healthy.Mobile", "src", "Healthy.Mobile.Patient", "Pages", "SearchPage.xaml");
     }
+
+    private static XDocument SearchPage() => XDocument.Load(SearchPagePath());
 
     [Fact]
     public void Given_SearchPage_When_Read_Then_TheSearchPanelIsTheHeaderOfTheResultsList()
@@ -33,6 +35,22 @@ public class SearchPageLayoutTests
         var list = page.Descendants(Maui + "CollectionView").Single(e => (string?)e.Attribute("AutomationId") == "ResultsList");
         var header = list.Element(Maui + "CollectionView.Header").ShouldNotBeNull("the search panel must scroll with the results");
         header.Elements().Single().Attribute(X + "Name")?.Value.ShouldBe("SearchPanel");
+    }
+
+    /// <summary>
+    /// ANO-14-12 : déplacer le panneau entre deux parents (en-tête de la liste, puis hôte au-dessus de la carte) arrête l'application sur Android
+    /// (« The specified child already has a parent ») : la vue native reste attachée à l'ancien parent. Le panneau ne quitte jamais l'en-tête.
+    /// </summary>
+    [Fact]
+    public void Given_SearchPage_When_SwitchingBetweenListAndMap_Then_TheSearchPanelNeverChangesParent()
+    {
+        var page = SearchPage();
+        var codeBehind = File.ReadAllText(SearchPagePath() + ".cs");
+
+        codeBehind.ShouldNotContain(".Header =");
+        codeBehind.ShouldNotContain(".Content =");
+        page.Descendants(Maui + "CollectionView").Single(e => (string?)e.Attribute("AutomationId") == "ResultsList")
+            .Attribute("IsVisible").ShouldBeNull("the list hosts the search panel: it stays visible in both views");
     }
 
     [Fact]

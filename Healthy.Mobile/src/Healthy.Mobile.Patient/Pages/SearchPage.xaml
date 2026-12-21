@@ -15,18 +15,17 @@
         <controls:HasValueConverter x:Key="HasValue" />
         <controls:InvertBoolConverter x:Key="Invert" />
     </ContentPage.Resources>
-    <Grid RowDefinitions="Auto,Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+    <!--
+      Lignes : message, liste (panneau de recherche en en-tête, puis résultats), carte. Le code-behind (ApplyViewMode) règle leurs hauteurs :
+      vue liste, la liste prend tout l'écran et la carte rien ; vue carte, la liste n'affiche plus de résultats et garde un tiers pour le panneau,
+      la carte les deux tiers. Le panneau ne change jamais de parent (ANO-14-08, ANO-14-12).
+    -->
+    <Grid x:Name="Root" RowDefinitions="Auto,*,0" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
         <!-- Messages d'erreur : toujours en haut, visibles sans défilement. -->
         <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
 
-        <!--
-          Vue carte : le panneau de recherche est déplacé ici par le code-behind (PlaceSearchPanel), au-dessus de la carte qui garde sa hauteur.
-          Vue liste : le panneau est l'en-tête de la liste et défile avec les résultats, sans hauteur plafonnée (ANO-14-08).
-        -->
-        <ScrollView x:Name="MapPanelHost" Grid.Row="1" MaximumHeightRequest="320" IsVisible="{Binding ShowMap}" />
-
-        <!-- Liste des résultats, précédée du panneau de recherche. -->
-        <CollectionView x:Name="ResultsList" Grid.Row="2" ItemsSource="{Binding Items}" IsVisible="{Binding ShowList}" RemainingItemsThreshold="3"
+        <!-- Liste des résultats, précédée du panneau de recherche ; source des éléments posée par le code-behind (vide en vue carte). -->
+        <CollectionView x:Name="ResultsList" Grid.Row="1" RemainingItemsThreshold="3"
                         RemainingItemsThresholdReachedCommand="{Binding LoadMoreCommand}" AutomationId="ResultsList">
             <CollectionView.Header>
             <VerticalStackLayout x:Name="SearchPanel" Spacing="{StaticResource HySpace8}" Padding="0,0,0,8">
