@@ -8,6 +8,18 @@
     <RootNamespace>Healthy.Mobile.Core</RootNamespace>
   </PropertyGroup>
 
+  <!--
+    Hôte de la pile de développement en Debug (DevelopmentHost) : vide ou 10.0.2.2 pour l'émulateur, localhost pour un téléphone branché en USB (adb reverse).
+    La propriété passée en ligne de commande (-p:HealthyDevHost=localhost) s'applique aussi à ce projet référencé ; toute autre valeur est refusée.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(HealthyDevHost)' == 'localhost'">
+    <DefineConstants>$(DefineConstants);HEALTHY_DEV_HOST_LOCALHOST</DefineConstants>
+  </PropertyGroup>
+
+  <Target Name="CheckHealthyDevHost" BeforeTargets="CoreCompile" Condition="'$(HealthyDevHost)' != '' and '$(HealthyDevHost)' != '10.0.2.2' and '$(HealthyDevHost)' != 'localhost'">
+    <Error Text="HealthyDevHost must be empty, 10.0.2.2 (emulator) or localhost (USB device with adb reverse); got '$(HealthyDevHost)'." />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Http" />

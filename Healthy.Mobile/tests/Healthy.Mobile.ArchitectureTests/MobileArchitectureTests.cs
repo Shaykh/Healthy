@@ -169,7 +169,7 @@ public class MobileArchitectureTests
     }
 
     [Fact]
-    public void Given_PatientProject_When_Read_Then_NetworkSecurityConfigIsADebugOnlyResourceLimitedToTheEmulatorHost()
+    public void Given_PatientProject_When_Read_Then_NetworkSecurityConfigIsADebugOnlyResourceLimitedToTheDevelopmentHosts()
     {
         var project = XDocument.Load(ProjectFile("Healthy.Mobile.Patient"));
         var resourceGroups = project.Descendants("ItemGroup")
@@ -181,6 +181,8 @@ public class MobileArchitectureTests
 
         var config = XDocument.Load(Path.Combine(MobileRoot(), "src", "Healthy.Mobile.Patient", "Platforms", "Android", "DebugOnly", "Resources", "xml", "network_security_config.xml"));
         config.Descendants("base-config").ShouldBeEmpty("cleartext must never be allowed by default");
-        config.Descendants("domain").Select(d => d.Value).ShouldBe(["10.0.2.2"]);
+        // Émulateur (10.0.2.2) et téléphone branché en USB (localhost, redirigé vers le poste par `adb reverse`), rien d'autre ni de sous-domaine.
+        config.Descendants("domain").Select(d => d.Value).ShouldBe(["10.0.2.2", "localhost"]);
+        config.Descendants("domain").ShouldAllBe(d => (string?)d.Attribute("includeSubdomains") == "false");
     }
 }

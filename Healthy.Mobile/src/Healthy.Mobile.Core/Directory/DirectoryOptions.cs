@@ -7,8 +7,8 @@ public sealed class DirectoryOptions
     public const string SectionName = "HealthyDirectory";
 
 #if DEBUG
-    /// <summary>URL du web patient par défaut : en Debug, le web patient du poste vu depuis l'émulateur Android.</summary>
-    public const string DefaultPatientWebBaseUrl = "http://10.0.2.2:4201";
+    /// <summary>URL du web patient par défaut : en Debug, le web patient du poste vu depuis l'émulateur ou le téléphone branché en USB (<see cref="DevelopmentHost"/>).</summary>
+    public const string DefaultPatientWebBaseUrl = "http://" + DevelopmentHost.Name + ":4201";
 #else
     /// <summary>URL du web patient par défaut ; à surcharger par la configuration de l'environnement (<c>HEALTHY_PATIENT_WEB_BASE_URL</c> côté plateforme).</summary>
     public const string DefaultPatientWebBaseUrl = "https://patient.healthy.ci";

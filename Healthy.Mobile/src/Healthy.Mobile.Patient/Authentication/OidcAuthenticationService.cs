@@ -34,7 +34,7 @@ internal sealed class OidcAuthenticationService : IAuthenticationService
             HttpClientFactory = _ => httpClientFactory.CreateClient(HttpClientName),
         };
 #if DEBUG
-        // Pile de développement vue depuis l'émulateur (http://10.0.2.2:8080) : la découverte en clair n'est admise qu'en Debug (D14).
+        // Pile de développement vue depuis l'émulateur ou le téléphone en USB (http://10.0.2.2:8080, http://localhost:8080) : la découverte en clair n'est admise qu'en Debug (D14).
         clientOptions.Policy.Discovery.RequireHttps = false;
 #endif
         _client = new OidcClient(clientOptions);

@@ -72,7 +72,16 @@ HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080 docker compose -f docker-compose.yml -f
 
 Les services valident l'émetteur `http://10.0.2.2:8080/realms/patients` (schéma choisi par le chemin `/realms/patients` ; voir `HEALTHY_AUTH_AUTHORITY_PATIENTS` dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md)) ; la console d'administration reste sur `http://localhost:8080`. Le code SMS se lit sur le poste par le simulateur : `curl "http://localhost:8080/realms/patients/sms-simulator/messages?phone=%2B2250700000000"`.
 
-**Trafic en clair (REV-10-013, D14)** : en **Debug seulement**, `Platforms/Android/DebugOnly/Resources/xml/network_security_config.xml` autorise le clair vers `10.0.2.2` (rien d'autre ; pas de `base-config`), référencé par `MainApplication` sous `#if DEBUG` ; le manifeste commun n'autorise rien. L'APK **Release** n'embarque ni le fichier ni la référence : le job `mobile` de `ci.yml` le vérifie avec `aapt2` (étape « Release APKs forbid cleartext traffic »), et des tests d'architecture contrôlent les sources. Contrôle local :
+**Téléphone branché en USB** (itération 14, ANO-14-07) : un appareil réel ne joint pas `10.0.2.2`. Compiler en Debug pour l'hôte `localhost` (`-p:HealthyDevHost=localhost`, constante `DevelopmentHost` de Healthy.Mobile.Core ; toute autre valeur que `10.0.2.2` ou `localhost` est refusée) et rediriger les ports du téléphone vers le poste ; la pile se démarre **sans** `HEALTHY_KC_HOSTNAME` (émetteur par défaut `http://localhost:8080`) :
+
+```powershell
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+& $adb devices                                   # l'appareil doit être « device » (débogage USB autorisé)
+5160, 8080, 4201 | ForEach-Object { & $adb reverse "tcp:$_" "tcp:$_" }   # Gateway, Keycloak, web patient ; à refaire après chaque débranchement
+dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Debug -p:HealthyDevHost=localhost -t:Run
+```
+
+**Trafic en clair (REV-10-013, D14)** : en **Debug seulement**, `Platforms/Android/DebugOnly/Resources/xml/network_security_config.xml` autorise le clair vers `10.0.2.2` et `localhost` (rien d'autre ; pas de `base-config`), référencé par `MainApplication` sous `#if DEBUG` ; le manifeste commun n'autorise rien. L'APK **Release** n'embarque ni le fichier ni la référence : le job `mobile` de `ci.yml` le vérifie avec `aapt2` (étape « Release APKs forbid cleartext traffic »), et des tests d'architecture contrôlent les sources. Contrôle local :
 
 ```powershell
 & "$env:ANDROID_HOME\build-tools\36.0.0\aapt2.exe" dump xmltree --file AndroidManifest.xml <apk> | Select-String networkSecurityConfig   # Release : aucune ligne
