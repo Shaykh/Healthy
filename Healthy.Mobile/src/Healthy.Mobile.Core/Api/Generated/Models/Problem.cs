@@ -15,6 +15,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>Pour `appointment.block_has_appointments` seulement, rendez-vous à traiter (RG-045).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment>? Appointments { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment> Appointments { get; set; }
+#endif
         /// <summary>The category property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -30,6 +38,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #nullable restore
 #else
         public string Code { get; set; }
+#endif
+        /// <summary>Pour `appointment.availability_overlap` seulement, plages en conflit.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityConflict>? Conflicts { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityConflict> Conflicts { get; set; }
 #endif
         /// <summary>The correlationId property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -108,8 +124,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "appointments", n => { Appointments = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment>(global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "category", n => { Category = n.GetStringValue(); } },
                 { "code", n => { Code = n.GetStringValue(); } },
+                { "conflicts", n => { Conflicts = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityConflict>(global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityConflict.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "correlationId", n => { CorrelationId = n.GetStringValue(); } },
                 { "detail", n => { Detail = n.GetStringValue(); } },
                 { "errors", n => { Errors = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors>(global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors.CreateFromDiscriminatorValue); } },
@@ -126,8 +144,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment>("appointments", Appointments);
             writer.WriteStringValue("category", Category);
             writer.WriteStringValue("code", Code);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityConflict>("conflicts", Conflicts);
             writer.WriteStringValue("correlationId", CorrelationId);
             writer.WriteStringValue("detail", Detail);
             writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors>("errors", Errors);

@@ -219,6 +219,23 @@ Décisions D1 à D17 du plan : prochaine disponibilité sans agenda (D1), contra
 
 Note : [implementation-notes/iteration-14.md](implementation-notes/iteration-14.md) ; cahier de recette : [recette/iteration-14.md](recette/iteration-14.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
 
+## Iteration 15 - Agenda et disponibilités
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [docs/cadrage/HEALTHY-Architecture-Technique.md](../cadrage/HEALTHY-Architecture-Technique.md) § 4 et 7 : tables d'Appointment sous RLS (`availability_rules`, `slots` : occupation seulement, `acts`, `establishment_practitioners`, `booking_settings`, `sites`, `next_availabilities`) et vue système `professional_availability_windows` ; écarts D3 et D5 ;
+- [docs/cadrage/HEALTHY-Securite.md](../cadrage/HEALTHY-Securite.md) § 2.4 (client `healthy-pro-mobile`), § 3 (`own-agenda`) et § 4 (POL-100, POL-153, POL-154 : `deleteAvailabilityRule`, `unblockSlots`) ;
+- [docs/cadrage/HEALTHY-Guide-Conception-Technique.md](../cadrage/HEALTHY-Guide-Conception-Technique.md) A.1 à A.12, B.2, C ;
+- [docs/cadrage/HEALTHY-Specifications-Fonctionnelles-RendezVous.md](../cadrage/HEALTHY-Specifications-Fonctionnelles-RendezVous.md) : US-030, US-039 à US-041, RG-030, RG-031, RG-033, RG-045, RG-047, RG-048 et § 5 (écrans) ;
+- [docs/cadrage/HEALTHY-Specifications-Fonctionnelles-Annuaire.md](../cadrage/HEALTHY-Specifications-Fonctionnelles-Annuaire.md) : critères repris de l'itération 14 (US-020 c2, US-022 c2, US-023 c1) ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) : 2 opérations ajoutées (`deleteAvailabilityRule`, `unblockSlots`) ; `listAvailableSlots`, `getAgenda`, `listAvailabilityRules`, `createAvailabilityRule`, `updateAvailabilityRule` et `blockSlots` complétés (Task 3) ;
+- [docs/events/catalogue-evenements.md](../events/catalogue-evenements.md) § 4 (« Plateforme (itération 15) ») et § 6.2 : `directory.site-changed`, `appointment.slots-changed` (producteur) et consommateurs d'Appointment ;
+- [CLAUDE.md](../../CLAUDE.md) : conventions, langue.
+
+Décisions D1 à D17 du plan : ancien modèle conservé à côté (D1), contrat d'abord (D2), créneaux calculés et occupation matérialisée (D3), projections d'Appointment et `directory.site-changed` (D4), chevauchement entre établissements (D5), blocages (D6), agenda et droits (D7), prochaine disponibilité (D8), écrans du portail pro (D9), créneaux côté patient (D10), jeu de recette étendu (D11), Seneya Pro : connexion et agenda en lecture (D12), Gateway (D13), performance (D14), pile, CI et documentation (D15), traçabilité (D16), clôture des itérations 13 et 14 (D17).
+
+Note : [implementation-notes/iteration-15.md](implementation-notes/iteration-15.md) ; cahier de recette : [recette/iteration-15.md](recette/iteration-15.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -238,3 +255,4 @@ Note : [implementation-notes/iteration-14.md](implementation-notes/iteration-14.
 | 12 | Professionnels, établissements, vérification | ✅ Close le 11/12/2026 : tâches 1 à 13 réalisées, revue de fin d'itération traitée (REV-12-001 à 007), recette jouée et prononcée OK sans réserve (anomalies RCT-12-01 à 21 corrigées), CI de la PR verte ; branche `iteration/12_professionnels` (base du diff `3edda8a`) | [iteration-12](implementation-notes/iteration-12.md) |
 | 13 | Comptes patients et environnement de recette | 🟡 En cours : Tasks 1 à 3 réalisées (trace, cahier de recette CT-13-001 à 026, contrat et clients régénérés) ; point d'arrêt 1 en attente de validation de l'utilisateur (contrat, textes de consentement) ; branche `iteration/13_comptes_patients` (base du diff `c69aeb0`) | [iteration-13](implementation-notes/iteration-13.md) |
 | 14 | Annuaire | 🟡 En cours : Tasks 1 à 12 et Task 13 Step 1 réalisées, revues de fin d'itération traitées (REV-14-001 à 015) ; recette jouée avant la fusion (18 et 21/12/2026, web sur k3s, mobile sur téléphone USB), sauf CT-14-023 et CT-14-024 ; amorçage de Flux, CT-13-026 partie 1 et clôture des itérations 13 et 14 après la fusion ; branche `iteration/14_annuaire` (base du diff `65457a0`) | [iteration-14](implementation-notes/iteration-14.md) |
+| 15 | Agenda et disponibilités | 🟡 En cours : Tasks 1 à 3 réalisées (trace, cahier de recette CT-15-001 à 022, contrat et clients régénérés) ; D17 (clôture des itérations 13 et 14) à relever par l'utilisateur ; point d'arrêt 1 en attente de validation de l'utilisateur (contrat) ; branche `iteration/15_agenda` (base du diff `3dcdc08`) | [iteration-15](implementation-notes/iteration-15.md) |

@@ -14,7 +14,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The appointments property</summary>
+        /// <summary>Vide jusqu&apos;à l&apos;itération 16 (l&apos;ancien modèle de rendez-vous n&apos;a pas d&apos;établissement)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment>? Appointments { get; set; }
@@ -22,13 +22,21 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public List<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment> Appointments { get; set; }
 #endif
-        /// <summary>The blockedSlots property</summary>
+        /// <summary>Plages de disponibilité de la période, déroulées par jour (D7)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>? BlockedSlots { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.AgendaAvailability>? Availability { get; set; }
 #nullable restore
 #else
-        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Slot> BlockedSlots { get; set; }
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.AgendaAvailability> Availability { get; set; }
+#endif
+        /// <summary>The blocks property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Block>? Blocks { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Block> Blocks { get; set; }
 #endif
         /// <summary>The from property</summary>
         public DateTimeOffset? From { get; set; }
@@ -60,7 +68,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "appointments", n => { Appointments = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment>(global::Healthy.Mobile.Core.Api.Generated.Models.Appointment.CreateFromDiscriminatorValue)?.AsList(); } },
-                { "blockedSlots", n => { BlockedSlots = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>(global::Healthy.Mobile.Core.Api.Generated.Models.Slot.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "availability", n => { Availability = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.AgendaAvailability>(global::Healthy.Mobile.Core.Api.Generated.Models.AgendaAvailability.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "blocks", n => { Blocks = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Block>(global::Healthy.Mobile.Core.Api.Generated.Models.Block.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "from", n => { From = n.GetDateTimeOffsetValue(); } },
                 { "to", n => { To = n.GetDateTimeOffsetValue(); } },
             };
@@ -73,7 +82,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment>("appointments", Appointments);
-            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>("blockedSlots", BlockedSlots);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.AgendaAvailability>("availability", Availability);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Block>("blocks", Blocks);
             writer.WriteDateTimeOffsetValue("from", From);
             writer.WriteDateTimeOffsetValue("to", To);
             writer.WriteAdditionalData(AdditionalData);

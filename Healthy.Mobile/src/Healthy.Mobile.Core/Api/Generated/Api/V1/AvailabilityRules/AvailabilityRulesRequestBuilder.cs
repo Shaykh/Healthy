@@ -35,7 +35,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public AvailabilityRulesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/availability-rules", pathParameters)
+        public AvailabilityRulesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/availability-rules{?professionalId*,siteId*}", pathParameters)
         {
         }
         /// <summary>
@@ -43,24 +43,25 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public AvailabilityRulesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/availability-rules", rawUrl)
+        public AvailabilityRulesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/availability-rules{?professionalId*,siteId*}", rawUrl)
         {
         }
         /// <summary>
-        /// Lister les règles de disponibilité
+        /// Filtrable par `professionalId` et `siteId`. Absent, `professionalId` désigne le praticien connecté (`practitioner`) ou tous les praticiens de l&apos;établissement (`secretary`, `establishment_admin`). Un praticien qui demande un confrère reçoit `403` `appointment.agenda_not_allowed` ; un praticien étranger à l&apos;établissement actif, `404` `appointment.professional_not_found`.
         /// </summary>
         /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule>?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule>?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules.AvailabilityRulesRequestBuilder.AvailabilityRulesRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule>> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule>> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules.AvailabilityRulesRequestBuilder.AvailabilityRulesRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
@@ -68,20 +69,23 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules
             {
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             var collectionResult = await RequestAdapter.SendCollectionAsync<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// Créer une règle de disponibilité (plages récurrentes)
+        /// Heures locales `Africa/Abidjan` (RG-048). Refus `409` `appointment.availability_overlap` si la plage recoupe une autre plage du même praticien, **quel que soit l&apos;établissement** (RG-033) : l&apos;extension `conflicts` donne le jour, les heures et `sameEstablishment`, jamais l&apos;identifiant ni le nom de l&apos;autre établissement. Refus `400` `appointment.invalid_availability_rule` : heures inversées ou égales, jour hors de 1 à 7, acte absent des actes du praticien dans l&apos;établissement, site inconnu de l&apos;établissement, praticien sans appartenance active, `validTo` avant `validFrom`. `403` `appointment.agenda_not_allowed` pour un praticien qui agit sur un confrère ; `404` `appointment.professional_not_found` pour un praticien étranger à l&apos;établissement actif. Publie `appointment.slots-changed` si la prochaine disponibilité change.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule"/></returns>
-        /// <param name="body">The request body</param>
+        /// <param name="body">Heures locales `Africa/Abidjan` (RG-048) au format `HH:mm`</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule?> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRuleInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -98,21 +102,23 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules
                 { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Lister les règles de disponibilité
+        /// Filtrable par `professionalId` et `siteId`. Absent, `professionalId` désigne le praticien connecté (`practitioner`) ou tous les praticiens de l&apos;établissement (`secretary`, `establishment_admin`). Un praticien qui demande un confrère reçoit `403` `appointment.agenda_not_allowed` ; un praticien étranger à l&apos;établissement actif, `404` `appointment.professional_not_found`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules.AvailabilityRulesRequestBuilder.AvailabilityRulesRequestBuilderGetQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules.AvailabilityRulesRequestBuilder.AvailabilityRulesRequestBuilderGetQueryParameters>> requestConfiguration = default)
         {
 #endif
             var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
@@ -121,10 +127,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules
             return requestInfo;
         }
         /// <summary>
-        /// Créer une règle de disponibilité (plages récurrentes)
+        /// Heures locales `Africa/Abidjan` (RG-048). Refus `409` `appointment.availability_overlap` si la plage recoupe une autre plage du même praticien, **quel que soit l&apos;établissement** (RG-033) : l&apos;extension `conflicts` donne le jour, les heures et `sameEstablishment`, jamais l&apos;identifiant ni le nom de l&apos;autre établissement. Refus `400` `appointment.invalid_availability_rule` : heures inversées ou égales, jour hors de 1 à 7, acte absent des actes du praticien dans l&apos;établissement, site inconnu de l&apos;établissement, praticien sans appartenance active, `validTo` avant `validFrom`. `403` `appointment.agenda_not_allowed` pour un praticien qui agit sur un confrère ; `404` `appointment.professional_not_found` pour un praticien étranger à l&apos;établissement actif. Publie `appointment.slots-changed` si la prochaine disponibilité change.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="body">The request body</param>
+        /// <param name="body">Heures locales `Africa/Abidjan` (RG-048) au format `HH:mm`</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -150,6 +156,21 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules.AvailabilityRulesRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules.AvailabilityRulesRequestBuilder(rawUrl, RequestAdapter);
+        }
+        /// <summary>
+        /// Filtrable par `professionalId` et `siteId`. Absent, `professionalId` désigne le praticien connecté (`practitioner`) ou tous les praticiens de l&apos;établissement (`secretary`, `establishment_admin`). Un praticien qui demande un confrère reçoit `403` `appointment.agenda_not_allowed` ; un praticien étranger à l&apos;établissement actif, `404` `appointment.professional_not_found`.
+        /// </summary>
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        public partial class AvailabilityRulesRequestBuilderGetQueryParameters 
+        {
+            #pragma warning disable CS1591
+            [QueryParameter("professionalId")]
+            public Guid? ProfessionalId { get; set; }
+            #pragma warning restore CS1591
+            #pragma warning disable CS1591
+            [QueryParameter("siteId")]
+            public Guid? SiteId { get; set; }
+            #pragma warning restore CS1591
         }
     }
 }

@@ -163,8 +163,12 @@ export type { CreateAvailabilityRule$Params as CreateAvailabilityRule$Params } f
 export { createAvailabilityRule as createAvailabilityRule } from './fn/agenda/create-availability-rule';
 export type { UpdateAvailabilityRule$Params as UpdateAvailabilityRule$Params } from './fn/agenda/update-availability-rule';
 export { updateAvailabilityRule as updateAvailabilityRule } from './fn/agenda/update-availability-rule';
+export type { DeleteAvailabilityRule$Params as DeleteAvailabilityRule$Params } from './fn/agenda/delete-availability-rule';
+export { deleteAvailabilityRule as deleteAvailabilityRule } from './fn/agenda/delete-availability-rule';
 export type { BlockSlots$Params as BlockSlots$Params } from './fn/agenda/block-slots';
 export { blockSlots as blockSlots } from './fn/agenda/block-slots';
+export type { UnblockSlots$Params as UnblockSlots$Params } from './fn/agenda/unblock-slots';
+export { unblockSlots as unblockSlots } from './fn/agenda/unblock-slots';
 export type { StartConsultation$Params as StartConsultation$Params } from './fn/agenda/start-consultation';
 export { startConsultation as startConsultation } from './fn/agenda/start-consultation';
 export type { CompleteAppointment$Params as CompleteAppointment$Params } from './fn/agenda/complete-appointment';

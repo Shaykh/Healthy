@@ -459,7 +459,7 @@ Publié par l'outbox de Directory à chaque recalcul de la projection `search_en
 
 Publié dans la transaction de l'import (outbox) ; consommé par Directory (colonne `accepts_cmu` de `search_entries`, recalcul des établissements concernés, D9).
 
-#### Appointment (consommé par Directory dès l'itération 14, publié à partir de l'itération 15)
+#### Appointment (consommé par Directory dès l'itération 14, publié depuis l'itération 15)
 
 | Événement (routing key) | Classification | Champ | Type | Classe |
 | --- | --- | --- | --- | --- |
@@ -467,7 +467,20 @@ Publié dans la transaction de l'import (outbox) ; consommé par Directory (colo
 | | | `SiteId` | `Guid` | T |
 | | | `NextAvailableAt` | `DateTime?` (nul quand plus aucune disponibilité n'est ouverte) | T |
 
-Le consommateur de Directory (colonne `next_available_at`) est livré et testé à l'itération 14 (événement publié par le test, D1) ; le producteur arrive à l'itération 15.
+Le consommateur de Directory (colonne `next_available_at`) est livré et testé à l'itération 14 (événement publié par le test, D1) ; le **producteur est Appointment depuis l'itération 15** (D8). `NextAvailableAt` est la première disponibilité **réservable en ligne** du praticien **sur le site** (plages `onlineBooking`, durée de l'acte, horizon et délai minimal de l'établissement, moins les périodes occupées), en UTC ; nul quand aucune n'est ouverte. Règle de publication : à chaque création, modification ou suppression de plage, blocage ou levée de blocage, et à chaque changement d'acte, d'appartenance, de suspension ou de paramètre consommé, Appointment recalcule la valeur du praticien **par site** et publie par l'outbox **seulement si la valeur change** par rapport à la dernière publiée (table `next_availabilities`) ; une tâche horaire recalcule les valeurs devenues passées ou entrées dans le délai minimal. Aucune donnée personnelle (identifiants et date seulement).
+
+### Plateforme (itération 15)
+
+#### Directory
+
+| Événement (routing key) | Classification | Champ | Type | Classe |
+| --- | --- | --- | --- | --- |
+| `SiteChangedIntegrationEvent` (`directory.site-changed`) | `internal` | `EstablishmentId` | `Guid` | T |
+| | | `SiteId` | `Guid` | T |
+| | | `Name` | `string` (nom du site) | T |
+| | | `Active` | `bool` (`false` après désactivation) | T |
+
+Publié par Directory dans la transaction de chaque création, modification ou désactivation d'un site (outbox), et une fois par site existant par la commande de rattrapage `publish-sites` (idempotente : le consommateur recalcule par clé). Consommé par Appointment (projection `sites`, validation du site d'une plage, D4). Aucune position, adresse ni horaire dans le payload (l'annuaire public les porte).
 
 ## 5. Garanties de livraison
 
@@ -560,14 +573,15 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 | `patient.admin-action-recorded` | Patient | Compliance (`admin_audit_log`) | internal | `ActorId`, `ActorRoles`, `Action`, `SubjectKind`, `SubjectId`, `Reason`, `OccurredAt` | Réalisé (itération 13) |
 | `staff.professional-submitted` | Staff | Notification (alerte à l'équipe de vérification, `Notification:VerificationTeamEmail`) | internal | `ProfessionalId`, `SubmittedAt` | Réalisé (itération 12) |
 | `staff.professional-verified` | Staff | Directory (projection `establishment_practitioners`, publication ; recalcul de `search_entries`, itération 14), Staff (octroi du rôle `practitioner` au créateur non vérifié d'un cabinet, RG-016 et RG-011, file `staff.practitioner-grant`), Notification | internal | `ProfessionalId`, `Profession`, `SpecialtyCodes`, `VerifiedAt`, `VerifiedBy` ; republié à la levée d'une suspension (`suspended` vers `verified`, D10) | Réalisé (itération 12) |
-| `staff.professional-suspended` | Staff | Directory (retrait ; recalcul de `search_entries`, itération 14), Appointment (blocage des nouvelles réservations, itération 16), Payment (remboursements, itération 17), Notification | internal | `ProfessionalId`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) |
+| `staff.professional-suspended` | Staff | Directory (retrait ; recalcul de `search_entries`, itération 14), Appointment (projection `establishment_practitioners` : plus de créneau publié ni de nouvelle plage, itération 15, D4 ; blocage des nouvelles réservations, itération 16), Payment (remboursements, itération 17), Notification | internal | `ProfessionalId`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) |
 | `staff.professional-verification-withdrawn` | Staff | Directory (le professionnel n'est plus vérifié : projection `ProfessionalStates`, recalcul de la publication, RG-013) | internal | `ProfessionalId` (et `OccurredOn` de l'enveloppe) ; publié quand un profil `verified` ou `pending` repasse à `draft` parce que la profession ou le numéro d'Ordre change (D6) | Réalisé (itération 12) |
-| `staff.membership-changed` | Staff | Directory (projection `establishment_practitioners` ; recalcul de `search_entries`, itération 14), Staff (synchronisation Keycloak du claim `establishments`, file `staff.identity-sync.membership-changed`, D7), Notification (projection `establishment_admins`) | internal | `MembershipId`, `ProfessionalId` (absent tant que l'invitation n'est pas acceptée), `EstablishmentId`, `Roles`, `Status` (`invited`, `active`, `revoked`, `expired` ; `revoked` aussi par `revokeMembership`) | Réalisé (itération 12) |
-| `staff.act-changed` | Staff | Directory (tarifs, CMU : table `public_acts` et `fee_min_xof`, itération 14), Appointment (durées : prévu, non réalisé, itération 15, agenda) | internal | `ActId`, `ProfessionalId`, `EstablishmentId`, `Label`, `DurationMinutes`, `FeeXof`, `DepositXof`, `CmuCovered`, `OnlineBooking`, `Deleted` | Réalisé (itération 12), champs `Label`, `DepositXof`, `OnlineBooking` ajoutés (itération 12) |
+| `staff.membership-changed` | Staff | Directory (projection `establishment_practitioners` ; recalcul de `search_entries`, itération 14), Appointment (projection `establishment_practitioners` : rôles actifs d'un praticien dans l'établissement, itération 15, D4), Staff (synchronisation Keycloak du claim `establishments`, file `staff.identity-sync.membership-changed`, D7), Notification (projection `establishment_admins`) | internal | `MembershipId`, `ProfessionalId` (absent tant que l'invitation n'est pas acceptée), `EstablishmentId`, `Roles`, `Status` (`invited`, `active`, `revoked`, `expired` ; `revoked` aussi par `revokeMembership`) | Réalisé (itération 12) |
+| `staff.act-changed` | Staff | Directory (tarifs, CMU : table `public_acts` et `fee_min_xof`, itération 14), Appointment (projection `acts` : durées, réservable en ligne, suppression, itération 15, D4) | internal | `ActId`, `ProfessionalId`, `EstablishmentId`, `Label`, `DurationMinutes`, `FeeXof`, `DepositXof`, `CmuCovered`, `OnlineBooking`, `Deleted` | Réalisé (itération 12), champs `Label`, `DepositXof`, `OnlineBooking` ajoutés (itération 12) |
 | `directory.establishment-verified` | Directory | Notification (administrateurs de l'établissement) | internal | `EstablishmentId`, `Name`, `VerifiedAt` ; republié à la levée d'une suspension (D10) | Réalisé (itération 12), consommateur Staff retiré (itération 12, D9 : une appartenance est active dès l'acceptation, RG-017) |
-| `directory.establishment-settings-changed` | Directory | Appointment (horizon, délais), Payment (acompte) | internal | `EstablishmentId`, `Settings` (valeurs effectives), `EffectiveFrom` | Réalisé (itération 12) |
+| `directory.establishment-settings-changed` | Directory | Appointment (projection `booking_settings` : horizon et délai minimal, itération 15, D4), Payment (acompte) | internal | `EstablishmentId`, `Settings` (valeurs effectives), `EffectiveFrom` | Réalisé (itération 12) |
 | `directory.establishment-suspended` | Directory | Appointment (itération 16), Payment (itération 17), Notification | internal | `EstablishmentId`, `Name`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) |
-| `appointment.slots-changed` | Appointment | Directory (`next_available_at`, consommateur livré à l'itération 14, D1) | public | `ProfessionalId`, `SiteId`, `NextAvailableAt` (`DateTime?`, nul sans disponibilité) | Spécifié (phase 3) ; consommateur spécifié (itération 14), producteur à l'itération 15 |
+| `appointment.slots-changed` | Appointment | Directory (`next_available_at`, consommateur livré à l'itération 14, D1) | public | `ProfessionalId`, `SiteId`, `NextAvailableAt` (`DateTime?`, nul sans disponibilité) ; publié seulement si la valeur change, recalcul horaire (D8) | Consommateur réalisé (itération 14) ; **producteur spécifié (itération 15, D8)**, à marquer « Réalisé » à la livraison de la Task 6 |
+| `directory.site-changed` | Directory | Appointment (projection `sites` : validation du site d'une plage, itération 15, D4) | internal | `EstablishmentId`, `SiteId`, `Name`, `Active` ; publié à chaque création, modification ou désactivation d'un site et par `publish-sites` | Spécifié (itération 15) |
 | `appointment.booked` | Appointment | Notification (SMS de confirmation, rappel planifié), Billing | personal | `AppointmentId`, `Code`, `PatientId`, `ProfessionalId`, `SiteId`, `Start`, `ActId`, `PaymentMode`, `AmountXof` | Spécifié (phase 3) |
 | `appointment.expired` | Appointment | Notification | personal | `AppointmentId`, `PatientId` | Spécifié (phase 3) |
 | `appointment.slot-released` | Appointment | Notification (offre aux inscrits de la liste d'attente) | personal | `SlotId`, `ProfessionalId`, `Start`, `WaitlistPatientIds` | Spécifié (phase 3) |
@@ -590,7 +604,7 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 | `directory.referential-changed` | Directory | Staff (projection locale des spécialités et professions, D15) | public | `Kind`, `Code`, `Active`, `Label`, `ParentCode`, `RequiresOrderRegistration` | Réalisé (itération 12) |
 | `directory.admin-action-recorded` | Directory | Compliance (`admin_audit_log`) | internal | `ActorId`, `ActorRoles`, `Action`, `SubjectKind`, `SubjectId`, `Reason`, `OccurredAt` | Réalisé (itération 12) |
 | `compliance.verification-document-added` | Compliance | Staff (RG-010), Directory (RG-012) | internal | `DocumentId`, `SubjectKind`, `SubjectId`, `Kind` | Réalisé (itération 12) |
-| `staff.professional-profile-changed` | Staff | Directory (projection `search_entries`, nom affiché, genre, profession, spécialités, bio ; D4) | public | `ProfessionalId`, `DisplayName`, `Gender`, `Profession`, `SpecialtyCodes`, `Bio` ; publié à l'inscription et à chaque modification du profil | Spécifié (itération 14) |
+| `staff.professional-profile-changed` | Staff | Directory (projection `search_entries`, nom affiché, genre, profession, spécialités, bio ; D4), Appointment (nom affiché de la projection `establishment_practitioners`, itération 15, D4) | public | `ProfessionalId`, `DisplayName`, `Gender`, `Profession`, `SpecialtyCodes`, `Bio` ; publié à l'inscription et à chaque modification du profil | Spécifié (itération 14) |
 | `directory.listing-changed` | Directory | Patient (projection `directory_listings`, favoris, D8) | public | `Kind`, `TargetId`, `DisplayName`, `Published` | Spécifié (itération 14) |
 | `compliance.coverage-catalog-imported` | Compliance | Directory (`accepts_cmu` des établissements conventionnés, D9) | public | `VersionId`, `ReferenceDate`, `ImportedAt`, `ConventionedEstablishmentIds` | Spécifié (itération 14) |
 

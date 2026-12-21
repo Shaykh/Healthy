@@ -15,9 +15,10 @@ export interface GetAgenda$Params {
  * Établissement actif ; doit figurer dans le claim establishments
  */
   'X-Establishment-Id': string;
-  professionalIds?: string;
-  from?: string;
-  to?: string;
+  professionalIds?: Array<string>;
+  siteId?: string;
+  from: string;
+  to: string;
   view?: 'day' | 'week' | 'month';
 }
 
@@ -25,7 +26,8 @@ export function getAgenda(http: HttpClient, rootUrl: string, params: GetAgenda$P
   const rb = new RequestBuilder(rootUrl, getAgenda.PATH, 'get');
   if (params) {
     rb.header('X-Establishment-Id', params['X-Establishment-Id'], {});
-    rb.query('professionalIds', params.professionalIds, {});
+    rb.query('professionalIds', params.professionalIds, {"style":"form","explode":false});
+    rb.query('siteId', params.siteId, {});
     rb.query('from', params.from, {});
     rb.query('to', params.to, {});
     rb.query('view', params.view, {});

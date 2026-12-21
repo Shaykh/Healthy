@@ -34,16 +34,43 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules.Item
         {
         }
         /// <summary>
-        /// Modifier une règle de disponibilité
+        /// Les créneaux qu&apos;elle produisait disparaissent des créneaux libres ; les rendez-vous déjà posés ne sont pas modifiés (itération 16). `404` `appointment.availability_rule_not_found` pour une règle inconnue ou d&apos;un autre établissement ; `403` `appointment.agenda_not_allowed` pour un praticien qui agit sur la règle d&apos;un confrère. Publie `appointment.slots-changed` si la prochaine disponibilité change.
+        /// </summary>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task DeleteAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task DeleteAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            var requestInfo = ToDeleteRequestInformation(requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
+        /// <summary>
+        /// Mêmes refus que `createAvailabilityRule` (`409` `appointment.availability_overlap`, `400` `appointment.invalid_availability_rule`, `403` `appointment.agenda_not_allowed`) ; la plage modifiée ne se compare pas à elle-même. `404` `appointment.availability_rule_not_found` pour une règle inconnue ou d&apos;un autre établissement. Publie `appointment.slots-changed` si la prochaine disponibilité change.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule"/></returns>
-        /// <param name="body">The request body</param>
+        /// <param name="body">Heures locales `Africa/Abidjan` (RG-048) au format `HH:mm`</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule?> PutAsync(global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRuleInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -61,14 +88,34 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules.Item
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRule.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Modifier une règle de disponibilité
+        /// Les créneaux qu&apos;elle produisait disparaissent des créneaux libres ; les rendez-vous déjà posés ne sont pas modifiés (itération 16). `404` `appointment.availability_rule_not_found` pour une règle inconnue ou d&apos;un autre établissement ; `403` `appointment.agenda_not_allowed` pour un praticien qui agit sur la règle d&apos;un confrère. Publie `appointment.slots-changed` si la prochaine disponibilité change.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="body">The request body</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToDeleteRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToDeleteRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            var requestInfo = new RequestInformation(Method.DELETE, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/problem+json");
+            return requestInfo;
+        }
+        /// <summary>
+        /// Mêmes refus que `createAvailabilityRule` (`409` `appointment.availability_overlap`, `400` `appointment.invalid_availability_rule`, `403` `appointment.agenda_not_allowed`) ; la plage modifiée ne se compare pas à elle-même. `404` `appointment.availability_rule_not_found` pour une règle inconnue ou d&apos;un autre établissement. Publie `appointment.slots-changed` si la prochaine disponibilité change.
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="body">Heures locales `Africa/Abidjan` (RG-048) au format `HH:mm`</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable

@@ -22,7 +22,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Agenda
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public AgendaRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/agenda{?from*,professionalIds*,to*,view*}", pathParameters)
+        public AgendaRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/agenda?from={from}&to={to}{&professionalIds,siteId*,view*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,17 +30,19 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Agenda
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public AgendaRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/agenda{?from*,professionalIds*,to*,view*}", rawUrl)
+        public AgendaRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/agenda?from={from}&to={to}{&professionalIds,siteId*,view*}", rawUrl)
         {
         }
         /// <summary>
-        /// Agenda d&apos;un ou plusieurs praticiens (jour, semaine, mois)
+        /// Pour la période et les praticiens demandés de l&apos;établissement actif : plages de disponibilité (`availability`, y compris celles non réservables en ligne), blocages (`blocks`) et rendez-vous (`appointments`, vides jusqu&apos;à l&apos;itération 16). `professionalIds` : liste séparée par des virgules ; absente, elle désigne le praticien connecté (`practitioner`, `replacement`) ou tous les praticiens de l&apos;établissement (`secretary`, `reception`, `establishment_admin`). Droits (RG-047, D7) : `practitioner` et `replacement` ne voient que leur agenda, un confrère de l&apos;établissement renvoie `403` `appointment.agenda_not_allowed` ; un praticien étranger à l&apos;établissement actif renvoie `404` `appointment.professional_not_found`. Heures en `Africa/Abidjan` (RG-048). `from` et `to` sont obligatoires, fenêtre de 42 jours au plus (vue mois sur 6 semaines) ; refus `400` `appointment.invalid_agenda_query` : paramètre absent, `to` avant `from` ou fenêtre de plus de 42 jours.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Agenda"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.Agenda?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Agenda.AgendaRequestBuilder.AgendaRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -53,13 +55,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Agenda
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Agenda>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Agenda.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Agenda d&apos;un ou plusieurs praticiens (jour, semaine, mois)
+        /// Pour la période et les praticiens demandés de l&apos;établissement actif : plages de disponibilité (`availability`, y compris celles non réservables en ligne), blocages (`blocks`) et rendez-vous (`appointments`, vides jusqu&apos;à l&apos;itération 16). `professionalIds` : liste séparée par des virgules ; absente, elle désigne le praticien connecté (`practitioner`, `replacement`) ou tous les praticiens de l&apos;établissement (`secretary`, `reception`, `establishment_admin`). Droits (RG-047, D7) : `practitioner` et `replacement` ne voient que leur agenda, un confrère de l&apos;établissement renvoie `403` `appointment.agenda_not_allowed` ; un praticien étranger à l&apos;établissement actif renvoie `404` `appointment.professional_not_found`. Heures en `Africa/Abidjan` (RG-048). `from` et `to` sont obligatoires, fenêtre de 42 jours au plus (vue mois sur 6 semaines) ; refus `400` `appointment.invalid_agenda_query` : paramètre absent, `to` avant `from` ou fenêtre de plus de 42 jours.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -87,7 +91,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Agenda
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Agenda.AgendaRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Agenda d&apos;un ou plusieurs praticiens (jour, semaine, mois)
+        /// Pour la période et les praticiens demandés de l&apos;établissement actif : plages de disponibilité (`availability`, y compris celles non réservables en ligne), blocages (`blocks`) et rendez-vous (`appointments`, vides jusqu&apos;à l&apos;itération 16). `professionalIds` : liste séparée par des virgules ; absente, elle désigne le praticien connecté (`practitioner`, `replacement`) ou tous les praticiens de l&apos;établissement (`secretary`, `reception`, `establishment_admin`). Droits (RG-047, D7) : `practitioner` et `replacement` ne voient que leur agenda, un confrère de l&apos;établissement renvoie `403` `appointment.agenda_not_allowed` ; un praticien étranger à l&apos;établissement actif renvoie `404` `appointment.professional_not_found`. Heures en `Africa/Abidjan` (RG-048). `from` et `to` sont obligatoires, fenêtre de 42 jours au plus (vue mois sur 6 semaines) ; refus `400` `appointment.invalid_agenda_query` : paramètre absent, `to` avant `from` ou fenêtre de plus de 42 jours.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class AgendaRequestBuilderGetQueryParameters 
@@ -100,15 +104,19 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Agenda
 #nullable enable
             #pragma warning disable CS1591
             [QueryParameter("professionalIds")]
-            public string? ProfessionalIds { get; set; }
+            public Guid?[]? ProfessionalIds { get; set; }
             #pragma warning restore CS1591
 #nullable restore
 #else
             #pragma warning disable CS1591
             [QueryParameter("professionalIds")]
-            public string ProfessionalIds { get; set; }
+            public Guid?[] ProfessionalIds { get; set; }
             #pragma warning restore CS1591
 #endif
+            #pragma warning disable CS1591
+            [QueryParameter("siteId")]
+            public Guid? SiteId { get; set; }
+            #pragma warning restore CS1591
             #pragma warning disable CS1591
             [QueryParameter("to")]
             public DateTimeOffset? To { get; set; }

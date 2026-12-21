@@ -2,6 +2,7 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
+using Microsoft.Kiota.Abstractions;
 using System.Collections.Generic;
 using System.IO;
 using System;
@@ -12,6 +13,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     public partial class AvailabilityRule : IAdditionalDataHolder, IParsable
     #pragma warning restore CS1591
     {
+        /// <summary>The actIds property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<Guid?>? ActIds { get; set; }
+#nullable restore
+#else
+        public List<Guid?> ActIds { get; set; }
+#endif
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>The endTime property</summary>
@@ -22,8 +31,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string EndTime { get; set; }
 #endif
+        /// <summary>The establishmentId property</summary>
+        public Guid? EstablishmentId { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
+        /// <summary>The onlineBooking property</summary>
+        public bool? OnlineBooking { get; set; }
         /// <summary>The professionalId property</summary>
         public Guid? ProfessionalId { get; set; }
         /// <summary>The siteId property</summary>
@@ -36,6 +49,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string StartTime { get; set; }
 #endif
+        /// <summary>The validFrom property</summary>
+        public Date? ValidFrom { get; set; }
+        /// <summary>The validTo property</summary>
+        public Date? ValidTo { get; set; }
         /// <summary>The weekday property</summary>
         public int? Weekday { get; set; }
         /// <summary>
@@ -63,11 +80,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "actIds", n => { ActIds = n.GetCollectionOfPrimitiveValues<Guid?>()?.AsList(); } },
                 { "endTime", n => { EndTime = n.GetStringValue(); } },
+                { "establishmentId", n => { EstablishmentId = n.GetGuidValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "onlineBooking", n => { OnlineBooking = n.GetBoolValue(); } },
                 { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
                 { "siteId", n => { SiteId = n.GetGuidValue(); } },
                 { "startTime", n => { StartTime = n.GetStringValue(); } },
+                { "validFrom", n => { ValidFrom = n.GetDateValue(); } },
+                { "validTo", n => { ValidTo = n.GetDateValue(); } },
                 { "weekday", n => { Weekday = n.GetIntValue(); } },
             };
         }
@@ -78,11 +100,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteCollectionOfPrimitiveValues<Guid?>("actIds", ActIds);
             writer.WriteStringValue("endTime", EndTime);
+            writer.WriteGuidValue("establishmentId", EstablishmentId);
             writer.WriteGuidValue("id", Id);
+            writer.WriteBoolValue("onlineBooking", OnlineBooking);
             writer.WriteGuidValue("professionalId", ProfessionalId);
             writer.WriteGuidValue("siteId", SiteId);
             writer.WriteStringValue("startTime", StartTime);
+            writer.WriteDateValue("validFrom", ValidFrom);
+            writer.WriteDateValue("validTo", ValidTo);
             writer.WriteIntValue("weekday", Weekday);
             writer.WriteAdditionalData(AdditionalData);
         }
