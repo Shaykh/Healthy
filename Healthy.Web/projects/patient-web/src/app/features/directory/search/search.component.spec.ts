@@ -500,6 +500,30 @@ describe('SearchComponent (US-020 à US-022, US-027, D10, D12)', () => {
       }
     });
 
+    it('Given_TheListView_When_Rendered_Then_OnlyTheListButtonIsMarkedAsTheActiveView', async () => {
+      await open();
+
+      const list = screen.el.querySelector('button.search__view-list') as HTMLElement;
+      const map = screen.el.querySelector('button.search__view-map') as HTMLElement;
+
+      expect(list.getAttribute('aria-pressed')).toBe('true');
+      expect(list.classList.contains('mat-mdc-unelevated-button')).toBe(true);
+      expect(map.getAttribute('aria-pressed')).toBe('false');
+      expect(map.classList.contains('mat-mdc-outlined-button')).toBe(true);
+    });
+
+    it('Given_TheMapView_When_Rendered_Then_OnlyTheMapButtonIsMarkedAsTheActiveView', async () => {
+      await open('/search?view=map');
+
+      const list = screen.el.querySelector('button.search__view-list') as HTMLElement;
+      const map = screen.el.querySelector('button.search__view-map') as HTMLElement;
+
+      expect(map.getAttribute('aria-pressed')).toBe('true');
+      expect(map.classList.contains('mat-mdc-unelevated-button')).toBe(true);
+      expect(list.getAttribute('aria-pressed')).toBe('false');
+      expect(list.classList.contains('mat-mdc-outlined-button')).toBe(true);
+    });
+
     it('Given_TheMapViewIsOffered_When_Rendered_Then_TheButtonShowsItsTranslatedLabelNotItsKey', async () => {
       await open();
 

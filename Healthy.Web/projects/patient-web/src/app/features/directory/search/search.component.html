@@ -126,10 +126,23 @@
 
   @if (!reduced.enabled()) {
     <div class="search__views" role="group" [attr.aria-label]="'directory.search.viewLabel' | transloco">
-      <button mat-stroked-button type="button" class="search__view-list" [attr.aria-pressed]="filters().view === 'list'" (click)="apply({ view: 'list', page: filters().page })">
+      <!-- La vue active est remplie, l'autre est en contour (ANO-14-06) ; un clic sur la vue active ne change rien. -->
+      <button
+        type="button"
+        class="search__view-list"
+        [matButton]="filters().view === 'list' ? 'filled' : 'outlined'"
+        [attr.aria-pressed]="filters().view === 'list'"
+        (click)="apply({ view: 'list', page: filters().page })"
+      >
         {{ 'directory.search.list' | transloco }}
       </button>
-      <button mat-stroked-button type="button" class="search__view-map" [attr.aria-pressed]="filters().view === 'map'" (click)="apply({ view: 'map', page: filters().page })">
+      <button
+        type="button"
+        class="search__view-map"
+        [matButton]="filters().view === 'map' ? 'filled' : 'outlined'"
+        [attr.aria-pressed]="filters().view === 'map'"
+        (click)="apply({ view: 'map', page: filters().page })"
+      >
         {{ 'directory.search.map.label' | transloco }}
       </button>
     </div>
