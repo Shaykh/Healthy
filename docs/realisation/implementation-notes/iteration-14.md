@@ -748,3 +748,13 @@ Couverture mesurée comme la CI (`reportgenerator`, mêmes filtres) : **90,1 %**
 - `k8s` : échec de la copie locale, pas du dépôt. Les trois scripts de `docker/postgres` étaient en CRLF sur le disque Windows alors que l'index et `.gitattributes` les veulent en LF ; la comparaison octet par octet avec `deploy/k8s/base/postgres` échouait. Réécrits en LF (empreinte Git inchangée), le contrôle passe.
 - Web : builds, lint, couleurs, favicon OK. `backoffice`, `patient-web` et `pro-portal` ont d'abord eu 6 dépassements du délai de 5 s sous la charge de la passe WSL ; rejoués seuls, 353, 347 et 312 tests réussis.
 - Mobile : couleurs, client généré, Core, couverture, architecture, format, APK Patient et Pro, trafic en clair absent de l'APK Release : OK.
+
+## Après la fusion (21/12/2026) : images bloquées par le scan Trivy (CT-14-023)
+
+**Constat** : sur `develop`, après la fusion de la PR #74, le run `images` échoue sur les jobs `publish` des images .NET (constaté sur `compliance-api`, `directory-api`, `gateway`, `inventory-api`, `medicalrecords-api`). Trivy signale CVE-2026-150246 (HIGH, corrigée) sur les paquets `login` et `passwd` `1:4.13+dfsg1-4ubuntu3.2` de l'image de base Ubuntu 24.04.
+
+**Cause** : la base `mcr.microsoft.com/dotnet/aspnet:10.0`, épinglée par digest (`70aed277…`, construite le 15/12), embarque les paquets vulnérables. Le correctif Ubuntu est arrivé après ; le code n'est pas en cause.
+
+**Correction** (branche `fix/aspnet-base-image`) : nouveau digest `48d99854…` de `aspnet:10.0` (construit le 18/12, même runtime 10.0.16, `login` et `passwd` en `1:4.13+dfsg1-4ubuntu3.4`) dans les 11 Dockerfiles (10 services et `docker/migrations`). Pas de mise à jour de paquets par `apt-get` dans les Dockerfiles : la base reste la seule source des paquets système, épinglée par digest (D6). L'image SDK de l'étape de construction n'est pas publiée et ne change pas.
+
+**Vérification** : `compliance-api` reconstruite sur la nouvelle base dans WSL, puis Trivy (même image épinglée et mêmes options que `images.yml` : `--severity CRITICAL,HIGH --ignore-unfixed --exit-code 1`) : 0 vulnérabilité, sortie 0. CT-14-023 reste à constater sur le run `images` de `develop` après la fusion du correctif.
