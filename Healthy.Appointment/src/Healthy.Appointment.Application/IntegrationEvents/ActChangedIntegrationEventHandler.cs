@@ -1,3 +1,4 @@
+using Healthy.Appointment.Application.Agenda;
 using Healthy.Appointment.Domain.Agenda;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
@@ -16,6 +17,7 @@ public sealed class ActChangedIntegrationEventHandler(
     IEstablishmentContextAccessor contextAccessor,
     IAgendaRepository repository,
     IUnitOfWork unitOfWork,
+    INextAvailabilityRecalculator recalculator,
     ILogger<ActChangedIntegrationEventHandler> logger) : IIntegrationEventHandler<ActChangedIntegrationEvent>
 {
     public async Task HandleAsync(ActChangedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
@@ -42,6 +44,7 @@ public sealed class ActChangedIntegrationEventHandler(
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            await recalculator.RecomputeAsync(integrationEvent.ProfessionalId, cancellationToken);
         }
     }
 }

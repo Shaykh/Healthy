@@ -90,4 +90,22 @@ public sealed class AgendaRepository(AppointmentDbContext context) : IAgendaRepo
 
     /// <inheritdoc />
     public async Task AddSiteAsync(AgendaSite site, CancellationToken cancellationToken = default) => await context.Sites.AddAsync(site, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<OccupiedSlot>> ListBlocksAsync(IReadOnlyCollection<Guid>? professionalIds, DateTime from, DateTime to, CancellationToken cancellationToken = default)
+    {
+        var query = context.Slots.Where(s => s.State == OccupiedSlot.BlockedState && s.Start < to && from < s.End);
+        if (professionalIds is not null)
+            query = query.Where(s => professionalIds.Contains(s.ProfessionalId));
+
+        return await query.OrderBy(s => s.Start).ThenBy(s => s.ProfessionalId).ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<NextAvailability>> ListNextAvailabilitiesAsync(Guid professionalId, CancellationToken cancellationToken = default) =>
+        await context.NextAvailabilities.Where(n => n.ProfessionalId == professionalId).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task AddNextAvailabilityAsync(NextAvailability availability, CancellationToken cancellationToken = default) =>
+        await context.NextAvailabilities.AddAsync(availability, cancellationToken);
 }

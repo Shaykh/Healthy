@@ -14,6 +14,7 @@ using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Healthy.Appointment.Infrastructure;
 
@@ -59,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<IAgendaRepository, AgendaRepository>();
         services.AddScoped<IProfessionalWindowsReader, ProfessionalWindowsReader>();
         services.AddScoped<IProfessionalLock, ProfessionalLock>();
+        services.AddScoped<INextAvailabilityGate, NextAvailabilityGate>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<AppointmentDbContext>());
         services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
         services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<AppointmentDbContext>()));
@@ -75,6 +77,14 @@ public static class DependencyInjection
             .AddSubscription<ProfessionalProfileChangedIntegrationEvent>("appointment.staff.professional-profile-changed", "staff.professional-profile-changed")
             .AddSubscription<EstablishmentSettingsChangedIntegrationEvent>("appointment.directory.establishment-settings-changed", "directory.establishment-settings-changed")
             .AddSubscription<SiteChangedIntegrationEvent>("appointment.directory.site-changed", "directory.site-changed"));
+
+        // Recalcul horaire des prochaines disponibilités (D8) : désactivable par Agenda:NextAvailability:Enabled=false (tests, instance de maintenance).
+        services.TryAddSingleton(TimeProvider.System);
+        if (configuration.GetValue("Agenda:NextAvailability:Enabled", true))
+        {
+            services.AddSingleton<NextAvailabilityHostedService>();
+            services.AddHostedService(sp => sp.GetRequiredService<NextAvailabilityHostedService>());
+        }
 
         return services;
     }

@@ -23,7 +23,6 @@ public class AnonymousRoutesContractTests
     /// </summary>
     private static readonly HashSet<string> NotYetRouted = new(StringComparer.OrdinalIgnoreCase)
     {
-        "GET /api/v1/slots",
         "POST /api/v1/payments/webhooks/{provider}"
     };
 

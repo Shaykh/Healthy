@@ -1,3 +1,4 @@
+using Healthy.Appointment.Application.Agenda;
 using Healthy.Appointment.Domain.Agenda;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
@@ -15,6 +16,7 @@ public sealed class EstablishmentSettingsChangedIntegrationEventHandler(
     IEstablishmentContextAccessor contextAccessor,
     IAgendaRepository repository,
     IUnitOfWork unitOfWork,
+    INextAvailabilityRecalculator recalculator,
     ILogger<EstablishmentSettingsChangedIntegrationEventHandler> logger) : IIntegrationEventHandler<EstablishmentSettingsChangedIntegrationEvent>
 {
     public async Task HandleAsync(EstablishmentSettingsChangedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
@@ -38,6 +40,7 @@ public sealed class EstablishmentSettingsChangedIntegrationEventHandler(
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            await recalculator.RecomputeEstablishmentAsync(cancellationToken);
         }
     }
 }

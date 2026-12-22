@@ -40,8 +40,9 @@ public sealed class AgendaTestAuthenticationHandler(IOptionsMonitor<Authenticati
     }
 }
 
-/// <summary>Fabrique de l'API Appointment pour l'agenda : migrée sous <c>healthy_migrator</c>, servie sous <c>healthy_app</c>, vue lue par <c>healthy_appointment_system</c>.</summary>
-public sealed class AgendaApiFactory(AgendaDatabase database) : ApiFactoryBase<Program, AppointmentDbContext>(database.AppConnectionString, string.Empty, string.Empty)
+/// <summary>Fabrique de l'API Appointment pour l'agenda : migrée sous <c>healthy_migrator</c>, servie sous <c>healthy_app</c>, vue lue par <c>healthy_appointment_system</c> ; sans courtier par défaut, avec un courtier et un exchange unique pour les tests de messagerie.</summary>
+public sealed class AgendaApiFactory(AgendaDatabase database, string? rabbitConnectionString = null, string? exchange = null)
+    : ApiFactoryBase<Program, AppointmentDbContext>(database.AppConnectionString, rabbitConnectionString ?? string.Empty, exchange ?? string.Empty)
 {
     protected override bool UseTestAuthentication => false;
 
@@ -51,6 +52,8 @@ public sealed class AgendaApiFactory(AgendaDatabase database) : ApiFactoryBase<P
     {
         base.ConfigureWebHost(builder);
         builder.UseSetting("ConnectionStrings:AppointmentSystem", database.SystemConnectionString);
+        // La tâche horaire de recalcul est pilotée par les tests (RunOnceAsync) : elle ne tourne pas d'elle-même pendant les scénarios.
+        builder.UseSetting("Agenda:NextAvailability:Enabled", "false");
         builder.ConfigureTestServices(services =>
             services.AddAuthentication(options =>
                 {

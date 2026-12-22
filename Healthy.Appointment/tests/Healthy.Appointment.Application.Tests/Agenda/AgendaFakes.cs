@@ -4,6 +4,8 @@ using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Establishments;
 using Healthy.Shared.Application.Identity;
+using Healthy.Shared.IntegrationEvents;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Healthy.Appointment.Application.Tests.Agenda;
@@ -43,10 +45,15 @@ public sealed class TestUser(Guid? professionalId, params string[] roles) : ICur
     public IReadOnlySet<string> ActiveEstablishmentRoles { get; } = new HashSet<string>(roles);
 }
 
-/// <summary>Horloge fixe.</summary>
+/// <summary>Horloge de test : fixe, avançable par <see cref="Advance"/> (passage du temps de la tâche horaire).</summary>
 public sealed class FixedTimeProvider(DateTime utcNow) : TimeProvider
 {
-    public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc));
+    private DateTime _now = utcNow;
+
+    /// <summary>Avance l'horloge.</summary>
+    public void Advance(TimeSpan duration) => _now += duration;
+
+    public override DateTimeOffset GetUtcNow() => new(DateTime.SpecifyKind(_now, DateTimeKind.Utc));
 }
 
 /// <summary>Unité de travail de test : compte les enregistrements et peut lever une exception de contrainte d'exclusion.</summary>
@@ -103,6 +110,9 @@ public sealed class FakeWindowsReader(FakeAgendaRepository repository) : IProfes
             .Where(s => s.ProfessionalId == professionalId && s.Overlaps(from, to))
             .Select(s => (s.Start, s.End))
             .ToList());
+
+    public Task<IReadOnlyList<(Guid EstablishmentId, Guid ProfessionalId)>> ListProfessionalEstablishmentsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<(Guid EstablishmentId, Guid ProfessionalId)>>(repository.AllRules.Select(r => (r.EstablishmentId, r.ProfessionalId)).Distinct().ToList());
 }
 
 /// <summary>Dépôt en mémoire qui imite la RLS : chaque lecture est limitée à l'établissement du contexte (sauf l'état transverse du professionnel).</summary>
@@ -115,6 +125,7 @@ public sealed class FakeAgendaRepository(TestEstablishmentContext context) : IAg
     public List<ProfessionalState> AllStates { get; } = [];
     public List<BookingSettings> AllSettings { get; } = [];
     public List<AgendaSite> AllSites { get; } = [];
+    public List<NextAvailability> AllNextAvailabilities { get; } = [];
 
     private bool Mine(Guid establishmentId) => context.EstablishmentId == establishmentId;
 
@@ -198,6 +209,34 @@ public sealed class FakeAgendaRepository(TestEstablishmentContext context) : IAg
         AllSites.Add(site);
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<OccupiedSlot>> ListBlocksAsync(IReadOnlyCollection<Guid>? professionalIds, DateTime from, DateTime to, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<OccupiedSlot>>(AllOccupied
+            .Where(s => Mine(s.EstablishmentId) && s.State == OccupiedSlot.BlockedState && (professionalIds is null || professionalIds.Contains(s.ProfessionalId)) && s.Overlaps(from, to))
+            .OrderBy(s => s.Start)
+            .ToList());
+
+    public Task<IReadOnlyList<NextAvailability>> ListNextAvailabilitiesAsync(Guid professionalId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<NextAvailability>>(AllNextAvailabilities.Where(n => Mine(n.EstablishmentId) && n.ProfessionalId == professionalId).ToList());
+
+    public Task AddNextAvailabilityAsync(NextAvailability availability, CancellationToken cancellationToken = default)
+    {
+        AllNextAvailabilities.Add(availability);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Outbox de test : garde les événements mis en file.</summary>
+public sealed class FakeOutboxWriter : IOutboxWriter
+{
+    public List<(string RoutingKey, IntegrationEvent Event)> Events { get; } = [];
+
+    public Task EnqueueAsync<TEvent>(string routingKey, TEvent integrationEvent, CancellationToken cancellationToken = default)
+        where TEvent : IntegrationEvent
+    {
+        Events.Add((routingKey, integrationEvent));
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>Monde de test : deux établissements, un praticien membre de chacun, des sites et des actes (30 et 45 minutes), les services réels de l'agenda branchés sur des fakes.</summary>
@@ -219,13 +258,18 @@ public sealed class AgendaWorld
     public FakeWindowsReader Windows { get; }
     public FakeProfessionalLock Lock { get; } = new();
     public FakeUnitOfWork UnitOfWork { get; } = new();
-    public TimeProvider Clock { get; } = new FixedTimeProvider(Now);
+    /// <summary>Unité de travail propre au recalcul : les enregistrements du handler testé restent comptés par <see cref="UnitOfWork"/>.</summary>
+    public FakeUnitOfWork RecalcUnitOfWork { get; } = new();
+    public FakeOutboxWriter Outbox { get; } = new();
+    public NextAvailabilityRecalculator Recalculator { get; private set; } = null!;
+    public FixedTimeProvider Clock { get; } = new(Now);
     public IOptions<AgendaOptions> Options { get; } = Microsoft.Extensions.Options.Options.Create(new AgendaOptions());
 
     public AgendaWorld()
     {
         Repository = new FakeAgendaRepository(Context);
         Windows = new FakeWindowsReader(Repository);
+        Recalculator = new NextAvailabilityRecalculator(Repository, Windows, Context, Context, Outbox, RecalcUnitOfWork, Options, Clock, NullLogger<NextAvailabilityRecalculator>.Instance);
         foreach (var (establishment, site) in new[] { (Clinic, ClinicSite), (Cabinet, CabinetSite) })
         {
             Repository.AllSites.Add(AgendaSite.Create(site, establishment, "Site", true, Now));

@@ -14,7 +14,7 @@ namespace Healthy.Appointment.Application.Commands.BlockSlots;
 /// Bloque une période (US-040, RG-045). Refus <c>409</c> avec la liste des rendez-vous (périodes <c>booked</c> ou <c>held</c> de l'établissement actif) ou si un blocage
 /// se recoupe ; un recoupement avec un blocage d'un autre établissement est levé par la contrainte d'exclusion à l'enregistrement.
 /// </summary>
-public sealed class BlockSlotsCommandHandler(IAgendaAccess access, IAgendaRepository repository, IEstablishmentContext context, IUnitOfWork unitOfWork)
+public sealed class BlockSlotsCommandHandler(IAgendaAccess access, IAgendaRepository repository, IEstablishmentContext context, IUnitOfWork unitOfWork, INextAvailabilityRecalculator recalculator)
     : ICommandHandler<BlockSlotsCommand, Result<BlockResponse>>
 {
     public async Task<Result<BlockResponse>> HandleAsync(BlockSlotsCommand command, CancellationToken cancellationToken)
@@ -49,6 +49,7 @@ public sealed class BlockSlotsCommandHandler(IAgendaAccess access, IAgendaReposi
             return Result.Failure<BlockResponse>(AgendaErrors.BlockOverlap());
         }
 
+        await recalculator.TryRecomputeAsync(command.ProfessionalId, cancellationToken);
         return Result.Success(block.Value.ToBlockResponse());
     }
 }

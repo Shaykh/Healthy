@@ -29,7 +29,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_ActEvent_When_ReplayedAndOlderEventArrives_Then_OneRowAndTheNewestStateWins()
     {
-        var handler = new ActChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<ActChangedIntegrationEventHandler>.Instance);
+        var handler = new ActChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ActChangedIntegrationEventHandler>.Instance);
         var actId = Guid.NewGuid();
 
         await handler.HandleAsync(Act(actId, 30), CancellationToken.None);
@@ -46,7 +46,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_DeletedAct_When_Consumed_Then_TombstoneKept()
     {
-        var handler = new ActChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<ActChangedIntegrationEventHandler>.Instance);
+        var handler = new ActChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ActChangedIntegrationEventHandler>.Instance);
         var actId = Guid.NewGuid();
 
         await handler.HandleAsync(Act(actId), CancellationToken.None);
@@ -58,10 +58,10 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_EventsWithoutEstablishment_When_Consumed_Then_PermanentFailure()
     {
-        var act = new ActChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<ActChangedIntegrationEventHandler>.Instance);
-        var membership = new MembershipChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
-        var settings = new EstablishmentSettingsChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<EstablishmentSettingsChangedIntegrationEventHandler>.Instance);
-        var site = new SiteChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<SiteChangedIntegrationEventHandler>.Instance);
+        var act = new ActChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ActChangedIntegrationEventHandler>.Instance);
+        var membership = new MembershipChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
+        var settings = new EstablishmentSettingsChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<EstablishmentSettingsChangedIntegrationEventHandler>.Instance);
+        var site = new SiteChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<SiteChangedIntegrationEventHandler>.Instance);
 
         await Should.ThrowAsync<PermanentIntegrationEventException>(() => act.HandleAsync(new ActChangedIntegrationEvent { ActId = Guid.NewGuid() }));
         await Should.ThrowAsync<PermanentIntegrationEventException>(() => membership.HandleAsync(new MembershipChangedIntegrationEvent { MembershipId = Guid.NewGuid() }));
@@ -72,7 +72,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_MembershipEvents_When_ReplayedRevokedAndOlder_Then_StateFollowsTheNewestEvent()
     {
-        var handler = new MembershipChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
+        var handler = new MembershipChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
         var membershipId = Guid.NewGuid();
         var professional = Guid.NewGuid();
         MembershipChangedIntegrationEvent Event(string status, DateTime at) => new()
@@ -99,7 +99,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_SuspensionAndProfileEvents_When_Replayed_Then_OneStateRowWithoutSideEffects()
     {
-        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
         var profile = new ProfessionalProfileChangedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, NullLogger<ProfessionalProfileChangedIntegrationEventHandler>.Instance);
         var professional = Guid.NewGuid();
         var suspension = new ProfessionalSuspendedIntegrationEvent { ProfessionalId = professional, Reason = "x", OccurredOn = T0 };
@@ -119,7 +119,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_SuspensionWithEndDate_When_TheDatePasses_Then_NotSuspendedAnymore()
     {
-        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
         var professional = Guid.NewGuid();
 
         await suspended.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = professional, Until = T0.AddDays(2), OccurredOn = T0 }, CancellationToken.None);
@@ -132,7 +132,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_SettingsVersions_When_ReplayedAndOlderArrives_Then_HighestVersionKept()
     {
-        var handler = new EstablishmentSettingsChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<EstablishmentSettingsChangedIntegrationEventHandler>.Instance);
+        var handler = new EstablishmentSettingsChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<EstablishmentSettingsChangedIntegrationEventHandler>.Instance);
         EstablishmentSettingsChangedIntegrationEvent Event(int version, int horizon, int notice) => new()
         {
             Version = version,
@@ -153,7 +153,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_SiteEvents_When_DeactivatedReplayedAndOlder_Then_SiteInactive()
     {
-        var handler = new SiteChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, NullLogger<SiteChangedIntegrationEventHandler>.Instance);
+        var handler = new SiteChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<SiteChangedIntegrationEventHandler>.Instance);
         var siteId = Guid.NewGuid();
         SiteChangedIntegrationEvent Event(bool active, DateTime at) => new() { SiteId = siteId, Name = "Annexe", Active = active, OccurredOn = at, EstablishmentId = _world.Cabinet };
 

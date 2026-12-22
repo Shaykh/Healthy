@@ -8,7 +8,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.UnblockSlots;
 
 /// <summary>Lève un blocage : <c>404</c> si l'identifiant n'est pas un blocage de l'établissement actif ; <c>403</c> pour un praticien qui agit sur le blocage d'un confrère.</summary>
-public sealed class UnblockSlotsCommandHandler(IAgendaAccess access, IAgendaRepository repository, IUnitOfWork unitOfWork)
+public sealed class UnblockSlotsCommandHandler(IAgendaAccess access, IAgendaRepository repository, IUnitOfWork unitOfWork, INextAvailabilityRecalculator recalculator)
     : ICommandHandler<UnblockSlotsCommand, Result>
 {
     public async Task<Result> HandleAsync(UnblockSlotsCommand command, CancellationToken cancellationToken)
@@ -23,6 +23,7 @@ public sealed class UnblockSlotsCommandHandler(IAgendaAccess access, IAgendaRepo
 
         repository.RemoveOccupied(block);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await recalculator.TryRecomputeAsync(block.ProfessionalId, cancellationToken);
         return Result.Success();
     }
 }

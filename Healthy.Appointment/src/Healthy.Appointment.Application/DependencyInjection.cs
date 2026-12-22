@@ -26,6 +26,8 @@ public static class DependencyInjection
         services.AddCqrsHandlers(Assembly.GetExecutingAssembly());
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IAgendaAccess, AgendaAccess>();
+        services.AddScoped<INextAvailabilityRecalculator, NextAvailabilityRecalculator>();
+        services.AddScoped<NextAvailabilityRefresher>();
 
         // Consommateurs de la projection de l'agenda (itération 15, D4) ; les abonnements RabbitMQ sont déclarés par l'Infrastructure.
         services.AddScoped<IIntegrationEventHandler<ActChangedIntegrationEvent>, ActChangedIntegrationEventHandler>();

@@ -39,6 +39,7 @@ public sealed class AgendaArchitectureTests
         Types.InAssembly(typeof(global::Program).Assembly).That().HaveDependencyOn(typeof(Healthy.Appointment.Domain.Agenda.ProfessionalState).FullName!).GetTypes().ShouldBeEmpty();
         Types.InAssembly(typeof(global::Healthy.Appointment.Application.DependencyInjection).Assembly).That().HaveDependencyOn(typeof(Healthy.Appointment.Domain.Agenda.ProfessionalState).FullName!).GetTypes()
             .Select(t => t.Name).Order(StringComparer.Ordinal).ToList()
-            .ShouldAllBe(name => name.Contains("Slots", StringComparison.Ordinal) || name.Contains("AvailabilityRule", StringComparison.Ordinal) || name.Contains("Professional", StringComparison.Ordinal) || name.Contains("Checker", StringComparison.Ordinal) || name.Contains("Access", StringComparison.Ordinal) || name.Contains("Agenda", StringComparison.Ordinal));
+            .ShouldAllBe(name => name.Contains("Slots", StringComparison.Ordinal) || name.Contains("AvailabilityRule", StringComparison.Ordinal) || name.Contains("Professional", StringComparison.Ordinal) || name.Contains("Checker", StringComparison.Ordinal) || name.Contains("Access", StringComparison.Ordinal) || name.Contains("Agenda", StringComparison.Ordinal)
+                || name.Contains("NextAvailability", StringComparison.Ordinal));
     }
 }

@@ -20,4 +20,10 @@ internal sealed class ProfessionalWindowsReader(AppointmentSystemDbContext conte
         var rows = await context.ProfessionalOccupiedPeriods.AsNoTracking().Where(p => p.ProfessionalId == professionalId && p.Start < to && from < p.End).ToListAsync(cancellationToken);
         return rows.Select(p => (p.Start, p.End)).ToList();
     }
+
+    public async Task<IReadOnlyList<(Guid EstablishmentId, Guid ProfessionalId)>> ListProfessionalEstablishmentsAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await context.ProfessionalAvailabilityWindows.AsNoTracking().Select(w => new { w.EstablishmentId, w.ProfessionalId }).Distinct().ToListAsync(cancellationToken);
+        return rows.Select(r => (r.EstablishmentId, r.ProfessionalId)).ToList();
+    }
 }

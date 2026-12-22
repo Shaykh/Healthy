@@ -13,10 +13,10 @@ public sealed class AvailabilityRuleHandlersTests
     private readonly AgendaWorld _world = new();
 
     private CreateAvailabilityRuleCommandHandler Creator(Guid establishment, TestUser user) =>
-        new(_world.AccessFor(establishment, user), _world.Repository, _world.Windows, _world.Lock, _world.Context, _world.UnitOfWork, _world.Clock);
+        new(_world.AccessFor(establishment, user), _world.Repository, _world.Windows, _world.Lock, _world.Context, _world.UnitOfWork, _world.Clock, _world.Recalculator);
 
     private UpdateAvailabilityRuleCommandHandler Updater(Guid establishment, TestUser user) =>
-        new(_world.AccessFor(establishment, user), _world.Repository, _world.Windows, _world.Lock, _world.Context, _world.UnitOfWork, _world.Clock);
+        new(_world.AccessFor(establishment, user), _world.Repository, _world.Windows, _world.Lock, _world.Context, _world.UnitOfWork, _world.Clock, _world.Recalculator);
 
     private TestUser Practitioner => new(_world.Professional, "practitioner");
 
@@ -208,7 +208,7 @@ public sealed class AvailabilityRuleHandlersTests
 
         (await Updater(_world.Clinic, Practitioner).HandleAsync(update, CancellationToken.None)).Error.Code.ShouldBe("appointment.availability_rule_not_found");
 
-        var deleter = new DeleteAvailabilityRuleCommandHandler(_world.AccessFor(_world.Clinic, Practitioner), _world.Repository, _world.UnitOfWork);
+        var deleter = new DeleteAvailabilityRuleCommandHandler(_world.AccessFor(_world.Clinic, Practitioner), _world.Repository, _world.UnitOfWork, _world.Recalculator);
         (await deleter.HandleAsync(new DeleteAvailabilityRuleCommand(foreign.Id), CancellationToken.None)).Error.Code.ShouldBe("appointment.availability_rule_not_found");
     }
 
@@ -228,11 +228,11 @@ public sealed class AvailabilityRuleHandlersTests
     {
         var rule = _world.AddRule(_world.Clinic, _world.ClinicSite, 1, "08:00", "12:00", [_world.Act30]);
 
-        var forbidden = new DeleteAvailabilityRuleCommandHandler(_world.AccessFor(_world.Clinic, new TestUser(_world.Colleague, "practitioner")), _world.Repository, _world.UnitOfWork);
+        var forbidden = new DeleteAvailabilityRuleCommandHandler(_world.AccessFor(_world.Clinic, new TestUser(_world.Colleague, "practitioner")), _world.Repository, _world.UnitOfWork, _world.Recalculator);
         (await forbidden.HandleAsync(new DeleteAvailabilityRuleCommand(rule.Id), CancellationToken.None)).Error.Code.ShouldBe("appointment.agenda_not_allowed");
         _world.Repository.AllRules.Count.ShouldBe(1);
 
-        var deleter = new DeleteAvailabilityRuleCommandHandler(_world.AccessFor(_world.Clinic, Practitioner), _world.Repository, _world.UnitOfWork);
+        var deleter = new DeleteAvailabilityRuleCommandHandler(_world.AccessFor(_world.Clinic, Practitioner), _world.Repository, _world.UnitOfWork, _world.Recalculator);
         (await deleter.HandleAsync(new DeleteAvailabilityRuleCommand(rule.Id), CancellationToken.None)).IsSuccess.ShouldBeTrue();
         _world.Repository.AllRules.ShouldBeEmpty();
     }

@@ -16,4 +16,10 @@ public interface IProfessionalWindowsReader
     /// ni établissement, ni site, ni état, ni motif. Lues par la vue système <c>professional_occupied_periods</c>.
     /// </summary>
     Task<IReadOnlyList<(DateTime Start, DateTime End)>> ListOccupiedPeriodsAsync(Guid professionalId, DateTime from, DateTime to, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Couples (établissement, praticien) qui ont au moins une plage, sans autre colonne que celles déjà exposées par la vue : sert à la tâche horaire de recalcul des prochaines
+    /// disponibilités (D8).
+    /// </summary>
+    Task<IReadOnlyList<(Guid EstablishmentId, Guid ProfessionalId)>> ListProfessionalEstablishmentsAsync(CancellationToken cancellationToken = default);
 }

@@ -27,6 +27,18 @@ public sealed class NextAvailability : Entity, IEstablishmentScoped
     /// <summary>Instant de la dernière publication (UTC).</summary>
     public DateTime PublishedAt { get; private set; }
 
+    /// <summary>Enregistre une nouvelle valeur publiée ; renvoie <see langword="false"/> (rien à publier) si elle est identique à la précédente.</summary>
+    public bool Publish(DateTime? nextAvailableAt, DateTime publishedAt)
+    {
+        if (NextAvailableAt == nextAvailableAt)
+            return false;
+
+        NextAvailableAt = nextAvailableAt;
+        PublishedAt = publishedAt;
+        UpdatedAt = DateTime.UtcNow;
+        return true;
+    }
+
     /// <summary>Crée l'enregistrement de la valeur publiée.</summary>
     public static NextAvailability Create(Guid establishmentId, Guid professionalId, Guid siteId, DateTime? nextAvailableAt, DateTime publishedAt) => new()
     {

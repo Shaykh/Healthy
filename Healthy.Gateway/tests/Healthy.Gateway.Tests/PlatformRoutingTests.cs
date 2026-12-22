@@ -45,6 +45,9 @@ public class PlatformRoutingTests
     [InlineData("/api/v1/admin/establishments/{**catch-all}", "directory-api")]
     [InlineData("/api/v1/admin/coverage/{**catch-all}", "compliance-api")]
     [InlineData("/api/v1/documents/{**catch-all}", "compliance-api")]
+    [InlineData("/api/v1/slots/block/{**catch-all}", "appointment-api")]
+    [InlineData("/api/v1/agenda", "appointment-api")]
+    [InlineData("/api/v1/availability-rules/{**catch-all}", "appointment-api")]
     public void Given_PlatformPath_When_ReadingProxyConfiguration_Then_RouteTargetsTheOwningService(string path, string clusterId)
     {
         var config = LoadConfig();
@@ -96,5 +99,24 @@ public class PlatformRoutingTests
 
         var documents = config.Routes.Single(route => route.Match.Path == "/api/v1/documents/{**catch-all}");
         documents.MaxRequestBodySize.ShouldBe(ComplianceRequestLimitBytes);
+    }
+
+    [Fact]
+    public void Given_AgendaRoutes_When_ReadingProxyConfiguration_Then_OnlyTheSlotListIsAnonymousAndGetOnly()
+    {
+        var config = LoadConfig();
+
+        var slots = config.Routes.Single(route => route.RouteId == "slots-v1");
+        slots.ClusterId.ShouldBe("appointment-api");
+        slots.AuthorizationPolicy.ShouldBe("anonymous");
+        slots.Match.Path.ShouldBe("/api/v1/slots");
+        slots.Match.Methods.ShouldBe(new[] { "GET" });
+
+        foreach (var routeId in new[] { "slots-block-v1", "agenda-v1", "availability-rules-v1" })
+        {
+            var route = config.Routes.Single(candidate => candidate.RouteId == routeId);
+            route.ClusterId.ShouldBe("appointment-api");
+            route.AuthorizationPolicy.ShouldBeNull(routeId);
+        }
     }
 }

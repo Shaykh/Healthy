@@ -39,6 +39,9 @@ public static class AgendaErrors
     /// <summary>Requête de créneaux invalide : 400 <c>appointment.invalid_slot_query</c>.</summary>
     public static Error InvalidSlotQuery(string message) => Error.Validation("appointment.invalid_slot_query", message);
 
+    /// <summary>Requête d'agenda invalide (paramètre absent, fenêtre inversée ou de plus de 42 jours) : 400 <c>appointment.invalid_agenda_query</c>.</summary>
+    public static Error InvalidAgendaQuery(string message) => Error.Validation("appointment.invalid_agenda_query", message);
+
     /// <summary>Un praticien qui agit sur l'agenda d'un confrère : 403 <c>appointment.agenda_not_allowed</c>.</summary>
     public static Error AgendaNotAllowed() => Error.Forbidden("appointment.agenda_not_allowed", "The agenda of another practitioner cannot be managed.");
 

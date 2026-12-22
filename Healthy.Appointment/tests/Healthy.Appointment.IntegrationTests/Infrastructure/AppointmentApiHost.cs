@@ -1,6 +1,7 @@
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Shared.Testing.Containers;
 using Healthy.Shared.Testing.Web;
+using Microsoft.AspNetCore.Hosting;
 
 namespace Healthy.Appointment.IntegrationTests.Infrastructure;
 
@@ -10,7 +11,16 @@ namespace Healthy.Appointment.IntegrationTests.Infrastructure;
 /// </summary>
 /// <param name="postgresConnectionString">Chaîne de connexion de la base de test.</param>
 public sealed class AppointmentApiFactory(string postgresConnectionString)
-    : ApiFactoryBase<Program, AppointmentDbContext>(postgresConnectionString, string.Empty, string.Empty);
+    : ApiFactoryBase<Program, AppointmentDbContext>(postgresConnectionString, string.Empty, string.Empty)
+{
+    /// <inheritdoc />
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        // Ces tests n'utilisent pas le rôle système d'Appointment : la tâche horaire de recalcul des prochaines disponibilités (D8) ne doit pas tourner ici.
+        builder.UseSetting("Agenda:NextAvailability:Enabled", "false");
+    }
+}
 
 /// <summary>
 /// Hôte de test jetable : base neuve, API démarrée et client HTTP authentifié par les rôles demandés (anonyme si aucun rôle).

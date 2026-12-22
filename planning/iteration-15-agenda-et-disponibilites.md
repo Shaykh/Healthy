@@ -141,10 +141,10 @@ Livrer US-039 (disponibilités), US-040 (blocages), US-041 (agenda, portail pro 
 
 **Files:** `Healthy.Appointment/src/…` (`GetAgenda`, `next_availabilities`, publication, tâche horaire) ; `Healthy.Gateway/src/Healthy.Gateway/appsettings.json`, tests de la Gateway ; `Healthy.E2E/…`.
 
-- [ ] **Step 1:** tests rouges de CT-15-009, 012 et 015.
-- [ ] **Step 2:** `getAgenda` et ses droits (`IAccessGuard`, `own-agenda`) ; mesure de CT-15-019 (agenda).
-- [ ] **Step 3:** prochaine disponibilité : recalcul sur changement, publication seulement si la valeur change, tâche horaire ; vérification avec Directory (intégration ou E2E).
-- [ ] **Step 4:** routes de la Gateway ; `NotYetRouted` réduite ; cas E2E anonyme `listAvailableSlots`.
+- [x] **Step 1:** tests rouges de CT-15-009, 012 et 015.
+- [x] **Step 2:** `getAgenda` et ses droits (`IAccessGuard`, `own-agenda`) ; mesure de CT-15-019 (agenda).
+- [x] **Step 3:** prochaine disponibilité : recalcul sur changement, publication seulement si la valeur change, tâche horaire ; vérification avec Directory (intégration ou E2E).
+- [x] **Step 4:** routes de la Gateway ; `NotYetRouted` réduite ; cas E2E anonyme `listAvailableSlots`.
 - [ ] **Step 5:** **point d'arrêt 3** (tâche 6).
 
 ### Task 7: Portail pro, Disponibilités et Agenda (D9)

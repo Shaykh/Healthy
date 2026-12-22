@@ -17,10 +17,10 @@ public sealed class BlockHandlersTests
     private TestUser Practitioner => new(_world.Professional, "practitioner");
 
     private BlockSlotsCommandHandler Blocker(TestUser user) =>
-        new(_world.AccessFor(_world.Clinic, user), _world.Repository, _world.Context, _world.UnitOfWork);
+        new(_world.AccessFor(_world.Clinic, user), _world.Repository, _world.Context, _world.UnitOfWork, _world.Recalculator);
 
     private UnblockSlotsCommandHandler Unblocker(TestUser user) =>
-        new(_world.AccessFor(_world.Clinic, user), _world.Repository, _world.UnitOfWork);
+        new(_world.AccessFor(_world.Clinic, user), _world.Repository, _world.UnitOfWork, _world.Recalculator);
 
     private BlockSlotsCommand Block(int fromHour = 8, int toHour = 12) => new(_world.Professional, Day.AddHours(fromHour), Day.AddHours(toHour), "Congrès");
 

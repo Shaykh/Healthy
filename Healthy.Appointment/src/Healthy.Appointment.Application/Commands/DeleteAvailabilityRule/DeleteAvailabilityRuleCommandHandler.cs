@@ -8,7 +8,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Appointment.Application.Commands.DeleteAvailabilityRule;
 
 /// <summary>Supprime une plage : <c>404</c> si elle est inconnue ou d'un autre établissement ; <c>403</c> pour un praticien qui agit sur la plage d'un confrère.</summary>
-public sealed class DeleteAvailabilityRuleCommandHandler(IAgendaAccess access, IAgendaRepository repository, IUnitOfWork unitOfWork)
+public sealed class DeleteAvailabilityRuleCommandHandler(IAgendaAccess access, IAgendaRepository repository, IUnitOfWork unitOfWork, INextAvailabilityRecalculator recalculator)
     : ICommandHandler<DeleteAvailabilityRuleCommand, Result>
 {
     public async Task<Result> HandleAsync(DeleteAvailabilityRuleCommand command, CancellationToken cancellationToken)
@@ -23,6 +23,7 @@ public sealed class DeleteAvailabilityRuleCommandHandler(IAgendaAccess access, I
 
         repository.RemoveRule(rule);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await recalculator.TryRecomputeAsync(rule.ProfessionalId, cancellationToken);
         return Result.Success();
     }
 }

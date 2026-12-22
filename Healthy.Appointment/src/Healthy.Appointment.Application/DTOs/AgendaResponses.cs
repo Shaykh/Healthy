@@ -19,3 +19,17 @@ public sealed record BlockResponse(Guid Id, Guid EstablishmentId, Guid Professio
 
 /// <summary>Créneau libre calculé (schéma <c>Slot</c> du contrat) ; seul l'état <c>free</c> est servi par la route publique.</summary>
 public sealed record SlotResponse(Guid Id, Guid ProfessionalId, Guid SiteId, Guid ActId, DateTime Start, DateTime End, string State);
+
+/// <summary>Occurrence datée d'une plage dans la période de l'agenda (schéma <c>AgendaAvailability</c> du contrat) ; instants en UTC.</summary>
+public sealed record AgendaAvailabilityResponse(Guid RuleId, Guid ProfessionalId, Guid SiteId, DateTime Start, DateTime End, bool OnlineBooking);
+
+/// <summary>
+/// Agenda d'une période (schéma <c>Agenda</c> du contrat) : plages (y compris non réservables en ligne), blocages et rendez-vous (vides jusqu'à l'itération 16 : l'ancien modèle de
+/// rendez-vous n'a pas d'établissement).
+/// </summary>
+public sealed record AgendaResponse(
+    DateTime From,
+    DateTime To,
+    IReadOnlyList<AgendaAvailabilityResponse> Availability,
+    IReadOnlyList<BlockResponse> Blocks,
+    IReadOnlyList<AppointmentResponse> Appointments);

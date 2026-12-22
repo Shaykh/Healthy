@@ -2,7 +2,7 @@ namespace Healthy.Shared.IntegrationEvents.Appointment;
 
 /// <summary>
 /// Publié (<c>appointment.slots-changed</c>) quand la prochaine disponibilité d'un professionnel sur un site change. Le consommateur de Directory
-/// (colonne <c>next_available_at</c> de <c>search_entries</c>) est livré à l'itération 14 ; le producteur arrive à l'itération 15 (D1). Classé <c>public</c> : seuls
+/// (colonne <c>next_available_at</c> de <c>search_entries</c>) est livré à l'itération 14 ; le producteur est Appointment depuis l'itération 15 (D8 : recalcul par site, outbox, seulement au changement de valeur). Classé <c>public</c> : seuls
 /// des identifiants et une date, aucune donnée de patient (exception à la classification par défaut du domaine Appointment).
 /// </summary>
 [EventClassification(DataClassification.Public)]

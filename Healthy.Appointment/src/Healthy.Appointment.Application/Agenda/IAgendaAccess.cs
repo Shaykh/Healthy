@@ -16,4 +16,11 @@ public interface IAgendaAccess
     /// (<c>practitioner</c>) ou <see langword="null"/> pour tous les praticiens de l'établissement (<c>secretary</c>, <c>establishment_admin</c>).
     /// </summary>
     Task<Result<Guid?>> ResolveScopeAsync(Guid? requested, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Résout les praticiens visés par une <b>lecture</b> d'agenda (POL-153, D7). <c>secretary</c>, <c>reception</c> et <c>establishment_admin</c> : ceux demandés (chacun doit être praticien
+    /// actif de l'établissement, sinon <c>404</c>) ou, sans demande, tous (<see langword="null"/>). <c>practitioner</c> et <c>replacement</c> : leur propre agenda seulement, sans période de
+    /// remplacement au MVP (un confrère de l'établissement : <c>403</c> <c>appointment.agenda_not_allowed</c>, un praticien étranger à l'établissement : <c>404</c>).
+    /// </summary>
+    Task<Result<IReadOnlyCollection<Guid>?>> ResolveReadScopeAsync(IReadOnlyCollection<Guid>? requested, CancellationToken cancellationToken = default);
 }

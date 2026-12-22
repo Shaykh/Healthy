@@ -1,3 +1,4 @@
+using Healthy.Appointment.Application.Agenda;
 using Healthy.Appointment.Domain.Agenda;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
@@ -13,6 +14,7 @@ namespace Healthy.Appointment.Application.IntegrationEvents;
 public sealed class ProfessionalSuspendedIntegrationEventHandler(
     IAgendaRepository repository,
     IUnitOfWork unitOfWork,
+    INextAvailabilityRecalculator recalculator,
     ILogger<ProfessionalSuspendedIntegrationEventHandler> logger) : IIntegrationEventHandler<ProfessionalSuspendedIntegrationEvent>
 {
     public async Task HandleAsync(ProfessionalSuspendedIntegrationEvent integrationEvent, CancellationToken cancellationToken = default)
@@ -31,5 +33,6 @@ public sealed class ProfessionalSuspendedIntegrationEventHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await recalculator.RecomputeEverywhereAsync(integrationEvent.ProfessionalId, cancellationToken);
     }
 }

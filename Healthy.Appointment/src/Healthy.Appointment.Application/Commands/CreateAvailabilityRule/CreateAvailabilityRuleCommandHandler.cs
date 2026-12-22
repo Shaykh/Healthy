@@ -21,7 +21,8 @@ public sealed class CreateAvailabilityRuleCommandHandler(
     IProfessionalLock professionalLock,
     IEstablishmentContext context,
     IUnitOfWork unitOfWork,
-    TimeProvider clock) : ICommandHandler<CreateAvailabilityRuleCommand, Result<AvailabilityRuleResponse>>
+    TimeProvider clock,
+    INextAvailabilityRecalculator recalculator) : ICommandHandler<CreateAvailabilityRuleCommand, Result<AvailabilityRuleResponse>>
 {
     public async Task<Result<AvailabilityRuleResponse>> HandleAsync(CreateAvailabilityRuleCommand command, CancellationToken cancellationToken)
     {
@@ -56,6 +57,7 @@ public sealed class CreateAvailabilityRuleCommandHandler(
 
         await repository.AddRuleAsync(created.Value, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await recalculator.TryRecomputeAsync(command.ProfessionalId, cancellationToken);
         return Result.Success(created.Value.ToResponse());
     }
 }
