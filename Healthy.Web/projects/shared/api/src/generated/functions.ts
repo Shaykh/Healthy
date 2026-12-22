@@ -157,6 +157,8 @@ export type { JoinWaitlist$Params as JoinWaitlist$Params } from './fn/rendez-vou
 export { joinWaitlist as joinWaitlist } from './fn/rendez-vous/join-waitlist';
 export type { GetAgenda$Params as GetAgenda$Params } from './fn/agenda/get-agenda';
 export { getAgenda as getAgenda } from './fn/agenda/get-agenda';
+export type { GetAgendaResources$Params as GetAgendaResources$Params } from './fn/agenda/get-agenda-resources';
+export { getAgendaResources as getAgendaResources } from './fn/agenda/get-agenda-resources';
 export type { ListAvailabilityRules$Params as ListAvailabilityRules$Params } from './fn/agenda/list-availability-rules';
 export { listAvailabilityRules as listAvailabilityRules } from './fn/agenda/list-availability-rules';
 export type { CreateAvailabilityRule$Params as CreateAvailabilityRule$Params } from './fn/agenda/create-availability-rule';

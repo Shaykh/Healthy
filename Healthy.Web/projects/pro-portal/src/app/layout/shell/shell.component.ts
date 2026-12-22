@@ -7,6 +7,7 @@ import { startWith } from 'rxjs';
 import { AccountMenuComponent } from '@healthy/shared/auth';
 import { EstablishmentSelectorComponent } from '@healthy/shared/establishment';
 import { TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
+import { AgendaScope } from '../../features/agenda/agenda-scope';
 import { RouteBreadcrumbComponent } from '../breadcrumb/route-breadcrumb.component';
 
 /** Coque de pro-portal : en-tête (logo Seneya, sélecteur d'établissement, compte, sélecteur de langue), fil d'Ariane, contenu de la route, pied de page. */
@@ -19,6 +20,7 @@ import { RouteBreadcrumbComponent } from '../breadcrumb/route-breadcrumb.compone
 })
 export class ShellComponent {
   private readonly transloco = inject(TranslocoService);
+  protected readonly agendaScope = inject(AgendaScope);
 
   readonly activeLang = toSignal(
     this.transloco.langChanges$.pipe(startWith(this.transloco.getActiveLang())),

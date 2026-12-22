@@ -13,6 +13,9 @@
     </a>
     <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
       <a routerLink="/profile" routerLinkActive="shell__link--active">{{ 'shell.nav.profile' | transloco }}</a>
+      @if (agendaScope.canRead()) {
+        <a routerLink="/agenda" routerLinkActive="shell__link--active">{{ 'shell.nav.agenda' | transloco }}</a>
+      }
       <a routerLink="/establishment" routerLinkActive="shell__link--active">{{ 'shell.nav.establishment' | transloco }}</a>
     </nav>
     <div class="shell__tools">

@@ -29,11 +29,16 @@ public sealed class SessionService : IAccessTokenSource
     private readonly ISecureTokenStore _store;
     private readonly IDeviceUnlock _deviceUnlock;
     private readonly TimeProvider _clock;
+    private readonly TimeSpan _maxAge;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
-    /// <summary>Crée le service ; l'horloge est injectée pour tester la fenêtre de 90 jours.</summary>
-    public SessionService(IAuthenticationService authentication, ISecureTokenStore store, IDeviceUnlock deviceUnlock, TimeProvider? clock = null)
+    /// <summary>
+    /// Crée le service ; l'horloge est injectée pour tester la fenêtre de session. <paramref name="maxAge"/> vaut
+    /// <see cref="SessionPolicy.MaxAge"/> (90 jours) pour Seneya ; Seneya Pro passe 12 heures (session du realm, sans jeton hors ligne).
+    /// </summary>
+    public SessionService(IAuthenticationService authentication, ISecureTokenStore store, IDeviceUnlock deviceUnlock, TimeProvider? clock = null, TimeSpan? maxAge = null)
     {
+        _maxAge = maxAge ?? SessionPolicy.MaxAge;
         _authentication = authentication;
         _store = store;
         _deviceUnlock = deviceUnlock;
@@ -88,7 +93,7 @@ public sealed class SessionService : IAccessTokenSource
     /// <summary>Décision au démarrage ; une session de 90 jours ou plus est effacée.</summary>
     public async Task<StartupDecision> DecideAsync(CancellationToken cancellationToken = default)
     {
-        var decision = SessionPolicy.Decide(await _store.LoadAsync(cancellationToken), _clock.GetUtcNow());
+        var decision = SessionPolicy.Decide(await _store.LoadAsync(cancellationToken), _clock.GetUtcNow(), _maxAge);
         if (decision == StartupDecision.SessionExpired)
         {
             await _store.ClearAsync(cancellationToken);
@@ -117,7 +122,7 @@ public sealed class SessionService : IAccessTokenSource
     public async Task<UnlockResult> UnlockAsync(CancellationToken cancellationToken = default)
     {
         var session = await _store.LoadAsync(cancellationToken);
-        if (SessionPolicy.Decide(session, _clock.GetUtcNow()) != StartupDecision.Unlock)
+        if (SessionPolicy.Decide(session, _clock.GetUtcNow(), _maxAge) != StartupDecision.Unlock)
         {
             await _store.ClearAsync(cancellationToken);
             return UnlockResult.SessionExpired;

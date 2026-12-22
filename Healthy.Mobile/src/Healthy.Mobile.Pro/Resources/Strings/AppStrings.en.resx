@@ -5,5 +5,23 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="home.title" xml:space="preserve"><value>Welcome to Seneya Pro</value></data>
-  <data name="home.welcome" xml:space="preserve"><value>The tool for healthcare professionals: soon, your schedule and your patients in one place.</value></data>
+  <data name="home.welcome" xml:space="preserve"><value>The tool for healthcare professionals: read your agenda here (read-only); availability slots and blocks are managed in the professional portal.</value></data>
+  <data name="tab.agenda" xml:space="preserve"><value>Agenda</value></data>
+  <data name="tab.account" xml:space="preserve"><value>Account</value></data>
+  <data name="common.loading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="account.title" xml:space="preserve"><value>Your Seneya Pro account</value></data>
+  <data name="account.signedout.intro" xml:space="preserve"><value>Sign in with your professional account: your password then, if your account requires it, the code from your authenticator app, on the sign-in page.</value></data>
+  <data name="account.signin" xml:space="preserve"><value>Sign in</value></data>
+  <data name="account.locked.intro" xml:space="preserve"><value>Unlock the app with your fingerprint, your face or your device code.</value></data>
+  <data name="account.unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="account.signin_other" xml:space="preserve"><value>Sign in with another account</value></data>
+  <data name="account.signout" xml:space="preserve"><value>Sign out</value></data>
+  <data name="account.message.session_expired" xml:space="preserve"><value>Your session has expired (12 hours) or was closed: sign in again.</value></data>
+  <data name="account.message.signin_failed" xml:space="preserve"><value>Sign-in failed. Try again.</value></data>
+  <data name="account.message.unlock_denied" xml:space="preserve"><value>Unlock refused.</value></data>
+  <data name="account.message.no_device_lock" xml:space="preserve"><value>Set up a screen lock (code, fingerprint or face) on this device, or sign in again.</value></data>
+  <data name="account.message.unavailable" xml:space="preserve"><value>Server unreachable. Check your connection and try again.</value></data>
+  <data name="account.unlock.prompt.title" xml:space="preserve"><value>Unlock Seneya Pro</value></data>
+  <data name="account.unlock.prompt.description" xml:space="preserve"><value>Confirm your identity to access your agenda.</value></data>
+  <data name="account.unlock.prompt.cancel" xml:space="preserve"><value>Cancel</value></data>
 </root>

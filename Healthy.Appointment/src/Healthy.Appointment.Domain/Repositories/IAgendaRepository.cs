@@ -38,6 +38,18 @@ public interface IAgendaRepository
     /// <summary>Actes projetés du praticien dans l'établissement actif (supprimés exclus).</summary>
     Task<IReadOnlyList<AgendaAct>> ListActsAsync(Guid professionalId, CancellationToken cancellationToken = default);
 
+    /// <summary>Actes projetés (supprimés exclus) des praticiens donnés ou, si <see langword="null"/>, de tout l'établissement actif (ressources de l'agenda).</summary>
+    Task<IReadOnlyList<AgendaAct>> ListActsAsync(IReadOnlyCollection<Guid>? professionalIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Appartenances projetées de l'établissement actif (ressources de l'agenda).</summary>
+    Task<IReadOnlyList<AgendaPractitioner>> ListMembershipsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Sites projetés de l'établissement actif (ressources de l'agenda).</summary>
+    Task<IReadOnlyList<AgendaSite>> ListSitesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>États transverses des professionnels donnés (hors RLS).</summary>
+    Task<IReadOnlyList<ProfessionalState>> ListProfessionalStatesAsync(IReadOnlyCollection<Guid> professionalIds, CancellationToken cancellationToken = default);
+
     /// <summary>Ajoute un acte projeté.</summary>
     Task AddActAsync(AgendaAct act, CancellationToken cancellationToken = default);
 

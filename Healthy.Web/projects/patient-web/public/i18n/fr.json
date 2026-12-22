@@ -380,9 +380,15 @@
       "sites": "Où trouver ce praticien",
       "sitesEmpty": "Aucun lieu publié.",
       "paymentMeans": "Moyens de paiement",
-      "noSlots": "La prise de rendez-vous arrive bientôt : les horaires disponibles apparaîtront ici.",
       "notFound": "Cette fiche n'existe pas ou n'est plus publiée.",
-      "backToSearch": "Retour à la recherche"
+      "backToSearch": "Retour à la recherche",
+      "slotsTitle": "Créneaux disponibles",
+      "actLabel": "Acte",
+      "chooseAct": "Choisissez un acte pour voir les créneaux.",
+      "slotsNoAct": "Aucun acte réservable en ligne : pas de créneau à proposer.",
+      "slotsOffline": "Vous êtes hors connexion : les créneaux ne sont pas affichés (ils pourraient être périmés). Reconnectez-vous pour les consulter.",
+      "bookingSoon": "Réservation disponible prochainement.",
+      "selectedSlot": "Créneau choisi : {{when}} {{site}} (heure d’Abidjan)"
     },
     "establishment": {
       "title": "Fiche de l'établissement",

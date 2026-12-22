@@ -22,7 +22,7 @@ public sealed class GetProfessionalPublicProfileQueryHandler(IDirectorySearchRea
 
         var acts = data.Acts
             .OrderBy(a => a.FeeXof).ThenBy(a => a.Label, StringComparer.Ordinal)
-            .Select(a => new PublicActResponse(a.ActId, a.EstablishmentId, a.Label, a.DurationMinutes, a.FeeXof, a.DepositXof, a.CmuCovered))
+            .Select(a => new PublicActResponse(a.ActId, a.EstablishmentId, a.Label, a.DurationMinutes, a.FeeXof, a.DepositXof, a.CmuCovered, a.OnlineBooking))
             .ToList();
         var first = data.Entries[0];
         return Result.Success(new ProfessionalPublicProfileResponse(

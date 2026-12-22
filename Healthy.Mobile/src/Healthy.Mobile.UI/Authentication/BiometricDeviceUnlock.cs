@@ -2,10 +2,10 @@ using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.Localization;
 using Plugin.Maui.Biometric;
 
-namespace Healthy.Mobile.Patient.Authentication;
+namespace Healthy.Mobile.UI.Authentication;
 
 /// <summary>Déverrouillage par la biométrie ou, à défaut, le code de l'appareil (<c>Plugin.Maui.Biometric</c>, MIT).</summary>
-internal sealed class BiometricDeviceUnlock : IDeviceUnlock
+public sealed class BiometricDeviceUnlock : IDeviceUnlock
 {
     private readonly Localizer _localizer;
 

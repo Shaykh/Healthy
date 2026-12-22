@@ -21,4 +21,9 @@ export interface PublicAct {
   feeXof: number;
   id: string;
   label: string;
+
+  /**
+   * Acte réservable en ligne (publié par Staff, `staff.act-changed`) ; la fiche patient ne propose des créneaux que pour ces actes (D10)
+   */
+  onlineBooking: boolean;
 }

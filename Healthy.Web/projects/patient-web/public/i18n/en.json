@@ -380,9 +380,15 @@
       "sites": "Where to find this professional",
       "sitesEmpty": "No place published.",
       "paymentMeans": "Payment means",
-      "noSlots": "Booking opens soon: available times will appear here.",
       "notFound": "This record does not exist or is no longer published.",
-      "backToSearch": "Back to the search"
+      "backToSearch": "Back to the search",
+      "slotsTitle": "Available slots",
+      "actLabel": "Act",
+      "chooseAct": "Choose an act to see the slots.",
+      "slotsNoAct": "No act can be booked online: there is no slot to offer.",
+      "slotsOffline": "You are offline: slots are not shown (they could be out of date). Reconnect to see them.",
+      "bookingSoon": "Booking available soon.",
+      "selectedSlot": "Selected slot: {{when}} {{site}} (Abidjan time)"
     },
     "establishment": {
       "title": "Establishment record",

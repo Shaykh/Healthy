@@ -11,3 +11,9 @@ export const ERR = enShared.errors;
 
 /** Libellés traduits des pièces justificatives (sous-arbre `documentKinds` du catalogue partagé). */
 export const DOCUMENT_KINDS = enShared.documentKinds;
+
+/** Traductions anglaises propres à pro-portal (typées), pour les assertions de texte. */
+export const T = enPortal;
+
+/** Traductions anglaises partagées (typées), pour les assertions de texte (`ui`, `httpError`). */
+export const SHARED = enShared;

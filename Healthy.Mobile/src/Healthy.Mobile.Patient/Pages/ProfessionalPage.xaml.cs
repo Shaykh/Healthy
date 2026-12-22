@@ -1,3 +1,4 @@
+using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Directory;
 using Healthy.Mobile.Core.ViewModels;
 using Healthy.Mobile.UI.Localization;
@@ -9,12 +10,23 @@ namespace Healthy.Mobile.Patient.Pages;
 public partial class ProfessionalPage : ContentPage
 {
     private readonly ProfessionalViewModel _viewModel;
+    private readonly SlotPickerViewModel _slots;
 
-    public ProfessionalPage(ProfessionalViewModel viewModel, DirectoryOptions options)
+    public ProfessionalPage(ProfessionalViewModel viewModel, SlotPickerViewModel slots, DirectoryOptions options)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _slots = slots;
         BindingContext = viewModel;
+        SlotsSection.BindingContext = slots;
+        slots.Days.CollectionChanged += (_, _) => Picker.Days = slots.Days.ToList();
+        slots.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SlotPickerViewModel.SelectedAct) or nameof(SlotPickerViewModel.SelectedSlot) or nameof(SlotPickerViewModel.WindowDays))
+            {
+                RefreshSlots();
+            }
+        };
         SiteMap.Configure(options);
         viewModel.PropertyChanged += (_, _) => Refresh();
     }
@@ -28,10 +40,44 @@ public partial class ProfessionalPage : ContentPage
         if (Guid.TryParse(ProfileId, out var id))
         {
             await _viewModel.LoadAsync(id);
+            if (_viewModel.Profile is { } profile)
+            {
+                BuildActChoices(profile.Acts.Where(a => a.OnlineBooking).ToList());
+                await _slots.InitializeAsync(profile.Id, profile.Acts);
+            }
         }
 
         Refresh();
+        RefreshSlots();
     }
+
+    /// <summary>Un bouton par acte ; l'acte choisi est celui du style principal, les autres du style secondaire.</summary>
+    private void BuildActChoices(IReadOnlyList<ActModel> acts)
+    {
+        ActChoices.Children.Clear();
+        foreach (var act in acts)
+        {
+            var button = new Button { Text = act.Label, Margin = new Thickness(0, 0, 8, 8), BindingContext = act, AutomationId = $"ActChoice-{act.Label}" };
+            button.Clicked += async (_, _) => await _slots.SelectActAsync(act);
+            ActChoices.Children.Add(button);
+        }
+    }
+
+    private void RefreshSlots()
+    {
+        WindowLabel.Text = UiLocalizer.Current.Get(_slots.WindowDays == SlotPickerViewModel.ReducedDays ? "slots.window_reduced" : "slots.window_normal");
+        ChooseActLabel.IsVisible = _slots.HasActs && _slots.SelectedAct is null;
+        Picker.SelectedSlot = _slots.SelectedSlot;
+        foreach (var button in ActChoices.Children.OfType<Button>())
+        {
+            var chosen = ReferenceEquals(button.BindingContext, _slots.SelectedAct);
+            button.Style = (Style?)Application.Current?.Resources[chosen ? "HyButton" : "HySecondaryButton"];
+        }
+    }
+
+    private void OnSlotSelected(object? sender, SlotModel slot) => _slots.SelectSlot(slot);
+
+    private async void OnRetrySlotsClicked(object? sender, EventArgs e) => await _slots.LoadAsync();
 
     private void Refresh()
     {

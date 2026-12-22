@@ -2263,6 +2263,38 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /api/v1/agenda/resources:
+    get:
+      operationId: getAgendaResources
+      summary: Sites, praticiens et actes de l'établissement actif pour les écrans de l'agenda
+      description: 'Lit, dans les projections d''Appointment, les **sites actifs**, les **praticiens actifs et non suspendus** (identifiant et nom affiché) et les **actes non supprimés** de l''établissement actif, pour alimenter les écrans « Disponibilités » et « Agenda » des rôles qui n''ont pas accès aux routes d''administration (`listSites`, `listMembers`, `listActs`). Aucune autre donnée : ni tarif, ni e-mail, ni rôle. Droits (POL-153, même portée que `getAgenda`) : `practitioner` et `replacement` ne reçoivent que lui-même et ses actes ; `secretary`, `reception` et `establishment_admin` reçoivent tout l''établissement. `professionalId` (facultatif) limite les praticiens et les actes à celui-ci : un confrère pour un `practitioner` ou un `replacement` renvoie `403` `appointment.agenda_not_allowed`, un praticien étranger à l''établissement actif `404` `appointment.professional_not_found`, un identifiant mal formé `400` `appointment.invalid_agenda_query`.'
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-153
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - name: professionalId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgendaResources'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /api/v1/availability-rules:
     get:
       operationId: listAvailabilityRules
@@ -3546,10 +3578,14 @@ components:
         cmuCovered:
           type: boolean
           description: Acte pris en charge par la CMU (affichage informatif, RG-025)
+        onlineBooking:
+          type: boolean
+          description: Acte réservable en ligne (publié par Staff, `staff.act-changed`) ; la fiche patient ne propose des créneaux que pour ces actes (D10)
       required:
       - id
       - label
       - feeXof
+      - onlineBooking
     PublicPractitionerSummary:
       type: object
       properties:
@@ -4481,6 +4517,72 @@ components:
       - availability
       - blocks
       - appointments
+    AgendaResources:
+      type: object
+      description: Ressources de l'agenda de l'établissement actif, lues dans les projections d'Appointment (aucun tarif, e-mail ni rôle)
+      properties:
+        sites:
+          type: array
+          description: Sites actifs
+          items:
+            $ref: '#/components/schemas/AgendaSite'
+        practitioners:
+          type: array
+          description: Praticiens actifs et non suspendus de la portée de l'utilisateur
+          items:
+            $ref: '#/components/schemas/AgendaPractitioner'
+        acts:
+          type: array
+          description: Actes non supprimés de ces praticiens
+          items:
+            $ref: '#/components/schemas/AgendaAct'
+      required:
+      - sites
+      - practitioners
+      - acts
+    AgendaSite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    AgendaPractitioner:
+      type: object
+      properties:
+        professionalId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+      required:
+      - professionalId
+      - displayName
+    AgendaAct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        durationMinutes:
+          type: integer
+        onlineBooking:
+          type: boolean
+      required:
+      - id
+      - professionalId
+      - label
+      - durationMinutes
+      - onlineBooking
     AgendaAvailability:
       type: object
       description: Occurrence datée d'une règle de disponibilité dans la période de l'agenda

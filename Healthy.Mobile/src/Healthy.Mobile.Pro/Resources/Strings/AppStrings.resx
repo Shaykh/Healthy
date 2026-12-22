@@ -5,5 +5,23 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="home.title" xml:space="preserve"><value>Bienvenue sur Seneya Pro</value></data>
-  <data name="home.welcome" xml:space="preserve"><value>L’outil des professionnels de santé : bientôt, votre agenda et vos patients au même endroit.</value></data>
+  <data name="home.welcome" xml:space="preserve"><value>L’outil des professionnels de santé : consultez votre agenda en lecture seule ; plages et blocages se gèrent dans le portail professionnel.</value></data>
+  <data name="tab.agenda" xml:space="preserve"><value>Agenda</value></data>
+  <data name="tab.account" xml:space="preserve"><value>Compte</value></data>
+  <data name="common.loading" xml:space="preserve"><value>Chargement…</value></data>
+  <data name="account.title" xml:space="preserve"><value>Votre compte Seneya Pro</value></data>
+  <data name="account.signedout.intro" xml:space="preserve"><value>Connectez-vous avec votre compte professionnel : votre mot de passe puis, si votre compte l’exige, le code de votre application d’authentification, dans la page de connexion.</value></data>
+  <data name="account.signin" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="account.locked.intro" xml:space="preserve"><value>Déverrouillez l’application avec votre empreinte, votre visage ou le code de votre appareil.</value></data>
+  <data name="account.unlock" xml:space="preserve"><value>Déverrouiller</value></data>
+  <data name="account.signin_other" xml:space="preserve"><value>Se connecter avec un autre compte</value></data>
+  <data name="account.signout" xml:space="preserve"><value>Se déconnecter</value></data>
+  <data name="account.message.session_expired" xml:space="preserve"><value>Votre session a expiré (12 heures) ou a été fermée : connectez-vous de nouveau.</value></data>
+  <data name="account.message.signin_failed" xml:space="preserve"><value>La connexion a échoué. Réessayez.</value></data>
+  <data name="account.message.unlock_denied" xml:space="preserve"><value>Déverrouillage refusé.</value></data>
+  <data name="account.message.no_device_lock" xml:space="preserve"><value>Configurez un verrouillage d’écran (code, empreinte ou visage) sur cet appareil, ou connectez-vous de nouveau.</value></data>
+  <data name="account.message.unavailable" xml:space="preserve"><value>Serveur injoignable. Vérifiez votre connexion et réessayez.</value></data>
+  <data name="account.unlock.prompt.title" xml:space="preserve"><value>Déverrouiller Seneya Pro</value></data>
+  <data name="account.unlock.prompt.description" xml:space="preserve"><value>Confirmez votre identité pour accéder à votre agenda.</value></data>
+  <data name="account.unlock.prompt.cancel" xml:space="preserve"><value>Annuler</value></data>
 </root>

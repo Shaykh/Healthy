@@ -47,6 +47,7 @@ public class PlatformRoutingTests
     [InlineData("/api/v1/documents/{**catch-all}", "compliance-api")]
     [InlineData("/api/v1/slots/block/{**catch-all}", "appointment-api")]
     [InlineData("/api/v1/agenda", "appointment-api")]
+    [InlineData("/api/v1/agenda/resources", "appointment-api")]
     [InlineData("/api/v1/availability-rules/{**catch-all}", "appointment-api")]
     public void Given_PlatformPath_When_ReadingProxyConfiguration_Then_RouteTargetsTheOwningService(string path, string clusterId)
     {
@@ -112,7 +113,7 @@ public class PlatformRoutingTests
         slots.Match.Path.ShouldBe("/api/v1/slots");
         slots.Match.Methods.ShouldBe(new[] { "GET" });
 
-        foreach (var routeId in new[] { "slots-block-v1", "agenda-v1", "availability-rules-v1" })
+        foreach (var routeId in new[] { "slots-block-v1", "agenda-v1", "agenda-resources-v1", "availability-rules-v1" })
         {
             var route = config.Routes.Single(candidate => candidate.RouteId == routeId);
             route.ClusterId.ShouldBe("appointment-api");

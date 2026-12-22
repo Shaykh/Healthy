@@ -34,6 +34,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Label { get; set; }
 #endif
+        /// <summary>Acte réservable en ligne (publié par Staff, `staff.act-changed`) ; la fiche patient ne propose des créneaux que pour ces actes (D10)</summary>
+        public bool? OnlineBooking { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PublicAct"/> and sets the default values.
         /// </summary>
@@ -66,6 +68,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "feeXof", n => { FeeXof = n.GetIntValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "label", n => { Label = n.GetStringValue(); } },
+                { "onlineBooking", n => { OnlineBooking = n.GetBoolValue(); } },
             };
         }
         /// <summary>
@@ -82,6 +85,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteIntValue("feeXof", FeeXof);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("label", Label);
+            writer.WriteBoolValue("onlineBooking", OnlineBooking);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

@@ -23,6 +23,21 @@ public sealed record SlotResponse(Guid Id, Guid ProfessionalId, Guid SiteId, Gui
 /// <summary>Occurrence datée d'une plage dans la période de l'agenda (schéma <c>AgendaAvailability</c> du contrat) ; instants en UTC.</summary>
 public sealed record AgendaAvailabilityResponse(Guid RuleId, Guid ProfessionalId, Guid SiteId, DateTime Start, DateTime End, bool OnlineBooking);
 
+/// <summary>Site actif de l'établissement (schéma <c>AgendaSite</c> du contrat).</summary>
+public sealed record AgendaSiteResponse(Guid Id, string Name);
+
+/// <summary>Praticien actif et non suspendu de l'établissement (schéma <c>AgendaPractitioner</c> du contrat) : identifiant et nom affiché seulement.</summary>
+public sealed record AgendaPractitionerResponse(Guid ProfessionalId, string DisplayName);
+
+/// <summary>Acte non supprimé d'un praticien (schéma <c>AgendaAct</c> du contrat) : ni tarif, ni autre donnée.</summary>
+public sealed record AgendaActResponse(Guid Id, Guid ProfessionalId, string Label, int DurationMinutes, bool OnlineBooking);
+
+/// <summary>Ressources de l'agenda de l'établissement actif (schéma <c>AgendaResources</c> du contrat), lues dans les projections d'Appointment.</summary>
+public sealed record AgendaResourcesResponse(
+    IReadOnlyList<AgendaSiteResponse> Sites,
+    IReadOnlyList<AgendaPractitionerResponse> Practitioners,
+    IReadOnlyList<AgendaActResponse> Acts);
+
 /// <summary>
 /// Agenda d'une période (schéma <c>Agenda</c> du contrat) : plages (y compris non réservables en ligne), blocages et rendez-vous (vides jusqu'à l'itération 16 : l'ancien modèle de
 /// rendez-vous n'a pas d'établissement).

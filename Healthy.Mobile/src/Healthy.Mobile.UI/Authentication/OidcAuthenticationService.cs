@@ -4,13 +4,13 @@ using Duende.IdentityModel.OidcClient.Browser;
 using Healthy.Mobile.Core.Authentication;
 using Microsoft.Extensions.Options;
 
-namespace Healthy.Mobile.Patient.Authentication;
+namespace Healthy.Mobile.UI.Authentication;
 
 /// <summary>
-/// Connexion au realm <c>patients</c> par <c>Duende.IdentityModel.OidcClient</c> : code d'autorisation avec PKCE (S256), saisie du numéro et du code SMS
-/// dans le navigateur du système, jeton de rafraîchissement hors ligne (<c>offline_access</c>). Les jetons ne sont jamais journalisés.
+/// Connexion OIDC commune à Seneya (patients) et à Seneya Pro (professionnels), configurée par <see cref="HealthyAuthOptions"/> (realm, client, portée) : <c>Duende.IdentityModel.OidcClient</c>, code d'autorisation avec PKCE (S256), saisie des identifiants
+/// (code SMS ou mot de passe et TOTP) dans le navigateur du système ; jeton de rafraîchissement hors ligne (<c>offline_access</c>) pour Seneya seulement, jamais pour Seneya Pro (REV-11-004). Les jetons ne sont jamais journalisés.
 /// </summary>
-internal sealed class OidcAuthenticationService : IAuthenticationService
+public sealed class OidcAuthenticationService : IAuthenticationService
 {
     /// <summary>Nom du client HTTP nommé utilisé par le client OIDC (fabrique de clients HTTP).</summary>
     public const string HttpClientName = "healthy-oidc";

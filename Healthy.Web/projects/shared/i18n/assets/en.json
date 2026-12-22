@@ -92,6 +92,19 @@
       "favorite_limit_reached": "You have reached the limit of 50 favorites: remove one before adding another.",
       "favorite_already_exists": "This record is already in your favorites.",
       "favorite_not_found": "This favorite was not found."
+    },
+    "appointment": {
+      "availability_overlap": "This slot overlaps another of the practitioner’s availability slots (even in another establishment). Choose other hours or another day.",
+      "invalid_availability_rule": "The availability slot is invalid: check the day, the hours (end after start), the site, the practitioner’s acts and the validity dates.",
+      "invalid_slot_query": "The slot search is invalid: check the practitioner, the act and the period (31 days at most).",
+      "invalid_block": "The block is invalid: the end must be after the start.",
+      "invalid_agenda_query": "The agenda period is invalid: it is required and must span 42 days at most.",
+      "block_has_appointments": "This block overlaps appointments: handle them first (list below).",
+      "block_overlap": "This block overlaps another block of this practitioner.",
+      "agenda_not_allowed": "You cannot view or manage this practitioner’s agenda.",
+      "professional_not_found": "This practitioner was not found in the active establishment.",
+      "block_not_found": "This block was not found.",
+      "availability_rule_not_found": "This availability slot was not found."
     }
   },
   "auth": {
@@ -156,6 +169,31 @@
       "lastPage": "Last page",
       "range": "Showing {{start}} to {{end}} of {{length}}",
       "rangeEmpty": "No results"
+    },
+    "slotPicker": {
+      "loading": "Loading slots…",
+      "empty": "No slot available in this period.",
+      "days": "Days",
+      "times": "Available times",
+      "count": "{{count}} slot(s)"
+    },
+    "agendaDay": {
+      "empty": "No availability or appointment on this day.",
+      "availability": "Availability",
+      "online": "Bookable online",
+      "offline": "Not bookable online",
+      "block": "Block"
+    },
+    "appointmentStatus": {
+      "pending_payment": "Payment pending",
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "arrived": "Arrived",
+      "in_consultation": "In consultation",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show",
+      "expired": "Expired"
     }
   }
 }

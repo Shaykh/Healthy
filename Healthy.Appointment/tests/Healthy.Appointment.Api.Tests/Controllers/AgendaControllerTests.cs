@@ -1,6 +1,7 @@
 using Healthy.Appointment.Api.Controllers;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Queries.GetAgenda;
+using Healthy.Appointment.Application.Queries.GetAgendaResources;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
@@ -66,6 +67,42 @@ public class AgendaControllerTests
             .ReturnsAsync(Result.Failure<AgendaResponse>(Error.Forbidden("appointment.agenda_not_allowed", "x")));
 
         var result = await new AgendaController().Get(_handler.Object, null, null, "2026-12-21T00:00:00Z", "2026-12-28T00:00:00Z", CancellationToken.None);
+
+        result.ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(403);
+    }
+
+    [Fact]
+    public async Task Given_MalformedProfessionalId_When_ReadingResources_Then_BadRequestInvalidAgendaQuery()
+    {
+        var handler = new Mock<IQueryHandler<GetAgendaResourcesQuery, Result<AgendaResourcesResponse>>>();
+
+        var result = await new AgendaController().GetResources(handler.Object, "nope", CancellationToken.None);
+
+        result.ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(400);
+        handler.Verify(h => h.HandleAsync(It.IsAny<GetAgendaResourcesQuery>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_ProfessionalId_When_ReadingResources_Then_QueryIsForwardedAndResourcesReturned()
+    {
+        var professional = Guid.NewGuid();
+        var handler = new Mock<IQueryHandler<GetAgendaResourcesQuery, Result<AgendaResourcesResponse>>>();
+        handler.Setup(h => h.HandleAsync(It.Is<GetAgendaResourcesQuery>(q => q.ProfessionalId == professional), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new AgendaResourcesResponse([], [], [])));
+
+        var result = await new AgendaController().GetResources(handler.Object, professional.ToString(), CancellationToken.None);
+
+        result.ShouldBeOfType<OkObjectResult>();
+    }
+
+    [Fact]
+    public async Task Given_HandlerForbids_When_ReadingResources_Then_Forbidden()
+    {
+        var handler = new Mock<IQueryHandler<GetAgendaResourcesQuery, Result<AgendaResourcesResponse>>>();
+        handler.Setup(h => h.HandleAsync(It.IsAny<GetAgendaResourcesQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<AgendaResourcesResponse>(Error.Forbidden("appointment.agenda_not_allowed", "x")));
+
+        var result = await new AgendaController().GetResources(handler.Object, null, CancellationToken.None);
 
         result.ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(403);
     }

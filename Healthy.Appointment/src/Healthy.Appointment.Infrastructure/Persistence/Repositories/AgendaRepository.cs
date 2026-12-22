@@ -54,6 +54,28 @@ public sealed class AgendaRepository(AppointmentDbContext context) : IAgendaRepo
         await context.Acts.Where(a => a.ProfessionalId == professionalId && !a.Deleted).ToListAsync(cancellationToken);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<AgendaAct>> ListActsAsync(IReadOnlyCollection<Guid>? professionalIds, CancellationToken cancellationToken = default)
+    {
+        var query = context.Acts.Where(a => !a.Deleted);
+        if (professionalIds is not null)
+            query = query.Where(a => professionalIds.Contains(a.ProfessionalId));
+
+        return await query.OrderBy(a => a.Label).ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AgendaPractitioner>> ListMembershipsAsync(CancellationToken cancellationToken = default) =>
+        await context.EstablishmentPractitioners.ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AgendaSite>> ListSitesAsync(CancellationToken cancellationToken = default) =>
+        await context.Sites.OrderBy(s => s.Name).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ProfessionalState>> ListProfessionalStatesAsync(IReadOnlyCollection<Guid> professionalIds, CancellationToken cancellationToken = default) =>
+        await context.ProfessionalStates.Where(p => professionalIds.Contains(p.Id)).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public async Task AddActAsync(AgendaAct act, CancellationToken cancellationToken = default) => await context.Acts.AddAsync(act, cancellationToken);
 
     /// <inheritdoc />

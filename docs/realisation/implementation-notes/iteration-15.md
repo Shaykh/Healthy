@@ -296,3 +296,83 @@ La première passe (60 sur 64 ; la troisième et dernière : 64 sur 64) a montr�
 ### Correction trouvée par la pile complète du point d'arrêt 3 (22/12/2026)
 
 La construction de l'image des migrations (`docker/migrations/Dockerfile`) échouait pour Appointment : « More than one DbContext was found ». Appointment a, depuis le point d'arrêt 2, un second contexte en lecture seule (`AppointmentSystemDbContext`, vues système, D5), comme Directory à l'itération 12. Le test rouge est la construction de l'image (job `e2e`, et `images` à la publication). Correction : `--context ${s}DbContext` pour Directory et Appointment dans le Dockerfile, `--context AppointmentDbContext` dans la commande de migration d'Appointment de `docs/RUNBOOKS.md`. Défaut introduit au point d'arrêt 2 (commit `632d5cb`), corrigé dans le lot du point d'arrêt 3.
+
+## Point d'arrêt 4 (tâches 7 à 10)
+
+### Contrat complété au point d'arrêt 4 : `getAgendaResources` (décision de l'utilisateur, 22/12/2026)
+
+Le fork web a constaté que les écrans « Disponibilités » et « Agenda » ne peuvent lire ni les sites, ni les praticiens (nom affiché), ni les actes de l'établissement actif : `listSites`, `listMembers` et `listActs` sont réservés à d'autres politiques (POL-111, POL-141) que `practitioner`, `secretary` et `reception` n'ont pas. Décision de l'utilisateur : **route dédiée servie par Appointment**.
+
+- **Contrat d'abord** : `GET /api/v1/agenda/resources` (`getAgendaResources`, tag Agenda, `x-service: Appointment`, POL-153, `x-abac: active-establishment, own-agenda`), schémas `AgendaResources`, `AgendaSite`, `AgendaPractitioner`, `AgendaAct` (ni tarif, ni e-mail, ni rôle) ; sécurité § 4 : `getAgendaResources` ajouté à POL-153. Aucune table nouvelle (projections existantes `Sites`, `EstablishmentPractitioners` + `ProfessionalStates`, `Acts`), donc pas de modification du DAT § 7.
+- **Portée** : établissement actif, sous la RLS ; `practitioner` et `replacement` reçoivent eux-mêmes et leurs actes, `secretary`, `reception` et `establishment_admin` tout l'établissement ; `professionalId` facultatif (`403` `appointment.agenda_not_allowed` pour un confrère, `404` `appointment.professional_not_found` hors établissement, `400` `appointment.invalid_agenda_query` si mal formé). Sites actifs seulement, praticiens actifs et non suspendus, actes non supprimés.
+- **Code** : `GetAgendaResourcesQuery` / `Handler` / `Validator` (droits par `IAgendaAccess.ResolveReadScopeAsync`, comme `getAgenda`), `AgendaController.GetResources`, quatre méthodes de lecture ajoutées à `IAgendaRepository` (actes de plusieurs praticiens ou de tout l'établissement, appartenances, sites, états de professionnels). **Gateway** : route `agenda-resources-v1` (chemin exact, protégée) ; la route `agenda-v1` garde son chemin exact.
+- **Tests** : `GetAgendaResourcesQueryHandlerTests` (7 : portée par rôle, filtre sur un praticien, sites inactifs, praticien suspendu et acte supprimé exclus, autre établissement, rôle sans droit), `AgendaControllerTests` (3 nouveaux), `PlatformRoutingTests` (chemin routé vers `appointment-api`, route protégée), intégration WSL `Given_TwoEstablishments_When_ReadingTheAgendaResources_...` (rôles, `404` hors établissement, `400`, `401`, aucun site de l'autre établissement dans la réponse) : **vert (1 sur 1)**. `ContractCoverageTests` était rouge avant l'ajout au contrat (route exposée absente de `openapi.yaml`), puis vert. Pour le reste (handler, contrôleur, Gateway, intégration), **les tests ont été écrits en même temps que le code** : aucun rouge préalable prouvé.
+- **Clients régénérés** (Angular et Kiota) ; seuls les fichiers attendus changent (hors fins de ligne).
+- **Écart au plan** : le contrat est complété au point d'arrêt 4 (le plan prévoyait un contrat figé à la Task 3) ; consigné dans l'Historique du plan.
+
+### Tâche 7 : portail pro, Disponibilités et Agenda (D9)
+
+**Livré** : composants partagés `AgendaDay` (plages, blocages en pointillés avec le mot « Blocage », rendez-vous avec statut en couleur, icône et mot) et `SlotPicker` dans `shared/ui` ; fonctionnalité `agenda` du portail pro (Disponibilités : plages par jour, site, actes, « réservable en ligne », validité, création, modification, suppression, `409` affiché depuis `conflicts`, blocages listés, ajout et levée, refus RG-045 avec la liste des rendez-vous ; Agenda : jour, semaine, mois dans une fenêtre de 42 jours au plus, filtres praticien et site). Droits : praticien limité au sien, secrétariat et administration choisissent le praticien, `reception` en lecture seule (redirigé de `/agenda/availability`), `replacement` lit son agenda seulement. Sites, praticiens et actes lus par `getAgendaResources` (voir ci-dessus). `errors.appointment.*` (11 codes), `fr` et `en` complets, aucune couleur en dur, `Idempotency-Key` par l'intercepteur existant.
+
+**Écarts** : la liste des blocages vient de `getAgenda` sur les 42 prochains jours (pas de route de liste dédiée) ; les heures d'un blocage saisies sont lues en UTC (Abidjan = UTC+0) ; test `Given_NoAgendaYet_...` de la fiche patient remplacé par 14 tests de créneaux (clé `directory.professional.noSlots` supprimée) ; tests des écrans et de `AgendaScope` écrits en même temps que le code (pas de rouge préalable prouvé), ceux des composants partagés d'abord.
+
+### Tâche 8 : créneaux sur les fiches patients (D10)
+
+- **Web patient** : acte choisi (liste si plusieurs, automatique si un seul), 7 jours ou 3 en « données réduites », hors connexion sans appel ni créneau conservé, « Réservation disponible prochainement » au choix d'un créneau.
+- **Application Patient** : `IAvailabilityApi` / `AvailabilityApi` (seuls les créneaux `free` gardés), `SlotPickerViewModel` (7 ou 3 jours, fenêtre à partir de minuit d'Abidjan, aucune méthode de réservation, aucun cache : le constructeur n'accepte aucun `IDirectoryCache`), `SlotPickerView` MAUI (rôles `Hy…`, cibles de 44 points), section « Créneaux » de `ProfessionalPage`, textes `fr` et `en`.
+- **Écart** : `PublicAct` n'expose pas `onlineBooking` ; la fiche propose tous les actes publiés (supposés réservables en ligne). À confirmer côté contrat (point à décider).
+
+### Tâche 9 : Seneya Pro, connexion et agenda en lecture (D12)
+
+- **Keycloak** : `healthy-pro-mobile` vérifié **sans modification** dans `docker/keycloak/` et `deploy/k8s/base/keycloak/` (public, PKCE S256, redirection `ci.healthy.seneya.pro://callback`, aucun secret, aucun `offline_access`) ; test de garde dans `Healthy.Mobile.ArchitectureTests`. `build-recette-realms.py --check` : rc 0. Pas de test d'intégration contre Keycloak : cas manuel CT-15-021.
+- **Core** : `SessionPolicy.Decide(session, now, maxAge)` mutualisée (Patient 90 jours inchangé, Pro 12 heures), `ActiveEstablishmentService` et `ActiveEstablishmentHandler` (`X-Establishment-Id` sur chaque appel, claim `establishments`, choix mémorisé), `AgendaViewModel` en lecture seule (praticien et remplaçant : leur agenda ; secrétariat : choix du praticien par `getAgendaResources`), cache daté « Données du <date> » (un agenda par établissement), `EstablishmentChoiceViewModel`, `AgendaItemStyles` (9 statuts, icônes distinctes).
+- **UI et Pro** : `AgendaDayView`, connexion OIDC (TOTP par la page Keycloak), biométrie, choix de l'établissement, onglets Agenda (jour, semaine) et Compte ; trafic en clair en Debug seulement, **APK Release sans `network_security_config` ni `usesCleartextTraffic`** (contrôle `aapt2`, comme le job `mobile`).
+- **Écarts** : classes d'authentification **copiées** dans `Healthy.Mobile.Pro/Authentication/` (mutualiser dans UI aurait embarqué les bibliothèques d'authentification dans les deux applications) ; règle d'architecture D13 « Pro n'embarque aucune bibliothèque d'authentification » **remplacée** (seul test existant modifié, D12 la remplace) ; noms d'établissement lus à la fiche publique (le claim ne porte que des identifiants ; fiche non publiée : 8 premiers caractères de l'identifiant) ; contrôles MAUI et pages vérifiés par la compilation et une revue visuelle manuelle seulement ; codepoints d'icônes Material choisis à la main (à vérifier sur appareil) ; `ErrorCatalogSyncTests` impose que les `.resx` de Core recopient `errors` du web : à resynchroniser si le web change ces textes. Taille des APK (budget 40 Mo, avertissement seulement) : Patient 48,8 Mo, Pro 33,4 Mo.
+
+### Tâche 10 : jeu de recette et E2E (D11), étapes 1 et 2
+
+**Livré** : volet agenda du jeu `Seed` (`RecetteSeeder.Agenda.cs`), par l'API de la Gateway, idempotent : acte de 45 min (praticien 1, aux côtés de l'acte de 30 min), 5 plages (praticien 3 sur deux établissements en plages adjacentes le lundi 08:00-12:00 / 12:00-17:00, praticien 1 le mercredi, praticien 7 le jeudi, praticien 2 le mardi non réservable en ligne), praticien 6 sans plage, un blocage du praticien 1 (mercredi 10:00-11:00, à J+14 au moins), quatre comptes d'établissement 1 : `seed.secretary`, `seed.reception`, `seed.estadmin`, `seed.replacement` (`@recette.seneya.local`, mot de passe `seed-pro-password-1`, `E2E__SeedProPassword`). Les appels qui dépendent des projections d'Appointment sont repris jusqu'à 90 s ; les attentes sur Directory sont bornées par sondage (`SeedWait`).
+**Tests** : `AgendaSeedTests` (catégorie `Seed`, 2 tests : créneaux et durées, blocage, tri par disponibilité, `availableBefore` strict, droits des comptes), `AgendaDataSetTests` (3, sans pile), `AgendaJourneyE2ETests` (CT-15-017, non ignoré, job `e2e` : plage, chevauchement `409`, créneaux, tri, filtre, blocage, levée ; US-020 c2 et US-022 c2 de bout en bout). Lancement : voir `docs/RUNBOOKS.md` (« Volet agenda du jeu de recette »).
+**Écarts** : **aucun test E2E ou Seed n'a été exécuté** (pile complète à lancer par l'utilisateur sous WSL), donc attentes écrites d'après le code et jamais observées ; trois hypothèses à confirmer à la première exécution (400 et 404 de création de plage dus aux projections asynchrones, claim `practitioner` du créateur d'un cabinet, `DELETE` d'une plage inconnue en `404` pour `secretary` et `establishment_admin`) ; blocage daté (recréé si son mercredi est passé) ; `RecetteSeedTests` et `AgendaSeedTests` rejouent chacun le jeu complet.
+
+## Validations du point d'arrêt 4
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "Category!=Integration"` | vert (Domain 119, Application 227, Infrastructure 43, Architecture 17, Api 46) |
+| `dotnet test Healthy.Gateway/Healthy.Gateway.slnx --filter "Category!=Integration"` | 88 sur 88 |
+| Intégration WSL, `AgendaResources` | 1 sur 1 (la suite complète d'Appointment n'a pas été rejouée à ce point d'arrêt) |
+| `npx ng lint` | propre |
+| `npx ng test --coverage` shared / pro-portal / patient-web / backoffice | 328 / 393 / 360 / 353, seuils d'`angular.json` respectés |
+| `npx ng build` pro-portal, patient-web, backoffice | réussis |
+| `dotnet test` Mobile Core.Tests / ArchitectureTests | 435 sur 435 / 35 sur 35 |
+| `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` | propre |
+| `dotnet build` Patient et Pro, `net10.0-android -c Release` | réussis (rapport du fork mobile ; contrôle d'absence de trafic en clair sur les deux APK) |
+| `dotnet build Healthy.E2E/Healthy.E2E.slnx`, `dotnet format` | 0 avertissement, 0 erreur ; propre |
+| `git status` | seuls les fichiers générés attendus (nouvelle route) changent |
+
+## Décisions à faire valider (point d'arrêt 4)
+
+1. `getAgendaResources` ajouté au contrat au PA4 (voir plus haut).
+2. `PublicAct` sans `onlineBooking` : web et mobile proposent tous les actes publiés ; ajouter le champ au contrat ?
+3. Authentification de Seneya Pro dupliquée plutôt que mutualisée, règle D13 remplacée.
+4. Noms d'établissement de Seneya Pro lus à la fiche publique (fiche non publiée : identifiant tronqué).
+5. Liste des blocages du portail pro tirée de `getAgenda` (pas de route de liste).
+
+### Décisions de l'utilisateur du 22/12/2026 (fin du point d'arrêt 4) et lots A et B
+
+Les décisions 1 à 5 « à faire valider » ci-dessus sont **acceptées** par l'utilisateur le 22/12/2026. Les décisions 2 et 3 sont **réalisées dans ce même point d'arrêt** (lots A et B) et remplacent les écarts correspondants des tâches 8 et 9. Les décisions 4 et 5 restent des limites assumées : noms d'établissement de Seneya Pro lus à la fiche publique (**repli sur les 8 premiers caractères de l'identifiant** si la fiche n'est pas publiée) ; blocages du portail pro tirés de `getAgenda` sur les 42 prochains jours (pas de route de liste).
+
+**Lot A : `onlineBooking` sur `PublicAct` (D10)**
+- **Aucune migration nouvelle** (écart à la consigne, qui en prévoyait une) : la colonne `OnlineBooking` de `PublicActs` existe depuis la migration `AddSearchProjection` (itération 14), alimentée par `staff.act-changed` ; le DAT § 7 la décrit déjà (`online_booking`). Il manquait l'exposition. `rebuild-search` recalcule depuis `PublicActs` : rien à renseigner ni à relancer après déploiement ; seul un environnement qui aurait perdu des `staff.act-changed` doit republier les actes (`republish-directory` de Staff), consigné dans `docs/RUNBOOKS.md`.
+- Livré : `PublicAct.onlineBooking` au contrat (obligatoire), `PublicActResponse` et handler de la fiche praticien de Directory, clients Angular et Kiota régénérés, web patient et application Patient (`ActModel.OnlineBooking`, `SlotPickerViewModel`, boutons d'acte de `ProfessionalPage`) limités aux actes réservables en ligne.
+- Tests : intégration Directory (acte non réservable exposé à `false`), 2 tests Vitest, 2 tests Core ; les deux constantes `ActModel` du test existant reçoivent `true` (adaptation, rien d'affaibli). Aucun rouge préalable observé (le test mobile ne compilait pas sans le champ).
+- Validations : Directory hors intégration vert (Domain 101, Application 102, Infrastructure 32, Architecture 17, Api 36), intégration WSL 65 sur 65, `dotnet format` propre, `ng lint` propre, patient-web 362 sur 362 (seuils respectés) et build réussi. `ng test` de `shared` et `pro-portal` non relancés par le fork (seul patient-web lit `PublicAct`) : couverts par ma passe du point d'arrêt (328 et 393) avant ce lot, à reconfirmer par la CI.
+
+**Lot B : authentification mobile mutualisée (D12)**
+- Core interdit MAUI et les bibliothèques d'authentification (règle existante, inchangée) : l'authentification est donc écrite une seule fois dans **`Healthy.Mobile.UI/Authentication/`** (`OidcAuthenticationService`, `SecureStorageTokenStore`, `BiometricDeviceUnlock`, `WebAuthenticatorBrowser`, rendues `public`), utilisée par Patient et Pro avec leurs options propres (realm, client, redirection, durée de session 90 jours ou 12 heures). Les dossiers `Authentication/` de Patient et de Pro sont supprimés (il existait deux copies quasi identiques) ; les packages OidcClient et Biometric ne sont plus que dans UI ; chaque application garde sa `WebAuthenticationCallbackActivity`.
+- Nouvelle option `HealthyAuthOptions.SessionStorageKey` : Patient garde `healthy.session` (valeur figée par un test : aucun patient déconnecté à la mise à jour), Pro `healthy.pro.session`.
+- Règles d'architecture : seul UI embarque OidcClient et Biometric ; ni Patient ni Pro n'ont de dossier `Authentication`, n'implémentent `IAuthenticationService`, `ISecureTokenStore` ni `IDeviceUnlock`, ni n'appellent `OidcClient(`, `SecureStorage.Default`, `WebAuthenticator.Default`, `BiometricAuthenticationService`. Seul test existant adapté : la vérification des packages de Pro (`…Then_NoMap` : Duende et Plugin retirés de l'attendu, car portés par UI et couverts par la nouvelle règle ; « pas de Mapsui dans Pro » conservé). Rouge d'abord : 3 tests (clé de session, 2 règles).
+- Cas manuel de non-régression Patient ajouté au cahier (Campagne mobile, étape 9).
+
+**Validations rejouées en fin de point d'arrêt** (orchestrateur, pile complète) : E2E 55 sur 55 (dont `AgendaJourneyE2ETests`), Seed 4 sur 4 (`E2E__SeedEnabled=true`), intégration Appointment 65 sur 65, APK Release Patient 47 Mo et Pro 32 Mo compilés et sans trafic en clair (contrôle du job `mobile` rejoué). Fork lot B : Core.Tests 436, ArchitectureTests 38, `dotnet format` Mobile propre, builds Android Release Patient et Pro réussis, aapt2 OK ; fork lot A (avec ses ajouts) : Core.Tests 438, ArchitectureTests 38.

@@ -10,7 +10,8 @@
     "navigation": "Navigation principale",
     "nav": {
       "profile": "Mon profil",
-      "establishment": "Mon établissement"
+      "establishment": "Mon établissement",
+      "agenda": "Agenda"
     }
   },
   "breadcrumb": {
@@ -22,7 +23,9 @@
     "acts": "Actes et tarifs",
     "settings": "Paramètres",
     "invitation": "Invitation",
-    "notFound": "Page introuvable"
+    "notFound": "Page introuvable",
+    "agenda": "Agenda",
+    "availability": "Disponibilités"
   },
   "home": {
     "title": "Portail professionnel Seneya",
@@ -318,5 +321,111 @@
     "accept": "Accepter l’invitation",
     "creationInProgress": "Invitation acceptée : mise à jour de votre compte en cours, rechargez la page dans un instant.",
     "cardTitle": "Votre invitation"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "intro": "Plages de disponibilité, blocages et rendez-vous, en heure d’Abidjan.",
+    "availabilityTitle": "Disponibilités",
+    "availabilityIntro": "Plages récurrentes et blocages d’un praticien.",
+    "backToAgenda": "Retour à l’agenda",
+    "manage": "Gérer les disponibilités",
+    "me": "Moi",
+    "practitioner": "Praticien",
+    "allPractitioners": "Tous les praticiens",
+    "choosePractitioner": "Choisissez un praticien",
+    "site": "Site",
+    "allSites": "Tous les sites",
+    "loading": "Chargement de l’agenda…",
+    "noProfessionalId": "Votre jeton ne porte pas d’identifiant de praticien : reconnectez-vous ou contactez l’administrateur de l’établissement.",
+    "referencesUnavailable": "La liste des sites, praticiens et actes n’a pas pu être lue : la création et la modification de plages sont indisponibles. Rechargez la page.",
+    "weekdays": {
+      "1": "Lundi",
+      "2": "Mardi",
+      "3": "Mercredi",
+      "4": "Jeudi",
+      "5": "Vendredi",
+      "6": "Samedi",
+      "7": "Dimanche"
+    },
+    "views": {
+      "label": "Vue de l’agenda",
+      "day": "Jour",
+      "week": "Semaine",
+      "month": "Mois"
+    },
+    "nav": {
+      "previous": "Précédent",
+      "next": "Suivant",
+      "today": "Aujourd’hui"
+    },
+    "month": {
+      "availability": "{{count}} plage(s)",
+      "blocks": "{{count}} blocage(s)",
+      "appointments": "{{count}} rendez-vous"
+    },
+    "rules": {
+      "title": "Plages de disponibilité",
+      "intro": "Plages hebdomadaires du praticien. Deux plages du même praticien ne peuvent pas se chevaucher, même dans deux établissements.",
+      "empty": "Aucune plage de disponibilité.",
+      "online": "Réservable en ligne",
+      "offline": "Non réservable en ligne",
+      "add": "Ajouter une plage",
+      "addTitle": "Nouvelle plage",
+      "editTitle": "Modifier la plage",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "created": "Plage créée.",
+      "updated": "Plage modifiée.",
+      "deleted": "Plage supprimée.",
+      "deleteHeader": "Supprimer la plage",
+      "deleteMessage": "Les créneaux de cette plage ne seront plus proposés. Confirmer la suppression ?",
+      "validity": "Valide du {{from}} au {{to}}",
+      "noActs": "Ce praticien n’a aucun acte dans cet établissement.",
+      "conflict": "{{day}} {{start}}–{{end}} ({{where}})",
+      "conflictSame": "cet établissement",
+      "conflictOther": "un autre établissement",
+      "fields": {
+        "weekday": "Jour",
+        "startTime": "Début",
+        "endTime": "Fin",
+        "site": "Site",
+        "sitePlaceholder": "Choisir un site",
+        "acts": "Actes proposés",
+        "onlineBooking": "Réservable en ligne",
+        "validFrom": "Valide à partir du",
+        "validTo": "Valide jusqu’au"
+      },
+      "errors": {
+        "timeOrder": "L’heure de fin doit être postérieure à l’heure de début.",
+        "site": "Choisissez un site.",
+        "acts": "Cochez au moins un acte."
+      }
+    },
+    "blocks": {
+      "title": "Blocages",
+      "intro": "Périodes pendant lesquelles aucun créneau n’est proposé (42 prochains jours). Le motif n’est jamais montré au patient.",
+      "empty": "Aucun blocage dans les 42 prochains jours.",
+      "add": "Ajouter un blocage",
+      "lift": "Lever le blocage",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "created": "Blocage ajouté.",
+      "lifted": "Blocage levé.",
+      "liftHeader": "Lever le blocage",
+      "liftMessage": "Les créneaux de la période seront de nouveau proposés. Confirmer ?",
+      "appointmentsToHandle": "Rendez-vous à traiter avant de bloquer cette période :",
+      "fields": {
+        "fromDate": "Du (date)",
+        "fromTime": "Heure de début",
+        "toDate": "Au (date)",
+        "toTime": "Heure de fin",
+        "reason": "Motif (facultatif)"
+      },
+      "errors": {
+        "order": "La fin doit être postérieure au début."
+      }
+    }
   }
 }

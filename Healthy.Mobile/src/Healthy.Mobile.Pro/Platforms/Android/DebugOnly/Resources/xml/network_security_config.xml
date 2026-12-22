@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Trafic en clair vers la pile de développement seulement : l'hôte de l'émulateur Android (Gateway http://10.0.2.2:5160, Keycloak http://10.0.2.2:8080)
+  et localhost, pour un téléphone branché en USB dont les ports sont redirigés vers le poste par adb reverse (compilation -p:HealthyDevHost=localhost).
+  Ce fichier n'est inclus que dans la configuration Debug (Healthy.Mobile.Pro.csproj) et référencé par MainApplication sous #if DEBUG :
+  l'APK Release n'en contient ni le fichier ni la référence, ce que la CI vérifie (job mobile, D14, REV-10-013).
+-->
+<network-security-config>
+  <domain-config cleartextTrafficPermitted="true">
+    <domain includeSubdomains="false">10.0.2.2</domain>
+    <domain includeSubdomains="false">localhost</domain>
+  </domain-config>
+</network-security-config>

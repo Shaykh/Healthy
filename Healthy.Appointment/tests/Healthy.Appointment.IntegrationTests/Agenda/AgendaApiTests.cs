@@ -178,6 +178,32 @@ public sealed class AgendaApiTests(PostgreSqlFixture postgres) : IAsyncLifetime
         (await foreignProfessional.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("appointment.professional_not_found");
     }
 
+    [Fact]
+    public async Task Given_TwoEstablishments_When_ReadingTheAgendaResources_Then_EachRoleSeesItsScopeAndNothingOfTheOtherEstablishment()
+    {
+        var professional = Guid.NewGuid();
+        var cabinet = await _database.SeedEstablishmentAsync(professional);
+        var clinic = await _database.SeedEstablishmentAsync(Guid.NewGuid());
+
+        var secretary = await _client.SendAsAsync(AgendaIdentity.Secretary(cabinet.EstablishmentId), HttpMethod.Get, "/api/v1/agenda/resources");
+        secretary.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await secretary.Content.ReadFromJsonAsync<JsonElement>();
+        body.GetProperty("sites").EnumerateArray().Select(s => s.GetProperty("id").GetGuid()).ShouldBe([cabinet.SiteId]);
+        body.GetProperty("practitioners").EnumerateArray().Select(p => p.GetProperty("professionalId").GetGuid()).ShouldBe([professional]);
+        body.GetProperty("acts").EnumerateArray().Select(a => a.GetProperty("id").GetGuid()).ShouldBe([cabinet.Act30Id, cabinet.Act45Id], ignoreOrder: true);
+        body.GetRawText().ShouldNotContain(clinic.SiteId.ToString());
+
+        var own = await _client.SendAsAsync(AgendaIdentity.Practitioner(professional, cabinet.EstablishmentId), HttpMethod.Get, "/api/v1/agenda/resources");
+        (await own.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("practitioners").GetArrayLength().ShouldBe(1);
+        (await _client.SendAsAsync(AgendaIdentity.Reception(cabinet.EstablishmentId), HttpMethod.Get, "/api/v1/agenda/resources")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _client.SendAsAsync(new AgendaIdentity("kc-replacement", professional, cabinet.EstablishmentId, "replacement"), HttpMethod.Get, "/api/v1/agenda/resources")).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var otherEstablishmentsPractitioner = await _client.SendAsAsync(AgendaIdentity.Secretary(clinic.EstablishmentId), HttpMethod.Get, $"/api/v1/agenda/resources?professionalId={professional}");
+        otherEstablishmentsPractitioner.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await _client.SendAsAsync(AgendaIdentity.Secretary(cabinet.EstablishmentId), HttpMethod.Get, "/api/v1/agenda/resources?professionalId=nope")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await _client.SendAsAsync(null, HttpMethod.Get, "/api/v1/agenda/resources")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
     private async Task<JsonElement> SlotsAsync(SeededAgendaEstablishment e, Guid actId, DateTime from, DateTime to, Guid? professional = null)
     {
         var url = $"/api/v1/slots?professionalId={professional ?? e.ProfessionalId}&actId={actId}&from={Uri.EscapeDataString(from.ToString("O"))}&to={Uri.EscapeDataString(to.ToString("O"))}";

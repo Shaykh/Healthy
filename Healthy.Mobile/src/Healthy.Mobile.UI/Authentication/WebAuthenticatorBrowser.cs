@@ -1,10 +1,10 @@
 using Duende.IdentityModel.Client;
 using Duende.IdentityModel.OidcClient.Browser;
 
-namespace Healthy.Mobile.Patient.Authentication;
+namespace Healthy.Mobile.UI.Authentication;
 
 /// <summary>Navigateur du client OIDC : onglet personnalisé Chrome (Android) ou <c>ASWebAuthenticationSession</c> (iOS) par <see cref="WebAuthenticator"/>.</summary>
-internal sealed class WebAuthenticatorBrowser : Duende.IdentityModel.OidcClient.Browser.IBrowser
+public sealed class WebAuthenticatorBrowser : Duende.IdentityModel.OidcClient.Browser.IBrowser
 {
     public async Task<BrowserResult> InvokeAsync(BrowserOptions options, CancellationToken cancellationToken = default)
     {

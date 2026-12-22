@@ -485,6 +485,8 @@ dotnet run -- rebuild-search
 
 **Rattrapage des sites vers Appointment (`publish-sites`, itération 15, D4)** : Appointment projette les sites par `directory.site-changed`. Pour un environnement dont des sites existent avant la mise en service du consommateur (ou après une perte de messages), lancer `dotnet Healthy.Directory.Api.dll publish-sites` (même contexte de connexion que `rebuild-search` ; `kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll publish-sites`). La commande écrit dans l'outbox un événement par site existant de chaque établissement non supprimé, affiche leur nombre et s'arrête ; les événements partent au démarrage suivant de Directory. Idempotente : le consommateur d'Appointment est un upsert daté, la rejouer est sans effet de bord.
 
+**Réservation en ligne des actes publiés (itération 15, D10)** : la fiche publique expose `onlineBooking` pour chaque acte (colonne `OnlineBooking` de `PublicActs`, présente depuis la migration `AddSearchProjection`, alimentée par `staff.act-changed` ; aucune migration nouvelle). La valeur est donc exacte pour tout acte dont l'événement a été reçu ; **après le déploiement, aucune action n'est requise pour les actes déjà projetés**. Si un environnement a été restauré ou a perdu des événements `staff.act-changed`, republier les actes depuis Staff (`republish-directory`) ; `rebuild-search` recalcule seulement les lignes de recherche à partir de `PublicActs`, il ne relit pas Staff.
+
 **Amorçage d'un environnement existant (REV-14-003)** : les projections de Directory ne se remplissent que par les événements. Un professionnel inscrit et un acte créé **avant** le déploiement de l'itération 14 n'ont ni profil ni acte dans Directory tant que rien ne les republie, et `directory_listings` de Patient (favoris) ne connaît aucune fiche : `addFavorite` répond `404 directory.not_found`. À jouer **une fois** à la mise en service de l'itération 14 sur un environnement qui contient déjà des données (la recette k3s notamment), dans cet ordre :
 
 1. **Staff**, republier l'existant : `dotnet Healthy.Staff.Api.dll republish-directory`. La commande écrit dans l'outbox un `staff.professional-profile-changed` par professionnel (tous établissements) et un `staff.act-changed` par acte (établissement par établissement, sous le contexte d'établissement), à la date courante, affiche les compteurs et s'arrête (aucun serveur HTTP). Les événements partent au démarrage suivant du service : **le service Staff doit être démarré** pour les publier. Idempotente : Directory recalcule par clé et ignore un événement plus ancien que son état.
@@ -546,6 +548,38 @@ Limitation de débit : les routes anonymes de la Gateway répondent `429` au-del
 **Attentes** : la recherche et le catalogue sont des projections asynchrones ; les tests attendent l'**état final complet** (par exemple les deux pédiatres présents **et** le praticien suspendu absent), dans un délai borné de 90 s, et échouent avec un message qui nomme l'état attendu et le dernier état observé.
 
 **État partiel et remise à zéro** : le jeu cherche d'abord chaque praticien **par l'API de Staff** (recherche d'administration par e-mail), puis seulement dans Keycloak ; il ne crée jamais de profil en double. Si Staff connaît le praticien mais que Keycloak a perdu son compte (conteneur ou volume recréé), ou si des doublons existent déjà, le jeu **s'arrête sans rien créer** : un compte Keycloak neuf ne serait pas rattaché au profil existant. Remise à zéro : arrêter la pile et supprimer **tous** les volumes ensemble (`docker compose down -v`, bases des services et Keycloak, jamais l'un sans l'autre), redémarrer la pile, puis relancer le jeu.
+
+### Volet agenda du jeu de recette (itération 15, D11)
+
+Le même jeu `Seed` reçoit, **par l'API**, un volet « agenda » (`RecetteSeeder.Agenda.cs`, données dans `RecetteDataSet`) ; il est idempotent (chaque plage, acte, compte et le blocage sont lus avant d'être écrits) et attend les projections d'Appointment (acte, appartenance, site : `400` ou `404` repris jusqu'à 90 s). Les plages sont créées par le **praticien** lui-même, avec l'en-tête `X-Establishment-Id`.
+
+| Cas D11 | Donnée |
+| --- | --- |
+| Praticien sur **deux établissements**, plages **adjacentes** | praticien 3 (Fatou Traoré) : lundi 08:00-12:00 au cabinet de cardiologie Riviera (établissement 3), lundi 12:00-17:00 au cabinet de Niangon (établissement 1) |
+| Actes de **30 et de 45 minutes** | praticien 1 (Aya Konaté, établissement 1) : « Consultation de pédiatrie » (30 min) et « Consultation de pédiatrie longue (45 min) » (45 min, 20 000 XOF), tous deux sur la plage du mercredi 08:00-12:00 |
+| Plage d'un autre praticien, réservable en ligne | praticien 7 (Awa Coulibaly, établissement 2) : jeudi 09:00-13:00 |
+| Plage **non réservable en ligne** | praticien 2 (Yao Kouadio, établissement 2) : mardi 08:00-12:00, `onlineBooking = false` (visible dans l'agenda, aucun créneau public) |
+| Praticien **sans plage** | praticien 6 (Serge Kacou) |
+| **Blocage** | praticien 1 : premier mercredi au moins 14 jours après l'exécution, 10:00-11:00 (`Africa/Abidjan`, UTC+0), motif « Jeu de recette : blocage (fictif) » (retrouvé par ce motif dans les 42 jours à venir) |
+
+Les heures sont en `Africa/Abidjan` (UTC+0, sans changement d'heure). Les jours sont **hebdomadaires sans date de validité** : le jeu reste valable d'une exécution à l'autre ; seul le blocage est daté (un nouveau blocage n'est créé que si celui du jeu est passé).
+
+**Comptes non praticiens** (cabinet de pédiatrie Niangon, établissement 1 ; mot de passe `seed-pro-password-1`, réglable par `E2E__SeedProPassword`) : compte Keycloak du realm `professionals` créé par le client `healthy-staff-admin`, appartenance par invitation (lue dans Mailpit puis acceptée par le compte), sans profil de praticien.
+
+| Rôle | Compte | Droits sur l'agenda (D7, POL-153, POL-154) |
+| --- | --- | --- |
+| `secretary` | `seed.secretary@recette.seneya.local` | lit et gère les plages et blocages de tous les praticiens de l'établissement |
+| `reception` | `seed.reception@recette.seneya.local` | lit tous les agendas, **ne gère pas** (`403` sur les écritures) |
+| `establishment_admin` | `seed.estadmin@recette.seneya.local` | lit et gère tous les praticiens de l'établissement |
+| `replacement` | `seed.replacement@recette.seneya.local` | son propre agenda seulement (pas de période de remplacement avant la phase 2) |
+
+Les praticiens 1 à 12 (`seed.pro01@…` à `seed.pro12@…`) se connectent avec le même mot de passe ; le praticien 1 est aussi administrateur de l'établissement 1.
+
+**Lancer** : même commande que ci-dessus (`--filter "Category=Seed"`). Les classes `RecetteSeedTests` (annuaire) et `AgendaSeedTests` (créneaux publics de chaque cas, durées de 30 et 45 minutes, blocage, prochaines disponibilités et tri dans l'annuaire, filtre « disponible avant », droits des comptes) exécutent chacune le jeu complet avant de le contrôler. Pour le seul volet agenda : `--filter "FullyQualifiedName~AgendaSeedTests"`. Les cas de cohérence du jeu (`AgendaDataSetTests`) n'exigent aucune pile.
+
+**Parcours E2E CT-15-017** : `AgendaJourneyE2ETests` n'est **pas** de catégorie `Seed` : il s'exécute dans le job `e2e` de la CI (`--filter "Category!=Seed"`) et sur la pile locale (`dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "FullyQualifiedName~AgendaJourneyE2ETests"`, mode Keycloak). Il publie son propre praticien (aucune dépendance du jeu `Seed`) ; la propagation de `appointment.slots-changed` vers Directory est attendue par sondage borné (90 s, `SeedWait`), jamais par une pause fixe.
+
+**Rattrapage et recalcul** : si un jeu rejoué n'apparaît pas dans l'annuaire, vérifier les consommateurs d'Appointment (`appointment.directory.site-changed`, `appointment.staff.*`) puis rejouer `dotnet Healthy.Directory.Api.dll publish-sites`.
 
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 

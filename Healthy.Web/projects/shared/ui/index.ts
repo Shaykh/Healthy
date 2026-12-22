@@ -1,3 +1,5 @@
+export * from './abidjan-time';
+export * from './agenda-day.component';
 export * from './breadcrumb.component';
 export * from './confirm-dialog.component';
 export * from './confirm.service';
@@ -9,6 +11,7 @@ export * from './notification-snack.component';
 export * from './notification.service';
 export * from './page-header.component';
 export * from './section-card.component';
+export * from './slot-picker.component';
 export * from './status-badge.component';
 export * from './status-severity';
 export * from './transloco-paginator-intl';

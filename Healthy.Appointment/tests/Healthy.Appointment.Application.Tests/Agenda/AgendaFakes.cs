@@ -165,6 +165,18 @@ public sealed class FakeAgendaRepository(TestEstablishmentContext context) : IAg
     public Task<IReadOnlyList<AgendaAct>> ListActsAsync(Guid professionalId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<AgendaAct>>(AllActs.Where(a => Mine(a.EstablishmentId) && a.ProfessionalId == professionalId && !a.Deleted).ToList());
 
+    public Task<IReadOnlyList<AgendaAct>> ListActsAsync(IReadOnlyCollection<Guid>? professionalIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<AgendaAct>>(AllActs.Where(a => Mine(a.EstablishmentId) && !a.Deleted && (professionalIds is null || professionalIds.Contains(a.ProfessionalId))).ToList());
+
+    public Task<IReadOnlyList<AgendaPractitioner>> ListMembershipsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<AgendaPractitioner>>(AllMemberships.Where(m => Mine(m.EstablishmentId)).ToList());
+
+    public Task<IReadOnlyList<AgendaSite>> ListSitesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<AgendaSite>>(AllSites.Where(s => Mine(s.EstablishmentId)).ToList());
+
+    public Task<IReadOnlyList<ProfessionalState>> ListProfessionalStatesAsync(IReadOnlyCollection<Guid> professionalIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<ProfessionalState>>(AllStates.Where(s => professionalIds.Contains(s.Id)).ToList());
+
     public Task AddActAsync(AgendaAct act, CancellationToken cancellationToken = default)
     {
         AllActs.Add(act);

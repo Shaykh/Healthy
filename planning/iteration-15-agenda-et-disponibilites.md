@@ -151,30 +151,30 @@ Livrer US-039 (disponibilités), US-040 (blocages), US-041 (agenda, portail pro 
 
 **Files:** `Healthy.Web/projects/pro-portal/` (fonctionnalité `agenda` : écrans Disponibilités et Agenda), `shared/` (composant AgendaDay) ; tests Vitest.
 
-- [ ] **Step 1:** écrans et composants (charte uniquement, `fr` et `en`, états vides et erreurs) ; choix du praticien pour le secrétariat, praticien limité au sien.
-- [ ] **Step 2:** affichage des conflits (`conflicts`) et des rendez-vous à traiter (`appointments`) ; blocages en pointillés ; mise en page adaptative (tablette).
+- [x] **Step 1:** écrans et composants (charte uniquement, `fr` et `en`, états vides et erreurs) ; choix du praticien pour le secrétariat, praticien limité au sien.
+- [x] **Step 2:** affichage des conflits (`conflicts`) et des rendez-vous à traiter (`appointments`) ; blocages en pointillés ; mise en page adaptative (tablette).
 
 ### Task 8: Créneaux sur les fiches patients (D10)
 
 **Files:** `Healthy.Web/projects/patient-web/` (fiche praticien), `shared/` (composant SlotPicker) ; `Healthy.Mobile/src/Healthy.Mobile.{Core,UI,Patient}/` (fiche praticien) ; tests Vitest, Core, architecture.
 
-- [ ] **Step 1:** web patient : choix de l'acte, jours, créneaux, message « Réservation disponible prochainement ».
-- [ ] **Step 2:** application Patient : même écran ; données réduites (3 jours) ; hors connexion sans créneaux.
+- [x] **Step 1:** web patient : choix de l'acte, jours, créneaux, message « Réservation disponible prochainement ».
+- [x] **Step 2:** application Patient : même écran ; données réduites (3 jours) ; hors connexion sans créneaux.
 
 ### Task 9: Seneya Pro, connexion et agenda en lecture (D12)
 
 **Files:** `docker/keycloak/` (client `healthy-pro-mobile`), `deploy/scripts/build-recette-realms.py` ; `Healthy.Mobile/src/Healthy.Mobile.Core/` (`SessionPolicy` mutualisée, établissement actif, gestionnaire `X-Establishment-Id`, cache de l'agenda), `Healthy.Mobile.UI/` (composant AgendaDay MAUI), `Healthy.Mobile.Pro/` (connexion, choix de l'établissement, onglet Agenda) ; tests Core et architecture.
 
-- [ ] **Step 1:** tests rouges Core : choix et mémorisation de l'établissement actif, en-tête posé sur chaque appel, agenda limité au praticien connecté, cache daté.
-- [ ] **Step 2:** client Keycloak et connexion (TOTP par la page Keycloak, biométrie) ; test d'intégration de l'export du realm si le fournisseur le permet, sinon cas manuel CT-15-021.
-- [ ] **Step 3:** onglet Agenda (jour, semaine, choix du praticien pour le secrétariat), `fr` et `en` ; APK Release sans trafic en clair (job `mobile`).
+- [x] **Step 1:** tests rouges Core : choix et mémorisation de l'établissement actif, en-tête posé sur chaque appel, agenda limité au praticien connecté, cache daté.
+- [x] **Step 2:** client Keycloak et connexion (TOTP par la page Keycloak, biométrie) ; test d'intégration de l'export du realm si le fournisseur le permet, sinon cas manuel CT-15-021.
+- [x] **Step 3:** onglet Agenda (jour, semaine, choix du praticien pour le secrétariat), `fr` et `en` ; APK Release sans trafic en clair (job `mobile`).
 
 ### Task 10: Jeu de recette et E2E (D11)
 
 **Files:** `Healthy.E2E/tests/…` (catégorie `Seed`, parcours CT-15-017), `docs/RUNBOOKS.md`.
 
-- [ ] **Step 1:** jeu D11 par l'API, idempotent.
-- [ ] **Step 2:** parcours E2E CT-15-017.
+- [x] **Step 1:** jeu D11 par l'API, idempotent.
+- [x] **Step 2:** parcours E2E CT-15-017.
 - [ ] **Step 3:** **point d'arrêt 4** (tâches 7 à 10), recette manuelle possible.
 
 ### Task 11: Documentation et campagne (D15, D16)
@@ -269,3 +269,5 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), avec un point d'avancement 
 | 21/12/2026 | Plan rédigé (D1 à D17, ≈ 10 j/h) ; points ouverts 1 à 4 soumis à l'utilisateur |
 | 21/12/2026 | Points ouverts tranchés par l'utilisateur : (1) créneaux calculés (D3) ; (2) **Seneya Pro incluse** (D12 : connexion professionnelle, établissement actif, agenda en lecture ; Task 9 ajoutée, tâches suivantes renumérotées ; CT-15-021, 022) ; (3) créneaux sur les fiches dès cette itération (D10) ; (4) `replacement` limité à son agenda (D7) ; charge ≈ 12,5 j/h |
 | 21/12/2026 | Contrat validé au point d'arrêt 1 ; getAgenda borné à 42 jours (appointment.invalid_agenda_query) ; D17 reporté |
+| 22/12/2026 | Point d'arrêt 4 : contrat complété par `getAgendaResources` (`GET /api/v1/agenda/resources`, POL-153, Appointment, route de Gateway `agenda-resources-v1`) sur décision de l'utilisateur : les écrans « Disponibilités » et « Agenda » ont besoin des sites, praticiens et actes que `practitioner`, `secretary` et `reception` ne peuvent pas lire par `listSites`, `listMembers` et `listActs` (POL-111, POL-141) ; clients régénérés |
+| 22/12/2026 | Point d'arrêt 4, décisions de l'utilisateur : `PublicAct.onlineBooking` au contrat (lot A, sans nouvelle migration : la colonne existait) ; authentification mobile mutualisée dans `Healthy.Mobile.UI` (lot B) ; noms d'établissement de Seneya Pro par la fiche publique et blocages du portail pro par `getAgenda` acceptés |

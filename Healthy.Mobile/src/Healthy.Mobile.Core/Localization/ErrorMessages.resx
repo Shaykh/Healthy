@@ -78,4 +78,15 @@
   <data name="errors.patient.favorite_limit_reached" xml:space="preserve"><value>Vous avez atteint la limite de 50 favoris : retirez-en un avant d’en ajouter un autre.</value></data>
   <data name="errors.patient.favorite_already_exists" xml:space="preserve"><value>Cette fiche est déjà dans vos favoris.</value></data>
   <data name="errors.patient.favorite_not_found" xml:space="preserve"><value>Ce favori est introuvable.</value></data>
+  <data name="errors.appointment.availability_overlap" xml:space="preserve"><value>Cette plage chevauche une autre plage du praticien (même dans un autre établissement). Choisissez d’autres horaires ou un autre jour.</value></data>
+  <data name="errors.appointment.invalid_availability_rule" xml:space="preserve"><value>La plage est invalide : vérifiez le jour, les heures (fin après début), le site, les actes du praticien et les dates de validité.</value></data>
+  <data name="errors.appointment.invalid_slot_query" xml:space="preserve"><value>La recherche de créneaux est invalide : vérifiez le praticien, l’acte et la période (31 jours au plus).</value></data>
+  <data name="errors.appointment.invalid_block" xml:space="preserve"><value>Le blocage est invalide : la fin doit être postérieure au début.</value></data>
+  <data name="errors.appointment.invalid_agenda_query" xml:space="preserve"><value>La période de l’agenda est invalide : elle doit être renseignée et durer 42 jours au plus.</value></data>
+  <data name="errors.appointment.block_has_appointments" xml:space="preserve"><value>Ce blocage recoupe des rendez-vous : traitez-les d’abord (liste ci-dessous).</value></data>
+  <data name="errors.appointment.block_overlap" xml:space="preserve"><value>Ce blocage recoupe un autre blocage de ce praticien.</value></data>
+  <data name="errors.appointment.agenda_not_allowed" xml:space="preserve"><value>Vous ne pouvez pas consulter ni gérer l’agenda de ce praticien.</value></data>
+  <data name="errors.appointment.professional_not_found" xml:space="preserve"><value>Ce praticien est introuvable dans l’établissement actif.</value></data>
+  <data name="errors.appointment.block_not_found" xml:space="preserve"><value>Ce blocage est introuvable.</value></data>
+  <data name="errors.appointment.availability_rule_not_found" xml:space="preserve"><value>Cette plage est introuvable.</value></data>
 </root>

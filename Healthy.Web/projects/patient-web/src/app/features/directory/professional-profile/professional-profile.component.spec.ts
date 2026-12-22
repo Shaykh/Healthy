@@ -4,16 +4,18 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { getProfessionalPublicProfile, listReferentials, ProfessionalPublicProfile } from '@healthy/shared/api';
+import { getProfessionalPublicProfile, listAvailableSlots, listReferentials, ProfessionalPublicProfile, Slot } from '@healthy/shared/api';
 import { AUTH_CONFIG } from '@healthy/shared/auth';
 import { provideTestTransloco } from '@healthy/shared/i18n';
 import { LeafletLoader } from '@healthy/shared/map';
+import { abidjanDayKey, dayStartIso } from '@healthy/shared/ui';
 
 import { FakeApi, provideFakeApi } from '../../../testing/fake-api';
 import { FakeNotifications, provideFakeNotifications } from '../../../testing/notifications';
 import { problem } from '../../../testing/problem';
 import { ScreenHarness } from '../../../testing/screen-harness';
-import { EN, ERR, T } from '../../../testing/translations';
+import { EN, ERR, SHARED, T } from '../../../testing/translations';
+import { REDUCED_DATA_KEY, ReducedData } from '../../../core/reduced-data';
 import { ProfessionalProfileComponent } from './professional-profile.component';
 
 const PROFILE: ProfessionalPublicProfile = {
@@ -27,8 +29,8 @@ const PROFILE: ProfessionalPublicProfile = {
   feeMinXof: 15000,
   acceptedPaymentMeans: ['on_site', 'online'],
   acts: [
-    { id: 'a-1', label: 'Consultation', feeXof: 15000, durationMinutes: 30, depositXof: 5000, cmuCovered: true, establishmentId: 'e-1' },
-    { id: 'a-2', label: 'Vaccination', feeXof: 20000, cmuCovered: false },
+    { id: 'a-1', label: 'Consultation', feeXof: 15000, durationMinutes: 30, depositXof: 5000, cmuCovered: true, establishmentId: 'e-1', onlineBooking: true },
+    { id: 'a-2', label: 'Vaccination', feeXof: 20000, cmuCovered: false, onlineBooking: true },
   ],
   practiceSites: [
     { id: 's-1', name: 'Cabinet Yopougon', establishmentName: 'Clinique A', commune: 'yopougon', addressLine: 'Rue 1', location: { latitude: 5.3, longitude: -4.1 } },
@@ -40,9 +42,19 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
   let api: FakeApi;
   let screen: ScreenHarness;
 
-  const open = async (handler: () => ProfessionalPublicProfile = () => PROFILE): Promise<void> => {
+  /** Deux créneaux libres : au début de la fenêtre demandée (08:00) et le lendemain (09:00). */
+  const slotsOf = (p: { from: string; actId: string }): Slot[] => [
+    { id: 'sl-1', actId: p.actId, professionalId: 'p-1', siteId: 's-1', start: new Date(Date.parse(p.from) + 8 * 3600_000).toISOString(), end: new Date(Date.parse(p.from) + 8.5 * 3600_000).toISOString(), state: 'free' },
+    { id: 'sl-2', actId: p.actId, professionalId: 'p-1', siteId: 's-1', start: new Date(Date.parse(p.from) + 33 * 3600_000).toISOString(), end: new Date(Date.parse(p.from) + 33.5 * 3600_000).toISOString(), state: 'free' },
+  ];
+
+  const open = async (
+    handler: () => ProfessionalPublicProfile = () => PROFILE,
+    slots: (p: { from: string; actId: string }) => Slot[] = slotsOf,
+  ): Promise<void> => {
     api = new FakeApi()
       .on(getProfessionalPublicProfile, handler)
+      .on(listAvailableSlots, slots)
       .on(listReferentials, (p: { kind: string }) => (p.kind === 'specialties' ? [{ code: 'pediatrics', label: 'Pediatrics' }] : p.kind === 'communes' ? [{ code: 'yopougon', label: 'Yopougon' }, { code: 'plateau', label: 'Plateau' }] : []));
     TestBed.configureTestingModule({
       providers: [
@@ -112,11 +124,180 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
     expect(screen.text('.professional__payment')).toContain('Online deposit');
   });
 
-  it('Given_NoAgendaYet_When_Opened_Then_NoSlotIsShownAndAMentionExplainsIt', async () => {
-    await open();
+  const PROFILE_FN = (): ProfessionalPublicProfile => PROFILE;
+  const SINGLE_ACT = (): ProfessionalPublicProfile => ({ ...PROFILE, acts: [PROFILE.acts![0]] });
 
-    expect(screen.el.querySelector('.professional__slot')).toBeNull();
-    expect(screen.text('.professional__no-slots')).toContain(T.directory.professional.noSlots);
+  describe('créneaux (US-030, D10)', () => {
+    beforeEach(() => localStorage.clear());
+    afterEach(() => {
+      localStorage.clear();
+      vi.restoreAllMocks();
+    });
+
+    it('Given_SeveralActs_When_Opened_Then_NoSlotIsRequestedUntilAnActIsChosen', async () => {
+      await open();
+
+      expect(api.paramsOf(listAvailableSlots)).toEqual([]);
+      expect(screen.text('.professional__choose-act')).toContain(T.directory.professional.chooseAct);
+      expect(screen.el.querySelector('app-ui-slot-picker')).toBeNull();
+    });
+
+    it('Given_AnActChosen_When_Selected_Then_SevenDaysOfSlotsAreRequestedAndShown', async () => {
+      await open();
+
+      await screen.fill('select.professional__act-select', 'a-1', 'change');
+
+      const [params] = api.paramsOf(listAvailableSlots) as { professionalId: string; actId: string; from: string; to: string }[];
+      expect(params.professionalId).toBe('p-1');
+      expect(params.actId).toBe('a-1');
+      expect(params.from).toBe(dayStartIso(abidjanDayKey(new Date().toISOString())));
+      expect(Date.parse(params.to) - Date.parse(params.from)).toBe(7 * 86_400_000);
+      expect(screen.el.querySelectorAll('.slot-picker__day')).toHaveLength(7);
+      expect(screen.el.querySelectorAll('.slot-picker__slot')).toHaveLength(1);
+    });
+
+    it('Given_OneAct_When_Opened_Then_ItIsChosenAndItsSlotsAreRequested', async () => {
+      await open(SINGLE_ACT);
+
+      expect((api.paramsOf(listAvailableSlots) as { actId: string }[]).map((p) => p.actId)).toEqual(['a-1']);
+      expect(screen.el.querySelector('.professional__choose-act')).toBeNull();
+    });
+
+    it('Given_ActsNotBookableOnline_When_Opened_Then_OnlyBookableActsAreOfferedForSlots', async () => {
+      await open(() => ({ ...PROFILE, acts: [PROFILE.acts![0], { ...PROFILE.acts![1], onlineBooking: false }] }));
+
+      expect(screen.text('.professional__acts')).toContain('Vaccination');
+      expect(screen.el.querySelector('select.professional__act-select')).toBeNull();
+      expect((api.paramsOf(listAvailableSlots) as { actId: string }[]).map((p) => p.actId)).toEqual(['a-1']);
+    });
+
+    it('Given_NoActBookableOnline_When_Opened_Then_NoSlotIsRequestedAndTheNoActMessageIsShown', async () => {
+      await open(() => ({ ...PROFILE, acts: PROFILE.acts!.map((a) => ({ ...a, onlineBooking: false })) }));
+
+      expect(screen.text('.professional__slots-none')).toContain(T.directory.professional.slotsNoAct);
+      expect(api.paramsOf(listAvailableSlots)).toHaveLength(0);
+    });
+
+    it('Given_ReducedData_When_Opened_Then_ThreeDaysAreRequestedInsteadOfSeven', async () => {
+      localStorage.setItem(REDUCED_DATA_KEY, 'true');
+      await open(SINGLE_ACT);
+
+      const [params] = api.paramsOf(listAvailableSlots) as { from: string; to: string }[];
+      expect(Date.parse(params.to) - Date.parse(params.from)).toBe(3 * 86_400_000);
+      expect(screen.el.querySelectorAll('.slot-picker__day')).toHaveLength(3);
+    });
+
+    it('Given_ASlot_When_Chosen_Then_BookingComingSoonIsShownAndNothingIsBooked', async () => {
+      await open(SINGLE_ACT);
+
+      await screen.click('.slot-picker__slot');
+
+      expect(screen.text('.professional__booking-soon')).toContain(T.directory.professional.bookingSoon);
+      expect(screen.text('.professional__selected-slot')).toContain('08:00');
+    });
+
+    it('Given_NoSlotInTheWindow_When_Opened_Then_TheEmptyMessageIsShown', async () => {
+      await open(SINGLE_ACT, () => []);
+
+      expect(screen.text('.slot-picker__empty')).toContain(SHARED.ui.slotPicker.empty);
+    });
+
+    it('Given_TheDeviceIsOffline_When_Opened_Then_NoSlotIsRequestedAndAnOfflineMessageIsShown', async () => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      await open(SINGLE_ACT);
+
+      expect(api.paramsOf(listAvailableSlots)).toEqual([]);
+      expect(screen.text('.professional__slots-offline')).toContain(T.directory.professional.slotsOffline);
+      expect(screen.el.querySelector('app-ui-slot-picker')).toBeNull();
+    });
+
+    it('Given_TheConnectionDrops_When_Offline_Then_SlotsAreDroppedAndTheyReloadWhenBackOnline', async () => {
+      await open(SINGLE_ACT);
+      await screen.click('.slot-picker__slot');
+
+      window.dispatchEvent(new Event('offline'));
+      await screen.settle();
+      expect(screen.el.querySelector('app-ui-slot-picker')).toBeNull();
+      expect(screen.el.querySelector('.professional__selected-slot')).toBeNull();
+
+      window.dispatchEvent(new Event('online'));
+      await screen.settle();
+      expect(screen.el.querySelector('app-ui-slot-picker')).not.toBeNull();
+      expect(api.paramsOf(listAvailableSlots)).toHaveLength(2);
+    });
+
+    it('Given_ReducedDataIsTurnedOn_When_Opened_Then_TheWindowIsReadAgainOnThreeDays', async () => {
+      await open(SINGLE_ACT);
+
+      TestBed.inject(ReducedData).set(true);
+      await screen.settle();
+
+      const params = api.paramsOf(listAvailableSlots) as { from: string; to: string }[];
+      expect(params).toHaveLength(2);
+      expect(Date.parse(params[1].to) - Date.parse(params[1].from)).toBe(3 * 86_400_000);
+    });
+
+    it('Given_AnActUnchosen_When_TheEmptyChoiceIsSelected_Then_NoSlotIsRequestedAndTheHintReturns', async () => {
+      await open();
+      await screen.fill('select.professional__act-select', 'a-1', 'change');
+
+      await screen.fill('select.professional__act-select', '', 'change');
+
+      expect(api.paramsOf(listAvailableSlots)).toHaveLength(1);
+      expect(screen.text('.professional__choose-act')).toContain(T.directory.professional.chooseAct);
+    });
+
+    it('Given_ASlotOnAnUnknownSite_When_Chosen_Then_OnlyTheTimeIsShown', async () => {
+      await open(SINGLE_ACT, (p) => slotsOf(p).map((s) => ({ ...s, siteId: 'unknown' })));
+
+      await screen.click('.slot-picker__slot');
+
+      expect(screen.text('.professional__selected-slot')).toContain('08:00');
+      expect(screen.text('.professional__selected-slot')).not.toContain('Cabinet');
+    });
+
+    it('Given_TwoActChoicesInARow_When_TheFirstAnswerArrivesLast_Then_OnlyTheLatestChoiceIsShown', async () => {
+      let release: (slots: Slot[]) => void = () => undefined;
+      let calls = 0;
+      await open(PROFILE_FN, (p) => {
+        calls += 1;
+        return calls === 1 ? (new Promise<Slot[]>((resolve) => (release = resolve)) as unknown as Slot[]) : slotsOf(p);
+      });
+      await screen.fill('select.professional__act-select', 'a-1', 'change');
+      await screen.fill('select.professional__act-select', 'a-2', 'change');
+
+      release([{ id: 'stale', actId: 'a-1', start: new Date(Date.now() + 3_600_000).toISOString(), state: 'free' }]);
+      await screen.settle();
+
+      expect(screen.el.querySelectorAll('.slot-picker__slot')).toHaveLength(1);
+      expect(screen.text('.slot-picker__slot')).toContain('08:00');
+    });
+
+    it('Given_TwoActChoicesInARow_When_TheFirstFailsLast_Then_NoErrorIsShown', async () => {
+      let fail: (reason: unknown) => void = () => undefined;
+      let calls = 0;
+      await open(PROFILE_FN, (p) => {
+        calls += 1;
+        return calls === 1 ? (new Promise<Slot[]>((_, reject) => (fail = reject)) as unknown as Slot[]) : slotsOf(p);
+      });
+      await screen.fill('select.professional__act-select', 'a-1', 'change');
+      await screen.fill('select.professional__act-select', 'a-2', 'change');
+
+      fail(problem(500, 'common.internal'));
+      await screen.settle();
+
+      expect(screen.el.querySelector('.professional__slots-error')).toBeNull();
+      expect(screen.el.querySelector('.slot-picker__slot')).not.toBeNull();
+    });
+
+    it('Given_ASlotsError_When_Opened_Then_ATranslatedMessageAndARetryAreShown', async () => {
+      await open(SINGLE_ACT, () => {
+        throw problem(400, 'appointment.invalid_slot_query');
+      });
+
+      expect(screen.text('.professional__slots-error')).toContain(ERR.appointment.invalid_slot_query);
+      expect(screen.el.querySelector('.professional__slots-retry')).not.toBeNull();
+    });
   });
 
   it('Given_ANoActRecord_When_Opened_Then_AnEmptyMentionIsShown', async () => {
@@ -137,7 +318,7 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
   });
 
   it('Given_AnActWithoutDuration_When_Opened_Then_NoDurationIsShown', async () => {
-    await open(() => ({ id: 'p-1', displayName: 'Dr', acts: [{ id: 'a', label: 'Soin', feeXof: 1000 }] }));
+    await open(() => ({ id: 'p-1', displayName: 'Dr', acts: [{ id: 'a', label: 'Soin', feeXof: 1000, onlineBooking: true }] }));
 
     expect(screen.text('li.professional__act')).not.toContain('min');
   });

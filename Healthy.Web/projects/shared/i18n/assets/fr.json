@@ -92,6 +92,19 @@
       "favorite_limit_reached": "Vous avez atteint la limite de 50 favoris : retirez-en un avant d’en ajouter un autre.",
       "favorite_already_exists": "Cette fiche est déjà dans vos favoris.",
       "favorite_not_found": "Ce favori est introuvable."
+    },
+    "appointment": {
+      "availability_overlap": "Cette plage chevauche une autre plage du praticien (même dans un autre établissement). Choisissez d’autres horaires ou un autre jour.",
+      "invalid_availability_rule": "La plage est invalide : vérifiez le jour, les heures (fin après début), le site, les actes du praticien et les dates de validité.",
+      "invalid_slot_query": "La recherche de créneaux est invalide : vérifiez le praticien, l’acte et la période (31 jours au plus).",
+      "invalid_block": "Le blocage est invalide : la fin doit être postérieure au début.",
+      "invalid_agenda_query": "La période de l’agenda est invalide : elle doit être renseignée et durer 42 jours au plus.",
+      "block_has_appointments": "Ce blocage recoupe des rendez-vous : traitez-les d’abord (liste ci-dessous).",
+      "block_overlap": "Ce blocage recoupe un autre blocage de ce praticien.",
+      "agenda_not_allowed": "Vous ne pouvez pas consulter ni gérer l’agenda de ce praticien.",
+      "professional_not_found": "Ce praticien est introuvable dans l’établissement actif.",
+      "block_not_found": "Ce blocage est introuvable.",
+      "availability_rule_not_found": "Cette plage est introuvable."
     }
   },
   "auth": {
@@ -156,6 +169,31 @@
       "lastPage": "Dernière page",
       "range": "Affichage de {{start}} à {{end}} sur {{length}}",
       "rangeEmpty": "Aucun résultat"
+    },
+    "slotPicker": {
+      "loading": "Chargement des créneaux…",
+      "empty": "Aucun créneau disponible sur cette période.",
+      "days": "Jours",
+      "times": "Heures disponibles",
+      "count": "{{count}} créneau(x)"
+    },
+    "agendaDay": {
+      "empty": "Aucune plage ni rendez-vous ce jour.",
+      "availability": "Plage de disponibilité",
+      "online": "Réservable en ligne",
+      "offline": "Non réservable en ligne",
+      "block": "Blocage"
+    },
+    "appointmentStatus": {
+      "pending_payment": "Paiement en attente",
+      "pending": "En attente",
+      "confirmed": "Confirmé",
+      "arrived": "Arrivé",
+      "in_consultation": "En consultation",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "no_show": "Absent",
+      "expired": "Expiré"
     }
   }
 }

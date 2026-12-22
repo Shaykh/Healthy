@@ -40,7 +40,7 @@ public sealed partial class RecetteSeeder
 
     private static string ProPassword => Setting("SeedProPassword", "seed-pro-password-1");
 
-    /// <summary>Exécute le jeu complet, dans l'ordre : praticiens, établissements, appartenances, actes, suspension, catalogue CMU.</summary>
+    /// <summary>Exécute le jeu complet, dans l'ordre : praticiens, établissements, appartenances, actes, suspension, actes supplémentaires, comptes de l'établissement, plages et blocage (itération 15), catalogue CMU.</summary>
     public async Task RunAsync()
     {
         var verifier = await _fixture.RequestProfessionalTokenAsync(Setting("SeedVerifierUsername", "platform-verifier"), Setting("SeedVerifierPassword", "pro-dev-password"));
@@ -57,6 +57,9 @@ public sealed partial class RecetteSeeder
             await EnsurePracticeAsync(practice);
 
         await EnsureSuspendedAsync(RecetteDataSet.SuspendedProfessionalIndex, platformAdmin);
+        await EnsureExtraActsAsync();
+        await EnsureStaffAccountsAsync();
+        await EnsureAvailabilityAsync();
         await EnsureCoverageCatalogAsync(platformAdmin);
     }
 
@@ -152,7 +155,7 @@ public sealed partial class RecetteSeeder
                 response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         }
 
-        private static async Task<string> StaffAdminTokenAsync(HttpClient client)
+        internal static async Task<string> StaffAdminTokenAsync(HttpClient client)
         {
             using var tokenResponse = await client.PostAsync($"{KeycloakBase}/realms/professionals/protocol/openid-connect/token", new FormUrlEncodedContent(new Dictionary<string, string>
             {

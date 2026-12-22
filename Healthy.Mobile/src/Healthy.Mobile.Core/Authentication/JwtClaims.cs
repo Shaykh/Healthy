@@ -37,6 +37,10 @@ public static class JwtClaims
         };
     }
 
+    /// <summary>Valeur brute (JSON) du claim <paramref name="name"/>, ou <see langword="null"/> s'il est absent ou si le jeton est illisible.</summary>
+    public static JsonElement? Claim(string? token, string name) =>
+        Payload(token) is { } root && root.TryGetProperty(name, out var value) ? value.Clone() : null;
+
     private static JsonElement? Payload(string? token)
     {
         var parts = token?.Split('.');

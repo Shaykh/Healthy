@@ -78,4 +78,15 @@
   <data name="errors.patient.favorite_limit_reached" xml:space="preserve"><value>You have reached the limit of 50 favorites: remove one before adding another.</value></data>
   <data name="errors.patient.favorite_already_exists" xml:space="preserve"><value>This record is already in your favorites.</value></data>
   <data name="errors.patient.favorite_not_found" xml:space="preserve"><value>This favorite was not found.</value></data>
+  <data name="errors.appointment.availability_overlap" xml:space="preserve"><value>This slot overlaps another of the practitioner’s availability slots (even in another establishment). Choose other hours or another day.</value></data>
+  <data name="errors.appointment.invalid_availability_rule" xml:space="preserve"><value>The availability slot is invalid: check the day, the hours (end after start), the site, the practitioner’s acts and the validity dates.</value></data>
+  <data name="errors.appointment.invalid_slot_query" xml:space="preserve"><value>The slot search is invalid: check the practitioner, the act and the period (31 days at most).</value></data>
+  <data name="errors.appointment.invalid_block" xml:space="preserve"><value>The block is invalid: the end must be after the start.</value></data>
+  <data name="errors.appointment.invalid_agenda_query" xml:space="preserve"><value>The agenda period is invalid: it is required and must span 42 days at most.</value></data>
+  <data name="errors.appointment.block_has_appointments" xml:space="preserve"><value>This block overlaps appointments: handle them first (list below).</value></data>
+  <data name="errors.appointment.block_overlap" xml:space="preserve"><value>This block overlaps another block of this practitioner.</value></data>
+  <data name="errors.appointment.agenda_not_allowed" xml:space="preserve"><value>You cannot view or manage this practitioner’s agenda.</value></data>
+  <data name="errors.appointment.professional_not_found" xml:space="preserve"><value>This practitioner was not found in the active establishment.</value></data>
+  <data name="errors.appointment.block_not_found" xml:space="preserve"><value>This block was not found.</value></data>
+  <data name="errors.appointment.availability_rule_not_found" xml:space="preserve"><value>This availability slot was not found.</value></data>
 </root>

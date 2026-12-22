@@ -2,6 +2,7 @@ using System.Globalization;
 using Asp.Versioning;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Queries.GetAgenda;
+using Healthy.Appointment.Application.Queries.GetAgendaResources;
 using Healthy.Appointment.Domain.Agenda;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
@@ -37,6 +38,24 @@ public sealed class AgendaController : ControllerBase
             return AgendaErrors.InvalidAgendaQuery("A query parameter is malformed.").ToObjectResult();
 
         var result = await handler.HandleAsync(new GetAgendaQuery(professionals, site, start, end), cancellationToken);
+        return result.IsFailure ? result.Error.ToObjectResult() : Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Sites, praticiens et actes de l'établissement actif pour les écrans de l'agenda (<c>getAgendaResources</c>, POL-153). <c>professionalId</c> (facultatif) limite les praticiens et actes
+    /// à celui-ci ; un paramètre mal formé donne <c>400</c> <c>appointment.invalid_agenda_query</c>.
+    /// </summary>
+    [HttpGet("resources")]
+    [ProducesResponseType(typeof(AgendaResourcesResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetResources(
+        [FromServices] IQueryHandler<GetAgendaResourcesQuery, Result<AgendaResourcesResponse>> handler,
+        [FromQuery] string? professionalId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGuid(professionalId, out var professional))
+            return AgendaErrors.InvalidAgendaQuery("The professionalId parameter is malformed.").ToObjectResult();
+
+        var result = await handler.HandleAsync(new GetAgendaResourcesQuery(professional), cancellationToken);
         return result.IsFailure ? result.Error.ToObjectResult() : Ok(result.Value);
     }
 
