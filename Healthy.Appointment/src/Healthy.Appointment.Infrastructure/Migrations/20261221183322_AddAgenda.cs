@@ -55,6 +55,8 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                 GRANT SELECT ("ProfessionalId", "Start", "End") ON "Slots" TO healthy_appointment_system;
 
                 CREATE POLICY system_read_occupied ON "Slots" FOR SELECT TO healthy_appointment_system USING (true);
+              ELSE
+                RAISE WARNING 'healthy_appointment_system is missing: system grants skipped (see docs/RUNBOOKS.md, section Agenda)';
               END IF;
             END
             $$;

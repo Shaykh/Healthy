@@ -156,7 +156,9 @@ public sealed partial class AgendaViewModel : PatientScreenViewModel
             if (result.IsSuccess)
             {
                 var items = result.Value ?? [];
-                _cache.Save(establishmentId, new CachedAgenda(new AgendaSnapshot(establishmentId, target, from, to, items), _clock.GetUtcNow()));
+                // Le motif d'un blocage (texte libre, parfois sensible) n'est jamais mémorisé : hors connexion, le mot « Blocage » suffit (REV-15-007).
+                var storable = items.Select(i => i.Kind == AgendaItemKind.Block ? i with { Label = null } : i).ToList();
+                _cache.Save(establishmentId, new CachedAgenda(new AgendaSnapshot(establishmentId, target, from, to, storable), _clock.GetUtcNow()));
                 Fill(items, from);
                 return;
             }

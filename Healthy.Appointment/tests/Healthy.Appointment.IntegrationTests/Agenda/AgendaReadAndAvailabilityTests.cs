@@ -340,6 +340,32 @@ public sealed class AgendaReadAndAvailabilityTests(PostgreSqlFixture postgres) :
         events.Single().NextAvailableAt.ShouldBe(NextMonday().AddHours(8));
     }
 
+    // REV-15-003 : la dernière plage a disparu et le recalcul n'a pas eu lieu (valeur non nulle restée stockée) : la tâche horaire reprend le praticien et publie une valeur nulle.
+    [Fact]
+    public async Task Given_AStoredValueWithoutAnyRule_When_TheHourlyTaskRuns_Then_NullIsPublished()
+    {
+        var professional = Guid.NewGuid();
+        var colleague = Guid.NewGuid();
+        var e = await _database.SeedEstablishmentAsync(professional);
+        (await CreateRuleAsync(e, Rule(e, 1, "08:00", "12:00"))).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await SlotsChangedAsync(professional)).Single().NextAvailableAt.ShouldNotBeNull();
+        var accessor = new EstablishmentContext();
+        await using (var context = _database.NewAppContext(accessor))
+        using (accessor.Use(e.EstablishmentId))
+        {
+            // Un collègue garde une plage (l'établissement reste connu de la vue) ; la plage du praticien est retirée sans aucun événement.
+            context.AvailabilityRules.Add(AvailabilityRule.Create(e.EstablishmentId, colleague, e.SiteId, 2, new TimeOnly(8, 0), new TimeOnly(12, 0), [e.Act30Id], true, null, null).Value);
+            context.AvailabilityRules.RemoveRange(context.AvailabilityRules.Where(r => r.ProfessionalId == professional));
+            await context.SaveChangesAsync();
+        }
+
+        await NewRunner().RunOnceAsync(CancellationToken.None);
+
+        var events = await SlotsChangedAsync(professional);
+        events.Count.ShouldBe(2);
+        events[1].NextAvailableAt.ShouldBeNull();
+    }
+
     // CT-15-019 (agenda, D14) : 10 praticiens, un mois, 20 000 périodes occupées ; médiane imprimée ; EXPLAIN des requêtes de périodes occupées imprimés pour la note.
     [Fact]
     public async Task Given_TenPractitioners_When_ReadingAMonthOfAgenda_Then_TheMedianTimeIsMeasuredAndTheOccupiedPeriodQueriesAreExplained()

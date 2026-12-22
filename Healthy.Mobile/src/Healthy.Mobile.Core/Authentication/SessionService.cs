@@ -45,6 +45,11 @@ public sealed class SessionService : IAccessTokenSource
         _clock = clock ?? TimeProvider.System;
     }
 
+    /// <summary>
+    /// Levé quand la session locale est effacée (déconnexion, session expirée ou révoquée) : l'application y branche l'effacement de ses données locales, par exemple le cache de l'agenda (REV-15-007).
+    /// </summary>
+    public event EventHandler? SessionCleared;
+
     /// <inheritdoc />
     public string? AccessToken { get; private set; }
 
@@ -78,7 +83,7 @@ public sealed class SessionService : IAccessTokenSource
                 case RefreshStatus.Refused:
                     AccessToken = null;
                     AccessTokenExpiresAt = null;
-                    await _store.ClearAsync(cancellationToken);
+                    await ClearSessionAsync(cancellationToken);
                     return false;
                 default:
                     return false;
@@ -96,7 +101,7 @@ public sealed class SessionService : IAccessTokenSource
         var decision = SessionPolicy.Decide(await _store.LoadAsync(cancellationToken), _clock.GetUtcNow(), _maxAge);
         if (decision == StartupDecision.SessionExpired)
         {
-            await _store.ClearAsync(cancellationToken);
+            await ClearSessionAsync(cancellationToken);
         }
 
         return decision;
@@ -124,7 +129,7 @@ public sealed class SessionService : IAccessTokenSource
         var session = await _store.LoadAsync(cancellationToken);
         if (SessionPolicy.Decide(session, _clock.GetUtcNow(), _maxAge) != StartupDecision.Unlock)
         {
-            await _store.ClearAsync(cancellationToken);
+            await ClearSessionAsync(cancellationToken);
             return UnlockResult.SessionExpired;
         }
 
@@ -145,7 +150,7 @@ public sealed class SessionService : IAccessTokenSource
             case RefreshStatus.Refused:
                 AccessToken = null;
                 AccessTokenExpiresAt = null;
-                await _store.ClearAsync(cancellationToken);
+                await ClearSessionAsync(cancellationToken);
                 return UnlockResult.SessionExpired;
             default:
                 return UnlockResult.Unavailable;
@@ -162,7 +167,7 @@ public sealed class SessionService : IAccessTokenSource
         var session = await _store.LoadAsync(cancellationToken);
         AccessToken = null;
         AccessTokenExpiresAt = null;
-        await _store.ClearAsync(cancellationToken);
+        await ClearSessionAsync(cancellationToken);
         try
         {
             await _authentication.SignOutAsync(session?.RefreshToken, cancellationToken);
@@ -178,5 +183,11 @@ public sealed class SessionService : IAccessTokenSource
         AccessToken = tokens.AccessToken;
         AccessTokenExpiresAt = JwtClaims.ExpiresAt(tokens.AccessToken);
         await _store.SaveAsync(new StoredSession(tokens.RefreshToken, _clock.GetUtcNow()), cancellationToken);
+    }
+
+    private async Task ClearSessionAsync(CancellationToken cancellationToken)
+    {
+        await _store.ClearAsync(cancellationToken);
+        SessionCleared?.Invoke(this, EventArgs.Empty);
     }
 }

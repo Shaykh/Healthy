@@ -213,6 +213,39 @@ public sealed class AvailabilityRuleHandlersTests
     }
 
     [Fact]
+    public async Task Given_AColleagueOfTheSameEstablishment_When_UpdatingARuleOfAnotherPractitioner_Then_Forbidden()
+    {
+        var rule = _world.AddRule(_world.Clinic, _world.ClinicSite, 1, "08:00", "12:00", [_world.Act30]);
+        var command = new UpdateAvailabilityRuleCommand(rule.Id, _world.Professional, _world.ClinicSite, 1, "09:00", "12:00", [_world.Act30], true, null, null);
+
+        var result = await Updater(_world.Clinic, new TestUser(_world.Colleague, "practitioner")).HandleAsync(command, CancellationToken.None);
+
+        result.Error.Category.ShouldBe(ErrorCategory.Forbidden);
+        rule.StartTime.ShouldBe(new TimeOnly(8, 0));
+        _world.UnitOfWork.Saves.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("8h", "12:00", "1")]
+    [InlineData("12:00", "08:00", "1")]
+    [InlineData("08:00", "12:00", "unknown-site")]
+    [InlineData("08:00", "12:00", "unknown-act")]
+    public async Task Given_InvalidContent_When_Updated_Then_InvalidAvailabilityRuleAndRuleUnchanged(string start, string end, string flaw)
+    {
+        var rule = _world.AddRule(_world.Clinic, _world.ClinicSite, 1, "08:00", "12:00", [_world.Act30]);
+        var site = flaw == "unknown-site" ? Guid.NewGuid() : _world.ClinicSite;
+        var acts = flaw == "unknown-act" ? new[] { Guid.NewGuid() } : [_world.Act30];
+        var command = new UpdateAvailabilityRuleCommand(rule.Id, _world.Professional, site, 1, start, end, acts, true, null, null);
+
+        var result = await Updater(_world.Clinic, Practitioner).HandleAsync(command, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("appointment.invalid_availability_rule");
+        rule.StartTime.ShouldBe(new TimeOnly(8, 0));
+        _world.UnitOfWork.Saves.ShouldBe(0);
+        _world.Lock.Released.ShouldBe(_world.Lock.Acquired);
+    }
+
+    [Fact]
     public async Task Given_RuleChangingPractitioner_When_Updated_Then_InvalidAvailabilityRule()
     {
         var rule = _world.AddRule(_world.Clinic, _world.ClinicSite, 1, "08:00", "12:00", [_world.Act30]);

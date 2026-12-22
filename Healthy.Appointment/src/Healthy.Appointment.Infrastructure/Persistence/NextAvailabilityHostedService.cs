@@ -47,6 +47,28 @@ public sealed class NextAvailabilityHostedService(
         using (var scope = scopeFactory.CreateScope())
             pairs = await scope.ServiceProvider.GetRequiredService<IProfessionalWindowsReader>().ListProfessionalEstablishmentsAsync(cancellationToken);
 
+        // Un praticien dont la dernière plage a disparu n'est plus dans la vue : s'il garde une valeur publiée non nulle (recalcul échoué après la suppression), il est repris ici (REV-15-003).
+        // Limite : seuls les établissements encore connus de la vue (au moins une plage) sont parcourus, le rôle système n'ayant pas d'autre droit.
+        var known = pairs.ToList();
+        foreach (var establishmentId in pairs.Select(p => p.EstablishmentId).Distinct().ToList())
+        {
+            using var context = contextAccessor.Use(establishmentId);
+            using var scope = scopeFactory.CreateScope();
+            try
+            {
+                foreach (var professionalId in await scope.ServiceProvider.GetRequiredService<NextAvailabilityRefresher>().ListPublishedAsync(cancellationToken))
+                {
+                    if (!known.Contains((establishmentId, professionalId)))
+                        known.Add((establishmentId, professionalId));
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger.LogError(exception, "Published next availabilities of establishment {EstablishmentId} could not be listed.", establishmentId);
+            }
+        }
+
+        pairs = known;
         var processed = 0;
         foreach (var (establishmentId, professionalId) in pairs)
         {

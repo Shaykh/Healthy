@@ -228,8 +228,14 @@ public sealed class FakeAgendaRepository(TestEstablishmentContext context) : IAg
             .OrderBy(s => s.Start)
             .ToList());
 
+    public Task<IReadOnlyList<OccupiedSlot>> ListAllBlocksAsync(Guid professionalId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<OccupiedSlot>>(AllOccupied.Where(s => Mine(s.EstablishmentId) && s.State == OccupiedSlot.BlockedState && s.ProfessionalId == professionalId).ToList());
+
     public Task<IReadOnlyList<NextAvailability>> ListNextAvailabilitiesAsync(Guid professionalId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<NextAvailability>>(AllNextAvailabilities.Where(n => Mine(n.EstablishmentId) && n.ProfessionalId == professionalId).ToList());
+
+    public Task<IReadOnlyList<Guid>> ListProfessionalsWithPublishedValueAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(AllNextAvailabilities.Where(n => Mine(n.EstablishmentId) && n.NextAvailableAt != null).Select(n => n.ProfessionalId).Distinct().ToList());
 
     public Task AddNextAvailabilityAsync(NextAvailability availability, CancellationToken cancellationToken = default)
     {

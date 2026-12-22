@@ -1,3 +1,4 @@
+using System.Reflection;
 using Healthy.Appointment.Api.Contracts;
 using Healthy.Appointment.Api.Controllers;
 using Healthy.Appointment.Application.Commands.BlockSlots;
@@ -8,6 +9,7 @@ using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Queries.ListAvailableSlots;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Web.Idempotency;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
@@ -102,5 +104,12 @@ public class AgendaControllersTests
         var result = await new AvailabilityRulesController().Delete(_delete.Object, Guid.NewGuid(), CancellationToken.None);
 
         result.ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(404);
+    }
+
+    [Fact]
+    public void Given_CreationActions_When_Reflected_Then_TheyCarryIdempotent()
+    {
+        typeof(AvailabilityRulesController).GetMethod(nameof(AvailabilityRulesController.Create))!.GetCustomAttribute<IdempotentAttribute>().ShouldNotBeNull();
+        typeof(SlotsController).GetMethod(nameof(SlotsController.Block))!.GetCustomAttribute<IdempotentAttribute>().ShouldNotBeNull();
     }
 }

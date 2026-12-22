@@ -234,6 +234,47 @@ public class AgendaViewModelTests
     }
 
     [Fact]
+    public async Task Given_ABlockWithAReason_When_Cached_Then_TheReasonIsNotStored()
+    {
+        var (model, api, cache, _) = Create("practitioner");
+        var block = Item(AgendaItemKind.Block, 22, 8) with { Label = "Hospitalisation" };
+        api.Handler = () => ApiResult<IReadOnlyList<AgendaItem>>.Success([block, Item(AgendaItemKind.Availability, 22, 10)]);
+
+        await model.InitializeAsync();
+
+        model.Days.SelectMany(d => d.Items).Single(i => i.Kind == AgendaItemKind.Block).Label.ShouldBe("Hospitalisation");
+        var cached = cache.Entries[Clinic].Snapshot.Items;
+        cached.Count.ShouldBe(2);
+        cached.Single(i => i.Kind == AgendaItemKind.Block).Label.ShouldBeNull();
+        System.Text.Json.JsonSerializer.Serialize(cache.Entries[Clinic]).ShouldNotContain("Hospitalisation");
+    }
+
+    [Fact]
+    public async Task Given_ADayShown_When_GoingToToday_Then_TheDateIsTodayInAbidjanAndTheAgendaIsRead()
+    {
+        var (model, api, _, _) = Create("practitioner");
+        await model.ShiftAsync(-1);
+
+        await model.GoToTodayAsync();
+
+        model.Date.ShouldBe(new DateOnly(2026, 12, 22));
+        api.Calls.Last().From.ShouldBe(new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task Given_ATokenWithoutProfessionalIdentity_When_ALonePractitionerLoads_Then_NoProfessionalIsReportedAndNothingIsRequested()
+    {
+        var tokens = new ActiveEstablishmentTests.Tokens { AccessToken = JwtClaimsTests.Token($$"""{"establishments":[{"id":"{{Clinic}}","roles":["practitioner"]}]}""") };
+        var api = new FakeAgendaApi();
+        var model = new AgendaViewModel(api, new ActiveEstablishmentService(tokens, new ActiveEstablishmentTests.MemoryStore()), new MemoryCache(), new FixedTimeProvider(Now));
+
+        await model.RefreshAsync();
+
+        model.ErrorKey.ShouldBe("agenda.no_professional");
+        api.Calls.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Given_NoConnectionAndACachedAgenda_When_Loading_Then_TheCacheIsShownWithItsDate()
     {
         var (model, api, cache, _) = Create("practitioner");

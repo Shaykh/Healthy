@@ -1,4 +1,5 @@
 using Healthy.Appointment.Application.IntegrationEvents;
+using Healthy.Appointment.Domain.Agenda;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Staff;
@@ -13,6 +14,8 @@ public sealed class ProjectionConsumersTests
     private static readonly DateTime T0 = new(2026, 12, 14, 6, 0, 0, DateTimeKind.Utc);
 
     private readonly AgendaWorld _world = new();
+    private static readonly Guid Leaver = Guid.NewGuid();
+
 
     private ActChangedIntegrationEvent Act(Guid actId, int minutes = 30, bool online = true, bool deleted = false, DateTime? at = null, Guid? establishment = null) => new()
     {
@@ -164,5 +167,100 @@ public sealed class ProjectionConsumersTests
 
         _world.Repository.AllSites.Count(s => s.Id == siteId).ShouldBe(1);
         _world.Repository.AllSites.Single(s => s.Id == siteId).Active.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("revoked")]
+    [InlineData("expired")]
+    public async Task Given_RevokedMembership_When_Consumed_Then_TheRulesAndBlocksOfThatEstablishmentAreDeleted(string status)
+    {
+        var handler = new MembershipChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
+        var membershipId = Guid.NewGuid();
+        _world.Repository.AllMemberships.Add(AgendaPractitioner.Create(membershipId, _world.Cabinet, Leaver, ["practitioner"], "active", T0));
+        _world.Repository.AllRules.Add(AvailabilityRule.Create(_world.Cabinet, Leaver, _world.CabinetSite, 1, TimeOnly.Parse("09:00"), TimeOnly.Parse("12:00"), [_world.Act30], true, null, null).Value);
+        _world.Repository.AllOccupied.Add(OccupiedSlot.CreateBlock(_world.Cabinet, Leaver, T0.AddDays(1), T0.AddDays(2), "x").Value);
+        _world.Repository.AllRules.Add(AvailabilityRule.Create(_world.Clinic, Leaver, _world.ClinicSite, 1, TimeOnly.Parse("09:00"), TimeOnly.Parse("12:00"), [_world.Act30], true, null, null).Value);
+        _world.Repository.AllOccupied.Add(OccupiedSlot.CreateBlock(_world.Clinic, Leaver, T0.AddDays(3), T0.AddDays(4), "y").Value);
+        _world.Repository.AllOccupied.Add(OccupiedSlot.CreateBlock(_world.Cabinet, _world.Professional, T0.AddDays(5), T0.AddDays(6), "z").Value);
+        var revocation = new MembershipChangedIntegrationEvent
+        {
+            MembershipId = membershipId,
+            ProfessionalId = Leaver,
+            Roles = ["practitioner"],
+            Status = status,
+            OccurredOn = T0.AddMinutes(1),
+            EstablishmentId = _world.Cabinet
+        };
+
+        await handler.HandleAsync(revocation, CancellationToken.None);
+
+        _world.Repository.AllRules.Count(r => r.EstablishmentId == _world.Cabinet && r.ProfessionalId == Leaver).ShouldBe(0);
+        _world.Repository.AllOccupied.Count(s => s.EstablishmentId == _world.Cabinet && s.ProfessionalId == Leaver).ShouldBe(0);
+        _world.Repository.AllRules.Count(r => r.EstablishmentId == _world.Clinic && r.ProfessionalId == Leaver).ShouldBe(1);
+        _world.Repository.AllOccupied.Count(s => s.EstablishmentId == _world.Clinic && s.ProfessionalId == Leaver).ShouldBe(1);
+        _world.Repository.AllOccupied.Count(s => s.ProfessionalId == _world.Professional).ShouldBe(1);
+
+        // Rejeu : plus rien à supprimer, l'autre établissement reste intact.
+        await handler.HandleAsync(revocation, CancellationToken.None);
+        _world.Repository.AllRules.Count(r => r.ProfessionalId == Leaver).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Given_PractitionerRoleRemoved_When_Consumed_Then_TheRulesAreDeleted()
+    {
+        var handler = new MembershipChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
+        var membership = _world.Repository.AllMemberships.First(m => m.EstablishmentId == _world.Cabinet && m.ProfessionalId == _world.Professional);
+        _world.AddRule(_world.Cabinet, _world.CabinetSite, 2, "09:00", "12:00", [_world.Act30]);
+
+        await handler.HandleAsync(
+            new MembershipChangedIntegrationEvent { MembershipId = membership.Id, ProfessionalId = _world.Professional, Roles = ["secretary"], Status = "active", OccurredOn = T0.AddMinutes(1), EstablishmentId = _world.Cabinet },
+            CancellationToken.None);
+
+        _world.Repository.AllRules.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_ActiveMembership_When_Consumed_Then_NothingIsDeleted()
+    {
+        var handler = new MembershipChangedIntegrationEventHandler(_world.Context, _world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<MembershipChangedIntegrationEventHandler>.Instance);
+        var membership = _world.Repository.AllMemberships.First(m => m.EstablishmentId == _world.Cabinet && m.ProfessionalId == _world.Professional);
+        _world.AddRule(_world.Cabinet, _world.CabinetSite, 2, "09:00", "12:00", [_world.Act30]);
+
+        await handler.HandleAsync(
+            new MembershipChangedIntegrationEvent { MembershipId = membership.Id, ProfessionalId = _world.Professional, Roles = ["practitioner"], Status = "active", OccurredOn = T0.AddMinutes(1), EstablishmentId = _world.Cabinet },
+            CancellationToken.None);
+
+        _world.Repository.AllRules.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Given_Suspension_When_Consumed_Then_RulesAndBlocksAreKept()
+    {
+        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        _world.AddRule(_world.Cabinet, _world.CabinetSite, 2, "09:00", "12:00", [_world.Act30]);
+        _world.Repository.AllOccupied.Add(OccupiedSlot.CreateBlock(_world.Cabinet, _world.Professional, T0.AddDays(5), T0.AddDays(6), "z").Value);
+
+        await suspended.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = _world.Professional, OccurredOn = T0 }, CancellationToken.None);
+
+        _world.Repository.AllRules.Count.ShouldBe(1);
+        _world.Repository.AllOccupied.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Given_ProfileOfAnUnknownProfessionalAndOlderSuspension_When_Consumed_Then_StateIsCreatedAndTheOlderEventIgnored()
+    {
+        var profile = new ProfessionalProfileChangedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, NullLogger<ProfessionalProfileChangedIntegrationEventHandler>.Instance);
+        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        var professional = Guid.NewGuid();
+
+        await profile.HandleAsync(new ProfessionalProfileChangedIntegrationEvent { ProfessionalId = professional, DisplayName = "Dr Yao", OccurredOn = T0 }, CancellationToken.None);
+        await suspended.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = professional, OccurredOn = T0.AddMinutes(10) }, CancellationToken.None);
+        var saves = _world.UnitOfWork.Saves;
+        await suspended.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = professional, Until = T0.AddDays(1), OccurredOn = T0.AddMinutes(5) }, CancellationToken.None);
+
+        var state = _world.Repository.AllStates.Single(s => s.Id == professional);
+        state.DisplayName.ShouldBe("Dr Yao");
+        state.SuspendedUntil.ShouldBeNull();
+        _world.UnitOfWork.Saves.ShouldBe(saves);
     }
 }

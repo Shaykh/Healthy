@@ -135,7 +135,7 @@ Livrer US-039 (disponibilités), US-040 (blocages), US-041 (agenda, portail pro 
 - [x] **Step 2:** plages (`create`, `update`, `delete`, `list`) avec vue système et verrou consultatif ; `Idempotency-Key` sur la création.
 - [x] **Step 3:** blocages (`blockSlots`, `unblockSlots`) sur la contrainte d'exclusion.
 - [x] **Step 4:** `listAvailableSlots` (anonyme, identifiant déterministe) ; mesure de CT-15-019 (créneaux).
-- [ ] **Step 5:** **point d'arrêt 2** (tâches 4 et 5).
+- [x] **Step 5:** **point d'arrêt 2** (tâches 4 et 5).
 
 ### Task 6: Agenda, prochaine disponibilité et Gateway (D7, D8, D13)
 
@@ -145,7 +145,7 @@ Livrer US-039 (disponibilités), US-040 (blocages), US-041 (agenda, portail pro 
 - [x] **Step 2:** `getAgenda` et ses droits (`IAccessGuard`, `own-agenda`) ; mesure de CT-15-019 (agenda).
 - [x] **Step 3:** prochaine disponibilité : recalcul sur changement, publication seulement si la valeur change, tâche horaire ; vérification avec Directory (intégration ou E2E).
 - [x] **Step 4:** routes de la Gateway ; `NotYetRouted` réduite ; cas E2E anonyme `listAvailableSlots`.
-- [ ] **Step 5:** **point d'arrêt 3** (tâche 6).
+- [x] **Step 5:** **point d'arrêt 3** (tâche 6).
 
 ### Task 7: Portail pro, Disponibilités et Agenda (D9)
 
@@ -175,13 +175,13 @@ Livrer US-039 (disponibilités), US-040 (blocages), US-041 (agenda, portail pro 
 
 - [x] **Step 1:** jeu D11 par l'API, idempotent.
 - [x] **Step 2:** parcours E2E CT-15-017.
-- [ ] **Step 3:** **point d'arrêt 4** (tâches 7 à 10), recette manuelle possible.
+- [x] **Step 3:** **point d'arrêt 4** (tâches 7 à 10), recette manuelle possible.
 
 ### Task 11: Documentation et campagne (D15, D16)
 
 **Files:** documentation de D15 ; note, cahier et matrice ; `planning/README.md`.
 
-- [ ] **Step 1:** documentation alignée ; `ci-local.sh` complet.
+- [x] **Step 1:** documentation alignée ; `ci-local.sh` complet.
 - [ ] **Step 2:** campagne de recette sur le cluster k3s (portail pro, web patient) et sur téléphone en USB (application Patient, Seneya Pro).
 - [ ] **Step 3:** **point d'arrêt 5** (tâche 11), revue de fin d'itération, PR.
 

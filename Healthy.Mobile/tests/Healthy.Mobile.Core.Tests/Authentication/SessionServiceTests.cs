@@ -170,4 +170,42 @@ public class SessionServiceTests
         _store.Session.ShouldBeNull();
         service.AccessToken.ShouldBeNull();
     }
+
+    [Fact]
+    public async Task Given_ExpiredOrRevokedOrClosedSession_When_Cleared_Then_SessionClearedIsRaised()
+    {
+        var raised = 0;
+
+        _store.Session = new StoredSession("old", Now.AddDays(-91));
+        var expired = CreateService();
+        expired.SessionCleared += (_, _) => raised++;
+        await expired.DecideAsync();
+        raised.ShouldBe(1);
+
+        _store.Session = new StoredSession("refresh-1", Now.AddDays(-1));
+        _auth.NextRefresh = new RefreshResult(RefreshStatus.Refused);
+        var revoked = CreateService();
+        revoked.SessionCleared += (_, _) => raised++;
+        await revoked.UnlockAsync();
+        raised.ShouldBe(2);
+
+        _store.Session = new StoredSession("refresh-2", Now.AddDays(-1));
+        var closed = CreateService();
+        closed.SessionCleared += (_, _) => raised++;
+        await closed.SignOutAsync();
+        raised.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Given_AValidSession_When_Deciding_Then_SessionClearedIsNotRaised()
+    {
+        _store.Session = new StoredSession("refresh-1", Now.AddHours(-1));
+        var service = CreateService();
+        var raised = false;
+        service.SessionCleared += (_, _) => raised = true;
+
+        await service.DecideAsync();
+
+        raised.ShouldBeFalse();
+    }
 }

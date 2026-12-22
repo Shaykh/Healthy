@@ -156,4 +156,13 @@ public sealed class AgendaDomainTests
         state.ApplyProfile("Dr Test", now).ShouldBeTrue();
         state.DisplayName.ShouldBe("Dr Test");
     }
+
+    [Fact]
+    public void Given_TooLongReason_When_CreatingABlock_Then_InvalidBlock()
+    {
+        var from = new DateTime(2026, 12, 21, 8, 0, 0, DateTimeKind.Utc);
+
+        OccupiedSlot.CreateBlock(Establishment, Professional, from, from.AddHours(2), new string('x', 501)).Error.Code.ShouldBe("appointment.invalid_block");
+        OccupiedSlot.CreateBlock(Establishment, Professional, from, from.AddHours(2), "  " + new string('x', 500) + "  ").IsSuccess.ShouldBeTrue();
+    }
 }

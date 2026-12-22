@@ -20,6 +20,7 @@ public sealed class NextAvailabilityHostedServiceTests
     private readonly Mock<INextAvailabilityGate> _gate = new();
     private readonly Mock<INextAvailabilityRecalculator> _recalculator = new();
     private readonly Mock<IProfessionalWindowsReader> _windows = new();
+    private readonly Mock<IAgendaRepository> _repository = new();
     private readonly Healthy.Shared.Infrastructure.Establishments.EstablishmentContext _context = new();
     private readonly NextAvailabilityHostedService _sut;
 
@@ -27,6 +28,7 @@ public sealed class NextAvailabilityHostedServiceTests
     {
         _windows.Setup(w => w.ListProfessionalEstablishmentsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([(_clinic, _first), (_cabinet, _second)]);
+        _repository.Setup(r => r.ListProfessionalsWithPublishedValueAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
         _gate.Setup(g => g.TryRunAsync(It.IsAny<Guid>(), It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()))
             .Returns<Guid, Func<CancellationToken, Task>, CancellationToken>(async (_, work, token) =>
             {
@@ -39,9 +41,10 @@ public sealed class NextAvailabilityHostedServiceTests
 
         var services = new ServiceCollection();
         services.AddScoped(_ => _windows.Object);
+        services.AddScoped(_ => _repository.Object);
         services.AddScoped(_ => _gate.Object);
         services.AddScoped(_ => _recalculator.Object);
-        services.AddScoped(sp => new NextAvailabilityRefresher(sp.GetRequiredService<INextAvailabilityGate>(), sp.GetRequiredService<INextAvailabilityRecalculator>(), NullLogger<NextAvailabilityRefresher>.Instance));
+        services.AddScoped(sp => new NextAvailabilityRefresher(sp.GetRequiredService<IAgendaRepository>(), sp.GetRequiredService<INextAvailabilityGate>(), sp.GetRequiredService<INextAvailabilityRecalculator>(), NullLogger<NextAvailabilityRefresher>.Instance));
         var provider = services.BuildServiceProvider();
 
         _sut = new NextAvailabilityHostedService(provider.GetRequiredService<IServiceScopeFactory>(), _context, TimeProvider.System, NullLogger<NextAvailabilityHostedService>.Instance);
@@ -77,6 +80,65 @@ public sealed class NextAvailabilityHostedServiceTests
 
         processed.ShouldBe(1);
         _recomputed.ShouldBe([(_cabinet, _second)]);
+    }
+
+    [Fact]
+    public async Task Given_AStoredValueWithoutAnyRule_When_RunningOnce_Then_TheProfessionalIsRecomputedToo()
+    {
+        var orphan = Guid.NewGuid();
+        _repository.Setup(r => r.ListProfessionalsWithPublishedValueAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _context.EstablishmentId == _clinic ? [orphan, _first] : []);
+
+        var processed = await _sut.RunOnceAsync(CancellationToken.None);
+
+        processed.ShouldBe(3);
+        _recomputed.ShouldBe([(_clinic, _first), (_cabinet, _second), (_clinic, orphan)], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task Given_TheListingOfStoredValuesFails_When_RunningOnce_Then_TheRulesBasedPairsAreStillProcessed()
+    {
+        _repository.Setup(r => r.ListProfessionalsWithPublishedValueAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("boom"));
+
+        (await _sut.RunOnceAsync(CancellationToken.None)).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Given_TheServiceIsStarted_When_TheFirstPassRuns_Then_EveryPairIsRecomputedBeforeTheFirstTick()
+    {
+        await _sut.StartAsync(CancellationToken.None);
+        await WaitUntilAsync(() => _recomputed.Count >= 2);
+        await _sut.StopAsync(CancellationToken.None);
+
+        _recomputed.ShouldBe([(_clinic, _first), (_cabinet, _second)]);
+    }
+
+    [Fact]
+    public async Task Given_TheFirstPassFails_When_TheServiceRuns_Then_TheErrorIsLoggedAndTheServiceStopsCleanly()
+    {
+        var calls = 0;
+        _windows.Setup(w => w.ListProfessionalEstablishmentsAsync(It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                calls++;
+                throw new InvalidOperationException("boom");
+            });
+
+        await _sut.StartAsync(CancellationToken.None);
+        await WaitUntilAsync(() => calls >= 1);
+        await _sut.StopAsync(CancellationToken.None);
+
+        calls.ShouldBe(1);
+        _recomputed.ShouldBeEmpty();
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!condition() && DateTime.UtcNow < deadline)
+            await Task.Delay(10);
+
+        condition().ShouldBeTrue("The condition was not met within 10 seconds.");
     }
 
     [Fact]

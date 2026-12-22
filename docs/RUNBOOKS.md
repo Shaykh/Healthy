@@ -494,7 +494,7 @@ dotnet run -- rebuild-search
 3. **Directory**, republier les fiches vers Patient : `dotnet Healthy.Directory.Api.dll rebuild-search --republish`. Après le recalcul, la commande écrit un `directory.listing-changed` pour **chaque** cible publiée (`published = true`) et chaque cible connue non publiée (établissements, praticiens ayant un profil ; `published = false`), même sans changement. Volume : une ligne d'outbox par cible. Le consommateur de Patient est un upsert par (nature, cible), daté : rejouer l'étape est sans effet de bord. Le service Directory doit être démarré pour publier.
 4. Attendre la file `patient.directory.listing-changed`, puis contrôler : `GET /api/v1/directory/search` trouve un praticien antérieur à l'itération 14, et `POST /api/v1/patients/me/favorites` réussit pour lui.
 
-`staff.act-changed` n'a aucun autre consommateur réalisé (Appointment : prévu, itération 15) : la republication n'a pas d'effet de bord ailleurs (test d'architecture `ActRepublicationNoSideEffectTests`). **Recette k3s** : les commandes se lancent dans les pods existants, sans manifeste ni Job supplémentaire :
+`staff.act-changed` est consommé par Directory et, depuis l'itération 15, par Appointment (projection `Acts`) : la republication n'a pas d'effet de bord sur les rendez-vous ni sur les périodes occupées (tests `ActRepublicationNoSideEffectTests`). **Recette k3s** : les commandes se lancent dans les pods existants, sans manifeste ni Job supplémentaire :
 
 ```bash
 kubectl -n healthy exec deploy/staff-api -- dotnet Healthy.Staff.Api.dll republish-directory
@@ -523,6 +523,71 @@ curl -X PUT http://localhost:5160/api/v1/admin/coverage/catalog \
 Format du fichier : `source` (200 caractères au plus), `referenceDate` (`AAAA-MM-JJ`, non future), `coveredServices` (au moins une prestation : `code` unique, `label`, `patientShareRate` de 0 à 1), `conventionedEstablishmentIds` (UUID uniques des établissements conventionnés, éventuellement aucun). Toute erreur renvoie `400` `compliance.invalid_coverage_catalog` et **rien** n'est écrit. Le jeu **fictif** de recette est `docs/realisation/recette/donnees/catalogue-cmu-recette.json` (remplacer les identifiants d'établissements par ceux de la recette). Commande jouée le 18/12/2026 sur la pile Compose : `200`, nouvelle version visible dans l'historique (`/api/v1/admin/coverage/catalog/versions`) ; les identifiants du fichier sont des valeurs fictives, le jeu de données de recette (voir plus bas) les remplace par ceux des établissements créés.
 
 L'import écrit dans une seule transaction la version, la ligne `import-coverage-catalog` du journal d'audit (voir « Consulter le journal d'audit ») et l'événement `compliance.coverage-catalog-imported` (outbox), consommé par Directory pour `accepts_cmu` des fiches ; un rejeu avec la même `Idempotency-Key` ne crée pas de deuxième version. **Lire** : `GET /api/v1/coverage/catalog` (anonyme ; `404` `compliance.coverage_catalog_missing` avant tout import) et `GET /api/v1/admin/coverage/catalog/versions` (historique, `platform_admin`). Revenir à une version précédente : réimporter son contenu (une nouvelle version est créée).
+
+## Agenda et disponibilités (itération 15)
+
+Appointment tient l'agenda de la plateforme (plages, blocages, créneaux calculés, prochaine disponibilité). Contrat : [README du service](../Healthy.Appointment/README.md) ; décisions : [note de l'itération 15](realisation/implementation-notes/iteration-15.md).
+
+### Rôle système `healthy_appointment_system` sur un volume ou un cluster déjà initialisé
+
+Le rôle lit les deux vues système `professional_availability_windows` et `professional_occupied_periods` (chevauchement entre établissements, RG-033 ; ni `SUPERUSER`, ni `BYPASSRLS`). `docker/postgres/init.sh` ne s'exécute qu'à la **création** du volume : sur un PostgreSQL existant (poste de développement, cluster k3s de recette), le rôle se crée **à la main, avant** de lancer la migration `AddAgenda`. Cette migration n'accorde ses droits (vues, colonnes de `AvailabilityRules` et de `Slots`, politiques `system_read_windows` et `system_read_occupied`) **que si le rôle existe** et, sinon, émet un `WARNING` PostgreSQL (`healthy_appointment_system is missing: system grants skipped`) qui apparaît dans le journal du Job `migrations` (REV-15-002) : à rechercher avant de poursuivre (`kubectl -n healthy logs job/migrations | grep -i "is missing"`). Sans le rôle, les routes de plages et de créneaux échouent (connexion du contexte système refusée).
+
+1. **Clé du mot de passe** : `HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD`, dans `.env` (développement, valeur de `.env.example` : `healthy_appointment_system_dev`) et dans `deploy/secrets.recette.env` (recette). `create-secrets-recette.sh` **refuse** un fichier sans cette clé (« Missing value ») ; ne pas relancer `--init` (il refuse d'écraser le fichier, et regénérerait tous les mots de passe) : ajouter la ligne à la main, puis rejouer le script pour mettre à jour le Secret `healthy-secrets` :
+
+```bash
+echo "HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD=$(openssl rand -base64 33 | tr -d '/+=\n' | cut -c1-32)" >> deploy/secrets.recette.env
+bash deploy/scripts/create-secrets-recette.sh
+```
+
+2. **Créer le rôle** (superutilisateur `postgres`), puis les droits de connexion et l'extension, avec le **même** mot de passe que le Secret ou `.env` :
+
+```bash
+# Pile Compose (conteneur healthy-postgres) ; HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD exporté dans le shell
+docker exec -i healthy-postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres -v pw="$HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD" <<'SQL'
+CREATE ROLE healthy_appointment_system LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'pw';
+SQL
+docker exec -i healthy-postgres psql -v ON_ERROR_STOP=1 -U postgres -d HealthyAppointment < docker/postgres/init-appointment.sql
+
+# Cluster k3s de recette : même SQL dans le pod PostgreSQL
+PW=$(kubectl -n healthy get secret healthy-secrets -o jsonpath='{.data.HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD}' | base64 -d)
+kubectl -n healthy exec -i sts/postgres -- psql -v ON_ERROR_STOP=1 -U postgres -d postgres -v pw="$PW" <<'SQL'
+CREATE ROLE healthy_appointment_system LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'pw';
+SQL
+kubectl -n healthy exec -i sts/postgres -- psql -v ON_ERROR_STOP=1 -U postgres -d HealthyAppointment < docker/postgres/init-appointment.sql
+```
+
+3. **Migrer** (`--context AppointmentDbContext`, voir « Migrations de bases de données » ; sur k3s, le Job `migrations` par `deploy/scripts/deploy-local-images.sh --build --restart`), puis redémarrer `appointment-api` (il lit la clé au démarrage : `kubectl -n healthy rollout restart deploy/appointment-api`).
+4. **Si la migration `AddAgenda` a déjà été appliquée sans le rôle** : créer le rôle (étape 2), puis accorder les droits à la main, en superutilisateur, dans `HealthyAppointment` :
+
+```sql
+GRANT SELECT ON professional_availability_windows TO healthy_appointment_system;
+GRANT SELECT ("ProfessionalId", "EstablishmentId", "Weekday", "StartTime", "EndTime", "ValidFrom", "ValidTo") ON "AvailabilityRules" TO healthy_appointment_system;
+CREATE POLICY system_read_windows ON "AvailabilityRules" FOR SELECT TO healthy_appointment_system USING (true);
+GRANT SELECT ON professional_occupied_periods TO healthy_appointment_system;
+GRANT SELECT ("ProfessionalId", "Start", "End") ON "Slots" TO healthy_appointment_system;
+CREATE POLICY system_read_occupied ON "Slots" FOR SELECT TO healthy_appointment_system USING (true);
+```
+
+5. **Contrôle** : `SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'healthy_appointment_system';` (faux, faux) ; `GET /api/v1/slots?professionalId=<id>&actId=<id>` répond `200` (liste vide si le praticien n'a pas de plage), non une erreur serveur.
+
+Un cluster où seule la clé du Secret a été ajoutée, sans le rôle, voit `appointment-api` démarrer mais échouer à la première lecture d'un créneau ou à la première création de plage (authentification du rôle refusée).
+
+### Rattrapage des sites (`publish-sites`)
+
+Appointment valide le site d'une plage à partir de sa projection `Sites`, alimentée par `directory.site-changed`. Après la mise en service de l'itération 15 sur un environnement qui a déjà des sites (ou après une perte de messages), une création de plage répond `400` `appointment.invalid_availability_rule` (site inconnu) tant que la projection est vide. Rattrapage : `dotnet Healthy.Directory.Api.dll publish-sites` (k3s : `kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll publish-sites`), détaillé dans « Annuaire : projection de recherche et `rebuild-search` ». De même, les **actes**, **appartenances** et **noms affichés** ne parviennent à Appointment que par `staff.act-changed`, `staff.membership-changed` et `staff.professional-profile-changed` : un environnement antérieur les reçoit par `dotnet Healthy.Staff.Api.dll republish-directory` (même procédure d'amorçage que l'annuaire, étape 1), à jouer **après** le déploiement d'Appointment (ses files existent alors). Les paramètres d'établissement (`directory.establishment-settings-changed`) sont rejoués par la modification d'un paramètre ; à défaut, Appointment applique les défauts de 60 jours d'horizon et 2 heures de délai.
+
+### Prochaine disponibilité : recalcul horaire et rattrapage
+
+- **Publication** : `appointment.slots-changed` (par praticien et par site) est écrit dans l'outbox **seulement si la valeur calculée change** (création, modification ou suppression d'une plage, blocage, levée, projections modifiées). La table `NextAvailabilities` garde la dernière valeur publiée.
+- **Tâche horaire** : un service hébergé d'Appointment (période d'une heure) recalcule chaque couple (établissement, praticien) qui a des plages, sous un verrou `FOR UPDATE SKIP LOCKED` (deux instances ne traitent pas le même praticien) ; elle fait avancer la valeur quand le temps passe (un créneau entre dans l'horizon, le premier créneau est dépassé) et rattrape un recalcul qui avait échoué après l'enregistrement d'une plage. Elle reprend aussi les praticiens qui n'ont plus de plage mais gardent une valeur publiée non nulle (recalcul échoué à la suppression de leur dernière plage, REV-15-003) ; limite : seuls les établissements qui ont encore au moins une plage sont parcourus (le rôle système ne lit que les vues). Un recalcul sans changement ne publie rien.
+- **Révocation d'une appartenance** : quand `staff.membership-changed` retire à un praticien son appartenance active de praticien (`revoked`, `expired` ou rôle retiré), Appointment supprime ses plages et ses blocages de cet établissement et recalcule la prochaine disponibilité (REV-15-001) ; une suspension ne supprime rien. Une suppression par erreur se rattrape en recréant les plages.
+- **Forcer un recalcul** : redémarrer le pod `appointment-api` (la tâche s'exécute au démarrage, puis toutes les heures) ou, pour un seul praticien, modifier puis rétablir une de ses plages. La liste des valeurs : `SELECT "ProfessionalId", "SiteId", "NextAvailableAt", "PublishedAt" FROM "NextAvailabilities";` (sous le rôle `healthy_migrator`, la RLS s'applique par établissement : positionner `SET app.establishment_id = '<id>'` ou lire en superutilisateur).
+- **Désactiver** : `Agenda__NextAvailability__Enabled=false` (variable d'environnement du déploiement `appointment-api`, ou `Agenda:NextAvailability:Enabled` dans `appsettings`) ; à réserver à une instance de maintenance ou à un test : sans la tâche, une valeur nulle ne devient jamais non nulle sans événement.
+- **Côté annuaire** : `directory.search_entries.next_available_at` suit `appointment.slots-changed` ; le tri par disponibilité et le filtre « disponible avant » en dépendent. Si un message est perdu (DLQ `directory.appointment.slots-changed.dlq`), rejouer la DLQ (« Rejouer un message de la DLQ ») ou, plus simplement, forcer le recalcul ci-dessus après avoir fait modifier la valeur (la publication n'a lieu qu'au changement : un recalcul identique ne republie pas). **Limite** : il n'existe pas de commande de republication totale ; une valeur perdue pour un praticien dont rien ne change se corrige en modifiant puis rétablissant une plage.
+
+### Heure locale et fuseau
+
+Plages et créneaux sont en heure locale `Africa/Abidjan` (`Agenda:TimeZone`, UTC+0 sans changement d'heure) ; une date sans fuseau reçue par `GET /slots` est lue comme UTC. Changer le fuseau recalcule les créneaux à la volée mais ne republie les prochaines disponibilités qu'au prochain changement ou à la prochaine passe horaire.
 
 ## Jeu de données de recette (itération 14, D13)
 

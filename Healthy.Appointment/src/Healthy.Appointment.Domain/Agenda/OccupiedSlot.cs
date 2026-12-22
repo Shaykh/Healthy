@@ -18,6 +18,9 @@ public sealed class OccupiedSlot : Entity, IEstablishmentScoped
     /// <summary>État bloqué par le praticien ou le secrétariat (US-040).</summary>
     public const string BlockedState = "blocked";
 
+    /// <summary>Longueur maximale du motif d'un blocage (colonne <c>Reason</c>).</summary>
+    public const int MaxReasonLength = 500;
+
     private OccupiedSlot()
     {
     }
@@ -49,7 +52,11 @@ public sealed class OccupiedSlot : Entity, IEstablishmentScoped
         if (to <= from)
             return Result.Failure<OccupiedSlot>(AgendaErrors.InvalidBlock("The end of the block must be after its start."));
 
-        return Result.Success(Create(establishmentId, professionalId, null, from, to, BlockedState, string.IsNullOrWhiteSpace(reason) ? null : reason.Trim()));
+        var trimmed = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (trimmed is { Length: > MaxReasonLength })
+            return Result.Failure<OccupiedSlot>(AgendaErrors.InvalidBlock($"The reason cannot exceed {MaxReasonLength} characters."));
+
+        return Result.Success(Create(establishmentId, professionalId, null, from, to, BlockedState, trimmed));
     }
 
     /// <summary>Crée une période occupée d'un état donné (rendez-vous, retenue) ; réservée à l'itération 16 et aux tests.</summary>

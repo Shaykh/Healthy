@@ -1962,7 +1962,7 @@ paths:
     get:
       operationId: listAvailableSlots
       summary: Lister les créneaux libres d'un praticien pour un acte
-      description: 'Route publique (anonyme), soumise à la limitation de débit des routes publiques. Les créneaux libres sont calculés à la demande (D3) à partir des plages réservables en ligne, de la durée de l''acte, de l''horizon et du délai minimal de l''établissement (RG-030, RG-031), moins les périodes occupées ; seul l''état `free` est servi ; heures en `Africa/Abidjan` (RG-048). `professionalId` et `actId` sont obligatoires, `siteId` restreint à un lieu. Fenêtre `from` à `to` : par défaut les 7 jours à partir de maintenant, au plus 31 jours. Refus `400` `appointment.invalid_slot_query` : paramètre obligatoire absent, `to` avant `from`, fenêtre de plus de 31 jours. Un praticien ou un acte inconnu, non publié ou non réservable en ligne renvoie une liste vide.'
+      description: 'Route publique (anonyme), soumise à la limitation de débit des routes publiques. Les créneaux libres sont calculés à la demande (D3) à partir des plages réservables en ligne, de la durée de l''acte, de l''horizon et du délai minimal de l''établissement (RG-030, RG-031), moins les périodes occupées ; seul l''état `free` est servi ; heures en `Africa/Abidjan` (RG-048). `professionalId` et `actId` sont obligatoires, `siteId` restreint à un lieu. Fenêtre `from` à `to` : par défaut les 7 jours à partir de maintenant, au plus 31 jours. Refus `400` `appointment.invalid_slot_query` : paramètre obligatoire absent, `to` avant `from`, fenêtre de plus de 31 jours. Liste vide pour un praticien inconnu, suspendu ou sans appartenance active de praticien dans l''établissement, et pour un acte inconnu, supprimé, d''un autre praticien ou non réservable en ligne. Aucun critère de publication de la fiche n''est appliqué (Appointment ne tient pas cette projection).'
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -4783,6 +4783,7 @@ components:
           format: date-time
         reason:
           type: string
+          maxLength: 500
       required:
       - professionalId
       - from

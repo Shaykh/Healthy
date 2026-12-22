@@ -126,4 +126,12 @@ public sealed class BlockHandlersTests
         new BlockSlotsCommandValidator().Validate(new BlockSlotsCommand(Guid.Empty, Day, Day.AddHours(1), null)).IsValid.ShouldBeFalse();
         new UnblockSlotsCommandValidator().Validate(new UnblockSlotsCommand(Guid.Empty)).IsValid.ShouldBeFalse();
     }
+
+    [Fact]
+    public async Task Given_ReasonOver500Characters_When_Blocked_Then_InvalidBlockFromTheDomain()
+    {
+        var result = await Blocker(Practitioner).HandleAsync(new BlockSlotsCommand(_world.Professional, Day.AddHours(8), Day.AddHours(10), new string('x', 501)), CancellationToken.None);
+
+        result.Error.Code.ShouldBe("appointment.invalid_block");
+    }
 }

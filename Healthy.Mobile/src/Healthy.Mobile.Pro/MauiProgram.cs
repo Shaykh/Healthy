@@ -35,11 +35,17 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAuthenticationService, OidcAuthenticationService>();
         builder.Services.AddSingleton<IDeviceUnlock, BiometricDeviceUnlock>();
         // Même règle de décision que l'application Patient (SessionPolicy, Core) ; seule la durée change : 12 heures (session du realm).
-        builder.Services.AddSingleton(provider => new SessionService(
-            provider.GetRequiredService<IAuthenticationService>(),
-            provider.GetRequiredService<ISecureTokenStore>(),
-            provider.GetRequiredService<IDeviceUnlock>(),
-            maxAge: SessionPolicy.ProfessionalMaxAge));
+        builder.Services.AddSingleton(provider =>
+        {
+            var session = new SessionService(
+                provider.GetRequiredService<IAuthenticationService>(),
+                provider.GetRequiredService<ISecureTokenStore>(),
+                provider.GetRequiredService<IDeviceUnlock>(),
+                maxAge: SessionPolicy.ProfessionalMaxAge);
+            // Session expirée, révoquée ou fermée : le dernier agenda mémorisé est effacé avec elle (REV-15-007).
+            session.SessionCleared += (_, _) => provider.GetRequiredService<IAgendaCache>().Clear();
+            return session;
+        });
         builder.Services.AddSingleton<IAccessTokenSource>(provider => provider.GetRequiredService<SessionService>());
         builder.Services.AddSingleton<AccountViewModel>();
 

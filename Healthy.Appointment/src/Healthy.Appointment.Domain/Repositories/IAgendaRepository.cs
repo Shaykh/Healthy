@@ -83,8 +83,14 @@ public interface IAgendaRepository
     /// <summary>Blocages (périodes <c>blocked</c>) de l'établissement actif qui recoupent <c>[from, to)</c>, pour les praticiens donnés ou, si <see langword="null"/>, tous (agenda, D7).</summary>
     Task<IReadOnlyList<OccupiedSlot>> ListBlocksAsync(IReadOnlyCollection<Guid>? professionalIds, DateTime from, DateTime to, CancellationToken cancellationToken = default);
 
+    /// <summary>Tous les blocages (périodes <c>blocked</c>) du praticien dans l'établissement actif, passés et futurs (suppression à la révocation de l'appartenance).</summary>
+    Task<IReadOnlyList<OccupiedSlot>> ListAllBlocksAsync(Guid professionalId, CancellationToken cancellationToken = default);
+
     /// <summary>Dernières prochaines disponibilités publiées du praticien dans l'établissement actif (une ligne par site).</summary>
     Task<IReadOnlyList<NextAvailability>> ListNextAvailabilitiesAsync(Guid professionalId, CancellationToken cancellationToken = default);
+
+    /// <summary>Praticiens de l'établissement actif dont une valeur publiée n'est pas nulle (rattrapage de la tâche horaire quand leur dernière plage a disparu).</summary>
+    Task<IReadOnlyList<Guid>> ListProfessionalsWithPublishedValueAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Ajoute la valeur publiée d'un site (enregistrée par l'unité de travail).</summary>
     Task AddNextAvailabilityAsync(NextAvailability availability, CancellationToken cancellationToken = default);

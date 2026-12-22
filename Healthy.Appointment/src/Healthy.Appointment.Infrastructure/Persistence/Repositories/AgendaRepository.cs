@@ -124,8 +124,16 @@ public sealed class AgendaRepository(AppointmentDbContext context) : IAgendaRepo
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<OccupiedSlot>> ListAllBlocksAsync(Guid professionalId, CancellationToken cancellationToken = default) =>
+        await context.Slots.Where(s => s.State == OccupiedSlot.BlockedState && s.ProfessionalId == professionalId).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<NextAvailability>> ListNextAvailabilitiesAsync(Guid professionalId, CancellationToken cancellationToken = default) =>
         await context.NextAvailabilities.Where(n => n.ProfessionalId == professionalId).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ListProfessionalsWithPublishedValueAsync(CancellationToken cancellationToken = default) =>
+        await context.NextAvailabilities.Where(n => n.NextAvailableAt != null).Select(n => n.ProfessionalId).Distinct().ToListAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task AddNextAvailabilityAsync(NextAvailability availability, CancellationToken cancellationToken = default) =>

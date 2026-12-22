@@ -69,9 +69,10 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 1 : trace de réalisation | Steps 1 à 3 faits ; **Step 4 (D17) non fait** : constats à relever par l'utilisateur (voir « Avancement Task 1 ») |
 | Task 2 : cahier de recette | Step 1 fait (voir « Avancement Task 2 ») |
 | Task 3 : contrat | Steps 1 à 5 faits ; contrat validé par l'utilisateur le 21/12/2026 (voir « Décisions de l'utilisateur au point d'arrêt 1 ») |
-| Tasks 4 et 5 | Steps 1 à 5 faits ; point d'arrêt 2 validé et commité (`632d5cb`) |
+| Tasks 4 et 5 | Steps 1 à 5 faits ; point d'arrêt 2 validé et commité (`632d5cb`) ; Task 6 : point d'arrêt 3 validé et commité (`cf540f5`) |
 | Task 6 | Steps 1 à 4 faits ; décisions validées par l'utilisateur le 22/12/2026 (voir « Décisions de l'utilisateur au point d'arrêt 3 ») ; Step 5 (point d'arrêt 3) : pile complète et E2E sous WSL |
-| Tasks 7 à 11 | À faire |
+| Tasks 7 à 10 | Faites ; point d'arrêt 4 validé et commité (`cd67684`) ; contrat complété par `getAgendaResources`, `onlineBooking` et authentification mobile mutualisée (voir « Point d'arrêt 4 ») |
+| Task 11 | Step 1 (documentation, seuils de couverture) faite ; Step 2 (campagne manuelle, par l'utilisateur) et Step 3 (point d'arrêt 5, revue, PR) à faire |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 15
 
@@ -137,11 +138,11 @@ Choix de forme faits à la rédaction du contrat (à confirmer par l'utilisateur
 
 1. **`actIds` obligatoire** dans `AvailabilityRuleInput` (au moins un acte) : D2 ne dit pas ce que signifie une liste absente ; `onlineBooking` vaut `true` par défaut ; `validFrom` et `validTo` facultatifs (plage sans borne).
 2. **Heures `HH:mm`** (`startTime`, `endTime`, motif `^([01][0-9]|2[0-3]):[0-5][0-9]$`) en heure locale d'Abidjan ; `weekday` de 1 (lundi) à 7 (dimanche).
-3. **Codes d'erreur ajoutés au-delà de D2** : `appointment.availability_rule_not_found` (`updateAvailabilityRule`, `deleteAvailabilityRule`), `appointment.block_not_found` (`unblockSlots`), `appointment.invalid_block` (`blockSlots`, `to` non postérieur à `from`) ; `appointment.agenda_not_allowed` et `appointment.professional_not_found` appliqués aussi aux routes de plages et de blocages (D2 les prévoit pour `getAgenda`).
+3. **Codes d'erreur ajoutés au-delà de D2** : `appointment.availability_rule_not_found` (`updateAvailabilityRule`, `deleteAvailabilityRule`), `appointment.block_not_found` (`unblockSlots`), `appointment.invalid_block` (`blockSlots`, `to` non postérieur à `from`, ou motif de plus de 500 caractères après `Trim`, REV-15-004) ; `appointment.agenda_not_allowed` et `appointment.professional_not_found` appliqués aussi aux routes de plages et de blocages (D2 les prévoit pour `getAgenda`).
 4. **`getAgenda`** : `professionalIds` en liste séparée par des virgules (`style: form`, `explode: false`) ; `from` et `to` obligatoires, 42 jours au plus, `400` `appointment.invalid_agenda_query` (décision du 21/12/2026) ; `professionalIds` absent : le praticien connecté, ou tous ceux de l'établissement pour le secrétariat, l'accueil et l'administrateur.
 5. **`Agenda.availability`** : occurrences **datées** (`AgendaAvailability` : règle, praticien, site, `start`, `end`, `onlineBooking`), déroulées pour la période.
 6. **Extensions de `Problem`** : `conflicts` (liste d'`AvailabilityConflict` : `weekday`, `startTime`, `endTime`, `sameEstablishment`) et `appointments` (liste de `ConflictingAppointment` : `id`, `start`), comme `missingDocuments`.
-7. **`listAvailableSlots`** : un praticien ou un acte inconnu, non publié ou non réservable en ligne renvoie une liste vide (pas de `404`, pour ne rien révéler).
+7. **`listAvailableSlots`** : un praticien inconnu, suspendu ou sans appartenance active de praticien, un acte inconnu, supprimé, d'un autre praticien ou non réservable en ligne renvoie une liste vide (pas de `404`, pour ne rien révéler) ; **aucun critère de publication de la fiche** n'est appliqué (REV-15-005, limite assumée : voir les corrections de la revue de fin 1).
 8. **`blockSlots`** répond `201` avec un `Block` (`Slot` n'est plus utilisé pour les blocages) ; l'ancien champ `Agenda.blockedSlots` disparaît (aucun consommateur : la route n'était pas servie).
 9. **`healthy-pro-mobile` et jeton hors ligne** : voir « Ecarts au plan », point 3 ; tranché : pas de jeton hors ligne.
 10. **Clôture des itérations 13 et 14** (D17) : constats CT-14-023 et CT-14-024 / CT-13-026 partie 1 à relever.
@@ -376,3 +377,120 @@ Les décisions 1 à 5 « à faire valider » ci-dessus sont **acceptées** par l
 - Cas manuel de non-régression Patient ajouté au cahier (Campagne mobile, étape 9).
 
 **Validations rejouées en fin de point d'arrêt** (orchestrateur, pile complète) : E2E 55 sur 55 (dont `AgendaJourneyE2ETests`), Seed 4 sur 4 (`E2E__SeedEnabled=true`), intégration Appointment 65 sur 65, APK Release Patient 47 Mo et Pro 32 Mo compilés et sans trafic en clair (contrôle du job `mobile` rejoué). Fork lot B : Core.Tests 436, ArchitectureTests 38, `dotnet format` Mobile propre, builds Android Release Patient et Pro réussis, aapt2 OK ; fork lot A (avec ses ajouts) : Core.Tests 438, ArchitectureTests 38.
+
+## Task 11, étape 1 : documentation et seuils de couverture (22/12/2026)
+
+**Documentation alignée** : `CLAUDE.md` (puce « Agenda et disponibilités », commande de migration générique avec `--context <Service>DbContext`), `README.md` (Appointment, Gateway, Seneya Pro, migration d'Appointment avec `--context`), `Healthy.Appointment/README.md` (routes, rôle système, `Agenda:TimeZone`, `Agenda:NextAvailability:Enabled`, événements publiés et consommés), `Healthy.Mobile/README.md` (authentification mutualisée dans UI, clés de session), `docs/RUNBOOKS.md` (section « Agenda et disponibilités » : création du rôle `healthy_appointment_system` sur un volume ou un cluster déjà initialisé, rattrapage des sites, recalcul horaire, ligne sur `staff.act-changed` corrigée), catalogue (statuts « Réalisé » de `directory.site-changed`, de `appointment.slots-changed` et des consommateurs d'Appointment ; `ProfessionalStates` pour `staff.professional-suspended` et `staff.professional-profile-changed`), DAT § 7 (écarts 6 à 11 : verrou de session, noms PascalCase, clé de `establishment_practitioners`, deux vues système, lecture des périodes occupées, index partiel reporté), matrice (noms de tests réels, « bout en bout » pour US-020 c2, US-022 c2, US-023 c1), cahier (types, noms de tests, statuts « OK (CI) », prérequis de la campagne).
+
+**Seuils de couverture** (cliquet, mesure comme la CI : `reportgenerator`, mêmes filtres, dans une copie isolée du dépôt car un testhost concurrent verrouillait les DLL de l'arbre commun et faussait la mesure d'Appointment) :
+
+| Solution | Mesure | Seuil avant | Seuil après |
+| --- | --- | --- | --- |
+| Appointment | 90,1 % (2 272 lignes sur 2 522) ; **93,6 % (2 391 sur 2 554) après les corrections de la revue de fin 1** | 93 | 93 (inchangé, marge de 0,6 point) |
+| Directory | 77,5 % | 77 | 77 |
+| Gateway | 89,2 % | 88 | **89** |
+| Shared | 70,09 % | 60 | **70** (marge de 0,09 point) |
+| Mobile.Core | 97,1 % (2 786 sur 2 868) ; **98,4 % (2 828 sur 2 873) après les corrections de la revue de fin 1** | 98 | 98 (inchangé, marge de 0,4 point) |
+| Web `backoffice` (`angular.json`) | lignes 91,67 %, branches 79,05 % | 91 / 77 | 91 / **79** |
+| Web `shared` | lignes 99,25 %, branches 94,64 % | 99 / 94 | inchangés |
+| Web `patient-web` | lignes 99,35 %, branches 100 % | 98 / 100 | **99** / 100 |
+| Web `pro-portal` | lignes 99,6 %, branches 100 % | 98 / 100 | **99** / 100 |
+
+Cause de la baisse d'Appointment : `AgendaRepository`, `NextAvailabilityGate`, `ProfessionalLock` et `ProfessionalWindowsReader` (SQL, verrous, vues système) ne sont exercés que par les tests d'intégration, ainsi que des branches des contrôleurs de plages et de blocages ; même situation que Patient à l'itération 14. Mobile.Core : le code d'agenda et d'établissement actif ajouté à la Task 9 n'est pas entièrement couvert. **Aucun seuil n'est baissé.**
+
+## Corrections de la revue de fin 1 (22/12/2026)
+
+Revue : [iteration-15-fin-revue-1.md](../revues/iteration-15-fin-revue-1.md) (REV-15-001 à 007 ; REV-15-008 corrigé par la Task 11 étape 1). Chaque correction a commencé par un test rouge, sauf REV-15-002 (texte SQL et documentation) et la couverture. Les tests d'intégration sont écrits et exécutés sous WSL (voir les validations plus bas).
+
+### REV-15-001 (Majeur) : plages d'une appartenance révoquée
+
+- **Cause** : `MembershipChangedIntegrationEventHandler` ne mettait à jour que la projection ; les plages et les blocages du praticien restaient dans la vue système et bloquaient en `409` ses nouvelles plages ailleurs (RG-033), sans que personne puisse les supprimer (`404` faute d'appartenance active).
+- **Décision de l'utilisateur (22/12/2026)** : à la révocation, supprimer les plages **et** les blocages du praticien dans cet établissement, puis recalculer ; une suspension ne supprime rien.
+- **Correction** : après application de l'événement, si le professionnel n'a plus d'appartenance **active de praticien** dans l'établissement (statut `revoked` ou `expired`, ou rôle `practitioner` retiré ; vérifié sur toutes ses appartenances de l'établissement par `IsActivePractitioner`), le consommateur supprime ses plages (`ListRulesAsync`, `RemoveRule`) et ses blocages (nouvelle méthode `IAgendaRepository.ListAllBlocksAsync`, passés et futurs, état `blocked` seulement ; les périodes réservées ou retenues, qui n'existent pas avant l'itération 16, ne sont jamais supprimées ici), enregistre, puis recalcule (publication par outbox seulement si la valeur change). Le rejeu et l'événement plus ancien sont sans effet. Règle reportée dans le catalogue (`staff.membership-changed`), le runbook (section « Agenda et disponibilités ») et le cahier (CT-15-014).
+- **Tests** : `ProjectionConsumersTests` (révoqué et expiré : plages et blocages de l'établissement supprimés, ceux de l'autre établissement et d'un autre praticien intacts, rejeu sans effet ; rôle praticien retiré ; appartenance active : rien ; suspension : rien) ; intégration `AgendaApiTests.Given_ARevokedMembershipInOneEstablishment_When_CreatingTheSameHoursInAnother_Then_AcceptedAndTheOtherEstablishmentIsUntouched` (409 avant la révocation, 201 après, liste des plages et agenda du secrétariat de A sans le praticien, plages de B intactes).
+- **Fichiers** : `MembershipChangedIntegrationEventHandler.cs`, `IAgendaRepository.cs`, `AgendaRepository.cs`, `AgendaFakes.cs`, `ProjectionConsumersTests.cs`, `AgendaApiTests.cs`, catalogue, `RUNBOOKS.md`, cahier.
+
+### REV-15-002 (Majeur) : rôle système absent
+
+- **Cause** : le bloc `DO` de `AddAgenda` sautait sans bruit les `GRANT` et les deux politiques quand le rôle n'existait pas.
+- **Correction** : branche `ELSE RAISE WARNING 'healthy_appointment_system is missing: system grants skipped (see docs/RUNBOOKS.md, section Agenda)'`. **Modification en place de la migration commitée `AddAgenda`** : indispensable ici, car un avertissement n'a de sens que dans la migration qui saute les droits (une nouvelle migration idempotente n'aurait pu avertir qu'après coup et aurait dupliqué les politiques) ; la migration n'est appliquée que sur des postes de développement et sur la recette future, et l'itération n'est pas fusionnée (précédent du point d'arrêt 2) ; EF ne compare pas le contenu d'une migration appliquée, donc aucune action sur les bases déjà migrées (leur rattrapage est dans le runbook). Runbook : la procédure écrite à la Task 11 (ordre rôle, Secret, migrations ; SQL de rattrapage ; contrôle) est conservée et complétée par la recherche de l'avertissement dans le journal du Job `migrations`. Le prérequis de la campagne k3s (cahier, « Prérequis », point 1) la référence déjà.
+- **Test** : `AgendaModelAndMigrationTests` vérifie la présence du `RAISE WARNING`.
+- **Fichiers** : `20261221183322_AddAgenda.cs`, `AgendaModelAndMigrationTests.cs`, `RUNBOOKS.md`. **Non joué** : la procédure sur le cluster k3s (campagne, étape 2 de la Task 11).
+
+### REV-15-003 : valeur publiée jamais corrigée après suppression de la dernière plage
+
+- **Cause** : la tâche horaire ne parcourait que les couples de la vue des plages.
+- **Correction** : `NextAvailabilityHostedService.RunOnceAsync` ajoute, pour chaque établissement connu de la vue, les praticiens qui ont une valeur publiée non nulle (`IAgendaRepository.ListProfessionalsWithPublishedValueAsync`, lue sous le contexte de l'établissement, donc sous RLS et sans nouveau droit du rôle système, par `NextAvailabilityRefresher.ListPublishedAsync`) ; un échec de cette lecture est journalisé et n'arrête pas la passe. **Limite** : un établissement qui n'a plus aucune plage n'est plus connu du rôle système, la reprise n'a pas lieu (limite 12).
+- **Tests** : `NextAvailabilityHostedServiceTests` (praticien sans plage repris, échec de la lecture sans effet sur les autres, démarrage du service, échec de la première passe) ; intégration `AgendaReadAndAvailabilityTests.Given_AStoredValueWithoutAnyRule_When_TheHourlyTaskRuns_Then_NullIsPublished` (un collègue garde une plage dans l'établissement).
+- **Fichiers** : `NextAvailabilityHostedService.cs`, `NextAvailabilityRefresher.cs`, `IAgendaRepository.cs`, `AgendaRepository.cs`, tests, runbook.
+
+### REV-15-004 : motif de blocage de plus de 500 caractères
+
+- **Constat nuancé** : `BlockSlotsCommandValidator` (`MaximumLength(500)`, motif non rogné) renvoyait déjà `400` `common.validation`, pas un `500` ; mais ce code diffère de `appointment.invalid_block` que promet le contrat pour un blocage invalide.
+- **Correction (voie a, demandée par l'orchestrateur)** : la règle `MaximumLength(500)` est retirée du validateur ; `OccupiedSlot.CreateBlock` refuse un motif de plus de 500 caractères après `Trim` (`appointment.invalid_block`, constante `MaxReasonLength`), comme `to` avant `from` ; `BlockInput.reason` porte `maxLength: 500` au contrat. Clients : Angular inchangé ; Kiota : `kiota-lock.json` et `SlotsRequestBuilder.cs` (description de REV-15-005), repassés en LF (le script PowerShell écrit du CRLF sous Windows, la CI Linux du LF).
+- **Tests** : Domain `Given_TooLongReason_When_CreatingABlock_Then_InvalidBlock` ; Application `Given_ReasonOver500Characters_When_Blocked_Then_InvalidBlockFromTheDomain` ; intégration `Given_AReasonOf501Characters_When_Blocking_Then_400InvalidBlock`.
+- **Fichiers** : `OccupiedSlot.cs`, `BlockSlotsCommandValidator.cs`, `AgendaDomainTests.cs`, `BlockHandlersTests.cs`, `AgendaApiTests.cs`, `openapi.yaml`, client Kiota.
+
+### REV-15-005 : promesse « non publié » de `listAvailableSlots`
+
+- **Correction (contrat et note alignés sur le code, aucun critère nouveau)** : la description de `listAvailableSlots` énumère les critères réellement appliqués (praticien inconnu, suspendu ou sans appartenance active de praticien ; acte inconnu, supprimé, d'un autre praticien ou non réservable en ligne) et dit qu'aucun critère de publication de la fiche n'est appliqué ; choix de forme 7 de la note corrigé. **Limite assumée à soumettre à l'utilisateur** : ajouter le critère demanderait une projection `directory.listing-changed` dans Appointment (limite 13).
+- **Vérification** : `ContractCoverageTests` d'Appointment vert ; client Angular sans écart, Kiota : description seulement.
+- **Fichiers** : `openapi.yaml`, cette note, client Kiota.
+
+### REV-15-006 : `Idempotency-Key` sans test
+
+- **Tests** : `AgendaControllersTests.Given_CreationActions_When_Reflected_Then_TheyCarryIdempotent` (`[Idempotent]` sur `AvailabilityRulesController.Create` et `SlotsController.Block`) ; intégration `AgendaApiTests.Given_NoIdempotencyKey_When_CreatingARuleOrABlock_Then_400` (`idempotency.key_required`). Noms reportés dans CT-15-015. Aucun changement de code : l'attribut était présent.
+
+### REV-15-007 : motif des blocages en clair dans le cache mobile
+
+- **Correction** : `AgendaViewModel` ne mémorise plus le libellé (motif) des blocages (le mot « Blocage » suffit hors connexion ; en ligne le motif reste affiché) ; `SessionService` lève `SessionCleared` chaque fois que la session locale est effacée (déconnexion, expiration à 12 heures au démarrage ou au déverrouillage, session révoquée) et `MauiProgram` de Pro y branche `IAgendaCache.Clear()`. Pas de chiffrement : le motif n'est pas stocké.
+- **Tests** (Core) : `Given_ABlockWithAReason_When_Cached_Then_TheReasonIsNotStored`, `Given_ExpiredOrRevokedOrClosedSession_When_Cleared_Then_SessionClearedIsRaised`, `Given_AValidSession_When_Deciding_Then_SessionClearedIsNotRaised`. Le branchement de `MauiProgram` n'est couvert que par le build Release de Pro.
+- **Fichiers** : `AgendaViewModel.cs`, `SessionService.cs`, `Healthy.Mobile.Pro/MauiProgram.cs`, tests.
+
+### Couverture unitaire (bloquante en CI)
+
+Mesure comme la CI (`dotnet test --collect:"XPlat Code Coverage"`, `reportgenerator` aux mêmes filtres, **dans une copie isolée du dépôt**) : Appointment **90,1 % avant, 93,6 % après** (2 391 lignes sur 2 554 ; seuil 93), Mobile.Core **97,1 % avant, 98,4 % après** (2 828 sur 2 873 ; seuil 98). **Aucune exclusion nouvelle, aucun seuil baissé.** Tests ajoutés : `AgendaRepositoryTests` (base InMemory : filtres, ordre, établissement actif, valeurs publiées), `AgendaControllersFlowTests` (plages et blocages : `201` avec `Location`, `200`, `204`, problèmes `404` et `409`), tests de la tâche horaire (démarrage, échec de passe), de `UpdateAvailabilityRuleCommandHandler` (refus, heures, site et acte invalides), des consommateurs de profil et de suspension (état créé, événement plus ancien) ; Mobile.Core : erreurs et statuts de `AgendaApi`, index de cache corrompu, `GoToToday`, praticien sans identité, enregistrement de `AddActiveEstablishment`. Les classes purement SQL (`NextAvailabilityGate`, `ProfessionalLock`, `ProfessionalWindowsReader`) restent couvertes par l'intégration seule.
+
+### Validations des corrections
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "Category!=Integration"` | Domain 120, Application 239, Infrastructure 51, Architecture 17, Api 54 : tout vert |
+| `dotnet test Healthy.Gateway/Healthy.Gateway.slnx --filter "Category!=Integration"` | 88 sur 88 |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` / `Healthy.Mobile.ArchitectureTests` | 456 sur 456 / 38 sur 38 |
+| Intégration Appointment sous WSL | 69 sur 69 (65 avant la revue ; 4 tests ajoutés) |
+| `dotnet format` Appointment et Mobile (`--verify-no-changes`) | propre |
+| `dotnet build Healthy.Mobile.Pro -f net10.0-android -c Release` + `aapt2` | 0 erreur ; APK Pro 33 Mo, aucune référence à `networkSecurityConfig` ni `usesCleartextTraffic` |
+| Clients régénérés | Angular sans écart ; Kiota : `kiota-lock.json` et `SlotsRequestBuilder.cs` |
+
+## État constaté (22/12/2026, avant la recette)
+
+- **Tâches 1 à 10 faites**, points d'arrêt 1 à 4 validés et commités (`cd67684`) ; Task 11 étape 1 faite ; campagne manuelle (étape 2) non jouée.
+- **Exécutions locales** : E2E 55 sur 55 (dont `AgendaJourneyE2ETests`), `Seed` 4 sur 4, intégration Appointment 65 sur 65 (69 sur 69 après les corrections de la revue de fin 1) et Directory 65 sur 65, tests unitaires des solutions touchées verts, APK Release Patient (47 Mo) et Pro (32 Mo) sans trafic en clair. **`ci-local.sh` complet non rejoué** à cette étape (revue de fin et CI de la PR à venir).
+- **Critères d'acceptation** : 1 à 7 prouvés par les tests automatisés (volets manuels à la campagne) ; **critère 8** : couverture d'Appointment (93,6 %) et de Mobile.Core (98,4 %) remise au-dessus du cliquet par les corrections de la revue de fin 1 (mesure dans une copie isolée) ; CI de la PR non encore vue.
+
+## Limites restantes
+
+1. **APK Patient au-delà de 40 Mo** (47 à 49 Mo) : avertissement du job `mobile`, non bloquant jusqu'à l'itération 19 ; Pro à 32 Mo.
+2. **`onlineBooking` des fiches par rebuild** : la valeur provient de `PublicActs` ; un environnement qui a perdu des `staff.act-changed` doit exécuter `republish-directory` (runbook).
+3. **Noms d'établissement dans Seneya Pro** lus à la fiche publique ; fiche non publiée : 8 premiers caractères de l'identifiant.
+4. **Paramètre `view` de `getAgenda`** accepté et ignoré (choix d'affichage).
+5. **Index partiel des périodes bloquées** non réalisé, reporté à l'itération 19 (agenda d'un mois en 11 à 20 ms).
+6. **Rendez-vous vides** dans l'agenda jusqu'à l'itération 16 ; US-039 c2 volet secrétariat renvoyé à l'itération 16 ; refus de blocage avec liste prouvé par des périodes posées par les tests.
+7. **Directory sans modification ni désactivation de site** : `directory.site-changed` n'est publié qu'à la création et par `publish-sites` ; `Active` vaut toujours `true`.
+8. **Tests écrits après le code** à plusieurs étapes (Tasks 4 à 10), aucun rouge préalable prouvé ; consigné aux sections concernées.
+9. **Deux enregistrements par écriture de l'agenda** (décision du 22/12/2026) ; la tâche horaire rattrape un recalcul échoué.
+10. **Clôture des itérations 13 et 14 (D17)** toujours à constater par l'utilisateur (CT-15-020).
+11. **Couverture** : Appointment (93,6 %) et Mobile.Core (98,4 %) au-dessus du cliquet après la revue de fin 1 ; `NextAvailabilityGate`, `ProfessionalLock`, `ProfessionalWindowsReader` et `AppointmentUnitOfWork` ne sont toujours exercés que par les tests d'intégration (aucune exclusion de couverture ajoutée).
+12. **Prochaine disponibilité sans plage** : la tâche horaire ne parcourt que les établissements qui ont encore au moins une plage (la vue système est la seule lecture hors RLS) ; une valeur publiée non nulle d'un praticien dont la dernière plage a disparu dans un établissement **sans aucune autre plage** n'est reprise que par un recalcul explicite (REV-15-003, limite **acceptée par l'utilisateur le 22/12/2026**).
+13. **Publication de la fiche** : `listAvailableSlots` ne vérifie pas que la fiche du praticien ou de l'établissement est publiée (REV-15-005) ; le critère demanderait une projection `directory.listing-changed` dans Appointment. Limite **acceptée par l'utilisateur le 22/12/2026**, critère reporté à l'itération 16 (réservation).
+
+## Décision de sortie proposée
+
+L'itération 15 est **en recette**, non close. Conditions restantes : (1) campagne manuelle jouée par l'utilisateur (cluster k3s reconstruit avec le rôle `healthy_appointment_system`, téléphone en USB) et décision de recette ; (2) revue de fin d'itération traitée ; (3) couverture d'Appointment et de Mobile.Core au-dessus du cliquet (faite, voir plus haut) ; CI de la PR verte et `ci-local.sh` complet ; (4) D17 constatée (CT-14-023, CT-14-024 et CT-13-026 partie 1). La fusion de la PR n'est proposée qu'à ces conditions.
+
+### CI locale de fin d'itération
+
+`scripts/ci-local/ci-local-wsl.sh` construit désormais la pile complète deux images à la fois (`COMPOSE_BAKE=false`, `COMPOSE_PARALLEL_LIMIT`, défaut 2), puis la démarre : la machine virtuelle WSL du poste (7 Go) a gelé au point d'arrêt 3 quand toutes les images se construisaient en parallèle.
+
+Résultat de `ci-local.sh` (22/12/2026, arbre de travail avec les corrections de revue) : tests unitaires et couverture des 11 solutions au-dessus des seuils (Appointment 93,6 %, Shared 70 %, Gateway 89,2 %, Directory 77,4 %, Mobile.Core au-dessus de 98 %), web (client, builds, tests, lint, couleurs, favicon), mobile (Core, architecture, format, APK Release Patient et Pro sans trafic en clair), k8s, gitleaks, semgrep, keycloak, intégration des 10 solutions (dont Appointment 69/69, Directory 65/65), pile complète et E2E 55/55 : verts. Trois écarts, traités : (1) `AnonymousRateLimitingTests` de la Gateway en échec sous la charge du run parallèle (fenêtre de débit écoulée, `502` au lieu de `429`), 88/88 rejoué seul ; (2) audit NuGet : avis `GHSA-r5w3-c3gf-w53h` (YamlDotNet < 18.1.2, publié le 02/12/2026, dépendance de test de `Healthy.Shared.Testing`) : **YamlDotNet passé de 18.1.0 à 18.1.2** dans `Directory.Packages.props` (accord de l'utilisateur), plus aucun paquet vulnérable dans les 12 solutions, tests de Shared et Gateway verts ; (3) contrôle du client Kiota : écart attendu tant que la description de `listAvailableSlots` (REV-15-005) n'est pas commitée (`SlotsRequestBuilder.cs`, `kiota-lock.json`).

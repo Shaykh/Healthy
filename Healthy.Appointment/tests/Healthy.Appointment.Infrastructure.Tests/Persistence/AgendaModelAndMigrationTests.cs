@@ -68,6 +68,7 @@ public sealed class AgendaModelAndMigrationTests
 
         sql.ShouldContain("CREATE VIEW professional_availability_windows WITH (security_invoker = true)");
         sql.ShouldContain("IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'healthy_appointment_system')");
+        sql.ShouldContain("RAISE WARNING 'healthy_appointment_system is missing"); // REV-15-002 : un rôle absent est signalé, jamais ignoré en silence
         sql.ShouldContain("GRANT SELECT ON professional_availability_windows TO healthy_appointment_system");
         sql.ShouldContain("CREATE VIEW professional_occupied_periods WITH (security_invoker = true)");
         sql.ShouldContain("GRANT SELECT ON professional_occupied_periods TO healthy_appointment_system");

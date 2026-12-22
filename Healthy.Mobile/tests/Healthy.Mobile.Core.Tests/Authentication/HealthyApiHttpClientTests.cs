@@ -1,6 +1,7 @@
 using System.Net;
 using Healthy.Mobile.Core.Api;
 using Healthy.Mobile.Core.Authentication;
+using Healthy.Mobile.Core.Tests.Establishments;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Shouldly;
@@ -128,5 +129,25 @@ public class HealthyApiHttpClientTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             throw _exception;
+    }
+
+    [Fact]
+    public async Task Given_ActiveEstablishmentRegistered_When_CallingTheApi_Then_TheEstablishmentHeaderIsPosted()
+    {
+        var clinic = ActiveEstablishmentTests.Clinic;
+        var stub = new StubHandler(body: """{"items":[]}""");
+        var services = new ServiceCollection();
+        services.AddSingleton<IAccessTokenSource>(new ActiveEstablishmentTests.Tokens { AccessToken = ActiveEstablishmentTests.TokenFor((clinic, ["practitioner"])) });
+        services.AddSingleton<Healthy.Mobile.Core.Establishments.IActiveEstablishmentStore>(new ActiveEstablishmentTests.MemoryStore());
+        services.Configure<HealthyApiOptions>(o => o.BaseUrl = "http://gateway.test:5160");
+        services.AddHealthyApiClient();
+        services.AddActiveEstablishment();
+        services.AddHttpClient(HealthyApiClientFactory.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => stub);
+        using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<Healthy.Mobile.Core.Api.Generated.HealthyApiClient>().Api.V1.Coverage.Catalog.GetAsync();
+
+        provider.GetRequiredService<Healthy.Mobile.Core.Establishments.IActiveEstablishment>().CurrentId.ShouldBe(clinic);
+        stub.LastRequest!.Headers.GetValues("X-Establishment-Id").ShouldBe([clinic.ToString()]);
     }
 }

@@ -108,6 +108,67 @@ public class AgendaApiAndCacheTests
     }
 
     [Fact]
+    public async Task Given_AServerErrorWithoutProblem_When_Reading_Then_TheGenericCodeOfTheStatusIsReturned()
+    {
+        var (api, _) = Create(_ => Json("oops", HttpStatusCode.InternalServerError, "text/plain"));
+
+        var agenda = await api.GetAgendaAsync(Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1));
+        var practitioners = await api.ListPractitionersAsync();
+
+        agenda.Problem!.Status.ShouldBe(500);
+        agenda.Problem.Code.ShouldBe(ApiProblemReader.GenericCodeFor(500));
+        practitioners.Problem!.Status.ShouldBe(500);
+        practitioners.Problem.Code.ShouldBe(ApiProblemReader.GenericCodeFor(500));
+    }
+
+    [Fact]
+    public async Task Given_NoConnection_When_Reading_Then_ABadGatewayProblemIsReturnedForBothRoutes()
+    {
+        var (api, _) = Create(_ => throw new HttpRequestException("down"));
+
+        var agenda = await api.GetAgendaAsync(Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1));
+        var practitioners = await api.ListPractitionersAsync();
+
+        agenda.Problem!.Status.ShouldBe(502);
+        practitioners.Problem!.Status.ShouldBe(502);
+        agenda.Problem.IsConnectivity().ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("pending_payment")]
+    [InlineData("pending")]
+    [InlineData("confirmed")]
+    [InlineData("arrived")]
+    [InlineData("in_consultation")]
+    [InlineData("completed")]
+    [InlineData("cancelled")]
+    [InlineData("no_show")]
+    [InlineData("expired")]
+    public async Task Given_AnAppointmentOfEachStatus_When_Reading_Then_TheContractStatusNameIsKept(string status)
+    {
+        var body = $$"""{"appointments":[{"start":"2026-12-22T09:00:00Z","end":"2026-12-22T09:30:00Z","status":"{{status}}"}]}""";
+        var (api, _) = Create(_ => Json(body));
+
+        var result = await api.GetAgendaAsync(Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1));
+
+        result.Value!.ShouldHaveSingleItem().Status.ShouldBe(status);
+    }
+
+    [Fact]
+    public void Given_ACorruptIndex_When_Saving_Then_TheIndexIsRebuilt()
+    {
+        var kv = new MemoryStoreKv();
+        kv.Set("agenda.cache.index", "{ not json");
+        var cache = new StoredAgendaCache(kv);
+        var establishment = Guid.NewGuid();
+
+        cache.Save(establishment, new CachedAgenda(new AgendaSnapshot(establishment, Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1), []), DateTimeOffset.UtcNow));
+        cache.Clear();
+
+        cache.Load(establishment).ShouldBeNull();
+    }
+
+    [Fact]
     public void Given_AnAgenda_When_Cached_Then_ItIsReadBackPerEstablishment()
     {
         var kv = new MemoryStoreKv();

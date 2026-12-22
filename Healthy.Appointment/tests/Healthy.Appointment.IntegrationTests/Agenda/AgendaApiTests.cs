@@ -4,8 +4,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Healthy.Appointment.Domain.Agenda;
 using Healthy.Appointment.IntegrationTests.Infrastructure;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.Establishments;
+using Healthy.Shared.IntegrationEvents.Staff;
 using Healthy.Shared.Testing.Containers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 namespace Healthy.Appointment.IntegrationTests.Agenda;
@@ -391,5 +395,87 @@ public sealed class AgendaApiTests(PostgreSqlFixture postgres) : IAsyncLifetime
         timings.Sort();
         Console.WriteLine($"CT-15-019 slots (7 days, 2 establishments, 15 runs, HTTP included): median {timings[timings.Count / 2]} ms, max {timings[^1]} ms");
         timings[timings.Count / 2].ShouldBeLessThan(250, "D14 targets 100 ms of service time; the bound includes the in-process HTTP hop.");
+    }
+
+    [Fact]
+    public async Task Given_ARevokedMembershipInOneEstablishment_When_CreatingTheSameHoursInAnother_Then_AcceptedAndTheOtherEstablishmentIsUntouched()
+    {
+        var professional = Guid.NewGuid();
+        var cabinet = await _database.SeedEstablishmentAsync(professional);
+        var clinic = await _database.SeedEstablishmentAsync(professional);
+        (await CreateRuleAsync(cabinet, Rule(cabinet, 1, "08:00", "12:00"))).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await CreateRuleAsync(clinic, Rule(clinic, 2, "08:00", "12:00"))).StatusCode.ShouldBe(HttpStatusCode.Created);
+        var monday = DateTime.UtcNow.Date.AddDays(14);
+        var block = await _client.SendAsAsync(
+            AgendaIdentity.Practitioner(professional, cabinet.EstablishmentId), HttpMethod.Post, "/api/v1/slots/block",
+            new { professionalId = professional, from = monday.AddHours(13), to = monday.AddHours(15), reason = "x" }, idempotent: true);
+        block.StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await CreateRuleAsync(clinic, Rule(clinic, 1, "09:00", "10:00"))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        await RevokeAsync(cabinet, professional);
+
+        (await CreateRuleAsync(clinic, Rule(clinic, 1, "09:00", "10:00"))).StatusCode.ShouldBe(HttpStatusCode.Created);
+        var cabinetRules = await _client.SendAsAsync(AgendaIdentity.Secretary(cabinet.EstablishmentId), HttpMethod.Get, $"/api/v1/availability-rules");
+        (await cabinetRules.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength().ShouldBe(0);
+        var agenda = await _client.SendAsAsync(
+            AgendaIdentity.Secretary(cabinet.EstablishmentId), HttpMethod.Get,
+            $"/api/v1/agenda?from={Uri.EscapeDataString(monday.ToString("O"))}&to={Uri.EscapeDataString(monday.AddDays(1).ToString("O"))}");
+        agenda.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await agenda.Content.ReadAsStringAsync()).ShouldNotContain(professional.ToString());
+        var clinicRules = await _client.SendAsAsync(AgendaIdentity.Secretary(clinic.EstablishmentId), HttpMethod.Get, $"/api/v1/availability-rules");
+        (await clinicRules.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength().ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Given_NoIdempotencyKey_When_CreatingARuleOrABlock_Then_400()
+    {
+        var professional = Guid.NewGuid();
+        var e = await _database.SeedEstablishmentAsync(professional);
+        var me = AgendaIdentity.Practitioner(professional, e.EstablishmentId);
+
+        var rule = await _client.SendAsAsync(me, HttpMethod.Post, "/api/v1/availability-rules", Rule(e, 1, "08:00", "12:00"));
+        var block = await _client.SendAsAsync(me, HttpMethod.Post, "/api/v1/slots/block", new { professionalId = professional, from = DateTime.UtcNow.AddDays(9), to = DateTime.UtcNow.AddDays(10) });
+
+        foreach (var response in new[] { rule, block })
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("idempotency.key_required");
+        }
+    }
+
+    [Fact]
+    public async Task Given_AReasonOf501Characters_When_Blocking_Then_400InvalidBlock()
+    {
+        var professional = Guid.NewGuid();
+        var e = await _database.SeedEstablishmentAsync(professional);
+        var from = DateTime.UtcNow.Date.AddDays(20);
+
+        var response = await _client.SendAsAsync(
+            AgendaIdentity.Practitioner(professional, e.EstablishmentId), HttpMethod.Post, "/api/v1/slots/block",
+            new { professionalId = professional, from, to = from.AddHours(2), reason = new string('x', 501) }, idempotent: true);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().ShouldBe("appointment.invalid_block");
+    }
+
+    private async Task RevokeAsync(SeededAgendaEstablishment establishment, Guid professional)
+    {
+        var accessor = new EstablishmentContext();
+        Guid membershipId;
+        await using (var context = _database.NewAppContext(accessor))
+        using (accessor.Use(establishment.EstablishmentId))
+            membershipId = (await context.EstablishmentPractitioners.SingleAsync(m => m.ProfessionalId == professional)).Id;
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<MembershipChangedIntegrationEvent>>();
+        await handler.HandleAsync(new MembershipChangedIntegrationEvent
+        {
+            MembershipId = membershipId,
+            ProfessionalId = professional,
+            Roles = ["practitioner"],
+            Status = "revoked",
+            EstablishmentId = establishment.EstablishmentId,
+            OccurredOn = DateTime.UtcNow.AddMinutes(5)
+        });
     }
 }
