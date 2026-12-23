@@ -1,4 +1,5 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoService } from '@jsverse/transloco';
@@ -41,6 +42,7 @@ const PROFILE: ProfessionalPublicProfile = {
 describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
   let api: FakeApi;
   let screen: ScreenHarness;
+  let routed: ComponentFixture<unknown>;
 
   /** Deux créneaux libres : au début de la fenêtre demandée (08:00) et le lendemain (09:00). */
   const slotsOf = (p: { from: string; actId: string }): Slot[] => [
@@ -69,6 +71,7 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/directory/professionals/p-1');
+    routed = harness.fixture;
     screen = new ScreenHarness(harness.fixture);
     await screen.settle();
   };
@@ -378,6 +381,59 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
 
         expect(Date.parse(requests().at(-1)!.from) - Date.parse(today())).toBe(175 * DAY);
         expect(screen.el.querySelector<HTMLButtonElement>('.slot-picker__next')?.disabled).toBe(true);
+      });
+
+      /** Sélecteur de créneaux de la fiche : ses sorties sont émises directement pour éprouver les bornes, que les boutons désactivés masquent. */
+      const picker = (): { previousWindow: { emit(): void }; nextWindow: { emit(): void } } =>
+        routed.debugElement.query(By.css('app-ui-slot-picker')).componentInstance;
+
+      it('Given_TheFirstWindow_When_APreviousWindowIsRequestedAnyway_Then_NothingIsRequested', async () => {
+        await open(SINGLE_ACT);
+
+        picker().previousWindow.emit();
+        await screen.settle();
+
+        expect(requests()).toHaveLength(1);
+      });
+
+      it('Given_TheLargestBookingHorizon_When_ANextWindowIsRequestedAnyway_Then_NothingIsRequested', async () => {
+        await open(SINGLE_ACT);
+        for (let i = 0; i < 25; i++) {
+          await screen.click('.slot-picker__next');
+        }
+
+        picker().nextWindow.emit();
+        await screen.settle();
+
+        expect(requests()).toHaveLength(26);
+      });
+
+      it('Given_AWindowThreeDaysAhead_When_ReducedDataIsTurnedOffAndPreviousDaysIsClicked_Then_TheWindowStopsAtToday', async () => {
+        localStorage.setItem(REDUCED_DATA_KEY, 'true');
+        await open(SINGLE_ACT);
+        await screen.click('.slot-picker__next');
+        TestBed.inject(ReducedData).set(false);
+        await screen.settle();
+
+        await screen.click('.slot-picker__previous');
+
+        expect(requests().at(-1)!.from).toBe(today());
+      });
+
+      it('Given_AWindowThatHasBecomePast_When_TheSlotsAreReadAgain_Then_TheWindowStartsToday', async () => {
+        await open(SINGLE_ACT);
+        vi.useFakeTimers({ toFake: ['Date'] });
+        try {
+          // Page laissée ouverte : dix jours plus tard, la fenêtre d'origine est passée.
+          vi.setSystemTime(Date.now() + 10 * DAY);
+
+          TestBed.inject(ReducedData).set(true);
+          await screen.settle();
+
+          expect(requests().at(-1)!.from).toBe(today());
+        } finally {
+          vi.useRealTimers();
+        }
       });
     });
   });
