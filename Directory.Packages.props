@@ -40,7 +40,7 @@
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.6" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.6" />
     <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.6" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.6" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
     <!-- Alignée sur la charge de travail maui-android installée (10.0.110) ; à relever avec elle. -->
     <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.110" />
