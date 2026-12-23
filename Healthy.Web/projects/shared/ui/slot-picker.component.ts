@@ -9,12 +9,22 @@ import { abidjanDayKey, abidjanDayLabel, abidjanTime, addDays, DayKey } from './
  * Sélecteur de créneaux (US-030, D10) : une rangée de jours (7, ou 3 en mode « données réduites »), puis les heures libres du jour
  * choisi, en heure d'Abidjan (RG-048). Le composant n'appelle aucune API : l'appelant fournit les créneaux de la fenêtre et reçoit
  * le créneau choisi. Un jour sans créneau est désactivé, jamais masqué ; le jour courant de la sélection est annoncé (`aria-pressed`).
+ * Les boutons « Jours précédents » et « Jours suivants » demandent à l'appelant de déplacer la fenêtre (ANO-15-004) : il en garde
+ * les bornes (`canGoBack`, `canGoForward`) et relit les créneaux.
  */
 @Component({
   selector: 'app-ui-slot-picker',
   imports: [TranslocoPipe],
   template: `
     <div class="slot-picker">
+      <div class="slot-picker__nav">
+        <button type="button" class="slot-picker__previous" [disabled]="loading() || !canGoBack()" (click)="previousWindow.emit()">
+          {{ 'ui.slotPicker.previous' | transloco }}
+        </button>
+        <button type="button" class="slot-picker__next" [disabled]="loading() || !canGoForward()" (click)="nextWindow.emit()">
+          {{ 'ui.slotPicker.next' | transloco }}
+        </button>
+      </div>
       @if (loading()) {
         <p class="slot-picker__loading" role="status">{{ 'ui.slotPicker.loading' | transloco }}</p>
       } @else {
@@ -52,6 +62,38 @@ import { abidjanDayKey, abidjanDayLabel, abidjanTime, addDays, DayKey } from './
     </div>
   `,
   styles: `
+    .slot-picker__nav {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--hy-space-8);
+      margin-block-end: var(--hy-space-8);
+    }
+
+    .slot-picker__previous,
+    .slot-picker__next {
+      min-block-size: 2.75rem;
+      padding: var(--hy-space-8) var(--hy-space-12);
+      border: 1px solid var(--hy-color-border-default);
+      border-radius: var(--hy-radius-md);
+      background: var(--hy-color-surface-default);
+      color: var(--hy-color-primary-default);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .slot-picker__previous:disabled,
+    .slot-picker__next:disabled {
+      cursor: not-allowed;
+      color: var(--hy-color-text-muted);
+      background: var(--hy-color-surface-sunken);
+    }
+
+    .slot-picker__previous:focus-visible,
+    .slot-picker__next:focus-visible {
+      outline: 2px solid var(--hy-color-border-focus);
+      outline-offset: 2px;
+    }
+
     .slot-picker__days,
     .slot-picker__slots {
       display: flex;
@@ -124,8 +166,17 @@ export class SlotPickerComponent {
   /** Créneau choisi (affiché comme sélectionné). */
   readonly selectedSlotId = input<string | null>(null);
 
+  /** Une fenêtre précède celle-ci (faux pour la fenêtre qui commence aujourd'hui). */
+  readonly canGoBack = input(false);
+  /** Une fenêtre suit celle-ci (faux au-delà de l'horizon de réservation). */
+  readonly canGoForward = input(true);
+
   /** Créneau choisi par la visiteuse. */
   readonly slotSelected = output<Slot>();
+  /** Demande de la fenêtre précédente. */
+  readonly previousWindow = output<void>();
+  /** Demande de la fenêtre suivante. */
+  readonly nextWindow = output<void>();
 
   protected readonly selectedDay = signal<DayKey | null>(null);
   protected readonly chosenId = signal<string | null>(null);

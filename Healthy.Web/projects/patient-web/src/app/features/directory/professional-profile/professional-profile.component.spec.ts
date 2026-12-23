@@ -298,6 +298,75 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
       expect(screen.text('.professional__slots-error')).toContain(ERR.appointment.invalid_slot_query);
       expect(screen.el.querySelector('.professional__slots-retry')).not.toBeNull();
     });
+
+    describe('jours précédents et suivants (ANO-15-004)', () => {
+      const DAY = 86_400_000;
+      const today = (): string => dayStartIso(abidjanDayKey(new Date().toISOString()));
+      const requests = () => api.paramsOf(listAvailableSlots) as { actId: string; from: string; to: string }[];
+
+      it('Given_TheFirstWindow_When_NextDaysIsClicked_Then_TheFollowingSevenDaysAreRequestedAndPreviousBecomesAvailable', async () => {
+        await open(SINGLE_ACT);
+        expect(screen.el.querySelector<HTMLButtonElement>('.slot-picker__previous')?.disabled).toBe(true);
+
+        await screen.click('.slot-picker__next');
+
+        const params = requests();
+        expect(params).toHaveLength(2);
+        expect(Date.parse(params[1].from) - Date.parse(today())).toBe(7 * DAY);
+        expect(Date.parse(params[1].to) - Date.parse(params[1].from)).toBe(7 * DAY);
+        expect(screen.el.querySelector<HTMLButtonElement>('.slot-picker__previous')?.disabled).toBe(false);
+      });
+
+      it('Given_ASecondWindow_When_PreviousDaysIsClicked_Then_TheWindowReturnsToToday', async () => {
+        await open(SINGLE_ACT);
+        await screen.click('.slot-picker__next');
+
+        await screen.click('.slot-picker__previous');
+
+        expect(requests()[2].from).toBe(today());
+      });
+
+      it('Given_AChosenSlot_When_TheWindowMoves_Then_TheChoiceIsCleared', async () => {
+        await open(SINGLE_ACT);
+        await screen.click('.slot-picker__slot');
+        expect(screen.el.querySelector('.professional__selected-slot')).not.toBeNull();
+
+        await screen.click('.slot-picker__next');
+
+        expect(screen.el.querySelector('.professional__selected-slot')).toBeNull();
+      });
+
+      it('Given_AWindowAhead_When_AnotherActIsChosen_Then_TheWindowReturnsToToday', async () => {
+        await open();
+        await screen.fill('select.professional__act-select', 'a-1', 'change');
+        await screen.click('.slot-picker__next');
+
+        await screen.fill('select.professional__act-select', 'a-2', 'change');
+
+        expect(requests()[2]).toMatchObject({ actId: 'a-2', from: today() });
+      });
+
+      it('Given_ReducedData_When_NextDaysIsClicked_Then_TheWindowMovesByThreeDays', async () => {
+        localStorage.setItem(REDUCED_DATA_KEY, 'true');
+        await open(SINGLE_ACT);
+
+        await screen.click('.slot-picker__next');
+
+        expect(Date.parse(requests()[1].from) - Date.parse(today())).toBe(3 * DAY);
+      });
+
+      it('Given_TheLargestBookingHorizon_When_Reached_Then_NextDaysIsDisabled', async () => {
+        await open(SINGLE_ACT);
+
+        // 180 jours (horizon maximal d'un établissement, `bookingHorizonDays`) : 25 fenêtres de 7 jours, la 26e contient le 180e jour.
+        for (let i = 0; i < 25; i++) {
+          await screen.click('.slot-picker__next');
+        }
+
+        expect(Date.parse(requests().at(-1)!.from) - Date.parse(today())).toBe(175 * DAY);
+        expect(screen.el.querySelector<HTMLButtonElement>('.slot-picker__next')?.disabled).toBe(true);
+      });
+    });
   });
 
   it('Given_ANoActRecord_When_Opened_Then_AnEmptyMentionIsShown', async () => {

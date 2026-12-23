@@ -15,7 +15,8 @@ public sealed record SlotDayModel(DateOnly Date, IReadOnlyList<SlotModel> Slots)
 /// <summary>
 /// Créneaux de la fiche praticien (US-030, D10) : choix de l'acte, puis des jours et créneaux sur 7 jours (3 en mode « données réduites »).
 /// <b>Aucune réservation</b> : le choix d'un créneau affiche « Réservation disponible prochainement » ; hors connexion, aucun créneau (jamais de cache,
-/// un créneau périmé serait faux).
+/// un créneau périmé serait faux). La fenêtre se déplace par « Jours précédents » et « Jours suivants » (ANO-15-004), d'aujourd'hui à l'horizon
+/// maximal d'un établissement ; le serveur applique ensuite l'horizon propre à l'établissement (RG-030).
 /// </summary>
 public sealed partial class SlotPickerViewModel : PatientScreenViewModel
 {
@@ -24,6 +25,9 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
 
     /// <summary>Nombre de jours affichés en mode « données réduites ».</summary>
     public const int ReducedDays = 3;
+
+    /// <summary>Horizon de réservation maximal d'un établissement (<c>EstablishmentSettings.bookingHorizonDays</c>).</summary>
+    public const int MaxHorizonDays = 180;
 
     private readonly IAvailabilityApi _api;
     private readonly IDataSavingSettings _dataSaving;
@@ -39,6 +43,9 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
     [ObservableProperty] private bool _hasNoSlots;
     [ObservableProperty] private int _windowDays = DefaultDays;
     [ObservableProperty] private bool _hasActs;
+    [ObservableProperty] private DateOnly _windowStart;
+    [ObservableProperty] private bool _canGoBack;
+    [ObservableProperty] private bool _canGoForward;
 
     /// <summary>Crée l'écran ; l'horloge est injectée pour fixer « aujourd'hui ».</summary>
     public SlotPickerViewModel(IAvailabilityApi api, IDataSavingSettings dataSaving, TimeProvider? clock = null)
@@ -46,7 +53,10 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
         _api = api;
         _dataSaving = dataSaving;
         _clock = clock ?? TimeProvider.System;
+        _windowStart = Today;
     }
+
+    private DateOnly Today => AbidjanTime.DateOf(_clock.GetUtcNow());
 
     /// <summary>Actes de la fiche proposés à la réservation en ligne.</summary>
     public ObservableCollection<ActModel> Acts { get; } = [];
@@ -69,6 +79,7 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
         }
 
         HasActs = Acts.Count > 0;
+        WindowStart = Today;
         ResetResults();
         SelectedAct = null;
         if (Acts.Count == 1)
@@ -81,10 +92,26 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
     public async Task SelectActAsync(ActModel act)
     {
         SelectedAct = act;
+        WindowStart = Today;
         await LoadAsync();
     }
 
-    /// <summary>Recharge les créneaux de l'acte choisi (fenêtre recalculée : le mode « données réduites » peut avoir changé).</summary>
+    /// <summary>Déplace la fenêtre d'autant de jours qu'elle en affiche (7, ou 3 en données réduites), dans les bornes, puis la recharge.</summary>
+    /// <param name="step"><c>-1</c> pour les jours précédents, <c>1</c> pour les jours suivants.</param>
+    public async Task MoveWindowAsync(int step)
+    {
+        if (SelectedAct is null || IsLoading || (step < 0 && !CanGoBack) || (step > 0 && !CanGoForward))
+        {
+            return;
+        }
+
+        var target = WindowStart.AddDays(Math.Sign(step) * WindowDays);
+        WindowStart = target < Today ? Today : target;
+        await LoadAsync();
+    }
+
+    /// <summary>Recharge les créneaux de l'acte choisi sur la fenêtre courante (durée recalculée : le mode « données réduites » peut avoir changé ;
+    /// une fenêtre passée revient à aujourd'hui).</summary>
     public async Task LoadAsync()
     {
         if (SelectedAct is not { } act)
@@ -95,7 +122,15 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
         ClearMessages();
         ResetResults();
         WindowDays = _dataSaving.ReducedData ? ReducedDays : DefaultDays;
-        var from = AbidjanTime.StartOf(AbidjanTime.DateOf(_clock.GetUtcNow()));
+        var today = Today;
+        if (WindowStart < today)
+        {
+            WindowStart = today;
+        }
+
+        CanGoBack = WindowStart > today;
+        CanGoForward = WindowStart.AddDays(WindowDays) < today.AddDays(MaxHorizonDays);
+        var from = AbidjanTime.StartOf(WindowStart);
         IsLoading = true;
         try
         {

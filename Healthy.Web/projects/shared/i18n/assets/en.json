@@ -175,7 +175,9 @@
       "empty": "No slot available in this period.",
       "days": "Days",
       "times": "Available times",
-      "count": "{{count}} slot(s)"
+      "count": "{{count}} slot(s)",
+      "previous": "Previous days",
+      "next": "Next days"
     },
     "agendaDay": {
       "empty": "No availability or appointment on this day.",

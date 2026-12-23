@@ -227,6 +227,97 @@ public class SlotPickerViewModelTests
     }
 
     [Fact]
+    public async Task Given_TheFirstWindow_When_Loaded_Then_PreviousIsUnavailableAndNextIsAvailable()
+    {
+        var (model, _, _) = Create();
+
+        await model.InitializeAsync(Professional, [Consultation]);
+
+        model.WindowStart.ShouldBe(new DateOnly(2026, 12, 22));
+        model.CanGoBack.ShouldBeFalse();
+        model.CanGoForward.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Given_TheFirstWindow_When_MovingForward_Then_TheFollowingSevenDaysAreRequested()
+    {
+        var (model, api, _) = Create();
+        await model.InitializeAsync(Professional, [Consultation]);
+
+        await model.MoveWindowAsync(1);
+
+        var call = api.Calls.Last();
+        call.From.ShouldBe(new DateTimeOffset(2026, 12, 29, 0, 0, 0, TimeSpan.Zero));
+        (call.To - call.From).ShouldBe(TimeSpan.FromDays(7));
+        model.CanGoBack.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Given_ASecondWindow_When_MovingBack_Then_TheWindowReturnsToToday()
+    {
+        var (model, api, _) = Create();
+        await model.InitializeAsync(Professional, [Consultation]);
+        await model.MoveWindowAsync(1);
+
+        await model.MoveWindowAsync(-1);
+
+        api.Calls.Last().From.ShouldBe(new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+        model.CanGoBack.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_TheFirstWindow_When_MovingBack_Then_NothingIsRequested()
+    {
+        var (model, api, _) = Create();
+        await model.InitializeAsync(Professional, [Consultation]);
+
+        await model.MoveWindowAsync(-1);
+
+        api.Calls.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Given_AWindowAhead_When_AnotherActIsChosen_Then_TheWindowReturnsToToday()
+    {
+        var (model, api, _) = Create();
+        await model.InitializeAsync(Professional, [Consultation, Followup]);
+        await model.SelectActAsync(Consultation);
+        await model.MoveWindowAsync(1);
+
+        await model.SelectActAsync(Followup);
+
+        api.Calls.Last().From.ShouldBe(new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task Given_ReducedData_When_MovingForward_Then_TheWindowMovesByThreeDays()
+    {
+        var (model, api, settings) = Create();
+        settings.ReducedData = true;
+        await model.InitializeAsync(Professional, [Consultation]);
+
+        await model.MoveWindowAsync(1);
+
+        api.Calls.Last().From.ShouldBe(new DateTimeOffset(2026, 12, 25, 0, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task Given_TheLargestBookingHorizon_When_Reached_Then_MovingForwardIsUnavailable()
+    {
+        var (model, api, _) = Create();
+        await model.InitializeAsync(Professional, [Consultation]);
+
+        // 180 jours (horizon maximal d'un établissement) : 25 fenêtres de 7 jours, la 26e contient le 180e jour.
+        for (var i = 0; i < 30; i++)
+        {
+            await model.MoveWindowAsync(1);
+        }
+
+        api.Calls.Last().From.ShouldBe(new DateTimeOffset(2026, 12, 22, 0, 0, 0, TimeSpan.Zero).AddDays(175));
+        model.CanGoForward.ShouldBeFalse();
+    }
+
+    [Fact]
     public void Given_TheViewModelContract_When_Inspecting_Then_ItOffersNoBookingAndNoCache()
     {
         var members = typeof(SlotPickerViewModel).GetMembers().Select(m => m.Name).ToList();

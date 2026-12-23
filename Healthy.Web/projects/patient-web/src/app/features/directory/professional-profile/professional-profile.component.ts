@@ -16,6 +16,12 @@ import { DirectoryReferentials } from '../directory-referentials';
 import { RecordActionsComponent } from '../record-actions/record-actions.component';
 import { SiteCardComponent } from '../site-card/site-card.component';
 
+/** Horizon de réservation maximal d'un établissement (`EstablishmentSettings.bookingHorizonDays`, 180 jours). */
+const MAX_BOOKING_HORIZON_DAYS = 180;
+
+/** Jour d'Abidjan courant (`AAAA-MM-JJ`). */
+const todayKey = (): string => abidjanDayKey(new Date().toISOString());
+
 /**
  * Fiche publique d'un praticien (US-023, RG-025, RG-026) : badge « vérifié », spécialités, actes avec durée, tarif, acompte et
  * prise en charge CMU, tarif « à partir de », lieux de chaque établissement, moyens de paiement, favori et partage. Créneaux (US-030,
@@ -121,7 +127,10 @@ import { SiteCardComponent } from '../site-card/site-card.component';
               <button mat-button type="button" class="professional__slots-retry" (click)="loadSlots()">{{ 'directory.common.retry' | transloco }}</button>
             </app-ui-notice>
           } @else {
-            <app-ui-slot-picker [slots]="slots()" [from]="windowFrom()" [days]="days()" [loading]="slotsLoading()" (slotSelected)="selectSlot($event)" />
+            <app-ui-slot-picker [slots]="slots()" [from]="windowFrom()" [days]="days()" [loading]="slotsLoading()"
+              [canGoBack]="canGoBack()" [canGoForward]="canGoForward()"
+              (slotSelected)="selectSlot($event)" (previousWindow)="moveWindow(-1)" (nextWindow)="moveWindow(1)"
+            />
             @if (selectedSlot(); as slot) {
               <p class="professional__selected-slot" role="status">{{ selectedSlotText(slot) }}</p>
               <app-ui-notice severity="info" class="professional__booking-soon">{{ 'directory.professional.bookingSoon' | transloco }}</app-ui-notice>
@@ -244,6 +253,10 @@ export class ProfessionalProfileComponent {
 
   protected readonly days = computed(() => (this.reducedData.enabled() ? 3 : 7));
   protected readonly windowFrom = signal(abidjanDayKey(new Date().toISOString()));
+  /** La fenêtre ne recule pas avant aujourd'hui (ANO-15-004). */
+  protected readonly canGoBack = computed(() => this.windowFrom() > todayKey());
+  /** La fenêtre n'avance pas au-delà de l'horizon maximal d'un établissement : le serveur applique ensuite le sien (RG-030). */
+  protected readonly canGoForward = computed(() => addDays(this.windowFrom(), this.days()) < addDays(todayKey(), MAX_BOOKING_HORIZON_DAYS));
 
   private id = '';
   private slotsRequest = 0;
@@ -280,6 +293,7 @@ export class ProfessionalProfileComponent {
     this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
       this.id = params.get('id') as string;
       this.selectedActId.set(null);
+      this.windowFrom.set(todayKey());
       this.slots.set([]);
       this.selectedSlot.set(null);
       void this.load();
@@ -314,6 +328,18 @@ export class ProfessionalProfileComponent {
   protected chooseAct(actId: string): void {
     this.selectedActId.set(actId === '' ? null : actId);
     this.selectedSlot.set(null);
+    this.windowFrom.set(todayKey());
+    void this.loadSlots();
+  }
+
+  /** Déplace la fenêtre d'autant de jours qu'elle en affiche (7, ou 3 en données réduites), dans les bornes, puis la relit. */
+  protected moveWindow(step: 1 | -1): void {
+    if ((step < 0 && !this.canGoBack()) || (step > 0 && !this.canGoForward())) {
+      return;
+    }
+    const target = addDays(this.windowFrom(), step * this.days());
+    this.windowFrom.set(target < todayKey() ? todayKey() : target);
+    this.selectedSlot.set(null);
     void this.loadSlots();
   }
 
@@ -329,7 +355,7 @@ export class ProfessionalProfileComponent {
     return this.transloco.translate('directory.professional.selectedSlot', { when, site: site ?? '' });
   }
 
-  /** Lit les créneaux libres de l'acte choisi sur 7 jours (3 en données réduites) ; rien n'est demandé hors connexion. */
+  /** Lit les créneaux libres de l'acte choisi sur la fenêtre courante, 7 jours (3 en données réduites) ; rien n'est demandé hors connexion. */
   protected async loadSlots(): Promise<void> {
     const actId = this.selectedActId();
     if (!actId || !this.id) {
@@ -344,7 +370,8 @@ export class ProfessionalProfileComponent {
     this.online.set(true);
     const request = ++this.slotsRequest;
     this.loadedDays = this.days();
-    const from = abidjanDayKey(new Date().toISOString());
+    // Une fenêtre passée (page ouverte la veille) revient à aujourd'hui.
+    const from = this.windowFrom() < todayKey() ? todayKey() : this.windowFrom();
     this.windowFrom.set(from);
     this.slotsLoading.set(true);
     try {

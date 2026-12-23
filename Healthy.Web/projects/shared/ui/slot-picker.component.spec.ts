@@ -112,6 +112,46 @@ describe('SlotPickerComponent (US-030, D10)', () => {
     expect(times(el)).toEqual(['08:00', '08:30']);
   });
 
+  describe('navigation entre fenêtres (ANO-15-004)', () => {
+    const previous = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.slot-picker__previous') as HTMLButtonElement;
+    const next = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.slot-picker__next') as HTMLButtonElement;
+
+    it('Given_TheFirstWindow_When_Rendered_Then_PreviousIsDisabledAndNextIsOffered', async () => {
+      const { el } = await render({ slots: SLOTS, from: '2026-12-22', days: 7 }, 'fr');
+
+      expect(previous(el).disabled).toBe(true);
+      expect(next(el).disabled).toBe(false);
+      expect(previous(el).textContent?.trim()).toBe(fr.ui.slotPicker.previous);
+      expect(next(el).textContent?.trim()).toBe(fr.ui.slotPicker.next);
+    });
+
+    it('Given_NavigationAllowed_When_PreviousAndNextAreClicked_Then_BothAreEmitted', async () => {
+      const { fixture, el } = await render({ slots: [], from: '2026-12-29', days: 7, canGoBack: true });
+      const emitted: string[] = [];
+      fixture.componentInstance.previousWindow.subscribe(() => emitted.push('previous'));
+      fixture.componentInstance.nextWindow.subscribe(() => emitted.push('next'));
+
+      next(el).click();
+      previous(el).click();
+
+      expect(emitted).toEqual(['next', 'previous']);
+      expect(el.querySelector('.slot-picker__empty')).not.toBeNull();
+    });
+
+    it('Given_TheLastWindow_When_Rendered_Then_NextIsDisabled', async () => {
+      const { el } = await render({ slots: SLOTS, from: '2026-12-22', days: 7, canGoForward: false });
+
+      expect(next(el).disabled).toBe(true);
+    });
+
+    it('Given_ALoadingWindow_When_Rendered_Then_NavigationIsDisabled', async () => {
+      const { el } = await render({ slots: [], from: '2026-12-29', days: 7, canGoBack: true, loading: true });
+
+      expect(previous(el).disabled).toBe(true);
+      expect(next(el).disabled).toBe(true);
+    });
+  });
+
   it('Given_ASlotWithoutIdentifier_When_Clicked_Then_ItIsStillEmitted', async () => {
     const { fixture, el } = await render({ slots: [{ start: '2026-12-23T08:00:00Z', end: '2026-12-23T08:30:00Z' }], from: '2026-12-22', days: 7 });
     const emitted: Slot[] = [];

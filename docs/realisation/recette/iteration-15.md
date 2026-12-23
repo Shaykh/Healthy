@@ -187,8 +187,8 @@ Compte : `seed.secretary` (Cabinet de pédiatrie Niangon). Les plages se gèrent
 | # | Action | Résultat attendu |
 | --- | --- | --- |
 | 1 | Fenêtre privée, `https://patient.recette.seneya.local/directory/professionals/5c9a31c1-35be-4e85-aa7e-4559c3d6ca34` (Aya Konaté) | Fiche « Fiche du praticien » ; section « Créneaux disponibles » ; liste **Acte** sur « Choisissez un acte pour voir les créneaux. » avec deux choix : « Consultation de pédiatrie » et « Consultation de pédiatrie longue (45 min) » (seuls les actes réservables en ligne) |
-| 2 | **Acte** : Consultation de pédiatrie | **7 jours** à partir d'aujourd'hui, chacun avec « N créneau(x) » ; les jours sans créneau sont grisés ; le mercredi : **08:00, 08:30, 09:00, 09:30, 10:00, 10:30, 11:00, 11:30** (CT-15-005, 30 minutes) |
-| 3 | **Acte** : Consultation de pédiatrie longue (45 min) | Le mercredi : **08:00, 08:45, 09:30, 10:15, 11:00** (pas de 45 minutes depuis 08:00 ; 11:45 absent car il finirait après 12:00) |
+| 2 | **Acte** : Consultation de pédiatrie | **7 jours** à partir d'aujourd'hui, chacun avec « N créneau(x) » ; les jours sans créneau sont grisés ; boutons **Jours précédents** (désactivé) et **Jours suivants** (ANO-15-004). Si aucun mercredi de la fenêtre n'a de créneau (un mercredi après 09:30, délai minimal de 2 heures), **Jours suivants** : les 7 jours suivants, **Jours précédents** actif ; le mercredi : **08:00, 08:30, 09:00, 09:30, 10:00, 10:30, 11:00, 11:30** (CT-15-005, 30 minutes) ; **Jours précédents** ramène à aujourd'hui |
+| 3 | **Acte** : Consultation de pédiatrie longue (45 min) | La fenêtre revient à aujourd'hui (repasser par **Jours suivants** si besoin) ; le mercredi : **08:00, 08:45, 09:30, 10:15, 11:00** (pas de 45 minutes depuis 08:00 ; 11:45 absent car il finirait après 12:00) |
 | 4 | Comparer avec la plage du portail pro (mercredi 08:00–12:00) | **CT-15-007** : mêmes heures (heure d'Abidjan, aucun décalage avec le portail ; une heure de moins que l'heure de Paris) |
 | 5 | Cliquer sur **09:30** | Le bouton est marqué choisi ; « Créneau choisi : _jour_ 09:30 _lieu_ (heure d'Abidjan) » puis bandeau « Réservation disponible prochainement. » ; **aucun** bouton de réservation |
 | 6 | `https://patient.recette.seneya.local/directory/professionals/e5a7d549-4b7d-4188-95a7-e8335cbc8241` (Serge Kacou, sans plage) | Un seul acte réservable : il est choisi d'office, sans liste **Acte** ; jours tous grisés et « Aucun créneau disponible sur cette période. » |
@@ -299,6 +299,8 @@ Elle couvre **CT-15-013** (créneaux dans l'application Patient), **CT-15-021** 
 | Mise en place | 23/12/2026 | `6b86dad` puis `eab1f4a` | Claude Code | OK | ANO-15-001 | Cluster reconstruit, `AddAgenda` appliquée, jeu D11 `Seed` 4 sur 4, smoke test vert |
 | CT-15-023 | 23/12/2026 | `eab1f4a` | Utilisateur | KO | ANO-15-002 | En-tête du portail pro trop chargé (premier retour) ; corrigé, à rejouer |
 | CT-15-023 | 23/12/2026 | `5c5b81e` | Utilisateur | OK | ANO-15-002 | Rejeu après correction : menu du compte conforme |
+| CT-15-001, 003, 004 (pas-à-pas « Plages », étape 2) | 23/12/2026 | `5c5b81e` | Utilisateur | OK | | Plages de Fatou Traoré listées pour Niangon seulement, plage de Riviera absente, aucun blocage ; étapes suivantes en cours |
+| CT-15-005 (pas-à-pas « Créneaux sur la fiche », étape 2) | 23/12/2026 | `5c5b81e` | Utilisateur | KO | ANO-15-004 | Aucun créneau un mercredi à 12:30 (heure d'Abidjan) ; corrigé, à rejouer |
 | CT-15-001 à CT-15-022 | | | | Non joué | | |
 
 ## Anomalies
@@ -307,7 +309,8 @@ Elle couvre **CT-15-013** (créneaux dans l'application Patient), **CT-15-021** 
 | --- | --- | --- | --- | --- | --- |
 | ANO-15-001 | Mise en place (CT-15-014) | Jeu D11 en échec : la projection `EstablishmentPractitioners` d'Appointment ne comptait que 4 appartenances sur 17 ; aucune plage possible pour les praticiens antérieurs au déploiement | `republish-directory` ne republiait pas `staff.membership-changed` (le runbook l'affirmait) | `RepublishDirectoryCommandHandler` republie les appartenances ; test `RepublishDirectoryTests.Given_ExistingMemberships_When_Republishing_Then_OneMembershipChangedPerMembershipIsInTheOutbox` ; image Staff redéployée, 17 appartenances projetées | Corrigée (`eab1f4a`), constatée (jeu D11 4 sur 4) |
 | ANO-15-002 | CT-15-023 | En-tête du portail pro trop chargé (navigation, établissement, nom, déconnexion, langue) | Tous les outils alignés dans la barre | Menu du compte déroulant (`hy-user-menu`) : identité, langue, déconnexion ; portail pro seul | Corrigée (`5c5b81e`), déployée et validée le 23/12/2026 (CT-15-023 OK) ; close |
-| ANO-15-003 | Écran Agenda du portail pro | Liste « Site » collée à la grille de l'agenda | Aucune marge sous `.agenda__filters` | Marge `--hy-space-16` sous les filtres (`agenda.component.ts`) | Corrigée (non commitée), à déployer et à rejouer |
+| ANO-15-003 | Écran Agenda du portail pro | Liste « Site » collée à la grille de l'agenda | Aucune marge sous `.agenda__filters` | Marge `--hy-space-16` sous les filtres (`agenda.component.ts`) | Corrigée (`6b41f40`), à déployer et à rejouer |
+| ANO-15-004 | CT-15-005 | Aucun créneau sur la fiche d'Aya Konaté un mercredi après-midi, alors que l'API renvoie ceux du mercredi suivant | La fiche n'affiche que les 7 jours à partir d'aujourd'hui, sans navigation ; sa seule plage du mercredi est épuisée et le mercredi suivant est hors de la fenêtre | Boutons « Jours précédents » et « Jours suivants » (web patient et application Patient), d'aujourd'hui à 180 jours ; pas-à-pas mis à jour | Corrigée (non commitée), à déployer et à rejouer |
 
 ## Synthèse
 

@@ -175,7 +175,9 @@
       "empty": "Aucun créneau disponible sur cette période.",
       "days": "Jours",
       "times": "Heures disponibles",
-      "count": "{{count}} créneau(x)"
+      "count": "{{count}} créneau(x)",
+      "previous": "Jours précédents",
+      "next": "Jours suivants"
     },
     "agendaDay": {
       "empty": "Aucune plage ni rendez-vous ce jour.",

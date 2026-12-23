@@ -18,6 +18,9 @@
   <data name="slots.booking_coming_soon" xml:space="preserve"><value>Réservation disponible prochainement</value></data>
   <data name="slots.window_normal" xml:space="preserve"><value>Créneaux des 7 prochains jours</value></data>
   <data name="slots.window_reduced" xml:space="preserve"><value>Créneaux des 3 prochains jours (mode données réduites)</value></data>
+  <data name="slots.window_range" xml:space="preserve"><value>Créneaux du {0} au {1}</value></data>
+  <data name="slots.previous" xml:space="preserve"><value>Jours précédents</value></data>
+  <data name="slots.next" xml:space="preserve"><value>Jours suivants</value></data>
   <data name="slots.retry" xml:space="preserve"><value>Réessayer</value></data>
   <data name="agenda.title" xml:space="preserve"><value>Agenda</value></data>
   <data name="agenda.view.day" xml:space="preserve"><value>Jour</value></data>

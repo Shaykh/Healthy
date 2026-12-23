@@ -22,7 +22,7 @@ public partial class ProfessionalPage : ContentPage
         slots.Days.CollectionChanged += (_, _) => Picker.Days = slots.Days.ToList();
         slots.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(SlotPickerViewModel.SelectedAct) or nameof(SlotPickerViewModel.SelectedSlot) or nameof(SlotPickerViewModel.WindowDays))
+            if (e.PropertyName is nameof(SlotPickerViewModel.SelectedAct) or nameof(SlotPickerViewModel.SelectedSlot) or nameof(SlotPickerViewModel.WindowDays) or nameof(SlotPickerViewModel.WindowStart))
             {
                 RefreshSlots();
             }
@@ -65,7 +65,13 @@ public partial class ProfessionalPage : ContentPage
 
     private void RefreshSlots()
     {
-        WindowLabel.Text = UiLocalizer.Current.Get(_slots.WindowDays == SlotPickerViewModel.ReducedDays ? "slots.window_reduced" : "slots.window_normal");
+        WindowLabel.Text = _slots.CanGoBack
+            ? string.Format(
+                System.Globalization.CultureInfo.CurrentUICulture,
+                UiLocalizer.Current.Get("slots.window_range"),
+                _slots.WindowStart.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture),
+                _slots.WindowStart.AddDays(_slots.WindowDays - 1).ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))
+            : UiLocalizer.Current.Get(_slots.WindowDays == SlotPickerViewModel.ReducedDays ? "slots.window_reduced" : "slots.window_normal");
         ChooseActLabel.IsVisible = _slots.HasActs && _slots.SelectedAct is null;
         Picker.SelectedSlot = _slots.SelectedSlot;
         foreach (var button in ActChoices.Children.OfType<Button>())
@@ -78,6 +84,10 @@ public partial class ProfessionalPage : ContentPage
     private void OnSlotSelected(object? sender, SlotModel slot) => _slots.SelectSlot(slot);
 
     private async void OnRetrySlotsClicked(object? sender, EventArgs e) => await _slots.LoadAsync();
+
+    private async void OnPreviousWindowClicked(object? sender, EventArgs e) => await _slots.MoveWindowAsync(-1);
+
+    private async void OnNextWindowClicked(object? sender, EventArgs e) => await _slots.MoveWindowAsync(1);
 
     private void Refresh()
     {
