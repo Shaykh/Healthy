@@ -21,4 +21,10 @@
     <ProjectReference Include="..\Healthy.Mobile.Core\Healthy.Mobile.Core.csproj" />
   </ItemGroup>
 
+  <!-- Lot B : connexion OIDC (Apache-2.0) et biométrie (MIT) écrites une seule fois pour les deux applications ; versions dans Directory.Packages.props. -->
+  <ItemGroup>
+    <PackageReference Include="Duende.IdentityModel.OidcClient" />
+    <PackageReference Include="Plugin.Maui.Biometric" />
+  </ItemGroup>
+
 </Project>

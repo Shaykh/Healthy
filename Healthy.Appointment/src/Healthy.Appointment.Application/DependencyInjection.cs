@@ -1,7 +1,13 @@
 using System.Reflection;
 using FluentValidation;
+using Healthy.Appointment.Application.Agenda;
+using Healthy.Appointment.Application.IntegrationEvents;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.IntegrationEvents.Directory;
+using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Healthy.Appointment.Application;
 
@@ -18,6 +24,18 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
         services.AddCqrsHandlers(Assembly.GetExecutingAssembly());
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IAgendaAccess, AgendaAccess>();
+        services.AddScoped<INextAvailabilityRecalculator, NextAvailabilityRecalculator>();
+        services.AddScoped<NextAvailabilityRefresher>();
+
+        // Consommateurs de la projection de l'agenda (itération 15, D4) ; les abonnements RabbitMQ sont déclarés par l'Infrastructure.
+        services.AddScoped<IIntegrationEventHandler<ActChangedIntegrationEvent>, ActChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<MembershipChangedIntegrationEvent>, MembershipChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalSuspendedIntegrationEvent>, ProfessionalSuspendedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalProfileChangedIntegrationEvent>, ProfessionalProfileChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<EstablishmentSettingsChangedIntegrationEvent>, EstablishmentSettingsChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<SiteChangedIntegrationEvent>, SiteChangedIntegrationEventHandler>();
 
         return services;
     }

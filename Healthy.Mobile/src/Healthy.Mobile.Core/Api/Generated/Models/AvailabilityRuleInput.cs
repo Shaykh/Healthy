@@ -8,12 +8,13 @@ using System.IO;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>
+    /// Heures locales `Africa/Abidjan` (RG-048) au format `HH:mm`
+    /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
     public partial class AvailabilityRuleInput : IAdditionalDataHolder, IParsable
-    #pragma warning restore CS1591
     {
-        /// <summary>The actIds property</summary>
+        /// <summary>Actes du praticien dans l&apos;établissement actif</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<Guid?>? ActIds { get; set; }
@@ -31,7 +32,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string EndTime { get; set; }
 #endif
-        /// <summary>The onlineBooking property</summary>
+        /// <summary>`false` : aucun créneau public, la plage reste dans l&apos;agenda</summary>
         public bool? OnlineBooking { get; set; }
         /// <summary>The professionalId property</summary>
         public Guid? ProfessionalId { get; set; }
@@ -49,7 +50,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public Date? ValidFrom { get; set; }
         /// <summary>The validTo property</summary>
         public Date? ValidTo { get; set; }
-        /// <summary>The weekday property</summary>
+        /// <summary>1 = lundi à 7 = dimanche</summary>
         public int? Weekday { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.AvailabilityRuleInput"/> and sets the default values.
@@ -57,6 +58,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public AvailabilityRuleInput()
         {
             AdditionalData = new Dictionary<string, object>();
+            OnlineBooking = true;
         }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value

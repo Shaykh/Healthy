@@ -13,18 +13,14 @@
     </a>
     <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
       <a routerLink="/profile" routerLinkActive="shell__link--active">{{ 'shell.nav.profile' | transloco }}</a>
+      @if (agendaScope.canRead()) {
+        <a routerLink="/agenda" routerLinkActive="shell__link--active">{{ 'shell.nav.agenda' | transloco }}</a>
+      }
       <a routerLink="/establishment" routerLinkActive="shell__link--active">{{ 'shell.nav.establishment' | transloco }}</a>
     </nav>
     <div class="shell__tools">
       <app-establishment-selector />
-      <app-account-menu />
-      <label class="shell__lang">
-        <span class="shell__lang-label">{{ 'shell.language' | transloco }}</span>
-        <select class="shell__lang-select" [value]="activeLang()" (change)="onLangChange($event)">
-          <option value="fr">{{ 'lang.fr' | transloco }}</option>
-          <option value="en">{{ 'lang.en' | transloco }}</option>
-        </select>
-      </label>
+      <hy-user-menu />
     </div>
   </header>
   <main class="shell__content">

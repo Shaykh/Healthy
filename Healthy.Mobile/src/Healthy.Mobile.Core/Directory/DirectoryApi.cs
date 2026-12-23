@@ -49,7 +49,7 @@ public sealed class DirectoryApi : IDirectoryApi
                 profile.Verified ?? false,
                 profile.FeeMinXof,
                 profile.Specialties ?? [],
-                (profile.Acts ?? []).Select(a => new ActModel(a.Id ?? Guid.Empty, a.Label ?? string.Empty, a.DurationMinutes, a.FeeXof, a.DepositXof, a.CmuCovered ?? false)).ToList(),
+                (profile.Acts ?? []).Select(a => new ActModel(a.Id ?? Guid.Empty, a.Label ?? string.Empty, a.DurationMinutes, a.FeeXof, a.DepositXof, a.CmuCovered ?? false, a.OnlineBooking ?? false)).ToList(),
                 (profile.PracticeSites ?? []).Select(ToModel).ToList(),
                 profile.AcceptedPaymentMeans ?? []);
         });

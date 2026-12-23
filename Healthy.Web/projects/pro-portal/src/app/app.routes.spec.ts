@@ -5,11 +5,13 @@ import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
 import {
+  getAgenda,
   getEstablishment,
   getEstablishmentSettings,
   getInvitation,
   getMyProfessionalProfile,
   listActs,
+  listAvailabilityRules,
   listMembers,
   listReferentials,
   listSites,
@@ -111,6 +113,8 @@ describe('routes of the professional screens (D16)', () => {
       .on(listMembers, () => [])
       .on(listActs, () => [])
       .on(getEstablishmentSettings, () => ({}))
+      .on(getAgenda, () => ({ from: '', to: '', availability: [], blocks: [], appointments: [] }))
+      .on(listAvailabilityRules, () => [])
       .on(getInvitation, () => ({ id: 'm1', roles: ['secretary'], status: 'invited' }));
     TestBed.configureTestingModule({
       providers: [
@@ -164,6 +168,31 @@ describe('routes of the professional screens (D16)', () => {
     const { el } = await navigate('/establishment/acts', ['practitioner']);
 
     expect(el.querySelector('hy-acts')).not.toBeNull();
+  });
+
+  it.each(['reception', 'secretary', 'practitioner', 'replacement'])('Given_%s_When_TheAgendaIsOpened_Then_TheScreenIsDisplayed', async (role) => {
+    const { el } = await navigate('/agenda', [role]);
+
+    expect(el.querySelector('hy-agenda')).not.toBeNull();
+  });
+
+  it.each(['secretary', 'practitioner'])('Given_%s_When_AvailabilityIsOpened_Then_TheScreenIsDisplayed', async (role) => {
+    const { el } = await navigate('/agenda/availability', [role]);
+
+    expect(el.querySelector('hy-availability')).not.toBeNull();
+  });
+
+  it.each(['reception', 'replacement'])('Given_%s_When_AvailabilityIsOpened_Then_RedirectedToMyEstablishment', async (role) => {
+    const { harness } = await navigate('/agenda/availability', [role]);
+
+    expect(harness.routeNativeElement?.querySelector('hy-availability')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/establishment');
+  });
+
+  it('Given_ARoleWithoutAgendaAccess_When_TheAgendaIsOpened_Then_RedirectedToMyEstablishment', async () => {
+    await navigate('/agenda', ['billing']);
+
+    expect(TestBed.inject(Router).url).toBe('/establishment');
   });
 
   it.each(['members', 'settings'])('Given_APractitionerWhoIsNotAdmin_When_%sIsOpened_Then_RedirectedToMyEstablishment', async (screen) => {

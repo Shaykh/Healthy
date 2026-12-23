@@ -1,5 +1,7 @@
+using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Directory;
 using Healthy.Mobile.Core.ViewModels;
+using Healthy.Mobile.UI.Controls;
 using Healthy.Mobile.UI.Localization;
 
 namespace Healthy.Mobile.Patient.Pages;
@@ -9,12 +11,27 @@ namespace Healthy.Mobile.Patient.Pages;
 public partial class ProfessionalPage : ContentPage
 {
     private readonly ProfessionalViewModel _viewModel;
+    private readonly SlotPickerViewModel _slots;
 
-    public ProfessionalPage(ProfessionalViewModel viewModel, DirectoryOptions options)
+    public ProfessionalPage(ProfessionalViewModel viewModel, SlotPickerViewModel slots, DirectoryOptions options)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _slots = slots;
         BindingContext = viewModel;
+        SlotsSection.BindingContext = slots;
+        slots.Days.CollectionChanged += (_, _) =>
+        {
+            Picker.Days = slots.Days.ToList();
+            SlotsCard.IsVisible = slots.Days.Count > 0;
+        };
+        slots.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SlotPickerViewModel.SelectedAct) or nameof(SlotPickerViewModel.SelectedSlot) or nameof(SlotPickerViewModel.WindowEnd))
+            {
+                RefreshSlots();
+            }
+        };
         SiteMap.Configure(options);
         viewModel.PropertyChanged += (_, _) => Refresh();
     }
@@ -28,10 +45,53 @@ public partial class ProfessionalPage : ContentPage
         if (Guid.TryParse(ProfileId, out var id))
         {
             await _viewModel.LoadAsync(id);
+            if (_viewModel.Profile is { } profile)
+            {
+                BuildActChoices(profile.Acts.Where(a => a.OnlineBooking).ToList());
+                await _slots.InitializeAsync(profile.Id, profile.Acts);
+            }
         }
 
         Refresh();
+        RefreshSlots();
     }
+
+    /// <summary>Un bouton par acte ; l'acte choisi est celui du style principal, les autres du style secondaire.</summary>
+    private void BuildActChoices(IReadOnlyList<ActModel> acts)
+    {
+        ActChoices.Children.Clear();
+        foreach (var act in acts)
+        {
+            var button = new SelectionButton { Text = act.Label, BindingContext = act, AutomationId = $"ActChoice-{act.Label}" };
+            button.Clicked += async (_, _) => await _slots.SelectActAsync(act);
+            ActChoices.Children.Add(button);
+        }
+    }
+
+    private void RefreshSlots()
+    {
+        // Dates de la fenêtre toujours affichées, dès l'ouverture de la fiche (ANO-15-010).
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        WindowLabel.Text = string.Format(
+            culture,
+            UiLocalizer.Current.Get(_slots.WindowDays == SlotPickerViewModel.ReducedDays ? "slots.window_range_reduced" : "slots.window_range"),
+            _slots.WindowStart.ToString("d MMMM", culture),
+            _slots.WindowEnd.ToString("d MMMM", culture));
+        ChooseActLabel.IsVisible = _slots.HasActs && _slots.SelectedAct is null;
+        Picker.SelectedSlot = _slots.SelectedSlot;
+        foreach (var button in ActChoices.Children.OfType<SelectionButton>())
+        {
+            button.IsChosen = ReferenceEquals(button.BindingContext, _slots.SelectedAct);
+        }
+    }
+
+    private void OnSlotSelected(object? sender, SlotModel slot) => _slots.SelectSlot(slot);
+
+    private async void OnRetrySlotsClicked(object? sender, EventArgs e) => await _slots.LoadAsync();
+
+    private async void OnPreviousWindowClicked(object? sender, EventArgs e) => await _slots.MoveWindowAsync(-1);
+
+    private async void OnNextWindowClicked(object? sender, EventArgs e) => await _slots.MoveWindowAsync(1);
 
     private void Refresh()
     {

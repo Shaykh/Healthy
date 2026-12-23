@@ -58,16 +58,19 @@ internal sealed class FakeAuthenticationService : IAuthenticationService
     /// <summary>Exception levée par la révocation (déconnexion), le cas échéant.</summary>
     public Exception? SignOutException { get; set; }
 
+    /// <summary>Exception levée par la connexion et le rafraîchissement (fournisseur d'identité injoignable), le cas échéant.</summary>
+    public Exception? ProviderException { get; set; }
+
     public Task<SignInResult> SignInAsync(CancellationToken cancellationToken = default)
     {
         SignInCalls++;
-        return Task.FromResult(NextSignIn);
+        return ProviderException is null ? Task.FromResult(NextSignIn) : Task.FromException<SignInResult>(ProviderException);
     }
 
     public Task<RefreshResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
         RefreshedWith = refreshToken;
-        return Task.FromResult(NextRefresh);
+        return ProviderException is null ? Task.FromResult(NextRefresh) : Task.FromException<RefreshResult>(ProviderException);
     }
 
     public Task SignOutAsync(string? refreshToken, CancellationToken cancellationToken = default)

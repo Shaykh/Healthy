@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             x:DataType="vm:AccountViewModel"
+             x:Class="Healthy.Mobile.Pro.Pages.AccountPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate tab.account}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+    </ContentPage.Resources>
+    <ScrollView>
+    <VerticalStackLayout Spacing="{StaticResource HySpace16}" Padding="24">
+        <Image Source="{AppThemeBinding Light=seneya_logo.png, Dark=seneya_logo_inverse.png}"
+               HeightRequest="72"
+               HorizontalOptions="Center"
+               SemanticProperties.Description="Seneya Pro" />
+        <Label Style="{StaticResource HyH2}" Text="{loc:Translate account.title}" HorizontalTextAlignment="Center" />
+
+        <Label Style="{StaticResource HyBody}"
+               Text="{Binding MessageKey, Converter={StaticResource TranslateKey}}"
+               IsVisible="{Binding HasMessage}"
+               HorizontalTextAlignment="Center"
+               AutomationId="AccountMessage" />
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+        <!-- Non connecté : mot de passe puis, si le compte l'exige (mfa_required), code TOTP, tous deux saisis dans la page Keycloak. -->
+        <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsSignedOut}">
+            <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.signedout.intro}" HorizontalTextAlignment="Center" />
+            <Button Text="{loc:Translate account.signin}" Command="{Binding SignInCommand}" AutomationId="SignInButton" />
+        </VerticalStackLayout>
+
+        <!-- Session de moins de 12 heures : biométrie ou code de l'appareil. -->
+        <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsLocked}">
+            <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.locked.intro}" HorizontalTextAlignment="Center" />
+            <Button Text="{loc:Translate account.unlock}" Command="{Binding UnlockCommand}" AutomationId="UnlockButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.signin_other}" Command="{Binding SignInCommand}" AutomationId="SignInOtherButton" />
+        </VerticalStackLayout>
+
+        <!-- Connecté : choix de l'établissement actif, puis agenda (onglet Agenda). -->
+        <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsSignedIn}">
+            <Label Style="{StaticResource HyH3}" Text="{loc:Translate establishment.title}" SemanticProperties.HeadingLevel="Level2" />
+            <Label x:Name="NoEstablishmentLabel" Style="{StaticResource HyBody}" Text="{loc:Translate establishment.none}" IsVisible="False" AutomationId="NoEstablishment" />
+            <Label x:Name="ChooseLabel" Style="{StaticResource HyBody}" Text="{loc:Translate establishment.choose}" IsVisible="False" />
+            <Label x:Name="CurrentLabel" Style="{StaticResource HyDataStrong}" IsVisible="False" AutomationId="CurrentEstablishment" />
+            <!-- Un bouton par établissement, à la ligne sur un écran étroit. -->
+            <FlexLayout x:Name="Choices" Wrap="Wrap" AlignItems="Center" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.signout}" Command="{Binding SignOutCommand}" AutomationId="SignOutButton" />
+        </VerticalStackLayout>
+    </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

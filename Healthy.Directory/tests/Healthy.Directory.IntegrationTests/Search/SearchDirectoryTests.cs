@@ -276,10 +276,38 @@ public sealed class SearchDirectoryTests(PostGisFixture postgis)
         var withDeposit = acts.Single(a => a.GetProperty("feeXof").GetInt32() == 15000);
         withDeposit.GetProperty("depositXof").GetInt32().ShouldBe(5000);
         withDeposit.GetProperty("cmuCovered").GetBoolean().ShouldBeTrue();
+        acts.ShouldAllBe(a => a.GetProperty("onlineBooking").GetBoolean());
 
         var unknown = await s.Client.GetAsync($"/api/v1/directory/professionals/{Guid.NewGuid()}");
         unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await unknown.Content.ReadAsStringAsync()).ShouldContain("directory.not_found");
+    }
+
+    [Fact]
+    public async Task Given_AnActNotBookableOnline_When_GettingTheProfessionalProfile_Then_OnlineBookingIsFalseOnThatActOnly()
+    {
+        var standard = await StandardAsync();
+        await using var s = standard.World;
+        var actId = Guid.NewGuid();
+        await s.SendAsync(new ActChangedIntegrationEvent
+        {
+            ActId = actId,
+            ProfessionalId = standard.P1,
+            EstablishmentId = standard.E1,
+            Label = "Visite a domicile",
+            DurationMinutes = 60,
+            FeeXof = 30000,
+            DepositXof = 0,
+            CmuCovered = false,
+            OnlineBooking = false,
+            OccurredOn = DateTime.UtcNow.AddMinutes(1)
+        });
+
+        var profile = await SearchWorld.ReadAsync(await s.Client.GetAsync($"/api/v1/directory/professionals/{standard.P1}"));
+
+        var acts = profile.GetProperty("acts").EnumerateArray().ToList();
+        acts.Single(a => a.GetProperty("id").GetGuid() == actId).GetProperty("onlineBooking").GetBoolean().ShouldBeFalse();
+        acts.Count(a => a.GetProperty("onlineBooking").GetBoolean()).ShouldBe(acts.Count - 1);
     }
 
     [Fact]

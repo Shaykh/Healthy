@@ -1,3 +1,4 @@
+using Healthy.Appointment.Application.Agenda;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Appointment.Infrastructure.Persistence.Repositories;
@@ -8,9 +9,12 @@ using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
+using Healthy.Shared.IntegrationEvents.Directory;
+using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Healthy.Appointment.Infrastructure;
 
@@ -19,6 +23,9 @@ namespace Healthy.Appointment.Infrastructure;
 /// </summary>
 public static class DependencyInjection
 {
+    /// <summary>Nom de la chaîne de connexion du rôle système <c>healthy_appointment_system</c> (D5), réservée au <see cref="AppointmentSystemDbContext"/>.</summary>
+    public const string SystemConnectionStringName = "AppointmentSystem";
+
     /// <summary>
     /// Ajoute les services d'infrastructure (base de données, unité de travail, outbox, repository, messagerie) à la collection de services.
     /// </summary>
@@ -41,7 +48,19 @@ public static class DependencyInjection
                         errorCodesToAdd: null);
                 }).AddInterceptors(sp.GetRequiredService<EstablishmentRlsConnectionInterceptor>()));
 
+        // La chaîne du rôle système est lue à la création du contexte : elle n'est exigée que par les routes qui l'utilisent (D5).
+        services.AddDbContext<AppointmentSystemDbContext>((_, options) =>
+            options.UseNpgsql(
+                configuration.GetConnectionString(SystemConnectionStringName),
+                npgsqlOptions => npgsqlOptions.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(30), errorCodesToAdd: null)));
+        services.Configure<AgendaOptions>(configuration.GetSection("Agenda"));
+
         services.AddScoped<IUnitOfWork, AppointmentUnitOfWork>();
+        services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<AppointmentDbContext>());
+        services.AddScoped<IAgendaRepository, AgendaRepository>();
+        services.AddScoped<IProfessionalWindowsReader, ProfessionalWindowsReader>();
+        services.AddScoped<IProfessionalLock, ProfessionalLock>();
+        services.AddScoped<INextAvailabilityGate, NextAvailabilityGate>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<AppointmentDbContext>());
         services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
         services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<AppointmentDbContext>()));
@@ -50,6 +69,22 @@ public static class DependencyInjection
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
         services.AddOutboxProcessor(configuration);
+
+        services.AddIntegrationEventConsumer(config => config
+            .AddSubscription<ActChangedIntegrationEvent>("appointment.staff.act-changed", "staff.act-changed")
+            .AddSubscription<MembershipChangedIntegrationEvent>("appointment.staff.membership-changed", "staff.membership-changed")
+            .AddSubscription<ProfessionalSuspendedIntegrationEvent>("appointment.staff.professional-suspended", "staff.professional-suspended")
+            .AddSubscription<ProfessionalProfileChangedIntegrationEvent>("appointment.staff.professional-profile-changed", "staff.professional-profile-changed")
+            .AddSubscription<EstablishmentSettingsChangedIntegrationEvent>("appointment.directory.establishment-settings-changed", "directory.establishment-settings-changed")
+            .AddSubscription<SiteChangedIntegrationEvent>("appointment.directory.site-changed", "directory.site-changed"));
+
+        // Recalcul horaire des prochaines disponibilités (D8) : désactivable par Agenda:NextAvailability:Enabled=false (tests, instance de maintenance).
+        services.TryAddSingleton(TimeProvider.System);
+        if (configuration.GetValue("Agenda:NextAvailability:Enabled", true))
+        {
+            services.AddSingleton<NextAvailabilityHostedService>();
+            services.AddHostedService(sp => sp.GetRequiredService<NextAvailabilityHostedService>());
+        }
 
         return services;
     }

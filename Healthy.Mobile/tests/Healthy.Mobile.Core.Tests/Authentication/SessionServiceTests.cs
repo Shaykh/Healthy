@@ -121,6 +121,40 @@ public class SessionServiceTests
         _store.Session.ShouldBe(new StoredSession("refresh-1", Now.AddDays(-1)));
     }
 
+    /// <summary>
+    /// ANO-15-013 : la bibliothèque OIDC lève une exception quand le document de découverte est injoignable (Keycloak arrêté, pas de réseau) ;
+    /// le déverrouillage la traite comme une indisponibilité, sans planter et sans effacer la session.
+    /// </summary>
+    [Fact]
+    public async Task Given_TheIdentityProviderIsUnreachable_When_Unlocking_Then_UnavailableAndSessionKept()
+    {
+        _store.Session = new StoredSession("refresh-1", Now.AddDays(-1));
+        _auth.ProviderException = new InvalidOperationException("Error loading discovery document");
+
+        (await CreateService().UnlockAsync()).ShouldBe(UnlockResult.Unavailable);
+
+        _store.Session.ShouldBe(new StoredSession("refresh-1", Now.AddDays(-1)));
+    }
+
+    [Fact]
+    public async Task Given_TheIdentityProviderIsUnreachable_When_RefreshingTheAccessToken_Then_FalseAndSessionKept()
+    {
+        _store.Session = new StoredSession("refresh-1", Now.AddDays(-1));
+        _auth.ProviderException = new HttpRequestException("Connection refused");
+
+        (await CreateService().RefreshAccessTokenAsync(null)).ShouldBeFalse();
+
+        _store.Session.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_TheIdentityProviderIsUnreachable_When_SigningIn_Then_Failed()
+    {
+        _auth.ProviderException = new InvalidOperationException("Error loading discovery document");
+
+        (await CreateService().SignInAsync()).ShouldBe(SignInStatus.Failed);
+    }
+
     [Fact]
     public async Task Given_SessionExpiredBetweenDecisionAndUnlock_When_Unlocking_Then_SessionExpiredWithoutAskingTheDevice()
     {
@@ -169,5 +203,43 @@ public class SessionServiceTests
 
         _store.Session.ShouldBeNull();
         service.AccessToken.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Given_ExpiredOrRevokedOrClosedSession_When_Cleared_Then_SessionClearedIsRaised()
+    {
+        var raised = 0;
+
+        _store.Session = new StoredSession("old", Now.AddDays(-91));
+        var expired = CreateService();
+        expired.SessionCleared += (_, _) => raised++;
+        await expired.DecideAsync();
+        raised.ShouldBe(1);
+
+        _store.Session = new StoredSession("refresh-1", Now.AddDays(-1));
+        _auth.NextRefresh = new RefreshResult(RefreshStatus.Refused);
+        var revoked = CreateService();
+        revoked.SessionCleared += (_, _) => raised++;
+        await revoked.UnlockAsync();
+        raised.ShouldBe(2);
+
+        _store.Session = new StoredSession("refresh-2", Now.AddDays(-1));
+        var closed = CreateService();
+        closed.SessionCleared += (_, _) => raised++;
+        await closed.SignOutAsync();
+        raised.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Given_AValidSession_When_Deciding_Then_SessionClearedIsNotRaised()
+    {
+        _store.Session = new StoredSession("refresh-1", Now.AddHours(-1));
+        var service = CreateService();
+        var raised = false;
+        service.SessionCleared += (_, _) => raised = true;
+
+        await service.DecideAsync();
+
+        raised.ShouldBeFalse();
     }
 }

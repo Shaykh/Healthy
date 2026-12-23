@@ -29,16 +29,26 @@ public sealed class SessionService : IAccessTokenSource
     private readonly ISecureTokenStore _store;
     private readonly IDeviceUnlock _deviceUnlock;
     private readonly TimeProvider _clock;
+    private readonly TimeSpan _maxAge;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
-    /// <summary>Crée le service ; l'horloge est injectée pour tester la fenêtre de 90 jours.</summary>
-    public SessionService(IAuthenticationService authentication, ISecureTokenStore store, IDeviceUnlock deviceUnlock, TimeProvider? clock = null)
+    /// <summary>
+    /// Crée le service ; l'horloge est injectée pour tester la fenêtre de session. <paramref name="maxAge"/> vaut
+    /// <see cref="SessionPolicy.MaxAge"/> (90 jours) pour Seneya ; Seneya Pro passe 12 heures (session du realm, sans jeton hors ligne).
+    /// </summary>
+    public SessionService(IAuthenticationService authentication, ISecureTokenStore store, IDeviceUnlock deviceUnlock, TimeProvider? clock = null, TimeSpan? maxAge = null)
     {
+        _maxAge = maxAge ?? SessionPolicy.MaxAge;
         _authentication = authentication;
         _store = store;
         _deviceUnlock = deviceUnlock;
         _clock = clock ?? TimeProvider.System;
     }
+
+    /// <summary>
+    /// Levé quand la session locale est effacée (déconnexion, session expirée ou révoquée) : l'application y branche l'effacement de ses données locales, par exemple le cache de l'agenda (REV-15-007).
+    /// </summary>
+    public event EventHandler? SessionCleared;
 
     /// <inheritdoc />
     public string? AccessToken { get; private set; }
@@ -64,7 +74,7 @@ public sealed class SessionService : IAccessTokenSource
                 return false;
             }
 
-            var refreshed = await _authentication.RefreshAsync(session.RefreshToken, cancellationToken);
+            var refreshed = await TryRefreshAsync(session.RefreshToken, cancellationToken);
             switch (refreshed.Status)
             {
                 case RefreshStatus.Succeeded when refreshed.Tokens is not null:
@@ -73,7 +83,7 @@ public sealed class SessionService : IAccessTokenSource
                 case RefreshStatus.Refused:
                     AccessToken = null;
                     AccessTokenExpiresAt = null;
-                    await _store.ClearAsync(cancellationToken);
+                    await ClearSessionAsync(cancellationToken);
                     return false;
                 default:
                     return false;
@@ -88,10 +98,10 @@ public sealed class SessionService : IAccessTokenSource
     /// <summary>Décision au démarrage ; une session de 90 jours ou plus est effacée.</summary>
     public async Task<StartupDecision> DecideAsync(CancellationToken cancellationToken = default)
     {
-        var decision = SessionPolicy.Decide(await _store.LoadAsync(cancellationToken), _clock.GetUtcNow());
+        var decision = SessionPolicy.Decide(await _store.LoadAsync(cancellationToken), _clock.GetUtcNow(), _maxAge);
         if (decision == StartupDecision.SessionExpired)
         {
-            await _store.ClearAsync(cancellationToken);
+            await ClearSessionAsync(cancellationToken);
         }
 
         return decision;
@@ -100,7 +110,17 @@ public sealed class SessionService : IAccessTokenSource
     /// <summary>Connexion interactive (OTP SMS) ; en cas de succès, la session est mémorisée.</summary>
     public async Task<SignInStatus> SignInAsync(CancellationToken cancellationToken = default)
     {
-        var result = await _authentication.SignInAsync(cancellationToken);
+        SignInResult result;
+        try
+        {
+            result = await _authentication.SignInAsync(cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Fournisseur d'identité injoignable (document de découverte, réseau) : échec de connexion, jamais un plantage (ANO-15-013).
+            return SignInStatus.Failed;
+        }
+
         if (result.Status != SignInStatus.Succeeded || result.Tokens is null)
         {
             return result.Status == SignInStatus.Succeeded ? SignInStatus.Failed : result.Status;
@@ -117,9 +137,9 @@ public sealed class SessionService : IAccessTokenSource
     public async Task<UnlockResult> UnlockAsync(CancellationToken cancellationToken = default)
     {
         var session = await _store.LoadAsync(cancellationToken);
-        if (SessionPolicy.Decide(session, _clock.GetUtcNow()) != StartupDecision.Unlock)
+        if (SessionPolicy.Decide(session, _clock.GetUtcNow(), _maxAge) != StartupDecision.Unlock)
         {
-            await _store.ClearAsync(cancellationToken);
+            await ClearSessionAsync(cancellationToken);
             return UnlockResult.SessionExpired;
         }
 
@@ -131,7 +151,7 @@ public sealed class SessionService : IAccessTokenSource
                 return UnlockResult.NoDeviceLock;
         }
 
-        var refreshed = await _authentication.RefreshAsync(session!.RefreshToken, cancellationToken);
+        var refreshed = await TryRefreshAsync(session!.RefreshToken, cancellationToken);
         switch (refreshed.Status)
         {
             case RefreshStatus.Succeeded when refreshed.Tokens is not null:
@@ -140,10 +160,26 @@ public sealed class SessionService : IAccessTokenSource
             case RefreshStatus.Refused:
                 AccessToken = null;
                 AccessTokenExpiresAt = null;
-                await _store.ClearAsync(cancellationToken);
+                await ClearSessionAsync(cancellationToken);
                 return UnlockResult.SessionExpired;
             default:
                 return UnlockResult.Unavailable;
+        }
+    }
+
+    /// <summary>
+    /// Rafraîchit le jeton ; une exception du fournisseur d'identité (document de découverte injoignable, réseau coupé) vaut indisponibilité :
+    /// la session est conservée pour un nouvel essai (ANO-15-013).
+    /// </summary>
+    private async Task<RefreshResult> TryRefreshAsync(string refreshToken, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _authentication.RefreshAsync(refreshToken, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new RefreshResult(RefreshStatus.Unavailable);
         }
     }
 
@@ -157,7 +193,7 @@ public sealed class SessionService : IAccessTokenSource
         var session = await _store.LoadAsync(cancellationToken);
         AccessToken = null;
         AccessTokenExpiresAt = null;
-        await _store.ClearAsync(cancellationToken);
+        await ClearSessionAsync(cancellationToken);
         try
         {
             await _authentication.SignOutAsync(session?.RefreshToken, cancellationToken);
@@ -173,5 +209,11 @@ public sealed class SessionService : IAccessTokenSource
         AccessToken = tokens.AccessToken;
         AccessTokenExpiresAt = JwtClaims.ExpiresAt(tokens.AccessToken);
         await _store.SaveAsync(new StoredSession(tokens.RefreshToken, _clock.GetUtcNow()), cancellationToken);
+    }
+
+    private async Task ClearSessionAsync(CancellationToken cancellationToken)
+    {
+        await _store.ClearAsync(cancellationToken);
+        SessionCleared?.Invoke(this, EventArgs.Empty);
     }
 }

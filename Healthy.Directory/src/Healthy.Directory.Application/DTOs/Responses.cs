@@ -128,7 +128,7 @@ public sealed record PublicSiteResponse(
     JsonElement? OpeningHours);
 
 /// <summary>Acte publié (<c>PublicAct</c> du contrat).</summary>
-public sealed record PublicActResponse(Guid Id, Guid EstablishmentId, string Label, int DurationMinutes, int FeeXof, int DepositXof, bool CmuCovered);
+public sealed record PublicActResponse(Guid Id, Guid EstablishmentId, string Label, int DurationMinutes, int FeeXof, int DepositXof, bool CmuCovered, bool OnlineBooking);
 
 /// <summary>Praticien publié d'un établissement (<c>PublicPractitionerSummary</c> du contrat).</summary>
 public sealed record PublicPractitionerSummaryResponse(Guid Id, string DisplayName, IReadOnlyList<string> Specialties, bool Verified);

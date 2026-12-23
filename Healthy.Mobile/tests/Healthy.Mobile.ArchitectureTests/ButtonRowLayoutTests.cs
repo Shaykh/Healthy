@@ -5,7 +5,8 @@ namespace Healthy.Mobile.ArchitectureTests;
 
 /// <summary>
 /// Rangées de boutons (ANO-14-09) : un <c>HorizontalStackLayout</c> ne passe jamais à la ligne ; sur un téléphone étroit ou en gros caractères,
-/// le dernier bouton sort de l'écran. Une rangée de plusieurs boutons est donc un <c>FlexLayout</c> qui passe à la ligne (<c>Wrap="Wrap"</c>).
+/// le dernier bouton sort de l'écran ; dans une <c>Grid</c> à colonnes, le texte d'un bouton est tronqué. Une rangée de plusieurs boutons est donc un
+/// <c>FlexLayout</c> qui passe à la ligne (<c>Wrap="Wrap"</c>).
 /// </summary>
 public class ButtonRowLayoutTests
 {
@@ -38,6 +39,10 @@ public class ButtonRowLayoutTests
             offenders.AddRange(document.Descendants(Maui + "FlexLayout")
                 .Where(row => row.Elements(Maui + "Button").Count() >= 2 && (string?)row.Attribute("Wrap") != "Wrap")
                 .Select(row => $"{Path.GetFileName(file)}: FlexLayout without Wrap=\"Wrap\""));
+            // Grille à colonnes (ANO-15-011) : chaque bouton est limité à sa colonne et Android tronque son texte (« Jours précédents » devient « Jours »).
+            offenders.AddRange(document.Descendants(Maui + "Grid")
+                .Where(row => row.Attribute("ColumnDefinitions") is not null && row.Elements(Maui + "Button").Count() >= 2)
+                .Select(row => $"{Path.GetFileName(file)}: Grid columns: {string.Join(", ", row.Elements(Maui + "Button").Select(b => (string?)b.Attribute("AutomationId")))}"));
         }
 
         offenders.ShouldBeEmpty();

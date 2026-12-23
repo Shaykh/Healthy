@@ -1,13 +1,14 @@
 using Healthy.Mobile.Core.Api;
+using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.Directory;
 using Healthy.Mobile.Core.Patients;
 using Healthy.Mobile.Core.ViewModels;
-using Healthy.Mobile.Patient.Authentication;
 using Healthy.Mobile.Patient.Pages;
 using Healthy.Mobile.Patient.Resources.Strings;
 using Healthy.Mobile.Patient.Services;
 using Healthy.Mobile.Patient.Storage;
+using Healthy.Mobile.UI.Authentication;
 using Healthy.Mobile.UI.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,6 +67,9 @@ public static class MauiProgram
         builder.Services.AddTransient<IDirectoryApi, DirectoryApi>();
         builder.Services.AddTransient<SearchViewModel>();
         builder.Services.AddTransient<ProfessionalViewModel>();
+        // Créneaux de la fiche (itération 15, D10) : lecture anonyme, aucune réservation, jamais de cache.
+        builder.Services.AddTransient<IAvailabilityApi, AvailabilityApi>();
+        builder.Services.AddTransient<SlotPickerViewModel>();
         builder.Services.AddTransient<EstablishmentViewModel>();
         builder.Services.AddTransient<FavoritesViewModel>();
         builder.Services.AddTransient<CoverageViewModel>();

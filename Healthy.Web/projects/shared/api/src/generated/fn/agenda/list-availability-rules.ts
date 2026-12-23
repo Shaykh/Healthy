@@ -15,12 +15,16 @@ export interface ListAvailabilityRules$Params {
  * Établissement actif ; doit figurer dans le claim establishments
  */
   'X-Establishment-Id': string;
+  professionalId?: string;
+  siteId?: string;
 }
 
 export function listAvailabilityRules(http: HttpClient, rootUrl: string, params: ListAvailabilityRules$Params, context?: HttpContext): Observable<StrictHttpResponse<AvailabilityRules>> {
   const rb = new RequestBuilder(rootUrl, listAvailabilityRules.PATH, 'get');
   if (params) {
     rb.header('X-Establishment-Id', params['X-Establishment-Id'], {});
+    rb.query('professionalId', params.professionalId, {});
+    rb.query('siteId', params.siteId, {});
   }
 
   return http.request(

@@ -7,11 +7,14 @@ using System.IO;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>
+    /// Créneau libre calculé (D3) : l&apos;identifiant est un UUID v5 déterministe (praticien, site, acte, début) que le serveur recalcule à la réservation. Seul `free` est servi par la route publique.
+    /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
     public partial class Slot : IAdditionalDataHolder, IParsable
-    #pragma warning restore CS1591
     {
+        /// <summary>The actId property</summary>
+        public Guid? ActId { get; set; }
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>The end property</summary>
@@ -51,6 +54,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "actId", n => { ActId = n.GetGuidValue(); } },
                 { "end", n => { End = n.GetDateTimeOffsetValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
@@ -66,6 +70,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteGuidValue("actId", ActId);
             writer.WriteDateTimeOffsetValue("end", End);
             writer.WriteGuidValue("id", Id);
             writer.WriteGuidValue("professionalId", ProfessionalId);

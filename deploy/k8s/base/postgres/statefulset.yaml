@@ -54,6 +54,11 @@ spec:
                 secretKeyRef:
                   name: healthy-secrets
                   key: HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD
+            - name: HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: healthy-secrets
+                  key: HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD
             - name: POSTGRES_USER
               value: postgres
           volumeMounts:

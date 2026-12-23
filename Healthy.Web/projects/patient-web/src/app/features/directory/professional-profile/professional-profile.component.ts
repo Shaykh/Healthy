@@ -1,26 +1,48 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import { Api, getProfessionalPublicProfile, ProfessionalPublicProfile } from '@healthy/shared/api';
+import { Api, getProfessionalPublicProfile, listAvailableSlots, ProfessionalPublicProfile, Slot } from '@healthy/shared/api';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { NoticeComponent, StatusBadgeComponent } from '@healthy/shared/ui';
+import { abidjanDayKey, abidjanDayLabel, abidjanTime, addDays, dayStartIso, FORM_FIELD_DEFAULTS, NoticeComponent, SlotPickerComponent, StatusBadgeComponent } from '@healthy/shared/ui';
 
+import { ReducedData } from '../../../core/reduced-data';
 import { DirectoryReferentials } from '../directory-referentials';
 import { RecordActionsComponent } from '../record-actions/record-actions.component';
 import { SiteCardComponent } from '../site-card/site-card.component';
 
+/** Horizon de réservation maximal d'un établissement (`EstablishmentSettings.bookingHorizonDays`, 180 jours). */
+const MAX_BOOKING_HORIZON_DAYS = 180;
+
+/** Jour d'Abidjan courant (`AAAA-MM-JJ`). */
+const todayKey = (): string => abidjanDayKey(new Date().toISOString());
+
 /**
  * Fiche publique d'un praticien (US-023, RG-025, RG-026) : badge « vérifié », spécialités, actes avec durée, tarif, acompte et
- * prise en charge CMU, tarif « à partir de », lieux de chaque établissement, moyens de paiement, favori et partage. Aucun
- * créneau avant l'itération 15 (D1) : une mention l'explique. Fiche non publiée : message traduit (`directory.not_found`).
+ * prise en charge CMU, tarif « à partir de », lieux de chaque établissement, moyens de paiement, favori et partage. Créneaux (US-030,
+ * D10) : choix de l'acte, puis des jours (7, ou 3 en mode « données réduites ») et des créneaux, en heure d'Abidjan ; **sans
+ * réservation** (le choix d'un créneau affiche « Réservation disponible prochainement ») ; hors connexion, aucun créneau n'est
+ * demandé ni conservé (il serait faux). Fiche non publiée : message traduit (`directory.not_found`).
  */
 @Component({
   selector: 'hy-professional-profile',
-  imports: [RouterLink, MatButtonModule, TranslocoPipe, NoticeComponent, StatusBadgeComponent, RecordActionsComponent, SiteCardComponent],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    TranslocoPipe,
+    NoticeComponent,
+    SlotPickerComponent,
+    StatusBadgeComponent,
+    RecordActionsComponent,
+    SiteCardComponent,
+  ],
   template: `
     <section class="professional">
       @if (loading()) {
@@ -78,7 +100,46 @@ import { SiteCardComponent } from '../site-card/site-card.component';
               }
             </ul>
           }
-          <p class="professional__no-slots">{{ 'directory.professional.noSlots' | transloco }}</p>
+        </section>
+
+        <section class="professional__slots" [attr.aria-label]="'directory.professional.slotsTitle' | transloco">
+          <h2>{{ 'directory.professional.slotsTitle' | transloco }}</h2>
+          @if (bookableActs().length > 1) {
+            <mat-form-field class="professional__act-field">
+              <mat-label>{{ 'directory.professional.actLabel' | transloco }}</mat-label>
+              <select matNativeControl class="professional__act-select" [value]="selectedActId() ?? ''" (change)="chooseAct($any($event.target).value)">
+                <option value="">{{ 'directory.professional.chooseAct' | transloco }}</option>
+                @for (act of bookableActs(); track act.id) {
+                  <option [value]="act.id">{{ act.label }}</option>
+                }
+              </select>
+            </mat-form-field>
+          }
+          @if (bookableActs().length === 1) {
+            <!-- Acte unique choisi d'office (ANO-15-007) : il est nommé, faute de liste. -->
+            <p class="professional__single-act">{{ 'directory.professional.singleAct' | transloco: { act: bookableActs()[0].label } }}</p>
+          }
+          @if (bookableActs().length === 0) {
+            <p class="professional__slots-none">{{ 'directory.professional.slotsNoAct' | transloco }}</p>
+          } @else if (!selectedActId()) {
+            <p class="professional__choose-act">{{ 'directory.professional.chooseAct' | transloco }}</p>
+          } @else if (!online()) {
+            <app-ui-notice severity="warning" class="professional__slots-offline">{{ 'directory.professional.slotsOffline' | transloco }}</app-ui-notice>
+          } @else if (slotsError(); as message) {
+            <app-ui-notice severity="danger" class="professional__slots-error">
+              {{ message }}
+              <button mat-button type="button" class="professional__slots-retry" (click)="loadSlots()">{{ 'directory.common.retry' | transloco }}</button>
+            </app-ui-notice>
+          } @else {
+            <app-ui-slot-picker [slots]="slots()" [from]="windowFrom()" [days]="days()" [loading]="slotsLoading()"
+              [canGoBack]="canGoBack()" [canGoForward]="canGoForward()"
+              (slotSelected)="selectSlot($event)" (previousWindow)="moveWindow(-1)" (nextWindow)="moveWindow(1)"
+            />
+            @if (selectedSlot(); as slot) {
+              <p class="professional__selected-slot" role="status">{{ selectedSlotText(slot) }}</p>
+              <app-ui-notice severity="info" class="professional__booking-soon">{{ 'directory.professional.bookingSoon' | transloco }}</app-ui-notice>
+            }
+          }
         </section>
 
         <section class="professional__sites">
@@ -151,8 +212,21 @@ import { SiteCardComponent } from '../site-card/site-card.component';
       font-weight: var(--hy-font-weight-semibold);
     }
 
-    .professional__no-slots {
-      color: var(--hy-color-text-secondary);
+    .professional__slots {
+      margin-block: var(--hy-space-16);
+    }
+
+    .professional__act-field,
+    .professional__single-act {
+      margin-block-end: var(--hy-space-16);
+    }
+
+    .professional__single-act {
+      font-weight: var(--hy-font-weight-semibold);
+    }
+
+    .professional__selected-slot {
+      font-weight: var(--hy-font-weight-semibold);
     }
 
     .professional__sites {
@@ -160,6 +234,7 @@ import { SiteCardComponent } from '../site-card/site-card.component';
       gap: var(--hy-space-12);
     }
   `,
+  providers: [FORM_FIELD_DEFAULTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfessionalProfileComponent {
@@ -167,6 +242,8 @@ export class ProfessionalProfileComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly transloco = inject(TranslocoService);
   private readonly referentials = inject(DirectoryReferentials);
+  private readonly reducedData = inject(ReducedData);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly profile = signal<ProfessionalPublicProfile | null>(null);
   protected readonly loading = signal(true);
@@ -177,12 +254,61 @@ export class ProfessionalProfileComponent {
     (this.profile()?.specialties ?? []).map((code) => this.referentials.label('specialties', code)).join(', '),
   );
 
+  protected readonly selectedActId = signal<string | null>(null);
+  protected readonly slots = signal<Slot[]>([]);
+  protected readonly slotsLoading = signal(false);
+  protected readonly slotsError = signal<string | null>(null);
+  protected readonly selectedSlot = signal<Slot | null>(null);
+  protected readonly online = signal(navigator.onLine);
+  /** 3 jours en mode « données réduites », 7 sinon (D10). */
+  /** Actes réservables en ligne (D10) : seuls ceux-là proposent des créneaux. */
+  protected readonly bookableActs = computed(() => (this.profile()?.acts ?? []).filter((a) => a.onlineBooking));
+
+  protected readonly days = computed(() => (this.reducedData.enabled() ? 3 : 7));
+  protected readonly windowFrom = signal(abidjanDayKey(new Date().toISOString()));
+  /** La fenêtre ne recule pas avant aujourd'hui (ANO-15-004). */
+  protected readonly canGoBack = computed(() => this.windowFrom() > todayKey());
+  /** La fenêtre n'avance pas au-delà de l'horizon maximal d'un établissement : le serveur applique ensuite le sien (RG-030). */
+  protected readonly canGoForward = computed(() => addDays(this.windowFrom(), this.days()) < addDays(todayKey(), MAX_BOOKING_HORIZON_DAYS));
+
   private id = '';
+  private slotsRequest = 0;
+  /** Fenêtre (en jours) de la dernière lecture : le basculement des données réduites ne relit que si elle change. */
+  private loadedDays = this.reducedData.enabled() ? 3 : 7;
 
   constructor() {
     void this.referentials.load();
+    const goOnline = (): void => {
+      this.online.set(true);
+      void this.loadSlots();
+    };
+    const goOffline = (): void => {
+      // Hors connexion : aucun créneau n'est conservé, il serait faux.
+      this.online.set(false);
+      this.slots.set([]);
+      this.selectedSlot.set(null);
+    };
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    });
+    // Le passage de 7 à 3 jours (ou l'inverse) relit la fenêtre.
+    effect(() => {
+      const days = this.days();
+      untracked(() => {
+        if (days !== this.loadedDays) {
+          void this.loadSlots();
+        }
+      });
+    });
     this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((params) => {
       this.id = params.get('id') as string;
+      this.selectedActId.set(null);
+      this.windowFrom.set(todayKey());
+      this.slots.set([]);
+      this.selectedSlot.set(null);
       void this.load();
     });
   }
@@ -193,7 +319,13 @@ export class ProfessionalProfileComponent {
     this.error.set(null);
     this.profile.set(null);
     try {
-      this.profile.set(await this.api.invoke(getProfessionalPublicProfile, { professionalId: this.id }));
+      const profile = await this.api.invoke(getProfessionalPublicProfile, { professionalId: this.id });
+      this.profile.set(profile);
+      const acts = (profile.acts ?? []).filter((a) => a.onlineBooking);
+      if (acts.length === 1) {
+        this.selectedActId.set(acts[0].id);
+        void this.loadSlots();
+      }
     } catch (err) {
       if (err instanceof HttpErrorResponse && err.status === 404) {
         this.notFoundMessage.set(httpErrorDetail(err, this.transloco));
@@ -203,6 +335,77 @@ export class ProfessionalProfileComponent {
       }
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  protected chooseAct(actId: string): void {
+    this.selectedActId.set(actId === '' ? null : actId);
+    this.selectedSlot.set(null);
+    this.windowFrom.set(todayKey());
+    void this.loadSlots();
+  }
+
+  /** Déplace la fenêtre d'autant de jours qu'elle en affiche (7, ou 3 en données réduites), dans les bornes, puis la relit. */
+  protected moveWindow(step: 1 | -1): void {
+    if ((step < 0 && !this.canGoBack()) || (step > 0 && !this.canGoForward())) {
+      return;
+    }
+    const target = addDays(this.windowFrom(), step * this.days());
+    this.windowFrom.set(target < todayKey() ? todayKey() : target);
+    this.selectedSlot.set(null);
+    void this.loadSlots();
+  }
+
+  protected selectSlot(slot: Slot): void {
+    this.selectedSlot.set(slot);
+  }
+
+  /** Texte du créneau choisi : jour, heure d'Abidjan et lieu s'il figure sur la fiche. */
+  protected selectedSlotText(slot: Slot): string {
+    const lang = this.transloco.getActiveLang();
+    const site = this.profile()?.practiceSites?.find((s) => s.id === slot.siteId)?.name;
+    const when = `${abidjanDayLabel(abidjanDayKey(slot.start as string), lang)} ${abidjanTime(slot.start as string, lang)}`;
+    return this.transloco.translate('directory.professional.selectedSlot', { when, site: site ?? '' });
+  }
+
+  /** Lit les créneaux libres de l'acte choisi sur la fenêtre courante, 7 jours (3 en données réduites) ; rien n'est demandé hors connexion. */
+  protected async loadSlots(): Promise<void> {
+    const actId = this.selectedActId();
+    if (!actId || !this.id) {
+      return;
+    }
+    this.slotsError.set(null);
+    if (!navigator.onLine) {
+      this.online.set(false);
+      this.slots.set([]);
+      return;
+    }
+    this.online.set(true);
+    const request = ++this.slotsRequest;
+    this.loadedDays = this.days();
+    // Une fenêtre passée (page ouverte la veille) revient à aujourd'hui.
+    const from = this.windowFrom() < todayKey() ? todayKey() : this.windowFrom();
+    this.windowFrom.set(from);
+    this.slotsLoading.set(true);
+    try {
+      const slots = await this.api.invoke(listAvailableSlots, {
+        professionalId: this.id,
+        actId,
+        from: dayStartIso(from),
+        to: dayStartIso(addDays(from, this.days())),
+      });
+      if (request === this.slotsRequest) {
+        this.slots.set(slots);
+      }
+    } catch (err) {
+      if (request === this.slotsRequest) {
+        this.slots.set([]);
+        this.slotsError.set(httpErrorDetail(err, this.transloco));
+      }
+    } finally {
+      if (request === this.slotsRequest) {
+        this.slotsLoading.set(false);
+      }
     }
   }
 }

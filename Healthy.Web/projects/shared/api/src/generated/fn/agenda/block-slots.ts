@@ -7,8 +7,8 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
+import { Block } from '../../models/block';
 import { BlockInput } from '../../models/block-input';
-import { Slots } from '../../models/slots';
 
 export interface BlockSlots$Params {
 
@@ -24,7 +24,7 @@ export interface BlockSlots$Params {
       body: BlockInput
 }
 
-export function blockSlots(http: HttpClient, rootUrl: string, params: BlockSlots$Params, context?: HttpContext): Observable<StrictHttpResponse<Slots>> {
+export function blockSlots(http: HttpClient, rootUrl: string, params: BlockSlots$Params, context?: HttpContext): Observable<StrictHttpResponse<Block>> {
   const rb = new RequestBuilder(rootUrl, blockSlots.PATH, 'post');
   if (params) {
     rb.header('X-Establishment-Id', params['X-Establishment-Id'], {});
@@ -37,7 +37,7 @@ export function blockSlots(http: HttpClient, rootUrl: string, params: BlockSlots
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Slots>;
+      return r as StrictHttpResponse<Block>;
     })
   );
 }

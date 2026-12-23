@@ -1,0 +1,192 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Healthy.Mobile.Core.Appointments;
+using Healthy.Mobile.Core.Directory;
+
+namespace Healthy.Mobile.Core.ViewModels;
+
+/// <summary>Un jour de créneaux libres (heure d'Abidjan).</summary>
+public sealed record SlotDayModel(DateOnly Date, IReadOnlyList<SlotModel> Slots)
+{
+    /// <summary>Jour lisible dans la langue de l'application (« mardi 22 décembre »).</summary>
+    public string DayLabel => Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
+}
+
+/// <summary>
+/// Créneaux de la fiche praticien (US-030, D10) : choix de l'acte, puis des jours et créneaux sur 7 jours (3 en mode « données réduites »).
+/// <b>Aucune réservation</b> : le choix d'un créneau affiche « Réservation disponible prochainement » ; hors connexion, aucun créneau (jamais de cache,
+/// un créneau périmé serait faux). La fenêtre se déplace par « Jours précédents » et « Jours suivants » (ANO-15-004), d'aujourd'hui à l'horizon
+/// maximal d'un établissement ; le serveur applique ensuite l'horizon propre à l'établissement (RG-030).
+/// </summary>
+public sealed partial class SlotPickerViewModel : PatientScreenViewModel
+{
+    /// <summary>Nombre de jours affichés en usage normal.</summary>
+    public const int DefaultDays = 7;
+
+    /// <summary>Nombre de jours affichés en mode « données réduites ».</summary>
+    public const int ReducedDays = 3;
+
+    /// <summary>Horizon de réservation maximal d'un établissement (<c>EstablishmentSettings.bookingHorizonDays</c>).</summary>
+    public const int MaxHorizonDays = 180;
+
+    private readonly IAvailabilityApi _api;
+    private readonly IDataSavingSettings _dataSaving;
+    private readonly TimeProvider _clock;
+    private Guid _professionalId;
+    private Guid? _siteId;
+
+    [ObservableProperty] private ActModel? _selectedAct;
+    [ObservableProperty] private SlotModel? _selectedSlot;
+    [ObservableProperty] private string _noticeKey = string.Empty;
+    [ObservableProperty] private bool _isLoading;
+    [ObservableProperty] private bool _isOffline;
+    [ObservableProperty] private bool _hasNoSlots;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WindowEnd))]
+    private int _windowDays = DefaultDays;
+    [ObservableProperty] private bool _hasActs;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WindowEnd))]
+    private DateOnly _windowStart;
+    [ObservableProperty] private bool _canGoBack;
+    [ObservableProperty] private bool _canGoForward;
+
+    /// <summary>Crée l'écran ; l'horloge est injectée pour fixer « aujourd'hui ».</summary>
+    public SlotPickerViewModel(IAvailabilityApi api, IDataSavingSettings dataSaving, TimeProvider? clock = null)
+    {
+        _api = api;
+        _dataSaving = dataSaving;
+        _clock = clock ?? TimeProvider.System;
+        _windowStart = Today;
+    }
+
+    private DateOnly Today => AbidjanTime.DateOf(_clock.GetUtcNow());
+
+    /// <summary>Dernier jour de la fenêtre affichée (inclus), connu dès l'ouverture de la fiche, avant le choix d'un acte (ANO-15-010).</summary>
+    public DateOnly WindowEnd => WindowStart.AddDays(WindowDays - 1);
+
+    /// <summary>Actes de la fiche proposés à la réservation en ligne.</summary>
+    public ObservableCollection<ActModel> Acts { get; } = [];
+
+    /// <summary>Jours ayant au moins un créneau libre, dans l'ordre.</summary>
+    public ObservableCollection<SlotDayModel> Days { get; } = [];
+
+    /// <summary>Prépare l'écran pour un praticien ; avec un seul acte, il est choisi d'office et ses créneaux sont chargés.</summary>
+    /// <param name="professionalId">Praticien de la fiche.</param>
+    /// <param name="acts">Actes de la fiche ; seuls ceux réservables en ligne sont proposés (D10).</param>
+    /// <param name="siteId">Site à filtrer, ou <see langword="null"/> pour tous.</param>
+    public async Task InitializeAsync(Guid professionalId, IReadOnlyList<ActModel> acts, Guid? siteId = null)
+    {
+        _professionalId = professionalId;
+        _siteId = siteId;
+        Acts.Clear();
+        foreach (var act in acts.Where(a => a.OnlineBooking))
+        {
+            Acts.Add(act);
+        }
+
+        HasActs = Acts.Count > 0;
+        WindowStart = Today;
+        WindowDays = _dataSaving.ReducedData ? ReducedDays : DefaultDays;
+        ResetResults();
+        SelectedAct = null;
+        if (Acts.Count == 1)
+        {
+            await SelectActAsync(Acts[0]);
+        }
+    }
+
+    /// <summary>Choisit l'acte et (re)charge les créneaux de la fenêtre courante.</summary>
+    public async Task SelectActAsync(ActModel act)
+    {
+        SelectedAct = act;
+        WindowStart = Today;
+        await LoadAsync();
+    }
+
+    /// <summary>Déplace la fenêtre d'autant de jours qu'elle en affiche (7, ou 3 en données réduites), dans les bornes, puis la recharge.</summary>
+    /// <param name="step"><c>-1</c> pour les jours précédents, <c>1</c> pour les jours suivants.</param>
+    public async Task MoveWindowAsync(int step)
+    {
+        if (SelectedAct is null || IsLoading || (step < 0 && !CanGoBack) || (step > 0 && !CanGoForward))
+        {
+            return;
+        }
+
+        var target = WindowStart.AddDays(Math.Sign(step) * WindowDays);
+        WindowStart = target < Today ? Today : target;
+        await LoadAsync();
+    }
+
+    /// <summary>Recharge les créneaux de l'acte choisi sur la fenêtre courante (durée recalculée : le mode « données réduites » peut avoir changé ;
+    /// une fenêtre passée revient à aujourd'hui).</summary>
+    public async Task LoadAsync()
+    {
+        if (SelectedAct is not { } act)
+        {
+            return;
+        }
+
+        ClearMessages();
+        ResetResults();
+        WindowDays = _dataSaving.ReducedData ? ReducedDays : DefaultDays;
+        var today = Today;
+        if (WindowStart < today)
+        {
+            WindowStart = today;
+        }
+
+        CanGoBack = WindowStart > today;
+        CanGoForward = WindowStart.AddDays(WindowDays) < today.AddDays(MaxHorizonDays);
+        var from = AbidjanTime.StartOf(WindowStart);
+        IsLoading = true;
+        try
+        {
+            var result = await _api.ListSlotsAsync(_professionalId, act.Id, _siteId, from, from.AddDays(WindowDays));
+            if (!result.IsSuccess)
+            {
+                if (result.Problem!.IsConnectivity())
+                {
+                    IsOffline = true;
+                    return;
+                }
+
+                Fail(result.Problem!);
+                return;
+            }
+
+            foreach (var group in (result.Value ?? []).GroupBy(s => AbidjanTime.DateOf(s.Start)).OrderBy(g => g.Key))
+            {
+                Days.Add(new SlotDayModel(group.Key, group.OrderBy(s => s.Start).ToList()));
+            }
+
+            HasNoSlots = Days.Count == 0;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    /// <summary>Choisit un créneau : la réservation n'existe pas encore (itération 16), seul le message « Réservation disponible prochainement » s'affiche.</summary>
+    public void SelectSlot(SlotModel slot)
+    {
+        SelectedSlot = slot;
+        NoticeKey = "slots.booking_coming_soon";
+    }
+
+    partial void OnSelectedActChanged(ActModel? value)
+    {
+        SelectedSlot = null;
+        NoticeKey = string.Empty;
+    }
+
+    private void ResetResults()
+    {
+        Days.Clear();
+        SelectedSlot = null;
+        NoticeKey = string.Empty;
+        IsOffline = false;
+        HasNoSlots = false;
+    }
+}

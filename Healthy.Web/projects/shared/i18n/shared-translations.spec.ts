@@ -124,3 +124,22 @@ describe('shared translations (assets)', () => {
     });
   });
 });
+
+describe('shared translations (agenda, itération 15)', () => {
+  it.each([
+    'appointment.availability_overlap',
+    'appointment.invalid_availability_rule',
+    'appointment.invalid_slot_query',
+    'appointment.invalid_block',
+    'appointment.invalid_agenda_query',
+    'appointment.block_has_appointments',
+    'appointment.block_overlap',
+    'appointment.agenda_not_allowed',
+    'appointment.professional_not_found',
+    'appointment.block_not_found',
+    'appointment.availability_rule_not_found',
+  ])('Given_AppointmentErrorCode_When_Looked_Up_Then_TranslatedInBothLanguages (%s)', (code) => {
+    expect(leafKeys(fr)).toContain(`errors.${code}`);
+    expect(leafKeys(en)).toContain(`errors.${code}`);
+  });
+});

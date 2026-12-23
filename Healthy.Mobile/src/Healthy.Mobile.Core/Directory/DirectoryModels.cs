@@ -53,8 +53,8 @@ public sealed record SiteModel(
     public bool HasPosition => Position is not null;
 }
 
-/// <summary>Acte d'une fiche (<c>PublicAct</c>) : tarif, acompte (RG-025).</summary>
-public sealed record ActModel(Guid Id, string Label, int? DurationMinutes, int? FeeXof, int? DepositXof, bool CmuCovered);
+/// <summary>Acte d'une fiche (<c>PublicAct</c>) : tarif, acompte (RG-025), réservable en ligne (D10 : seuls ces actes proposent des créneaux).</summary>
+public sealed record ActModel(Guid Id, string Label, int? DurationMinutes, int? FeeXof, int? DepositXof, bool CmuCovered, bool OnlineBooking);
 
 /// <summary>Fiche publique d'un praticien (<c>ProfessionalPublicProfile</c>).</summary>
 public sealed record ProfessionalProfileModel(

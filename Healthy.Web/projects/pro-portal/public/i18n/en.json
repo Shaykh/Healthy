@@ -6,11 +6,16 @@
   "shell": {
     "logoAlt": "Seneya Pro, back to home",
     "language": "Language",
+    "userMenu": {
+      "account": "My account",
+      "toggle": "Account menu"
+    },
     "footer": "© {{year}} Seneya. All rights reserved.",
     "navigation": "Main navigation",
     "nav": {
       "profile": "My profile",
-      "establishment": "My establishment"
+      "establishment": "My establishment",
+      "agenda": "Agenda"
     }
   },
   "breadcrumb": {
@@ -22,7 +27,9 @@
     "acts": "Acts and fees",
     "settings": "Settings",
     "invitation": "Invitation",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "agenda": "Agenda",
+    "availability": "Availability"
   },
   "home": {
     "title": "Seneya professional portal",
@@ -318,5 +325,112 @@
     "accept": "Accept the invitation",
     "creationInProgress": "Invitation accepted: the update of your account is in progress, reload the page in a moment.",
     "cardTitle": "Your invitation"
+  },
+  "agenda": {
+    "title": "Agenda",
+    "intro": "Availability, blocks and appointments, in Abidjan time.",
+    "availabilityTitle": "Availability",
+    "availabilityIntro": "Recurring slots and blocks of a practitioner.",
+    "backToAgenda": "Back to the agenda",
+    "manage": "Manage availability",
+    "me": "Me",
+    "practitioner": "Practitioner",
+    "allPractitioners": "All practitioners",
+    "choosePractitioner": "Choose a practitioner",
+    "site": "Site",
+    "allSites": "All sites",
+    "loading": "Loading the agenda…",
+    "noProfessionalId": "Your token has no practitioner identifier: sign in again or contact the establishment administrator.",
+    "referencesUnavailable": "The list of sites, practitioners and acts could not be read: creating and editing availability slots is unavailable. Reload the page.",
+    "weekdays": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "views": {
+      "label": "Agenda view",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "nav": {
+      "label": "Agenda navigation",
+      "previous": "Previous",
+      "next": "Next",
+      "today": "Today"
+    },
+    "month": {
+      "availability": "{{count}} slot(s)",
+      "blocks": "{{count}} block(s)",
+      "appointments": "{{count}} appointment(s)"
+    },
+    "rules": {
+      "title": "Availability slots",
+      "intro": "Weekly slots of the practitioner. Two slots of the same practitioner cannot overlap, even in two establishments.",
+      "empty": "No availability slot.",
+      "online": "Bookable online",
+      "offline": "Not bookable online",
+      "add": "Add a slot",
+      "addTitle": "New slot",
+      "editTitle": "Edit the slot",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "created": "Slot created.",
+      "updated": "Slot updated.",
+      "deleted": "Slot deleted.",
+      "deleteHeader": "Delete the slot",
+      "deleteMessage": "The times of this slot will no longer be offered. Confirm the deletion?",
+      "validity": "Valid from {{from}} to {{to}}",
+      "noActs": "This practitioner has no act in this establishment.",
+      "conflict": "{{day}} {{start}}–{{end}} ({{where}})",
+      "conflictSame": "this establishment",
+      "conflictOther": "another establishment",
+      "fields": {
+        "weekday": "Day",
+        "startTime": "Start",
+        "endTime": "End",
+        "site": "Site",
+        "sitePlaceholder": "Choose a site",
+        "acts": "Acts offered",
+        "onlineBooking": "Bookable online",
+        "validFrom": "Valid from",
+        "validTo": "Valid until"
+      },
+      "errors": {
+        "timeOrder": "The end time must be after the start time.",
+        "site": "Choose a site.",
+        "acts": "Tick at least one act."
+      }
+    },
+    "blocks": {
+      "title": "Blocks",
+      "intro": "Periods when no slot is offered (next 42 days). The reason is never shown to the patient.",
+      "empty": "No block in the next 42 days.",
+      "add": "Add a block",
+      "lift": "Lift the block",
+      "save": "Save",
+      "cancel": "Cancel",
+      "created": "Block added.",
+      "lifted": "Block lifted.",
+      "liftHeader": "Lift the block",
+      "liftMessage": "The slots of the period will be offered again. Confirm?",
+      "appointmentsToHandle": "Appointments to handle before blocking this period:",
+      "fields": {
+        "fromDate": "From (date)",
+        "fromTime": "Start time",
+        "toDate": "To (date)",
+        "toTime": "End time",
+        "reason": "Reason (optional)"
+      },
+      "errors": {
+        "order": "The end must be after the start."
+      }
+    }
   }
 }

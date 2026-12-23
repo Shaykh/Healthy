@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Application MAUI Pro (D7) : Android (API 26 minimum) et iOS (seulement sur macOS). Aucune authentification ni appel d'API à cette itération. -->
+  <!-- Application MAUI Pro (D7) : Android (API 26 minimum) et iOS (seulement sur macOS). Itération 15 (D12) : connexion OIDC (client public healthy-pro-mobile) et agenda en lecture seule. -->
   <Import Project="..\..\build\Maui.props" />
 
   <PropertyGroup>
@@ -23,6 +23,14 @@
   <ItemGroup>
     <ProjectReference Include="..\Healthy.Mobile.Core\Healthy.Mobile.Core.csproj" />
     <ProjectReference Include="..\Healthy.Mobile.UI\Healthy.Mobile.UI.csproj" />
+  </ItemGroup>
+
+  <!--
+    D14, REV-10-013 : la configuration de sécurité réseau (trafic en clair vers 10.0.2.2 et localhost) est une ressource de la configuration Debug seulement ;
+    MainApplication ne la référence que sous #if DEBUG. L'APK Release ne l'embarque pas (contrôle du job mobile de ci.yml).
+  -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' And $(TargetFramework.Contains('-android'))">
+    <AndroidResource Include="Platforms\Android\DebugOnly\Resources\xml\network_security_config.xml" Link="Resources\xml\network_security_config.xml" />
   </ItemGroup>
 
 </Project>

@@ -18,6 +18,26 @@ public sealed class HealthyAuthOptions
     public const string DefaultAuthority = "https://auth.healthy.ci/realms/patients";
 #endif
 
+    /// <summary>Identifiant du client public de l'application Seneya Pro (realm <c>professionals</c>, PKCE S256, code d'autorisation seulement).</summary>
+    public const string ProfessionalClientId = "healthy-pro-mobile";
+
+    /// <summary>Schéma de redirection du client de Seneya Pro.</summary>
+    public const string ProfessionalRedirectUri = "ci.healthy.seneya.pro://callback";
+
+    /// <summary>
+    /// Options de Seneya Pro (D12) : realm <c>professionals</c>, client public <see cref="ProfessionalClientId"/>, portée <c>openid</c> <b>sans</b>
+    /// <c>offline_access</c> (REV-11-004 : pas de jeton hors ligne, la session ne dépasse pas les 12 heures du realm). La section de configuration
+    /// <see cref="SectionName"/> peut surcharger chaque valeur (<c>Authority</c> du realm de l'environnement).
+    /// </summary>
+    public static HealthyAuthOptions ForProfessionals() => new()
+    {
+        Authority = DefaultAuthority[..DefaultAuthority.LastIndexOf('/')] + "/professionals",
+        ClientId = ProfessionalClientId,
+        RedirectUri = ProfessionalRedirectUri,
+        Scope = "openid",
+        SessionStorageKey = "healthy.pro.session",
+    };
+
     /// <summary>Identifiant du client public du realm (PKCE S256, code d'autorisation seulement).</summary>
     public const string DefaultClientId = "healthy-patient-mobile";
 
@@ -32,6 +52,9 @@ public sealed class HealthyAuthOptions
 
     /// <summary>URI de redirection.</summary>
     public string RedirectUri { get; set; } = DefaultRedirectUri;
+
+    /// <summary>Clé du magasin sécurisé où la session est mémorisée : propre à chaque application (la session Patient existante garde sa clé).</summary>
+    public string SessionStorageKey { get; set; } = "healthy.session";
 
     /// <summary>Portées demandées : <c>offline_access</c> donne le jeton de rafraîchissement de 90 jours glissants (NFR-014).</summary>
     public string Scope { get; set; } = "openid offline_access";

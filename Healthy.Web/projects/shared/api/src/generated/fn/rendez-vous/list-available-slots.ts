@@ -10,19 +10,27 @@ import { RequestBuilder } from '../../request-builder';
 import { Slots } from '../../models/slots';
 
 export interface ListAvailableSlots$Params {
-  professionalId?: string;
+  professionalId: string;
+  actId: string;
   siteId?: string;
-  actId?: string;
+
+/**
+ * Début de la fenêtre (défaut : maintenant)
+ */
   from?: string;
+
+/**
+ * Fin de la fenêtre (défaut : `from` + 7 jours ; au plus `from` + 31 jours)
+ */
   to?: string;
 }
 
-export function listAvailableSlots(http: HttpClient, rootUrl: string, params?: ListAvailableSlots$Params, context?: HttpContext): Observable<StrictHttpResponse<Slots>> {
+export function listAvailableSlots(http: HttpClient, rootUrl: string, params: ListAvailableSlots$Params, context?: HttpContext): Observable<StrictHttpResponse<Slots>> {
   const rb = new RequestBuilder(rootUrl, listAvailableSlots.PATH, 'get');
   if (params) {
     rb.query('professionalId', params.professionalId, {});
-    rb.query('siteId', params.siteId, {});
     rb.query('actId', params.actId, {});
+    rb.query('siteId', params.siteId, {});
     rb.query('from', params.from, {});
     rb.query('to', params.to, {});
   }

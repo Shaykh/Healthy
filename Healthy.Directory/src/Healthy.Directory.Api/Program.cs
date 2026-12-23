@@ -1,4 +1,5 @@
 using Healthy.Directory.Application;
+using Healthy.Directory.Application.Commands.PublishSites;
 using Healthy.Directory.Application.Commands.RebuildSearch;
 using Healthy.Directory.Infrastructure;
 using Healthy.Shared.Application.Cqrs;
@@ -29,6 +30,23 @@ if (args.Contains("rebuild-search", StringComparer.Ordinal))
     }
 
     Console.WriteLine($"rebuild-search: {rebuilt.Value} establishment(s) rebuilt.");
+    return 0;
+}
+
+// Commande de rattrapage (itération 15, D4) : `dotnet Healthy.Directory.Api.dll publish-sites` écrit dans l'outbox un `directory.site-changed` par site existant (alimentation de la
+// projection `sites` d'Appointment), puis s'arrête ; les événements partent au prochain démarrage du service (docs/RUNBOOKS.md). Idempotente.
+if (args.Contains("publish-sites", StringComparer.Ordinal))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<PublishSitesCommand, Result<int>>>();
+    var published = await handler.HandleAsync(new PublishSitesCommand(), CancellationToken.None);
+    if (published.IsFailure)
+    {
+        Console.Error.WriteLine($"publish-sites failed: {published.Error.Code}");
+        return 1;
+    }
+
+    Console.WriteLine($"publish-sites: {published.Value} site event(s) written to the outbox.");
     return 0;
 }
 

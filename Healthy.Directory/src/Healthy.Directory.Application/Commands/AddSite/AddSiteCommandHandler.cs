@@ -8,6 +8,7 @@ using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Identity;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.IntegrationEvents.Directory;
 
 namespace Healthy.Directory.Application.Commands.AddSite;
 
@@ -19,6 +20,7 @@ public sealed class AddSiteCommandHandler(
     IEstablishmentRepository repository,
     IReferentialRepository referentials,
     IAccessGuard accessGuard,
+    IOutboxWriter outbox,
     IUnitOfWork unitOfWork,
     ISearchProjector projector) : ICommandHandler<AddSiteCommand, Result<SiteResponse>>
 {
@@ -46,6 +48,11 @@ public sealed class AddSiteCommandHandler(
             return Result.Failure<SiteResponse>(created.Error);
 
         await repository.AddSiteAsync(created.Value, cancellationToken);
+        // Itération 15 (D4) : l'événement part par l'outbox, dans la transaction de l'ajout du site.
+        await outbox.EnqueueAsync(
+            "directory.site-changed",
+            new SiteChangedIntegrationEvent { EstablishmentId = command.EstablishmentId, SiteId = created.Value.Id, Name = created.Value.Name, Active = true },
+            cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await projector.RebuildEstablishmentAsync(command.EstablishmentId, cancellationToken);
         return Result.Success(created.Value.ToResponse());

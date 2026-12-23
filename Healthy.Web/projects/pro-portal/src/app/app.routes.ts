@@ -12,6 +12,10 @@ import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
 import { ShellComponent } from './layout/shell/shell.component';
 
+/** Rôles qui lisent l'agenda (POL-153) et qui gèrent plages et blocages (POL-154). */
+const AGENDA_READ_ROLES = [ESTABLISHMENT_ADMIN_ROLE, ESTABLISHMENT_PRACTITIONER_ROLE, 'secretary', 'reception', 'replacement'];
+const AGENDA_MANAGE_ROLES = [ESTABLISHMENT_ADMIN_ROLE, ESTABLISHMENT_PRACTITIONER_ROLE, 'secretary'];
+
 export const routes: Routes = [
   {
     path: '',
@@ -55,6 +59,25 @@ export const routes: Routes = [
             data: { breadcrumb: 'breadcrumb.settings' },
             canActivate: [establishmentAdminGuard],
             loadComponent: () => import('./features/establishment/settings/settings.component').then((m) => m.SettingsComponent),
+          },
+        ],
+      },
+      {
+        // Agenda (US-041) : lecture pour tous les rôles de l'agenda (POL-153) ; Disponibilités (US-039, US-040) pour ceux qui gèrent (POL-154).
+        path: 'agenda',
+        data: { breadcrumb: 'breadcrumb.agenda' },
+        canActivate: [establishmentRoleGuard(AGENDA_READ_ROLES)],
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () => import('./features/agenda/agenda/agenda.component').then((m) => m.AgendaComponent),
+          },
+          {
+            path: 'availability',
+            data: { breadcrumb: 'breadcrumb.availability' },
+            canActivate: [establishmentRoleGuard(AGENDA_MANAGE_ROLES)],
+            loadComponent: () => import('./features/agenda/availability/availability.component').then((m) => m.AvailabilityComponent),
           },
         ],
       },

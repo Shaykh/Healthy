@@ -60,6 +60,7 @@ public sealed class GatewayE2ETests
     [InlineData("/api/v1/directory/search?q=pediatre&commune=yopougon&sort=fee")]
     [InlineData("/api/v1/directory/professionals/00000000-0000-0000-0000-000000000001")]
     [InlineData("/api/v1/directory/establishments/00000000-0000-0000-0000-000000000001")]
+    [InlineData("/api/v1/slots?professionalId=00000000-0000-0000-0000-000000000001&actId=00000000-0000-0000-0000-000000000002")]
     public async Task Gateway_AnonymousContractRoute_WithoutToken_IsNotRefusedWith401(string path)
     {
         var response = await _fixture.GetAsync(path, authenticated: false);
@@ -78,6 +79,33 @@ public sealed class GatewayE2ETests
         var response = await _fixture.GetAsync("/api/v1/directory/referentials/specialties/x", authenticated: false);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+
+    // Itération 15 (D13, CT-15-017 cas anonyme) : les créneaux libres sont servis sans jeton par Appointment, par la route anonyme `slots-v1` ; l'agenda et les plages restent protégés.
+    // Le parcours complet (plage créée, créneaux visibles, blocage) et le jeu Seed étendu sont à la tâche 10.
+    [Fact]
+    public async Task Gateway_ListAvailableSlots_WithoutToken_AnswersEmptyForAnUnknownPractitionerAndRefusesAMalformedQuery()
+    {
+        var empty = await _fixture.GetAsync("/api/v1/slots?professionalId=00000000-0000-0000-0000-000000000001&actId=00000000-0000-0000-0000-000000000002", authenticated: false);
+        empty.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using (var doc = JsonDocument.Parse(await empty.Content.ReadAsStringAsync()))
+            doc.RootElement.GetArrayLength().ShouldBe(0);
+
+        var malformed = await _fixture.GetAsync("/api/v1/slots?professionalId=not-a-guid", authenticated: false);
+        malformed.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        using var problem = JsonDocument.Parse(await malformed.Content.ReadAsStringAsync());
+        problem.RootElement.GetProperty("code").GetString().ShouldBe("appointment.invalid_slot_query");
+    }
+
+    [Fact]
+    public async Task Gateway_AgendaAndAvailabilityRules_WithoutToken_AreRefusedWith401()
+    {
+        if (_fixture.AuthMode != E2EAuthMode.Keycloak)
+            return; // en mode Development, aucune route n'exige de jeton
+
+        (await _fixture.GetAsync("/api/v1/agenda?from=2027-01-04T00:00:00Z&to=2027-01-11T00:00:00Z", authenticated: false)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await _fixture.GetAsync("/api/v1/availability-rules", authenticated: false)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     #endregion

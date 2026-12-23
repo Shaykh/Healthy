@@ -101,7 +101,11 @@ ss -ltn | grep -q ':6379 ' && REDIS_PORT=6390
 export REDIS_PORT COMPOSE_PROJECT_NAME=hy-ci
 C="docker compose -p hy-ci -f docker-compose.yml -f docker-compose.full.yml -f $OUT/override.yml"
 $C down -v --remove-orphans > /dev/null 2>&1
-$C up -d --build > "$OUT/compose-up.log" 2>&1
+# Construction limitée à deux images à la fois : la machine virtuelle WSL du poste (7 Go) gèle si toutes les images
+# se construisent en parallèle (constaté à l'itération 15). Réglable par COMPOSE_PARALLEL_LIMIT.
+export COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT="${COMPOSE_PARALLEL_LIMIT:-2}"
+$C build > "$OUT/compose-up.log" 2>&1
+$C up -d >> "$OUT/compose-up.log" 2>&1
 log "compose up exit=$?"
 healthy=1
 for _ in $(seq 1 120); do curl -fsS -o /dev/null http://localhost:5160/health && { healthy=0; break; }; sleep 5; done

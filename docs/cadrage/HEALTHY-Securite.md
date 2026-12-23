@@ -52,6 +52,15 @@ Les rôles d'établissement sont portés par le claim `establishments` (`[{ "id"
 | `billing_staff` | `establishment_billing` | – |
 | `user` | – | Supprimé : tout compte a un rôle utile |
 
+### 2.4 Clients OIDC des applications mobiles
+
+| Client | Realm | Type | Usage |
+| --- | --- | --- | --- |
+| `healthy-patient-mobile` | `patients` | Public, code d'autorisation avec PKCE (S256) | Application Patient ; redirection `ci.healthy.seneya.patient://callback` |
+| `healthy-pro-mobile` | `professionals` | Public, code d'autorisation avec PKCE (S256), aucun secret, flux par mot de passe désactivé | Application **Seneya Pro** (connexion à partir de l'itération 15, D12) ; redirection par schéma d'application `ci.healthy.seneya.pro://callback` (aussi URI de déconnexion) ; audience `healthy-api` ; claims `establishments`, `professional_id`, `platform_roles` ; le TOTP (`mfa_required`) est saisi et enrôlé par la page Keycloak, jamais par l'application |
+
+Le client `healthy-pro-mobile` **existe depuis l'itération 11** dans les exports du realm `professionals` (`docker/keycloak/`, `deploy/k8s/base/keycloak/`) ; l'itération 15 n'en change pas la définition de base. Durées : jeton d'accès de 5 minutes, session de 12 heures, **sans jeton hors ligne** (`offline_access` retiré du realm `professionals`, REV-11-004) : le jeton de rafraîchissement, conservé en `SecureStorage` et protégé par le déverrouillage biométrique (même `SessionPolicy` que l'application Patient), ne dépasse donc pas la session de 12 heures. L'établissement actif est choisi dans le claim `establishments` et transmis par l'en-tête `X-Establishment-Id`. Un compte du realm `patients` ne peut pas se connecter à ce client (autre realm).
+
 ## 3. Attributs contextuels (ABAC)
 
 | Catégorie | Attribut | Source |
@@ -95,8 +104,8 @@ Chaque politique est une constante de `Policies` (Shared) et un identifiant `POL
 | POL-150 | `BookAppointment` | `patient` ; établissement : `secretary`, `reception` | `self-or-guardian` (patient) ; `active-establishment` (secrétariat) | `bookAppointment`, `joinWaitlist` |
 | POL-151 | `ReadAppointment` | `patient` ; établissement : `practitioner`, `replacement`, `secretary`, `reception`, `establishment_admin` | `self-or-guardian` ou `active-establishment` | `getAppointment` |
 | POL-152 | `ChangeAppointment` | `patient` ; établissement : `practitioner`, `replacement`, `secretary`, `reception` | `self-or-guardian` (dans les délais de l'établissement) ou `active-establishment` | `cancelAppointment`, `rescheduleAppointment` |
-| POL-153 | `ReadAgenda` | Établissement : `practitioner`, `replacement`, `secretary`, `reception`, `establishment_admin` | `active-establishment` ; `own-agenda` pour `practitioner` et `replacement` | `getAgenda` |
-| POL-154 | `ManageAvailability` | Établissement : `practitioner`, `secretary`, `establishment_admin` | `active-establishment` ; `own-agenda` pour `practitioner` | `listAvailabilityRules`, `createAvailabilityRule`, `updateAvailabilityRule`, `blockSlots` |
+| POL-153 | `ReadAgenda` | Établissement : `practitioner`, `replacement`, `secretary`, `reception`, `establishment_admin` | `active-establishment` ; `own-agenda` pour `practitioner` et `replacement` | `getAgenda`, `getAgendaResources` |
+| POL-154 | `ManageAvailability` | Établissement : `practitioner`, `secretary`, `establishment_admin` | `active-establishment` ; `own-agenda` pour `practitioner` | `listAvailabilityRules`, `createAvailabilityRule`, `updateAvailabilityRule`, `deleteAvailabilityRule` (itération 15), `blockSlots`, `unblockSlots` (itération 15) |
 | POL-155 | `ManageReception` | Établissement : `reception`, `secretary` | `active-establishment` | `markPatientArrived`, `getQueue` |
 | POL-156 | `ConductAppointment` | Établissement : `practitioner`, `replacement` | `active-establishment`, `own-agenda` | `startConsultation`, `completeAppointment`, `markNoShow` |
 | POL-160 | `PayAppointment` | `patient` | `self-or-guardian` | `initiatePayment` |
@@ -107,6 +116,12 @@ Chaque politique est une constante de `Policies` (Shared) et un identifiant `POL
 | POL-191 | `ReadVerificationDocument` | `verifier`, `platform_admin` ; `professional` | `self` pour le professionnel (ou l'administrateur de l'établissement propriétaire) | `getVerificationDocument`, `listVerificationDocuments` |
 | POL-192 | `AdministerPlatform` | `platform_admin` | – | `suspendProfessional`, `suspendEstablishment`, `upsertReferential`, `adminImportCoverageCatalog` (itération 14 : import du catalogue CMU, action `import-coverage-catalog` au journal d'audit), `listCoverageCatalogVersions` (itération 14 : historique des versions), `listPlatformPayments`, `getPlatformSettings`, `updatePlatformSettings` |
 | POL-193 | `SupportAccounts` | `support`, `platform_admin` | Données administratives seulement | `supportSearchAccounts`, `supportGetAccount` (itération 13), `supportSearchProfessionals`, `supportChangePatientPhone` |
+
+**Précisions de l'itération 15 (agenda et disponibilités, D7)** :
+
+- **POL-153** (`getAgenda`, `getAgendaResources` : sites, praticiens et actes de l'établissement actif, même portée, ajouté au point d'arrêt 4 de l'itération 15 car `listSites`, `listMembers` et `listActs` ne sont pas lisibles par ces rôles) : `practitioner` et `replacement` ne lisent que leur propre agenda (un confrère de l'établissement : `403` `appointment.agenda_not_allowed`) ; `secretary`, `reception` et `establishment_admin` lisent l'agenda de tous les praticiens de l'établissement actif ; un praticien étranger à l'établissement actif : `404` `appointment.professional_not_found`. **Écart à `own-agenda`** (« ou un praticien qu'il remplace sur la période ») : les périodes de remplacement n'existent pas au MVP (phase 2), donc `replacement` est limité à son propre agenda.
+- **POL-154** (plages et blocages) : le praticien gère ses plages et blocages ; `secretary` et `establishment_admin` ceux de tout praticien de l'établissement actif ; `reception` lit l'agenda (POL-153) sans gérer les plages ni les blocages.
+- `listAvailableSlots` est publique (POL-100) : seuls des créneaux libres, sans identité ni motif de blocage, sont servis, avec la limitation de débit des routes publiques.
 
 **Politique de repli** inchangée : tout endpoint sans politique exige un utilisateur authentifié ; un test vérifie qu'aucune route de `openapi.yaml` n'est dépourvue de `x-policy`.
 

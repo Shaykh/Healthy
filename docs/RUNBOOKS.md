@@ -162,7 +162,7 @@ cd Healthy.Staff/src/Healthy.Staff.Api && dotnet ef database update --project ..
 cd Healthy.Billing/src/Healthy.Billing.Api && dotnet ef database update --project ../Healthy.Billing.Infrastructure/Healthy.Billing.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyBilling;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --project ../Healthy.Inventory.Infrastructure/Healthy.Inventory.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyInventory;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyMedicalRecords;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
-cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyAppointment;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj --context AppointmentDbContext --connection "Host=localhost;Port=5432;Database=HealthyAppointment;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyNotification;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 ```
 
@@ -483,14 +483,18 @@ dotnet run -- rebuild-search
 (ou `dotnet Healthy.Directory.Api.dll rebuild-search` depuis l'image). Il n'y a aucune route HTTP. Le processus affiche le nombre d'établissements recalculés et se termine ; les événements `directory.listing-changed` (nom ou publication modifiés) sont écrits dans l'outbox et partent au démarrage suivant du service. À utiliser après une restauration, un défaut prolongé de la messagerie ou un écart constaté entre une fiche et la recherche.
 
 
+**Rattrapage des sites vers Appointment (`publish-sites`, itération 15, D4)** : Appointment projette les sites par `directory.site-changed`. Pour un environnement dont des sites existent avant la mise en service du consommateur (ou après une perte de messages), lancer `dotnet Healthy.Directory.Api.dll publish-sites` (même contexte de connexion que `rebuild-search` ; `kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll publish-sites`). La commande écrit dans l'outbox un événement par site existant de chaque établissement non supprimé, affiche leur nombre et s'arrête ; les événements partent au démarrage suivant de Directory. Idempotente : le consommateur d'Appointment est un upsert daté, la rejouer est sans effet de bord.
+
+**Réservation en ligne des actes publiés (itération 15, D10)** : la fiche publique expose `onlineBooking` pour chaque acte (colonne `OnlineBooking` de `PublicActs`, présente depuis la migration `AddSearchProjection`, alimentée par `staff.act-changed` ; aucune migration nouvelle). La valeur est donc exacte pour tout acte dont l'événement a été reçu ; **après le déploiement, aucune action n'est requise pour les actes déjà projetés**. Si un environnement a été restauré ou a perdu des événements `staff.act-changed`, republier les actes depuis Staff (`republish-directory`) ; `rebuild-search` recalcule seulement les lignes de recherche à partir de `PublicActs`, il ne relit pas Staff.
+
 **Amorçage d'un environnement existant (REV-14-003)** : les projections de Directory ne se remplissent que par les événements. Un professionnel inscrit et un acte créé **avant** le déploiement de l'itération 14 n'ont ni profil ni acte dans Directory tant que rien ne les republie, et `directory_listings` de Patient (favoris) ne connaît aucune fiche : `addFavorite` répond `404 directory.not_found`. À jouer **une fois** à la mise en service de l'itération 14 sur un environnement qui contient déjà des données (la recette k3s notamment), dans cet ordre :
 
-1. **Staff**, republier l'existant : `dotnet Healthy.Staff.Api.dll republish-directory`. La commande écrit dans l'outbox un `staff.professional-profile-changed` par professionnel (tous établissements) et un `staff.act-changed` par acte (établissement par établissement, sous le contexte d'établissement), à la date courante, affiche les compteurs et s'arrête (aucun serveur HTTP). Les événements partent au démarrage suivant du service : **le service Staff doit être démarré** pour les publier. Idempotente : Directory recalcule par clé et ignore un événement plus ancien que son état.
+1. **Staff**, republier l'existant : `dotnet Healthy.Staff.Api.dll republish-directory`. La commande écrit dans l'outbox un `staff.professional-profile-changed` par professionnel (tous établissements), puis un `staff.act-changed` par acte et un `staff.membership-changed` par appartenance (établissement par établissement, sous le contexte d'établissement ; appartenances depuis la recette de l'itération 15), à la date courante, affiche les compteurs et s'arrête (aucun serveur HTTP). Les événements partent au démarrage suivant du service : **le service Staff doit être démarré** pour les publier. Idempotente : Directory recalcule par clé et ignore un événement plus ancien que son état.
 2. Attendre l'écoulement : file d'attente de Directory vide (`directory.staff.professional-profile-changed`, `directory.staff.act-changed`, console RabbitMQ), outbox de Staff sans message non publié.
 3. **Directory**, republier les fiches vers Patient : `dotnet Healthy.Directory.Api.dll rebuild-search --republish`. Après le recalcul, la commande écrit un `directory.listing-changed` pour **chaque** cible publiée (`published = true`) et chaque cible connue non publiée (établissements, praticiens ayant un profil ; `published = false`), même sans changement. Volume : une ligne d'outbox par cible. Le consommateur de Patient est un upsert par (nature, cible), daté : rejouer l'étape est sans effet de bord. Le service Directory doit être démarré pour publier.
 4. Attendre la file `patient.directory.listing-changed`, puis contrôler : `GET /api/v1/directory/search` trouve un praticien antérieur à l'itération 14, et `POST /api/v1/patients/me/favorites` réussit pour lui.
 
-`staff.act-changed` n'a aucun autre consommateur réalisé (Appointment : prévu, itération 15) : la republication n'a pas d'effet de bord ailleurs (test d'architecture `ActRepublicationNoSideEffectTests`). **Recette k3s** : les commandes se lancent dans les pods existants, sans manifeste ni Job supplémentaire :
+`staff.act-changed` est consommé par Directory et, depuis l'itération 15, par Appointment (projection `Acts`) : la republication n'a pas d'effet de bord sur les rendez-vous ni sur les périodes occupées (tests `ActRepublicationNoSideEffectTests`). **Recette k3s** : les commandes se lancent dans les pods existants, sans manifeste ni Job supplémentaire :
 
 ```bash
 kubectl -n healthy exec deploy/staff-api -- dotnet Healthy.Staff.Api.dll republish-directory
@@ -520,6 +524,71 @@ Format du fichier : `source` (200 caractères au plus), `referenceDate` (`AAAA-M
 
 L'import écrit dans une seule transaction la version, la ligne `import-coverage-catalog` du journal d'audit (voir « Consulter le journal d'audit ») et l'événement `compliance.coverage-catalog-imported` (outbox), consommé par Directory pour `accepts_cmu` des fiches ; un rejeu avec la même `Idempotency-Key` ne crée pas de deuxième version. **Lire** : `GET /api/v1/coverage/catalog` (anonyme ; `404` `compliance.coverage_catalog_missing` avant tout import) et `GET /api/v1/admin/coverage/catalog/versions` (historique, `platform_admin`). Revenir à une version précédente : réimporter son contenu (une nouvelle version est créée).
 
+## Agenda et disponibilités (itération 15)
+
+Appointment tient l'agenda de la plateforme (plages, blocages, créneaux calculés, prochaine disponibilité). Contrat : [README du service](../Healthy.Appointment/README.md) ; décisions : [note de l'itération 15](realisation/implementation-notes/iteration-15.md).
+
+### Rôle système `healthy_appointment_system` sur un volume ou un cluster déjà initialisé
+
+Le rôle lit les deux vues système `professional_availability_windows` et `professional_occupied_periods` (chevauchement entre établissements, RG-033 ; ni `SUPERUSER`, ni `BYPASSRLS`). `docker/postgres/init.sh` ne s'exécute qu'à la **création** du volume : sur un PostgreSQL existant (poste de développement, cluster k3s de recette), le rôle se crée **à la main, avant** de lancer la migration `AddAgenda`. Cette migration n'accorde ses droits (vues, colonnes de `AvailabilityRules` et de `Slots`, politiques `system_read_windows` et `system_read_occupied`) **que si le rôle existe** et, sinon, émet un `WARNING` PostgreSQL (`healthy_appointment_system is missing: system grants skipped`) qui apparaît dans le journal du Job `migrations` (REV-15-002) : à rechercher avant de poursuivre (`kubectl -n healthy logs job/migrations | grep -i "is missing"`). Sans le rôle, les routes de plages et de créneaux échouent (connexion du contexte système refusée).
+
+1. **Clé du mot de passe** : `HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD`, dans `.env` (développement, valeur de `.env.example` : `healthy_appointment_system_dev`) et dans `deploy/secrets.recette.env` (recette). `create-secrets-recette.sh` **refuse** un fichier sans cette clé (« Missing value ») ; ne pas relancer `--init` (il refuse d'écraser le fichier, et regénérerait tous les mots de passe) : ajouter la ligne à la main, puis rejouer le script pour mettre à jour le Secret `healthy-secrets` :
+
+```bash
+echo "HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD=$(openssl rand -base64 33 | tr -d '/+=\n' | cut -c1-32)" >> deploy/secrets.recette.env
+bash deploy/scripts/create-secrets-recette.sh
+```
+
+2. **Créer le rôle** (superutilisateur `postgres`), puis les droits de connexion et l'extension, avec le **même** mot de passe que le Secret ou `.env` :
+
+```bash
+# Pile Compose (conteneur healthy-postgres) ; HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD exporté dans le shell
+docker exec -i healthy-postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres -v pw="$HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD" <<'SQL'
+CREATE ROLE healthy_appointment_system LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'pw';
+SQL
+docker exec -i healthy-postgres psql -v ON_ERROR_STOP=1 -U postgres -d HealthyAppointment < docker/postgres/init-appointment.sql
+
+# Cluster k3s de recette : même SQL dans le pod PostgreSQL
+PW=$(kubectl -n healthy get secret healthy-secrets -o jsonpath='{.data.HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD}' | base64 -d)
+kubectl -n healthy exec -i sts/postgres -- psql -v ON_ERROR_STOP=1 -U postgres -d postgres -v pw="$PW" <<'SQL'
+CREATE ROLE healthy_appointment_system LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'pw';
+SQL
+kubectl -n healthy exec -i sts/postgres -- psql -v ON_ERROR_STOP=1 -U postgres -d HealthyAppointment < docker/postgres/init-appointment.sql
+```
+
+3. **Migrer** (`--context AppointmentDbContext`, voir « Migrations de bases de données » ; sur k3s, le Job `migrations` par `deploy/scripts/deploy-local-images.sh --build --restart`), puis redémarrer `appointment-api` (il lit la clé au démarrage : `kubectl -n healthy rollout restart deploy/appointment-api`).
+4. **Si la migration `AddAgenda` a déjà été appliquée sans le rôle** : créer le rôle (étape 2), puis accorder les droits à la main, en superutilisateur, dans `HealthyAppointment` :
+
+```sql
+GRANT SELECT ON professional_availability_windows TO healthy_appointment_system;
+GRANT SELECT ("ProfessionalId", "EstablishmentId", "Weekday", "StartTime", "EndTime", "ValidFrom", "ValidTo") ON "AvailabilityRules" TO healthy_appointment_system;
+CREATE POLICY system_read_windows ON "AvailabilityRules" FOR SELECT TO healthy_appointment_system USING (true);
+GRANT SELECT ON professional_occupied_periods TO healthy_appointment_system;
+GRANT SELECT ("ProfessionalId", "Start", "End") ON "Slots" TO healthy_appointment_system;
+CREATE POLICY system_read_occupied ON "Slots" FOR SELECT TO healthy_appointment_system USING (true);
+```
+
+5. **Contrôle** : `SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'healthy_appointment_system';` (faux, faux) ; `GET /api/v1/slots?professionalId=<id>&actId=<id>` répond `200` (liste vide si le praticien n'a pas de plage), non une erreur serveur.
+
+Un cluster où seule la clé du Secret a été ajoutée, sans le rôle, voit `appointment-api` démarrer mais échouer à la première lecture d'un créneau ou à la première création de plage (authentification du rôle refusée).
+
+### Rattrapage des sites (`publish-sites`)
+
+Appointment valide le site d'une plage à partir de sa projection `Sites`, alimentée par `directory.site-changed`. Après la mise en service de l'itération 15 sur un environnement qui a déjà des sites (ou après une perte de messages), une création de plage répond `400` `appointment.invalid_availability_rule` (site inconnu) tant que la projection est vide. Rattrapage : `dotnet Healthy.Directory.Api.dll publish-sites` (k3s : `kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll publish-sites`), détaillé dans « Annuaire : projection de recherche et `rebuild-search` ». De même, les **actes**, **appartenances** et **noms affichés** ne parviennent à Appointment que par `staff.act-changed`, `staff.membership-changed` et `staff.professional-profile-changed` : un environnement antérieur les reçoit par `dotnet Healthy.Staff.Api.dll republish-directory` (même procédure d'amorçage que l'annuaire, étape 1), à jouer **après** le déploiement d'Appointment (ses files existent alors). Les paramètres d'établissement (`directory.establishment-settings-changed`) sont rejoués par la modification d'un paramètre ; à défaut, Appointment applique les défauts de 60 jours d'horizon et 2 heures de délai.
+
+### Prochaine disponibilité : recalcul horaire et rattrapage
+
+- **Publication** : `appointment.slots-changed` (par praticien et par site) est écrit dans l'outbox **seulement si la valeur calculée change** (création, modification ou suppression d'une plage, blocage, levée, projections modifiées). La table `NextAvailabilities` garde la dernière valeur publiée.
+- **Tâche horaire** : un service hébergé d'Appointment (période d'une heure) recalcule chaque couple (établissement, praticien) qui a des plages, sous un verrou `FOR UPDATE SKIP LOCKED` (deux instances ne traitent pas le même praticien) ; elle fait avancer la valeur quand le temps passe (un créneau entre dans l'horizon, le premier créneau est dépassé) et rattrape un recalcul qui avait échoué après l'enregistrement d'une plage. Elle reprend aussi les praticiens qui n'ont plus de plage mais gardent une valeur publiée non nulle (recalcul échoué à la suppression de leur dernière plage, REV-15-003) ; limite : seuls les établissements qui ont encore au moins une plage sont parcourus (le rôle système ne lit que les vues). Un recalcul sans changement ne publie rien.
+- **Révocation d'une appartenance** : quand `staff.membership-changed` retire à un praticien son appartenance active de praticien (`revoked`, `expired` ou rôle retiré), Appointment supprime ses plages et ses blocages de cet établissement et recalcule la prochaine disponibilité (REV-15-001) ; une suspension ne supprime rien. Une suppression par erreur se rattrape en recréant les plages.
+- **Forcer un recalcul** : redémarrer le pod `appointment-api` (la tâche s'exécute au démarrage, puis toutes les heures) ou, pour un seul praticien, modifier puis rétablir une de ses plages. La liste des valeurs : `SELECT "ProfessionalId", "SiteId", "NextAvailableAt", "PublishedAt" FROM "NextAvailabilities";` (sous le rôle `healthy_migrator`, la RLS s'applique par établissement : positionner `SET app.establishment_id = '<id>'` ou lire en superutilisateur).
+- **Désactiver** : `Agenda__NextAvailability__Enabled=false` (variable d'environnement du déploiement `appointment-api`, ou `Agenda:NextAvailability:Enabled` dans `appsettings`) ; à réserver à une instance de maintenance ou à un test : sans la tâche, une valeur nulle ne devient jamais non nulle sans événement.
+- **Côté annuaire** : `directory.search_entries.next_available_at` suit `appointment.slots-changed` ; le tri par disponibilité et le filtre « disponible avant » en dépendent. Si un message est perdu (DLQ `directory.appointment.slots-changed.dlq`), rejouer la DLQ (« Rejouer un message de la DLQ ») ou, plus simplement, forcer le recalcul ci-dessus après avoir fait modifier la valeur (la publication n'a lieu qu'au changement : un recalcul identique ne republie pas). **Limite** : il n'existe pas de commande de republication totale ; une valeur perdue pour un praticien dont rien ne change se corrige en modifiant puis rétablissant une plage.
+
+### Heure locale et fuseau
+
+Plages et créneaux sont en heure locale `Africa/Abidjan` (`Agenda:TimeZone`, UTC+0 sans changement d'heure) ; une date sans fuseau reçue par `GET /slots` est lue comme UTC. Changer le fuseau recalcule les créneaux à la volée mais ne republie les prochaines disponibilités qu'au prochain changement ou à la prochaine passe horaire.
+
 ## Jeu de données de recette (itération 14, D13)
 
 Le jeu d'annuaire est créé **par l'API** de la Gateway (parcours réels : comptes Keycloak, profils, justificatifs, vérifications, établissements, invitations, actes, catalogue CMU), donc avec de vraies projections. Il est porté par les tests de la catégorie **`Seed`** de `Healthy.E2E` (`Healthy.E2E/tests/Healthy.E2E.Tests/Seed/`), qui sont **ignorés par défaut** : ni `dotnet test` ordinaire ni le job `e2e` de la CI ne créent de données.
@@ -544,6 +613,38 @@ Limitation de débit : les routes anonymes de la Gateway répondent `429` au-del
 **Attentes** : la recherche et le catalogue sont des projections asynchrones ; les tests attendent l'**état final complet** (par exemple les deux pédiatres présents **et** le praticien suspendu absent), dans un délai borné de 90 s, et échouent avec un message qui nomme l'état attendu et le dernier état observé.
 
 **État partiel et remise à zéro** : le jeu cherche d'abord chaque praticien **par l'API de Staff** (recherche d'administration par e-mail), puis seulement dans Keycloak ; il ne crée jamais de profil en double. Si Staff connaît le praticien mais que Keycloak a perdu son compte (conteneur ou volume recréé), ou si des doublons existent déjà, le jeu **s'arrête sans rien créer** : un compte Keycloak neuf ne serait pas rattaché au profil existant. Remise à zéro : arrêter la pile et supprimer **tous** les volumes ensemble (`docker compose down -v`, bases des services et Keycloak, jamais l'un sans l'autre), redémarrer la pile, puis relancer le jeu.
+
+### Volet agenda du jeu de recette (itération 15, D11)
+
+Le même jeu `Seed` reçoit, **par l'API**, un volet « agenda » (`RecetteSeeder.Agenda.cs`, données dans `RecetteDataSet`) ; il est idempotent (chaque plage, acte, compte et le blocage sont lus avant d'être écrits) et attend les projections d'Appointment (acte, appartenance, site : `400` ou `404` repris jusqu'à 90 s). Les plages sont créées par le **praticien** lui-même, avec l'en-tête `X-Establishment-Id`.
+
+| Cas D11 | Donnée |
+| --- | --- |
+| Praticien sur **deux établissements**, plages **adjacentes** | praticien 3 (Fatou Traoré) : lundi 08:00-12:00 au cabinet de cardiologie Riviera (établissement 3), lundi 12:00-17:00 au cabinet de Niangon (établissement 1) |
+| Actes de **30 et de 45 minutes** | praticien 1 (Aya Konaté, établissement 1) : « Consultation de pédiatrie » (30 min) et « Consultation de pédiatrie longue (45 min) » (45 min, 20 000 XOF), tous deux sur la plage du mercredi 08:00-12:00 |
+| Plage d'un autre praticien, réservable en ligne | praticien 7 (Awa Coulibaly, établissement 2) : jeudi 09:00-13:00 |
+| Plage **non réservable en ligne** | praticien 2 (Yao Kouadio, établissement 2) : mardi 08:00-12:00, `onlineBooking = false` (visible dans l'agenda, aucun créneau public) |
+| Praticien **sans plage** | praticien 6 (Serge Kacou) |
+| **Blocage** | praticien 1 : premier mercredi au moins 14 jours après l'exécution, 10:00-11:00 (`Africa/Abidjan`, UTC+0), motif « Jeu de recette : blocage (fictif) » (retrouvé par ce motif dans les 42 jours à venir) |
+
+Les heures sont en `Africa/Abidjan` (UTC+0, sans changement d'heure). Les jours sont **hebdomadaires sans date de validité** : le jeu reste valable d'une exécution à l'autre ; seul le blocage est daté (un nouveau blocage n'est créé que si celui du jeu est passé).
+
+**Comptes non praticiens** (cabinet de pédiatrie Niangon, établissement 1 ; mot de passe `seed-pro-password-1`, réglable par `E2E__SeedProPassword`) : compte Keycloak du realm `professionals` créé par le client `healthy-staff-admin`, appartenance par invitation (lue dans Mailpit puis acceptée par le compte), sans profil de praticien.
+
+| Rôle | Compte | Droits sur l'agenda (D7, POL-153, POL-154) |
+| --- | --- | --- |
+| `secretary` | `seed.secretary@recette.seneya.local` | lit et gère les plages et blocages de tous les praticiens de l'établissement |
+| `reception` | `seed.reception@recette.seneya.local` | lit tous les agendas, **ne gère pas** (`403` sur les écritures) |
+| `establishment_admin` | `seed.estadmin@recette.seneya.local` | lit et gère tous les praticiens de l'établissement |
+| `replacement` | `seed.replacement@recette.seneya.local` | son propre agenda seulement (pas de période de remplacement avant la phase 2) |
+
+Les praticiens 1 à 12 (`seed.pro01@…` à `seed.pro12@…`) se connectent avec le même mot de passe ; le praticien 1 est aussi administrateur de l'établissement 1.
+
+**Lancer** : même commande que ci-dessus (`--filter "Category=Seed"`). Les classes `RecetteSeedTests` (annuaire) et `AgendaSeedTests` (créneaux publics de chaque cas, durées de 30 et 45 minutes, blocage, prochaines disponibilités et tri dans l'annuaire, filtre « disponible avant », droits des comptes) exécutent chacune le jeu complet avant de le contrôler. Pour le seul volet agenda : `--filter "FullyQualifiedName~AgendaSeedTests"`. Les cas de cohérence du jeu (`AgendaDataSetTests`) n'exigent aucune pile.
+
+**Parcours E2E CT-15-017** : `AgendaJourneyE2ETests` n'est **pas** de catégorie `Seed` : il s'exécute dans le job `e2e` de la CI (`--filter "Category!=Seed"`) et sur la pile locale (`dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "FullyQualifiedName~AgendaJourneyE2ETests"`, mode Keycloak). Il publie son propre praticien (aucune dépendance du jeu `Seed`) ; la propagation de `appointment.slots-changed` vers Directory est attendue par sondage borné (90 s, `SeedWait`), jamais par une pause fixe.
+
+**Rattrapage et recalcul** : si un jeu rejoué n'apparaît pas dans l'annuaire, vérifier les consommateurs d'Appointment (`appointment.directory.site-changed`, `appointment.staff.*`) puis rejouer `dotnet Healthy.Directory.Api.dll publish-sites`.
 
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 

@@ -1,0 +1,46 @@
+<div class="user-menu">
+  <button
+    type="button"
+    class="user-menu__trigger"
+    [attr.aria-label]="'shell.userMenu.toggle' | transloco"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="panelId"
+    (click)="toggle()"
+  >
+    <span class="user-menu__name">
+      @if (auth.authenticated() && auth.preferredUsername(); as name) {
+        {{ name }}
+      } @else {
+        {{ 'shell.userMenu.account' | transloco }}
+      }
+    </span>
+    <span class="user-menu__caret" aria-hidden="true">▾</span>
+  </button>
+  @if (expanded()) {
+    <div class="user-menu__panel" [id]="panelId">
+      @if (auth.isKeycloakEnabled() && auth.authenticated()) {
+        @if (auth.preferredUsername(); as name) {
+          <p class="user-menu__user">{{ 'auth.signedInAs' | transloco: { name } }}</p>
+        }
+      }
+      <label class="user-menu__lang">
+        <span class="user-menu__lang-label">{{ 'shell.language' | transloco }}</span>
+        <select class="user-menu__lang-select" [value]="activeLang()" (change)="onLangChange($event)">
+          <option value="fr">{{ 'lang.fr' | transloco }}</option>
+          <option value="en">{{ 'lang.en' | transloco }}</option>
+        </select>
+      </label>
+      @if (auth.isKeycloakEnabled()) {
+        @if (auth.authenticated()) {
+          <button type="button" class="user-menu__action user-menu__sign-out" (click)="auth.logout()">
+            {{ 'auth.signOut' | transloco }}
+          </button>
+        } @else {
+          <button type="button" class="user-menu__action user-menu__sign-in" (click)="auth.login()">
+            {{ 'auth.signIn' | transloco }}
+          </button>
+        }
+      }
+    </div>
+  }
+</div>

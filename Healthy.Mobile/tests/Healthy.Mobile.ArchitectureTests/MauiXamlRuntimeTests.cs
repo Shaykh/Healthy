@@ -67,6 +67,46 @@ public class MauiXamlRuntimeTests
     }
 
     /// <summary>
+    /// Même règle pour le code-behind (ANO-15-009) : un style choisi parmi des styles de bouton (<c>chosen ? "A" : "B"</c>) doit cibler <c>Button</c>.
+    /// <c>HyButton</c> est un style typographique (<c>Label</c>, avec <c>LineHeight</c>) : appliqué à un bouton, il fait planter l'application au premier
+    /// changement de sélection. Le bouton principal est le style implicite de <c>Button</c> (sans clé).
+    /// </summary>
+    [Fact]
+    public void Given_CodeBehind_When_AStyleIsChosenAmongButtonStyles_Then_EveryKeyTargetsButton()
+    {
+        var targets = CharterStyleTargets();
+        var mismatches = new List<string>();
+        foreach (var file in SourceFiles("*.cs"))
+        {
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var keys = StyleKeyLiteral.Matches(lines[i]).Select(m => m.Groups["key"].Value).Where(targets.ContainsKey).ToList();
+                if (keys.Any(k => targets[k] == "Button"))
+                {
+                    mismatches.AddRange(keys.Where(k => targets[k] != "Button")
+                        .Select(k => $"{Path.GetFileName(file)}:{i + 1}: style '{k}' targets {targets[k]} but is chosen among button styles"));
+                }
+            }
+        }
+
+        mismatches.ShouldBeEmpty();
+    }
+
+    private static readonly Regex StyleKeyLiteral = new("\"(?<key>Hy[A-Za-z0-9]+)\"", RegexOptions.Compiled);
+
+    private static Dictionary<string, string> CharterStyleTargets() =>
+        XDocument.Load(Path.Combine(RepoRoot(), "Healthy.DesignSystem", "dist", "maui", "HealthyStyles.xaml")).Descendants(Maui + "Style")
+            .Where(s => s.Attribute(X + "Key") is not null)
+            .ToDictionary(s => (string)s.Attribute(X + "Key")!, s => ((string?)s.Attribute("TargetType"))!);
+
+    private static IEnumerable<string> SourceFiles(string pattern) =>
+        Directory.EnumerateFiles(Path.Combine(RepoRoot(), "Healthy.Mobile", "src"), pattern, SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                        && !f.Contains($"{Path.DirectorySeparatorChar}Generated{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+
+    /// <summary>
     /// Les applications dérivent de <c>HealthyApplication</c> (assembly UI) : à l'exécution, une source relative est cherchée dans l'assembly du type dérivé
     /// et n'est pas trouvée ; elle doit donc nommer l'assembly.
     /// </summary>

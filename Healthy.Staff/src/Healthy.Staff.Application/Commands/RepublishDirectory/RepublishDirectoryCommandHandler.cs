@@ -9,9 +9,10 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Staff.Application.Commands.RepublishDirectory;
 
 /// <summary>
-/// Republie l'état courant des professionnels et des actes (<c>republish-directory</c>, REV-14-003) : un <c>staff.professional-profile-changed</c> par professionnel (tous
-/// établissements, table transverse) puis, pour chaque établissement ayant des appartenances, un <c>staff.act-changed</c> par acte (contexte d'établissement ouvert à
-/// chaque fois : les actes sont sous RLS). Les événements portent la date courante ; les consommateurs recalculent par clé et ignorent un événement plus ancien que
+/// Republie l'état courant des professionnels, des actes et des appartenances (<c>republish-directory</c>, REV-14-003) : un <c>staff.professional-profile-changed</c> par
+/// professionnel (tous établissements, table transverse) puis, pour chaque établissement ayant des appartenances, un <c>staff.act-changed</c> par acte et un
+/// <c>staff.membership-changed</c> par appartenance (contexte d'établissement ouvert à chaque fois : actes et appartenances sont sous RLS). Les appartenances
+/// antérieures au déploiement d'Appointment (itération 15) n'atteignent sa projection <c>EstablishmentPractitioners</c> que par cette republication. Les événements portent la date courante ; les consommateurs recalculent par clé et ignorent un événement plus ancien que
 /// leur état, donc la commande se rejoue sans effet de bord. Une validation par lot (professionnels, puis un établissement à la fois).
 /// </summary>
 public sealed class RepublishDirectoryCommandHandler(
@@ -35,6 +36,7 @@ public sealed class RepublishDirectoryCommandHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         var actCount = 0;
+        var membershipCount = 0;
         foreach (var establishmentId in await memberships.GetLinkedEstablishmentIdsAsync(cancellationToken))
         {
             using (contextAccessor.Use(establishmentId))
@@ -45,11 +47,17 @@ public sealed class RepublishDirectoryCommandHandler(
                     actCount++;
                 }
 
+                foreach (var membership in await memberships.ListAsync(cancellationToken))
+                {
+                    await outboxWriter.EnqueueAsync(MembershipEvents.RoutingKey, MembershipEvents.Changed(membership, DateTime.UtcNow), cancellationToken);
+                    membershipCount++;
+                }
+
                 await unitOfWork.SaveChangesAsync(cancellationToken);
             }
         }
 
-        logger?.LogInformation("Directory republication queued: Professionals={Professionals}, Acts={Acts}", professionalCount, actCount);
-        return Result.Success(new RepublishDirectoryResult(professionalCount, actCount));
+        logger?.LogInformation("Directory republication queued: Professionals={Professionals}, Acts={Acts}, Memberships={Memberships}", professionalCount, actCount, membershipCount);
+        return Result.Success(new RepublishDirectoryResult(professionalCount, actCount, membershipCount));
     }
 }

@@ -56,6 +56,7 @@ public sealed class PlatformEventContractTests
         ("Directory.DirectoryListingChangedIntegrationEvent", DataClassification.Public, ["DisplayName", "Kind", "Published", "TargetId"]),
         ("Compliance.CoverageCatalogImportedIntegrationEvent", DataClassification.Public, ["ConventionedEstablishmentIds", "ImportedAt", "ReferenceDate", "VersionId"]),
         ("Appointment.SlotsChangedIntegrationEvent", DataClassification.Public, ["NextAvailableAt", "ProfessionalId", "SiteId"]),
+        ("Directory.SiteChangedIntegrationEvent", DataClassification.Internal, ["Active", "Name", "SiteId"]),
     ];
 
     public static TheoryData<string> EventTypes()
@@ -73,9 +74,9 @@ public sealed class PlatformEventContractTests
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
 
     [Fact]
-    public void Given_PlatformEvents_When_Counting_Then_ThereAreThirtySixAndTheyAreExactlyTheOnesOfTheNamespaces()
+    public void Given_PlatformEvents_When_Counting_Then_ThereAreThirtySevenAndTheyAreExactlyTheOnesOfTheNamespaces()
     {
-        Contract.Length.ShouldBe(36);
+        Contract.Length.ShouldBe(37);
         var platform = EventsAssembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t))
             .Where(t => t.Namespace is "Healthy.Shared.IntegrationEvents.Directory" or "Healthy.Shared.IntegrationEvents.Compliance"

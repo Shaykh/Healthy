@@ -137,6 +137,8 @@ describe('RouteBreadcrumbComponent', () => {
       'breadcrumb.members',
       'breadcrumb.acts',
       'breadcrumb.settings',
+      'breadcrumb.agenda',
+      'breadcrumb.availability',
       'breadcrumb.invitation',
       'breadcrumb.notFound',
     ]);

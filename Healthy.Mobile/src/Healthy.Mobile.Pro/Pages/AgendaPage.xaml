@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:agenda="clr-namespace:Healthy.Mobile.Core.Agenda;assembly=Healthy.Mobile.Core"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:AgendaViewModel"
+             x:Class="Healthy.Mobile.Pro.Pages.AgendaPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate tab.agenda}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <!-- Messages en haut, sans défilement (RCT-12-05). -->
+        <VerticalStackLayout Grid.Row="0" Spacing="{StaticResource HySpace8}">
+            <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding HasError}" AutomationId="AgendaError">
+                <Label Style="{StaticResource HyBody}" Text="{Binding ErrorKey, Converter={StaticResource TranslateKey}}" />
+            </Border>
+            <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="AgendaOffline">
+                <Label x:Name="OfflineLabel" Style="{StaticResource HyBody}" />
+            </Border>
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace12}">
+                <Label x:Name="SignInLabel" Style="{StaticResource HyBody}" Text="{loc:Translate agenda.sign_in_required}" IsVisible="False" AutomationId="AgendaSignIn" />
+                <VerticalStackLayout x:Name="AgendaContent" Spacing="{StaticResource HySpace12}">
+                    <Label Style="{StaticResource HyCaption}" Text="{loc:Translate agenda.read_only}" AutomationId="AgendaReadOnly" />
+
+                    <!-- Le secrétariat choisit le praticien ; le praticien ne voit que son agenda. -->
+                    <!-- Carte séparée du reste de l'écran (ANO-15-015) ; un bouton de sélection par praticien, pleine largeur (pas de nom tronqué). -->
+                    <Border x:Name="PractitionerPanel" Style="{StaticResource HyCard}" IsVisible="{Binding CanChoosePractitioner}">
+                        <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Label Style="{StaticResource HyLabel}" Text="{loc:Translate agenda.practitioner}" />
+                            <VerticalStackLayout x:Name="PractitionerChoices" Spacing="{StaticResource HySpace8}" />
+                            <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate agenda.choose_practitioner}" IsVisible="{Binding NeedsPractitionerChoice}" AutomationId="AgendaChoosePractitioner" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Bascule de vue (ANO-15-015) : boutons de sélection, le choix actif plein, distincts de la navigation dans le temps. -->
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate agenda.view.label}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource HySpace8}">
+                            <ui:SelectionButton x:Name="DayChoice" Grid.Column="0" Text="{loc:Translate agenda.view.day}" Clicked="OnDayClicked" AutomationId="AgendaDay" />
+                            <ui:SelectionButton x:Name="WeekChoice" Grid.Column="1" Text="{loc:Translate agenda.view.week}" Clicked="OnWeekClicked" AutomationId="AgendaWeek" />
+                        </Grid>
+                    </VerticalStackLayout>
+                    <!-- Navigation dans le temps : chevrons (description lue par le lecteur d'écran) et « Aujourd'hui » au centre. -->
+                    <FlexLayout Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween">
+                        <Button Style="{StaticResource HySecondaryButton}" Text="‹" SemanticProperties.Description="{loc:Translate agenda.previous}" Clicked="OnPreviousClicked" AutomationId="AgendaPrevious" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate agenda.today}" Clicked="OnTodayClicked" AutomationId="AgendaToday" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="›" SemanticProperties.Description="{loc:Translate agenda.next}" Clicked="OnNextClicked" AutomationId="AgendaNext" />
+                    </FlexLayout>
+
+                    <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate agenda.empty}" IsVisible="{Binding IsEmpty}" AutomationId="AgendaEmpty" />
+                    <VerticalStackLayout Spacing="{StaticResource HySpace16}" BindableLayout.ItemsSource="{Binding Days}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="agenda:AgendaDayModel">
+                                <ui:AgendaDayView Day="{Binding .}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

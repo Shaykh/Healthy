@@ -1,5 +1,6 @@
 using Healthy.Mobile.Core.Api.Generated;
 using Healthy.Mobile.Core.Authentication;
+using Healthy.Mobile.Core.Establishments;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -32,6 +33,21 @@ public static class HealthyApiServiceCollectionExtensions
             provider.GetRequiredService<IHttpClientFactory>().CreateClient(HealthyApiClientFactory.HttpClientName),
             provider.GetRequiredService<IOptions<HealthyApiOptions>>().Value));
         services.AddTransient<IGatewayHealthChecker, GatewayHealthChecker>();
+        return services;
+    }
+
+    /// <summary>
+    /// Seneya Pro : déclare l'établissement actif (<see cref="IActiveEstablishment"/>, exige <see cref="IActiveEstablishmentStore"/> et <see cref="IAccessTokenSource"/>)
+    /// et ajoute à la suite des gestionnaires du client d'API celui qui pose <c>X-Establishment-Id</c> sur chaque appel (D12). À appeler avec
+    /// <see cref="AddHealthyApiClient"/>.
+    /// </summary>
+    public static IServiceCollection AddActiveEstablishment(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IActiveEstablishment, ActiveEstablishmentService>();
+        services.AddTransient<ActiveEstablishmentHandler>();
+        services.AddHttpClient(HealthyApiClientFactory.HttpClientName).AddHttpMessageHandler<ActiveEstablishmentHandler>();
         return services;
     }
 }

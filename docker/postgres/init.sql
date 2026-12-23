@@ -11,3 +11,8 @@ CREATE ROLE healthy_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PA
 -- Ses droits sont accordés par la migration de Directory ; sa connexion est la seule exception à l'isolation par établissement
 -- (test d'architecture de Directory).
 CREATE ROLE healthy_directory_system LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'directory_system_password';
+-- healthy_appointment_system (itération 15, D5) : rôle de lecture « système » réservé à Appointment, circonscrit à la vue
+-- professional_availability_windows (plages d'un praticien dans tous ses établissements, pour refuser un chevauchement, RG-033) ; sans SUPERUSER ni BYPASSRLS.
+-- Ses droits sont accordés par la migration d'Appointment ; sa connexion est la seule exception à l'isolation par établissement
+-- (test d'architecture d'Appointment).
+CREATE ROLE healthy_appointment_system LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'appointment_system_password';

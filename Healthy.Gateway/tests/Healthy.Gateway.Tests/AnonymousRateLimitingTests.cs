@@ -18,6 +18,7 @@ public class AnonymousRateLimitingTests
     [InlineData("/api/v1/directory/establishments/00000000-0000-0000-0000-000000000001")]
     [InlineData("/api/v1/directory/referentials/specialties")]
     [InlineData("/api/v1/coverage/catalog")]
+    [InlineData("/api/v1/slots?professionalId=00000000-0000-0000-0000-000000000001&actId=00000000-0000-0000-0000-000000000002")]
     public async Task Given_AnonymousRoute_When_CallsExceedTheLimit_Then_GatewayAnswers429(string path)
     {
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>

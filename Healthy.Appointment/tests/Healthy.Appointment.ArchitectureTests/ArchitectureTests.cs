@@ -63,7 +63,11 @@ public sealed class ArchitectureTests
     [Fact]
     public void Given_EntitiesExposingEstablishmentId_When_CheckingMarker_Then_AllImplementIEstablishmentScoped()
     {
-        EstablishmentRules.EntitiesWithEstablishmentIdAreScoped([Service.Domain, Service.Infrastructure]).ThrowIfFailed();
+        EstablishmentRules.EntitiesWithEstablishmentIdAreScoped(
+            [Service.Domain, Service.Infrastructure],
+            // Exceptions de l'itération 15 (D5) : modèles de lecture de la vue système professional_availability_windows, qui portent l'établissement de chaque plage
+            // sans être des entités persistées sous RLS (la vue est la seule exception à la RLS, figée par AgendaArchitectureTests).
+            [typeof(Healthy.Appointment.Domain.Agenda.AvailabilityWindow).FullName!, typeof(Healthy.Appointment.Infrastructure.Persistence.ProfessionalAvailabilityWindowRow).FullName!]).ThrowIfFailed();
     }
 
     // Règle 9.E.2 (itération 09, D12) : aucun appel à IgnoreQueryFilters() hors liste d'autorisation, par analyse des corps de méthodes.

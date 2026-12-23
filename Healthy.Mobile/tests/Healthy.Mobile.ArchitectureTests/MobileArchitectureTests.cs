@@ -130,14 +130,88 @@ public class MobileArchitectureTests
     }
 
     [Fact]
-    public void Given_ProProject_When_ReadingItsPackages_Then_NoAuthenticationLibrary()
+    public void Given_Solution_When_ReadingTheAuthenticationLibraries_Then_OnlyTheSharedUiProjectEmbedsThem()
     {
-        // D13 : la connexion de l'application Pro mobile est reportée à l'itération 15 ; ni client OIDC ni biométrie dans son APK.
+        // Lot B (22/12/2026) : l'authentification (code avec PKCE, rafraîchissement, SecureStorage, biométrie) est écrite une seule fois, dans Healthy.Mobile.UI, bibliothèque MAUI
+        // commune ; Core reste sans dépendance MAUI ni bibliothèque d'authentification (règle précédente) ; ni Patient ni Pro ne les référencent en direct.
+        Packages("Healthy.Mobile.UI").ShouldContain("Duende.IdentityModel.OidcClient");
+        Packages("Healthy.Mobile.UI").ShouldContain("Plugin.Maui.Biometric");
+        foreach (var application in new[] { "Healthy.Mobile.Patient", "Healthy.Mobile.Pro" })
+        {
+            Packages(application).ShouldNotContain("Duende.IdentityModel.OidcClient", application);
+            Packages(application).ShouldNotContain("Plugin.Maui.Biometric", application);
+        }
+    }
+
+    [Theory]
+    [InlineData("Healthy.Mobile.Patient")]
+    [InlineData("Healthy.Mobile.Pro")]
+    public void Given_ApplicationSources_When_Read_Then_TheyDoNotReimplementTheAuthentication(string application)
+    {
+        var directory = Path.Combine(MobileRoot(), "src", application);
+        var forbidden = new[] { ": IAuthenticationService", ": ISecureTokenStore", ": IDeviceUnlock", "OidcClient(", "SecureStorage.Default", "WebAuthenticator.Default", "BiometricAuthenticationService" };
+        var violations = Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .SelectMany(f => forbidden.Where(token => File.ReadAllText(f).Contains(token, StringComparison.Ordinal)).Select(token => $"{Path.GetFileName(f)}: {token}"))
+            .ToList();
+
+        violations.ShouldBeEmpty("the authentication lives in Healthy.Mobile.UI");
+        Directory.Exists(Path.Combine(directory, "Authentication")).ShouldBeFalse("no copy of the authentication in the application");
+    }
+
+    private static List<string> Packages(string project) =>
+        XDocument.Load(ProjectFile(project)).Descendants("PackageReference").Select(e => (string?)e.Attribute("Include") ?? string.Empty).ToList();
+
+    [Fact]
+    public void Given_ProProject_When_ReadingItsPackages_Then_NoMap()
+    {
+        // D12 (itération 15) : Seneya Pro se connecte (client OIDC et biométrie fournis par Healthy.Mobile.UI, Lot B) ; la carte reste propre à l'application Patient.
         var packages = XDocument.Load(ProjectFile("Healthy.Mobile.Pro")).Descendants("PackageReference")
             .Select(e => (string?)e.Attribute("Include") ?? string.Empty)
             .ToList();
 
-        packages.ShouldNotContain(p => p.StartsWith("Duende", StringComparison.Ordinal) || p.StartsWith("Plugin.Maui", StringComparison.Ordinal));
+        packages.ShouldNotContain(p => p.StartsWith("Mapsui", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Given_ProSources_When_Read_Then_TheApplicationIsReadOnlyAndAsksNoOfflineToken()
+    {
+        var directory = Path.Combine(MobileRoot(), "src", "Healthy.Mobile.Pro");
+        var sources = Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Select(File.ReadAllText)
+            .ToList();
+
+        // Lecture seule (D12) : aucun appel d'écriture de l'agenda ni des plages dans l'application.
+        sources.ShouldAllBe(s => !s.Contains("AvailabilityRules", StringComparison.Ordinal) && !s.Contains("Slots.Block", StringComparison.Ordinal));
+        // Pas de jeton hors ligne (REV-11-004).
+        sources.ShouldAllBe(s => !s.Contains("offline_access", StringComparison.Ordinal) || s.Contains("sans <c>offline_access</c>", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Given_ProfessionalsRealm_When_ReadingTheMobileClient_Then_PublicPkceNoOfflineAccessAndAppSchemeRedirect()
+    {
+        // D12, CT-15-021 : le client existe depuis l'itération 11 ; on vérifie qu'il reste conforme dans l'export de développement et dans celui de la recette.
+        foreach (var path in new[] { Path.Combine("docker", "keycloak"), Path.Combine("deploy", "k8s", "base", "keycloak") })
+        {
+            using var realm = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(MobileRoot(), "..", path, "realm-professionals.json")));
+            var client = realm.RootElement.GetProperty("clients").EnumerateArray().Single(c => c.GetProperty("clientId").GetString() == "healthy-pro-mobile");
+
+            client.GetProperty("publicClient").GetBoolean().ShouldBeTrue(path);
+            client.GetProperty("standardFlowEnabled").GetBoolean().ShouldBeTrue(path);
+            client.GetProperty("directAccessGrantsEnabled").GetBoolean().ShouldBeFalse(path);
+            client.GetProperty("implicitFlowEnabled").GetBoolean().ShouldBeFalse(path);
+            client.GetProperty("attributes").GetProperty("pkce.code.challenge.method").GetString().ShouldBe("S256", path);
+            client.GetProperty("redirectUris").EnumerateArray().Select(u => u.GetString()).ShouldBe(["ci.healthy.seneya.pro://callback"], path);
+            client.TryGetProperty("secret", out _).ShouldBeFalse(path);
+            var scopes = client.GetProperty("defaultClientScopes").EnumerateArray().Concat(client.GetProperty("optionalClientScopes").EnumerateArray()).Select(s => s.GetString()).ToList();
+            scopes.ShouldNotContain("offline_access", path);
+            var mappers = client.GetProperty("protocolMappers").EnumerateArray().Select(m => m.GetProperty("name").GetString()).ToList();
+            foreach (var expected in new[] { "healthy-api-audience", "establishments", "professional_id" })
+            {
+                mappers.ShouldContain(expected, path);
+            }
+        }
     }
 
     [Theory]
@@ -152,10 +226,12 @@ public class MobileArchitectureTests
         manifest.ShouldNotContain("networkSecurityConfig");
     }
 
-    [Fact]
-    public void Given_PatientApplicationClass_When_Read_Then_NetworkSecurityConfigOnlyUnderDebug()
+    [Theory]
+    [InlineData("Healthy.Mobile.Patient")]
+    [InlineData("Healthy.Mobile.Pro")]
+    public void Given_ApplicationClass_When_Read_Then_NetworkSecurityConfigOnlyUnderDebug(string application)
     {
-        var source = File.ReadAllText(Path.Combine(MobileRoot(), "src", "Healthy.Mobile.Patient", "Platforms", "Android", "MainApplication.cs"));
+        var source = File.ReadAllText(Path.Combine(MobileRoot(), "src", application, "Platforms", "Android", "MainApplication.cs"));
         var lines = source.Split('\n').Select(l => l.Trim()).ToList();
         var debugStart = lines.IndexOf("#if DEBUG");
         var otherwise = lines.IndexOf("#else");
@@ -168,10 +244,12 @@ public class MobileArchitectureTests
         lines.Where(l => l.Contains("NetworkSecurityConfig", StringComparison.Ordinal) && !l.StartsWith("///", StringComparison.Ordinal)).ShouldNotBeEmpty();
     }
 
-    [Fact]
-    public void Given_PatientProject_When_Read_Then_NetworkSecurityConfigIsADebugOnlyResourceLimitedToTheDevelopmentHosts()
+    [Theory]
+    [InlineData("Healthy.Mobile.Patient")]
+    [InlineData("Healthy.Mobile.Pro")]
+    public void Given_ApplicationProject_When_Read_Then_NetworkSecurityConfigIsADebugOnlyResourceLimitedToTheDevelopmentHosts(string application)
     {
-        var project = XDocument.Load(ProjectFile("Healthy.Mobile.Patient"));
+        var project = XDocument.Load(ProjectFile(application));
         var resourceGroups = project.Descendants("ItemGroup")
             .Where(g => g.Elements("AndroidResource").Any(r => ((string?)r.Attribute("Include"))?.Contains("network_security_config", StringComparison.Ordinal) == true))
             .ToList();
@@ -179,7 +257,7 @@ public class MobileArchitectureTests
         resourceGroups.Count.ShouldBe(1);
         ((string?)resourceGroups[0].Attribute("Condition")).ShouldNotBeNull().ShouldContain("'$(Configuration)' == 'Debug'");
 
-        var config = XDocument.Load(Path.Combine(MobileRoot(), "src", "Healthy.Mobile.Patient", "Platforms", "Android", "DebugOnly", "Resources", "xml", "network_security_config.xml"));
+        var config = XDocument.Load(Path.Combine(MobileRoot(), "src", application, "Platforms", "Android", "DebugOnly", "Resources", "xml", "network_security_config.xml"));
         config.Descendants("base-config").ShouldBeEmpty("cleartext must never be allowed by default");
         // Émulateur (10.0.2.2) et téléphone branché en USB (localhost, redirigé vers le poste par `adb reverse`), rien d'autre ni de sous-domaine.
         config.Descendants("domain").Select(d => d.Value).ShouldBe(["10.0.2.2", "localhost"]);

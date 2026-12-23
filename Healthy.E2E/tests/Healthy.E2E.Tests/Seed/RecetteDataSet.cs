@@ -48,6 +48,35 @@ public sealed record SeedEstablishment(
 /// <param name="CmuCovered">Acte pris en charge par la CMU (affichage informatif).</param>
 public sealed record SeedPractice(int ProfessionalIndex, int EstablishmentIndex, string ActLabel, int FeeXof, int DepositXof, bool CmuCovered);
 
+/// <summary>Compte non praticien du jeu de recette (agenda, itération 15, D11) : rôle d'établissement porté dans l'établissement 1 (cabinet de Niangon).</summary>
+/// <param name="Key">Clé courte ; fixe l'adresse e-mail.</param>
+/// <param name="FirstName">Prénom fictif.</param>
+/// <param name="LastName">Nom fictif.</param>
+/// <param name="Role">Rôle d'établissement (<c>secretary</c>, <c>reception</c>, <c>establishment_admin</c>, <c>replacement</c>).</param>
+public sealed record SeedStaffAccount(string Key, string FirstName, string LastName, string Role)
+{
+    /// <summary>Adresse e-mail fictive (domaine réservé à la recette).</summary>
+    public string Email => $"seed.{Key}@recette.seneya.local";
+}
+
+/// <summary>Acte supplémentaire du jeu de recette (durée différente de 30 minutes).</summary>
+/// <param name="ProfessionalIndex">Rang du praticien.</param>
+/// <param name="EstablishmentIndex">Rang de l'établissement.</param>
+/// <param name="Label">Libellé de l'acte.</param>
+/// <param name="DurationMinutes">Durée en minutes.</param>
+/// <param name="FeeXof">Tarif en francs CFA.</param>
+public sealed record SeedExtraAct(int ProfessionalIndex, int EstablishmentIndex, string Label, int DurationMinutes, int FeeXof);
+
+/// <summary>Plage hebdomadaire du jeu de recette (heures locales <c>Africa/Abidjan</c>, sans date de validité).</summary>
+/// <param name="ProfessionalIndex">Rang du praticien.</param>
+/// <param name="EstablishmentIndex">Rang de l'établissement (le seul site de l'établissement est utilisé).</param>
+/// <param name="Weekday">1 = lundi à 7 = dimanche.</param>
+/// <param name="StartTime">Début <c>HH:mm</c>.</param>
+/// <param name="EndTime">Fin <c>HH:mm</c>.</param>
+/// <param name="OnlineBooking">Plage réservable en ligne.</param>
+/// <param name="ActLabels">Libellés des actes de la plage, dans l'établissement.</param>
+public sealed record SeedRule(int ProfessionalIndex, int EstablishmentIndex, int Weekday, string StartTime, string EndTime, bool OnlineBooking, IReadOnlyList<string> ActLabels);
+
 /// <summary>
 /// Jeu de données D13 : 12 praticiens fictifs et 6 établissements sur 4 communes (Yopougon, Cocody, Marcory, Plateau). Praticien 3 exerce dans deux
 /// établissements, praticien 12 est suspendu en fin de jeu, l'acte de pédiatrie du cabinet 1 a un acompte, les établissements 1 et 4 sont conventionnés.
@@ -106,4 +135,44 @@ public static class RecetteDataSet
         new(12, 1, "Consultation de pédiatrie", 14000, 0, true),
         new(3, 1, "Consultation de cardiologie", 24000, 0, false)
     ];
+
+    /// <summary>Mot indiquant, dans le motif du blocage, qu'il vient du jeu de recette (le jeu le retrouve ainsi : idempotence).</summary>
+    public const string BlockReason = "Jeu de recette : blocage (fictif)";
+
+    /// <summary>Comptes non praticiens (D11) : un seul compte par rôle, tous dans l'établissement 1.</summary>
+    public static IReadOnlyList<SeedStaffAccount> StaffAccounts { get; } =
+    [
+        new("secretary", "Mariame", "Sidibé", "secretary"),
+        new("reception", "Rosine", "Gnahoré", "reception"),
+        new("estadmin", "Lucien", "Brou", "establishment_admin"),
+        new("replacement", "Paul", "Zadi", "replacement")
+    ];
+
+    /// <summary>Actes de durée différente : le praticien 1 propose 30 minutes (acte d'origine) et 45 minutes.</summary>
+    public static IReadOnlyList<SeedExtraAct> ExtraActs { get; } =
+    [
+        new(1, 1, "Consultation de pédiatrie longue (45 min)", 45, 20000)
+    ];
+
+    /// <summary>
+    /// Plages (D11) : praticien 3 sur deux établissements, plages adjacentes le lundi (08:00-12:00 puis 12:00-17:00) ; praticien 1 le mercredi avec ses deux actes ;
+    /// praticien 7 le jeudi ; praticien 2 le mardi <b>non réservable en ligne</b> ; le praticien 6 n'a <b>aucune</b> plage.
+    /// </summary>
+    public static IReadOnlyList<SeedRule> Rules { get; } =
+    [
+        new(3, 3, 1, "08:00", "12:00", true, ["Consultation de cardiologie"]),
+        new(3, 1, 1, "12:00", "17:00", true, ["Consultation de cardiologie"]),
+        new(1, 1, 3, "08:00", "12:00", true, ["Consultation de pédiatrie", "Consultation de pédiatrie longue (45 min)"]),
+        new(7, 2, 4, "09:00", "13:00", true, ["Consultation de pédiatrie"]),
+        new(2, 2, 2, "08:00", "12:00", false, ["Consultation de médecine générale"])
+    ];
+
+    /// <summary>Rang du praticien sans plage.</summary>
+    public const int ProfessionalWithoutRulesIndex = 6;
+
+    /// <summary>Rang du praticien dont la seule plage n'est pas réservable en ligne.</summary>
+    public const int OfflineOnlyProfessionalIndex = 2;
+
+    /// <summary>Rang du praticien qui porte le blocage (mercredi, 10:00-11:00, au moins 14 jours après la date d'exécution).</summary>
+    public const int BlockedProfessionalIndex = 1;
 }

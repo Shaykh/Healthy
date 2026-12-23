@@ -138,7 +138,7 @@ paths:
     get:
       operationId: getProfessionalPublicProfile
       summary: Fiche publique d'un professionnel
-      description: 'Identité publique, badge vérifié (RG-026), actes avec durée, tarif, acompte et prise en charge CMU (RG-025), lieux de chaque établissement publié (position, point de repère, horaires). Aucun créneau avant l''itération 15 (D1). Fiche non publiée ou inconnue : `404` `directory.not_found`.'
+      description: 'Identité publique, badge vérifié (RG-026), actes avec durée, tarif, acompte et prise en charge CMU (RG-025), lieux de chaque établissement publié (position, point de repère, horaires). Les créneaux ne sont pas dans la fiche : ils sont servis par `listAvailableSlots` (itération 15). Fiche non publiée ou inconnue : `404` `directory.not_found`.'
       tags:
       - Annuaire
       x-service: Directory
@@ -1961,7 +1961,8 @@ paths:
   /api/v1/slots:
     get:
       operationId: listAvailableSlots
-      summary: Lister les créneaux libres d'un professionnel ou d'un site
+      summary: Lister les créneaux libres d'un praticien pour un acte
+      description: 'Route publique (anonyme), soumise à la limitation de débit des routes publiques. Les créneaux libres sont calculés à la demande (D3) à partir des plages réservables en ligne, de la durée de l''acte, de l''horizon et du délai minimal de l''établissement (RG-030, RG-031), moins les périodes occupées ; seul l''état `free` est servi ; heures en `Africa/Abidjan` (RG-048). `professionalId` et `actId` sont obligatoires, `siteId` restreint à un lieu. Fenêtre `from` à `to` : par défaut les 7 jours à partir de maintenant, au plus 31 jours. Refus `400` `appointment.invalid_slot_query` : paramètre obligatoire absent, `to` avant `from`, fenêtre de plus de 31 jours. Liste vide pour un praticien inconnu, suspendu ou sans appartenance active de praticien dans l''établissement, et pour un acte inconnu, supprimé, d''un autre praticien ou non réservable en ligne. Aucun critère de publication de la fiche n''est appliqué (Appointment ne tient pas cette projection).'
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -1970,15 +1971,17 @@ paths:
       parameters:
       - name: professionalId
         in: query
-        schema:
-          type: string
-          format: uuid
-      - name: siteId
-        in: query
+        required: true
         schema:
           type: string
           format: uuid
       - name: actId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: siteId
         in: query
         schema:
           type: string
@@ -1988,11 +1991,13 @@ paths:
         schema:
           type: string
           format: date-time
+        description: 'Début de la fenêtre (défaut : maintenant)'
       - name: to
         in: query
         schema:
           type: string
           format: date-time
+        description: 'Fin de la fenêtre (défaut : `from` + 7 jours ; au plus `from` + 31 jours)'
       security: []
       responses:
         '200':
@@ -2001,6 +2006,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Slots'
+        '400':
+          $ref: '#/components/responses/Problem'
   /api/v1/appointments:
     post:
       operationId: bookAppointment
@@ -2199,6 +2206,7 @@ paths:
     get:
       operationId: getAgenda
       summary: Agenda d'un ou plusieurs praticiens (jour, semaine, mois)
+      description: 'Pour la période et les praticiens demandés de l''établissement actif : plages de disponibilité (`availability`, y compris celles non réservables en ligne), blocages (`blocks`) et rendez-vous (`appointments`, vides jusqu''à l''itération 16). `professionalIds` : liste séparée par des virgules ; absente, elle désigne le praticien connecté (`practitioner`, `replacement`) ou tous les praticiens de l''établissement (`secretary`, `reception`, `establishment_admin`). Droits (RG-047, D7) : `practitioner` et `replacement` ne voient que leur agenda, un confrère de l''établissement renvoie `403` `appointment.agenda_not_allowed` ; un praticien étranger à l''établissement actif renvoie `404` `appointment.professional_not_found`. Heures en `Africa/Abidjan` (RG-048). `from` et `to` sont obligatoires, fenêtre de 42 jours au plus (vue mois sur 6 semaines) ; refus `400` `appointment.invalid_agenda_query` : paramètre absent, `to` avant `from` ou fenêtre de plus de 42 jours.'
       tags:
       - Agenda
       x-service: Appointment
@@ -2208,15 +2216,27 @@ paths:
       - $ref: '#/components/parameters/EstablishmentHeader'
       - name: professionalIds
         in: query
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: siteId
+        in: query
         schema:
           type: string
+          format: uuid
       - name: from
         in: query
+        required: true
         schema:
           type: string
           format: date-time
       - name: to
         in: query
+        required: true
         schema:
           type: string
           format: date-time
@@ -2235,14 +2255,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Agenda'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/agenda/resources:
+    get:
+      operationId: getAgendaResources
+      summary: Sites, praticiens et actes de l'établissement actif pour les écrans de l'agenda
+      description: 'Lit, dans les projections d''Appointment, les **sites actifs**, les **praticiens actifs et non suspendus** (identifiant et nom affiché) et les **actes non supprimés** de l''établissement actif, pour alimenter les écrans « Disponibilités » et « Agenda » des rôles qui n''ont pas accès aux routes d''administration (`listSites`, `listMembers`, `listActs`). Aucune autre donnée : ni tarif, ni e-mail, ni rôle. Droits (POL-153, même portée que `getAgenda`) : `practitioner` et `replacement` ne reçoivent que lui-même et ses actes ; `secretary`, `reception` et `establishment_admin` reçoivent tout l''établissement. `professionalId` (facultatif) limite les praticiens et les actes à celui-ci : un confrère pour un `practitioner` ou un `replacement` renvoie `403` `appointment.agenda_not_allowed`, un praticien étranger à l''établissement actif `404` `appointment.professional_not_found`, un identifiant mal formé `400` `appointment.invalid_agenda_query`.'
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-153
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - name: professionalId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgendaResources'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
           $ref: '#/components/responses/Problem'
   /api/v1/availability-rules:
     get:
       operationId: listAvailabilityRules
       summary: Lister les règles de disponibilité
+      description: 'Filtrable par `professionalId` et `siteId`. Absent, `professionalId` désigne le praticien connecté (`practitioner`) ou tous les praticiens de l''établissement (`secretary`, `establishment_admin`). Un praticien qui demande un confrère reçoit `403` `appointment.agenda_not_allowed` ; un praticien étranger à l''établissement actif, `404` `appointment.professional_not_found`.'
       tags:
       - Agenda
       x-service: Appointment
@@ -2250,6 +2307,16 @@ paths:
       x-abac: active-establishment, own-agenda
       parameters:
       - $ref: '#/components/parameters/EstablishmentHeader'
+      - name: professionalId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: siteId
+        in: query
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: Succès
@@ -2261,9 +2328,12 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
     post:
       operationId: createAvailabilityRule
       summary: Créer une règle de disponibilité (plages récurrentes)
+      description: 'Heures locales `Africa/Abidjan` (RG-048). Refus `409` `appointment.availability_overlap` si la plage recoupe une autre plage du même praticien, **quel que soit l''établissement** (RG-033) : l''extension `conflicts` donne le jour, les heures et `sameEstablishment`, jamais l''identifiant ni le nom de l''autre établissement. Refus `400` `appointment.invalid_availability_rule` : heures inversées ou égales, jour hors de 1 à 7, acte absent des actes du praticien dans l''établissement, site inconnu de l''établissement, praticien sans appartenance active, `validTo` avant `validFrom`. `403` `appointment.agenda_not_allowed` pour un praticien qui agit sur un confrère ; `404` `appointment.professional_not_found` pour un praticien étranger à l''établissement actif. Publie `appointment.slots-changed` si la prochaine disponibilité change.'
       tags:
       - Agenda
       x-service: Appointment
@@ -2289,12 +2359,17 @@ paths:
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
         '400':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/availability-rules/{ruleId}:
     put:
       operationId: updateAvailabilityRule
       summary: Modifier une règle de disponibilité
+      description: 'Mêmes refus que `createAvailabilityRule` (`409` `appointment.availability_overlap`, `400` `appointment.invalid_availability_rule`, `403` `appointment.agenda_not_allowed`) ; la plage modifiée ne se compare pas à elle-même. `404` `appointment.availability_rule_not_found` pour une règle inconnue ou d''un autre établissement. Publie `appointment.slots-changed` si la prochaine disponibilité change.'
       tags:
       - Agenda
       x-service: Appointment
@@ -2329,10 +2404,39 @@ paths:
           $ref: '#/components/responses/Problem'
         '400':
           $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteAvailabilityRule
+      summary: Supprimer une règle de disponibilité
+      description: 'Les créneaux qu''elle produisait disparaissent des créneaux libres ; les rendez-vous déjà posés ne sont pas modifiés (itération 16). `404` `appointment.availability_rule_not_found` pour une règle inconnue ou d''un autre établissement ; `403` `appointment.agenda_not_allowed` pour un praticien qui agit sur la règle d''un confrère. Publie `appointment.slots-changed` si la prochaine disponibilité change.'
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-154
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '204':
+          description: Succès
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /api/v1/slots/block:
     post:
       operationId: blockSlots
-      summary: Bloquer des créneaux (absence, urgences)
+      summary: Bloquer une période (absence, urgences)
+      description: 'Crée un blocage (période `blocked`, motif facultatif jamais affiché au patient, US-040). Refus `409` `appointment.block_has_appointments` si la période contient des rendez-vous (RG-045) : l''extension `appointments` donne leurs identifiants et leurs débuts ; refus `409` `appointment.block_overlap` si elle recoupe un autre blocage du même praticien, quel que soit l''établissement. `400` `appointment.invalid_block` si `to` n''est pas après `from`. `403` `appointment.agenda_not_allowed` et `404` `appointment.professional_not_found` comme pour les règles. Publie `appointment.slots-changed` si la prochaine disponibilité change.'
       tags:
       - Agenda
       x-service: Appointment
@@ -2348,17 +2452,48 @@ paths:
             schema:
               $ref: '#/components/schemas/BlockInput'
       responses:
-        '200':
+        '201':
           description: Succès
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Slots'
+                $ref: '#/components/schemas/Block'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
         '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/slots/block/{blockId}:
+    delete:
+      operationId: unblockSlots
+      summary: Lever un blocage
+      description: 'Les créneaux libres du blocage sont rétablis. `404` `appointment.block_not_found` pour un blocage inconnu ou d''un autre établissement ; `403` `appointment.agenda_not_allowed` pour un praticien qui agit sur le blocage d''un confrère. Publie `appointment.slots-changed` si la prochaine disponibilité change.'
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-154
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - name: blockId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '204':
+          description: Succès
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
           $ref: '#/components/responses/Problem'
   /api/v1/appointments/{appointmentId}/arrive:
     post:
@@ -3218,6 +3353,16 @@ components:
           description: Pour `staff.missing_document` seulement, codes des pièces manquantes, que le client traduit (`diploma`, `identity`, `order_registration`, `practice_authorisation`).
           items:
             type: string
+        conflicts:
+          type: array
+          description: Pour `appointment.availability_overlap` seulement, plages en conflit.
+          items:
+            $ref: '#/components/schemas/AvailabilityConflict'
+        appointments:
+          type: array
+          description: Pour `appointment.block_has_appointments` seulement, rendez-vous à traiter (RG-045).
+          items:
+            $ref: '#/components/schemas/ConflictingAppointment'
       required:
       - title
       - status
@@ -3433,10 +3578,14 @@ components:
         cmuCovered:
           type: boolean
           description: Acte pris en charge par la CMU (affichage informatif, RG-025)
+        onlineBooking:
+          type: boolean
+          description: Acte réservable en ligne (publié par Staff, `staff.act-changed`) ; la fiche patient ne propose des créneaux que pour ces actes (D10)
       required:
       - id
       - label
       - feeXof
+      - onlineBooking
     PublicPractitionerSummary:
       type: object
       properties:
@@ -4161,6 +4310,7 @@ components:
       - totalCount
     Slot:
       type: object
+      description: 'Créneau libre calculé (D3) : l''identifiant est un UUID v5 déterministe (praticien, site, acte, début) que le serveur recalcule à la réservation. Seul `free` est servi par la route publique.'
       properties:
         id:
           type: string
@@ -4169,6 +4319,9 @@ components:
           type: string
           format: uuid
         siteId:
+          type: string
+          format: uuid
+        actId:
           type: string
           format: uuid
         start:
@@ -4344,17 +4497,176 @@ components:
         to:
           type: string
           format: date-time
+        availability:
+          type: array
+          description: Plages de disponibilité de la période, déroulées par jour (D7)
+          items:
+            $ref: '#/components/schemas/AgendaAvailability'
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Block'
         appointments:
           type: array
+          description: Vide jusqu'à l'itération 16 (l'ancien modèle de rendez-vous n'a pas d'établissement)
           items:
             $ref: '#/components/schemas/Appointment'
-        blockedSlots:
+      required:
+      - from
+      - to
+      - availability
+      - blocks
+      - appointments
+    AgendaResources:
+      type: object
+      description: Ressources de l'agenda de l'établissement actif, lues dans les projections d'Appointment (aucun tarif, e-mail ni rôle)
+      properties:
+        sites:
           type: array
+          description: Sites actifs
           items:
-            $ref: '#/components/schemas/Slot'
-    AvailabilityRuleInput:
+            $ref: '#/components/schemas/AgendaSite'
+        practitioners:
+          type: array
+          description: Praticiens actifs et non suspendus de la portée de l'utilisateur
+          items:
+            $ref: '#/components/schemas/AgendaPractitioner'
+        acts:
+          type: array
+          description: Actes non supprimés de ces praticiens
+          items:
+            $ref: '#/components/schemas/AgendaAct'
+      required:
+      - sites
+      - practitioners
+      - acts
+    AgendaSite:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    AgendaPractitioner:
+      type: object
+      properties:
+        professionalId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+      required:
+      - professionalId
+      - displayName
+    AgendaAct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        durationMinutes:
+          type: integer
+        onlineBooking:
+          type: boolean
+      required:
+      - id
+      - professionalId
+      - label
+      - durationMinutes
+      - onlineBooking
+    AgendaAvailability:
+      type: object
+      description: Occurrence datée d'une règle de disponibilité dans la période de l'agenda
+      properties:
+        ruleId:
+          type: string
+          format: uuid
+        professionalId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        onlineBooking:
+          type: boolean
+      required:
+      - ruleId
+      - professionalId
+      - siteId
+      - start
+      - end
+      - onlineBooking
+    AvailabilityRuleInput:
+      type: object
+      description: Heures locales `Africa/Abidjan` (RG-048) au format `HH:mm`
+      properties:
+        professionalId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: 1 = lundi à 7 = dimanche
+        startTime:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          example: 08:00
+        endTime:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          example: '12:00'
+        actIds:
+          type: array
+          minItems: 1
+          description: Actes du praticien dans l'établissement actif
+          items:
+            type: string
+            format: uuid
+        onlineBooking:
+          type: boolean
+          default: true
+          description: '`false` : aucun créneau public, la plage reste dans l''agenda'
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+      required:
+      - professionalId
+      - siteId
+      - weekday
+      - startTime
+      - endTime
+      - actIds
+    AvailabilityRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        establishmentId:
+          type: string
+          format: uuid
         professionalId:
           type: string
           format: uuid
@@ -4385,33 +4697,78 @@ components:
           type: string
           format: date
       required:
+      - id
+      - establishmentId
       - professionalId
       - siteId
       - weekday
       - startTime
       - endTime
-    AvailabilityRule:
+      - actIds
+      - onlineBooking
+    AvailabilityRules:
+      type: array
+      items:
+        $ref: '#/components/schemas/AvailabilityRule'
+    Block:
       type: object
+      description: Blocage d'un praticien (période `blocked`) ; le motif n'est jamais affiché au patient
       properties:
         id:
+          type: string
+          format: uuid
+        establishmentId:
           type: string
           format: uuid
         professionalId:
           type: string
           format: uuid
-        siteId:
+        from:
           type: string
-          format: uuid
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        reason:
+          type: string
+      required:
+      - id
+      - establishmentId
+      - professionalId
+      - from
+      - to
+    AvailabilityConflict:
+      type: object
+      description: Plage en conflit (RG-033) ; aucun identifiant ni nom d'un autre établissement
+      properties:
         weekday:
           type: integer
+          minimum: 1
+          maximum: 7
         startTime:
           type: string
         endTime:
           type: string
-    AvailabilityRules:
-      type: array
-      items:
-        $ref: '#/components/schemas/AvailabilityRule'
+        sameEstablishment:
+          type: boolean
+      required:
+      - weekday
+      - startTime
+      - endTime
+      - sameEstablishment
+    ConflictingAppointment:
+      type: object
+      description: Rendez-vous qui empêche un blocage (RG-045)
+      properties:
+        id:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+      required:
+      - id
+      - start
     BlockInput:
       type: object
       properties:
@@ -4426,6 +4783,7 @@ components:
           format: date-time
         reason:
           type: string
+          maxLength: 500
       required:
       - professionalId
       - from

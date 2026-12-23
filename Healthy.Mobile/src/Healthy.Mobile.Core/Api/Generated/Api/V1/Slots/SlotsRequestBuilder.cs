@@ -28,7 +28,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Slots
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public SlotsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/slots{?actId*,from*,professionalId*,siteId*,to*}", pathParameters)
+        public SlotsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/slots?actId={actId}&professionalId={professionalId}{&from*,siteId*,to*}", pathParameters)
         {
         }
         /// <summary>
@@ -36,15 +36,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Slots
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public SlotsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/slots{?actId*,from*,professionalId*,siteId*,to*}", rawUrl)
+        public SlotsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/slots?actId={actId}&professionalId={professionalId}{&from*,siteId*,to*}", rawUrl)
         {
         }
         /// <summary>
-        /// Lister les créneaux libres d&apos;un professionnel ou d&apos;un site
+        /// Route publique (anonyme), soumise à la limitation de débit des routes publiques. Les créneaux libres sont calculés à la demande (D3) à partir des plages réservables en ligne, de la durée de l&apos;acte, de l&apos;horizon et du délai minimal de l&apos;établissement (RG-030, RG-031), moins les périodes occupées ; seul l&apos;état `free` est servi ; heures en `Africa/Abidjan` (RG-048). `professionalId` et `actId` sont obligatoires, `siteId` restreint à un lieu. Fenêtre `from` à `to` : par défaut les 7 jours à partir de maintenant, au plus 31 jours. Refus `400` `appointment.invalid_slot_query` : paramètre obligatoire absent, `to` avant `from`, fenêtre de plus de 31 jours. Liste vide pour un praticien inconnu, suspendu ou sans appartenance active de praticien dans l&apos;établissement, et pour un acte inconnu, supprimé, d&apos;un autre praticien ou non réservable en ligne. Aucun critère de publication de la fiche n&apos;est appliqué (Appointment ne tient pas cette projection).
         /// </summary>
         /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.Slot&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Slots.SlotsRequestBuilder.SlotsRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -55,11 +56,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Slots
         {
 #endif
             var requestInfo = ToGetRequestInformation(requestConfiguration);
-            var collectionResult = await RequestAdapter.SendCollectionAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Slot.CreateFromDiscriminatorValue, default, cancellationToken).ConfigureAwait(false);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            var collectionResult = await RequestAdapter.SendCollectionAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Slot.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// Lister les créneaux libres d&apos;un professionnel ou d&apos;un site
+        /// Route publique (anonyme), soumise à la limitation de débit des routes publiques. Les créneaux libres sont calculés à la demande (D3) à partir des plages réservables en ligne, de la durée de l&apos;acte, de l&apos;horizon et du délai minimal de l&apos;établissement (RG-030, RG-031), moins les périodes occupées ; seul l&apos;état `free` est servi ; heures en `Africa/Abidjan` (RG-048). `professionalId` et `actId` sont obligatoires, `siteId` restreint à un lieu. Fenêtre `from` à `to` : par défaut les 7 jours à partir de maintenant, au plus 31 jours. Refus `400` `appointment.invalid_slot_query` : paramètre obligatoire absent, `to` avant `from`, fenêtre de plus de 31 jours. Liste vide pour un praticien inconnu, suspendu ou sans appartenance active de praticien dans l&apos;établissement, et pour un acte inconnu, supprimé, d&apos;un autre praticien ou non réservable en ligne. Aucun critère de publication de la fiche n&apos;est appliqué (Appointment ne tient pas cette projection).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -87,7 +92,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Slots
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Slots.SlotsRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Lister les créneaux libres d&apos;un professionnel ou d&apos;un site
+        /// Route publique (anonyme), soumise à la limitation de débit des routes publiques. Les créneaux libres sont calculés à la demande (D3) à partir des plages réservables en ligne, de la durée de l&apos;acte, de l&apos;horizon et du délai minimal de l&apos;établissement (RG-030, RG-031), moins les périodes occupées ; seul l&apos;état `free` est servi ; heures en `Africa/Abidjan` (RG-048). `professionalId` et `actId` sont obligatoires, `siteId` restreint à un lieu. Fenêtre `from` à `to` : par défaut les 7 jours à partir de maintenant, au plus 31 jours. Refus `400` `appointment.invalid_slot_query` : paramètre obligatoire absent, `to` avant `from`, fenêtre de plus de 31 jours. Liste vide pour un praticien inconnu, suspendu ou sans appartenance active de praticien dans l&apos;établissement, et pour un acte inconnu, supprimé, d&apos;un autre praticien ou non réservable en ligne. Aucun critère de publication de la fiche n&apos;est appliqué (Appointment ne tient pas cette projection).
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class SlotsRequestBuilderGetQueryParameters 
@@ -96,10 +101,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Slots
             [QueryParameter("actId")]
             public Guid? ActId { get; set; }
             #pragma warning restore CS1591
-            #pragma warning disable CS1591
+            /// <summary>Début de la fenêtre (défaut : maintenant)</summary>
             [QueryParameter("from")]
             public DateTimeOffset? From { get; set; }
-            #pragma warning restore CS1591
             #pragma warning disable CS1591
             [QueryParameter("professionalId")]
             public Guid? ProfessionalId { get; set; }
@@ -108,10 +112,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Slots
             [QueryParameter("siteId")]
             public Guid? SiteId { get; set; }
             #pragma warning restore CS1591
-            #pragma warning disable CS1591
+            /// <summary>Fin de la fenêtre (défaut : `from` + 7 jours ; au plus `from` + 31 jours)</summary>
             [QueryParameter("to")]
             public DateTimeOffset? To { get; set; }
-            #pragma warning restore CS1591
         }
     }
 }
