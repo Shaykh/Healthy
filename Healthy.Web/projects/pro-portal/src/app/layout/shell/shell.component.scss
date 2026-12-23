@@ -42,26 +42,6 @@
   flex-wrap: wrap;
 }
 
-.shell__lang {
-  display: flex;
-  align-items: center;
-  gap: var(--hy-space-8);
-}
-
-.shell__lang-label {
-  color: var(--hy-color-text-secondary);
-}
-
-.shell__lang-select {
-  min-block-size: var(--hy-density-touch-target);
-  padding: 0 var(--hy-space-12);
-  border: 1px solid var(--hy-color-border-control);
-  border-radius: var(--hy-radius-sm);
-  background: var(--hy-color-surface-default);
-  color: var(--hy-color-text-primary);
-  font: inherit;
-}
-
 .shell__content {
   flex: 1;
   padding: var(--hy-space-32) var(--hy-space-24);

@@ -1,0 +1,75 @@
+:host {
+  display: block;
+}
+
+.user-menu {
+  position: relative;
+}
+
+/* Cible d'interaction : hauteur tactile de la densité de l'application (48 px confortable, 44 px compact). */
+.user-menu__trigger,
+.user-menu__action,
+.user-menu__lang-select {
+  min-block-size: var(--hy-density-touch-target);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+}
+
+.user-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hy-space-8);
+  max-inline-size: 18rem;
+  padding: 0 var(--hy-space-12);
+  cursor: pointer;
+}
+
+.user-menu__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu__panel {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + var(--hy-space-4));
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hy-space-12);
+  min-inline-size: 16rem;
+  padding: var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface-default);
+  box-shadow: var(--hy-elevation-2);
+}
+
+.user-menu__user {
+  margin: 0;
+  color: var(--hy-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.user-menu__lang {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hy-space-4);
+}
+
+.user-menu__lang-label {
+  color: var(--hy-color-text-secondary);
+}
+
+.user-menu__lang-select {
+  padding: 0 var(--hy-space-12);
+}
+
+.user-menu__action {
+  padding: 0 var(--hy-space-16);
+  cursor: pointer;
+}

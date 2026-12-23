@@ -6,6 +6,10 @@
   "shell": {
     "logoAlt": "Seneya Pro, back to home",
     "language": "Language",
+    "userMenu": {
+      "account": "My account",
+      "toggle": "Account menu"
+    },
     "footer": "© {{year}} Seneya. All rights reserved.",
     "navigation": "Main navigation",
     "nav": {
