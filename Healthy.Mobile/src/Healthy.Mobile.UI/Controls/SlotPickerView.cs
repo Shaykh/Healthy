@@ -61,10 +61,7 @@ public sealed class SlotPickerView : ContentView
             {
                 var chosen = SelectedSlot?.Id == slot.Id;
                 var button = new Button { Text = slot.TimeLabel, Margin = new Thickness(0, 0, 8, 8), MinimumHeightRequest = 44, MinimumWidthRequest = 72, AutomationId = $"Slot-{slot.TimeLabel}" };
-                if (ThemeColors.StyleOf(chosen ? "HyButton" : "HySecondaryButton") is { } buttonStyle)
-                {
-                    button.Style = buttonStyle;
-                }
+                button.Style = ButtonStyles.Selection(chosen);
 
                 SemanticProperties.SetDescription(button, $"{day.DayLabel} {slot.TimeLabel}");
                 button.Clicked += (_, _) =>

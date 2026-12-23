@@ -1,6 +1,7 @@
 using Healthy.Mobile.Core.Agenda;
 using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.ViewModels;
+using Healthy.Mobile.UI.Controls;
 using Healthy.Mobile.UI.Localization;
 
 namespace Healthy.Mobile.Pro.Pages;
@@ -40,8 +41,8 @@ public partial class AgendaPage : ContentPage
             ? string.Format(System.Globalization.CultureInfo.CurrentUICulture, UiLocalizer.Current.Get("agenda.cached_data"), AbidjanDisplay(savedAt))
             : UiLocalizer.Current.Get("agenda.offline_empty");
         var day = _viewModel.View == AgendaView.Day;
-        DayButton.Style = (Style?)Application.Current?.Resources[day ? "HyButton" : "HySecondaryButton"];
-        WeekButton.Style = (Style?)Application.Current?.Resources[day ? "HySecondaryButton" : "HyButton"];
+        DayButton.Style = ButtonStyles.Selection(day);
+        WeekButton.Style = ButtonStyles.Selection(!day);
         BuildPractitioners();
     }
 
@@ -54,7 +55,7 @@ public partial class AgendaPage : ContentPage
         foreach (var practitioner in _viewModel.Practitioners)
         {
             var button = new Button { Text = practitioner.DisplayName, Margin = new Thickness(0, 0, 8, 8), AutomationId = $"Practitioner-{practitioner.DisplayName}" };
-            button.Style = (Style?)Application.Current?.Resources[practitioner.Id == _viewModel.SelectedPractitionerId ? "HyButton" : "HySecondaryButton"];
+            button.Style = ButtonStyles.Selection(practitioner.Id == _viewModel.SelectedPractitionerId);
             button.Clicked += async (_, _) => await _viewModel.SelectPractitionerAsync(practitioner.Id);
             PractitionerChoices.Children.Add(button);
         }

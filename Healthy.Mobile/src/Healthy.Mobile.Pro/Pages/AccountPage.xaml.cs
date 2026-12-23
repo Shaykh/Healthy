@@ -1,6 +1,7 @@
 using Healthy.Mobile.Core.Agenda;
 using Healthy.Mobile.Core.Establishments;
 using Healthy.Mobile.Core.ViewModels;
+using Healthy.Mobile.UI.Controls;
 using Healthy.Mobile.UI.Localization;
 
 namespace Healthy.Mobile.Pro.Pages;
@@ -78,7 +79,7 @@ public partial class AccountPage : ContentPage
         {
             var button = new Button { Text = choice.Name, Margin = new Thickness(0, 0, 8, 8), AutomationId = $"Establishment-{choice.Name}" };
             var chosen = choice.Id == _active.CurrentId;
-            button.Style = (Style?)Application.Current?.Resources[chosen ? "HyButton" : "HySecondaryButton"];
+            button.Style = ButtonStyles.Selection(chosen);
             SemanticProperties.SetDescription(button, choice.Name);
             button.Clicked += (_, _) =>
             {

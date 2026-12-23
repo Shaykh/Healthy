@@ -1,6 +1,7 @@
 using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Directory;
 using Healthy.Mobile.Core.ViewModels;
+using Healthy.Mobile.UI.Controls;
 using Healthy.Mobile.UI.Localization;
 
 namespace Healthy.Mobile.Patient.Pages;
@@ -77,7 +78,7 @@ public partial class ProfessionalPage : ContentPage
         foreach (var button in ActChoices.Children.OfType<Button>())
         {
             var chosen = ReferenceEquals(button.BindingContext, _slots.SelectedAct);
-            button.Style = (Style?)Application.Current?.Resources[chosen ? "HyButton" : "HySecondaryButton"];
+            button.Style = ButtonStyles.Selection(chosen);
         }
     }
 
