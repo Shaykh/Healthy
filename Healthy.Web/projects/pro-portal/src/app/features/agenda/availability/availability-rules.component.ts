@@ -96,7 +96,7 @@ export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
         } @else {
           <form class="rules__form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <h3 class="rules__form-title">{{ (editingId() ? 'agenda.rules.editTitle' : 'agenda.rules.addTitle') | transloco }}</h3>
-            <mat-form-field>
+            <mat-form-field floatLabel="always">
               <mat-label>{{ 'agenda.rules.fields.weekday' | transloco }}</mat-label>
               <select matNativeControl formControlName="weekday">
                 @for (day of weekdays; track day) {
@@ -112,7 +112,7 @@ export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
               <mat-label>{{ 'agenda.rules.fields.endTime' | transloco }}</mat-label>
               <input matInput type="time" formControlName="endTime" />
             </mat-form-field>
-            <mat-form-field>
+            <mat-form-field floatLabel="always">
               <mat-label>{{ 'agenda.rules.fields.site' | transloco }}</mat-label>
               <select matNativeControl formControlName="siteId">
                 <option value="">{{ 'agenda.rules.fields.sitePlaceholder' | transloco }}</option>

@@ -163,6 +163,19 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
       expect(screen.el.querySelector('.professional__choose-act')).toBeNull();
     });
 
+    it('Given_OneAct_When_Opened_Then_TheChosenActIsNamedWithoutAList', async () => {
+      await open(SINGLE_ACT);
+
+      expect(screen.el.querySelector('select.professional__act-select')).toBeNull();
+      expect(screen.text('.professional__single-act').trim()).toBe(T.directory.professional.singleAct.replace('{{act}}', 'Consultation'));
+    });
+
+    it('Given_SeveralActs_When_Opened_Then_NoSingleActMentionIsShown', async () => {
+      await open();
+
+      expect(screen.el.querySelector('.professional__single-act')).toBeNull();
+    });
+
     it('Given_ActsNotBookableOnline_When_Opened_Then_OnlyBookableActsAreOfferedForSlots', async () => {
       await open(() => ({ ...PROFILE, acts: [PROFILE.acts![0], { ...PROFILE.acts![1], onlineBooking: false }] }));
 

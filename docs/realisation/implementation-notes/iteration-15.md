@@ -522,3 +522,21 @@ Résultat de `ci-local.sh` (22/12/2026, arbre de travail avec les corrections de
 - **Mobile** : `SlotPickerViewModel` (`WindowStart`, `CanGoBack`, `CanGoForward`, `MoveWindowAsync`, constante `MaxHorizonDays` : le test de contrat refuse tout membre qui contient « Book ») et `ProfessionalPage`. Le libellé de la fenêtre devient « Créneaux du … au … » dès qu'elle ne commence plus aujourd'hui.
 
 **Tests** (rouges d'abord) : `slot-picker.component.spec.ts` (4 cas), `professional-profile.component.spec.ts` (6 cas, dont la borne des 180 jours et les données réduites), `SlotPickerViewModelTests` (7 cas). Validations : `shared` 332 tests, `patient-web` 368 tests, `ng lint` et build `patient-web` sans erreur ; `Healthy.Mobile.Core.Tests` 463 tests, `Healthy.Mobile.ArchitectureTests` 38 tests, `dotnet format --verify-no-changes` sans écart, build Android de l'application Patient réussi (40 avertissements, autant qu'avant la modification).
+
+## Retour de recette : libellé « Praticien » superposé dans l'agenda (23/12/2026)
+
+**Constat** (utilisateur, écran Agenda de la secrétaire, ANO-15-006) : le libellé « Praticien » de la liste s'affiche par-dessus l'option « Tous les praticiens ». La liste « Site », rendue plus tard (après la lecture des sites), est correcte.
+
+**Cause** : pour une liste native (`matNativeControl`), Angular Material ne fait flotter le libellé que si la première option a un texte. Au premier rendu, la traduction de cette option n'est pas encore chargée, et le champ n'est pas recalculé une fois le texte arrivé.
+
+**Correctif** : `floatLabel="always"`, la convention déjà suivie par la recherche du web patient et le back-office, sur les listes natives des écrans Agenda (praticien, site) et Disponibilités (praticien ; jour et site du formulaire de plage). Les autres listes natives du portail pro et du web patient ne sont pas touchées : aucun défaut n'y a été constaté.
+
+**Sans test rouge** (règle 5, justification) : le défaut tient à l'ordre de chargement des traductions dans le navigateur. Les tests chargent les traductions avant le rendu, si bien que le libellé y flotte avec ou sans correctif ; et `floatLabel` n'est pas lisible dans le DOM. Le constat se fait à l'écran (CT-15-018). Validations : `pro-portal` 404 tests, lint et build sans erreur.
+
+## Retour de recette : acte unique non nommé sur la fiche (23/12/2026)
+
+**Constat** (utilisateur, pas-à-pas « Créneaux sur la fiche », étape 6, ANO-15-007) : sur la fiche de Serge Kacou, qui n'a qu'un acte réservable en ligne, l'acte est bien choisi d'office et ses créneaux sont lus, mais rien ne dit lequel : pas de liste (attendu, D10) et aucune mention.
+
+**Correctif** (web patient) : mention « Acte : _libellé_ » (`directory.professional.singleAct`) au-dessus des jours quand un seul acte est réservable en ligne. L'application Patient n'est pas modifiée : elle affiche un bouton par acte, mis en évidence quand il est choisi, y compris pour un acte unique.
+
+**Tests** (rouge d'abord) : `professional-profile.component.spec.ts`, acte unique nommé sans liste, aucune mention avec plusieurs actes. Validations : `patient-web` 370 tests, lint et build sans erreur.

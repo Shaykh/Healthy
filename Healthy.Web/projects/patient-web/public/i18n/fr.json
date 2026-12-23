@@ -384,6 +384,7 @@
       "backToSearch": "Retour à la recherche",
       "slotsTitle": "Créneaux disponibles",
       "actLabel": "Acte",
+      "singleAct": "Acte : {{act}}",
       "chooseAct": "Choisissez un acte pour voir les créneaux.",
       "slotsNoAct": "Aucun acte réservable en ligne : pas de créneau à proposer.",
       "slotsOffline": "Vous êtes hors connexion : les créneaux ne sont pas affichés (ils pourraient être périmés). Reconnectez-vous pour les consulter.",

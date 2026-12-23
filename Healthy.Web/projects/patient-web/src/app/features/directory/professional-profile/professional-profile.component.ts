@@ -115,6 +115,10 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
               </select>
             </mat-form-field>
           }
+          @if (bookableActs().length === 1) {
+            <!-- Acte unique choisi d'office (ANO-15-007) : il est nommé, faute de liste. -->
+            <p class="professional__single-act">{{ 'directory.professional.singleAct' | transloco: { act: bookableActs()[0].label } }}</p>
+          }
           @if (bookableActs().length === 0) {
             <p class="professional__slots-none">{{ 'directory.professional.slotsNoAct' | transloco }}</p>
           } @else if (!selectedActId()) {
@@ -212,8 +216,13 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
       margin-block: var(--hy-space-16);
     }
 
-    .professional__act-field {
+    .professional__act-field,
+    .professional__single-act {
       margin-block-end: var(--hy-space-16);
+    }
+
+    .professional__single-act {
+      font-weight: var(--hy-font-weight-semibold);
     }
 
     .professional__selected-slot {

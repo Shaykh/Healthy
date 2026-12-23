@@ -62,7 +62,7 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
 
       <div class="agenda__filters">
         @if (!scope.ownOnly()) {
-          <mat-form-field>
+          <mat-form-field floatLabel="always">
             <mat-label>{{ 'agenda.practitioner' | transloco }}</mat-label>
             <select matNativeControl class="agenda__practitioner" [value]="practitionerId()" (change)="practitionerId.set($any($event.target).value)">
               <option value="">{{ 'agenda.allPractitioners' | transloco }}</option>
@@ -73,7 +73,7 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
           </mat-form-field>
         }
         @if (references.sites().length > 0) {
-          <mat-form-field>
+          <mat-form-field floatLabel="always">
             <mat-label>{{ 'agenda.site' | transloco }}</mat-label>
             <select matNativeControl class="agenda__site" [value]="siteId()" (change)="siteId.set($any($event.target).value)">
               <option value="">{{ 'agenda.allSites' | transloco }}</option>

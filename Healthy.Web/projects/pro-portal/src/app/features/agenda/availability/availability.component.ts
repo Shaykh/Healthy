@@ -24,7 +24,7 @@ import { BlocksComponent } from './blocks.component';
       <app-ui-page-header [title]="'agenda.availabilityTitle' | transloco" [intro]="'agenda.availabilityIntro' | transloco" backLink="/agenda" [backLabel]="'agenda.backToAgenda' | transloco" />
 
       @if (!scope.ownOnly()) {
-        <mat-form-field>
+        <mat-form-field floatLabel="always">
           <mat-label>{{ 'agenda.practitioner' | transloco }}</mat-label>
           <select matNativeControl class="availability__practitioner" [value]="chosen() ?? ''" (change)="chosen.set($any($event.target).value || null)">
             <option value="">{{ 'agenda.choosePractitioner' | transloco }}</option>
