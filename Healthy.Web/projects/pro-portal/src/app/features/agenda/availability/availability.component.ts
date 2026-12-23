@@ -24,7 +24,7 @@ import { BlocksComponent } from './blocks.component';
       <app-ui-page-header [title]="'agenda.availabilityTitle' | transloco" [intro]="'agenda.availabilityIntro' | transloco" backLink="/agenda" [backLabel]="'agenda.backToAgenda' | transloco" />
 
       @if (!scope.ownOnly()) {
-        <mat-form-field floatLabel="always">
+        <mat-form-field class="availability__practitioner-field" floatLabel="always">
           <mat-label>{{ 'agenda.practitioner' | transloco }}</mat-label>
           <select matNativeControl class="availability__practitioner" [value]="chosen() ?? ''" (change)="chosen.set($any($event.target).value || null)">
             <option value="">{{ 'agenda.choosePractitioner' | transloco }}</option>
@@ -50,6 +50,10 @@ import { BlocksComponent } from './blocks.component';
       display: block;
       max-inline-size: 64rem;
       margin: 0 auto;
+    }
+
+    .availability__practitioner-field {
+      margin-block-end: var(--hy-space-16);
     }
 
     .availability hy-availability-rules,
