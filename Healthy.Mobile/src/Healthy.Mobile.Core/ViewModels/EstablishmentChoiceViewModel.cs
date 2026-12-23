@@ -15,6 +15,7 @@ public sealed record EstablishmentChoice(Guid Id, string Name, IReadOnlyList<str
 public sealed partial class EstablishmentChoiceViewModel : ObservableObject
 {
     private readonly IActiveEstablishment _establishment;
+    private int _loadGeneration;
     private readonly IDirectoryApi _directory;
 
     [ObservableProperty] private bool _needsChoice;
@@ -34,12 +35,26 @@ public sealed partial class EstablishmentChoiceViewModel : ObservableObject
     /// <summary>Lit le claim et résout les noms.</summary>
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
-        Choices.Clear();
+        // Deux chargements peuvent se chevaucher (page et changement d'état de la session au déverrouillage) : chacun construit sa liste à part,
+        // seul le plus récent la publie (ANO-15-012).
+        var load = ++_loadGeneration;
+        var choices = new List<EstablishmentChoice>();
         foreach (var membership in _establishment.Memberships)
         {
             var profile = await _directory.GetEstablishmentAsync(membership.Id, cancellationToken);
             var name = profile.IsSuccess && !string.IsNullOrWhiteSpace(profile.Value!.Name) ? profile.Value.Name : membership.Id.ToString("N")[..8];
-            Choices.Add(new EstablishmentChoice(membership.Id, name, membership.Roles));
+            choices.Add(new EstablishmentChoice(membership.Id, name, membership.Roles));
+        }
+
+        if (load != _loadGeneration)
+        {
+            return;
+        }
+
+        Choices.Clear();
+        foreach (var choice in choices)
+        {
+            Choices.Add(choice);
         }
 
         HasNoEstablishment = Choices.Count == 0;

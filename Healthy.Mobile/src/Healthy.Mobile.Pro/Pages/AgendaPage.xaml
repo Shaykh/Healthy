@@ -29,21 +29,28 @@
                     <Label Style="{StaticResource HyCaption}" Text="{loc:Translate agenda.read_only}" AutomationId="AgendaReadOnly" />
 
                     <!-- Le secrétariat choisit le praticien ; le praticien ne voit que son agenda. -->
-                    <VerticalStackLayout x:Name="PractitionerPanel" Spacing="{StaticResource HySpace8}" IsVisible="{Binding CanChoosePractitioner}">
-                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate agenda.practitioner}" />
-                        <FlexLayout x:Name="PractitionerChoices" Wrap="Wrap" AlignItems="Center" />
-                        <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate agenda.choose_practitioner}" IsVisible="{Binding NeedsPractitionerChoice}" AutomationId="AgendaChoosePractitioner" />
-                    </VerticalStackLayout>
+                    <!-- Carte séparée du reste de l'écran (ANO-15-015) ; un bouton de sélection par praticien, pleine largeur (pas de nom tronqué). -->
+                    <Border x:Name="PractitionerPanel" Style="{StaticResource HyCard}" IsVisible="{Binding CanChoosePractitioner}">
+                        <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                            <Label Style="{StaticResource HyLabel}" Text="{loc:Translate agenda.practitioner}" />
+                            <VerticalStackLayout x:Name="PractitionerChoices" Spacing="{StaticResource HySpace8}" />
+                            <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate agenda.choose_practitioner}" IsVisible="{Binding NeedsPractitionerChoice}" AutomationId="AgendaChoosePractitioner" />
+                        </VerticalStackLayout>
+                    </Border>
 
-                    <!-- Vues jour et semaine, période précédente et suivante, aujourd'hui. -->
-                    <FlexLayout Wrap="Wrap" AlignItems="Center">
-                        <Button x:Name="DayButton" Margin="0,0,8,8" Text="{loc:Translate agenda.view.day}" Clicked="OnDayClicked" AutomationId="AgendaDay" />
-                        <Button x:Name="WeekButton" Margin="0,0,8,8" Text="{loc:Translate agenda.view.week}" Clicked="OnWeekClicked" AutomationId="AgendaWeek" />
-                    </FlexLayout>
-                    <FlexLayout Wrap="Wrap" AlignItems="Center">
-                        <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate agenda.previous}" Clicked="OnPreviousClicked" AutomationId="AgendaPrevious" />
-                        <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate agenda.today}" Clicked="OnTodayClicked" AutomationId="AgendaToday" />
-                        <Button Margin="0,0,8,8" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate agenda.next}" Clicked="OnNextClicked" AutomationId="AgendaNext" />
+                    <!-- Bascule de vue (ANO-15-015) : boutons de sélection, le choix actif plein, distincts de la navigation dans le temps. -->
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate agenda.view.label}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource HySpace8}">
+                            <ui:SelectionButton x:Name="DayChoice" Grid.Column="0" Text="{loc:Translate agenda.view.day}" Clicked="OnDayClicked" AutomationId="AgendaDay" />
+                            <ui:SelectionButton x:Name="WeekChoice" Grid.Column="1" Text="{loc:Translate agenda.view.week}" Clicked="OnWeekClicked" AutomationId="AgendaWeek" />
+                        </Grid>
+                    </VerticalStackLayout>
+                    <!-- Navigation dans le temps : chevrons (description lue par le lecteur d'écran) et « Aujourd'hui » au centre. -->
+                    <FlexLayout Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween">
+                        <Button Style="{StaticResource HySecondaryButton}" Text="‹" SemanticProperties.Description="{loc:Translate agenda.previous}" Clicked="OnPreviousClicked" AutomationId="AgendaPrevious" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate agenda.today}" Clicked="OnTodayClicked" AutomationId="AgendaToday" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="›" SemanticProperties.Description="{loc:Translate agenda.next}" Clicked="OnNextClicked" AutomationId="AgendaNext" />
                     </FlexLayout>
 
                     <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />

@@ -74,7 +74,7 @@ public sealed class SessionService : IAccessTokenSource
                 return false;
             }
 
-            var refreshed = await _authentication.RefreshAsync(session.RefreshToken, cancellationToken);
+            var refreshed = await TryRefreshAsync(session.RefreshToken, cancellationToken);
             switch (refreshed.Status)
             {
                 case RefreshStatus.Succeeded when refreshed.Tokens is not null:
@@ -110,7 +110,17 @@ public sealed class SessionService : IAccessTokenSource
     /// <summary>Connexion interactive (OTP SMS) ; en cas de succès, la session est mémorisée.</summary>
     public async Task<SignInStatus> SignInAsync(CancellationToken cancellationToken = default)
     {
-        var result = await _authentication.SignInAsync(cancellationToken);
+        SignInResult result;
+        try
+        {
+            result = await _authentication.SignInAsync(cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Fournisseur d'identité injoignable (document de découverte, réseau) : échec de connexion, jamais un plantage (ANO-15-013).
+            return SignInStatus.Failed;
+        }
+
         if (result.Status != SignInStatus.Succeeded || result.Tokens is null)
         {
             return result.Status == SignInStatus.Succeeded ? SignInStatus.Failed : result.Status;
@@ -141,7 +151,7 @@ public sealed class SessionService : IAccessTokenSource
                 return UnlockResult.NoDeviceLock;
         }
 
-        var refreshed = await _authentication.RefreshAsync(session!.RefreshToken, cancellationToken);
+        var refreshed = await TryRefreshAsync(session!.RefreshToken, cancellationToken);
         switch (refreshed.Status)
         {
             case RefreshStatus.Succeeded when refreshed.Tokens is not null:
@@ -154,6 +164,22 @@ public sealed class SessionService : IAccessTokenSource
                 return UnlockResult.SessionExpired;
             default:
                 return UnlockResult.Unavailable;
+        }
+    }
+
+    /// <summary>
+    /// Rafraîchit le jeton ; une exception du fournisseur d'identité (document de découverte injoignable, réseau coupé) vaut indisponibilité :
+    /// la session est conservée pour un nouvel essai (ANO-15-013).
+    /// </summary>
+    private async Task<RefreshResult> TryRefreshAsync(string refreshToken, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _authentication.RefreshAsync(refreshToken, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new RefreshResult(RefreshStatus.Unavailable);
         }
     }
 

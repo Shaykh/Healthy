@@ -75,20 +75,24 @@
                         <Label x:Name="WindowLabel" Style="{StaticResource HyCaption}" />
                         <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate slots.no_acts}" IsVisible="{Binding HasActs, Converter={StaticResource InvertBool}}" AutomationId="SlotsNoActs" />
                         <Label x:Name="ChooseActLabel" Style="{StaticResource HyBodySm}" Text="{loc:Translate slots.choose_act}" />
-                        <!-- Un bouton par acte, à la ligne sur un écran étroit (ANO-14-09). -->
-                        <FlexLayout x:Name="ActChoices" Wrap="Wrap" AlignItems="Center" />
+                        <!-- Un bouton par acte, un par ligne : SelectionButton, dont le libellé passe à la ligne et grandit (ANO-14-09, ANO-15-011). -->
+                        <VerticalStackLayout x:Name="ActChoices" Spacing="{StaticResource HySpace8}" />
                         <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
                         <Label Style="{StaticResource HyBodySm}" Text="{Binding ErrorKey, Converter={StaticResource TranslateKey}}" IsVisible="{Binding HasError}" AutomationId="SlotsError" />
                         <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate slots.offline}" IsVisible="{Binding IsOffline}" AutomationId="SlotsOffline" />
                         <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate slots.retry}" Clicked="OnRetrySlotsClicked" IsVisible="{Binding IsOffline}" />
                         <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate slots.empty}" IsVisible="{Binding HasNoSlots}" AutomationId="SlotsEmpty" />
-                        <!-- Fenêtre précédente et suivante (ANO-15-004) : d'aujourd'hui à l'horizon maximal ; masquées tant qu'aucun acte n'est choisi. -->
-                        <!-- FlexLayout qui passe à la ligne : dans une grille à deux colonnes, « Jours précédents » était tronqué (ANO-15-011). -->
-                        <FlexLayout Wrap="Wrap" AlignItems="Center" IsVisible="{Binding SelectedAct, Converter={StaticResource HasValue}}">
-                            <Button Style="{StaticResource HySecondaryButton}" Margin="0,0,8,8" Text="{loc:Translate slots.previous}" Clicked="OnPreviousWindowClicked" IsEnabled="{Binding CanGoBack}" AutomationId="SlotsPrevious" />
-                            <Button Style="{StaticResource HySecondaryButton}" Margin="0,0,8,8" Text="{loc:Translate slots.next}" Clicked="OnNextWindowClicked" IsEnabled="{Binding CanGoForward}" AutomationId="SlotsNext" />
+                        <!-- Fenêtre précédente et suivante (ANO-15-004) : d'aujourd'hui à l'horizon maximal ; masquées tant qu'aucun acte n'est choisi.
+                             Chevrons aux deux bords (ANO-15-015), distincts des créneaux ; libellé complet lu par le lecteur d'écran (un libellé long
+                             serait tronqué par Android, ANO-15-011). -->
+                        <FlexLayout Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween" IsVisible="{Binding SelectedAct, Converter={StaticResource HasValue}}">
+                            <Button Style="{StaticResource HySecondaryButton}" Text="‹" SemanticProperties.Description="{loc:Translate slots.previous}" Clicked="OnPreviousWindowClicked" IsEnabled="{Binding CanGoBack}" AutomationId="SlotsPrevious" />
+                            <Button Style="{StaticResource HySecondaryButton}" Text="›" SemanticProperties.Description="{loc:Translate slots.next}" Clicked="OnNextWindowClicked" IsEnabled="{Binding CanGoForward}" AutomationId="SlotsNext" />
                         </FlexLayout>
-                        <ui:SlotPickerView x:Name="Picker" SlotSelected="OnSlotSelected" />
+                        <!-- Créneaux regroupés dans une carte (ANO-15-015), affichée seulement quand il y en a (code). -->
+                        <Border x:Name="SlotsCard" Style="{StaticResource HyCard}" IsVisible="False" AutomationId="SlotsCard">
+                            <ui:SlotPickerView x:Name="Picker" SlotSelected="OnSlotSelected" />
+                        </Border>
                         <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding NoticeKey, Converter={StaticResource HasValue}}" AutomationId="BookingComingSoon">
                             <Label Style="{StaticResource HyBody}" Text="{Binding NoticeKey, Converter={StaticResource TranslateKey}}" />
                         </Border>

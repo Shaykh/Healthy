@@ -121,6 +121,40 @@ public class SessionServiceTests
         _store.Session.ShouldBe(new StoredSession("refresh-1", Now.AddDays(-1)));
     }
 
+    /// <summary>
+    /// ANO-15-013 : la bibliothèque OIDC lève une exception quand le document de découverte est injoignable (Keycloak arrêté, pas de réseau) ;
+    /// le déverrouillage la traite comme une indisponibilité, sans planter et sans effacer la session.
+    /// </summary>
+    [Fact]
+    public async Task Given_TheIdentityProviderIsUnreachable_When_Unlocking_Then_UnavailableAndSessionKept()
+    {
+        _store.Session = new StoredSession("refresh-1", Now.AddDays(-1));
+        _auth.ProviderException = new InvalidOperationException("Error loading discovery document");
+
+        (await CreateService().UnlockAsync()).ShouldBe(UnlockResult.Unavailable);
+
+        _store.Session.ShouldBe(new StoredSession("refresh-1", Now.AddDays(-1)));
+    }
+
+    [Fact]
+    public async Task Given_TheIdentityProviderIsUnreachable_When_RefreshingTheAccessToken_Then_FalseAndSessionKept()
+    {
+        _store.Session = new StoredSession("refresh-1", Now.AddDays(-1));
+        _auth.ProviderException = new HttpRequestException("Connection refused");
+
+        (await CreateService().RefreshAccessTokenAsync(null)).ShouldBeFalse();
+
+        _store.Session.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_TheIdentityProviderIsUnreachable_When_SigningIn_Then_Failed()
+    {
+        _auth.ProviderException = new InvalidOperationException("Error loading discovery document");
+
+        (await CreateService().SignInAsync()).ShouldBe(SignInStatus.Failed);
+    }
+
     [Fact]
     public async Task Given_SessionExpiredBetweenDecisionAndUnlock_When_Unlocking_Then_SessionExpiredWithoutAskingTheDevice()
     {

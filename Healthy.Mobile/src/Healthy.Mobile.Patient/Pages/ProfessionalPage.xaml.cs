@@ -20,10 +20,14 @@ public partial class ProfessionalPage : ContentPage
         _slots = slots;
         BindingContext = viewModel;
         SlotsSection.BindingContext = slots;
-        slots.Days.CollectionChanged += (_, _) => Picker.Days = slots.Days.ToList();
+        slots.Days.CollectionChanged += (_, _) =>
+        {
+            Picker.Days = slots.Days.ToList();
+            SlotsCard.IsVisible = slots.Days.Count > 0;
+        };
         slots.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(SlotPickerViewModel.SelectedAct) or nameof(SlotPickerViewModel.SelectedSlot) or nameof(SlotPickerViewModel.WindowDays) or nameof(SlotPickerViewModel.WindowStart))
+            if (e.PropertyName is nameof(SlotPickerViewModel.SelectedAct) or nameof(SlotPickerViewModel.SelectedSlot) or nameof(SlotPickerViewModel.WindowEnd))
             {
                 RefreshSlots();
             }
@@ -58,7 +62,7 @@ public partial class ProfessionalPage : ContentPage
         ActChoices.Children.Clear();
         foreach (var act in acts)
         {
-            var button = new Button { Text = act.Label, Margin = new Thickness(0, 0, 8, 8), BindingContext = act, AutomationId = $"ActChoice-{act.Label}" };
+            var button = new SelectionButton { Text = act.Label, BindingContext = act, AutomationId = $"ActChoice-{act.Label}" };
             button.Clicked += async (_, _) => await _slots.SelectActAsync(act);
             ActChoices.Children.Add(button);
         }
@@ -66,19 +70,18 @@ public partial class ProfessionalPage : ContentPage
 
     private void RefreshSlots()
     {
-        WindowLabel.Text = _slots.CanGoBack
-            ? string.Format(
-                System.Globalization.CultureInfo.CurrentUICulture,
-                UiLocalizer.Current.Get("slots.window_range"),
-                _slots.WindowStart.ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture),
-                _slots.WindowStart.AddDays(_slots.WindowDays - 1).ToString("d MMMM", System.Globalization.CultureInfo.CurrentUICulture))
-            : UiLocalizer.Current.Get(_slots.WindowDays == SlotPickerViewModel.ReducedDays ? "slots.window_reduced" : "slots.window_normal");
+        // Dates de la fenêtre toujours affichées, dès l'ouverture de la fiche (ANO-15-010).
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+        WindowLabel.Text = string.Format(
+            culture,
+            UiLocalizer.Current.Get(_slots.WindowDays == SlotPickerViewModel.ReducedDays ? "slots.window_range_reduced" : "slots.window_range"),
+            _slots.WindowStart.ToString("d MMMM", culture),
+            _slots.WindowEnd.ToString("d MMMM", culture));
         ChooseActLabel.IsVisible = _slots.HasActs && _slots.SelectedAct is null;
         Picker.SelectedSlot = _slots.SelectedSlot;
-        foreach (var button in ActChoices.Children.OfType<Button>())
+        foreach (var button in ActChoices.Children.OfType<SelectionButton>())
         {
-            var chosen = ReferenceEquals(button.BindingContext, _slots.SelectedAct);
-            button.Style = ButtonStyles.Selection(chosen);
+            button.IsChosen = ReferenceEquals(button.BindingContext, _slots.SelectedAct);
         }
     }
 

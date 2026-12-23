@@ -20,8 +20,11 @@
   <data name="slots.window_range_reduced" xml:space="preserve"><value>Créneaux du {0} au {1} (mode données réduites)</value></data>
   <data name="slots.previous" xml:space="preserve"><value>Jours précédents</value></data>
   <data name="slots.next" xml:space="preserve"><value>Jours suivants</value></data>
+  <data name="slots.act_chosen" xml:space="preserve"><value>Acte choisi</value></data>
+  <data name="slots.act_choose" xml:space="preserve"><value>Touchez pour voir les créneaux de cet acte</value></data>
   <data name="slots.retry" xml:space="preserve"><value>Réessayer</value></data>
   <data name="agenda.title" xml:space="preserve"><value>Agenda</value></data>
+  <data name="agenda.view.label" xml:space="preserve"><value>Affichage</value></data>
   <data name="agenda.view.day" xml:space="preserve"><value>Jour</value></data>
   <data name="agenda.view.week" xml:space="preserve"><value>Semaine</value></data>
   <data name="agenda.today" xml:space="preserve"><value>Aujourd’hui</value></data>

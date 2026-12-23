@@ -11,7 +11,10 @@ namespace Healthy.Mobile.Core.Tests.Establishments;
 /// <summary>Choix de l'établissement actif de Seneya Pro : noms lus à la fiche publique, repli sur un libellé court, choix mémorisé.</summary>
 public class EstablishmentChoiceViewModelTests
 {
-    private static (EstablishmentChoiceViewModel Model, ActiveEstablishmentService Service, ActiveEstablishmentTests.MemoryStore Store) Create(Func<Guid, ApiResult<EstablishmentProfileModel>> profile)
+    private static (EstablishmentChoiceViewModel Model, ActiveEstablishmentService Service, ActiveEstablishmentTests.MemoryStore Store) Create(Func<Guid, ApiResult<EstablishmentProfileModel>> profile) =>
+        Create(id => Task.FromResult(profile(id)));
+
+    private static (EstablishmentChoiceViewModel Model, ActiveEstablishmentService Service, ActiveEstablishmentTests.MemoryStore Store) Create(Func<Guid, Task<ApiResult<EstablishmentProfileModel>>> profile)
     {
         var tokens = new ActiveEstablishmentTests.Tokens
         {
@@ -25,12 +28,12 @@ public class EstablishmentChoiceViewModelTests
 
     private sealed class ProfileByIdDirectory : IDirectoryApi
     {
-        private readonly Func<Guid, ApiResult<EstablishmentProfileModel>> _profile;
+        private readonly Func<Guid, Task<ApiResult<EstablishmentProfileModel>>> _profile;
         private readonly FakeDirectoryApi _inner = new();
 
-        public ProfileByIdDirectory(Func<Guid, ApiResult<EstablishmentProfileModel>> profile) => _profile = profile;
+        public ProfileByIdDirectory(Func<Guid, Task<ApiResult<EstablishmentProfileModel>>> profile) => _profile = profile;
 
-        public Task<ApiResult<EstablishmentProfileModel>> GetEstablishmentAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(_profile(id));
+        public Task<ApiResult<EstablishmentProfileModel>> GetEstablishmentAsync(Guid id, CancellationToken cancellationToken = default) => _profile(id);
 
         public Task<ApiResult<DirectorySearchPage>> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken = default) => _inner.SearchAsync(criteria, cancellationToken);
 
@@ -63,6 +66,28 @@ public class EstablishmentChoiceViewModelTests
         model.Choices[0].Name.ShouldBe("Clinique Soleil");
         model.Choices[1].Name.ShouldBe("bbbbbbbb");
         model.NeedsChoice.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// ANO-15-012 : au déverrouillage, la page et le changement d'état de la session chargent les établissements en même temps ; les deux chargements
+    /// ne doivent pas cumuler leurs résultats (l'unique établissement apparaissait deux fois et un choix était proposé).
+    /// </summary>
+    [Fact]
+    public async Task Given_TwoOverlappingLoads_When_BothComplete_Then_EachEstablishmentIsListedOnce()
+    {
+        var gate = new TaskCompletionSource();
+        var (model, _, _) = Create(async id =>
+        {
+            await gate.Task;
+            return Named(id, id == ActiveEstablishmentTests.Clinic ? "Clinique Soleil" : "Cabinet Lune");
+        });
+
+        var first = model.LoadAsync();
+        var second = model.LoadAsync();
+        gate.SetResult();
+        await Task.WhenAll(first, second);
+
+        model.Choices.Select(c => c.Name).ShouldBe(["Clinique Soleil", "Cabinet Lune"]);
     }
 
     [Fact]

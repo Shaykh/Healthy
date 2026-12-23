@@ -42,17 +42,18 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
       <app-ui-page-header [title]="'agenda.title' | transloco" [intro]="'agenda.intro' | transloco" />
 
       <div class="agenda__toolbar">
-        <div class="agenda__views" role="group" [attr.aria-label]="'agenda.views.label' | transloco">
+        <div class="agenda__views agenda__segmented" role="group" [attr.aria-label]="'agenda.views.label' | transloco">
           @for (v of views; track v) {
             <button type="button" mat-stroked-button class="agenda__view-{{ v }}" [attr.aria-pressed]="view() === v" (click)="setView(v)">
               {{ 'agenda.views.' + v | transloco }}
             </button>
           }
         </div>
-        <div class="agenda__nav">
-          <button type="button" mat-stroked-button class="agenda__previous" (click)="shift(-1)">{{ 'agenda.nav.previous' | transloco }}</button>
-          <button type="button" mat-stroked-button class="agenda__today" (click)="today()">{{ 'agenda.nav.today' | transloco }}</button>
-          <button type="button" mat-stroked-button class="agenda__next" (click)="shift(1)">{{ 'agenda.nav.next' | transloco }}</button>
+        <!-- Navigation dans le temps : boutons texte avec chevrons, distincts de la bascule de vue (ANO-15-015). -->
+        <div class="agenda__nav" role="group" [attr.aria-label]="'agenda.nav.label' | transloco">
+          <button type="button" mat-button class="agenda__previous" (click)="shift(-1)"><span aria-hidden="true">‹ </span>{{ 'agenda.nav.previous' | transloco }}</button>
+          <button type="button" mat-button class="agenda__today" (click)="today()">{{ 'agenda.nav.today' | transloco }}</button>
+          <button type="button" mat-button class="agenda__next" (click)="shift(1)">{{ 'agenda.nav.next' | transloco }}<span aria-hidden="true"> ›</span></button>
         </div>
         <h2 class="agenda__range" aria-live="polite">{{ rangeLabel() }}</h2>
         @if (scope.canManage()) {
@@ -170,10 +171,39 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
       margin-inline-start: auto;
     }
 
-    .agenda__views button[aria-pressed='true'] {
-      background: var(--hy-color-primary-container);
-      color: var(--hy-color-primary-on-container);
+    /* Bascule de vue (ANO-15-015) : boutons accolés, le choix actif plein, pour la distinguer de la navigation dans le temps. */
+    .agenda__segmented {
+      gap: 0;
+      flex-wrap: nowrap;
+    }
+
+    .agenda__segmented button {
+      border-radius: 0;
+      margin: 0;
+    }
+
+    .agenda__segmented button + button {
+      margin-inline-start: -1px;
+    }
+
+    .agenda__segmented button:first-child {
+      border-start-start-radius: var(--hy-radius-md);
+      border-end-start-radius: var(--hy-radius-md);
+    }
+
+    .agenda__segmented button:last-child {
+      border-start-end-radius: var(--hy-radius-md);
+      border-end-end-radius: var(--hy-radius-md);
+    }
+
+    .agenda__segmented button[aria-pressed='true'] {
+      background: var(--hy-color-primary-default);
+      color: var(--hy-color-text-on-primary);
       font-weight: var(--hy-font-weight-bold);
+    }
+
+    .agenda__nav {
+      gap: var(--hy-space-4);
     }
 
     /* Tablette : colonnes de la semaine qui passent à la ligne plutôt que de déborder. */

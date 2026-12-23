@@ -13,7 +13,7 @@ import { FakeApi, provideFakeApi } from '../../../testing/fake-api';
 import { FakeNotifications, provideFakeNotifications } from '../../../testing/notifications';
 import { problem } from '../../../testing/problem';
 import { ScreenHarness } from '../../../testing/screen-harness';
-import { EN, ERR, SHARED } from '../../../testing/translations';
+import { EN, ERR, SHARED, T } from '../../../testing/translations';
 import { agendaWindow } from '../agenda-window';
 import { AgendaReferences } from '../agenda-references';
 import { AgendaScope } from '../agenda-scope';
@@ -93,6 +93,29 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
     expect(last().from).toBe(dayStartIso(w.from));
     expect(last().to).toBe(dayStartIso(addDays(w.from, 7)));
     expect(ui.el.querySelectorAll('.agenda__column')).toHaveLength(7);
+  });
+
+  // ANO-15-015 : les boutons de vue (bascule) se distinguent des boutons de navigation dans le temps.
+  it('Given_TheToolbar_When_Shown_Then_ViewButtonsFormASegmentedGroupDistinctFromTheTextNavigationButtons', async () => {
+    await open(['secretary']);
+
+    const views = ui.el.querySelector('.agenda__views');
+    expect(views?.classList).toContain('agenda__segmented');
+    const viewButtons = Array.from(views?.querySelectorAll('button') ?? []);
+    expect(viewButtons).toHaveLength(3);
+    expect(viewButtons.filter((b) => b.getAttribute('aria-pressed') === 'true')).toHaveLength(1);
+
+    const nav = ui.el.querySelector('.agenda__nav');
+    expect(nav?.getAttribute('role')).toBe('group');
+    expect(nav?.getAttribute('aria-label')).toBe(T.agenda.nav.label);
+    const navButtons = Array.from(nav?.querySelectorAll('button') ?? []);
+    expect(navButtons).toHaveLength(3);
+    for (const button of navButtons) {
+      expect(button.classList).not.toContain('mat-mdc-outlined-button');
+      expect(button.hasAttribute('aria-pressed')).toBe(false);
+    }
+    expect(ui.el.querySelector('.agenda__previous')?.textContent).toContain('‹');
+    expect(ui.el.querySelector('.agenda__next')?.textContent).toContain('›');
   });
 
   it('Given_TheDayView_When_Chosen_Then_OneDayIsRequestedWithAvailabilityBlocksAndAppointments', async () => {

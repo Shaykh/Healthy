@@ -41,8 +41,8 @@ public partial class AgendaPage : ContentPage
             ? string.Format(System.Globalization.CultureInfo.CurrentUICulture, UiLocalizer.Current.Get("agenda.cached_data"), AbidjanDisplay(savedAt))
             : UiLocalizer.Current.Get("agenda.offline_empty");
         var day = _viewModel.View == AgendaView.Day;
-        DayButton.Style = ButtonStyles.Selection(day);
-        WeekButton.Style = ButtonStyles.Selection(!day);
+        DayChoice.IsChosen = day;
+        WeekChoice.IsChosen = !day;
         BuildPractitioners();
     }
 
@@ -54,8 +54,12 @@ public partial class AgendaPage : ContentPage
         PractitionerChoices.Children.Clear();
         foreach (var practitioner in _viewModel.Practitioners)
         {
-            var button = new Button { Text = practitioner.DisplayName, Margin = new Thickness(0, 0, 8, 8), AutomationId = $"Practitioner-{practitioner.DisplayName}" };
-            button.Style = ButtonStyles.Selection(practitioner.Id == _viewModel.SelectedPractitionerId);
+            var button = new SelectionButton
+            {
+                Text = practitioner.DisplayName,
+                IsChosen = practitioner.Id == _viewModel.SelectedPractitionerId,
+                AutomationId = $"Practitioner-{practitioner.DisplayName}",
+            };
             button.Clicked += async (_, _) => await _viewModel.SelectPractitionerAsync(practitioner.Id);
             PractitionerChoices.Children.Add(button);
         }

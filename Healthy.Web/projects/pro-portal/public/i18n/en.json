@@ -358,6 +358,7 @@
       "month": "Month"
     },
     "nav": {
+      "label": "Agenda navigation",
       "previous": "Previous",
       "next": "Next",
       "today": "Today"
