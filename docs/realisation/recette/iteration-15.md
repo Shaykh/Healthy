@@ -311,6 +311,7 @@ Elle couvre **CT-15-013** (créneaux dans l'application Patient), **CT-15-021** 
 | ANO-15-002 | CT-15-023 | En-tête du portail pro trop chargé (navigation, établissement, nom, déconnexion, langue) | Tous les outils alignés dans la barre | Menu du compte déroulant (`hy-user-menu`) : identité, langue, déconnexion ; portail pro seul | Corrigée (`5c5b81e`), déployée et validée le 23/12/2026 (CT-15-023 OK) ; close |
 | ANO-15-003 | Écran Agenda du portail pro | Liste « Site » collée à la grille de l'agenda | Aucune marge sous `.agenda__filters` | Marge `--hy-space-16` sous les filtres (`agenda.component.ts`) | Corrigée (`6b41f40`), à déployer et à rejouer |
 | ANO-15-004 | CT-15-005 | Aucun créneau sur la fiche d'Aya Konaté un mercredi après-midi, alors que l'API renvoie ceux du mercredi suivant | La fiche n'affiche que les 7 jours à partir d'aujourd'hui, sans navigation ; sa seule plage du mercredi est épuisée et le mercredi suivant est hors de la fenêtre | Boutons « Jours précédents » et « Jours suivants » (web patient et application Patient), d'aujourd'hui à 180 jours ; pas-à-pas mis à jour | Corrigée (non commitée), à déployer et à rejouer |
+| ANO-15-005 | CT-15-005 | Fiche praticien (web patient) : liste **Acte** collée à la rangée des jours | Aucune marge sous `.professional__act-field` | Marge `--hy-space-16` sous la liste (`professional-profile.component.ts`) | Corrigée (non commitée), à déployer et à rejouer |
 
 ## Synthèse
 

@@ -212,6 +212,10 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
       margin-block: var(--hy-space-16);
     }
 
+    .professional__act-field {
+      margin-block-end: var(--hy-space-16);
+    }
+
     .professional__selected-slot {
       font-weight: var(--hy-font-weight-semibold);
     }
