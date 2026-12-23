@@ -42,7 +42,7 @@ services:
       start_period: 60s
 
   rabbitmq:
-    image: rabbitmq:3-management-alpine@sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281
+    image: rabbitmq:4-management-alpine@sha256:74a59d9520d8b80f11871ba942e8a63645050b6500b5b74c22475c91ac4ad089
     container_name: healthy-rabbitmq
     ports:
       - "5672:5672"   # AMQP
