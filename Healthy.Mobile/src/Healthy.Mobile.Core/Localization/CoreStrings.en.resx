@@ -16,9 +16,8 @@
   <data name="slots.empty" xml:space="preserve"><value>No slot available over the period shown.</value></data>
   <data name="slots.offline" xml:space="preserve"><value>Offline: slots are not shown because they might be out of date. Reconnect to see them.</value></data>
   <data name="slots.booking_coming_soon" xml:space="preserve"><value>Booking coming soon</value></data>
-  <data name="slots.window_normal" xml:space="preserve"><value>Slots for the next 7 days</value></data>
-  <data name="slots.window_reduced" xml:space="preserve"><value>Slots for the next 3 days (reduced data mode)</value></data>
   <data name="slots.window_range" xml:space="preserve"><value>Slots from {0} to {1}</value></data>
+  <data name="slots.window_range_reduced" xml:space="preserve"><value>Slots from {0} to {1} (reduced data mode)</value></data>
   <data name="slots.previous" xml:space="preserve"><value>Previous days</value></data>
   <data name="slots.next" xml:space="preserve"><value>Next days</value></data>
   <data name="slots.retry" xml:space="preserve"><value>Try again</value></data>

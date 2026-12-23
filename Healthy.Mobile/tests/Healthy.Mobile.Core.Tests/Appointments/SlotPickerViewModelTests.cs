@@ -238,6 +238,32 @@ public class SlotPickerViewModelTests
         model.CanGoForward.ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData(false, 28)]
+    [InlineData(true, 24)]
+    public async Task Given_NoActChosenYet_When_Initialized_Then_TheWindowDatesAreAlreadyKnown(bool reducedData, int lastDay)
+    {
+        var (model, api, settings) = Create();
+        settings.ReducedData = reducedData;
+
+        await model.InitializeAsync(Professional, [Consultation, Followup]);
+
+        api.Calls.ShouldBeEmpty();
+        model.WindowStart.ShouldBe(new DateOnly(2026, 12, 22));
+        model.WindowEnd.ShouldBe(new DateOnly(2026, 12, lastDay));
+    }
+
+    [Fact]
+    public async Task Given_TheFirstWindow_When_MovingForward_Then_TheWindowEndFollows()
+    {
+        var (model, _, _) = Create();
+        await model.InitializeAsync(Professional, [Consultation]);
+
+        await model.MoveWindowAsync(1);
+
+        model.WindowEnd.ShouldBe(new DateOnly(2027, 1, 4));
+    }
+
     [Fact]
     public async Task Given_TheFirstWindow_When_MovingForward_Then_TheFollowingSevenDaysAreRequested()
     {

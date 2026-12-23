@@ -41,9 +41,13 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private bool _isOffline;
     [ObservableProperty] private bool _hasNoSlots;
-    [ObservableProperty] private int _windowDays = DefaultDays;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WindowEnd))]
+    private int _windowDays = DefaultDays;
     [ObservableProperty] private bool _hasActs;
-    [ObservableProperty] private DateOnly _windowStart;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WindowEnd))]
+    private DateOnly _windowStart;
     [ObservableProperty] private bool _canGoBack;
     [ObservableProperty] private bool _canGoForward;
 
@@ -57,6 +61,9 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
     }
 
     private DateOnly Today => AbidjanTime.DateOf(_clock.GetUtcNow());
+
+    /// <summary>Dernier jour de la fenêtre affichée (inclus), connu dès l'ouverture de la fiche, avant le choix d'un acte (ANO-15-010).</summary>
+    public DateOnly WindowEnd => WindowStart.AddDays(WindowDays - 1);
 
     /// <summary>Actes de la fiche proposés à la réservation en ligne.</summary>
     public ObservableCollection<ActModel> Acts { get; } = [];
@@ -80,6 +87,7 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
 
         HasActs = Acts.Count > 0;
         WindowStart = Today;
+        WindowDays = _dataSaving.ReducedData ? ReducedDays : DefaultDays;
         ResetResults();
         SelectedAct = null;
         if (Acts.Count == 1)
