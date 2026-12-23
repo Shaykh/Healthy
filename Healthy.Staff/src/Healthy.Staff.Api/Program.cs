@@ -17,8 +17,8 @@ builder.Services.AddApiHealthChecks(builder.Configuration);
 
 var app = builder.Build();
 
-// Commande d'exploitation (REV-14-003) : `dotnet Healthy.Staff.Api.dll republish-directory` republie dans l'outbox l'état de chaque professionnel et de chaque acte
-// (`staff.professional-profile-changed`, `staff.act-changed`) puis s'arrête, sans démarrer le serveur HTTP ni les consommateurs (docs/RUNBOOKS.md). Les événements
+// Commande d'exploitation (REV-14-003) : `dotnet Healthy.Staff.Api.dll republish-directory` republie dans l'outbox l'état de chaque professionnel, de chaque acte
+// et de chaque appartenance (`staff.professional-profile-changed`, `staff.act-changed`, `staff.membership-changed`) puis s'arrête, sans démarrer le serveur HTTP ni les consommateurs (docs/RUNBOOKS.md). Les événements
 // partent au prochain démarrage du service.
 if (args.Contains("republish-directory", StringComparer.Ordinal))
 {
@@ -31,7 +31,7 @@ if (args.Contains("republish-directory", StringComparer.Ordinal))
         return 1;
     }
 
-    Console.WriteLine($"republish-directory: {republished.Value.Professionals} professional(s) and {republished.Value.Acts} act(s) queued.");
+    Console.WriteLine($"republish-directory: {republished.Value.Professionals} professional(s), {republished.Value.Acts} act(s) and {republished.Value.Memberships} membership(s) queued.");
     return 0;
 }
 
