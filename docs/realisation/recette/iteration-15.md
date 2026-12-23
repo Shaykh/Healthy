@@ -133,7 +133,7 @@ Le praticien 12 (Estelle Boni, Niangon) est **suspendu** par conception du jeu :
 | CT-15-020 | Clôture des itérations 13 et 14 : CT-14-023 et CT-14-024 constatés | D17 | 1 | Manuel (constat) | Utilisateur | CT-14-023 : run `images` vert sur `develop` après `a6472bb` ; CT-14-024 et CT-13-026 partie 1 : Flux ([RUNBOOKS](../../RUNBOOKS.md), « Cluster de recette k3s et Flux ») | À constater par l'utilisateur |
 | CT-15-021 | Seneya Pro : connexion au realm `professionals` (TOTP si `mfa_required`), déverrouillage biométrique, choix de l'établissement actif ; un patient ne peut pas s'y connecter | D12 | 9 | Auto (Core, architecture) + Manuel (téléphone en USB) | `seed.pro03`, `seed.pro07`, P1 | `ActiveEstablishmentTests`, `EstablishmentChoiceViewModelTests`, `SessionPolicyTests`, `SessionMaxAgeTests`, règles de `Healthy.Mobile.ArchitectureTests` (client `healthy-pro-mobile`, authentification seulement dans UI, clé `healthy.session` figée) ; pas-à-pas « Seneya Pro » | OK (CI) ; volet manuel À jouer |
 | CT-15-022 | Seneya Pro : agenda jour et semaine du praticien (le sien seulement) et de la secrétaire (praticien choisi), plages, blocages ; hors connexion : agenda en cache daté ; aucun trafic en clair dans l'APK Release | US-041, RG-047, D12 | 9 | Auto (Core, job `mobile`) + Manuel (téléphone en USB) | `seed.pro07`, `seed.secretary` | `AgendaViewModelTests`, `AgendaApiAndCacheTests`, `AgendaItemStylesTests`, job `mobile` (APK Release Patient et Pro sans trafic en clair) ; pas-à-pas « Seneya Pro » | OK (CI) ; volet manuel À jouer |
-| CT-15-023 | Menu du compte du portail pro (ANO-15-002) : identité, langue et déconnexion regroupées dans un menu déroulant ; Échap et clic extérieur le referment | Retour de recette du 23/12/2026 | Recette | Auto (Vitest) + Manuel | `seed.secretary` | `user-menu.component.spec.ts` (11 cas), `shell.component.spec.ts` ; pas-à-pas « Connexion au portail pro et menu du compte » | OK (CI) ; volet manuel À jouer |
+| CT-15-023 | Menu du compte du portail pro (ANO-15-002) : identité, langue et déconnexion regroupées dans un menu déroulant ; Échap et clic extérieur le referment | Retour de recette du 23/12/2026 | Recette | Auto (Vitest) + Manuel | `seed.secretary` | `user-menu.component.spec.ts` (11 cas), `shell.component.spec.ts` ; pas-à-pas « Connexion au portail pro et menu du compte » | OK (CI et manuel, 23/12/2026) |
 
 ## Pas-à-pas des cas manuels
 
@@ -298,6 +298,7 @@ Elle couvre **CT-15-013** (créneaux dans l'application Patient), **CT-15-021** 
 | --- | --- | --- | --- | --- | --- | --- |
 | Mise en place | 23/12/2026 | `6b86dad` puis `eab1f4a` | Claude Code | OK | ANO-15-001 | Cluster reconstruit, `AddAgenda` appliquée, jeu D11 `Seed` 4 sur 4, smoke test vert |
 | CT-15-023 | 23/12/2026 | `eab1f4a` | Utilisateur | KO | ANO-15-002 | En-tête du portail pro trop chargé (premier retour) ; corrigé, à rejouer |
+| CT-15-023 | 23/12/2026 | `5c5b81e` | Utilisateur | OK | ANO-15-002 | Rejeu après correction : menu du compte conforme |
 | CT-15-001 à CT-15-022 | | | | Non joué | | |
 
 ## Anomalies
@@ -305,7 +306,8 @@ Elle couvre **CT-15-013** (créneaux dans l'application Patient), **CT-15-021** 
 | Anomalie | CT | Constat | Cause | Correction | Statut |
 | --- | --- | --- | --- | --- | --- |
 | ANO-15-001 | Mise en place (CT-15-014) | Jeu D11 en échec : la projection `EstablishmentPractitioners` d'Appointment ne comptait que 4 appartenances sur 17 ; aucune plage possible pour les praticiens antérieurs au déploiement | `republish-directory` ne republiait pas `staff.membership-changed` (le runbook l'affirmait) | `RepublishDirectoryCommandHandler` republie les appartenances ; test `RepublishDirectoryTests.Given_ExistingMemberships_When_Republishing_Then_OneMembershipChangedPerMembershipIsInTheOutbox` ; image Staff redéployée, 17 appartenances projetées | Corrigée (`eab1f4a`), constatée (jeu D11 4 sur 4) |
-| ANO-15-002 | CT-15-023 | En-tête du portail pro trop chargé (navigation, établissement, nom, déconnexion, langue) | Tous les outils alignés dans la barre | Menu du compte déroulant (`hy-user-menu`) : identité, langue, déconnexion ; portail pro seul | Corrigée (`5c5b81e`), déployée le 23/12/2026, à rejouer (CT-15-023) |
+| ANO-15-002 | CT-15-023 | En-tête du portail pro trop chargé (navigation, établissement, nom, déconnexion, langue) | Tous les outils alignés dans la barre | Menu du compte déroulant (`hy-user-menu`) : identité, langue, déconnexion ; portail pro seul | Corrigée (`5c5b81e`), déployée et validée le 23/12/2026 (CT-15-023 OK) ; close |
+| ANO-15-003 | Écran Agenda du portail pro | Liste « Site » collée à la grille de l'agenda | Aucune marge sous `.agenda__filters` | Marge `--hy-space-16` sous les filtres (`agenda.component.ts`) | Corrigée (non commitée), à déployer et à rejouer |
 
 ## Synthèse
 

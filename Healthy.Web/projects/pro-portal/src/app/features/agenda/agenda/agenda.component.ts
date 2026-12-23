@@ -156,6 +156,10 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
       gap: var(--hy-space-16);
     }
 
+    .agenda__filters {
+      margin-block-end: var(--hy-space-16);
+    }
+
     .agenda__range {
       margin: 0;
       font-size: 1.125rem;
