@@ -179,7 +179,8 @@ public sealed class ProfessionalPublisher
 
     /// <summary>
     /// Inscrit un patient neuf (code SMS lu par le simulateur, profil) et attend le claim <c>patient_id</c> posé par la synchronisation d'identité (asynchrone) ;
-    /// renvoie l'identifiant du patient et un jeton du realm <c>patients</c> qui le porte.
+    /// renvoie l'identifiant du patient et un jeton du realm <c>patients</c> qui le porte. Les consentements en vigueur sont accordés : sans celui au traitement des
+    /// données, la réservation est refusée (itération 16, voir <see cref="WhenEligibleAsync"/> pour attendre sa projection).
     /// </summary>
     public async Task<(Guid PatientId, string Token)> RegisterPatientAsync(string? phone = null)
     {
@@ -210,15 +211,42 @@ public sealed class ProfessionalPublisher
             reached => reached,
             _ => "claim absent",
             timeout: TimeSpan.FromSeconds(30));
-        return (patientId, current.AccessToken);
+        var token = PatientOtpLogin.Track(_fixture.Tokens, _fixture.KeycloakBaseUrl, current);
+        await GrantConsentAsync(token, "terms_of_use");
+        await GrantConsentAsync(token, "data_processing");
+        return (patientId, token);
     }
+
+    /// <summary>Accorde la version en vigueur d'un consentement et renvoie son identifiant.</summary>
+    public async Task<Guid> GrantConsentAsync(string token, string kind)
+    {
+        var requirements = await SendAsync(token, HttpMethod.Get, "/api/v1/consents/requirements");
+        requirements.StatusCode.ShouldBe(HttpStatusCode.OK, await requirements.Content.ReadAsStringAsync());
+        var version = (await ReadAsync(requirements)).GetProperty("items").EnumerateArray()
+            .Single(i => i.GetProperty("kind").GetString() == kind).GetProperty("version").GetString();
+        var granted = await SendAsync(token, HttpMethod.Post, "/api/v1/consents", new { kind, version }, idempotent: true);
+        granted.StatusCode.ShouldBe(HttpStatusCode.Created, await granted.Content.ReadAsStringAsync());
+        return (await ReadAsync(granted)).GetProperty("id").GetGuid();
+    }
+
+    /// <summary>
+    /// Reprend une écriture tant qu'Appointment la refuse faute d'avoir encore reçu le consentement ou le profil (projections asynchrones). <paramref name="send"/>
+    /// doit porter une <c>Idempotency-Key</c> neuve à chaque appel : le refus est mémorisé sous la clé.
+    /// </summary>
+    public static Task<HttpResponseMessage> WhenEligibleAsync(Func<Task<HttpResponseMessage>> send) =>
+        SeedWait.UntilAsync(
+            "Appointment knows the consent and the profile of the patient",
+            send,
+            response => response.StatusCode != HttpStatusCode.Conflict || response.Content.ReadAsStringAsync().GetAwaiter().GetResult() is var body
+                && !body.Contains("appointment.consent_required", StringComparison.Ordinal) && !body.Contains("appointment.profile_incomplete", StringComparison.Ordinal),
+            response => $"{(int)response.StatusCode}");
 
     // ---- HTTP, attentes, comptes ------------------------------------------------------------------------------------------------------------------
 
     public async Task<HttpResponseMessage> SendAsync(string token, HttpMethod method, string path, object? body = null, bool idempotent = false, Guid? establishment = null)
     {
         var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await _fixture.Tokens.CurrentAsync(token));
         if (establishment is not null)
             request.Headers.TryAddWithoutValidation(EstablishmentHeader, establishment.ToString());
         if (idempotent)
@@ -234,7 +262,7 @@ public sealed class ProfessionalPublisher
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
         var form = new MultipartFormDataContent { { file, "file", "justificatif.pdf" }, { new StringContent(kind), "kind" }, { new StringContent(subjectId.ToString()), "subjectId" } };
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/documents") { Content = form };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await _fixture.Tokens.CurrentAsync(token));
         request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
         if (establishment is not null)
             request.Headers.TryAddWithoutValidation(EstablishmentHeader, establishment.ToString());

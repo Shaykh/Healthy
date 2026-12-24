@@ -149,7 +149,7 @@ public sealed class AgendaSeedTests
     private async Task<HttpResponseMessage> SendAsync(string token, HttpMethod method, string path, Guid establishmentId)
     {
         var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await _fixture.Tokens.CurrentAsync(token));
         request.Headers.TryAddWithoutValidation("X-Establishment-Id", establishmentId.ToString());
         return await _fixture.HttpClient.SendAsync(request);
     }

@@ -390,7 +390,7 @@ public sealed partial class RecetteSeeder
     private async Task<HttpResponseMessage> SendAsync(string token, HttpMethod method, string path, object? body = null, bool idempotent = false, Guid? establishment = null)
     {
         var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await _fixture.Tokens.CurrentAsync(token));
         if (establishment is not null)
             request.Headers.TryAddWithoutValidation(EstablishmentHeader, establishment.ToString());
         if (idempotent)
@@ -406,7 +406,7 @@ public sealed partial class RecetteSeeder
         file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
         var form = new MultipartFormDataContent { { file, "file", "justificatif.pdf" }, { new StringContent(kind), "kind" }, { new StringContent(subjectId.ToString()), "subjectId" } };
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/documents") { Content = form };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await _fixture.Tokens.CurrentAsync(token));
         request.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
         if (establishment is not null)
             request.Headers.TryAddWithoutValidation(EstablishmentHeader, establishment.ToString());

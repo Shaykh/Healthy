@@ -303,7 +303,7 @@ public sealed class GatewayE2ETests
 
         var phone = PatientOtpLogin.NewPhoneNumber();
         var (patientId, patientToken) = await _publisher.RegisterPatientAsync(phone);
-        var booking = await _publisher.SendAsync(patientToken, HttpMethod.Post, "/api/v1/appointments", new
+        var booking = await ProfessionalPublisher.WhenEligibleAsync(() => _publisher.SendAsync(patientToken, HttpMethod.Post, "/api/v1/appointments", new
         {
             professionalId = practitioner.ProfessionalId,
             siteId = practitioner.SiteId,
@@ -311,7 +311,7 @@ public sealed class GatewayE2ETests
             start = slot.Start.UtcDateTime.ToString("O"),
             slotId = slot.Id,
             paymentMode = "on_site"
-        }, idempotent: true);
+        }, idempotent: true));
         booking.StatusCode.ShouldBe(HttpStatusCode.Created, await booking.Content.ReadAsStringAsync());
         var booked = await ProfessionalPublisher.ReadAsync(booking);
         var appointmentId = booked.GetProperty("id").GetGuid();

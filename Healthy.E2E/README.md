@@ -1,6 +1,6 @@
 # Healthy.E2E
 
-Tests de bout en bout exécutés contre la **pile complète** (Gateway et sept API en conteneurs, au-dessus de l'infrastructure). Ils détectent les problèmes de configuration et de contrat que les tests unitaires ne voient pas. Le projet n'a aucune référence vers la Gateway ni vers les API : les tests appellent la pile en HTTP.
+Tests de bout en bout exécutés contre la **pile complète** (Gateway et neuf API en conteneurs, au-dessus de l'infrastructure). Ils détectent les problèmes de configuration et de contrat que les tests unitaires ne voient pas. Le projet n'a aucune référence vers la Gateway ni vers les API : les tests appellent la pile en HTTP.
 
 ## Prérequis
 
@@ -43,7 +43,7 @@ Les réglages se lisent, par ordre de priorité : variable d'environnement `E2E_
 Tous les tests s'exécutent séquentiellement (une seule collection, une fixture partagée), sur la pile complète.
 
 - Santé de la Gateway : `GET /health` répond 200 et chaque backend est `Healthy` ; `GET /health/live` répond 200.
-- Relais Gateway vers API (requêtes authentifiées) : `GET /api/invoices`, `/api/v1/invoices`, `/api/patients`, `/api/staff`, `/api/items`, `/api/medicalrecords/patient/{id}` et `/api/notifications?targetId={id}` répondent 200 en JSON (MedicalRecords et Notification n'ont pas de liste à la racine) ; `GET /api/v1/appointments/mine` répond 200 en JSON avec un jeton du realm `patients` (itération 16).
+- Relais Gateway vers API (requêtes authentifiées) : `GET /api/invoices`, `/api/v1/invoices`, `/api/patients`, `/api/staff`, `/api/items`, `/api/medicalrecords/patient/{id}` et `/api/v1/notifications` répondent 200 en JSON (MedicalRecords n'a pas de liste à la racine) ; `GET /api/v1/appointments/mine` répond 200 en JSON avec un jeton du realm `patients` (itération 16).
 - Route inconnue (par exemple `GET /api/nonexistent`) : 404.
 - Forme de la réponse des factures : le JSON a les propriétés `items`, `page`, `pageSize` et `totalCount`.
 - ProblemDetails : un patient inconnu donne 404 `application/problem+json` avec `status` et `detail`.
@@ -51,6 +51,9 @@ Tous les tests s'exécutent séquentiellement (une seule collection, une fixture
 - Authentification : sans jeton, 401 (Keycloak) ou 200 (Development) ; jeton invalide, 401 (Keycloak) ou 200 (Development) ; jeton valide, 200.
 - CRUD patient : POST, GET par identifiant, PUT, DELETE, puis GET 404.
 - Parcours inter-services (itération 16) : praticien publié par l'API (compte, profil, justificatifs, établissement, site, acte), plage, attente de la publication de la fiche dans la projection `listings` d'Appointment (D8, sondage borné), patient inscrit par code SMS, réservation `POST /api/v1/appointments`, puis lecture par `GET /api/v1/appointments/mine`.
+- Réservation complète (itération 16, `BookingJourneyE2ETests`, CT-16-027) : recherche, fiche, conditions, réservation avec `Idempotency-Key`, SMS (lu dans Mailpit par `MailpitSms`) et notification, Mes rendez-vous, agenda du professionnel, déplacement, annulation, offre à l'inscrit de la liste d'attente puis réservation de l'offre. Praticien et patients neufs.
+- Second facteur (itération 16, `SecondFactorSessionE2ETests`) : un compte connecté par mot de passe seul qui devient administrateur d'établissement voit son ancien jeton de rafraîchissement refusé. Mode Keycloak exigé.
+- Jeu de recette (catégorie `Seed`, ignorée par défaut) : agenda (itération 15) et réservation (itération 16, `BookingSeedTests`) ; procédure dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md).
 - Plateforme (itération 12, CT-12-022) : parcours 3.2 de bout en bout (`PlatformJourneyE2ETests`) : compte créé dans le realm `professionals` par le client `healthy-staff-admin`, profil, claims `professional_id` et `establishments` rafraîchis par la synchronisation de Staff, justificatifs déposés par la Gateway vers Compliance (MinIO), vérification par `platform-verifier`, établissement, site, acte, vérification de l'établissement jusqu'à l'état `published`, e-mails lus par l'API de Mailpit (`E2E:MailpitBaseUrl`, `http://localhost:8025` par défaut ; `E2E:StaffAdminSecret` pour le secret de développement) ; routes de la plateforme sans jeton : 401.
 - Résilience : `docker compose stop billing-api` donne `/health` 503, puis 200 après `start` ; `pause billing-api` (backend lent) donne 504 après le délai d'activité du cluster (30 s), puis la pile est rétablie par `unpause`.
 
@@ -76,4 +79,4 @@ Idées non implémentées :
 ## Structure
 
 - `Healthy.E2E.slnx` : solution qui référence seulement le projet de tests ;
-- `tests/Healthy.E2E.Tests/` : projet xUnit (`GatewayE2EFixture`, `GatewayE2ETests`, `GatewayResilienceE2ETests`, `ComposeRunner`).
+- `tests/Healthy.E2E.Tests/` : projet xUnit (`GatewayE2EFixture`, `GatewayE2ETests`, `GatewayResilienceE2ETests`, `ComposeRunner`, les parcours par domaine (identité, comptes patients, plateforme, agenda, réservation, second facteur) et le dossier `Seed/`).

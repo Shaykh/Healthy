@@ -63,9 +63,14 @@ public sealed partial class BookingJourneyE2ETests
         // Réservation : la même clé rend le même rendez-vous (US-031 c4).
         var phone = PatientOtpLogin.NewPhoneNumber();
         var (_, patient) = await _publisher.RegisterPatientAsync(phone);
-        var key = Guid.NewGuid();
+        var key = Guid.Empty;
         var booking = Booking(practitioner, actId, first);
-        var booked = await PostAsync(patient, "/api/v1/appointments", booking, key);
+        var booked = await ProfessionalPublisher.WhenEligibleAsync(() =>
+        {
+            // Clé neuve à chaque essai ; la dernière (celle du 201) sert au rejeu.
+            key = Guid.NewGuid();
+            return PostAsync(patient, "/api/v1/appointments", booking, key);
+        });
         booked.StatusCode.ShouldBe(HttpStatusCode.Created, await booked.Content.ReadAsStringAsync());
         var appointment = await ProfessionalPublisher.ReadAsync(booked);
         var appointmentId = appointment.GetProperty("id").GetGuid();
@@ -100,7 +105,7 @@ public sealed partial class BookingJourneyE2ETests
         // Un autre patient s'inscrit, puis l'annulation libère le créneau : il reçoit l'offre (US-037).
         var waitingPhone = PatientOtpLogin.NewPhoneNumber();
         var (_, waiting) = await _publisher.RegisterPatientAsync(waitingPhone);
-        var joined = await PostAsync(waiting, "/api/v1/waitlist", new { professionalId = practitioner.ProfessionalId }, Guid.NewGuid());
+        var joined = await ProfessionalPublisher.WhenEligibleAsync(() => PostAsync(waiting, "/api/v1/waitlist", new { professionalId = practitioner.ProfessionalId }, Guid.NewGuid()));
         joined.StatusCode.ShouldBe(HttpStatusCode.Created, await joined.Content.ReadAsStringAsync());
         var cancelled = await _publisher.SendAsync(patient, HttpMethod.Post, $"/api/v1/appointments/{appointmentId}/cancel", new { reason = CancellationReason });
         cancelled.StatusCode.ShouldBe(HttpStatusCode.OK, await cancelled.Content.ReadAsStringAsync());
@@ -130,6 +135,55 @@ public sealed partial class BookingJourneyE2ETests
             sms.ShouldNotContain("medecine", Case.Insensitive);
             sms.ShouldNotContain(CancellationReason, Case.Insensitive);
         }
+    }
+
+    /// <summary>Itération 16 (US-005 c1) : consentement au traitement des données retiré, la réservation est refusée ; rétabli, elle est acceptée.</summary>
+    [Fact]
+    public async Task Given_APatientWhoRevokesDataProcessingConsent_When_Booking_Then_RefusedUntilItIsGrantedAgain()
+    {
+        if (_fixture.AuthMode != E2EAuthMode.Keycloak)
+            throw new InvalidOperationException("The booking journey requires E2E:AuthMode=Keycloak.");
+
+        var practitioner = await _publisher.PublishPractitionerAsync();
+        var actId = await _publisher.WaitForPublishedActAsync(practitioner);
+        var tomorrow = DateTime.UtcNow.Date.AddDays(1);
+        var rule = await _publisher.CreateRuleAsync(practitioner, actId, tomorrow);
+        rule.StatusCode.ShouldBe(HttpStatusCode.Created, await rule.Content.ReadAsStringAsync());
+        var from = new DateTimeOffset(tomorrow, TimeSpan.Zero);
+        var slots = await _publisher.SlotsAsync(practitioner.ProfessionalId, actId, from, from.AddDays(1), untilNotEmpty: true);
+        var (_, patient) = await _publisher.RegisterPatientAsync();
+
+        // Une première réservation acceptée prouve que la projection connaît le patient.
+        var first = await ProfessionalPublisher.WhenEligibleAsync(() => PostAsync(patient, "/api/v1/appointments", Booking(practitioner, actId, slots[0]), Guid.NewGuid()));
+        first.StatusCode.ShouldBe(HttpStatusCode.Created, await first.Content.ReadAsStringAsync());
+
+        var mine = await ReadOkAsync(await _publisher.SendAsync(patient, HttpMethod.Get, "/api/v1/consents/me"));
+        var consentId = mine.GetProperty("items").EnumerateArray()
+            .Single(c => c.GetProperty("kind").GetString() == "data_processing").GetProperty("id").GetGuid();
+        var revoked = await _publisher.SendAsync(patient, HttpMethod.Post, $"/api/v1/consents/{consentId}/revoke");
+        revoked.StatusCode.ShouldBe(HttpStatusCode.OK, await revoked.Content.ReadAsStringAsync());
+
+        // Le retrait est attendu par la liste d'attente, qui ne prend aucun créneau ; une inscription acceptée avant la projection est aussitôt retirée.
+        await SeedWait.UntilAsync(
+            "Appointment refuses writes after the consent is revoked",
+            async () =>
+            {
+                var joined = await PostAsync(patient, "/api/v1/waitlist", new { professionalId = practitioner.ProfessionalId }, Guid.NewGuid());
+                if (joined.StatusCode != HttpStatusCode.Created)
+                    return await joined.Content.ReadAsStringAsync();
+                var entryId = (await ProfessionalPublisher.ReadAsync(joined)).GetProperty("id").GetGuid();
+                (await _publisher.SendAsync(patient, HttpMethod.Delete, $"/api/v1/waitlist/{entryId}")).IsSuccessStatusCode.ShouldBeTrue();
+                return "joined";
+            },
+            body => body.Contains("appointment.consent_required", StringComparison.Ordinal),
+            body => body);
+        var refused = await PostAsync(patient, "/api/v1/appointments", Booking(practitioner, actId, slots[1]), Guid.NewGuid());
+        refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await refused.Content.ReadAsStringAsync()).ShouldContain("appointment.consent_required");
+
+        await _publisher.GrantConsentAsync(patient, "data_processing");
+        var accepted = await ProfessionalPublisher.WhenEligibleAsync(() => PostAsync(patient, "/api/v1/appointments", Booking(practitioner, actId, slots[1]), Guid.NewGuid()));
+        accepted.StatusCode.ShouldBe(HttpStatusCode.Created, await accepted.Content.ReadAsStringAsync());
     }
 
     private static object Slot(ProfessionalPublisher.Practitioner practitioner, Guid actId, ProfessionalPublisher.SlotRow slot) => new

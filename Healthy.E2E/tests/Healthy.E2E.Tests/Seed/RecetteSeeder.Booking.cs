@@ -81,8 +81,9 @@ public sealed partial class RecetteSeeder
             return false;
         });
 
-        await EnsureConsentsAsync(publisher, current.AccessToken);
-        return (id, current.AccessToken);
+        var token = PatientOtpLogin.Track(_fixture.Tokens, _fixture.KeycloakBaseUrl, current);
+        await EnsureConsentsAsync(publisher, token);
+        return (id, token);
     }
 
     private static async Task EnsureConsentsAsync(ProfessionalPublisher publisher, string token)
@@ -239,7 +240,7 @@ public sealed partial class RecetteSeeder
 
     private static async Task BookAsync(ProfessionalPublisher publisher, string token, Guid professionalId, Guid siteId, Guid actId, ProfessionalPublisher.SlotRow slot)
     {
-        var booked = await publisher.SendAsync(token, HttpMethod.Post, "/api/v1/appointments", new
+        var booked = await ProfessionalPublisher.WhenEligibleAsync(() => publisher.SendAsync(token, HttpMethod.Post, "/api/v1/appointments", new
         {
             professionalId,
             siteId,
@@ -247,7 +248,7 @@ public sealed partial class RecetteSeeder
             start = slot.Start.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
             slotId = slot.Id,
             paymentMode = "on_site"
-        }, idempotent: true);
+        }, idempotent: true));
         booked.StatusCode.ShouldBe(HttpStatusCode.Created, await booked.Content.ReadAsStringAsync());
     }
 
@@ -275,7 +276,7 @@ public sealed partial class RecetteSeeder
         if ((await ReadAsync(listed)).EnumerateArray().Any(e => e.GetProperty("professionalId").GetGuid() == professionalId))
             return;
 
-        var joined = await publisher.SendAsync(token, HttpMethod.Post, "/api/v1/waitlist", new { professionalId }, idempotent: true);
+        var joined = await ProfessionalPublisher.WhenEligibleAsync(() => publisher.SendAsync(token, HttpMethod.Post, "/api/v1/waitlist", new { professionalId }, idempotent: true));
         joined.StatusCode.ShouldBe(HttpStatusCode.Created, await joined.Content.ReadAsStringAsync());
     }
 
