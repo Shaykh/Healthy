@@ -34,13 +34,13 @@ cd ~/hs-it11/Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B verify
 
 ## Versions et licences
 
-Le fournisseur est compilé contre **la version exacte de l'image** (`keycloak.version` = 26.8.3, image `quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b…`) : l'API des SPI n'est stable qu'à version donnée. La montée de version de Keycloak se fait en une fois (POM, `docker/keycloak/Dockerfile`, `docker-compose.yml`) et est testée par le job CI `keycloak` ; Dependabot ne propose donc pas `org.keycloak:*`.
+Le fournisseur est compilé contre **la version exacte de l'image** (`keycloak.version` = 26.8.4, image `quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cd…`) : l'API des SPI n'est stable qu'à version donnée. La montée de version de Keycloak se fait en une fois (POM, `docker/keycloak/Dockerfile`, `docker-compose.yml`) et est testée par le job CI `keycloak` ; Dependabot ne propose donc pas `org.keycloak:*`.
 
 Dépendances, toutes **hors du JAR livré** (portée `provided` ou `test`) :
 
 | Dépendance | Portée | Licence |
 | --- | --- | --- |
-| `org.keycloak:keycloak-core`, `-server-spi`, `-server-spi-private`, `-services` 26.8.3 | provided | Apache-2.0 |
+| `org.keycloak:keycloak-core`, `-server-spi`, `-server-spi-private`, `-services` 26.8.4 | provided | Apache-2.0 |
 | `org.jboss.logging:jboss-logging` | provided | Apache-2.0 |
 | `jakarta.ws.rs:jakarta.ws.rs-api` | provided | EPL-2.0 / GPL-2.0 avec exception classpath (fournie par Keycloak) |
 | `org.junit.jupiter:junit-jupiter` | test | EPL-2.0 |

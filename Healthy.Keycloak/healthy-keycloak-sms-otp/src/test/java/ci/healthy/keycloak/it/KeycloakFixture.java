@@ -24,7 +24,7 @@ final class KeycloakFixture {
     static final Set<String> PHONES_USED = ConcurrentHashMap.newKeySet();
 
     static {
-        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.3");
+        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.4");
         var mailpitImage = System.getProperty("mailpit.image",
                 "axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d");
         MAILPIT = new GenericContainer<>(mailpitImage)

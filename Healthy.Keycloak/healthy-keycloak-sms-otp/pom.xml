@@ -15,10 +15,10 @@
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- Must match the Keycloak image of docker/keycloak/Dockerfile and docker-compose.yml (26.8.x). -->
-    <keycloak.version>26.8.3</keycloak.version>
+    <keycloak.version>26.8.4</keycloak.version>
     <!-- Mailpit (MIT) : SMTP de développement des tests d'inscription (itération 12, D7), même image que docker-compose.yml. -->
     <mailpit.image>axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d</mailpit.image>
-    <keycloak.image>quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222</keycloak.image>
+    <keycloak.image>quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165</keycloak.image>
     <junit.version>5.14.5</junit.version>
     <assertj.version>3.27.7</assertj.version>
     <testcontainers.version>1.21.4</testcontainers.version>

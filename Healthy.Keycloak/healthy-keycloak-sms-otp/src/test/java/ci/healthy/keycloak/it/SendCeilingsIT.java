@@ -18,7 +18,7 @@ class SendCeilingsIT {
     private static final String TRUSTED_DOCKER_NETWORKS = "172.16.0.0/12, 10.0.0.0/8, 192.168.0.0/16";
 
     private static KeycloakContainer container(int perAddress, int global, String trustedProxies) {
-        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.3");
+        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.4");
         var keycloak = new KeycloakContainer(image)
                 .withProviderClassesFrom("target/classes")
                 .withRealmImportFiles("/realm-patients.json")

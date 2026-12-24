@@ -17,7 +17,7 @@ class SimulatorDisabledIT {
 
     @Test
     void Given_SimulatorNotExplicitlyEnabled_When_ReadingMessages_Then_ResourceAnswersNotFound() throws Exception {
-        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.3");
+        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.4");
         try (var keycloak = new KeycloakContainer(image)
                 .withProviderClassesFrom("target/classes")
                 .withRealmImportFiles("/realm-patients.json")
