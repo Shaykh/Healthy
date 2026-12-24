@@ -41,3 +41,12 @@ condition = "AND"
 paths = ['''^\.env\.example$''', '''^Healthy\.Shared/tests/Healthy\.Shared\.Testing/Containers/MinioFixture\.cs$''']
 regexTarget = "line"
 regexes = ['''healthy-(dev|test)-key:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=''', '''healthy-(dev|test)-key:0123456789abcdef0123456789abcdef''']
+
+# Faux positif (règle generic-api-key) : motif d'annulation fictif d'un test d'Appointment (commit 729843d, itération 16), qui
+# vérifie que ce texte ne sort ni dans un événement ni dans un journal. Autorisation restreinte à ce fichier ET à cette valeur.
+[[allowlists]]
+description = "Fictitious cancellation reason used by an Appointment test (iteration 16, not a secret)"
+condition = "AND"
+paths = ['''^Healthy\.Appointment/tests/Healthy\.Appointment\.Application\.Tests/Booking/CancelAndRescheduleTests\.cs$''']
+regexTarget = "line"
+regexes = ['''private const string Secret = "SECRET-REASON-hiv-positive-0102030405";''']

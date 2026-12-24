@@ -358,7 +358,7 @@ Les comptes qui portent `mfa_required` doivent saisir, après le mot de passe, u
 - **Connexions suivantes** : la page demande le code à 6 chiffres affiché par cette application. Son libellé le précise (surcharge `loginOtpOneTime` dans `localizationTexts` du realm, fr et en ; RCT-12-11).
 - **Application perdue ou changement de téléphone** : console d'administration `http://localhost:8080/admin`, realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp`. L'enrôlement est redemandé à la connexion suivante. Procédure complète (vérification, sessions, trace) : « Téléphone perdu d'un professionnel » ci-dessous.
 
-**Realm déjà importé.** `--import-realm` n'importe un realm que s'il n'existe pas : une modification de `realm-professionals.json` ne s'applique pas à une pile déjà démarrée. Il faut soit recréer le conteneur `healthy-keycloak` (`docker compose up -d --force-recreate keycloak` ; les comptes et enrôlements créés à la main sont alors perdus), soit appliquer la modification par l'API d'administration. Exemple pour les libellés de la page du code :
+**Realm déjà importé.** `--import-realm` n'importe un realm que s'il n'existe pas : une modification de `realm-professionals.json` ne s'applique pas à une pile déjà démarrée (voir aussi « Réimport des realms Keycloak »). Il faut soit recréer le conteneur `healthy-keycloak` (`docker compose up -d --force-recreate keycloak` ; les comptes et enrôlements créés à la main sont alors perdus), soit appliquer la modification par l'API d'administration. Exemple pour les libellés de la page du code :
 
 ```bash
 docker exec healthy-keycloak bash -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" --config /tmp/k.config'
@@ -601,6 +601,96 @@ Appointment valide le site d'une plage à partir de sa projection `Sites`, alime
 ### Heure locale et fuseau
 
 Plages et créneaux sont en heure locale `Africa/Abidjan` (`Agenda:TimeZone`, UTC+0 sans changement d'heure) ; une date sans fuseau reçue par `GET /slots` est lue comme UTC. Changer le fuseau recalcule les créneaux à la volée mais ne republie les prochaines disponibilités qu'au prochain changement ou à la prochaine passe horaire.
+
+## Réservation et notifications (itération 16)
+
+Appointment tient les rendez-vous, la liste d'attente et les projections `guardianships` et `Listings` ; Notification planifie et envoie les SMS. Contrats : [catalogue](events/catalogue-evenements.md) ; décisions et limites : [note de l'itération 16](realisation/implementation-notes/iteration-16.md).
+
+### Données de l'ancien modèle de rendez-vous : perdues
+
+La migration `AddBooking` d'Appointment **supprime puis recrée** la table `Appointments`. Les rendez-vous de l'ancien modèle sont perdus, sans reprise ni retour arrière (le `Down` ne les rend pas). Aucune donnée de production n'existe à ce jour (pilote non ouvert). Sur un poste ou un cluster de recette, le jeu `Seed` recrée des rendez-vous. **Avant tout environnement avec des données réelles**, vérifier que la table est vide.
+
+### Rattrapage des projections nouvelles
+
+Les projections ne se remplissent que par les événements. Sur un environnement qui contient déjà des données, déployer d'abord Appointment et Notification (les files doivent exister), puis jouer, dans cet ordre :
+
+```bash
+# 1. Noms des praticiens, actes et appartenances
+kubectl -n healthy exec deploy/staff-api -- dotnet Healthy.Staff.Api.dll republish-directory
+# 2. Sites (Appointment et noms de site des SMS de Notification)
+kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll publish-sites
+# 3. Fiches publiées (table Listings d'Appointment) : sans elle, ni créneau ni réservation
+kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll rebuild-search --republish
+# 4. Consentements au traitement des données en vigueur (contrôle à la réservation)
+kubectl -n healthy exec deploy/compliance-api -- dotnet Healthy.Compliance.Api.dll republish-consents
+# 5. Profils des comptes et personnes à charge (contrôle du profil, et liens de responsabilité d'Appointment)
+kubectl -n healthy exec deploy/patient-api -- dotnet Healthy.Patient.Api.dll republish-profiles
+```
+
+**Sans les commandes 4 et 5, les patients existants ne peuvent plus réserver** (`409 appointment.consent_required` ou `appointment.profile_incomplete`) : un consentement ou un profil inconnu d'Appointment est refusé. Les jouer après avoir appliqué les migrations (`AddBookingEligibility` d'Appointment, `AddConsentRepublication` de Compliance) et après le déploiement d'Appointment (ses files doivent exister). Elles écrivent dans l'outbox (Compliance et Patient doivent tourner pour publier), affichent le nombre d'événements et s'arrêtent ; elles sont rejouables, ne déclenchent ni SMS ni synchronisation Keycloak (`patient.registered` n'est pas republié) et n'écrivent aucune donnée personnelle dans les journaux. `republish-consents` ne rejoue que les consentements en vigueur, pas les retraits : un `compliance.consent-revoked` perdu se rejoue depuis la DLQ. `republish-profiles` ne reprend pas les fiches sans compte ni responsable (anciennes fiches créées par le personnel).
+
+Hors cluster, les mêmes commandes se lancent comme à la section « Annuaire ». Les services Staff et Directory doivent tourner pour publier l'outbox. Contrôle : `GET /api/v1/slots?professionalId=<id>&actId=<id>` rend des créneaux pour un praticien publié. Sans la troisième commande, une fiche **absente** de `Listings` vaut « non publiée ».
+
+Deux cas particuliers :
+
+- **Paramètres d'établissement** (délai d'annulation, paiement sur place, rappels) : une modification d'un paramètre les rejoue. D'ici là, les défauts s'appliquent : 24 h d'annulation gratuite, paiement sur place autorisé, rappels `D-1@18:00` et `PT2H`.
+- **Proches déclarés avant le déploiement** : tant que la commande 5 (`republish-profiles`) n'est pas jouée, `guardianships` d'Appointment est vide et la réservation pour ce proche répond `404` `appointment.patient_not_found`. La commande publie `patient.dependent-added` pour chaque responsable de chaque personne à charge.
+
+### Rappels et SMS en échec
+
+Chaque SMS de rendez-vous ou d'offre est une ligne de `ScheduledNotifications` (base `HealthyNotification`, sans RLS, sans texte ni téléphone) : `scheduled`, `sent`, `cancelled` ou `failed`. La tâche passe toutes les 15 secondes (`Notification:Delivery:Enabled`). Après **trois essais** (attentes de 1 puis 5 minutes, `Notification:Delivery:RetryDelays`), la ligne passe à `failed` : journal `Notification <id> abandoned after 3 attempts (<code>).`, événement `notification.delivery-failed` (aucun consommateur), métrique `notification.delivery.failed` (instrument `Healthy.Notification`, visible seulement si OpenTelemetry est exporté). Codes : `provider_error`, `invalid_recipient`, `timeout`, `unknown`.
+
+```bash
+docker exec -e PGPASSWORD=healthy_migrator_dev healthy-postgres \
+  psql -h 127.0.0.1 -U healthy_migrator -d HealthyNotification \
+  -c 'SELECT "Id", "Kind", "Status", "Attempts", "DueAt", "NextAttemptAt", "Code" FROM "ScheduledNotifications" ORDER BY "DueAt" DESC LIMIT 30;'
+# cluster k3s : kubectl -n healthy exec -i sts/postgres -- psql -U postgres -d HealthyNotification -c '...'
+```
+
+**Aucune commande ne relance un envoi `failed`** : le SMS est perdu et aucune notification de l'application n'est créée pour lui. Le rendez-vous reste valable et visible dans « Mes rendez-vous ». Corriger la cause (fournisseur, contact absent de `PatientContacts`) pour les envois suivants. Des envois restés `scheduled` bien après `NextAttemptAt` : vérifier que `notification-api` tourne et que la tâche n'est pas désactivée.
+
+### Simulateur SMS en mode échec (recette)
+
+`Sms:FailureMode` (variable de pile `HEALTHY_SMS_FAILURE_MODE`) vaut `none`, `provider_error`, `timeout` ou `invalid_recipient`. Il fait échouer **tous** les SMS de Notification (ceux du compte patient compris), pas les codes de connexion de Keycloak. Refusé en Production.
+
+```bash
+# Pile Compose
+HEALTHY_SMS_FAILURE_MODE=provider_error docker compose -f docker-compose.yml -f docker-compose.full.yml up -d notification-api
+# retour à la normale : la même commande avec HEALTHY_SMS_FAILURE_MODE=none
+
+# Cluster k3s de recette
+kubectl -n healthy set env deployment/notification-api Sms__FailureMode=provider_error
+kubectl -n healthy set env deployment/notification-api Sms__FailureMode-     # retour à la normale
+```
+
+Un envoi atteint `failed` après environ 6 minutes. Si Flux est amorcé, il peut annuler la variable posée à la main : geler d'abord (`flux suspend kustomization healthy-recette`), puis `flux resume`.
+
+### Offres de liste d'attente
+
+Une offre vaut **30 minutes** (valeur du code, non réglable). La tâche d'Appointment passe chaque minute (`Agenda:WaitlistOffers:Enabled`, défaut `true`) : elle fait échoir les offres et passe à l'inscrit suivant. Désactivée, les offres restent ouvertes.
+
+### Réimport des realms Keycloak
+
+`--import-realm` ignore un realm qui existe. Le thème `seneya-pro`, les flux (clé d'accès, « mot de passe oublié »), les traces d'administration et l'attribut `mfa_logout_pending` ne s'appliquent donc qu'après un réimport. La base de Keycloak n'est pas persistante : recréer le conteneur suffit.
+
+```bash
+docker compose up -d --build --force-recreate keycloak        # pile Compose (le thème est dans l'image)
+kubectl -n healthy rollout restart deployment/keycloak        # cluster k3s, après le redéploiement des manifestes et de l'image
+```
+
+**Perte** : tous les comptes et enrôlements (TOTP, clés d'accès) créés à la main, et aussi les comptes créés par les services (patients inscrits, professionnels invités). Les bases des services gardent leurs profils, qui ne sont plus rattachés. Pour un environnement cohérent, repartir de zéro : `docker compose -f docker-compose.yml -f docker-compose.full.yml down -v` (toutes les données), redémarrer, relancer le jeu `Seed`.
+
+### Pile complète sous WSL : mémoire et arrêt de k3s
+
+La machine virtuelle WSL du poste a **7 815 Mo** au total. Relevé de l'itération 16, k3s arrêté et images déjà construites : 7 098 Mo disponibles avant démarrage, **4 821 Mo juste après**, de 4 150 à 4 314 Mo après les tests. **Arrêter k3s avant la pile**, puis le redémarrer après.
+
+```bash
+sudo /usr/local/bin/k3s-killall.sh      # arrête k3s et ses conteneurs (les données restent)
+# ... pile Compose (COMPOSE_PARALLEL_LIMIT=1 pour construire sans saturer la mémoire), puis down
+sudo systemctl start k3s                # reprise de la recette
+```
+
+L'adresse de WSL peut changer au redémarrage : vérifier la ligne `hosts` (« Accès depuis Windows »).
 
 ## Jeu de données de recette (itération 14, D13)
 

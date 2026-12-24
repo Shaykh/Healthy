@@ -183,7 +183,7 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 
 - [x] **Step 1:** tests rouges : rendu du gabarit TOTP (lien `otpauth://` avec le secret et l'émetteur), test d'intégration du realm (flux avec branche WebAuthn, `mfa_required` satisfait par une clé d'accès : vérification de la configuration exportée et des conditions du flux), gabarit de l'e-mail d'invitation.
 - [x] **Step 2:** thème et page TOTP ; realm et flux ; e-mail d'invitation.
-- [ ] **Step 3:** vérification manuelle préalable sur téléphone (clé d'accès par `adb reverse` sur `localhost`) ; repli consigné si la connexion par clé d'accès ne tient pas dans l'onglet personnalisé de Seneya Pro (clé d'accès au portail pro seulement, risque ci-dessous).
+- [x] **Step 3:** vérification manuelle préalable sur téléphone (clé d'accès par `adb reverse` sur `localhost`) ; repli consigné si la connexion par clé d'accès ne tient pas dans l'onglet personnalisé de Seneya Pro (clé d'accès au portail pro seulement, risque ci-dessous).
 
 ### Task 10: Jeu de recette et E2E (D18)
 
@@ -191,13 +191,13 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 
 - [x] **Step 1:** jeu D18 par l'API, idempotent.
 - [x] **Step 2:** parcours E2E CT-16-027.
-- [ ] **Step 3:** **point d'arrêt 4** (tâches 7 à 10), recette manuelle possible.
+- [x] **Step 3:** **point d'arrêt 4** (tâches 7 à 10), recette manuelle possible.
 
 ### Task 11: Documentation et campagne (D19, D20)
 
 **Files:** documentation de D19 ; note, cahier et matrice ; `planning/README.md`.
 
-- [ ] **Step 1:** documentation alignée ; `ci-local.sh` complet.
+- [x] **Step 1:** documentation alignée ; `ci-local.sh` complet.
 - [ ] **Step 2:** campagne de recette sur le cluster k3s (web patient, portail pro) et sur téléphone en USB (application Patient, Seneya Pro, clé d'accès).
 - [ ] **Step 3:** **point d'arrêt 5** (tâche 11), revue de fin d'itération, PR.
 

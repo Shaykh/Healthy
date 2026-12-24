@@ -29,7 +29,7 @@ Healthy/
 ├── Healthy.E2E/                    # Tests de bout en bout (contre une pile en marche ; voir [README de Healthy.E2E](Healthy.E2E/README.md))
 ├── Healthy.Shared/                 # Bibliothèques partagées (Domain, Application, Infrastructure, IntegrationEvents, Web, HealthChecks)
 ├── Healthy.Patient/                # Microservice de gestion des patients
-├── Healthy.Appointment/            # Microservice de planification des rendez-vous et agenda des disponibilités (itération 15)
+├── Healthy.Appointment/            # Microservice de réservation des rendez-vous et agenda des disponibilités (itérations 15 et 16)
 ├── Healthy.MedicalRecords/         # Microservice des dossiers médicaux
 ├── Healthy.Billing/                # Microservice de facturation et de paiement
 ├── Healthy.Staff/                  # Microservice du personnel et des employés
@@ -203,10 +203,11 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Pile** : Angular 22 (composants standalone, sans Zone, `OnPush`), **Angular Material** et CDK (choix justifié par l'[ADR 0002](docs/adr/0002-bibliotheque-composants-dashboard.md)), icônes **Material Symbols** auto-hébergées, **keycloak-js** (OIDC avec PKCE), **@jsverse/transloco** (i18n à l'exécution, `projects/backoffice/public/i18n/*.json`), tests **Vitest**.
 - **Serveur de développement** : `npm start` (`ng serve backoffice`) dans `Healthy.Web`, sur `http://localhost:4200`.
 - **Configuration** : `projects/backoffice/src/environments/environment.development.ts` pour le développement (`gatewayUrl`, `http://localhost:5160` par défaut ; **Keycloak** : `enabled`, `url`, `realm`, `clientId`). Dans l'image Docker, la configuration vient des variables `DASHBOARD_*` (voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Les gardes de routes reprennent les noms des politiques du backend ; interface en anglais et en français, langue mémorisée.
+- **Autres projets** : `patient-web` (port 4201) et `pro-portal` (port 4202), qui portent la réservation et l'agenda (itération 16) ; voir le [README de Healthy.Web](Healthy.Web/README.md).
 
 ### Healthy.Mobile (applications .NET MAUI)
 
-- **Rôle** : applications mobiles **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`) ; socle de l'itération 10 : coque (Accueil, Paramètres, et **Compte** pour Seneya), charte Vitalité (clair et sombre), français par défaut et anglais. **Itération 11 : l'application Seneya (patient) se connecte** par numéro de téléphone et code SMS (OIDC, PKCE, `WebAuthenticator`), puis se déverrouille par la biométrie ou le code de l'appareil pendant 90 jours glissants sans nouvel OTP, et appelle `GET /health` de la Gateway ; **itération 15 : Seneya Pro se connecte** (client `healthy-pro-mobile`, TOTP par la page Keycloak, session de 12 heures), choisit son établissement actif et lit l'agenda en jour et en semaine (lecture seule, cache daté), l'authentification étant **mutualisée dans `Healthy.Mobile.UI`** ; l'application Patient montre les créneaux des fiches praticien, sans réservation. Trafic en clair vers `10.0.2.2` autorisé en **Debug seulement** (REV-10-013).
+- **Rôle** : applications mobiles **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`) ; socle de l'itération 10 : coque (Accueil, Paramètres, et **Compte** pour Seneya), charte Vitalité (clair et sombre), français par défaut et anglais. **Itération 11 : l'application Seneya (patient) se connecte** par numéro de téléphone et code SMS (OIDC, PKCE, `WebAuthenticator`), puis se déverrouille par la biométrie ou le code de l'appareil pendant 90 jours glissants sans nouvel OTP, et appelle `GET /health` de la Gateway ; **itération 15 : Seneya Pro se connecte** (client `healthy-pro-mobile`, TOTP par la page Keycloak, session de 12 heures), choisit son établissement actif et lit l'agenda en jour et en semaine (lecture seule, cache daté), l'authentification étant **mutualisée dans `Healthy.Mobile.UI`** ; l'application Patient montre les créneaux des fiches praticien. **Itération 16 : l'application Patient réserve, déplace et annule** (Mes rendez-vous avec copie chiffrée hors connexion, liste d'attente, notifications, préférences), et Seneya Pro affiche les rendez-vous dans l'agenda. Trafic en clair vers `10.0.2.2` autorisé en **Debug seulement** (REV-10-013).
 - **Structure** : `Healthy.Mobile.Core` (`net10.0`, sans MAUI : client d'API généré par **Kiota** sur `IHttpClientFactory`, `ApiProblem` lu depuis problem+json, règle de décision connexion / déverrouillage / OTP, localisation, ViewModels), `Healthy.Mobile.UI` (ressources de la charte liées depuis `Healthy.DesignSystem`), `Healthy.Mobile.Patient` et `Healthy.Mobile.Pro` (Android API 26 minimum, iOS en CI), tests dans `Healthy.Mobile/tests/`.
 - **Commandes** : `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests`, `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` (idem `Pro`), `pwsh Healthy.Mobile/scripts/generate-api.ps1` (client généré depuis `docs/api-reference/openapi.yaml`, versionné et contrôlé par la CI). Depuis l'émulateur Android, la Gateway est `http://10.0.2.2:5160` et Keycloak `http://10.0.2.2:8080` (pile démarrée avec `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080`, voir [Healthy.Mobile/README.md](Healthy.Mobile/README.md)).
 
@@ -214,7 +215,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 
 - **Rôle** : reverse proxy / gateway d'API, point d'entrée unique vers les API backend.
 - **Ports** : 5160 (HTTP), 7011 (HTTPS)
-- **Routes** : `/api/patients` et `/api/v1/patients` vers Patient ; même schéma pour `staff`, `invoices`, `items`, `medicalrecords`, `appointments` et `notifications` (les chemins non versionnés et `v1` sont tous deux pris en charge). Itération 15 : `/api/v1/slots` (anonyme, limitée en débit par adresse IP), `/api/v1/slots/block`, `/api/v1/agenda`, `/api/v1/agenda/resources` et `/api/v1/availability-rules` vers Appointment.
+- **Routes** : `/api/patients` et `/api/v1/patients` vers Patient ; même schéma pour `staff`, `invoices`, `items` et `medicalrecords` (les chemins non versionnés et `v1` sont tous deux pris en charge). Itération 16, en `v1` seulement : `/api/v1/appointments`, `/api/v1/waitlist` et `/api/v1/booking-conditions` vers Appointment ; `/api/v1/notifications` et `/api/v1/notification-preferences` vers Notification. Itération 15 : `/api/v1/slots` (anonyme, limitée en débit par adresse IP), `/api/v1/slots/block`, `/api/v1/agenda`, `/api/v1/agenda/resources` et `/api/v1/availability-rules` vers Appointment.
 - **Santé** : `/health` est anonyme et agrège la santé des backends (il sonde le `/health` de chaque service) ; quand Redis est configuré, une sonde Redis est incluse. Le `/health` de chaque API backend inclut PostgreSQL et, quand `ConnectionStrings:RabbitMQ` est renseigné, une sonde RabbitMQ (état `Degraded` si RabbitMQ est injoignable). La réponse est 200 si tout est sain, 503 sinon (le JSON détaille l'état par backend). `/health/ready` est un alias de `/health` (sur la Gateway et sur chaque API) ; `/health/live` n'exécute aucune sonde et répond 200 tant que le processus répond. La sonde RabbitMQ ouvre sa propre connexion de façon asynchrone (délai de 5 s) : une API démarre et répond `Degraded` quand RabbitMQ est arrêté.
 - **Swagger** (`Development`) : `/swagger` sert une interface unique avec une liste déroulante pour consulter la spécification OpenAPI de chaque backend (récupérée par la Gateway auprès des backends).
 - **Rate limiting** : les routes d'API relayées sont limitées (fenêtre fixe par adresse IP du client ou par utilisateur authentifié). **Chaque API backend applique aussi la même limitation** : les appels directs à un service (qui contournent la Gateway) sont donc limités eux aussi. Configuration par application dans la section `RateLimiting` : `Default:PermitLimit`, `Default:WindowSeconds` ; `Disabled: true` la désactive. `/health` et `/swagger` ne sont pas limités.
@@ -236,8 +237,8 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Rôle** : planification, disponibilité et réservation des rendez-vous.
 - **Ports** : 5164 (HTTP), 7006 (HTTPS)
 - **Base de données** : PostgreSQL (HealthyAppointment)
-- **API** : sous `/api/appointments` (et `/api/v1/appointments`) : lecture par identifiant, par patient, par membre du personnel et par période (`date-range`), création, puis les actions d'état `confirm`, `cancel`, `reschedule`, `complete`, `no-show` et la mise à jour des notes ; pas de route de suppression (voir le [README du service](Healthy.Appointment/README.md))
-- **Agenda et disponibilités (itération 15)** : plages récurrentes, blocages, créneaux libres **calculés à la demande** (`GET /api/v1/slots`, **anonyme**), agenda et ressources de l'établissement actif (`GET /api/v1/agenda`, `/agenda/resources`), prochaine disponibilité publiée vers l'annuaire (`appointment.slots-changed`, **au changement seulement**, tâche horaire `Agenda:NextAvailability:Enabled`). Tables sous RLS, contrainte d'exclusion des périodes occupées sur tous les établissements, deux vues système lues par le rôle **`healthy_appointment_system`** (`HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD` ; à créer à la main sur un volume PostgreSQL déjà initialisé : [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Pas encore de rendez-vous dans l'agenda (itération 16). Les migrations d'Appointment (comme celles de Directory) portent `--context <Service>DbContext`.
+- **API** : en `v1` seulement : conditions et réservation (`/api/v1/booking-conditions`, `/api/v1/appointments`), annulation, déplacement, liste d'attente (`/api/v1/waitlist`) ; agenda, plages, blocages et créneaux (voir le [README du service](Healthy.Appointment/README.md)). L'ancien agrégat et ses routes `/api/appointments` sont retirés (itération 16).
+- **Agenda et disponibilités (itération 15)** : plages récurrentes, blocages, créneaux libres **calculés à la demande** (`GET /api/v1/slots`, **anonyme**), agenda et ressources de l'établissement actif (`GET /api/v1/agenda`, `/agenda/resources`), prochaine disponibilité publiée vers l'annuaire (`appointment.slots-changed`, **au changement seulement**, tâche horaire `Agenda:NextAvailability:Enabled`). Tables sous RLS, contrainte d'exclusion des périodes occupées sur tous les établissements, deux vues système lues par le rôle **`healthy_appointment_system`** (`HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD` ; à créer à la main sur un volume PostgreSQL déjà initialisé : [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Les migrations d'Appointment (comme celles de Directory) portent `--context <Service>DbContext`.
 
 ### Healthy.MedicalRecords
 
@@ -284,11 +285,11 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 
 ### Healthy.Notification
 
-- **Rôle** : stocke et sert les notifications destinées à des cibles (par exemple des patients). Consomme **huit** événements d'intégration (`patient.created`, `billing.invoice.created` et six événements `appointment.*`) et crée les notifications correspondantes ; la liste exacte des files et des abonnements est dans le [catalogue des événements](docs/events/catalogue-evenements.md), § 2.2.
+- **Rôle** : seul émetteur de SMS et d'e-mails. Consomme des événements d'intégration, planifie les confirmations, rappels et offres, tient les notifications de l'application et les préférences des patients ; la liste des files est dans le [catalogue des événements](docs/events/catalogue-evenements.md).
 - **Ports** : 5171 (HTTP), 7013 (HTTPS)
 - **Base de données** : PostgreSQL (HealthyNotification)
-- **API** : GET `/api/notifications/{id}`, GET `/api/notifications?targetId=...&targetType=...&type=...&unreadOnly=...&page=...&pageSize=...`, PATCH `/api/notifications/{id}/read`
-- **Gateway** : `/api/notifications` et `/api/v1/notifications` sont routés vers l'API Notification.
+- **API** (patients) : `GET /api/v1/notifications`, `PATCH /api/v1/notifications/{id}/read`, `GET` et `PUT /api/v1/notification-preferences/me`
+- **Gateway** : ces routes sont relayées vers l'API Notification.
 - **E-mails (itération 12, D8)** : seul émetteur d'e-mails de la plateforme (port `IEmailSender`, adaptateur SMTP et simulateur, Mailpit en développement) : invitation, profil vérifié ou refusé, établissement vérifié, refusé ou suspendu, alerte de soumission.
 - **SMS (itération 13, D8)** : seul émetteur de SMS ; le simulateur dépose les SMS dans Mailpit (`<numéro>@sms.seneya.local`), aucun adaptateur HTTP d'agrégateur ; journal `sms_log` sans contenu. Détail : [Healthy.Notification/README.md](Healthy.Notification/README.md).
 
@@ -372,7 +373,7 @@ Les services communiquent par :
 
 ### Événements d'intégration
 
-Le [catalogue des événements](docs/events/catalogue-evenements.md) est le contrat de référence : il liste les 10 événements publiés avec leur producteur et leur routing key (§ 2.1), les 3 abonnements (files, handlers, § 2.2), l'enveloppe des messages (§ 3), la fiche de chaque événement (§ 4) et les garanties de livraison avec leurs limites connues (§ 5). Il n'est pas dupliqué ici ; en résumé, **deux** événements sont consommés aujourd'hui par au moins un service (Billing, MedicalRecords, Notification) et huit sont publiés pour un usage futur.
+Le [catalogue des événements](docs/events/catalogue-evenements.md) est le contrat de référence : il liste les événements publiés avec leur producteur et leur routing key (§ 2.1 et § 6), les abonnements (files, handlers, § 2.2 et § 6), l'enveloppe des messages (§ 3), la fiche de chaque événement (§ 4) et les garanties de livraison avec leurs limites connues (§ 5). Il n'est pas dupliqué ici ; quelques exemples suivent.
 
 | Événement | Consommateur | Effet |
 | --- | --- | --- |
@@ -388,7 +389,7 @@ Les flux entre services n'utilisent **pas** de transaction distribuée (ni valid
 | Sujet | Mécanisme |
 | --- | --- |
 | **Producteur** : événement non perdu après la validation | **Outbox transactionnelle** : l'événement est écrit dans la même transaction de base de données que les données métier ; un processeur en arrière-plan le publie ensuite. La ligne n'est marquée « traitée » qu'après la **confirmation du courtier** (publisher confirms) ; un échec ou un refus laisse la ligne en attente pour une nouvelle tentative, avec le même `MessageId`. Un bail évite que deux instances publient la même ligne. |
-| **Consommateur** : messages dupliqués ou rejoués | **Idempotence** : chaque message est réservé (claim d'idempotence) avant traitement, et chaque handler est idempotent par une clé métier (par exemple Billing ne crée qu'une facture par rendez-vous). Une livraison au moins une fois est donc sans danger : « sans doublon d'effet ». |
+| **Consommateur** : messages dupliqués ou rejoués | **Idempotence** : chaque message est réservé (claim d'idempotence) avant traitement, et chaque handler est idempotent par une clé métier (par exemple Notification déduplique ses envois). Une livraison au moins une fois est donc sans danger : « sans doublon d'effet ». |
 | **Consommateur** : message en échec répété | **Nouvelles tentatives différées puis file de messages en échec (dead-letter queue, DLQ)** : après un nombre configuré de tentatives, le message est copié dans la DLQ pour ne pas bloquer le reste de la file ; l'exploitation peut l'inspecter, corriger la cause et le rejouer ([docs/RUNBOOKS.md](docs/RUNBOOKS.md)). |
 
 Pour tout nouveau flux d'intégration, garder **une transaction par service** et des handlers d'événements **idempotents**, pour que ces garanties tiennent.
@@ -406,14 +407,14 @@ Les flux qui traversent plusieurs services par événements d'intégration sont 
 
 | Flux | À prévoir |
 | --- | --- |
-| **Rendez-vous terminé, puis Billing** | Après la fin d'un rendez-vous, une facture brouillon est créée dans Billing de façon asynchrone. Le brouillon peut ne pas apparaître immédiatement dans les API ou l'interface de Billing ; interroger de nouveau les factures du patient pour l'afficher peu après la fin du rendez-vous. |
-| **Rendez-vous annulé, puis Billing** | La facture brouillon liée au rendez-vous (par `AppointmentId`) est annulée de façon asynchrone ; elle peut rester brièvement au statut brouillon, puis passer à annulée. |
+| **Rendez-vous réservé, annulé ou déplacé, puis Notification** | Le rendez-vous est confirmé tout de suite par Appointment ; le SMS et la notification de l'application partent ensuite (tâche d'envoi toutes les 15 secondes). |
+| **Fiche publiée, puis Appointment** | La fiche n'est réservable qu'après réception de `directory.listing-changed` par la projection `listings`. |
 | **Patient créé, puis MedicalRecords** | Un dossier médical initial « Registration » est créé de façon asynchrone ; il peut ne pas être visible juste après la création du patient. |
 
 #### Conséquences de conception
 
 - **API et interfaces** : ne pas compter sur la visibilité d'un effet inter-services dans la même requête ou dans la suivante. Préférer l'interrogation périodique, le rafraîchissement ou un état « en attente » pour afficher des données qui dépendent du traitement d'un événement par un autre service.
-- **Idempotence** : les consommateurs sont conçus pour qu'une livraison en double ne produise pas d'effet en double (par exemple Billing crée au plus un brouillon par rendez-vous et ignore l'événement s'il en existe déjà un).
+- **Idempotence** : les consommateurs sont conçus pour qu'une livraison en double ne produise pas d'effet en double (par exemple un envoi déjà planifié pour le même événement n'est pas créé de nouveau).
 - **Échecs** : si un consommateur échoue de façon répétée, le message est déplacé dans la DLQ (voir [Résilience de la messagerie](#résilience-de-la-messagerie-nouvelles-tentatives-et-idempotence)). L'effet inter-services n'a pas lieu tant que le message n'est pas réparé et retraité (ou republié). Surveiller les DLQ et les erreurs de l'outbox.
 
 ### Consommation d'événements (ajouter un consommateur)

@@ -73,11 +73,13 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | --- | --- |
 | Task 1 : trace de réalisation | Steps 1 à 3 faits |
 | Task 2 : cahier de recette | Step 1 fait |
-| Task 3 : contrat | Steps 1 à 4 faits ; **Step 5 (point d'arrêt 1) : validation de l'utilisateur en attente** |
+| Task 3 : contrat | Steps 1 à 4 faits ; Step 5 : décisions au point d'arrêt 1 |
 | Task 4 : Appointment, réservation | Steps 1 à 4 faits |
-| Task 5 : liste d'attente, suspensions, agenda | Steps 1 à 4 faits ; **Step 5 (point d'arrêt 2) : validation de l'utilisateur en attente** |
-| Task 6 : Notification | Steps 1 à 3 faits ; **Step 4 (point d'arrêt 3) : validation de l'utilisateur en attente** |
-| Tasks 7 à 11 | À faire |
+| Task 5 : liste d'attente, suspensions, agenda | Steps 1 à 4 faits ; Step 5 : décisions au point d'arrêt 2 |
+| Task 6 : Notification | Steps 1 à 3 faits ; Step 4 : décisions au point d'arrêt 3 |
+| Tasks 7 à 10 | Faites (Step 3 de la Task 9 joué sur téléphone le 24/12/2026) ; décisions au point d'arrêt 4 |
+| Task 11 : documentation et clôture | Step 1 (documentation) fait ; campagne, CI, revue de fin et PR à faire |
+| Task 12 : Keycloak 26.8.4 | Steps 1 à 3 faits |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 16
 
@@ -501,7 +503,7 @@ Les tests ajoutés ensuite pour compléter la couverture ont été écrits aprè
 6. La fin de la fenêtre d'attente envoyée est le début du jour qui suit le dernier jour choisi.
 7. `.ics` : titre traduit (« Seneya appointment » en anglais), description avec le praticien, lieu avec site et adresse.
 8. La préférence email est affichée avec la mention qu'elle n'a pas encore d'effet.
-9. Retrait d'un consentement : pas de blocage propre à l'écran de réservation, le serveur reste l'autorité.
+9. Retrait d'un consentement : aucun blocage à la Task 7, ni à l'écran ni au serveur ; corrigé après la revue 2 (REV-16-021).
 10. `errors.idempotency.in_progress` ajouté (code transverse, hors liste des codes du domaine).
 11. Portail pro : l'annulation n'est pas proposée pour un rendez-vous passé ; l'administrateur ne l'a pas (POL-152).
 12. Portail pro : la vue mois garde le total et ajoute le détail par statut.
@@ -807,3 +809,151 @@ Durée de `Given_TheSeededDataset_When_Searching…` au premier passage (3 min 5
 | Cache des rendez-vous sur le téléphone | Chiffré, le coût étant faible |
 
 Retenus par défaut, annoncés à l'utilisateur sans objection reçue : liste d'attente proposée dès que la période affichée est vide ; pas d'annulation par l'administrateur d'établissement (POL-152) ; taille de l'APK Patient traitée à part.
+
+## Avancement Task 11 : documentation
+
+Rédigée avec l'assistance d'une IA (Claude Code) ; à relire. Aucun code, contrat, configuration ni test modifié. Aucun build ni test lancé (la CI locale tournait sur le dossier).
+
+**Livré** : `CLAUDE.md` (paragraphe « Réservation et notifications »), README racine, Appointment, Notification, E2E, Web et mobile, `RUNBOOKS`, DAT § 7, sécurité, statuts du catalogue, cahier de recette aligné (CT-16-031 à 034 ajoutés) et matrice. Job `integration` de `ci.yml` relu : les projets d'intégration d'Appointment et de Notification y sont. Les seuils de couverture, `planning/README.md` et les cases du plan ne sont pas modifiés.
+
+**Écarts entre les documents et le code** (signalés, non corrigés) :
+
+| Écart | Constat dans le code |
+| --- | --- |
+| D6 : « portée patient nommée et figée » (corrigé depuis, REV-16-012) | Il n'y en avait pas, ni de test d'architecture. La RLS patient repose sur `app.patient_id` et `guardianships` (`PatientRlsMigrationExtensions`). Seule la portée système `app.appointment_system` est figée (`BookingArchitectureTests`). |
+| D8 : rattrapage des fiches par `republish-directory` | La commande est `rebuild-search --republish` (`Healthy.Directory.Api/Program.cs`). |
+| Projection `guardianships` d'Appointment (comblé depuis) | Aucune commande de rattrapage ; `republish-profiles` la fournit désormais. |
+| Cahier : délai d'offre « abaissé par configuration » | Le délai de 30 minutes est une constante (`WaitlistOffer.cs`). |
+| Envois en échec | Aucune commande de rejeu. |
+
+## Avancement Task 11 : essai sur téléphone (24/12/2026)
+
+Joué par l'utilisateur sur un téléphone réel en USB (Android 12, Chrome 159), pile locale et jeu de recette ; détail et réserves dans le [cahier](../recette/iteration-16.md#campagne).
+
+- **Clé d'accès** : acceptée dans Chrome et dans l'onglet personnalisé de Seneya Pro. Le repli prévu à la Task 9 est inutile.
+- **TOTP** : le bouton ouvre l'application d'authentification ; le code est demandé à la connexion par mot de passe et avant une réinitialisation.
+- **Copie hors connexion** : à jour après un déplacement, relue après un redémarrage, absente du stockage après la déconnexion (vérifié sur le téléphone).
+- **Anomalies** ANO-16-001 à 004, corrigées dans cette itération sur décision de l'utilisateur.
+- **Demande notée pour une prochaine itération** : raccourci « Prochain rendez-vous » dans l'agenda de Seneya Pro (la semaine affichée peut être vide alors qu'un rendez-vous existe plus tard).
+
+### Correctifs mobiles après l'essai (ANO-16-001 et 002)
+
+- **Copie de l'annuaire** : `directory.cache.search` et `directory.cache.favorites` restaient dans les préférences après la déconnexion ; la recherche peut révéler un besoin de santé. Les deux sont effacées à la déconnexion, à l'expiration, à la suppression du compte et à une nouvelle connexion (`DirectorySessionCleanup`). Un compteur d'effacements (`IDirectoryCache.Generation`) empêche une réponse tardive de recréer la copie. La langue et le mode « données réduites » sont conservés.
+- **« Mes rendez-vous » hors connexion** : sans copie locale, un message propre (`IsOfflineWithoutCopy`) remplace « Aucun rendez-vous. ». Avec une copie sans rendez-vous à venir, le texte vide reste, accompagné de la date de la copie.
+- **Tests** : rouges observés avant correction (6 sur 7, puis 2 sur 14) ; ensuite 606 tests Core et 68 d'architecture réussis, relancés par l'orchestrateur ; couverture de Mobile.Core 98,6 %. Un test existant affirmait le défaut (`IsEmpty` vrai sans copie) : il est renommé `Given_NoConnectionAndNoCache_When_Loading_Then_NothingIsAffirmedAboutTheAppointments` et corrigé.
+- **Limites** : la recherche faite sans compte reste mémorisée en clair (voulu) ; une copie antérieure au correctif reste sur un appareil déjà déconnecté jusqu'à la prochaine connexion ou fin de session ; non vérifié sur téléphone.
+
+**Constats voisins, non corrigés** (lecture du code, non reproduits) :
+
+- Seneya Pro, agenda hors connexion **après un redémarrage** : la copie est conservée, mais l'écran semble rester masqué faute de jeton d'accès ; elle ne sert donc que si la coupure survient après la connexion. À vérifier sur téléphone.
+- Seneya Pro, `pro.active_establishment` : effacé par la page Compte seulement, pas à l'expiration de la session.
+- Application Patient, `deletion-cancelled-shown-at` : jamais effacé ; le bandeau « suppression annulée » pourrait être masqué pour un autre compte du même téléphone.
+
+### Seneya Pro : copie locale de l'agenda
+
+Correctif demandé par l'utilisateur le 24/12/2026. Une réponse arrivée après la déconnexion pouvait recréer la copie (horaires, statuts, codes de rendez-vous, en clair dans les préférences), et une nouvelle connexion ne l'effaçait pas. Même modèle que l'annuaire : compteur `Generation` relevé avant l'appel et vérifié à l'écriture, `AgendaSessionCleanup` branché sur la fin et le début de session. La restauration d'une session au lancement n'efface rien. Tests : 3 rouges sur 7 avant correction ; ensuite 613 tests Core et 69 d'architecture réussis, relancés par l'orchestrateur ; compilation Debug sans erreur. Non vérifié sur téléphone.
+
+### Recherche de l'annuaire et jetons du jeu de recette (ANO-16-003 et 004)
+
+- **Constat** : un praticien ou un établissement à deux sites était représenté par un site choisi sans tenir compte de la disponibilité (`DISTINCT ON` par distance, puis nom, dans `DirectorySearchReader`). Un praticien libre à 08:00 était affiché à 12:00.
+- **Règle retenue** : tris `distance` et `fee` avec position, le site le plus proche (la disponibilité départage) ; sinon, le site dont la prochaine disponibilité est la plus proche, puis la distance. Nom et identifiant du site rendent le choix stable. Les filtres s'appliquent avant ce choix.
+- **Contrat** : deux descriptions d'`openapi.yaml` corrigées (`searchDirectory`, `DirectoryEntry.siteId`), schéma inchangé ; les deux clients sont régénérés (textes seulement).
+- **Jeu de recette** : le jeton d'administration, valable 5 minutes, n'était demandé qu'une fois. `SeedTokens` renouvelle les jetons professionnels et patients 60 secondes avant leur expiration ; leur durée est inchangée et un `401` n'est pas réessayé. L'échec « tooEarly » venait du choix du site ; l'assertion n'est pas modifiée.
+- **Tests** : rouges observés (8 cas de `SearchDirectoryTests`, 2 de `SeedTokensTests`) ; ensuite intégration Directory 73 sur 73, couverture 77,3 % (seuil 77).
+- **Pile neuve** (WSL, 24/12/2026) : premier chargement `Seed` 5 sur 5 en 11 minutes ; parcours E2E 64 réussis, 0 échec, 5 ignorés (`Seed`). Un second chargement enchaîné sans pause a échoué (2 sur 5) sur la limite de débit de la Gateway (`429`) ; rejoué quelques minutes plus tard, 5 sur 5 : attendre une minute entre deux chargements.
+- **Limites** : avec `sort=fee`, le tarif est celui du site retenu, pas forcément le plus bas du praticien (déjà le cas) ; avec le tri par défaut et une position, le site affiché peut être plus loin qu'un autre site du même praticien, dans le rayon demandé.
+
+### Corrections de la revue de fin d'itération
+
+[Revue 1](../revues/iteration-16-fin-revue-1.md) : 20 points, tous retenus. Décisions de l'utilisateur (24/12/2026) : prévenir de nouveau un inscrit à chaque libération ; annuler les rendez-vous à venir d'un compte supprimé, et ceux d'un proche qui n'a pas d'autre responsable ; afficher le motif d'annulation dans le détail du rendez-vous.
+
+- **Suspension et déplacement** (001, 002) : les rendez-vous ne sont annulés que si l'administrateur le demande ; seul le patient ou son responsable déplace. Trois tests entérinaient le premier défaut : ils posent désormais `CancelUpcomingAppointments = true`, et le cas contraire est ajouté. Autres tests existants modifiés, sans affaiblissement (revue 2) : `Given_TwoWaiting_…` (deux offres ouvertes refusées, 004), `…ReschedulingOntoOwnOverlappingPeriod…` (vrai recouvrement, 014), `AgendaBrokerRoundTripTests` (`OnSitePaymentAllowed`, 017), `WaitlistViewModelTests` (inscription introuvable retirée de l'écran, 010).
+- **Liste d'attente** (003 à 006, 016) : chaque libération porte un identifiant, redonne droit à une offre et remplace l'offre restée ouverte ; aucune offre pour un créneau non réservable ; une transaction par offre dans la tâche ; une inscription échue ne bloque plus la suivante.
+- **Concurrence** (007) : jeton `xmin` sur le rendez-vous, sans nouveau verrou ; la seconde de deux modifications simultanées reçoit `appointment.invalid_transition`.
+- **Envois planifiés** (008) : une portée par envoi ; statut et bail relus et bail prolongé juste avant l'envoi ; appel au fournisseur borné à la moitié du bail.
+- **Compte supprimé** (009) : Appointment consomme `patient.account-deleted` ; rendez-vous à venir annulés, périodes libérées et offertes, inscriptions et offres closes, motifs effacés. Même traitement pour les proches anonymisés faute d'autre responsable, listés par le champ additif `AnonymisedDependentIds` (absent = vide). Un proche qui garde un responsable n'est pas touché ; les inscriptions **et les rendez-vous** pris pour lui par le compte supprimé restent adressés à ce compte (limite, REV-16-022) : ni rappel, ni SMS d'annulation à l'autre responsable.
+- **Contrat et écrans** (010, 011, 018) : `cancellationReason` rendu par `getAppointment` seulement, affiché dans le détail (web patient, application Patient, portail pro) ; l'aide de saisie dit qui lira le motif ; clé d'idempotence gardée après un `401` ou un `429`.
+- **Autres** (012, 014, 015, 017, 019) : contexte patient figé par `PatientContextArchitectureTests` (D6) ; même créneau refusé au déplacement ; portée système ouverte après les contrôles de droits ; pas de prochaine disponibilité sans paiement sur place ; commentaires corrigés.
+- **Migration** : `AddReviewFixes` (Appointment).
+
+**Critères reportés par l'itération 13 et oubliés dans le plan** ([revue 2](../revues/iteration-16-fin-revue-2.md), REV-16-021), décisions de l'utilisateur (24/12/2026) :
+
+- US-005 c1 (consentement), US-003 c1 (profil incomplet) et US-006 c2 (rendez-vous à venir avant la suppression du compte) : livrés dans cette itération (section suivante) ;
+- US-016, rendez-vous d'un patient visibles par le support : **reporté à l'itération 17**, avec les remboursements et la supervision des paiements. Lecture limitée à la date, au praticien, au lieu et au statut, consultation tracée, avis du DPO (le praticien peut révéler une spécialité).
+
+**Limites** : un SMS peut encore partir deux fois si la base ou le service s'arrête juste après l'envoi, ou si le fournisseur accepte puis signale une erreur ; à la suppression d'un compte, le SMS d'annulation part ou non selon l'ordre de traitement avec la purge du contact ; pas de nouvelle tentative en cas de collision du code de rendez-vous (risque très faible) ; l'unicité de l'offre ouverte par créneau est tenue par le code, pas par la base ; Seneya Pro n'affiche pas le motif d'annulation (aucun écran de détail).
+
+### Consentement, profil et suppression du compte (REV-16-021)
+
+**Contrat** : `409 appointment.consent_required` (appelant ; `bookAppointment`, `rescheduleAppointment`, `joinWaitlist`) et `409 appointment.profile_incomplete` avec `missingFields` (patient concerné ; `bookAppointment`, `joinWaitlist`). Le refus vient après le contrôle de portée et avant toute écriture. L'annulation reste toujours possible.
+
+**Projections d'Appointment** : tables `BookingConsents` et `BookingProfiles` (migration `AddBookingEligibility`), identifiants et noms de champs seulement, **hors RLS** (les consommateurs n'ont pas de contexte patient ; exception figée par test ; aucune route ne les expose). Le retrait est définitif pour un consentement donné. **Fermé par défaut** : consentement ou profil inconnu, réservation refusée. À `patient.account-deleted`, l'état est effacé, proches anonymisés compris, et une marque ignore les messages tardifs. Patient ajoute le champ additif `MissingFields` à quatre événements.
+
+**Rattrapages**, à jouer une fois au déploiement ([RUNBOOKS](../../RUNBOOKS.md)) : `republish-consents` (Compliance) et `republish-profiles` (Patient, qui comble aussi `guardianships`). Ni SMS ni synchronisation Keycloak. Deux accès élargis, à connaître :
+
+- Patient : cinquième motif fermé de `app.patient_system`, `ProjectionRepublish`, pour lister les identifiants ; chaque fiche est ensuite lue sous le contexte de son patient ;
+- Compliance : migration `AddConsentRepublication`, fonction `SECURITY DEFINER` qui ne rend que des identifiants de patients, et politique de lecture `consents_owner_read` réservée au rôle de migration.
+
+**Écrans** (web patient et application Patient) : message, accès direct aux consentements, au profil ou à la fiche du proche ; le patient agit lui-même, puis réessaie avec une nouvelle clé d'idempotence. La suppression du compte annonce l'annulation des rendez-vous à venir à l'échéance et propose de les annuler d'abord, sans bloquer la demande.
+
+**Mineurs de la revue 2** : commentaires (015) ; `Down` de `AddReviewFixes` garde l'offre la plus récente (023) ; retour chariot isolé (024) ; test de reprise après un échec partiel (025).
+
+**Tests** : rouges observés pour les contrôles (8 sur 11), l'alimentation (3 sur 4) et les écrans (13 web, 17 Core, 7 d'architecture mobile). Consommateurs et commande de Compliance : rouges par compilation seulement ; tests d'intégration écrits après le code. Résultats rapportés par l'implémenteur : intégration WSL Appointment 63, Patient 93, Compliance 34 ; Mobile.Core 637. Relancés par l'orchestrateur : web patient 499, architecture mobile 77.
+
+**Pile neuve** (WSL, 24/12/2026, tous les services reconstruits, volumes vides) : `Seed` 5 sur 5 deux fois, avec 70 secondes d'attente entre les deux ; parcours E2E 65 réussis, 0 échec, 5 ignorés (`Seed`), dont « consentement retiré puis rétabli ».
+
+**Tests existants modifiés** : listes figées (tables hors RLS, motifs d'accès système, contrat des événements) étendues ; patient rendu éligible par défaut dans `BookingApiTests` ; `RegisterPatientAsync` accorde les consentements ; attente des projections dans les parcours E2E et `Seed` ; `AccountDeletionViewModel` reçoit `IAppointmentApi`. Aucune assertion affaiblie.
+
+**Limites** : refus passager possible quelques secondes après une inscription ou un consentement ; un événement de profil perdu bloque jusqu'à `republish-profiles` ; `republish-consents` ne rejoue pas un retrait perdu (rejeu de la DLQ) ; web, le nouveau créneau d'un déplacement et le formulaire de liste d'attente sont à ressaisir après le détour ; un aidant ne peut pas compléter la fiche d'un proche ; le nombre de rendez-vous annoncé à la suppression inclut ceux de proches gardés par un autre responsable (le texte le précise) ; écrans mobiles non vus sur téléphone.
+
+### CI locale complète (24/12/2026)
+
+Jouée sur le dossier de travail, avant commit.
+
+- **Windows** : 11 solutions vertes (tests, couverture, format), audit, web (compilation, tests, lint), mobile (tests, couverture, format, deux APK). Écart attendu : les deux contrôles des clients générés comparent au dernier commit et restent rouges jusqu'au commit.
+- **WSL** : intégration des 9 services, Keycloak, manifestes k8s, Semgrep, pile complète et E2E (65 réussis, 5 ignorés).
+- **Collisions de compilation** : Shared a échoué dans les deux passes (fichier de sortie ouvert par une autre compilation simultanée), sans test en échec ; rejoué seul : 928 tests unitaires et d'architecture, 83 d'intégration, tous verts. Défaut du parallélisme de `ci-local.sh`, non corrigé.
+- **gitleaks** : un faux positif (motif d'annulation fictif de `CancelAndRescheduleTests`, commit 729843d) ; exception limitée au fichier et à la valeur dans `.gitleaks.toml`. Rejoué sur l'historique et sur les fichiers non commités : aucune fuite.
+- **Seuils relevés** (cliquet) : Shared 72, Inventory 89, MedicalRecords 92, Notification 90. Patient est à 90,02 % pour un seuil de 90 : marge d'une ligne environ.
+
+## Etat constate
+
+État au 24/12/2026, d'après les preuves consignées plus haut. Elles n'ont pas été rejouées pour cette rédaction.
+
+- Livré : réservation, annulation, déplacement, liste d'attente, suspensions, agenda avec rendez-vous, SMS, rappels, notifications, préférences, web, mobile, correctifs du second facteur, clés d'accès, Keycloak 26.8.4, jeu de recette.
+- Tests : unitaires, intégration (WSL) et pile complète (59 réussis à la Task 10, 64 après l'essai sur téléphone, 65 après les corrections des deux revues ; `Seed` 5 sur 5 sur pile neuve).
+- Campagne mobile jouée le 24/12/2026 ; **campagne web non jouée**. CI de la PR, images et digest Flux à constater.
+
+## Limites restantes
+
+- Motif d'annulation en texte libre : il peut contenir une donnée de santé (V11, écart assumé).
+- Le nom public d'un site dans un SMS peut évoquer une spécialité.
+- Après une fermeture de sessions, un jeton d'accès déjà émis reste valable 5 minutes au plus.
+- Aucun adaptateur d'agrégateur SMS : aucun SMS réel ne part.
+- Aucun rejeu des envois en échec.
+- La préférence `email` est enregistrée sans effet (masquée).
+- Adresse IP de la trace d'administration non vérifiée en recette.
+- Retrait d'une clé d'accès par le support non joué.
+- Jeu D18 : pas de fenêtres en ligne superposées ni de troisième patient ; certains cas demandent une préparation ou restent automatiques.
+
+## Conditions avant mise en production
+
+Liste unique. Aucune de ces conditions n'est remplie à ce jour.
+
+| N° | Condition |
+| --- | --- |
+| 1 | Base Keycloak **persistante** : sans elle, les traces d'administration conservées 5 ans sont perdues à chaque recréation. |
+| 2 | **Avis du DPO** : conservation de 5 ans, règle de rappel pour retirer un second facteur, durée de conservation des envois de Notification (les envois traités sont gardés sans limite). |
+| 3 | Régler le cas d'un **cabinet à un seul administrateur** (retrait du second facteur impossible), et définir le numéro « modifié récemment ». |
+| 4 | **Comptes d'administration nominatifs** : le compte partagé `admin` ne désigne pas la personne. |
+| 5 | Tenir le **registre manuel** des retraits : emplacement, accès et durée à fixer. |
+| 6 | Corriger les **collisions de la projection de recherche** de Directory (risque de fiche périmée). |
+| 7 | Solder la **dette de l'ancien agrégat `Notification`** (itération 18). |
+| 8 | Ramener l'**APK Patient** sous 40 Mo (49,3 Mo mesurés) ou réviser le budget. |
+| 9 | Effacer les identifiants gardés dans `sessionStorage` après une réservation interrompue (créneau, acte, patient), y compris à la déconnexion, ou accepter le risque par écrit. |
+| 10 | **Rattrapages au déploiement** : `republish-consents` puis `republish-profiles`, une fois, sur tout environnement qui contient déjà des patients ; sinon leurs réservations sont refusées ([RUNBOOKS](../../RUNBOOKS.md)). |
+| 11 | **SMS d'un proche dont un des responsables a supprimé son compte** : adresser rappels et annulations au responsable restant (REV-16-022). |
+
+## Decision de sortie
+
+**Brouillon, à décider par l'utilisateur.** Proposition : sortie vers `develop` possible après CI verte, revue de fin d'itération et campagne jouée. **Pas de mise en production** tant que les conditions ci-dessus ne sont pas levées.
