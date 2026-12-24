@@ -22,7 +22,7 @@ public sealed record DirectorySearchCriteria(
     string? Text, string? Specialty, string? Commune, string? Neighbourhood, double? Latitude, double? Longitude, double? RadiusMeters,
     DateTime? AvailableBefore, int? MaxFeeXof, bool AcceptsCmu, string? Mode, string? Gender, string Sort, int Skip, int Take);
 
-/// <summary>Ligne de résultat : le site retenu pour un praticien ou un établissement (le plus proche, sinon le premier par nom).</summary>
+/// <summary>Ligne de résultat : le site retenu pour un praticien ou un établissement (le plus proche pour les tris par distance et par tarif avec une position, sinon celui de la prochaine disponibilité la plus proche).</summary>
 public sealed record DirectorySearchRow(
     string Kind, Guid TargetId, Guid SiteId, string DisplayName, string[] SpecialtyCodes, string CommuneCode, string? NeighbourhoodCode, string? Landmark,
     double? DistanceMeters, int? FeeMinXof, bool AcceptsCmu, string[] Modes, bool Verified, DateTime? NextAvailableAt,

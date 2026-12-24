@@ -10,8 +10,9 @@ namespace Healthy.Directory.Infrastructure.Persistence;
 
 /// <summary>
 /// Lecture publique de l'annuaire dans <c>search_entries</c> (D3, D5, D6). La recherche est <b>une requête par page</b> : filtres combinables (RG-024), géographie par
-/// distance PostGIS (RG-022), texte sans accents (vecteur français, puis similarité de trigrammes pour une faute légère, RG-023), regroupement par praticien (le site le
-/// plus proche, ou le premier par nom sans position), tri (RG-021) et pagination (RG-027). Le SQL est assemblé à partir de fragments constants : toutes les valeurs
+/// distance PostGIS (RG-022), texte sans accents (vecteur français, puis similarité de trigrammes pour une faute légère, RG-023), regroupement par praticien ou établissement
+/// (le site retenu suit les critères du tri : le plus proche pour <c>distance</c> et <c>fee</c> avec une position, sinon celui de la prochaine disponibilité la plus proche),
+/// tri (RG-021) et pagination (RG-027). Le SQL est assemblé à partir de fragments constants : toutes les valeurs
 /// passent par des paramètres. Seuil de similarité : <c>Directory:Search:SimilarityThreshold</c> (0,5 par défaut).
 /// </summary>
 internal sealed class DirectorySearchReader(DirectoryDbContext context, IConfiguration configuration) : IDirectorySearchReader
@@ -97,9 +98,15 @@ internal sealed class DirectorySearchReader(DirectoryDbContext context, IConfigu
             _ => "\"NextAvailableAt\" NULLS LAST, \"DistanceMeters\" NULLS LAST, \"NameNormalized\", \"TargetId\""
         };
 
+        // Site qui représente une entrée à plusieurs sites (après les filtres) : par distance (tris « distance » et « fee » avec une position), la disponibilité départageant les
+        // égalités ; sinon par disponibilité (sans disponibilité en dernier) puis distance, nulle sans position. Nom et identifiant du site rendent le choix stable.
+        var pickOrder = hasPosition && criteria.Sort is "distance" or "fee"
+            ? "\"DistanceMeters\" NULLS LAST, \"NextAvailableAt\" NULLS LAST"
+            : "\"NextAvailableAt\" NULLS LAST, \"DistanceMeters\" NULLS LAST";
+
         var sql = new StringBuilder()
             .Append("WITH filtered AS (SELECT s.*, ").Append(distance).Append(" AS \"DistanceMeters\" FROM \"SearchEntries\" s WHERE ").Append(string.Join(" AND ", conditions)).Append("), ")
-            .Append("picked AS (SELECT DISTINCT ON (\"Kind\", \"TargetId\") * FROM filtered ORDER BY \"Kind\", \"TargetId\", \"DistanceMeters\" NULLS LAST, \"SiteName\", \"SiteId\") ")
+            .Append("picked AS (SELECT DISTINCT ON (\"Kind\", \"TargetId\") * FROM filtered ORDER BY \"Kind\", \"TargetId\", ").Append(pickOrder).Append(", \"SiteName\", \"SiteId\") ")
             .Append("SELECT \"Kind\", \"TargetId\", \"SiteId\", \"DisplayName\", \"SpecialtyCodes\", \"CommuneCode\", \"NeighbourhoodCode\", \"Landmark\", \"DistanceMeters\", \"FeeMinXof\", ")
             .Append("\"AcceptsCmu\", \"Modes\", \"Verified\", \"NextAvailableAt\", \"Latitude\", \"Longitude\", count(*) OVER() AS \"Total\" FROM picked ORDER BY ").Append(order)
             .Append(" OFFSET @skip LIMIT @take").ToString();
