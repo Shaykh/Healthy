@@ -49,6 +49,23 @@ describe('registration guards (D4, D11)', () => {
     expect(await run(registrationGuard)).toBe(true);
   });
 
+  it('Given_ABookingAddress_When_RegistrationIsMissing_Then_TheChoiceIsKeptForTheEndOfRegistration', async () => {
+    state.consents = false;
+
+    await TestBed.runInInjectionContext(() => registrationGuard({} as ActivatedRouteSnapshot, { url: '/rendez-vous/reserver?slotId=s' } as RouterStateSnapshot));
+
+    expect(sessionStorage.getItem('hy.patient.returnUrl')).toBe('/rendez-vous/reserver?slotId=s');
+  });
+
+  it('Given_AnotherScreen_When_RegistrationIsMissing_Then_NothingIsKept', async () => {
+    sessionStorage.clear();
+    state.consents = false;
+
+    await TestBed.runInInjectionContext(() => registrationGuard({} as ActivatedRouteSnapshot, { url: '/profile' } as RouterStateSnapshot));
+
+    expect(sessionStorage.getItem('hy.patient.returnUrl')).toBeNull();
+  });
+
   it('Given_ALoadError_When_OpeningAProtectedScreen_Then_AllowedSoTheScreenShowsTheError', async () => {
     state.registered = false;
     state.error = 'boom';

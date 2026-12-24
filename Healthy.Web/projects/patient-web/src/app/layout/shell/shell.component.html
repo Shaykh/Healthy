@@ -20,6 +20,9 @@
     </nav>
     @if (session.complete()) {
       <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
+        <a routerLink="/rendez-vous" routerLinkActive="shell__link--active">{{ 'shell.nav.appointments' | transloco }}</a>
+        <a routerLink="/notifications" routerLinkActive="shell__link--active">{{ 'shell.nav.notifications' | transloco }}</a>
+        <a routerLink="/preferences" routerLinkActive="shell__link--active">{{ 'shell.nav.preferences' | transloco }}</a>
         <a routerLink="/profile" routerLinkActive="shell__link--active">{{ 'shell.nav.profile' | transloco }}</a>
         <a routerLink="/dependents" routerLinkActive="shell__link--active">{{ 'shell.nav.dependents' | transloco }}</a>
         <a routerLink="/consents" routerLinkActive="shell__link--active">{{ 'shell.nav.consents' | transloco }}</a>

@@ -1,4 +1,4 @@
-import { abidjanDayKey, abidjanTime, addDays, dayStartIso } from './abidjan-time';
+import { abidjanDateLong, abidjanDayKey, abidjanTime, addDays, dayStartIso } from './abidjan-time';
 
 describe('abidjan-time (RG-048)', () => {
   it('Given_AnInstant_When_DayKeyIsComputed_Then_TheAbidjanLocalDateIsReturned', () => {
@@ -19,5 +19,11 @@ describe('abidjan-time (RG-048)', () => {
 
   it('Given_ADayKey_When_StartIsComputed_Then_ItIsMidnightInAbidjan', () => {
     expect(dayStartIso('2026-12-22')).toBe('2026-12-22T00:00:00.000Z');
+  });
+});
+
+describe('abidjanDateLong', () => {
+  it('Given_AnInstant_When_Formatted_Then_WeekdayDayMonthAndYearInAbidjanTime', () => {
+    expect(abidjanDateLong('2026-12-30T23:30:00Z', 'fr')).toBe('mercredi 30 décembre 2026');
   });
 });

@@ -15,7 +15,10 @@
       "accountDeletion": "Delete my account",
       "search": "Find a professional",
       "coverage": "CMU coverage",
-      "favorites": "My favorites"
+      "favorites": "My favorites",
+      "appointments": "My appointments",
+      "notifications": "Notifications",
+      "preferences": "Preferences"
     },
     "deletionCancelled": {
       "title": "Deletion cancelled",
@@ -56,7 +59,13 @@
     "professional": "Professional",
     "establishment": "Establishment",
     "coverage": "CMU coverage",
-    "favorites": "My favorites"
+    "favorites": "My favorites",
+    "appointments": "My appointments",
+    "booking": "Booking",
+    "offer": "Open time slot",
+    "appointment": "Appointment",
+    "notifications": "Notifications",
+    "preferences": "Preferences"
   },
   "form": {
     "required": "This field is required.",
@@ -388,8 +397,11 @@
       "chooseAct": "Choose an act to see the slots.",
       "slotsNoAct": "No act can be booked online: there is no slot to offer.",
       "slotsOffline": "You are offline: slots are not shown (they could be out of date). Reconnect to see them.",
-      "bookingSoon": "Booking available soon.",
-      "selectedSlot": "Selected slot: {{when}} {{site}} (Abidjan time)"
+      "selectedSlot": "Selected slot: {{when}} {{site}} (Abidjan time)",
+      "book": "Book this time slot",
+      "bookingSignIn": "You need to sign in to book.",
+      "conditionsTitle": "Booking terms",
+      "bookingUnavailable": "Online booking will soon be available for this establishment."
     },
     "establishment": {
       "title": "Establishment record",
@@ -436,5 +448,118 @@
       "missing": "The CMU catalogue has not been published yet. Check back later.",
       "loadError": "The catalogue could not be loaded."
     }
+  },
+  "appointments": {
+    "me": "Me",
+    "personLabel": "For whom",
+    "everyone": "Everyone",
+    "onSite": "Payment on site",
+    "fee": "Fee: XOF {{fee}}",
+    "paymentTitle": "Payment",
+    "booking": {
+      "title": "Appointment summary",
+      "offerTitle": "A time slot has opened up",
+      "offerExpiry": "Offer valid until {{time}}. The slot stays open to everyone: the first to book gets it.",
+      "patient": "Patient",
+      "practitioner": "Practitioner",
+      "place": "Place",
+      "when": "Date and time",
+      "cancellationTitle": "Cancellation terms",
+      "cancellation": "Free cancellation up to {{hours}} h before the appointment. After that you can still cancel; with payment on site nothing is charged.",
+      "confirm": "Confirm the appointment",
+      "booked": "Appointment confirmed, code {{code}}.",
+      "missing": "First choose a time slot on a practitioner’s profile.",
+      "search": "Find a practitioner",
+      "backToProfile": "Back to the profile",
+      "mine": "My appointments",
+      "noAlternative": "No other nearby time slot is offered: go back to the practitioner’s profile to choose one.",
+      "alternatives": "Next time slots"
+    },
+    "mine": {
+      "title": "My appointments",
+      "intro": "Your appointments and your relatives’, in Abidjan time.",
+      "upcoming": "Upcoming",
+      "past": "Past and cancelled",
+      "emptyUpcoming": "No upcoming appointment.",
+      "emptyPast": "No past appointment.",
+      "search": "Find a practitioner",
+      "detail": "View details",
+      "more": "Show more"
+    },
+    "detail": {
+      "title": "Appointment details",
+      "back": "My appointments",
+      "address": "Address",
+      "freeUntil": "Free cancellation until {{date}} at {{time}}.",
+      "cancel": "Cancel the appointment",
+      "move": "Reschedule",
+      "calendar": "Add to calendar",
+      "share": "Copy the link to the practitioner’s profile",
+      "cancelTitle": "Cancel this appointment?",
+      "lateWarning": "The free cancellation period has passed. You can still cancel; with payment on site nothing is charged.",
+      "reason": "Reason (optional)",
+      "reasonHint": "Do not write any medical information.",
+      "confirmCancel": "Confirm cancellation",
+      "keep": "Close",
+      "cancelled": "Appointment cancelled.",
+      "cancelledBy": {
+        "patient": "Cancelled by you or your guardian.",
+        "establishment": "Cancelled by the establishment."
+      },
+      "moveTitle": "Choose a new time slot",
+      "moveHint": "Same practitioner, same act, in the same establishment. The cancellation terms apply.",
+      "newSlot": "New time slot: {{when}}",
+      "confirmMove": "Confirm the new time",
+      "moved": "Appointment rescheduled.",
+      "unchanged": "Your original appointment is kept."
+    },
+    "calendar": {
+      "title": "Seneya appointment"
+    },
+    "waitlist": {
+      "title": "Waiting list",
+      "mine": "My registrations",
+      "join": "Tell me when a time slot opens up",
+      "from": "From (optional)",
+      "to": "Until (optional)",
+      "submit": "Register",
+      "cancel": "Close",
+      "joined": "You are on the waiting list. A text message will tell you if a time slot opens up.",
+      "seeMine": "View my registrations",
+      "completeFirst": "First finish your registration.",
+      "completeLink": "Finish my registration",
+      "empty": "No waiting list registration.",
+      "window": "From {{from}} to {{to}}",
+      "windowFrom": "From {{from}}",
+      "windowTo": "Until {{to}}",
+      "leave": "Remove me",
+      "leaveHeader": "Leave the waiting list?",
+      "leaveMessage": "You will no longer receive offers from this practitioner.",
+      "removed": "Registration removed."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "The messages sent by text, kept here.",
+    "unread": "Unread",
+    "markRead": "Mark as read",
+    "openAppointment": "View the appointment",
+    "openOffer": "View the offer",
+    "empty": "No notification.",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "preferences": {
+    "title": "Notification preferences",
+    "intro": "Choose the optional messages.",
+    "optionalTitle": "Your choice",
+    "reminders": "Text reminders (the day before and 2 h before the appointment)",
+    "mandatoryTitle": "Text messages always sent",
+    "mandatoryHint": "These text messages cannot be turned off.",
+    "confirmation": "Appointment confirmation",
+    "cancellation": "Appointment cancellation",
+    "reschedule": "Appointment rescheduling",
+    "save": "Save",
+    "saved": "Preferences saved."
   }
 }

@@ -1,5 +1,7 @@
 export * from './abidjan-time';
 export * from './agenda-day.component';
+export * from './appointment-card.component';
+export * from './appointment-status';
 export * from './breadcrumb.component';
 export * from './confirm-dialog.component';
 export * from './confirm.service';

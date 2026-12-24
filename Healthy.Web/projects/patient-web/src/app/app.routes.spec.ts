@@ -207,11 +207,44 @@ describe('registration flow routing (D4, D11)', () => {
 
     const { el, harness } = await navigate('/consents');
     expect(harness.routeNativeElement?.querySelector('hy-consents')).not.toBeNull();
-    expect(el.querySelectorAll('nav.shell__nav a').length).toBe(4);
+    expect(el.querySelectorAll('nav.shell__nav a').length).toBe(7);
 
     await harness.navigateByUrl('/account-deletion');
     expect(harness.routeNativeElement?.querySelector('hy-account-deletion')).not.toBeNull();
     await harness.navigateByUrl('/onboarding/consents');
     expect(harness.routeNativeElement?.querySelector('hy-onboarding-consents')).toBeNull();
+  });
+});
+
+describe('routes de la réservation (itération 16)', () => {
+  it('Given_TheReservedRoutes_When_Loaded_Then_EachScreenComponentIsProvided', async () => {
+    const reserved = routes[0].children?.find((route) => route.path === '' && route.canActivate);
+    const screens = (reserved?.children ?? []).filter((route) => route.loadComponent);
+
+    const loaded = await Promise.all(screens.map((route) => route.loadComponent?.() as Promise<unknown>));
+
+    expect(loaded.every((component) => typeof component === 'function')).toBe(true);
+    expect(loaded.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it.each([
+    ['rendez-vous', false],
+    ['rendez-vous/reserver', false],
+    ['rendez-vous/offre/:offerId', false],
+    ['rendez-vous/:id', false],
+    ['notifications', false],
+    ['preferences', false],
+  ])('Given_TheRoutes_When_Read_Then_%s_IsReservedToARegisteredPatient', (path) => {
+    const reserved = routes[0].children?.find((route) => route.path === '' && route.canActivate);
+    const child = reserved?.children?.find((route) => route.path === path);
+
+    expect(child?.canActivate).toHaveLength(1);
+    expect(child?.data?.['breadcrumb']).toBeTruthy();
+  });
+
+  it('Given_TheRoutes_When_Read_Then_TheFixedPathsPrecedeTheIdentifier', () => {
+    const paths = routes[0].children?.find((route) => route.path === '' && route.canActivate)?.children?.map((route) => route.path) ?? [];
+
+    expect(paths.indexOf('rendez-vous/reserver')).toBeLessThan(paths.indexOf('rendez-vous/:id'));
   });
 });

@@ -316,7 +316,13 @@
     "intro": "Your establishment’s booking, payment and reminder rules; each change creates a new version.",
     "cardTitle": "Current settings"
   },
+  "sessionClosed": {
+    "message": "Your session has ended. Sign in again to continue: two-factor authentication may be required.",
+    "signIn": "Sign in again"
+  },
   "invitation": {
+    "alreadyAccepted": "Invitation already accepted.",
+    "openEstablishment": "Open my establishment",
     "title": "Invitation",
     "invalidLink": "This invitation link is invalid.",
     "forEmail": "Invitation addressed to {{email}}.",
@@ -431,6 +437,17 @@
       "errors": {
         "order": "The end must be after the start."
       }
+    },
+    "appointment": {
+      "title": "Appointment",
+      "close": "Close the appointment",
+      "notFound": "This appointment is no longer in the agenda for this day.",
+      "reason": "Reason for the cancellation (optional)",
+      "reasonHint": "The patient can read this reason. Do not enter any medical information.",
+      "cancel": "Cancel the appointment",
+      "confirmHeader": "Cancel the appointment",
+      "confirmMessage": "The patient will be informed by SMS and the time will be offered again. Do not enter any medical information in the reason. Confirm the cancellation?",
+      "cancelled": "Appointment cancelled."
     }
   }
 }

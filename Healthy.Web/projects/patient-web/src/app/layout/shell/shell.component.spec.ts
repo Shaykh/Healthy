@@ -17,7 +17,7 @@ const EN = {
     footer: '© {{year}} Seneya. All rights reserved.',
     navigation: 'Main navigation',
     directoryNavigation: 'Directory navigation',
-    nav: { search: 'Find a professional', coverage: 'CMU coverage', favorites: 'My favorites', profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
+    nav: { search: 'Find a professional', coverage: 'CMU coverage', favorites: 'My favorites', appointments: 'My appointments', notifications: 'Notifications', preferences: 'Preferences', profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
     deletionCancelled: { title: 'Deletion cancelled', text: 'Cancelled on {{date}}.', close: 'Close' },
     consentsWithdrawn: { title: 'Consent withdrawn', text: 'Only searching is available.', link: 'Manage my consents' },
   },
@@ -131,11 +131,14 @@ describe('ShellComponent', () => {
     expect(localStorage.getItem(TRANSLATION_STORAGE_LANG_KEY)).toBeNull();
   });
 
-  it('Given_ACompleteRegistration_When_Rendered_Then_TheNavigationListsTheFourScreens', async () => {
+  it('Given_ACompleteRegistration_When_Rendered_Then_TheNavigationListsTheScreensOfTheAccount', async () => {
     const el = await create({ complete: true });
 
     const links = Array.from(el.querySelectorAll('nav.shell__nav a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
     expect(links).toEqual([
+      ['My appointments', '/rendez-vous'],
+      ['Notifications', '/notifications'],
+      ['Preferences', '/preferences'],
       ['My profile', '/profile'],
       ['My dependents', '/dependents'],
       ['My consents', '/consents'],
