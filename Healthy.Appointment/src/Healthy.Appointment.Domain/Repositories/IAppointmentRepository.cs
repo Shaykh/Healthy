@@ -27,12 +27,18 @@ public interface IAppointmentRepository
     /// <summary>Rendez-vous de l'établissement actif dans <c>[from, to)</c>, pour les praticiens donnés ou, si <see langword="null"/>, tous (agenda, D9).</summary>
     Task<IReadOnlyList<AppointmentAggregate>> ListByRangeAsync(IReadOnlyCollection<Guid>? professionalIds, DateTime from, DateTime to, CancellationToken cancellationToken = default);
 
-    /// <summary>Rendez-vous actifs à venir de l'établissement actif, pour un praticien ou, si <see langword="null"/>, tous (suspension, D10).</summary>
     /// <summary>
     /// <b>Sous la portée système, motif <c>ProfessionalSuspension</c></b> (toutes les lignes, sans établissement actif) : établissements où le praticien a au moins un rendez-vous actif à venir, retrouvés par les rendez-vous eux-mêmes
     /// (D10 : une plage supprimée depuis la réservation ne doit pas soustraire le rendez-vous à l'annulation).
     /// </summary>
     Task<IReadOnlyList<Guid>> ListEstablishmentsWithUpcomingActiveAsync(Guid professionalId, DateTime now, CancellationToken cancellationToken = default);
 
+    /// <summary>Rendez-vous actifs à venir de l'établissement actif, pour un praticien ou, si <see langword="null"/>, tous (suspension, D10).</summary>
     Task<IReadOnlyList<AppointmentAggregate>> ListUpcomingActiveAsync(Guid? professionalId, DateTime now, CancellationToken cancellationToken = default);
+
+    /// <summary><b>Sous la portée système, motif <c>AccountDeletion</c></b> : établissements où le patient a au moins un rendez-vous, quel qu'en soit le statut.</summary>
+    Task<IReadOnlyList<Guid>> ListEstablishmentsOfPatientAsync(Guid patientId, CancellationToken cancellationToken = default);
+
+    /// <summary>Tous les rendez-vous du patient dans l'établissement donné, du plus ancien au plus récent (suppression de compte).</summary>
+    Task<IReadOnlyList<AppointmentAggregate>> ListOfPatientAsync(Guid patientId, Guid establishmentId, CancellationToken cancellationToken = default);
 }

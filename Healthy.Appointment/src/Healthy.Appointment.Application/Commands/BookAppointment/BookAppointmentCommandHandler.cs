@@ -23,6 +23,7 @@ namespace Healthy.Appointment.Application.Commands.BookAppointment;
 public sealed class BookAppointmentCommandHandler(
     ICurrentUser user,
     IAccessGuard guard,
+    IBookingEligibility eligibility,
     IBookingPlanner planner,
     IAppointmentRepository appointments,
     IAgendaRepository agenda,
@@ -46,6 +47,13 @@ public sealed class BookAppointmentCommandHandler(
         var patientId = command.PatientId ?? caller;
         if ((await guard.IsSelfOrGuardianAsync(patientId, cancellationToken)).IsFailure)
             return Result.Failure<AppointmentResponse>(BookingErrors.PatientNotFound());
+
+        // US-005 c1 (consentement de l'appelant) puis US-003 c1 (profil du patient concerné) : après la portée, avant toute écriture.
+        var eligible = await eligibility.CheckConsentAsync(caller, cancellationToken);
+        if (eligible.IsSuccess)
+            eligible = await eligibility.CheckProfileAsync(patientId, cancellationToken);
+        if (eligible.IsFailure)
+            return Result.Failure<AppointmentResponse>(eligible.Error);
         if (command.PaymentMode == AppointmentPaymentMode.Online)
             return Result.Failure<AppointmentResponse>(BookingErrors.PaymentModeUnavailable());
 
@@ -71,7 +79,11 @@ public sealed class BookAppointmentCommandHandler(
 
         var planned = await planner.PlanAsync(target.Value, command.ProfessionalId, command.SiteId, start, command.SlotId, null, cancellationToken);
         if (planned.IsFailure)
-            return Result.Failure<AppointmentResponse>(planned.Error);
+        {
+            // US-037 c2 : avec une offre, un créneau déjà pris donne « offre prise », que la course soit perdue avant ou pendant l'enregistrement.
+            var taken = offer is not null && planned.Error.Code == "appointment.slot_unavailable";
+            return Result.Failure<AppointmentResponse>(taken ? BookingErrors.OfferTaken() : planned.Error);
+        }
 
         Result<AppointmentResponse> outcome;
         using (accessor.Use(target.Value.EstablishmentId, caller))

@@ -41,6 +41,9 @@ public interface IPatientAccountRepository
     /// <summary>Numéro de patient suivant (<c>PAT-AAAA-NNNNN</c>), par le compteur annuel de <see cref="IPatientRepository"/>.</summary>
     Task<string> NextPatientNumberAsync(int year, CancellationToken cancellationToken = default);
 
+    /// <summary>Identifiants de tous les patients non supprimés (rattrapage des projections) ; <b>portée système</b> requise.</summary>
+    Task<IReadOnlyList<Guid>> ListNotDeletedIdsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Ajoute un patient (personne à charge ou titulaire de compte).</summary>
     Task AddAsync(PatientAggregate patient, CancellationToken cancellationToken = default);
 

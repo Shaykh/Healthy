@@ -122,7 +122,19 @@ public sealed class BookingModelAndMigrationTests
 
         // Exceptions figées : technique (outbox, idempotence), transverse (ProfessionalStates, décision du 21/12/2026), publiques (Listings, D8) et projection des liens de
         // responsabilité (guardianships, comme dans Compliance : la politique patient la lit, la mettre sous RLS créerait une dépendance circulaire ; écart à V13 à valider).
-        withoutRls.ShouldBe(["Listings", "OutboxMessages", "ProcessedIntegrationMessages", "ProfessionalStates", "guardianships"]);
+        // BookingConsents et BookingProfiles (AddBookingEligibility) : identifiants et noms de champs seulement, alimentés par des consommateurs sans contexte patient ni établissement,
+        // lus par les seuls gestionnaires de réservation et exposés par aucune route.
+        withoutRls.ShouldBe(["BookingConsents", "BookingProfiles", "Listings", "OutboxMessages", "ProcessedIntegrationMessages", "ProfessionalStates", "guardianships"]);
+    }
+
+    [Fact]
+    public void Given_EligibilityMigration_When_ReadingOperations_Then_OnlyIdentifiersAndFieldNames()
+    {
+        var tables = new AddBookingEligibility().UpOperations.OfType<CreateTableOperation>().ToDictionary(op => op.Name, op => op.Columns.Select(c => c.Name).Order(StringComparer.Ordinal).ToList());
+
+        tables.Keys.Order(StringComparer.Ordinal).ShouldBe(["BookingConsents", "BookingProfiles"]);
+        tables["BookingConsents"].ShouldBe(["ConsentId", "PatientId", "Revoked"]);
+        tables["BookingProfiles"].ShouldBe(["Erased", "LastEventAt", "MissingFields", "PatientId"]);
     }
 
     [Fact]

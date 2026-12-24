@@ -139,7 +139,8 @@ public sealed class BookingRepositoriesTests : IDisposable
         await _waitlist.AddOfferAsync(offer);
         await _context.SaveChangesAsync();
 
-        (await _waitlist.ListCandidatesAsync(_professional, slotStart, slotId, Now)).Select(e => e.Id).ShouldBe([first.Id, second.Id]);
+        (await _waitlist.ListCandidatesAsync(_professional, slotStart, slotId, Guid.Empty, Now)).Select(e => e.Id).ShouldBe([first.Id, second.Id]);
+        (await _waitlist.ListCandidatesAsync(_professional, slotStart, slotId, Guid.NewGuid(), Now)).Select(e => e.Id).ShouldContain(offered.Id); // nouvelle libération
         (await _waitlist.GetEntryAsync(first.Id)).ShouldBe(first);
         (await _waitlist.GetOfferAsync(offer.Id)).ShouldBe(offer);
         (await _waitlist.GetOfferAsync(Guid.NewGuid())).ShouldBeNull();

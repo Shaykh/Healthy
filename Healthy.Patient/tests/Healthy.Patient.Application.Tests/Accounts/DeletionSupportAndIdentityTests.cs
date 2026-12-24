@@ -211,6 +211,8 @@ public sealed class DeletionSupportAndIdentityTests
         shared.FirstName.ShouldBe("Shared");
         _w.Outbox.Keys.Count(k => k == "patient.dependent-removed").ShouldBe(2);
         _w.Outbox.Single<PatientAccountDeletedIntegrationEvent>("patient.account-deleted").PatientId.ShouldBe(account.Id);
+        // REV-16-009 : seul le proche anonymisé est listé ; celui qui garde un autre responsable ne l'est pas.
+        _w.Outbox.Single<PatientAccountDeletedIntegrationEvent>("patient.account-deleted").AnonymisedDependentIds.ShouldBe([sole.Id]);
         _w.Repository.Requests.Single().ExecutedAt.ShouldNotBeNull();
         _w.Repository.Requests.Single().KeycloakUserId.ShouldBe("kc-1");
     }
@@ -242,6 +244,19 @@ public sealed class DeletionSupportAndIdentityTests
         (await processor.ProcessAsync(account.Id, CancellationToken.None)).ShouldBeTrue();
 
         unitOfWork.Snapshots.ShouldBe(["Deleted|1", "Deleted|0"]);
+        _w.Outbox.Single<PatientAccountDeletedIntegrationEvent>("patient.account-deleted").AnonymisedDependentIds.ShouldBe([sole.Id]); // REV-16-009 : seul responsable
+    }
+
+    [Fact] // REV-16-009 : aucun proche
+    public async Task Given_NoDependent_When_Processing_Then_NoAnonymisedDependentIsListed()
+    {
+        var account = SignedInAccount();
+        (await Request().HandleAsync(new RequestAccountDeletionCommand(), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+        _w.Time.Now = AccountWorld.Now.AddDays(31);
+
+        (await Processor(new PassThroughDue(_w)).ProcessAsync(account.Id, CancellationToken.None)).ShouldBeTrue();
+
+        _w.Outbox.Single<PatientAccountDeletedIntegrationEvent>("patient.account-deleted").AnonymisedDependentIds.ShouldBeEmpty();
     }
 
     [Fact]

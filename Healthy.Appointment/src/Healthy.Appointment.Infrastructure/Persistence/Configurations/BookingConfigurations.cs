@@ -17,6 +17,30 @@ internal sealed class ListingEntryConfiguration : IEntityTypeConfiguration<Listi
     }
 }
 
+/// <summary>Consentements au traitement des données projetés : identifiants seulement, hors RLS (exception figée par <c>BookingModelAndMigrationTests</c>).</summary>
+internal sealed class BookingConsentConfiguration : IEntityTypeConfiguration<BookingConsent>
+{
+    public void Configure(EntityTypeBuilder<BookingConsent> builder)
+    {
+        builder.ToTable("BookingConsents");
+        builder.HasKey(c => c.ConsentId);
+        builder.Property(c => c.ConsentId).ValueGeneratedNever();
+        builder.HasIndex(c => c.PatientId);
+    }
+}
+
+/// <summary>Champs de profil manquants projetés (noms seulement) : hors RLS (exception figée par <c>BookingModelAndMigrationTests</c>).</summary>
+internal sealed class BookingProfileConfiguration : IEntityTypeConfiguration<BookingProfile>
+{
+    public void Configure(EntityTypeBuilder<BookingProfile> builder)
+    {
+        builder.ToTable("BookingProfiles");
+        builder.HasKey(p => p.PatientId);
+        builder.Property(p => p.PatientId).ValueGeneratedNever();
+        builder.Property(p => p.LastEventAt).HasColumnType("timestamp with time zone");
+    }
+}
+
 /// <summary>Inscriptions à la liste d'attente (D12) : RLS par patient ; une seule inscription active par patient et praticien.</summary>
 internal sealed class WaitlistEntryConfiguration : IEntityTypeConfiguration<WaitlistEntry>
 {
@@ -35,7 +59,7 @@ internal sealed class WaitlistEntryConfiguration : IEntityTypeConfiguration<Wait
     }
 }
 
-/// <summary>Offres de créneau libéré (D12) : RLS par patient, portée système pour la création et la tâche d'échéance ; une offre par créneau et inscription.</summary>
+/// <summary>Offres de créneau libéré (D12) : RLS par patient, portée système pour la création et la tâche d'échéance ; une offre par inscription, créneau et libération.</summary>
 internal sealed class WaitlistOfferConfiguration : IEntityTypeConfiguration<WaitlistOffer>
 {
     public void Configure(EntityTypeBuilder<WaitlistOffer> builder)
@@ -51,7 +75,8 @@ internal sealed class WaitlistOfferConfiguration : IEntityTypeConfiguration<Wait
         builder.Property(o => o.ExpiresAt).HasColumnType("timestamp with time zone");
         builder.Property(o => o.CreatedBy).HasMaxLength(255);
         builder.Property(o => o.UpdatedBy).HasMaxLength(255);
-        builder.HasIndex(o => new { o.EntryId, o.SlotId }).IsUnique();
+        builder.HasIndex(o => new { o.EntryId, o.SlotId, o.ReleaseId }).IsUnique();
+        builder.HasIndex(o => new { o.SlotId, o.Status });
         builder.HasIndex(o => new { o.Status, o.ExpiresAt });
     }
 }

@@ -164,10 +164,13 @@ public sealed class CancelAndRescheduleTests
     [Fact]
     public async Task Given_Appointment_When_ReschedulingOntoOwnOverlappingPeriod_Then_Accepted()
     {
-        var a = await _w.BookedAsync();
-        var same = _w.SlotStart;
+        var a = await _w.BookedAsync(start: _w.SlotStart.AddMinutes(30));
+        // L'acte passe à 45 minutes : le créneau de 08:00 (08:00-08:45) recoupe le rendez-vous de 08:30 sans lui être identique.
+        _w.Agenda.Repository.AllActs.RemoveAll(x => x.Id == _w.Act);
+        _w.Agenda.Repository.AllActs.Add(AgendaAct.Create(_w.Act, _w.Clinic, _w.Professional, "Consultation", 45, true, false, AgendaWorld.Now, feeXof: 5000));
+        var overlapping = _w.SlotStart;
 
-        var result = await _w.RescheduleHandler().HandleAsync(new RescheduleAppointmentCommand(a.Id, _w.Professional, _w.Site, _w.Act, same, SlotId.Create(_w.Professional, _w.Site, _w.Act, same)), CancellationToken.None);
+        var result = await _w.RescheduleHandler().HandleAsync(new RescheduleAppointmentCommand(a.Id, _w.Professional, _w.Site, _w.Act, overlapping, SlotId.Create(_w.Professional, _w.Site, _w.Act, overlapping)), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
     }

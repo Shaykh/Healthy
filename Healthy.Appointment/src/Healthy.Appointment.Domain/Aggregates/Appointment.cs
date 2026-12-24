@@ -151,6 +151,9 @@ public sealed class Appointment : AggregateRoot, IEstablishmentScoped, IPatientS
         return Result.Success();
     }
 
+    /// <summary>Efface le motif d'annulation (suppression du compte du patient, RG-007).</summary>
+    public void EraseCancellationReason() => CancellationReason = null;
+
     /// <summary>
     /// Déplace le rendez-vous vers un autre créneau du même praticien et du même acte (V3) : identifiant et code inchangés (RG-037). Seul un rendez-vous <c>confirmed</c> et à venir se déplace.
     /// Lève <see cref="AppointmentRescheduledEvent"/>.
@@ -163,6 +166,9 @@ public sealed class Appointment : AggregateRoot, IEstablishmentScoped, IPatientS
             return Result.Failure(BookingErrors.InvalidTransition("A past appointment cannot be rescheduled."));
         if (end <= start)
             return Result.Failure(BookingErrors.InvalidSlot("The end of the appointment must be after its start."));
+
+        if (siteId == SiteId && DateTime.SpecifyKind(start, DateTimeKind.Utc) == Start)
+            return Result.Failure(BookingErrors.InvalidSlot("The new slot is the current slot of the appointment."));
 
         var oldStart = Start;
         var oldEnd = End;

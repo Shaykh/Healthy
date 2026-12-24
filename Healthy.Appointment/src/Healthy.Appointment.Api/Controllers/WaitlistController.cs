@@ -45,9 +45,10 @@ public sealed class WaitlistController : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyList<WaitlistEntryResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ListMine(
         [FromServices] IQueryHandler<ListMyWaitlistEntriesQuery, Result<IReadOnlyList<WaitlistEntryResponse>>> handler,
+        [FromQuery] Guid? patientId,
         CancellationToken cancellationToken)
     {
-        var result = await handler.HandleAsync(new ListMyWaitlistEntriesQuery(), cancellationToken);
+        var result = await handler.HandleAsync(new ListMyWaitlistEntriesQuery(patientId), cancellationToken);
         return result.IsFailure ? result.Error.ToObjectResult() : Ok(result.Value);
     }
 

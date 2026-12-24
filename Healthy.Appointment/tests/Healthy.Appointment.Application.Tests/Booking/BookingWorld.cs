@@ -29,6 +29,8 @@ public sealed class BookingWorld
     public FakeListingRepository Listings { get; } = new();
     public FakeWaitlistRepository Waitlist { get; } = new();
     public FakeGuardianships Guardianships { get; } = new();
+    public FakeBookingEligibilityRepository Eligibility { get; } = new();
+    public BookingEligibility EligibilityChecks => new(Eligibility);
     public FakePatientLock PatientLock { get; } = new();
     public FakeSystemAccess SystemAccess { get; } = new();
     public CapturingLoggerFactory Loggers { get; } = new();
@@ -50,9 +52,11 @@ public sealed class BookingWorld
     {
         Appointments = new FakeAppointmentRepository(Agenda.Context);
         Dispatcher = new RoutingDomainEventDispatcher(Agenda.Outbox, Loggers);
-        Offers = new WaitlistOfferService(Waitlist, Agenda.Outbox, Agenda.Clock);
         Planner = new BookingPlanner(Agenda.Windows, Agenda.Repository, Listings, Agenda.Context, Agenda.Options, Agenda.Clock);
+        Offers = new WaitlistOfferService(Waitlist, Planner, Agenda.Outbox, Agenda.Clock);
         Guardianships.Add(Patient, Dependent);
+        foreach (var patient in new[] { Patient, Dependent, Stranger })
+            Eligibility.Allow(patient);
 
         Agenda.Repository.AllActs.RemoveAll(a => a.Id == Act);
         Agenda.Repository.AllActs.Add(AgendaAct.Create(Act, Clinic, Professional, "Consultation", 30, true, false, AgendaWorld.Now, feeXof: 5000));
@@ -94,7 +98,7 @@ public sealed class BookingWorld
     }
 
     public BookAppointmentCommandHandler BookHandler() => new(
-        User, Guard, Planner, Appointments, Agenda.Repository, Waitlist, PatientLock, Agenda.Context, Dispatcher, Agenda.UnitOfWork, Agenda.Recalculator, Agenda.Clock,
+        User, Guard, EligibilityChecks, Planner, Appointments, Agenda.Repository, Waitlist, PatientLock, Agenda.Context, Dispatcher, Agenda.UnitOfWork, Agenda.Recalculator, Agenda.Clock,
         new Microsoft.Extensions.Logging.Logger<BookAppointmentCommandHandler>(Loggers));
 
     public CancelAppointmentCommandHandler CancelHandler() => new(
@@ -102,7 +106,7 @@ public sealed class BookingWorld
         new Microsoft.Extensions.Logging.Logger<CancelAppointmentCommandHandler>(Loggers));
 
     public RescheduleAppointmentCommandHandler RescheduleHandler() => new(
-        User, Guard, Planner, Appointments, Agenda.Repository, SystemAccess, Offers, PatientLock, Agenda.Context, Dispatcher, Agenda.UnitOfWork, Agenda.Recalculator, Agenda.Clock,
+        User, Guard, EligibilityChecks, Planner, Appointments, Agenda.Repository, SystemAccess, Offers, PatientLock, Agenda.Context, Dispatcher, Agenda.UnitOfWork, Agenda.Recalculator, Agenda.Clock,
         new Microsoft.Extensions.Logging.Logger<RescheduleAppointmentCommandHandler>(Loggers));
 
     /// <summary>Réserve réellement un rendez-vous du patient connecté (par le gestionnaire) et le rend.</summary>

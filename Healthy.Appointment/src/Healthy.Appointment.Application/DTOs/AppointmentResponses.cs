@@ -1,7 +1,7 @@
 
 namespace Healthy.Appointment.Application.DTOs;
 
-/// <summary>Rendez-vous (schéma <c>Appointment</c> du contrat). Aucune donnée de santé : libellés d'acte, de site et de praticien seulement ; le motif d'annulation n'est jamais rendu.</summary>
+/// <summary>Rendez-vous (schéma <c>Appointment</c> du contrat). Aucune donnée de santé : libellés d'acte, de site et de praticien seulement ; le motif d'annulation (texte libre) n'est rendu que par <c>getAppointment</c>.</summary>
 public sealed record AppointmentResponse(
     Guid Id,
     string Code,
@@ -21,7 +21,8 @@ public sealed record AppointmentResponse(
     string Status,
     string PaymentMode,
     int AmountXof,
-    DateTime? HoldExpiresAt);
+    DateTime? HoldExpiresAt,
+    string? CancellationReason = null);
 
 /// <summary>Page de rendez-vous (schéma <c>PagedAppointments</c>).</summary>
 public sealed record PagedAppointmentsResponse(IReadOnlyList<AppointmentResponse> Items, int Page, int PageSize, int TotalCount);

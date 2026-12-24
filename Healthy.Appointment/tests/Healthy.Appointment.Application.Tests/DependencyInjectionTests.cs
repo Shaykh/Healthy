@@ -290,6 +290,7 @@ public class DependencyInjectionTests
         services.AddSingleton(Mock.Of<IPatientLock>());
         services.AddSingleton(Mock.Of<IWaitlistRepository>());
         services.AddSingleton(Mock.Of<IListingRepository>());
+        services.AddSingleton(Mock.Of<IBookingEligibilityRepository>());
         services.AddSingleton(Mock.Of<IGuardianshipDirectory>());
         services.AddSingleton(Mock.Of<IWaitlistOfferGate>());
         services.AddSingleton(Mock.Of<IAccessGuard>());

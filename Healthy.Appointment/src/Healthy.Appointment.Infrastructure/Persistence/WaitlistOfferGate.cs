@@ -19,4 +19,14 @@ internal sealed class WaitlistOfferGate(AppointmentDbContext context) : IWaitlis
             return processed;
         });
     }
+
+    public async Task UseEstablishmentAsync(Guid establishmentId, CancellationToken cancellationToken = default)
+    {
+        if (context.Database.CurrentTransaction is null)
+            return;
+
+        // Portée limitée à la transaction (troisième argument) : rien ne subsiste sur la connexion rendue au pool.
+        var establishment = establishmentId.ToString();
+        await context.Database.ExecuteSqlAsync($"SELECT set_config('app.establishment_id', {establishment}, true)", cancellationToken);
+    }
 }

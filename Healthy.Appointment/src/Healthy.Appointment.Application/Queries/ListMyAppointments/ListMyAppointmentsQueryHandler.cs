@@ -21,6 +21,9 @@ public sealed class ListMyAppointmentsQueryHandler(
         if (user.PatientId is not { } caller)
             return Result.Failure<PagedAppointmentsResponse>(BookingErrors.BookingNotAllowed());
 
+        if (query.Scope is not (null or "upcoming" or "past"))
+            return Result.Failure<PagedAppointmentsResponse>(BookingErrors.InvalidQuery("The scope must be 'upcoming' or 'past'."));
+
         IReadOnlyCollection<Guid> patients;
         if (query.PatientId is { } requested)
         {

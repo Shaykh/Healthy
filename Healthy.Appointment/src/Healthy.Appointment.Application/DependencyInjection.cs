@@ -5,7 +5,9 @@ using Healthy.Appointment.Application.Booking;
 using Healthy.Appointment.Application.IntegrationEvents;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
+using Healthy.Shared.IntegrationEvents.Compliance;
 using Healthy.Shared.IntegrationEvents.Directory;
+using Healthy.Shared.IntegrationEvents.Patient;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -32,6 +34,13 @@ public static class DependencyInjection
 
         // Réservation et liste d'attente (itération 16)
         services.AddScoped<IBookingPlanner, BookingPlanner>();
+        services.AddScoped<IBookingEligibility, BookingEligibility>();
+        services.AddScoped<BookingConsentProjection>();
+        services.AddScoped<BookingProfileProjection>();
+        services.AddScoped<IIntegrationEventHandler<ConsentGrantedIntegrationEvent>, BookingConsentGrantedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ConsentRevokedIntegrationEvent>, BookingConsentRevokedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientRegisteredIntegrationEvent>, BookingPatientRegisteredIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientProfileUpdatedIntegrationEvent>, BookingPatientProfileUpdatedIntegrationEventHandler>();
         services.AddScoped<IWaitlistOfferService, WaitlistOfferService>();
         services.AddScoped<IUpcomingAppointmentsCanceller, UpcomingAppointmentsCanceller>();
         services.AddScoped<WaitlistOfferExpiryService>();
@@ -40,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<ActChangedIntegrationEvent>, ActChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<MembershipChangedIntegrationEvent>, MembershipChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<ProfessionalSuspendedIntegrationEvent>, ProfessionalSuspendedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PatientAccountDeletedIntegrationEvent>, PatientAccountDeletedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<ProfessionalProfileChangedIntegrationEvent>, ProfessionalProfileChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<EstablishmentSettingsChangedIntegrationEvent>, EstablishmentSettingsChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<SiteChangedIntegrationEvent>, SiteChangedIntegrationEventHandler>();

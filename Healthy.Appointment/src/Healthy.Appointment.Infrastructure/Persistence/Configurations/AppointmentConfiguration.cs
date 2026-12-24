@@ -29,6 +29,8 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
         builder.Property(a => a.CancellableFreeUntil).HasColumnType("timestamp with time zone");
         builder.Property(a => a.CreatedBy).HasMaxLength(255);
         builder.Property(a => a.UpdatedBy).HasMaxLength(255);
+        // Jeton de concurrence sur la colonne système xmin (REV-16-007) : une annulation ou un déplacement parti d'une lecture périmée échoue.
+        builder.Property<uint>("Version").IsRowVersion();
         builder.Ignore(a => a.IsActive);
         builder.HasIndex(a => a.Code).IsUnique().HasDatabaseName("IX_Appointments_Code");
         builder.HasIndex(a => new { a.PatientId, a.Start });

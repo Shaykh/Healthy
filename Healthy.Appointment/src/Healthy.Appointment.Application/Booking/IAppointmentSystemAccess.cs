@@ -3,14 +3,20 @@ namespace Healthy.Appointment.Application.Booking;
 /// <summary>Motifs fermés de la portée système du service Appointment (liste figée par un test d'architecture).</summary>
 public enum AppointmentSystemReason
 {
-    /// <summary>Libération d'un créneau (annulation, déplacement, suspension) : lecture de la liste d'attente de tous les patients et création de l'offre.</summary>
+    /// <summary>Libération d'un créneau (annulation, déplacement) : lecture de la liste d'attente de tous les patients et création de l'offre.</summary>
     WaitlistSlotRelease,
 
     /// <summary>Tâche périodique des offres de liste d'attente : offres échues, offre suivante.</summary>
     WaitlistOfferTask,
 
     /// <summary>Suspension d'un praticien (D10) : retrouve, tous établissements confondus, ceux où il a des rendez-vous à venir actifs, pour les annuler dans chacun.</summary>
-    ProfessionalSuspension
+    ProfessionalSuspension,
+
+    /// <summary>
+    /// Suppression définitive d'un compte patient (REV-16-009) : retrouve les rendez-vous du compte dans tous les établissements et ferme ses inscriptions et offres. L'événement ne porte
+    /// ni établissement ni patient connecté : aucune autre portée ne permet de les lire.
+    /// </summary>
+    AccountDeletion
 }
 
 /// <summary>

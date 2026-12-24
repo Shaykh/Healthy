@@ -63,6 +63,12 @@ public sealed class WaitlistOffer : Entity, IPatientScoped
     /// <summary>Identifiant déterministe (UUID v5) du créneau offert.</summary>
     public Guid SlotId { get; private set; }
 
+    /// <summary>
+    /// Libération du créneau à laquelle l'offre répond (REV-16-005) : chaque libération redonne droit à une offre, y compris au même inscrit ; l'offre suivante, après échéance,
+    /// garde la même valeur pour ne pas re-solliciter un inscrit resté sans réponse.
+    /// </summary>
+    public Guid ReleaseId { get; private set; }
+
     /// <summary>Échéance (UTC).</summary>
     public DateTime ExpiresAt { get; private set; }
 
@@ -71,7 +77,7 @@ public sealed class WaitlistOffer : Entity, IPatientScoped
 
     /// <summary>Crée l'offre d'un créneau libéré pour une inscription.</summary>
     public static WaitlistOffer Create(
-        WaitlistEntry entry, Guid establishmentId, Guid siteId, Guid actId, string actLabel, string siteName, DateTime start, DateTime end, Guid slotId, DateTime now) => new()
+        WaitlistEntry entry, Guid establishmentId, Guid siteId, Guid actId, string actLabel, string siteName, DateTime start, DateTime end, Guid slotId, DateTime now, Guid releaseId = default) => new()
         {
             EntryId = entry.Id,
             PatientId = entry.PatientId,
@@ -86,6 +92,7 @@ public sealed class WaitlistOffer : Entity, IPatientScoped
             Start = DateTime.SpecifyKind(start, DateTimeKind.Utc),
             End = DateTime.SpecifyKind(end, DateTimeKind.Utc),
             SlotId = slotId,
+            ReleaseId = releaseId,
             ExpiresAt = DateTime.SpecifyKind(now + Validity, DateTimeKind.Utc)
         };
 
@@ -94,6 +101,15 @@ public sealed class WaitlistOffer : Entity, IPatientScoped
 
     /// <summary>Marque l'offre comme suivie d'une réservation.</summary>
     public void Consume() => Status = ConsumedStatus;
+
+    /// <summary>
+    /// Ramène l'échéance à l'instant donné (compte supprimé) : l'offre n'est plus utilisable et la tâche périodique la fait passer à l'inscrit suivant.
+    /// </summary>
+    public void EndAt(DateTime nowUtc)
+    {
+        if (ExpiresAt > nowUtc)
+            ExpiresAt = DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc);
+    }
 
     /// <summary>Marque l'offre comme échue.</summary>
     public void Expire() => Status = ExpiredStatus;

@@ -41,6 +41,51 @@ public sealed class FakeGuardianships : IGuardianshipReader, IGuardianshipDirect
         Task.FromResult<IReadOnlyList<Guid>>(_links.Where(l => l.Guardian == guardianPatientId).Select(l => l.Dependent).ToList());
 }
 
+/// <summary>Consentements et profils projetés, en mémoire.</summary>
+public sealed class FakeBookingEligibilityRepository : IBookingEligibilityRepository
+{
+    public List<BookingConsent> Consents { get; } = [];
+    public List<BookingProfile> Profiles { get; } = [];
+
+    /// <summary>Patient avec consentement en vigueur et profil complet.</summary>
+    public void Allow(Guid patientId)
+    {
+        Consents.Add(new BookingConsent { ConsentId = Guid.NewGuid(), PatientId = patientId });
+        Profiles.Add(new BookingProfile { PatientId = patientId, MissingFields = [] });
+    }
+
+    public void Revoke(Guid patientId) => Consents.Where(c => c.PatientId == patientId).ToList().ForEach(c => c.Revoked = true);
+
+    public BookingProfile Profile(Guid patientId) => Profiles.Single(p => p.PatientId == patientId);
+
+    public Task<bool> HasActiveConsentAsync(Guid patientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Consents.Any(c => c.PatientId == patientId && !c.Revoked));
+
+    public Task<BookingConsent?> GetConsentAsync(Guid consentId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Consents.SingleOrDefault(c => c.ConsentId == consentId));
+
+    public Task AddConsentAsync(BookingConsent consent, CancellationToken cancellationToken = default)
+    {
+        Consents.Add(consent);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveConsentsAsync(Guid patientId, CancellationToken cancellationToken = default)
+    {
+        Consents.RemoveAll(c => c.PatientId == patientId);
+        return Task.CompletedTask;
+    }
+
+    public Task<BookingProfile?> GetProfileAsync(Guid patientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Profiles.SingleOrDefault(p => p.PatientId == patientId));
+
+    public Task AddProfileAsync(BookingProfile profile, CancellationToken cancellationToken = default)
+    {
+        Profiles.Add(profile);
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>Contrôle ABAC de test : <c>self</c>, <c>self-or-guardian</c> (par <see cref="FakeGuardianships"/>) et <c>active-establishment</c>.</summary>
 public sealed class FakeAccessGuard(ICurrentUser user, FakeGuardianships guardianships, TestEstablishmentContext context) : IAccessGuard
 {
@@ -143,6 +188,12 @@ public sealed class FakeAppointmentRepository(TestEstablishmentContext context) 
             .Where(a => a.EstablishmentId == context.EstablishmentId && a.IsActive && a.Start > now && (professionalId is null || a.ProfessionalId == professionalId))
             .OrderBy(a => a.Start).ToList());
 
+    public Task<IReadOnlyList<Guid>> ListEstablishmentsOfPatientAsync(Guid patientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(All.Where(a => a.PatientId == patientId).Select(a => a.EstablishmentId).Distinct().ToList());
+
+    public Task<IReadOnlyList<AppointmentAggregate>> ListOfPatientAsync(Guid patientId, Guid establishmentId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<AppointmentAggregate>>(All.Where(a => a.PatientId == patientId && a.EstablishmentId == establishmentId).OrderBy(a => a.Start).ToList());
+
     public Task<IReadOnlyList<Guid>> ListEstablishmentsWithUpcomingActiveAsync(Guid professionalId, DateTime now, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(All.Where(a => a.ProfessionalId == professionalId && a.IsActive && a.Start > now).Select(a => a.EstablishmentId).Distinct().ToList());
 }
@@ -191,19 +242,33 @@ public sealed class FakeWaitlistRepository : IWaitlistRepository
 
     public Task<WaitlistOffer?> GetOfferAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Offers.FirstOrDefault(o => o.Id == id));
 
-    public Task<IReadOnlyList<WaitlistEntry>> ListCandidatesAsync(Guid professionalId, DateTime start, Guid slotId, DateTime now, CancellationToken cancellationToken = default) =>
+    public Task<WaitlistEntry?> GetStoredActiveEntryAsync(Guid patientId, Guid professionalId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Entries.FirstOrDefault(e => e.PatientId == patientId && e.ProfessionalId == professionalId && e.Status == WaitlistEntry.ActiveStatus));
+
+    public Task<IReadOnlyList<WaitlistEntry>> ListStoredActiveEntriesAsync(Guid patientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<WaitlistEntry>>(Entries.Where(e => e.PatientId == patientId && e.Status == WaitlistEntry.ActiveStatus).ToList());
+
+    public Task<IReadOnlyList<WaitlistOffer>> ListOpenOffersForSlotAsync(Guid slotId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<WaitlistOffer>>(Offers.Where(o => o.SlotId == slotId && o.Status == WaitlistOffer.OpenStatus).ToList());
+
+    public Task<IReadOnlyList<WaitlistOffer>> ListOpenOffersOfPatientAsync(Guid patientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<WaitlistOffer>>(Offers.Where(o => o.PatientId == patientId && o.Status == WaitlistOffer.OpenStatus).ToList());
+
+    public Task<IReadOnlyList<WaitlistEntry>> ListCandidatesAsync(Guid professionalId, DateTime start, Guid slotId, Guid releaseId, DateTime now, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<WaitlistEntry>>(Entries
-            .Where(e => e.ProfessionalId == professionalId && e.IsActiveAt(now) && e.Wants(start) && !Offers.Any(o => o.EntryId == e.Id && o.SlotId == slotId))
+            .Where(e => e.ProfessionalId == professionalId && e.IsActiveAt(now) && e.Wants(start) && !Offers.Any(o => o.EntryId == e.Id && o.SlotId == slotId && o.ReleaseId == releaseId))
             .OrderBy(e => e.CreatedAt).ToList());
 
-    public Task<IReadOnlyList<WaitlistOffer>> ClaimExpiredOffersAsync(DateTime now, int limit, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<WaitlistOffer>>(Offers.Where(o => o.Status == WaitlistOffer.OpenStatus && o.ExpiresAt <= now).Take(limit).ToList());
+    public Task<IReadOnlyList<WaitlistOffer>> ClaimExpiredOffersAsync(DateTime now, int limit, IReadOnlyCollection<Guid> excluded, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<WaitlistOffer>>(Offers.Where(o => o.Status == WaitlistOffer.OpenStatus && o.ExpiresAt <= now && !excluded.Contains(o.Id)).Take(limit).ToList());
 }
 
 /// <summary>Porte transactionnelle de test : exécute le travail tel quel.</summary>
 public sealed class FakeWaitlistOfferGate : IWaitlistOfferGate
 {
     public Task<int> RunAsync(Func<CancellationToken, Task<int>> work, CancellationToken cancellationToken = default) => work(cancellationToken);
+
+    public Task UseEstablishmentAsync(Guid establishmentId, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 /// <summary>Répartiteur de test : route chaque événement de domaine vers le gestionnaire réel qui écrit dans l'outbox de test.</summary>

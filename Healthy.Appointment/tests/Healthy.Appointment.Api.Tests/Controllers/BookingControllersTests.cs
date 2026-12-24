@@ -188,8 +188,8 @@ public class BookingControllersTests
 
         (await controller.Join(join.Object, new WaitlistRequest(null, null, null, null), CancellationToken.None)).ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(404);
         (await controller.Leave(leave.Object, Guid.NewGuid(), CancellationToken.None)).ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(404);
-        (await controller.ListMine(mine.Object, CancellationToken.None)).ShouldBeOfType<OkObjectResult>();
-        (await controller.ListMine(mine.Object, CancellationToken.None)).ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(404);
+        (await controller.ListMine(mine.Object, null, CancellationToken.None)).ShouldBeOfType<OkObjectResult>();
+        (await controller.ListMine(mine.Object, null, CancellationToken.None)).ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(404);
         (await controller.GetOffer(offer.Object, Guid.NewGuid(), CancellationToken.None)).ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(404);
     }
 

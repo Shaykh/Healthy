@@ -1,6 +1,7 @@
 using Healthy.Appointment.Application.Agenda;
 using Healthy.Appointment.Application.Booking;
 using Healthy.Appointment.Domain.Repositories;
+using Healthy.Appointment.Infrastructure.IntegrationEvents;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Appointment.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
@@ -11,7 +12,9 @@ using Healthy.Shared.Infrastructure.Guardianships;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
+using Healthy.Shared.IntegrationEvents.Compliance;
 using Healthy.Shared.IntegrationEvents.Directory;
+using Healthy.Shared.IntegrationEvents.Patient;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -78,6 +81,10 @@ public static class DependencyInjection
         services.AddScoped<IPatientLock, PatientLock>();
         services.AddScoped<IWaitlistOfferGate, WaitlistOfferGate>();
         services.AddGuardianshipProjection<AppointmentDbContext>();
+        // Après la projection générique : ces deux gestionnaires la remplacent et alimentent aussi le profil de la personne à charge (US-003 c1).
+        services.AddScoped<IIntegrationEventHandler<DependentAddedIntegrationEvent>, BookingDependentAddedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<DependentUpdatedIntegrationEvent>, BookingDependentUpdatedIntegrationEventHandler>();
+        services.AddScoped<IBookingEligibilityRepository, BookingEligibilityRepository>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
@@ -92,6 +99,11 @@ public static class DependencyInjection
             .AddSubscription<SiteChangedIntegrationEvent>("appointment.directory.site-changed", "directory.site-changed")
             .AddSubscription<DirectoryListingChangedIntegrationEvent>("appointment.directory.listing-changed", "directory.listing-changed")
             .AddSubscription<EstablishmentSuspendedIntegrationEvent>("appointment.directory.establishment-suspended", "directory.establishment-suspended")
+            .AddSubscription<PatientAccountDeletedIntegrationEvent>("appointment.patient.account-deleted", "patient.account-deleted")
+            .AddSubscription<ConsentGrantedIntegrationEvent>("appointment.compliance.consent-granted", "compliance.consent-granted")
+            .AddSubscription<ConsentRevokedIntegrationEvent>("appointment.compliance.consent-revoked", "compliance.consent-revoked")
+            .AddSubscription<PatientRegisteredIntegrationEvent>("appointment.patient.registered", "patient.registered")
+            .AddSubscription<PatientProfileUpdatedIntegrationEvent>("appointment.patient.profile-updated", "patient.profile-updated")
             .AddGuardianshipSubscriptions("appointment"));
 
         // Recalcul horaire des prochaines disponibilités (D8) : désactivable par Agenda:NextAvailability:Enabled=false (tests, instance de maintenance).

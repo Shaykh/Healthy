@@ -19,7 +19,7 @@ namespace Healthy.Appointment.IntegrationTests.Booking;
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(IntegrationCollection.Name)]
-public sealed class BookingApiTests(PostgreSqlFixture postgres) : IAsyncLifetime
+public sealed partial class BookingApiTests(PostgreSqlFixture postgres) : IAsyncLifetime
 {
     private AgendaDatabase _database = null!;
     private AgendaApiFactory _factory = null!;
@@ -40,8 +40,11 @@ public sealed class BookingApiTests(PostgreSqlFixture postgres) : IAsyncLifetime
 
     private static DateTime NextMonday() => DateTime.UtcNow.Date.AddDays(((int)DayOfWeek.Monday - (int)DateTime.UtcNow.DayOfWeek + 7) % 7 + 7);
 
-    private async Task<HttpResponseMessage> PatientAsync(Guid patient, HttpMethod method, string url, object? body = null, bool idempotent = false)
+    private async Task<HttpResponseMessage> PatientAsync(Guid patient, HttpMethod method, string url, object? body = null, bool idempotent = false, bool eligible = true)
     {
+        // Contrôles de réservation (US-003 c1, US-005 c1) : les patients de ces tests ont consenti et complété leur profil, sauf demande contraire.
+        if (eligible)
+            await _database.AllowPatientAsync(patient);
         using var request = new HttpRequestMessage(method, url);
         request.Headers.Add("X-Test-Sub", "kc-patient-" + patient);
         request.Headers.Add("X-Test-Roles", "patient");
@@ -309,7 +312,7 @@ public sealed class BookingApiTests(PostgreSqlFixture postgres) : IAsyncLifetime
         // D10 : les établissements viennent des rendez-vous (portée système en lecture), pas des plages supprimées.
         using (var scope = _factory.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<IIntegrationEventHandler<ProfessionalSuspendedIntegrationEvent>>()
-                .HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = e.ProfessionalId, Until = null, OccurredOn = DateTime.UtcNow });
+                .HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = e.ProfessionalId, Until = null, CancelUpcomingAppointments = true, OccurredOn = DateTime.UtcNow });
 
         var read = await PatientAsync(patient, HttpMethod.Get, $"/api/v1/appointments/{id}");
         var body = await read.Content.ReadFromJsonAsync<JsonElement>();

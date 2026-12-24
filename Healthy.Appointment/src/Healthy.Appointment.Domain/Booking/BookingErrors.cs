@@ -44,6 +44,13 @@ public static class BookingErrors
                 state = "free"
             }).ToList());
 
+    /// <summary>Consentement au traitement des données de l'appelant absent ou retiré (US-005 c1, RG-009) : 409.</summary>
+    public static Error ConsentRequired() => Error.Conflict("appointment.consent_required", "The data processing consent is required to book.");
+
+    /// <summary>Profil du patient concerné incomplet ou pas encore connu (US-003 c1, RG-005) : 409 avec l'extension <c>missingFields</c> (noms de champs seulement, vide si inconnu).</summary>
+    public static Error ProfileIncomplete(IReadOnlyList<string> missingFields) =>
+        Error.Conflict("appointment.profile_incomplete", "The patient profile must be completed before booking.").WithExtension("missingFields", missingFields.ToList());
+
     /// <summary>Plus de trois rendez-vous futurs actifs avec le même praticien (RG-035) : 409.</summary>
     public static Error TooManyUpcoming() => Error.Conflict("appointment.too_many_upcoming", "The patient already has three upcoming appointments with this practitioner.");
 

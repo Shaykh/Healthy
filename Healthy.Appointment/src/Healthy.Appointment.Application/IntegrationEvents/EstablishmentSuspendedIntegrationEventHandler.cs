@@ -17,7 +17,6 @@ public sealed class EstablishmentSuspendedIntegrationEventHandler(
     IEstablishmentContextAccessor accessor,
     IAgendaRepository repository,
     IUpcomingAppointmentsCanceller canceller,
-    IAppointmentSystemAccess systemAccess,
     IUnitOfWork unitOfWork,
     INextAvailabilityRecalculator recalculator,
     ILogger<EstablishmentSuspendedIntegrationEventHandler> logger) : IIntegrationEventHandler<EstablishmentSuspendedIntegrationEvent>
@@ -30,7 +29,6 @@ public sealed class EstablishmentSuspendedIntegrationEventHandler(
             return;
         }
 
-        using var system = systemAccess.Begin(AppointmentSystemReason.WaitlistSlotRelease);
         using (accessor.Use(establishmentId))
         {
             var settings = await repository.GetSettingsAsync(cancellationToken);

@@ -22,7 +22,7 @@ public sealed class WaitlistAndSuspensionTests
 {
     private readonly BookingWorld _w = new();
 
-    private JoinWaitlistCommandHandler Join() => new(_w.User, _w.Guard, _w.Listings, _w.Waitlist, _w.Agenda.UnitOfWork, _w.Agenda.Clock);
+    private JoinWaitlistCommandHandler Join() => new(_w.User, _w.Guard, _w.EligibilityChecks, _w.Listings, _w.Waitlist, _w.Agenda.UnitOfWork, _w.Agenda.Clock);
 
     private WaitlistOfferExpiryService Expiry() => new(
         new FakeWaitlistOfferGate(), _w.Waitlist, _w.Agenda.Windows, _w.Offers, _w.SystemAccess, _w.Agenda.UnitOfWork, _w.Agenda.Clock, NullLogger<WaitlistOfferExpiryService>.Instance);
@@ -78,7 +78,10 @@ public sealed class WaitlistAndSuspensionTests
         var slot = new ReleasedSlot(_w.Clinic, _w.Professional, _w.Site, _w.Act, "C", "S", _w.SlotStart, _w.SlotStart.AddMinutes(30), null);
 
         (await _w.Offers.OfferAsync(slot)).ShouldBeTrue();
+        (await _w.Offers.OfferAsync(slot)).ShouldBeFalse(); // jamais deux offres ouvertes pour un créneau
+        _w.Waitlist.Offers[0].Expire();
         (await _w.Offers.OfferAsync(slot)).ShouldBeTrue();
+        _w.Waitlist.Offers[1].Expire();
         (await _w.Offers.OfferAsync(slot)).ShouldBeFalse();
 
         _w.Waitlist.Offers.Select(o => o.PatientId).ShouldBe([_w.Stranger, _w.Dependent]);
@@ -164,7 +167,7 @@ public sealed class WaitlistAndSuspensionTests
         var a = await _w.BookedAsync();
         var handler = AgendaHandlers.Suspension(_w.Agenda, _w.Appointments, _w.SystemAccess);
 
-        await handler.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = _w.Professional, Until = null, OccurredOn = AgendaWorld.Now.AddMinutes(1) });
+        await handler.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = _w.Professional, Until = null, CancelUpcomingAppointments = true, OccurredOn = AgendaWorld.Now.AddMinutes(1) });
 
         a.Status.ShouldBe(AppointmentStatus.Cancelled);
         a.CancelledBy.ShouldBe("establishment");
@@ -179,7 +182,7 @@ public sealed class WaitlistAndSuspensionTests
         _w.Agenda.Repository.AllRules.Clear(); // la plage a été supprimée depuis la réservation : la vue des plages ne connaît plus l'établissement
         var handler = AgendaHandlers.Suspension(_w.Agenda, _w.Appointments, _w.SystemAccess);
 
-        await handler.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = _w.Professional, Until = null, OccurredOn = AgendaWorld.Now.AddMinutes(1) });
+        await handler.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = _w.Professional, Until = null, CancelUpcomingAppointments = true, OccurredOn = AgendaWorld.Now.AddMinutes(1) });
 
         a.Status.ShouldBe(AppointmentStatus.Cancelled);
         a.CancelledBy.ShouldBe("establishment");
@@ -191,7 +194,7 @@ public sealed class WaitlistAndSuspensionTests
     {
         var a = await _w.BookedAsync();
         var canceller = new UpcomingAppointmentsCanceller(_w.Appointments, _w.Agenda.Repository, _w.Dispatcher, _w.Agenda.UnitOfWork, _w.Agenda.Clock, NullLogger<UpcomingAppointmentsCanceller>.Instance);
-        var handler = new EstablishmentSuspendedIntegrationEventHandler(_w.Agenda.Context, _w.Agenda.Repository, canceller, _w.SystemAccess, _w.Agenda.UnitOfWork, _w.Agenda.Recalculator, NullLogger<EstablishmentSuspendedIntegrationEventHandler>.Instance);
+        var handler = new EstablishmentSuspendedIntegrationEventHandler(_w.Agenda.Context, _w.Agenda.Repository, canceller, _w.Agenda.UnitOfWork, _w.Agenda.Recalculator, NullLogger<EstablishmentSuspendedIntegrationEventHandler>.Instance);
 
         await handler.HandleAsync(new EstablishmentSuspendedIntegrationEvent { EstablishmentId = _w.Clinic, CancelUpcomingAppointments = true, OccurredOn = AgendaWorld.Now.AddMinutes(1) });
 
@@ -204,7 +207,7 @@ public sealed class WaitlistAndSuspensionTests
     {
         var a = await _w.BookedAsync();
         var canceller = new UpcomingAppointmentsCanceller(_w.Appointments, _w.Agenda.Repository, _w.Dispatcher, _w.Agenda.UnitOfWork, _w.Agenda.Clock, NullLogger<UpcomingAppointmentsCanceller>.Instance);
-        var handler = new EstablishmentSuspendedIntegrationEventHandler(_w.Agenda.Context, _w.Agenda.Repository, canceller, _w.SystemAccess, _w.Agenda.UnitOfWork, _w.Agenda.Recalculator, NullLogger<EstablishmentSuspendedIntegrationEventHandler>.Instance);
+        var handler = new EstablishmentSuspendedIntegrationEventHandler(_w.Agenda.Context, _w.Agenda.Repository, canceller, _w.Agenda.UnitOfWork, _w.Agenda.Recalculator, NullLogger<EstablishmentSuspendedIntegrationEventHandler>.Instance);
 
         await handler.HandleAsync(new EstablishmentSuspendedIntegrationEvent { EstablishmentId = _w.Clinic, CancelUpcomingAppointments = false, OccurredOn = AgendaWorld.Now.AddMinutes(1) });
 

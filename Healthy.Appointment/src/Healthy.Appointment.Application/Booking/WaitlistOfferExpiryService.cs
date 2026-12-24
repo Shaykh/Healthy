@@ -26,25 +26,56 @@ public sealed class WaitlistOfferExpiryService(
     public async Task<int> RunOnceAsync(CancellationToken cancellationToken = default)
     {
         using var scope = systemAccess.Begin(AppointmentSystemReason.WaitlistOfferTask);
-        return await gate.RunAsync(async ct =>
-        {
-            var now = clock.GetUtcNow().UtcDateTime;
-            var expired = await waitlist.ClaimExpiredOffersAsync(now, BatchSize, ct);
-            foreach (var offer in expired)
-            {
-                offer.Expire();
-                var occupied = await windows.ListOccupiedPeriodsAsync(offer.ProfessionalId, offer.Start, offer.End, ct);
-                if (occupied.Count > 0 || offer.Start <= now)
-                    continue;
+        var attempted = new List<Guid>();
+        var processed = 0;
 
-                await offers.OfferAsync(
-                    new ReleasedSlot(offer.SlotEstablishmentId, offer.ProfessionalId, offer.SiteId, offer.ActId, offer.ActLabel, offer.SiteName, offer.Start, offer.End, null), ct);
+        // Une transaction par offre : l'échec de l'une n'annule pas les autres (REV-16-004) ; elle reste ouverte et sera reprise à la passe suivante.
+        while (attempted.Count < BatchSize)
+        {
+            Guid? current = null;
+            try
+            {
+                var count = await gate.RunAsync(async ct =>
+                {
+                    var now = clock.GetUtcNow().UtcDateTime;
+                    var offer = (await waitlist.ClaimExpiredOffersAsync(now, 1, [.. attempted], ct)).FirstOrDefault();
+                    if (offer is null)
+                        return 0;
+
+                    current = offer.Id;
+                    await PassOnAsync(offer, now, ct);
+                    await unitOfWork.SaveChangesAsync(ct);
+                    return 1;
+                }, cancellationToken);
+                processed += count;
+                if (count == 0 || current is null)
+                    break;
+            }
+            catch (Exception exception) when (current is not null && exception is not OperationCanceledException)
+            {
+                logger.LogError(exception, "Waitlist offer {OfferId} could not be processed", current);
             }
 
-            await unitOfWork.SaveChangesAsync(ct);
-            if (expired.Count > 0)
-                logger.LogInformation("Waitlist offers expired: {Count}", expired.Count);
-            return expired.Count;
-        }, cancellationToken);
+            attempted.Add(current!.Value);
+        }
+
+        if (processed > 0)
+            logger.LogInformation("Waitlist offers expired: {Count}", processed);
+        return processed;
+    }
+
+    private async Task PassOnAsync(WaitlistOffer offer, DateTime now, CancellationToken cancellationToken)
+    {
+        offer.Expire();
+        var occupied = await windows.ListOccupiedPeriodsAsync(offer.ProfessionalId, offer.Start, offer.End, cancellationToken);
+        if (occupied.Count > 0 || offer.Start <= now)
+            return;
+
+        var slot = new ReleasedSlot(offer.SlotEstablishmentId, offer.ProfessionalId, offer.SiteId, offer.ActId, offer.ActLabel, offer.SiteName, offer.Start, offer.End, null)
+        {
+            ReleaseId = offer.ReleaseId
+        };
+        await gate.UseEstablishmentAsync(offer.SlotEstablishmentId, cancellationToken);
+        await offers.OfferAsync(slot, cancellationToken);
     }
 }

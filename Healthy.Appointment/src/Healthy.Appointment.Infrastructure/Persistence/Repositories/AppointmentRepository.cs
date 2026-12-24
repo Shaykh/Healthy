@@ -56,6 +56,16 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ListEstablishmentsOfPatientAsync(Guid patientId, CancellationToken cancellationToken = default) =>
+        await context.Appointments.IgnoreQueryFilters().Where(a => a.PatientId == patientId).Select(a => a.EstablishmentId).Distinct().ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AppointmentAggregate>> ListOfPatientAsync(Guid patientId, Guid establishmentId, CancellationToken cancellationToken = default) =>
+        await context.Appointments.IgnoreQueryFilters()
+            .Where(a => a.PatientId == patientId && a.EstablishmentId == establishmentId)
+            .OrderBy(a => a.Start).ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<Guid>> ListEstablishmentsWithUpcomingActiveAsync(Guid professionalId, DateTime now, CancellationToken cancellationToken = default) =>
         await context.Appointments.IgnoreQueryFilters()
             .Where(a => a.ProfessionalId == professionalId && Active.Contains(a.Status) && a.Start > now)

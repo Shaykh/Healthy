@@ -11,7 +11,7 @@ namespace Healthy.Appointment.Application.IntegrationEvents;
 
 /// <summary>
 /// Projette <c>staff.professional-suspended</c> (RG-015) dans <c>professional_states</c> (table transverse : l'événement n'a pas d'établissement) : un praticien suspendu ne reçoit plus
-/// de plage et ne produit plus de créneau public, et ses rendez-vous à venir sont annulés (D10). Idempotent ; un événement plus ancien que le dernier appliqué est ignoré.
+/// de plage et ne produit plus de créneau public, et, si <c>CancelUpcomingAppointments</c> est vrai, ses rendez-vous à venir sont annulés (D10, RG-015). Idempotent ; un événement plus ancien que le dernier appliqué est ignoré.
 /// </summary>
 public sealed class ProfessionalSuspendedIntegrationEventHandler(
     IAgendaRepository repository,
@@ -43,7 +43,7 @@ public sealed class ProfessionalSuspendedIntegrationEventHandler(
         await recalculator.RecomputeEverywhereAsync(integrationEvent.ProfessionalId, cancellationToken);
 
         // D10 : un praticien suspendu ne reçoit plus personne ; ses rendez-vous à venir sont annulés « par l'établissement », dans chacun de ses établissements.
-        if (!state.IsSuspendedAt(clock.GetUtcNow().UtcDateTime))
+        if (!integrationEvent.CancelUpcomingAppointments || !state.IsSuspendedAt(clock.GetUtcNow().UtcDateTime))
             return;
 
         // Les établissements sont retrouvés par les rendez-vous eux-mêmes (portée système, motif dédié), pas par la vue des plages : une plage supprimée n'épargne pas un rendez-vous.
@@ -54,8 +54,7 @@ public sealed class ProfessionalSuspendedIntegrationEventHandler(
             establishments = await appointments.ListEstablishmentsWithUpcomingActiveAsync(integrationEvent.ProfessionalId, now, cancellationToken);
         }
 
-        // Les annulations libèrent des créneaux : la liste d'attente est lue et les offres créées sous le motif de libération.
-        using var system = systemAccess.Begin(AppointmentSystemReason.WaitlistSlotRelease);
+        // Un praticien suspendu n'est plus réservable : les créneaux libérés ne sont pas offerts à la liste d'attente.
         foreach (var establishmentId in establishments)
         {
             using (accessor.Use(establishmentId))

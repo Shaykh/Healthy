@@ -83,6 +83,20 @@ public sealed class AgendaDatabase
         return new SeededAgendaEstablishment(establishment, site.Id, act30.Id, act45.Id, professionalId);
     }
 
+    /// <summary>Pose pour un patient un consentement en vigueur et un profil complet (projections des contrôles de réservation) ; sans effet s'ils existent déjà.</summary>
+    public async Task AllowPatientAsync(Guid patientId)
+    {
+        await using var connection = new NpgsqlConnection(AdminConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO "BookingConsents" ("ConsentId", "PatientId", "Revoked") VALUES (@id, @id, false) ON CONFLICT DO NOTHING;
+            INSERT INTO "BookingProfiles" ("PatientId", "MissingFields", "Erased", "LastEventAt") VALUES (@id, '{}', false, now()) ON CONFLICT DO NOTHING;
+            """;
+        command.Parameters.AddWithValue("id", patientId);
+        await command.ExecuteNonQueryAsync();
+    }
+
     /// <summary>Ouvre une connexion brute sous <paramref name="connectionString"/> et positionne <c>app.establishment_id</c> (ou le vide si <see langword="null"/>).</summary>
     public static async Task<NpgsqlConnection> OpenAsync(string connectionString, Guid? establishmentId = null)
     {

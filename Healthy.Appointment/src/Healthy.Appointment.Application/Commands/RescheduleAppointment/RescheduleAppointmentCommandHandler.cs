@@ -16,11 +16,12 @@ namespace Healthy.Appointment.Application.Commands.RescheduleAppointment;
 /// <summary>
 /// Déplace un rendez-vous confirmé (RG-037, V3) : même praticien et même acte ; le site doit être de l'établissement du rendez-vous, sinon <c>400</c> <c>appointment.invalid_slot</c>. Le nouveau
 /// créneau passe les mêmes contrôles que la réservation ; l'ancienne période est libérée (offerte à la liste d'attente) et la nouvelle occupée dans <b>une</b> transaction ;
-/// <c>appointment.rescheduled.v2</c> est écrit. Identifiant et code du rendez-vous inchangés.
+/// <c>appointment.rescheduled.v2</c> est écrit. Identifiant et code du rendez-vous inchangés. Seul le patient (ou son responsable) déplace : tout autre appelant reçoit <c>404</c>.
 /// </summary>
 public sealed class RescheduleAppointmentCommandHandler(
     ICurrentUser user,
     IAccessGuard guard,
+    IBookingEligibility eligibility,
     IBookingPlanner planner,
     IAppointmentRepository appointments,
     IAgendaRepository agenda,
@@ -36,16 +37,20 @@ public sealed class RescheduleAppointmentCommandHandler(
 {
     public async Task<Result<AppointmentResponse>> HandleAsync(RescheduleAppointmentCommand command, CancellationToken cancellationToken)
     {
-        using var system = systemAccess.Begin(AppointmentSystemReason.WaitlistSlotRelease);
+        if (user.PatientId is not { } caller)
+            return Result.Failure<AppointmentResponse>(BookingErrors.AppointmentNotFound(command.AppointmentId));
+
         var appointment = await appointments.GetAsync(command.AppointmentId, cancellationToken);
         if (appointment is null)
             return Result.Failure<AppointmentResponse>(BookingErrors.AppointmentNotFound(command.AppointmentId));
 
-        var allowed = user.PatientId is not null
-            ? await guard.IsSelfOrGuardianAsync(appointment.PatientId, cancellationToken)
-            : guard.IsActiveEstablishment(appointment.EstablishmentId);
-        if (allowed.IsFailure)
+        if ((await guard.IsSelfOrGuardianAsync(appointment.PatientId, cancellationToken)).IsFailure)
             return Result.Failure<AppointmentResponse>(BookingErrors.AppointmentNotFound(command.AppointmentId));
+
+        // US-005 c1 : déplacer exige le consentement de l'appelant (après la portée, avant toute écriture) ; l'annulation reste toujours possible.
+        var consent = await eligibility.CheckConsentAsync(caller, cancellationToken);
+        if (consent.IsFailure)
+            return Result.Failure<AppointmentResponse>(consent.Error);
 
         if (command.ProfessionalId != appointment.ProfessionalId || command.ActId != appointment.ActId)
             return Result.Failure<AppointmentResponse>(BookingErrors.InvalidSlot("The new slot must be of the same practitioner and the same act."));
@@ -67,7 +72,12 @@ public sealed class RescheduleAppointmentCommandHandler(
             return Result.Failure<AppointmentResponse>(planned.Error);
 
         var released = new ReleasedSlot(
-            appointment.EstablishmentId, appointment.ProfessionalId, appointment.SiteId, appointment.ActId, appointment.ActLabel, appointment.SiteName, appointment.Start, appointment.End, appointment.PatientId);
+            appointment.EstablishmentId, appointment.ProfessionalId, appointment.SiteId, appointment.ActId, appointment.ActLabel, appointment.SiteName, appointment.Start, appointment.End, appointment.PatientId)
+        {
+            PeriodStillHeld = true
+        };
+        // La portée système est ouverte avant le verrou du patient, qui garde la connexion ouverte : l'intercepteur lit la portée à l'ouverture.
+        using var system = systemAccess.Begin(AppointmentSystemReason.WaitlistSlotRelease);
         using (accessor.Use(appointment.EstablishmentId, user.PatientId))
         {
             await using (await patientLock.AcquireAsync(appointment.PatientId, cancellationToken))
@@ -85,14 +95,20 @@ public sealed class RescheduleAppointmentCommandHandler(
                 slot.MoveTo(command.SiteId, planned.Value.Start, planned.Value.End);
                 await dispatcher.DispatchAsync(appointment.DomainEvents, cancellationToken);
                 appointment.ClearDomainEvents();
-                await offers.OfferAsync(released, cancellationToken);
+                // Un nouveau créneau qui recoupe l'ancien ne libère pas celui-ci : rien à offrir.
+                if (!(planned.Value.Start < released.End && released.Start < planned.Value.End))
+                    await offers.OfferAsync(released, cancellationToken);
                 try
                 {
                     await unitOfWork.SaveChangesAsync(cancellationToken);
                 }
                 catch (OccupiedPeriodConflictException)
                 {
-                    return Result.Failure<AppointmentResponse>(BookingErrors.SlotUnavailable(await planner.ListAlternativesAsync(target.Value, command.ProfessionalId, command.SiteId, planned.Value.Start, (appointment.Start, appointment.End), cancellationToken)));
+                    return Result.Failure<AppointmentResponse>(BookingErrors.SlotUnavailable(await planner.ListAlternativesAsync(target.Value, command.ProfessionalId, command.SiteId, planned.Value.Start, (released.Start, released.End), cancellationToken)));
+                }
+                catch (ConcurrentUpdateException)
+                {
+                    return Result.Failure<AppointmentResponse>(BookingErrors.InvalidTransition("The appointment was modified by another request."));
                 }
                 catch (PatientPeriodConflictException)
                 {

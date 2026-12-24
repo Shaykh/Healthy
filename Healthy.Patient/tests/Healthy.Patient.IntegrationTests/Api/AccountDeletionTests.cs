@@ -140,6 +140,11 @@ public sealed class AccountDeletionTests(PostgreSqlFixture postgres)
 
         (await host.Database.AdminScalarAsync("SELECT count(*) FROM \"Patients\" WHERE \"Id\" = @id AND \"Status\" = 'Deleted'", ("id", orphan))).ShouldBe(1);
         (await host.Database.AdminScalarAsync("SELECT count(*) FROM \"Patients\" WHERE \"Id\" = @id AND \"Status\" = 'Deleted'", ("id", shared))).ShouldBe(0);
+        // REV-16-009 : les événements publiés listent le seul proche anonymisé, jamais celui qui garde un responsable.
+        var listed = (await host.Database.OutboxPayloadsAsync("patient.account-deleted"))
+            .SelectMany(payload => System.Text.Json.JsonSerializer.Deserialize<PatientAccountDeletedIntegrationEvent>(payload, Healthy.Shared.IntegrationEvents.IntegrationEventJson.Options)!.AnonymisedDependentIds)
+            .ToList();
+        listed.ShouldBe([orphan]);
         // `shared` reste lié à son autre responsable.
         (await host.Database.AdminScalarAsync("SELECT count(*) FROM \"Dependencies\" WHERE \"DependentPatientId\" = @id AND \"GuardianPatientId\" = @g", ("id", shared), ("g", coParent.PatientId!.Value))).ShouldBe(1);
         (await host.Database.AdminScalarAsync("SELECT count(*) FROM \"Dependencies\" WHERE \"GuardianPatientId\" = ANY(@g)", ("g", new[] { parent.PatientId.Value, alone.PatientId.Value }))).ShouldBe(0);

@@ -17,11 +17,11 @@ public sealed class AgendaModelAndMigrationTests
     /// <summary>
     /// Exceptions à la règle « tables d'Appointment sous RLS » <b>dans la migration AddAgenda seule</b> : l'ancien agrégat (retiré par AddBooking, D1), l'outbox et le store d'idempotence
     /// (techniques, sans donnée métier), et <c>ProfessionalStates</c> (transverse, décision de l'utilisateur du 21/12/2026). Depuis l'itération 16, la liste complète est figée par
-    /// <see cref="BookingModelAndMigrationTests"/> ; les tables ajoutées par AddBooking (liste d'attente, fiches, liens de responsabilité) sont écartées ici.
+    /// <see cref="BookingModelAndMigrationTests"/> ; les tables ajoutées par AddBooking et AddBookingEligibility (liste d'attente, fiches, liens de responsabilité, consentements et profils projetés) sont écartées ici.
     /// </summary>
     private static readonly string[] TablesWithoutRls = ["Appointments", "OutboxMessages", "ProcessedIntegrationMessages", "ProfessionalStates"];
 
-    private static readonly string[] TablesOfBooking = ["WaitlistEntries", "WaitlistOffers", "Listings", "guardianships"];
+    private static readonly string[] TablesOfBooking = ["WaitlistEntries", "WaitlistOffers", "Listings", "guardianships", "BookingConsents", "BookingProfiles"];
 
     private static AppointmentDbContext NewContext() =>
         new(new DbContextOptionsBuilder<AppointmentDbContext>().UseNpgsql("Host=localhost;Database=model-only;Username=x;Password=x").Options);

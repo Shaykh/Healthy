@@ -14,8 +14,9 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Appointment.Application.Commands.CancelAppointment;
 
 /// <summary>
-/// Annule un rendez-vous (RG-041, RG-042, D6). Le patient (ou son responsable) annule « par le patient », un professionnel de l'établissement actif « par l'établissement » ; une ressource hors portée
-/// donne <c>404</c>. La période occupée est supprimée, l'événement <c>appointment.cancelled.v2</c> est écrit et le créneau libéré est offert à la liste d'attente (portée système), dans une transaction.
+/// Annule un rendez-vous (RG-041, D6). Le patient (ou son responsable) annule « par le patient », un professionnel de l'établissement actif « par l'établissement » ; une ressource hors portée
+/// donne <c>404</c>. La période occupée est supprimée, l'événement <c>appointment.cancelled.v2</c> est écrit et le créneau libéré est offert à la liste d'attente (portée système, ouverte après
+/// le contrôle des droits), dans une transaction. Une modification concurrente du rendez-vous donne <c>409</c> <c>appointment.invalid_transition</c>.
 /// Le motif est enregistré avec le rendez-vous et n'apparaît ni dans l'événement ni dans un journal.
 /// </summary>
 public sealed class CancelAppointmentCommandHandler(
@@ -34,7 +35,6 @@ public sealed class CancelAppointmentCommandHandler(
 {
     public async Task<Result<AppointmentResponse>> HandleAsync(CancelAppointmentCommand command, CancellationToken cancellationToken)
     {
-        using var system = systemAccess.Begin(AppointmentSystemReason.WaitlistSlotRelease);
         var appointment = await appointments.GetAsync(command.AppointmentId, cancellationToken);
         if (appointment is null)
             return Result.Failure<AppointmentResponse>(BookingErrors.AppointmentNotFound(command.AppointmentId));
@@ -64,10 +64,24 @@ public sealed class CancelAppointmentCommandHandler(
 
             await dispatcher.DispatchAsync(appointment.DomainEvents, cancellationToken);
             appointment.ClearDomainEvents();
-            await offers.OfferAsync(
-                new ReleasedSlot(appointment.EstablishmentId, appointment.ProfessionalId, appointment.SiteId, appointment.ActId, appointment.ActLabel, appointment.SiteName, appointment.Start, appointment.End, appointment.PatientId),
-                cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            using (systemAccess.Begin(AppointmentSystemReason.WaitlistSlotRelease))
+            {
+                await offers.OfferAsync(
+                    new ReleasedSlot(appointment.EstablishmentId, appointment.ProfessionalId, appointment.SiteId, appointment.ActId, appointment.ActLabel, appointment.SiteName, appointment.Start, appointment.End, appointment.PatientId)
+                    {
+                        PeriodStillHeld = true
+                    },
+                    cancellationToken);
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (ConcurrentUpdateException)
+                {
+                    return Result.Failure<AppointmentResponse>(BookingErrors.InvalidTransition("The appointment was modified by another request."));
+                }
+            }
+
             outcome = Result.Success(appointment.ToResponse());
 
             await recalculator.TryRecomputeAsync(appointment.ProfessionalId, cancellationToken);

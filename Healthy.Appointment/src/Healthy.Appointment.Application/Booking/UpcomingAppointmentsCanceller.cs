@@ -5,11 +5,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Healthy.Appointment.Application.Booking;
 
-/// <summary>Annulation en masse des rendez-vous à venir (suspension d'un praticien ou d'un établissement, D10) : annulés « par l'établissement », créneaux libérés, offres de liste d'attente.</summary>
+/// <summary>Annulation en masse des rendez-vous à venir (suspension d'un praticien ou d'un établissement, D10) : annulés « par l'établissement », créneaux libérés.</summary>
 public interface IUpcomingAppointmentsCanceller
 {
     /// <summary>
-    /// <b>Dans le contexte d'établissement et la portée système de l'appelant.</b> Annule les rendez-vous actifs à venir de l'établissement actif (ceux du praticien si donné), libère leurs
+    /// <b>Dans le contexte d'établissement de l'appelant.</b> Annule les rendez-vous actifs à venir de l'établissement actif (ceux du praticien si donné), libère leurs
     /// créneaux, écrit les événements d'annulation par l'outbox et enregistre ; rend le nombre de rendez-vous annulés.
     /// </summary>
     Task<int> CancelAsync(Guid? professionalId, CancellationToken cancellationToken = default);

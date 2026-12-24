@@ -18,8 +18,8 @@ namespace Healthy.Appointment.Infrastructure.Persistence;
 /// </summary>
 /// <remarks>
 /// <b>Filtre d'établissement lu en direct</b> : <see cref="CurrentEstablishmentId"/> lit le contexte d'établissement à chaque requête (les consommateurs et la route
-/// publique des créneaux changent d'établissement par <c>IEstablishmentContextAccessor.Use</c> après la création du contexte). L'ancien agrégat <c>Appointment</c> n'est pas
-/// rattaché à un établissement (D1) : ni filtre ni RLS. <see cref="ProfessionalState"/> est transverse (exception figée par un test d'architecture).
+/// publique des créneaux changent d'établissement par <c>IEstablishmentContextAccessor.Use</c> après la création du contexte). <c>Appointments</c> est sous double portée
+/// (établissement ou patient et personnes à charge, D6). <see cref="ProfessionalState"/> est transverse (exception figée par un test d'architecture).
 /// </remarks>
 public sealed class AppointmentDbContext : DbContext, IHasOutbox, IProcessedMessageStoreDbContext, IEstablishmentFilterSource, IGuardianshipsDbContext
 {
@@ -53,6 +53,8 @@ public sealed class AppointmentDbContext : DbContext, IHasOutbox, IProcessedMess
     public DbSet<AgendaSite> Sites { get; set; } = null!;
     public DbSet<NextAvailability> NextAvailabilities { get; set; } = null!;
     public DbSet<ListingEntry> Listings { get; set; } = null!;
+    public DbSet<BookingConsent> BookingConsents { get; set; } = null!;
+    public DbSet<BookingProfile> BookingProfiles { get; set; } = null!;
     public DbSet<WaitlistEntry> WaitlistEntries { get; set; } = null!;
     public DbSet<WaitlistOffer> WaitlistOffers { get; set; } = null!;
     public DbSet<GuardianshipEntry> Guardianships { get; set; } = null!;
