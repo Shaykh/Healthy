@@ -71,7 +71,7 @@ public sealed class AgendaApi : IAgendaApi
             {
                 if (appointment.Start is { } start && appointment.End is { } end)
                 {
-                    items.Add(new AgendaItem(AgendaItemKind.Appointment, start, end, appointment.SiteId, false, StatusName(appointment.Status), null));
+                    items.Add(new AgendaItem(AgendaItemKind.Appointment, start, end, appointment.SiteId, false, StatusName(appointment.Status), appointment.ActLabel, appointment.Code));
                 }
             }
 

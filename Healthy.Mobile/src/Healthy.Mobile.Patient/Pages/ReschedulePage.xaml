@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:RescheduleViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.ReschedulePage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate appointments.reschedule}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:HasValueConverter x:Key="HasValue" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+<ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+<Label Style="{StaticResource HyH3}" Text="{Binding ProfessionalName}" />
+<Label Style="{StaticResource HyBodySm}" Text="{loc:Translate appointments.reschedule_hint}" />
+<VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding IsDone, Converter={StaticResource Invert}}">
+    <Label Style="{StaticResource HyBodySm}" Text="{Binding Slots.ErrorKey, Converter={StaticResource TranslateKey}}" IsVisible="{Binding Slots.HasError}" />
+    <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate appointments.offline_reschedule}" IsVisible="{Binding Slots.IsOffline}" />
+    <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate slots.empty}" IsVisible="{Binding Slots.HasNoSlots}" />
+    <FlexLayout Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween">
+        <Button Style="{StaticResource HySecondaryButton}" Text="‹" SemanticProperties.Description="{loc:Translate slots.previous}" Clicked="OnPreviousClicked" IsEnabled="{Binding Slots.CanGoBack}" AutomationId="SlotsPrevious" />
+        <Button Style="{StaticResource HySecondaryButton}" Text="›" SemanticProperties.Description="{loc:Translate slots.next}" Clicked="OnNextClicked" IsEnabled="{Binding Slots.CanGoForward}" AutomationId="SlotsNext" />
+    </FlexLayout>
+    <ui:SlotPickerView x:Name="Picker" SlotSelected="OnSlotSelected" />
+</VerticalStackLayout>
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSlotTaken}" AutomationId="SlotTaken">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate booking.slot_taken}" />
+<ui:SlotPickerView x:Name="Alternatives" SlotSelected="OnSlotSelected" />
+</VerticalStackLayout>
+</Border>
+<Label x:Name="ChosenLabel" Style="{StaticResource HyDataStrong}" AutomationId="ChosenSlot" />
+<Button Text="{loc:Translate appointments.reschedule_confirm}" Clicked="OnConfirmClicked" AutomationId="ConfirmButton" IsEnabled="{Binding CanConfirm}" IsVisible="{Binding IsDone, Converter={StaticResource Invert}}" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

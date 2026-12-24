@@ -24,13 +24,22 @@ public partial class AccountPage : ContentPage
     /// </summary>
     private async void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(AccountViewModel.State) || !_viewModel.IsSignedIn)
+        // La connexion demandée depuis un autre écran (récapitulatif) y est traitée : pas de seconde redirection.
+        if (e.PropertyName != nameof(AccountViewModel.State) || !_viewModel.IsSignedIn || Shell.Current?.CurrentPage != this)
         {
             return;
         }
 
         await RegistrationRedirect.GoIfIncompleteAsync(_gate);
     }
+
+    private async void OnAppointmentsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("appointments");
+
+    private async void OnWaitlistClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("waitlist");
+
+    private async void OnNotificationsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("notifications");
+
+    private async void OnPreferencesClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("preferences");
 
     private async void OnProfileClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("profile");
 

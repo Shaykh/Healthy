@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:NotificationsViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.NotificationsPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate notifications.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:HasValueConverter x:Key="HasValue" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+<ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedOut}" AutomationId="SignedOut">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate notifications.sign_in}" />
+<Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
+</VerticalStackLayout>
+</Border>
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate notifications.empty}" IsVisible="{Binding IsEmpty}" AutomationId="NotificationsEmpty" />
+<VerticalStackLayout Spacing="{StaticResource HySpace12}" BindableLayout.ItemsSource="{Binding Items}">
+    <BindableLayout.ItemTemplate>
+        <DataTemplate x:DataType="vm:NotificationItem">
+            <Border Style="{StaticResource HyCard}" Padding="12">
+                <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                    <Label Style="{StaticResource HyCaption}" Text="{Binding StatusKey, Converter={StaticResource TranslateKey}}" />
+                    <Label Style="{StaticResource HyH4}" Text="{Binding Notification.Title}" />
+                    <Label Style="{StaticResource HyBody}" Text="{Binding Notification.Body}" />
+                    <Label Style="{StaticResource HyCaption}" Text="{Binding Notification.OccurredAt, StringFormat='{0:g}'}" />
+                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate notifications.open}" Clicked="OnOpenClicked" AutomationId="OpenNotificationButton" />
+                </VerticalStackLayout>
+            </Border>
+        </DataTemplate>
+    </BindableLayout.ItemTemplate>
+</VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

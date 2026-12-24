@@ -156,8 +156,8 @@ public sealed partial class AgendaViewModel : PatientScreenViewModel
             if (result.IsSuccess)
             {
                 var items = result.Value ?? [];
-                // Le motif d'un blocage (texte libre, parfois sensible) n'est jamais mémorisé : hors connexion, le mot « Blocage » suffit (REV-15-007).
-                var storable = items.Select(i => i.Kind == AgendaItemKind.Block ? i with { Label = null } : i).ToList();
+                // Ni le motif d'un blocage (texte libre) ni l'acte d'un rendez-vous (qui peut révéler une spécialité) ne sont mémorisés (REV-15-007).
+                var storable = items.Select(i => i with { Label = null }).ToList();
                 _cache.Save(establishmentId, new CachedAgenda(new AgendaSnapshot(establishmentId, target, from, to, storable), _clock.GetUtcNow()));
                 Fill(items, from);
                 return;

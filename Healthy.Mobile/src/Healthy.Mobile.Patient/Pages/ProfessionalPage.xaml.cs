@@ -85,7 +85,23 @@ public partial class ProfessionalPage : ContentPage
         }
     }
 
-    private void OnSlotSelected(object? sender, SlotModel slot) => _slots.SelectSlot(slot);
+    private async void OnSlotSelected(object? sender, SlotModel slot)
+    {
+        _slots.SelectSlot(slot);
+        if (_viewModel.Profile is { } profile)
+        {
+            var request = new BookingRequest(new SlotSelectionModel(profile.Id, slot.SiteId, slot.ActId, slot.Start, slot.Id));
+            await Shell.Current.GoToAsync("booking", new Dictionary<string, object> { ["request"] = request });
+        }
+    }
+
+    private async void OnJoinWaitlistClicked(object? sender, EventArgs e)
+    {
+        if (_viewModel.Profile is { } profile)
+        {
+            await Shell.Current.GoToAsync($"waitlist-join?professionalId={profile.Id}&professionalName={Uri.EscapeDataString(profile.DisplayName)}");
+        }
+    }
 
     private async void OnRetrySlotsClicked(object? sender, EventArgs e) => await _slots.LoadAsync();
 

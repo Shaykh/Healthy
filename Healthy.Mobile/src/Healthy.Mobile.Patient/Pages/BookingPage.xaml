@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:BookingViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.BookingPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate booking.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:HasValueConverter x:Key="HasValue" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+<ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+<VerticalStackLayout Spacing="{StaticResource HySpace16}" IsVisible="{Binding HasConditions}">
+<Border Style="{StaticResource HyCard}" Padding="12">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyH3}" Text="{Binding ProfessionalName}" AutomationId="BookingProfessional" />
+<Label x:Name="WhenLabel" Style="{StaticResource HyDataStrong}" AutomationId="BookingWhen" />
+<Label Style="{StaticResource HyBody}" Text="{Binding SiteName}" />
+<Label Style="{StaticResource HyBodySm}" Text="{Binding SiteAddress}" />
+<Label Style="{StaticResource HyBody}" Text="{Binding ActLabel}" />
+<Label x:Name="FeeLabel" Style="{StaticResource HyDataStrong}" AutomationId="BookingFee" />
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate booking.pay_on_site}" AutomationId="PayOnSite" />
+<Label x:Name="CancellationLabel" Style="{StaticResource HyBodySm}" AutomationId="CancellationRule" />
+</VerticalStackLayout>
+</Border>
+</VerticalStackLayout>
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedIn, Converter={StaticResource Invert}}" AutomationId="BookingSignIn">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate booking.sign_in}" />
+<Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
+</VerticalStackLayout>
+</Border>
+<VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding IsConfirmed, Converter={StaticResource Invert}}">
+<Label Style="{StaticResource HyH4}" Text="{loc:Translate booking.for_whom}" IsVisible="{Binding IsSignedIn}" />
+<VerticalStackLayout x:Name="PersonChoices" Spacing="{StaticResource HySpace8}" />
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSlotTaken}" AutomationId="SlotTaken">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate booking.slot_taken}" />
+<ui:SlotPickerView x:Name="Alternatives" SlotSelected="OnAlternativeSelected" />
+</VerticalStackLayout>
+</Border>
+<Button Text="{loc:Translate booking.confirm}" Clicked="OnConfirmClicked" AutomationId="ConfirmButton" IsEnabled="{Binding CanConfirm}" IsVisible="{Binding IsSignedIn}" />
+</VerticalStackLayout>
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsConfirmed}" AutomationId="BookingConfirmed">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyH3}" Text="{loc:Translate booking.confirmed}" />
+<Label Style="{StaticResource HyDataStrong}" Text="{Binding Confirmed.Code}" AutomationId="BookingCode" />
+<Button Text="{loc:Translate booking.see_appointments}" Clicked="OnSeeAppointmentsClicked" AutomationId="SeeAppointmentsButton" />
+</VerticalStackLayout>
+</Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

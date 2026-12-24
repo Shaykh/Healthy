@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:MyAppointmentsViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.MyAppointmentsPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate appointments.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:HasValueConverter x:Key="HasValue" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+<ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedOut}" AutomationId="SignedOut">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.sign_in}" />
+<Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
+</VerticalStackLayout>
+</Border>
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="OfflineBanner">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.offline}" />
+<Label x:Name="CachedLabel" Style="{StaticResource HyBodySm}" />
+</VerticalStackLayout>
+</Border>
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.empty}" IsVisible="{Binding IsEmpty}" AutomationId="AppointmentsEmpty" />
+<VerticalStackLayout Spacing="{StaticResource HySpace16}" BindableLayout.ItemsSource="{Binding Groups}">
+    <BindableLayout.ItemTemplate>
+        <DataTemplate x:DataType="vm:AppointmentGroup">
+            <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                <Label Style="{StaticResource HyH3}" Text="{Binding SectionKey, Converter={StaticResource TranslateKey}}" SemanticProperties.HeadingLevel="Level2" />
+                <Label Style="{StaticResource HyH4}" Text="{Binding PersonName}" SemanticProperties.HeadingLevel="Level3" />
+                <VerticalStackLayout Spacing="{StaticResource HySpace12}" BindableLayout.ItemsSource="{Binding Cards}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AppointmentCardModel">
+                            <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                                <ui:AppointmentCardView Card="{Binding .}" />
+                                <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate appointments.open}" Clicked="OnOpenClicked" AutomationId="OpenAppointmentButton" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </DataTemplate>
+    </BindableLayout.ItemTemplate>
+</VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>
