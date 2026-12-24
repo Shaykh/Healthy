@@ -143,6 +143,8 @@ export type { UpdateAct$Params as UpdateAct$Params } from './fn/professionnels/u
 export { updateAct as updateAct } from './fn/professionnels/update-act';
 export type { ListAvailableSlots$Params as ListAvailableSlots$Params } from './fn/rendez-vous/list-available-slots';
 export { listAvailableSlots as listAvailableSlots } from './fn/rendez-vous/list-available-slots';
+export type { GetBookingConditions$Params as GetBookingConditions$Params } from './fn/rendez-vous/get-booking-conditions';
+export { getBookingConditions as getBookingConditions } from './fn/rendez-vous/get-booking-conditions';
 export type { BookAppointment$Params as BookAppointment$Params } from './fn/rendez-vous/book-appointment';
 export { bookAppointment as bookAppointment } from './fn/rendez-vous/book-appointment';
 export type { ListMyAppointments$Params as ListMyAppointments$Params } from './fn/rendez-vous/list-my-appointments';
@@ -155,6 +157,12 @@ export type { RescheduleAppointment$Params as RescheduleAppointment$Params } fro
 export { rescheduleAppointment as rescheduleAppointment } from './fn/rendez-vous/reschedule-appointment';
 export type { JoinWaitlist$Params as JoinWaitlist$Params } from './fn/rendez-vous/join-waitlist';
 export { joinWaitlist as joinWaitlist } from './fn/rendez-vous/join-waitlist';
+export type { ListMyWaitlistEntries$Params as ListMyWaitlistEntries$Params } from './fn/rendez-vous/list-my-waitlist-entries';
+export { listMyWaitlistEntries as listMyWaitlistEntries } from './fn/rendez-vous/list-my-waitlist-entries';
+export type { LeaveWaitlist$Params as LeaveWaitlist$Params } from './fn/rendez-vous/leave-waitlist';
+export { leaveWaitlist as leaveWaitlist } from './fn/rendez-vous/leave-waitlist';
+export type { GetWaitlistOffer$Params as GetWaitlistOffer$Params } from './fn/rendez-vous/get-waitlist-offer';
+export { getWaitlistOffer as getWaitlistOffer } from './fn/rendez-vous/get-waitlist-offer';
 export type { GetAgenda$Params as GetAgenda$Params } from './fn/agenda/get-agenda';
 export { getAgenda as getAgenda } from './fn/agenda/get-agenda';
 export type { GetAgendaResources$Params as GetAgendaResources$Params } from './fn/agenda/get-agenda-resources';
@@ -195,6 +203,8 @@ export type { ListMyNotifications$Params as ListMyNotifications$Params } from '.
 export { listMyNotifications as listMyNotifications } from './fn/notifications/list-my-notifications';
 export type { MarkNotificationRead$Params as MarkNotificationRead$Params } from './fn/notifications/mark-notification-read';
 export { markNotificationRead as markNotificationRead } from './fn/notifications/mark-notification-read';
+export type { GetMyNotificationPreferences$Params as GetMyNotificationPreferences$Params } from './fn/notifications/get-my-notification-preferences';
+export { getMyNotificationPreferences as getMyNotificationPreferences } from './fn/notifications/get-my-notification-preferences';
 export type { UpdateMyNotificationPreferences$Params as UpdateMyNotificationPreferences$Params } from './fn/notifications/update-my-notification-preferences';
 export { updateMyNotificationPreferences as updateMyNotificationPreferences } from './fn/notifications/update-my-notification-preferences';
 export type { ListMyConsents$Params as ListMyConsents$Params } from './fn/conformite/list-my-consents';

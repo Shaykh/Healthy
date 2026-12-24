@@ -15,6 +15,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>Pour `appointment.slot_unavailable` seulement, les trois créneaux libres suivants du même acte (même praticien et même site), le plus proche d&apos;abord (RG-032, D2).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>? Alternatives { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Slot> Alternatives { get; set; }
+#endif
         /// <summary>Pour `appointment.block_has_appointments` seulement, rendez-vous à traiter (RG-045).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -124,6 +132,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "alternatives", n => { Alternatives = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>(global::Healthy.Mobile.Core.Api.Generated.Models.Slot.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "appointments", n => { Appointments = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment>(global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "category", n => { Category = n.GetStringValue(); } },
                 { "code", n => { Code = n.GetStringValue(); } },
@@ -144,6 +153,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>("alternatives", Alternatives);
             writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment>("appointments", Appointments);
             writer.WriteStringValue("category", Category);
             writer.WriteStringValue("code", Code);

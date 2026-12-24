@@ -14,10 +14,24 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>The actId property</summary>
         public Guid? ActId { get; set; }
+        /// <summary>The actLabel property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ActLabel { get; set; }
+#nullable restore
+#else
+        public string ActLabel { get; set; }
+#endif
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>Montant en francs CFA (XOF), entier</summary>
         public int? AmountXof { get; set; }
+        /// <summary>Le patient qui a réservé (le responsable pour une personne à charge, RG-043) ; absent pour une réservation du secrétariat (itération 18)</summary>
+        public Guid? BookedByPatientId { get; set; }
+        /// <summary>Fin du délai d&apos;annulation gratuite (début moins `freeCancellationHours` de l&apos;établissement, RG-036) ; au-delà, l&apos;annulation reste possible</summary>
+        public DateTimeOffset? CancellableFreeUntil { get; set; }
+        /// <summary>Présent pour un rendez-vous `cancelled`</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_cancelledBy? CancelledBy { get; set; }
         /// <summary>The code property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -34,7 +48,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public DateTimeOffset? HoldExpiresAt { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
-        /// <summary>The patientId property</summary>
+        /// <summary>Le patient concerné (la personne à charge pour un rendez-vous d&apos;un proche)</summary>
         public Guid? PatientId { get; set; }
         /// <summary>The paymentMode property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -44,13 +58,29 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string PaymentMode { get; set; }
 #endif
+        /// <summary>Nom affiché du praticien (projection `staff.professional-profile-changed`)</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ProfessionalDisplayName { get; set; }
+#nullable restore
+#else
+        public string ProfessionalDisplayName { get; set; }
+#endif
         /// <summary>The professionalId property</summary>
         public Guid? ProfessionalId { get; set; }
         /// <summary>The siteId property</summary>
         public Guid? SiteId { get; set; }
+        /// <summary>Nom du site (projection `directory.site-changed`)</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? SiteName { get; set; }
+#nullable restore
+#else
+        public string SiteName { get; set; }
+#endif
         /// <summary>The start property</summary>
         public DateTimeOffset? Start { get; set; }
-        /// <summary>The status property</summary>
+        /// <summary>À l&apos;itération 16 : `confirmed` et `cancelled` ; `pending_payment` et `expired` arrivent avec le paiement (itération 17), `arrived` à `no_show` à l&apos;itération 18</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_status? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Appointment"/> and sets the default values.
@@ -78,7 +108,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "actId", n => { ActId = n.GetGuidValue(); } },
+                { "actLabel", n => { ActLabel = n.GetStringValue(); } },
                 { "amountXof", n => { AmountXof = n.GetIntValue(); } },
+                { "bookedByPatientId", n => { BookedByPatientId = n.GetGuidValue(); } },
+                { "cancellableFreeUntil", n => { CancellableFreeUntil = n.GetDateTimeOffsetValue(); } },
+                { "cancelledBy", n => { CancelledBy = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_cancelledBy>(); } },
                 { "code", n => { Code = n.GetStringValue(); } },
                 { "end", n => { End = n.GetDateTimeOffsetValue(); } },
                 { "establishmentId", n => { EstablishmentId = n.GetGuidValue(); } },
@@ -86,8 +120,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "patientId", n => { PatientId = n.GetGuidValue(); } },
                 { "paymentMode", n => { PaymentMode = n.GetStringValue(); } },
+                { "professionalDisplayName", n => { ProfessionalDisplayName = n.GetStringValue(); } },
                 { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
                 { "siteId", n => { SiteId = n.GetGuidValue(); } },
+                { "siteName", n => { SiteName = n.GetStringValue(); } },
                 { "start", n => { Start = n.GetDateTimeOffsetValue(); } },
                 { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_status>(); } },
             };
@@ -100,7 +136,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteGuidValue("actId", ActId);
+            writer.WriteStringValue("actLabel", ActLabel);
             writer.WriteIntValue("amountXof", AmountXof);
+            writer.WriteGuidValue("bookedByPatientId", BookedByPatientId);
+            writer.WriteDateTimeOffsetValue("cancellableFreeUntil", CancellableFreeUntil);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_cancelledBy>("cancelledBy", CancelledBy);
             writer.WriteStringValue("code", Code);
             writer.WriteDateTimeOffsetValue("end", End);
             writer.WriteGuidValue("establishmentId", EstablishmentId);
@@ -108,8 +148,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteGuidValue("id", Id);
             writer.WriteGuidValue("patientId", PatientId);
             writer.WriteStringValue("paymentMode", PaymentMode);
+            writer.WriteStringValue("professionalDisplayName", ProfessionalDisplayName);
             writer.WriteGuidValue("professionalId", ProfessionalId);
             writer.WriteGuidValue("siteId", SiteId);
+            writer.WriteStringValue("siteName", SiteName);
             writer.WriteDateTimeOffsetValue("start", Start);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_status>("status", Status);
             writer.WriteAdditionalData(AdditionalData);

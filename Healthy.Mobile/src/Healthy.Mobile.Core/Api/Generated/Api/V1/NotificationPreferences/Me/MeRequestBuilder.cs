@@ -34,10 +34,35 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.NotificationPreferences.Me
         {
         }
         /// <summary>
-        /// Choisir mes canaux de notification non obligatoires
+        /// Rend les préférences du patient connecté ; sans enregistrement, les valeurs par défaut (`reminders` et `email` à `true`). Les SMS de confirmation, d&apos;annulation et de déplacement ne sont pas des préférences : ils sont toujours envoyés (RG-049).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences"/></returns>
-        /// <param name="body">The request body</param>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            var requestInfo = ToGetRequestInformation(requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
+        /// <summary>
+        /// US-045, RG-049 : `reminders` désactive les rappels (lus **à l&apos;envoi**, D11) ; `email` est enregistré sans effet tant qu&apos;aucun e-mail patient n&apos;existe (D11). Confirmation, annulation et déplacement par SMS sont toujours envoyés. `400` `notification.invalid_preferences` : champ absent.
+        /// </summary>
+        /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences"/></returns>
+        /// <param name="body">Préférences non obligatoires (RG-049, D2) : les SMS de confirmation, d&apos;annulation et de déplacement ne sont pas des préférences ; `push` est hors MVP (phase 2)</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
@@ -63,10 +88,29 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.NotificationPreferences.Me
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Choisir mes canaux de notification non obligatoires
+        /// Rend les préférences du patient connecté ; sans enregistrement, les valeurs par défaut (`reminders` et `email` à `true`). Les SMS de confirmation, d&apos;annulation et de déplacement ne sont pas des préférences : ils sont toujours envoyés (RG-049).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="body">The request body</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            return requestInfo;
+        }
+        /// <summary>
+        /// US-045, RG-049 : `reminders` désactive les rappels (lus **à l&apos;envoi**, D11) ; `email` est enregistré sans effet tant qu&apos;aucun e-mail patient n&apos;existe (D11). Confirmation, annulation et déplacement par SMS sont toujours envoyés. `400` `notification.invalid_preferences` : champ absent.
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="body">Préférences non obligatoires (RG-049, D2) : les SMS de confirmation, d&apos;annulation et de déplacement ne sont pas des préférences ; `push` est hors MVP (phase 2)</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable

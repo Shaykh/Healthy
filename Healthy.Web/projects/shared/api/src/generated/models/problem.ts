@@ -3,7 +3,13 @@
 
 import { AvailabilityConflict } from '../models/availability-conflict';
 import { ConflictingAppointment } from '../models/conflicting-appointment';
+import { Slot } from '../models/slot';
 export interface Problem {
+
+  /**
+   * Pour `appointment.slot_unavailable` seulement, les trois créneaux libres suivants du même acte (même praticien et même site), le plus proche d'abord (RG-032, D2).
+   */
+  alternatives?: Array<Slot>;
 
   /**
    * Pour `appointment.block_has_appointments` seulement, rendez-vous à traiter (RG-045).

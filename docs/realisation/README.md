@@ -236,6 +236,22 @@ Décisions D1 à D17 du plan : ancien modèle conservé à côté (D1), contrat 
 
 Note : [implementation-notes/iteration-15.md](implementation-notes/iteration-15.md) ; cahier de recette : [recette/iteration-15.md](recette/iteration-15.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
 
+## Iteration 16 - Réservation et notifications
+
+Contrats auxquels l'implémentation reste alignée :
+
+- [docs/cadrage/HEALTHY-Architecture-Technique.md](../cadrage/HEALTHY-Architecture-Technique.md) § 4 et 7 : `appointments` sous double politique RLS (établissement ou patient et personnes à charge), `guardianships`, `listings`, `waitlist_entries`, `waitlist_offers` ; Notification : `scheduled_notifications`, `notification_preferences`, `app_notifications` ;
+- [docs/cadrage/HEALTHY-Securite.md](../cadrage/HEALTHY-Securite.md) § 2.4 (clés d'accès WebAuthn, D16), § 4 (POL-100, 102, 120, 150, 151, 152 : routes de l'itération 16), § 7 (audit) et § 9 (clé perdue) ;
+- [docs/cadrage/HEALTHY-Guide-Conception-Technique.md](../cadrage/HEALTHY-Guide-Conception-Technique.md) A.1 à A.12, B.2, C ;
+- [docs/cadrage/HEALTHY-Specifications-Fonctionnelles-RendezVous.md](../cadrage/HEALTHY-Specifications-Fonctionnelles-RendezVous.md) : US-031 à US-038, US-045, US-046, RG-032 à RG-041, RG-043, RG-045, RG-048, RG-049 et § 3 et 5 ; [Comptes](../cadrage/HEALTHY-Specifications-Fonctionnelles-Comptes.md) : RG-004 ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) : 5 opérations ajoutées (`getBookingConditions`, `listMyWaitlistEntries`, `leaveWaitlist`, `getWaitlistOffer`, `getMyNotificationPreferences`) ; `bookAppointment`, `listMyAppointments`, `getAppointment`, `cancelAppointment`, `rescheduleAppointment`, `joinWaitlist`, `listMyNotifications`, `markNotificationRead`, `updateMyNotificationPreferences` et `listAvailableSlots` complétés (Task 3) ;
+- [docs/events/catalogue-evenements.md](../events/catalogue-evenements.md) § 4 (« Plateforme (itération 16) ») et § 6.2 : `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`, `notification.delivery-failed` et consommateurs nouveaux ; fiches de l'ancien modèle marquées retirées (Task 4) ;
+- [CLAUDE.md](../../CLAUDE.md) : conventions, langue.
+
+Décisions D1 à D20 du plan : ancien modèle retiré (D1), contrat d'abord (D2), rendez-vous et créneau en une transaction (D3), limites du patient (D4), paiement sur place seul (D5), double portée RLS (D6), responsables (D7), publication de la fiche (D8), agenda sans nom de patient et annulation par l'établissement (D9), suspensions (D10), notifications (D11), liste d'attente non exclusive (D12), clients patients (D13), calendrier (D14), enrôlement TOTP sur téléphone (D15), clés d'accès WebAuthn (D16), Gateway (D17), jeu de recette (D18), pile et documentation (D19), traçabilité (D20).
+
+Note : [implementation-notes/iteration-16.md](implementation-notes/iteration-16.md) ; cahier de recette : [recette/iteration-16.md](recette/iteration-16.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -256,3 +272,4 @@ Note : [implementation-notes/iteration-15.md](implementation-notes/iteration-15.
 | 13 | Comptes patients et environnement de recette | 🟡 En cours : Tasks 1 à 3 réalisées (trace, cahier de recette CT-13-001 à 026, contrat et clients régénérés) ; point d'arrêt 1 en attente de validation de l'utilisateur (contrat, textes de consentement) ; branche `iteration/13_comptes_patients` (base du diff `c69aeb0`) | [iteration-13](implementation-notes/iteration-13.md) |
 | 14 | Annuaire | 🟡 En cours : Tasks 1 à 12 et Task 13 Step 1 réalisées, revues de fin d'itération traitées (REV-14-001 à 015) ; recette jouée avant la fusion (18 et 21/12/2026, web sur k3s, mobile sur téléphone USB), sauf CT-14-023 et CT-14-024 ; amorçage de Flux, CT-13-026 partie 1 et clôture des itérations 13 et 14 après la fusion ; branche `iteration/14_annuaire` (base du diff `65457a0`) | [iteration-14](implementation-notes/iteration-14.md) |
 | 15 | Agenda et disponibilités | 🟡 En recette : Tasks 1 à 10 réalisées (points d'arrêt 1 à 4 commités) et Task 11 étape 1 (documentation, seuils) ; **non close** : campagne manuelle, revue de fin d'itération, CI de la PR ; D17 (clôture des itérations 13 et 14) à relever par l'utilisateur ; branche `iteration/15_agenda` (base du diff `3dcdc08`) | [iteration-15](implementation-notes/iteration-15.md) |
+| 16 | Réservation et notifications | 🟡 En cours : Tasks 1 à 3 réalisées (trace, cahier de recette CT-16-001 à 030, contrat et clients régénérés) ; point d'arrêt 1 (validation du contrat) en attente | [iteration-16](implementation-notes/iteration-16.md) |

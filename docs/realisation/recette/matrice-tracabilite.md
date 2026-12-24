@@ -201,3 +201,41 @@ Reprise des critères de l'itération 14 livrés jusqu'à l'API (D1) et vérifi�
 | D12, US-041 | Seneya Pro : connexion (TOTP, biométrie), établissement actif, refus d'un patient | CT-15-021 | `ActiveEstablishmentTests`, `EstablishmentChoiceViewModelTests`, `SessionPolicyTests`, `SessionMaxAgeTests` (12 heures), règles d'architecture mobile (client `healthy-pro-mobile` inchangé, authentification seulement dans UI, clé de session Patient `healthy.session` figée) ; manuel (téléphone en USB) | OK (CI) ; volet manuel à jouer |
 | D12, US-041, RG-047 | Seneya Pro : agenda jour et semaine (le sien, ou celui du praticien choisi pour le secrétariat), hors connexion en cache daté, aucun trafic en clair dans l'APK Release | CT-15-022 | `AgendaViewModelTests`, `AgendaApiAndCacheTests`, `AgendaItemStylesTests`, job `mobile` (APK Release Patient et Pro sans trafic en clair) ; manuel (téléphone en USB) | OK (CI) ; volet manuel à jouer |
 | Retour de recette (ANO-15-002) | Menu du compte du portail pro : identité, langue et déconnexion regroupées dans un menu déroulant ; Échap et clic extérieur le referment | CT-15-023 | `user-menu.component.spec.ts`, `shell.component.spec.ts` ; manuel | OK (CI) ; volet manuel à jouer |
+
+## Iteration 16 - Réservation et notifications
+
+Contrat posé à la Task 3 (point d'arrêt 1) ; les statuts de tests sont renseignés au fil des tâches et à la clôture. **Renvois** : US-031 c2 (paiement en ligne) et US-035 c1 et c2 (remboursement) à l'itération 17 (D5) ; US-039 c2 volet secrétariat et US-042 à l'itération 18 (D9) ; US-040 c1 et US-041 c2 passent de « jusqu'à l'API » à « bout en bout » (rendez-vous réels dans l'agenda).
+
+| Identifiant | Exigence | CT | Test automatisé | Statut |
+| --- | --- | --- | --- | --- |
+| US-031 c1, RG-032, D3 | Deux réservations simultanées du même créneau : une réussit, l'autre « Ce créneau vient d'être pris » avec les trois créneaux suivants | CT-16-001 | Test d'intégration de concurrence (Task 4) ; manuel à deux navigateurs | À faire (Task 4) |
+| US-031 c3, US-033, US-046, D3, D9 | Réservation sur place : rendez-vous confirmé, SMS de confirmation, notification de l'application, rendez-vous dans l'agenda | CT-16-002 | Tests d'intégration, `BookingJourneyE2ETests` ; manuel | À faire (Tasks 4, 6, 10) |
+| US-031 c4 | Même `Idempotency-Key` : un seul rendez-vous | CT-16-003 | Tests d'API et d'intégration | À faire (Task 4) |
+| US-031 c5, RG-035, D4 | Quatrième rendez-vous futur avec le même praticien refusé ; chevauchement entre établissements refusé | CT-16-004 | Tests d'intégration croisée ; manuel | À faire (Task 4) |
+| US-031 c2, US-035 c1 et c2 | Paiement en ligne, rétention, expiration, remboursement : **renvoyés à l'itération 17** (D5) ; `online` refusé, établissement sans paiement sur place non réservable | CT-16-005 | Tests d'API ; manuel | À faire (Task 4) ; volet paiement : itération 17 |
+| D3, D8, D10, REV-15-005 | Créneau devenu invalide (bloqué, délai, plage hors ligne, fiche dépubliée, suspension, identifiant falsifié) refusé | CT-16-006 | Tests d'intégration de revalidation | À faire (Tasks 4, 5) |
+| US-032, RG-043, RG-004, D7 | Réservation pour un proche : rendez-vous à son nom, SMS au responsable ; patient non responsable : `404` | CT-16-007 | Tests d'API et d'intégration ; manuel | À faire (Tasks 4, 6) |
+| RG-036, D2, D13 | Conditions affichées avant la réservation (`getBookingConditions`) | CT-16-008 | Specs Vitest, tests Core ; manuel | À faire (Tasks 4, 7, 8) |
+| US-033 c1 et c2, RG-039, D11 | Rappels la veille à 18 h et 2 h avant, sans motif ni spécialité ; annulés ; replanifiés au déplacement | CT-16-009 | Tests d'intégration à horloge simulée ; manuel | À faire (Task 6) |
+| US-033 c3, D11 | Échec d'envoi : trois essais, `notification.delivery-failed`, métrique | CT-16-010 | Tests d'intégration ; manuel (simulateur en échec) | À faire (Task 6) |
+| RG-039, RG-048 | Gabarits SMS : sans accents, 160 caractères au plus, sans motif ni spécialité, heure d'Abidjan | CT-16-011 | Tests de gabarits (Domain) | À faire (Task 6) |
+| US-034 c1 | Mes rendez-vous : les miens et ceux de mes enfants, à venir puis passés | CT-16-012 | Tests d'API, Vitest, Core ; manuel | À faire (Tasks 4, 7, 8) |
+| US-034 c2, US-035 c3 | Hors connexion : cache daté ; annulation refusée « Connexion nécessaire pour annuler » | CT-16-013 | Tests Core ; manuel mobile | À faire (Task 8) |
+| US-035 c1 et c2 (volet sans paiement), RG-036, D5 | Annulation par la patiente avant et après le délai gratuit, SMS, créneau de nouveau public | CT-16-014 | Tests d'intégration ; manuel | À faire (Tasks 4, 6, 7) |
+| RG-038, RG-041, D9 | Annulation par l'établissement depuis l'agenda ; transition interdite `appointment.invalid_transition` | CT-16-015 | Tests d'API ; manuel | À faire (Tasks 4, 7) |
+| US-036, RG-037, D3 | Déplacement atomique : échec et rendez-vous initial conservé ; réussite : ancien créneau libéré, SMS | CT-16-016 | Tests d'intégration ; manuel | À faire (Tasks 4, 6, 7) |
+| US-037, RG-040, D12 | Liste d'attente : offre au premier inscrit, passage au suivant après 30 minutes, offre prise par un autre, expiration, retrait | CT-16-017 | Tests d'intégration à horloge simulée ; manuel | À faire (Task 5) |
+| US-038, D14 | Ajouter au calendrier : événement sans motif ni acte (application), `.ics` (web) | CT-16-018 | Tests Core et Vitest ; manuel | À faire (Tasks 7, 8) |
+| US-045, RG-049 | Préférences : rappels désactivables, SMS obligatoires non désactivables | CT-16-019 | Tests d'intégration ; manuel | À faire (Tasks 6, 7) |
+| US-046 | Notifications de l'application : même information que le SMS ; marquer comme lue | CT-16-020 | Tests d'API ; manuel | À faire (Tasks 6, 7) |
+| US-041 c2, US-040 c1, RG-045, D9 | Agenda avec rendez-vous (« Patient » et code) ; blocage sur rendez-vous refusé avec la liste, accepté après annulation : **passés à « bout en bout »** | CT-16-021 | Tests d'intégration, Vitest ; manuel | À faire (Tasks 5, 7, 8) |
+| D10 | Suspension d'un praticien ou d'un établissement : réservations bloquées, rendez-vous à venir annulés si demandé | CT-16-022 | Tests d'intégration | À faire (Task 5) |
+| D6, P4 | Isolation : `appointments` (deux établissements, deux patients), `guardianships`, `waitlist_*`, `scheduled_notifications`, `notification_preferences`, `app_notifications` ; portée patient figée | CT-16-023 | Tests croisés, test d'architecture | À faire (Tasks 4, 5, 6) |
+| POL-100, POL-102, POL-120, POL-150 à POL-152 | Politique de chaque route nouvelle égale à son `x-policy` ; `Idempotency-Key` ; routes de la Gateway | CT-16-024 | `ContractCoverageTests` (Appointment, Notification), `Healthy.Gateway.Tests` | À faire (Tasks 4 à 6) ; contrat posé (Task 3) |
+| Catalogue § 6 | `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`, `notification.delivery-failed` conformes à leur fiche | CT-16-025 | `PlatformEventContractTests`, `EventClassificationRulesTests` | À faire (Tasks 4 à 6) ; fiches posées (Task 3) |
+| D1 | Ancien modèle retiré : routes, événements, consommateurs ; `legacy-endpoints.txt` réduite | CT-16-026 | `ContractCoverageTests`, tests d'architecture | À faire (Task 4) |
+| Parcours | Recherche, fiche, réservation, confirmation, Mes rendez-vous, déplacement, annulation, offre à l'inscrit | CT-16-027 | `BookingJourneyE2ETests` | À faire (Task 10) |
+| D13, spécifications § 5 | Écrans lisibles, états vides et erreurs traduits, `fr` et `en`, web et téléphone | CT-16-028 | Manuel | À faire (Tasks 7, 8) |
+| ANO-15-014, D15 | Enrôlement TOTP sur téléphone (lien `otpauth://`), e-mail d'invitation | CT-16-029 | Tests du gabarit ; manuel téléphone | À faire (Task 9) |
+| ANO-15-014, D16 | Clé d'accès : enrôlement, connexion sans TOTP, `mfa_required` satisfait, secours, retrait par le support | CT-16-030 | Tests de configuration du realm ; manuel téléphone | À faire (Task 9) |
+| US-039 c2 (volet secrétariat), US-042 | Réservation par le secrétariat et patients d'établissement : **renvoyés à l'itération 18** (D9, D20) | – | – | Itération 18 |

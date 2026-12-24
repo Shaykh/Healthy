@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Item.Cancel
         {
         }
         /// <summary>
-        /// Annuler un rendez-vous
+        /// Le patient (ou son responsable) annule sans condition de délai à cette itération : au-delà de `cancellableFreeUntil` (RG-036) l&apos;annulation reste possible et, sans paiement en ligne (D5), n&apos;entraîne aucun frais ; le client affiche l&apos;avertissement du délai. Un professionnel de l&apos;établissement actif (`X-Establishment-Id` ; `practitioner`, `replacement`, `secretary`, `reception`) annule un rendez-vous de son établissement depuis l&apos;agenda (D9) : `cancelledBy = establishment`, SMS au patient (RG-038). La période occupée est supprimée dans la même transaction (le créneau redevient public) ; publie `appointment.cancelled.v2` et, si un inscrit de la liste d&apos;attente correspond, `appointment.slot-released` (D12). `reason` : texte libre facultatif (500 caractères au plus), conservé avec le rendez-vous et lisible par le patient et l&apos;établissement seulement ; jamais publié dans un événement, écrit dans un journal ni envoyé par SMS (RG-039) ; le client invite à n&apos;y indiquer aucune information médicale. Refus `409` `appointment.invalid_transition` : rendez-vous déjà annulé, terminé, absent ou passé (RG-041) ; `404` `appointment.not_found` : inconnu ou hors portée.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Appointment"/></returns>
         /// <param name="body">The request body</param>
@@ -67,7 +67,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Item.Cancel
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Appointment.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Annuler un rendez-vous
+        /// Le patient (ou son responsable) annule sans condition de délai à cette itération : au-delà de `cancellableFreeUntil` (RG-036) l&apos;annulation reste possible et, sans paiement en ligne (D5), n&apos;entraîne aucun frais ; le client affiche l&apos;avertissement du délai. Un professionnel de l&apos;établissement actif (`X-Establishment-Id` ; `practitioner`, `replacement`, `secretary`, `reception`) annule un rendez-vous de son établissement depuis l&apos;agenda (D9) : `cancelledBy = establishment`, SMS au patient (RG-038). La période occupée est supprimée dans la même transaction (le créneau redevient public) ; publie `appointment.cancelled.v2` et, si un inscrit de la liste d&apos;attente correspond, `appointment.slot-released` (D12). `reason` : texte libre facultatif (500 caractères au plus), conservé avec le rendez-vous et lisible par le patient et l&apos;établissement seulement ; jamais publié dans un événement, écrit dans un journal ni envoyé par SMS (RG-039) ; le client invite à n&apos;y indiquer aucune information médicale. Refus `409` `appointment.invalid_transition` : rendez-vous déjà annulé, terminé, absent ou passé (RG-041) ; `404` `appointment.not_found` : inconnu ou hors portée.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

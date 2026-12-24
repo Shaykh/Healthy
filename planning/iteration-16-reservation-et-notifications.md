@@ -76,15 +76,15 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 - Create: `docs/realisation/implementation-notes/iteration-16.md`
 - Modify: `docs/realisation/README.md` (section « Iteration 16 - Réservation et notifications » : contrats ci-dessus ; statut), `docs/realisation/recette/matrice-tracabilite.md`
 
-- [ ] **Step 1:** créer la branche `iteration/16_reservation` depuis `develop` à jour ; consigner la référence de base (`git rev-parse HEAD`).
-- [ ] **Step 2:** créer la note (décisions D1 à D20, réponses aux points ouverts, validations attendues, prérequis : Docker sous WSL, cluster k3s de recette, téléphone en USB avec capteur biométrique et clé d'accès Google, TLS de l'hôte Keycloak de recette reconnu par le téléphone).
-- [ ] **Step 3:** compléter la matrice (D20).
+- [x] **Step 1:** créer la branche `iteration/16_reservation` depuis `develop` à jour ; consigner la référence de base (`git rev-parse HEAD`).
+- [x] **Step 2:** créer la note (décisions D1 à D20, réponses aux points ouverts, validations attendues, prérequis : Docker sous WSL, cluster k3s de recette, téléphone en USB avec capteur biométrique et clé d'accès Google, TLS de l'hôte Keycloak de recette reconnu par le téléphone).
+- [x] **Step 3:** compléter la matrice (D20).
 
 ### Task 2: Rédiger le cahier de recette
 
 **Files:** Create: `docs/realisation/recette/iteration-16.md`
 
-- [ ] **Step 1:** cas de test dérivés des critères d'acceptation, prérequis (jeu D18, comptes patient avec personne à charge, praticien, secrétaire, administrateur d'établissement), pas-à-pas des cas manuels (web patient et portail pro sur le cluster k3s ; application Patient et Seneya Pro sur téléphone en USB, section « Campagne mobile » ; SMS lus dans Mailpit) :
+- [x] **Step 1:** cas de test dérivés des critères d'acceptation, prérequis (jeu D18, comptes patient avec personne à charge, praticien, secrétaire, administrateur d'établissement), pas-à-pas des cas manuels (web patient et portail pro sur le cluster k3s ; application Patient et Seneya Pro sur téléphone en USB, section « Campagne mobile » ; SMS lus dans Mailpit) :
 
 | CT | Objet | Couvre | Type |
 | --- | --- | --- | --- |
@@ -125,11 +125,11 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 - Modify: `docs/api-reference/openapi.yaml`, `docs/events/catalogue-evenements.md` (§ 4 fiches, § 6.2), `docs/cadrage/HEALTHY-Securite.md` (§ 2.4, 4, 7, 9), `docs/cadrage/HEALTHY-Architecture-Technique.md` (§ 7)
 - Regenerate: `Healthy.Web/projects/shared/api/src/generated/`, `Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated/`
 
-- [ ] **Step 1:** appliquer D2 à `openapi.yaml` (schémas, routes nouvelles avec `operationId`, `x-policy`, `x-abac`, `x-service`, codes d'erreur et extension `alternatives`).
-- [ ] **Step 2:** catalogue : fiches des cinq événements (D2, D11, D12), statuts « Spécifié (itération 16) », consommateurs nouveaux (Appointment : `patient.dependent-*`, `directory.listing-changed`, suspensions ; Notification : `appointment.*`, `directory.establishment-settings-changed`, `directory.site-changed`, `staff.professional-profile-changed`) ; retrait des fiches de l'ancien modèle (D1) ; ligne `appointment.rescheduled` ajoutée à § 6.2.
-- [ ] **Step 3:** sécurité (routes nouvelles dans POL-100, 102, 120, 150 ; WebAuthn, D16) et DAT.
-- [ ] **Step 4:** régénérer les deux clients ; `git status --porcelain` ne montre que les fichiers générés attendus.
-- [ ] **Step 5:** **point d'arrêt 1** : validation du contrat par l'utilisateur avant tout code de service.
+- [x] **Step 1:** appliquer D2 à `openapi.yaml` (schémas, routes nouvelles avec `operationId`, `x-policy`, `x-abac`, `x-service`, codes d'erreur et extension `alternatives`).
+- [x] **Step 2:** catalogue : fiches des cinq événements (D2, D11, D12), statuts « Spécifié (itération 16) », consommateurs nouveaux (Appointment : `patient.dependent-*`, `directory.listing-changed`, suspensions ; Notification : `appointment.*`, `directory.establishment-settings-changed`, `directory.site-changed`, `staff.professional-profile-changed`) ; retrait des fiches de l'ancien modèle (D1) ; ligne `appointment.rescheduled` ajoutée à § 6.2.
+- [x] **Step 3:** sécurité (routes nouvelles dans POL-100, 102, 120, 150 ; WebAuthn, D16) et DAT.
+- [x] **Step 4:** régénérer les deux clients ; `git status --porcelain` ne montre que les fichiers générés attendus.
+- [x] **Step 5:** **point d'arrêt 1** : validation du contrat par l'utilisateur avant tout code de service.
 
 ### Task 4: Appointment, rendez-vous et réservation (D1, D3 à D8)
 
@@ -272,7 +272,7 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), avec un point d'avancement 
 
 | N° | Question | Recommandation | Alternative | Décision |
 | --- | --- | --- | --- | --- |
-| 1 | Ancien agrégat `Appointment` (D1) | Retiré à cette itération (routes, événements, consommateurs, table ; aucune donnée de production) | Recommandation retenue | Conservé à côté jusqu'à l'itération 18 (deux modèles, liste figée inchangée) |
+| 1 | Ancien agrégat `Appointment` (D1) | Retiré à cette itération (routes, événements, consommateurs, table ; aucune donnée de production) | Conservé à côté jusqu'à l'itération 18 (deux modèles, liste figée inchangée) | Recommandation retenue |
 | 2 | Paiement en ligne (D5) | Paiement sur place seul ; rétention de 15 minutes, expiration, acompte et remboursements à l'itération 17 avec Payment | Rétention et expiration livrées ici (état `pending_payment` sans moyen de payer avant l'itération 17) | Recommandation retenue |
 | 3 | Nom du patient dans l'agenda (D9) | « Patient » et code jusqu'à l'itération 18 (patients d'établissement) ; annulation par l'établissement incluse ici | Lecture du nom auprès de Patient à l'affichage de l'agenda (appel synchrone entre services, nouvelle route interne) | Recommandation retenue |
 | 4 | Offre de la liste d'attente (D12) | Non exclusive : le créneau reste public, le premier qui réserve l'obtient (US-037 c2) | Créneau retenu 30 minutes pour l'inscrit (période `held`, libérée à l'échéance) | Recommandation retenue (non posée : lecture littérale de US-037 c2, à confirmer à la relecture du plan) |
