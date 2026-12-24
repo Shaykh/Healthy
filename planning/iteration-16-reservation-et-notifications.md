@@ -159,38 +159,38 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 - [x] **Step 1:** tests rouges : CT-16-009, 010, 011, 019, 020 ; destinataire d'une personne à charge.
 - [x] **Step 2:** consommateurs et gabarits ; planification et annulation des rappels ; préférences lues à l'envoi.
 - [x] **Step 3:** notifications de l'application et préférences (routes) ; essais, `notification.delivery-failed`, métrique.
-- [ ] **Step 4:** **point d'arrêt 3** (tâche 6), passe d'intégration et pile complète sous WSL.
+- [x] **Step 4:** **point d'arrêt 3** (tâche 6), passe d'intégration et pile complète sous WSL.
 
 ### Task 7: Web patient et portail pro (D9, D13, D14)
 
 **Files:** `Healthy.Web/projects/patient-web/` (récapitulatif et confirmation depuis la fiche, Mes rendez-vous, détail, annulation, déplacement, liste d'attente, offre `/rendez-vous/offre/:offerId`, notifications, préférences, `.ics`), `pro-portal/` (rendez-vous de l'agenda, annulation), `shared/` (AppointmentCard) ; tests Vitest.
 
-- [ ] **Step 1:** réservation (retrait de « Réservation disponible prochainement »), créneau pris avec alternatives, Mes rendez-vous et actions.
-- [ ] **Step 2:** liste d'attente, offre, notifications, préférences, calendrier.
-- [ ] **Step 3:** portail pro : rendez-vous dans l'agenda (statut en couleur, icône et mot), annulation par l'établissement, refus de blocage avec la liste.
+- [x] **Step 1:** réservation (retrait de « Réservation disponible prochainement »), créneau pris avec alternatives, Mes rendez-vous et actions.
+- [x] **Step 2:** liste d'attente, offre, notifications, préférences, calendrier.
+- [x] **Step 3:** portail pro : rendez-vous dans l'agenda (statut en couleur, icône et mot), annulation par l'établissement, refus de blocage avec la liste.
 
 ### Task 8: Applications mobiles (D9, D13, D14)
 
 **Files:** `Healthy.Mobile/src/Healthy.Mobile.Core/` (services, cache daté des rendez-vous, refus hors connexion, fichier iCalendar), `Healthy.Mobile.UI/` (AppointmentCard MAUI), `Healthy.Mobile.Patient/` (mêmes écrans que le web), `Healthy.Mobile.Pro/` (rendez-vous de l'agenda en lecture) ; tests Core et architecture.
 
-- [ ] **Step 1:** tests rouges Core : cache daté, refus hors connexion, contenu iCalendar sans motif, choix du patient (soi ou proche).
-- [ ] **Step 2:** écrans de l'application Patient ; Seneya Pro.
-- [ ] **Step 3:** APK Release sans trafic en clair (job `mobile`).
+- [x] **Step 1:** tests rouges Core : cache daté, refus hors connexion, contenu iCalendar sans motif, choix du patient (soi ou proche).
+- [x] **Step 2:** écrans de l'application Patient ; Seneya Pro.
+- [x] **Step 3:** APK Release sans trafic en clair (job `mobile`).
 
 ### Task 9: Keycloak, enrôlement TOTP et clés d'accès (D15, D16)
 
 **Files:** `Healthy.Keycloak/healthy-keycloak-sms-otp/src/main/resources/theme/seneya-pro/` (thème, `login-config-totp.ftl`, enregistrement de clé d'accès, messages `fr` et `en`), `META-INF/keycloak-themes.json` ; `docker/keycloak/realm-professionals.json` (thème, politique WebAuthn sans mot de passe, flux `pro-browser` avec la branche clé d'accès, action requise facultative), `deploy/scripts/build-recette-realms.py` (identifiant de partie de confiance) ; gabarit de l'e-mail d'invitation (`Healthy.Notification`) ; `Healthy.Keycloak/README.md`.
 
-- [ ] **Step 1:** tests rouges : rendu du gabarit TOTP (lien `otpauth://` avec le secret et l'émetteur), test d'intégration du realm (flux avec branche WebAuthn, `mfa_required` satisfait par une clé d'accès : vérification de la configuration exportée et des conditions du flux), gabarit de l'e-mail d'invitation.
-- [ ] **Step 2:** thème et page TOTP ; realm et flux ; e-mail d'invitation.
+- [x] **Step 1:** tests rouges : rendu du gabarit TOTP (lien `otpauth://` avec le secret et l'émetteur), test d'intégration du realm (flux avec branche WebAuthn, `mfa_required` satisfait par une clé d'accès : vérification de la configuration exportée et des conditions du flux), gabarit de l'e-mail d'invitation.
+- [x] **Step 2:** thème et page TOTP ; realm et flux ; e-mail d'invitation.
 - [ ] **Step 3:** vérification manuelle préalable sur téléphone (clé d'accès par `adb reverse` sur `localhost`) ; repli consigné si la connexion par clé d'accès ne tient pas dans l'onglet personnalisé de Seneya Pro (clé d'accès au portail pro seulement, risque ci-dessous).
 
 ### Task 10: Jeu de recette et E2E (D18)
 
 **Files:** `Healthy.E2E/tests/…` (catégorie `Seed`, `BookingJourneyE2ETests`), `docs/RUNBOOKS.md`.
 
-- [ ] **Step 1:** jeu D18 par l'API, idempotent.
-- [ ] **Step 2:** parcours E2E CT-16-027.
+- [x] **Step 1:** jeu D18 par l'API, idempotent.
+- [x] **Step 2:** parcours E2E CT-16-027.
 - [ ] **Step 3:** **point d'arrêt 4** (tâches 7 à 10), recette manuelle possible.
 
 ### Task 11: Documentation et campagne (D19, D20)

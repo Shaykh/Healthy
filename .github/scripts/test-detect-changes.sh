@@ -46,7 +46,13 @@ expect "contract" "docs/api-reference/openapi.yaml" "$ALL_BACKEND" web=true mobi
 expect "event catalogue" "docs/events/catalogue-evenements.md" "$ALL_BACKEND" web=false mobile=false
 expect "web" "Healthy.Web/projects/patient-web/src/app/app.ts" backend=[] web=true e2e=true mobile=false audit=false format=
 expect "web dependencies" "Healthy.Web/package-lock.json" web=true audit=true
-expect "design system" "Healthy.DesignSystem/tokens/color.json" design_system=true web=true mobile=true e2e=true backend=[]
+expect "design system" "Healthy.DesignSystem/tokens/color.json" design_system=true web=true mobile=true e2e=true backend=[] keycloak=false
+# Image Keycloak : le theme seneya-pro copie des jetons et des polices du design system (docker/keycloak/Dockerfile, pom.xml).
+expect "design system tokens used by the keycloak image" "Healthy.DesignSystem/dist/css/healthy-tokens.css" keycloak=true e2e=true design_system=true web=true mobile=true backend=[] k8s=false
+expect "design system font sheet used by the keycloak image" "Healthy.DesignSystem/dist/css/healthy-fonts.css" keycloak=true e2e=true
+expect "design system fonts used by the keycloak image" "Healthy.DesignSystem/fonts/web/inter.woff2" keycloak=true e2e=true
+expect "design system font licences used by the keycloak image" "Healthy.DesignSystem/fonts/OFL-Inter.txt" keycloak=true e2e=true
+expect "design system file unused by the keycloak image" "Healthy.DesignSystem/dist/maui/Colors.xaml" keycloak=false e2e=true design_system=true
 expect "mobile" "Healthy.Mobile/src/Healthy.Mobile.Core/Foo.cs" mobile=true backend=[] web=false e2e=false format=
 expect "keycloak provider" "Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml" keycloak=true e2e=true backend=[]
 expect "keycloak realms" "docker/keycloak/realm-patients.json" keycloak=true e2e=true k8s=true

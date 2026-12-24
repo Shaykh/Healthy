@@ -12,7 +12,7 @@ namespace Healthy.E2E.Tests;
 /// appels HTTP et attentes bornées communs aux parcours qui en ont besoin (agenda, réservation). Les traitements par événement sont attendus par sondage
 /// borné (<see cref="SeedWait"/>), jamais par une pause fixe. Exige le mode Keycloak.
 /// </summary>
-internal sealed class ProfessionalPublisher
+public sealed class ProfessionalPublisher
 {
     private const string EstablishmentHeader = "X-Establishment-Id";
 
@@ -33,15 +33,27 @@ internal sealed class ProfessionalPublisher
     /// <summary>Praticien publié : jeton, identifiants, nom de famille unique et adresse du compte.</summary>
     public sealed record Practitioner(string Token, Guid ProfessionalId, Guid EstablishmentId, Guid SiteId, string LastName, string Email);
 
-    /// <summary>Publie un praticien neuf, jeton portant les rôles <c>establishment_admin</c> et <c>practitioner</c> de son établissement.</summary>
-    public async Task<Practitioner> PublishPractitionerAsync()
+    /// <summary>Praticien neuf et vérifié, sans établissement : adresse, nom de famille unique, identifiant et jeton portant <c>professional_id</c>.</summary>
+    public async Task<(string Email, string LastName, Guid ProfessionalId, string Token)> CreateVerifiedProfessionalAsync()
+    {
+        var (email, lastName) = await CreateAccountAsync();
+        var (professionalId, token) = await CompleteVerificationAsync(email, lastName, await _fixture.RequestProfessionalTokenAsync(email, Password));
+        return (email, lastName, professionalId, token);
+    }
+
+    /// <summary>Compte neuf du realm <c>professionals</c>, avec le seul mot de passe (aucun second facteur).</summary>
+    public static async Task<(string Email, string LastName)> CreateAccountAsync()
     {
         // Nom unique, lettres seulement : la recherche textuelle le retrouve sans ambiguïté.
         var lastName = "Plages" + new string(Guid.NewGuid().ToString("N")[..8].Select(c => (char)(c <= '9' ? 'k' + (c - '0') : 'a' + (c - 'a'))).ToArray());
         var email = $"dr.agenda.{Guid.NewGuid():N}@e2e.seneya.local";
         await CreateKeycloakUserAsync(email, lastName);
-        var token = await _fixture.RequestProfessionalTokenAsync(email, Password);
+        return (email, lastName);
+    }
 
+    /// <summary>Profil, justificatifs, soumission et vérification d'un compte neuf.</summary>
+    public async Task<(Guid ProfessionalId, string Token)> CompleteVerificationAsync(string email, string lastName, string token)
+    {
         var profile = await SendAsync(token, HttpMethod.Put, "/api/v1/professionals/me", new
         {
             firstName = "Agenda",
@@ -60,6 +72,14 @@ internal sealed class ProfessionalPublisher
 
         var verifier = await _fixture.RequestProfessionalTokenAsync("platform-verifier", "pro-dev-password");
         await EventuallyAsync("professional verification", async () => (await SendAsync(verifier, HttpMethod.Post, $"/api/v1/professionals/{professionalId}/verify")).StatusCode == HttpStatusCode.OK);
+        return (professionalId, token);
+    }
+
+    /// <summary>Publie un praticien neuf, jeton portant les rôles <c>establishment_admin</c> et <c>practitioner</c> de son établissement.</summary>
+    public async Task<Practitioner> PublishPractitionerAsync()
+    {
+        var (email, lastName, professionalId, token) = await CreateVerifiedProfessionalAsync();
+        var verifier = await _fixture.RequestProfessionalTokenAsync("platform-verifier", "pro-dev-password");
 
         var establishment = await SendAsync(token, HttpMethod.Post, "/api/v1/establishments",
             new { name = $"Cabinet {lastName}", kind = "practice", legalId = "CI-E2E-" + Guid.NewGuid().ToString("N")[..8], phone = "+2250700000000" }, idempotent: true);

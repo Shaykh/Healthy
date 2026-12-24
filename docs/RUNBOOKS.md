@@ -356,7 +356,7 @@ Les comptes qui portent `mfa_required` doivent saisir, après le mot de passe, u
 
 - **Première connexion** : Keycloak affiche un QR code. On le scanne avec une application d'authentification (FreeOTP, Google Authenticator, Microsoft Authenticator), puis on saisit le code affiché par l'application.
 - **Connexions suivantes** : la page demande le code à 6 chiffres affiché par cette application. Son libellé le précise (surcharge `loginOtpOneTime` dans `localizationTexts` du realm, fr et en ; RCT-12-11).
-- **Application perdue ou changement de téléphone** : console d'administration `http://localhost:8080/admin`, realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp`. L'enrôlement est redemandé à la connexion suivante.
+- **Application perdue ou changement de téléphone** : console d'administration `http://localhost:8080/admin`, realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp`. L'enrôlement est redemandé à la connexion suivante. Procédure complète (vérification, sessions, trace) : « Téléphone perdu d'un professionnel » ci-dessous.
 
 **Realm déjà importé.** `--import-realm` n'importe un realm que s'il n'existe pas : une modification de `realm-professionals.json` ne s'applique pas à une pile déjà démarrée. Il faut soit recréer le conteneur `healthy-keycloak` (`docker compose up -d --force-recreate keycloak` ; les comptes et enrôlements créés à la main sont alors perdus), soit appliquer la modification par l'API d'administration. Exemple pour les libellés de la page du code :
 
@@ -405,6 +405,19 @@ La révocation d'un appareil depuis le web est un écran de l'itération 13 ; ic
 - **Options du fournisseur** : `KC_SPI_SMS_SENDER__*` et `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__*` (valeurs inchangées) ; formes acceptées et avertissements de Keycloak 26 : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
 - **Particularités de Keycloak 26 (realms de ce dépôt)** : (1) l'API d'administration contrôle son audience : les clients `healthy-staff-admin` et `healthy-patient-admin` portent les portées par défaut `basic` et `kc-admin-api` ; sans elles, `401` (journal : `Expected audience not available in the token`, visible avec `KC_LOG_LEVEL=INFO,org.keycloak.services:debug`) ; (2) l'audience `healthy-api` est posée par `included.custom.audience` (`healthy-api` n'est pas un client) ; (3) le realm `professionals` a son flux d'inscription `pro-registration` (mot de passe demandé sur le formulaire, `always_set_password_on_register_form`) ; (4) les cookies de connexion sont `Secure; SameSite=None` sur `localhost` et en HTTPS, `SameSite=Lax` sans `Secure` sur une origine HTTP non locale comme `10.0.2.2` : un client de test sans navigateur doit donc garder les cookies sans tenir compte de `Secure` (`LoopbackCookieHandler`, `LocalCookieJar`). Sous WSL, le JDK 21 de la VM n'a pas `javac` : `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64` pour `./mvnw` (le bytecode reste en Java 21).
 - **Preuves** attendues d'une montée de version : `./mvnw -B clean verify` (tests d'intégration du fournisseur, Docker donc WSL, copie **sans** `target/`), intégrations Staff et Patient (Keycloak réel), E2E (`E2E__AuthMode=Keycloak`), scan Trivy de l'image à 0 comme dans `images.yml`.
+
+### Téléphone perdu d'un professionnel : retirer le TOTP ou une clé d'accès (itération 16)
+
+Le « mot de passe oublié » du realm `professionals` exige le code TOTP existant (flux `pro-reset-credentials`) : il ne réinitialise **pas** le second facteur. Il n'existe pas de code de récupération. Un professionnel qui a perdu son téléphone se connecte par une clé d'accès enrôlée sur un autre appareil s'il en a une ; sinon le support intervient.
+
+1. **Vérifier l'identité du demandeur : rappel et confirmation** (règle du 24/12/2026, **à faire valider par le DPO avant toute donnée réelle**). Un message reçu de l'adresse du compte, ou la maîtrise de cette boîte, ne prouve rien (c'est précisément ce que le flux refuse).
+   - Le support rappelle le **numéro de l'établissement enregistré avant la demande** (`Establishment.Phone`, service Directory), jamais un numéro donné par le demandeur. Aucun téléphone personnel de professionnel n'est enregistré.
+   - Un **autre** `establishment_admin` actif de l'établissement, joint par ce rappel, confirme la demande.
+   - **Pas de numéro, pas de second administrateur, ou numéro modifié récemment : aucun retrait.** Le support remonte au responsable et au DPO. La durée qui rend une modification « récente » reste à fixer.
+2. Console d'administration (`http://localhost:8080/admin` en local), realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp` (TOTP) et, pour l'appareil perdu, l'identifiant `webauthn-passwordless` correspondant (le libellé choisi à l'enrôlement l'identifie).
+3. Onglet **Sessions** : **Logout all sessions**. Le jeton d'accès déjà émis expire sous 5 minutes.
+4. **Vérifier la trace et consigner à la main.** Keycloak enregistre automatiquement les événements d'administration du realm `professionals` (auteur, compte, date, adresse IP, **sans** le contenu modifié ; expiration réglée à 5 ans, durée choisie par l'utilisateur, à confirmer par le DPO) : console, realm `professionals`, **Events**, onglet **Admin events**, filtrer le chemin de ressource `users/<identifiant du compte>*` ; on doit y lire les suppressions d'identifiants (`users/…/credentials/…`) et la fermeture des sessions (`users/…/logout`). La trace ne dit pas si l'identifiant retiré était un TOTP ou une clé, ni pourquoi. Le support consigne donc à la main, dans un **registre non versionné** (durée de conservation à fixer) : le motif, le numéro rappelé, le nom de la personne qui confirme, les identifiants retirés, qui a fait le retrait et quand. Utiliser un compte d'administration **nominatif** : avec le compte partagé `admin`, la trace ne désigne pas la personne. **Limites** : la base de Keycloak des piles locales et de recette n'est pas persistante (événements perdus à la recréation du conteneur, quelle que soit l'expiration réglée) ; le retrait d'une clé par la personne elle-même n'est pas tracé ; rien n'est écrit dans `admin_audit_log`.
+5. Le professionnel se reconnecte **sans tarder** par mot de passe : un compte `mfa_required` doit alors enrôler un nouveau TOTP avant d'entrer. Jusqu'à cet enrôlement, le mot de passe seul suffit à l'enrôler (même situation qu'à la première connexion) : en cas de doute sur le mot de passe, le faire changer avant.
 
 ### Construire et tester l'authenticator (Maven)
 
@@ -645,6 +658,28 @@ Les praticiens 1 à 12 (`seed.pro01@…` à `seed.pro12@…`) se connectent avec
 **Parcours E2E CT-15-017** : `AgendaJourneyE2ETests` n'est **pas** de catégorie `Seed` : il s'exécute dans le job `e2e` de la CI (`--filter "Category!=Seed"`) et sur la pile locale (`dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "FullyQualifiedName~AgendaJourneyE2ETests"`, mode Keycloak). Il publie son propre praticien (aucune dépendance du jeu `Seed`) ; la propagation de `appointment.slots-changed` vers Directory est attendue par sondage borné (90 s, `SeedWait`), jamais par une pause fixe.
 
 **Rattrapage et recalcul** : si un jeu rejoué n'apparaît pas dans l'annuaire, vérifier les consommateurs d'Appointment (`appointment.directory.site-changed`, `appointment.staff.*`) puis rejouer `dotnet Healthy.Directory.Api.dll publish-sites`.
+
+### Volet réservation du jeu de recette (itération 16, D18)
+
+Le même jeu `Seed` reçoit, **par l'API**, un volet « réservation » (`RecetteSeeder.Booking.cs`, données dans `BookingDataSet`), contrôlé par `BookingSeedTests`. Il est idempotent : chaque donnée est lue avant d'être écrite, et le nombre de rendez-vous futurs est complété à trois quand l'un d'eux est passé ou a été annulé.
+
+| Cas D18 | Donnée |
+| --- | --- |
+| Patiente **P1**, avec une **personne à charge** | `+2250700000001` (Aya Kouassi) ; enfant : Emma Kouassi |
+| Patient **P2**, non responsable de l'enfant | `+2250700000002` (Moussa Ouedraogo) |
+| **Trois rendez-vous futurs** de P1 | praticien 1 (`seed.pro01`, établissement 1), « Consultation de pédiatrie », un par mercredi |
+| **Un rendez-vous passé** de P1 | praticien 9 (`seed.pro09`, établissement 5), « Contrôle rapide (jeu de recette) » (5 min) |
+| **Liste d'attente** | P2 inscrit sur le praticien 1 |
+| Établissement **sans paiement sur place** | établissement 4 (Deux Plateaux), `onSitePaymentAllowed = false` ; praticien 4, plage du vendredi 08:00-12:00 |
+| Fiche **non publiée** | `seed.pro13` (Akissi Nguessan, vérifiée), établissement « Cabinet non publié (jeu de recette) » resté en **brouillon**, plage du mardi 14:00-17:00 |
+
+Les patients se connectent par **code SMS** (`GET /realms/patients/sms-simulator/messages?phone=…`) ; une exécution envoie un code à chacun, et un numéro est limité à **5 codes par heure** (au plus cinq exécutions du volet par heure, connexions manuelles comprises).
+
+**Rendez-vous passé** : sans écriture en base ni horloge simulée, le jeu met à zéro le délai minimal de l'établissement 5, crée une plage temporaire du jour, réserve le premier créneau, supprime la plage, rétablit le délai, puis attend l'heure de début (quelques minutes au premier passage). Si l'exécution est interrompue brutalement entre ces étapes, rétablir le délai minimal (2 heures) de l'établissement 5 et supprimer les plages du praticien 9.
+
+**Lancer** : même commande que ci-dessus (`--filter "Category=Seed"`) ; pour ce seul volet : `--filter "FullyQualifiedName~BookingSeedTests"`.
+
+**Parcours E2E CT-16-027** : `BookingJourneyE2ETests` n'est pas de catégorie `Seed` (job `e2e` de la CI) ; il publie son propre praticien et ses propres patients.
 
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 

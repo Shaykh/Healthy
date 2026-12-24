@@ -445,3 +445,365 @@ Tests rouges constatés avant le correctif : `AccountDeletionPurgeTests` (1 éch
 
 Validations après correctif : unitaires Notification 249 (39, 131, 57, 11, 11), 0 échec ; `dotnet format --verify-no-changes` sans écart ; intégration Notification seule sous WSL : 34 réussis, 0 échec (dont le nouveau test de purge, deux livraisons de l'événement). Pile complète non rejouée (décision).
 
+## Avancement Task 7 : web patient et portail pro (D9, D13, D14)
+
+Réalisée avec l'assistance d'une IA (Claude Code) ; à relire. Seul `Healthy.Web/` est modifié.
+
+**Livré, web patient**
+
+- Fiche praticien : conditions de réservation après le choix du créneau, lien vers le récapitulatif, invitation à se connecter, « Réservation en ligne bientôt disponible » si l'établissement n'est pas réservable, inscription en liste d'attente quand aucun créneau n'est libre.
+- `/rendez-vous/reserver` et `/rendez-vous/offre/:offerId` : récapitulatif, confirmation, `Idempotency-Key` par intention, créneau pris avec alternatives, messages par code.
+- `/rendez-vous` et `/rendez-vous/:id` : à venir puis passés par personne, filtre, pagination, annulation (avertissement du délai, motif de 500 caractères au plus sans information médicale), déplacement, `.ics`, partage du lien de la fiche, liste d'attente avec retrait.
+- `/notifications` et `/preferences`.
+- Retour au choix après la connexion et la fin d'inscription.
+
+**Livré, portail pro**
+
+- Agenda jour et semaine : bouton « Détail » sur chaque rendez-vous, panneau avec `AppointmentCard`, « Patient » et code, sans nom.
+- Vue mois : décompte par statut (icône, nombre, mot, couleur), en plus du total existant.
+- Annulation par l'établissement (rôles de POL-152, rendez-vous confirmé et à venir), avec confirmation.
+- Refus d'un blocage : chaque rendez-vous listé mène à `/agenda?date=…&appointment=…`.
+
+**Partagé** : `AppointmentCard`, présentation des statuts, `abidjanDateLong`, `problemExtension` et `problemCode`, messages `errors.appointment.*`, `errors.notification.*`, `errors.idempotency.in_progress`.
+
+**Tests rouges avant le code** (`npx ng test <projet> --watch=false`)
+
+| Projet | Rouge | Vert |
+|---|---|---|
+| shared (carte, agenda, date) | 8 échecs, 333 réussis | 341 |
+| shared (`problem.util`) | 2 échecs, 345 réussis | 347 |
+| patient-web (écrans) | 63 échecs sur 445, puis 80 sur 461 après les tests de fiche, menu, garde et routes | 475 |
+| pro-portal | compilation en échec (`canCancel`, textes absents), puis 16 échecs, 406 réussis avec des bouchons | 425 |
+
+Les tests ajoutés ensuite pour compléter la couverture ont été écrits après le code. L'un d'eux a révélé un défaut (échec de lecture des proches présenté comme une inscription incomplète sur la liste d'attente), corrigé.
+
+**Tests existants modifiés** (aucun supprimé sans remplacement, aucun affaibli)
+
+- Fiche praticien : le test « Réservation disponible prochainement » est remplacé par les tests des conditions, du lien, du visiteur, du non réservable, de l'échec et de la liste d'attente.
+- Menu, fil d'Ariane et routes du web patient : trois liens et six libellés ajoutés (le nombre de liens attendu passe de 4 à 7 ; un test du menu est renommé).
+- Agenda, blocages, portée de l'agenda, garde d'inscription, consentements, `agenda-day`, `abidjan-time` : ajouts, et fournisseurs de test complétés (`ActivatedRoute`, `ConfirmService`, routeur).
+
+**Validations**
+
+- `npx ng lint` : quatre projets sans erreur.
+- Couverture (instructions / branches / fonctions / lignes) : shared 99,2 / 94,53 / 97,82 / 99,3 ; patient-web 99,73 / 100 / 99,21 / 99,71 ; pro-portal 99,66 / 100 / 99,04 / 99,62. Aucun seuil modifié, aucun code exclu.
+- `npx ng build` patient-web, pro-portal, backoffice : réussis.
+- `check-hardcoded-colors.sh` et `check-web-favicon.sh` : réussis.
+- Non fait : essai dans un navigateur contre la pile réelle, contrôle manuel clavier, lecteur d'écran et largeurs téléphone et tablette (à porter au cahier de recette).
+
+**Points à valider**
+
+1. L'adresse de retour après l'inscription est gardée en `sessionStorage` (ajout non prévu au plan).
+2. La clé d'idempotence est renouvelée après un refus 4xx définitif (le serveur rejoue la réponse) ; elle est gardée après une coupure, un 5xx ou `idempotency.in_progress`.
+3. Le type de rendez-vous n'est pas demandé (valeur par défaut du serveur).
+4. La liste d'attente est proposée quand la fenêtre affichée n'a aucun créneau, pas tout l'horizon.
+5. Aucun lieu réservable : message « bientôt disponible », sans liste d'attente.
+6. La fin de la fenêtre d'attente envoyée est le début du jour qui suit le dernier jour choisi.
+7. `.ics` : titre traduit (« Seneya appointment » en anglais), description avec le praticien, lieu avec site et adresse.
+8. La préférence email est affichée avec la mention qu'elle n'a pas encore d'effet.
+9. Retrait d'un consentement : pas de blocage propre à l'écran de réservation, le serveur reste l'autorité.
+10. `errors.idempotency.in_progress` ajouté (code transverse, hors liste des codes du domaine).
+11. Portail pro : l'annulation n'est pas proposée pour un rendez-vous passé ; l'administrateur ne l'a pas (POL-152).
+12. Portail pro : la vue mois garde le total et ajoute le détail par statut.
+13. Clé `directory.professional.bookingSoon` supprimée (plus utilisée).
+
+**Contrôle de l'orchestrateur (24/12/2026)** : note, liste des fichiers, fins de ligne, lignes de tests retirées et stockage de session relus ; les suites, le lint et les builds n'ont pas été relancés. Limite : après une réservation interrompue, `sessionStorage` garde des identifiants (créneau, acte, patient) jusqu'à la fermeture de l'onglet, déconnexion comprise ; à examiner à la revue de fin d'itération.
+
+## Avancement Task 8 : applications mobiles (D9, D13, D14)
+
+### Livré
+
+- **Patient** : récapitulatif et confirmation (patient ou proche, praticien, lieu, heure d'Abidjan, prix, paiement sur place, conditions d'annulation), « créneau pris » avec alternatives, connexion sans perdre le choix ; « Mes rendez-vous » (à venir, passés, par personne), détail, annulation en deux temps avec avertissement et motif facultatif (500 caractères, sans information médicale), déplacement (même praticien, même acte, même établissement), cache hors connexion daté, liste d'attente (inscription, liste, retrait, offre), notifications, préférences, fichier iCalendar, partage de la fiche praticien. La mention « Réservation disponible prochainement » est supprimée.
+- **Seneya Pro** : rendez-vous dans l'agenda (statut par couleur, icône et mot ; « Patient » et code, acte ; jamais de nom), en lecture seule. Le cache daté ne garde ni l'acte ni le motif.
+- **Partagé** : `AppointmentCardView` dans `Healthy.Mobile.UI`.
+
+### Preuves
+
+- ViewModels : tests écrits avant le code, rouges à la compilation (14 erreurs au premier passage : types absents), puis verts.
+- Règles XAML : `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` rouge avant les pages (22 échecs sur 65), puis vert.
+- Agenda Pro : rouge avant le code (compilation côté Core, 1 échec sur 66 côté architecture).
+- **Écart de méthode** : pour le premier lot (services Core : API, clés, cache, iCalendar, notifications), le code a précédé les tests. La preuve a été obtenue ensuite par mutation.
+
+| Règle | Mutation | Échecs |
+|---|---|---|
+| Clé conservée après une coupure | nouvelle clé à chaque appel | 9 |
+| Clé renouvelée quand le choix change | même clé pour toute intention | 2 |
+| Cache sans acte ni motif | champs `ActLabel` et `Reason` ajoutés au cache | 1 |
+| Cache propre au compte | contrôle du propriétaire retiré | 2 |
+| Cache vidé avec la session | effacement retiré | 2 |
+| Cache vidé à la déconnexion et à la suppression du compte | abonnement à `SessionCleared` retiré | 2 |
+| iCalendar sans acte ni motif | acte ajouté au fichier | 1 |
+| iCalendar échappé et replié | échappement et repliage retirés | 2 |
+| Alternatives du créneau pris | alternatives ignorées | 1 |
+
+### Tests existants modifiés
+
+- `SlotPickerViewModelTests` : les assertions sur « Réservation disponible prochainement » sont retirées (US-031 : le choix d'un créneau ouvre désormais le récapitulatif) et deux tests renommés ; la clé `slots.booking_coming_soon` est supprimée de `CoreStrings`. Aucun test supprimé.
+
+- **Test instable corrigé** : `Given_ACachedAppointment_When_Serialized_Then_NoActNoReasonNoAmount` cherchait « Fee » dans tout le JSON, or un identifiant aléatoire peut contenir `fee`. Reproduit avec un identifiant fixe ; il contrôle désormais les noms des champs et échoue toujours si l'acte est ajouté au cache (mutation).
+
+### Points à valider
+
+1. Le cache local garde le prénom de la personne et le code du rendez-vous (nécessaires pour « par personne » hors connexion).
+2. L'inscription en liste d'attente ne propose qu'une date limite (pas de date de début).
+3. Les listes sont lues sur une page (100 rendez-vous, 50 notifications), sans pagination à l'écran.
+4. Titre du fichier de calendrier traduit (« Rendez-vous Seneya » / « Seneya appointment »).
+5. Les titres et textes des notifications du serveur sont en français seulement.
+6. La préférence `email`, sans effet à ce jour, n'est pas montrée dans l'application Patient (décision du 24/12/2026) ; la valeur lue du serveur est renvoyée telle quelle à l'enregistrement, vraie comme fausse. Rouge observé : 1 échec sur 68 (architecture) ; valeur forcée à `true` par mutation : 1 échec.
+7. Appareil déverrouillé sans serveur : un bouton « Mes rendez-vous (hors connexion) » ouvre le cache.
+8. Une nouvelle connexion vide aussi le cache (ce peut être un autre compte).
+9. L'écran de compte ne redirige vers l'inscription que s'il est affiché (évite une double navigation depuis le récapitulatif).
+10. **Copie hors connexion et changements faits dans l'application** (corrigé). Après un succès confirmé par le serveur (réservation, offre acceptée, déplacement, annulation), la copie est mise à jour avec sa réponse ; la date de la dernière lecture est conservée, car les autres entrées n'ont pas été relues. Un échec ou une issue inconnue (coupure, 5xx) la laisse inchangée ; rien n'est écrit si le compte a changé pendant la demande. Toujours ni acte ni motif. Rouge observé : 4 échecs sur 588 ; contrôle du compte retiré par mutation : 1 échec. Limites : un changement fait ailleurs (établissement, web) n'est visible qu'à la lecture suivante, d'où la date affichée ; une issue inconnue peut avoir été appliquée par le serveur sans que la copie le sache ; sans lecture préalable de « Mes rendez-vous », la copie ne contient que le rendez-vous modifié ; une lecture de la liste lancée avant une modification et terminée après elle pourrait réécrire l'ancien état (cas étroit, non testé).
+
+### Chiffrement du cache des rendez-vous (décision de l'utilisateur, 24/12/2026)
+
+Demande : chiffrer si le coût est faible, le stockage en clair étant sinon accepté. **Réalisé** : `SecureStorage` (Keystore Android, Keychain iOS) derrière `ISecureValueStore` dans Core, implémenté par `SecureStorageValueStore` dans `Healthy.Mobile.UI`. `IAppointmentCache` devient asynchrone ; aucune dépendance nouvelle, aucune cryptographie maison, pas de migration (cache jamais livré). Les écritures passent une à une et l'effacement (déconnexion, suppression du compte, nouvelle connexion) l'emporte sur toute écriture demandée avant lui. Une valeur illisible est effacée et traitée comme absente ; une écriture en échec efface aussi la copie, pour ne pas laisser un horaire périmé. Annuaire et agenda Pro inchangés. Rouge observé : 6 échecs sur 594 dans Core et 1 échec sur 67 en architecture. Limite : le comportement réel du Keystore (clé perdue, réinstallation, temps d'écriture) reste à vérifier sur téléphone.
+
+### À vérifier sur téléphone seulement
+
+Rendu et navigation des nouveaux écrans, connexion depuis le récapitulatif, lecture par TalkBack, ouverture du fichier `.ics` (application de calendrier, repli sur le partage), mode avion (cache, refus d'annuler), agenda Pro avec des rendez-vous.
+
+### Validations
+
+| Commande | Résultat |
+|---|---|
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` | 596 réussis (470 au départ) |
+| `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` | 68 réussis (43 au départ) |
+| Couverture `Mobile.Core` | 98,3 % (seuil 98, inchangé ; lue dans `Summary.json`, `jq` absent du poste) |
+| `dotnet build` Patient puis Pro, `-f net10.0-android -c Release -m:1 -nodeReuse:false` | 0 erreur ; avertissements NU1608 de versions de paquets |
+| Contrôle de trafic en clair du job `mobile` (`aapt2`, `unzip -l`) | aucun `network_security_config` ni `usesCleartextTraffic` sur les deux APK |
+| Taille des APK | Patient 49 341 803 octets (49,3 Mo, au-dessus du budget de 40 Mo, avertissement seulement ; 48,8 Mo à l'itération 15) ; Pro 33 546 315 octets (33,5 Mo, non reconstruit après le chiffrement du cache) |
+| `dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes` | code de sortie 0 |
+
+Un premier essai de build sans `-m:1` avait été lancé avant la consigne de ressources ; il a été arrêté (tâche de fond propre à la Task 8).
+
+**Contrôle de l'orchestrateur (24/12/2026)** : note, liste des fichiers, fins de ligne, tests modifiés et cache relus ; suites et builds non relancés.
+
+## Avancement Task 9 : TOTP sur téléphone et clés d'accès (D15, D16)
+
+### Faille existante : second facteur évité par la réinitialisation
+
+- **Constat** (avant tout changement de realm) : au realm `professionals`, « mot de passe oublié » évitait le second facteur d'un compte `mfa_required`.
+- **Preuve** : `ResetPasswordMfaIT` sur le code d'alors (`./mvnw verify -Dit.test=ResetPasswordMfaIT`, image 26.8.4, WSL) : 2 tests, 2 échecs. (1) Compte `mfa_required` sans TOTP : après le nouveau mot de passe, redirection directe vers l'application avec un code d'autorisation. (2) Compte `mfa_required` avec TOTP : la page proposait d'enrôler un **nouveau** TOTP (« Vous devez configurer l'authentification par mobile »), sans présenter l'ancien.
+- **Cause** : le flux `reset credentials` par défaut de Keycloak ne passe pas par `pro-browser` ; son étape `reset-otp` remplace le TOTP.
+- **Exposition** : piles locales et cluster de recette (données fictives). Il fallait l'accès à la messagerie du compte.
+- **Correctif** (décision de l'utilisateur du 24/12/2026, « exiger le TOTP ») : flux `pro-reset-credentials` du seul realm `professionals`, sans `reset-otp` ; TOTP existant exigé avant le nouveau mot de passe ; compte `mfa_required` sans TOTP : enrôlement avant toute session ; compte facultatif avec TOTP : traité comme par `pro-browser`. Pas de codes de récupération.
+- **Limite acceptée** : un compte jamais enrôlé enregistre son TOTP avec son mot de passe seul (ou après réinitialisation par la messagerie), comme à la première connexion.
+- **Fichiers du correctif** (commit séparé possible, sauf le realm et le README, partagés avec D16) : `docker/keycloak/realm-professionals.json` (`resetCredentialsFlow`, flux `pro-reset-*`), son équivalent de recette, `ResetPasswordMfaIT`, `MfaTestSupport`, `ProRealmConfigurationIT` (une assertion), `docs/RUNBOOKS.md`, `docs/cadrage/HEALTHY-Securite.md` § 2.4 et § 9, `Healthy.Keycloak/README.md`.
+
+### Seconde faille existante : session ouverte avant l'attribution de `mfa_required`
+
+- **Constat** : un professionnel connecté par mot de passe seul qui devenait `establishment_admin` gardait sa session (jusqu'à 12 h) sans jamais présenter de second facteur ; Staff posait le rôle sans fermer les sessions.
+- **Preuve initiale** (avant correctif) : `SecondFactorPathsIT`, session ouverte par mot de passe puis rôle `mfa_required` attribué : la demande d'autorisation suivante redirigeait avec un code, sans demande d'OTP (échec du test). Tests Staff écrits avant le code : 3 échecs, 20 réussites.
+- **Cause** : le rôle n'est évalué qu'à l'authentification ; une session existante n'est pas réévaluée.
+- **Exposition** : piles locales et recette, données fictives.
+- **Correctif** (décision de l'utilisateur du 24/12/2026, « fermer les sessions ») : `KeycloakProfessionalIdentityAdmin.SetMfaRequiredAsync`, sur le seul passage non requis vers requis : marqueur `mfa_logout_pending`, attribution du rôle, `POST users/{id}/logout`, retrait du marqueur. Verrou par utilisateur. Une fermeture échouée laisse le marqueur et est reprise au rejeu, rôle déjà présent. Aucune migration, aucun droit nouveau pour `healthy-staff-admin`. Simulateur : compteur `SessionLogouts`.
+- **Marqueur** : déclaré au profil utilisateur du realm, lecture et écriture réservées à l'administration (export de recette régénéré compris), absent des jetons ; `StaffLogoutMarkerIT` : l'Account API ne peut pas l'écrire, une réécriture par le titulaire conserve la valeur posée par l'administration.
+- **Test modifié, justification** : le scénario de `SecondFactorPathsIT` devient « session par mot de passe, rôle attribué, sessions fermées avec le client `healthy-staff-admin` : la reconnexion exige le TOTP et le jeton de rafraîchissement est refusé ». Keycloak seul ne ferme pas les sessions : la garantie se lit avec les tests de Staff (`KeycloakProfessionalIdentityAdminTests`), qui prouvent que Staff le fait.
+- **Jetons hors ligne** : le realm `professionals` n'en délivre pas (`offline_access` absent des clients, `RealmClaimsIT`) ; rien d'autre à fermer.
+- **Limite** : un jeton d'accès déjà émis reste valable au plus 5 minutes.
+- **Fichiers du correctif** : `IProfessionalIdentityAdmin.cs`, `KeycloakProfessionalIdentityAdmin.cs`, `SimulatorProfessionalIdentityAdmin.cs`, les deux fichiers de tests Staff, `StaffLogoutMarkerIT`, `SecondFactorPathsIT` ; partagés avec D16 : realm (attribut `mfa_logout_pending`) et son export de recette, `ProRealmConfigurationIT`, `Healthy.Keycloak/README.md`, `HEALTHY-Securite.md` (§ 2.4, § 9).
+
+### Effet sur le portail pro (lecture du code seulement, `Healthy.Web/` non modifié)
+
+Le correctif déconnecte la personne dans deux parcours : invitation acceptée avec le rôle `establishment_admin`, et **création d'un établissement** (le créateur devient administrateur). Les autres rôles ne sont pas concernés, ni une personne déjà `mfa_required`.
+
+- Staff écrit le claim `establishments` avant de fermer les sessions. En pratique, le premier renouvellement du jeton précède la synchronisation et les suivants échouent : le portail attend 30 s puis affiche « … rechargez la page » (`invitation.component.ts`, `establishment.component.ts`). Si un renouvellement tombe entre les deux écritures, l'écran paraît réussir puis les appels échouent en 401 sous 5 minutes.
+- Aucun écran ne signale la déconnexion (`AuthService` ne traite pas l'échec de renouvellement). Au rechargement : connexion, enrôlement TOTP, retour à la même adresse.
+- Invitation : la page recharge une invitation déjà acceptée et affiche encore « Accepter » ; un clic donne l'erreur `staff.invitation_not_pending`. Pas de blocage (le menu reste utilisable), mais un écran en erreur.
+- **À corriger côté web (hors de cette tâche)** : renvoyer à la connexion quand le renouvellement échoue ; traiter une invitation au statut `active`.
+
+### Livré
+
+- **Thème `seneya-pro`** (parent `keycloak.v2`, `fr` et `en`) : jetons et polices copiés de `Healthy.DesignSystem` à la construction (`pom.xml`, `Dockerfile`), surcharge CSS par rôles `--hy-color-*` seulement ; page TOTP : sur écran de moins de 768 px, bouton `otpauth://` (émetteur `Seneya Pro`, algorithme, chiffres et période du realm) et clé de secours ; QR code inchangé sur ordinateur.
+- **E-mail d'invitation** : parcours nominal (portail pro sur ordinateur, QR code scanné par le téléphone) ; version des gabarits 1 vers 2.
+- **Clés d'accès** : politique sans mot de passe (vérification de l'utilisateur requise, clé résidente, RP `localhost`, `auth.recette.seneya.local` en recette) ; `pro-browser` : TOTP exigé seulement si la connexion n'a **pas utilisé** de clé d'accès (`conditional-credential`, sur les identifiants de la connexion en cours, jamais sur ceux que le compte possède).
+- **Proposition d'enrôlement** : authentificateur `healthy-propose-passkey`, dernière étape de `pro-browser`, après mot de passe et TOTP, annulable, une fois par navigateur.
+
+### Preuves des tests rouges
+
+- `./mvnw verify -Dit.test=ResetPasswordMfaIT,TotpEnrolmentPageIT,ProRealmConfigurationIT,ProPasskeyFlowIT` avant le code : 18 tests, 8 échecs et 4 erreurs.
+- `EmailTemplatesTests` : 1 échec sur 6 avant le texte.
+
+### Résultats
+
+- `./mvnw -B clean verify` (WSL, JDK 25) : BUILD SUCCESS ; 45 tests unitaires, 59 tests d'intégration, 0 échec.
+- Image Keycloak (WSL) : construction réussie ; Trivy (commande de `images.yml`) code 0 ; démarrage avec les realms de développement puis de recette : les deux répondent 200, aucune ligne `ERROR`. Avertissement : option WebAuthn `requireResidentKey` dépréciée (`residentKey` est aussi posée).
+- Intégration Staff (WSL, Keycloak construit depuis `docker/keycloak/Dockerfile` par le test) : 45 réussis, 0 échec.
+- Staff sous Windows : `dotnet format` sans écart ; Domain 94, Application 166, Infrastructure 71, Api 56, Architecture 15 réussis ; couverture de lignes 88,6 % (seuil 88).
+- Notification : 39 + 132 + 57 + 11 + 11 réussis ; `dotnet format --verify-no-changes` sans écart.
+- `build-recette-realms.py --check` : code 0.
+- Non exécutés : pile complète, E2E, `scripts/ci-local/ci-local.sh`, Semgrep, gitleaks, job `k8s`, Step 3 sur téléphone.
+
+### Points à valider
+
+- **Portail pro après le correctif** : voir « Effet sur le portail pro » ci-dessus.
+- **`healthy-e2e` (realm de développement seulement, absent de la recette)** : son flux par mot de passe délivre un jeton à un compte `mfa_required` sans TOTP. Comportement antérieur, non modifié.
+- **`admin-cli`** (client public de Keycloak) : un compte `mfa_required` sans TOTP obtient un jeton sans audience `healthy-api` (inutilisable sur la plateforme) ; avec TOTP, refusé sans le code. Comportement antérieur, non modifié.
+- **CI** : l'image Keycloak dépend désormais de `Healthy.DesignSystem`, mais `detect-changes.sh` ne déclenche pas le job `keycloak` sur ce dossier (`.github` hors périmètre).
+- **Fichier de thème** `login-config-totp.ftl` : copie de 26.8.4, à réaligner à chaque montée de version.
+- **Non prouvé automatiquement** : rendu visuel du thème, WebAuthn dans un vrai navigateur, onglet personnalisé de Seneya Pro, parcours complet Staff puis Keycloak sur la pile.
+- **Authentificateur `healthy-propose-passkey`, non prévu par le plan** : l'action requise native n'est pas facultative (posée sur le compte, elle bloque la connexion jusqu'à l'enrôlement) ; seule une demande de type application (`kc_action`) a un bouton « Annuler », et elle vient sinon du portail (hors tâche, et absente de Seneya Pro). Il n'accorde rien, réussit toujours, se place après les facteurs.
+- **« Une fois par navigateur »** (cookie) et non par compte : sinon un enrôlement proposé sur ordinateur n'aurait jamais été proposé sur le téléphone. Un refus n'est pas redemandé sur ce navigateur ; des cookies effacés le font reproposer.
+- **Seuls les comptes avec TOTP** se voient proposer une clé : un professionnel non `mfa_required` sans TOTP peut en ajouter une par la console de compte seulement.
+- **Vérification d'identité d'un professionnel** avant retrait d'un second facteur : aucun moyen prévu par les documents (RG-080 ne couvre que les patients).
+- **Traces** : ni événements ni événements d'administration persistés, aucun export vers la supervision, rien n'écrit `remove-passkey` dans `admin_audit_log`, contrairement à ce qu'annonce `HEALTHY-Securite.md` § 7 (écart annoté). Choix soumis à l'utilisateur (données personnelles).
+- **Émetteur** : le bouton `otpauth://` porte `Seneya Pro` (D15), le QR code de Keycloak porte le nom affiché du realm (`Seneya Professionnels`) : deux libellés selon le moyen d'enrôlement.
+
+### Écarts
+
+- `TotpLoginPageIT` : la connexion qui suit l'enrôlement passe désormais par la page de proposition ; le test la refuse puis vérifie la redirection (assertion de redirection conservée).
+
+### Pas-à-pas sur téléphone (Step 3, à faire avec l'utilisateur)
+
+Préalable : pile locale **recréée** pour Keycloak (`--import-realm` n'importe pas un realm existant : `docker compose up -d --build --force-recreate keycloak`, et recréer le volume ou supprimer le realm si la base de Keycloak le conserve) ; portail pro sur `http://localhost:4202` ; téléphone en USB, débogage activé, verrouillage par empreinte, Chrome à jour ; `HEALTHY_KC_HOSTNAME` par défaut (`http://localhost:8080`).
+
+1. `adb reverse tcp:8080 tcp:8080`, `adb reverse tcp:4202 tcp:4202`, `adb reverse tcp:5160 tcp:5160`, `adb reverse tcp:8025 tcp:8025`. Attendu : `adb reverse --list` montre les quatre.
+2. Chrome du téléphone : `http://localhost:4202`, se connecter avec `pro-estab-admin` / `pro-dev-password` (compte sans TOTP ; sinon le retirer en console). Attendu : page d'enrôlement aux couleurs Seneya, bouton « Ajouter à mon application d'authentification », clé en secours, QR code.
+3. Toucher le bouton. Attendu : l'application d'authentification s'ouvre, propose le compte « Seneya Pro ». Revenir, saisir le code. Attendu : page « Ajouter une clé d'accès (facultatif) » avec « Annuler ».
+4. « Enregistrer », empreinte, nommer la clé. Attendu : retour au portail, connecté.
+5. Se déconnecter, revenir à la page de connexion, choisir la clé d'accès (bouton ou suggestion du champ identifiant), empreinte. Attendu : connecté sans mot de passe ni TOTP.
+6. Seneya Pro (APK Debug construit avec `-p:HealthyDevHost=localhost`) : Connexion ; dans l'onglet personnalisé, clé d'accès puis empreinte. Attendu : retour dans l'application, agenda.
+7. Secours : se déconnecter, identifiant et mot de passe. Attendu : le code TOTP est demandé, puis connecté, sans nouvelle proposition sur ce navigateur.
+8. Mot de passe oublié (Mailpit `http://localhost:8025`). Attendu : le code TOTP est demandé avant le nouveau mot de passe.
+
+**Critère du repli** : si à l'étape 6 l'onglet personnalisé ne propose pas la clé ou échoue alors que l'étape 5 réussit dans Chrome, consigner le repli (clé d'accès au portail pro seulement ; TOTP dans Seneya Pro). Aucun changement de configuration n'est requis pour ce repli.
+
+**Recette** : WebAuthn exige un certificat reconnu par le téléphone (autorité de la recette installée) pour `auth.recette.seneya.local` ; le realm du cluster doit être réimporté (supprimer le realm `professionals` puis redémarrer Keycloak), sinon ni thème, ni flux, ni correctif ne s'appliquent.
+
+**Contrôle de l'orchestrateur (24/12/2026)** : note, diff de Staff, runbook, document de sécurité, flux du realm et authentificateur relus ; suites non relancées. Suites données : l'effet sur le portail pro est corrigé côté web dans cette itération (conséquence directe du correctif de fermeture des sessions) ; `detect-changes.sh` est complété à la Task 10. Le Step 3 (téléphone) reste à faire avec l'utilisateur.
+
+## Avancement Task 9, web : portail pro après la fermeture des sessions
+
+### Livré
+
+- `AuthService.sessionLost` (partagé), alimenté par `onAuthLogout` de keycloak-js : la bibliothèque ne vide les jetons que sur un refus du renouvellement (HTTP 400), jamais sur une coupure réseau ou une erreur 503. `authenticated` reste inchangé : aucune redirection automatique, donc pas de boucle.
+- Coque du portail pro : bandeau fixe au défilement, message fr et en, bouton « Se reconnecter » qui ouvre la connexion et revient à la page en cours. La détection couvre aussi le renouvellement automatique à l'expiration du jeton.
+- `TokenRefreshService.refreshUntil` n'attend plus 30 s quand la session est fermée ; les écrans Invitation et Établissement n'affichent plus « rechargez la page » dans ce cas, et Invitation retire le bouton « Accepter ».
+- Invitation au statut `active` : « Invitation déjà acceptée. » et lien « Ouvrir mon établissement » (l'établissement devient actif s'il figure dans le jeton).
+- Aucune clé sous `errors`, aucune traduction partagée modifiée.
+
+### Preuves des tests rouges
+
+Signal `sessionLost` ajouté seul, jamais alimenté, puis :
+- shared : 2 échecs sur 351 (`expected false to be true` après un refus 400 ; `expected 92 to be 1` renouvellements).
+- pro-portal : 5 échecs sur 431 (bandeau absent, message « rechargez » présent sur les deux écrans, « already accepted » absent, lien absent).
+- Les cas coupure réseau et 503 passaient déjà : ils figent l'absence de déconnexion.
+
+Les tests AuthService utilisent la vraie bibliothèque keycloak-js, réseau simulé. Les faux `AuthService` existants reçoivent le signal `sessionLost` ; aucune assertion retirée.
+
+### Points à valider
+
+- **Texte du bandeau rendu neutre (orchestrateur)** : le navigateur ne distingue pas une expiration ordinaire d'une fermeture par la plateforme ; le premier texte parlait alors à tort de double authentification. Texte retenu : « Votre session est terminée. Reconnectez-vous pour continuer : une double authentification peut vous être demandée. »
+- Le jeton déjà émis reste valable jusqu'à son expiration : le bandeau apparaît au renouvellement suivant, pas à l'instant de la fermeture.
+- Web patient et back-office : aucun affichage nouveau. Seul effet : à l'inscription patient, l'attente du claim s'arrête sans délai si la session est refusée.
+
+### Non vérifié
+
+Parcours réel sur la pile avec Keycloak, rendu visuel du bandeau.
+
+## Web patient : préférence « e-mail » masquée (commit séparé)
+
+Décision de l'utilisateur : la préférence, sans effet aujourd'hui (D11), n'est plus affichée sur `/preferences`.
+
+- Case, mention et clés `preferences.email` et `preferences.emailHint` (fr, en) retirées ; la valeur `email` lue du serveur est renvoyée inchangée à l'enregistrement.
+- Tests : les assertions sur la case cochée et sa mention deviennent des assertions d'absence ; le test d'enregistrement ne décoche plus la case et attend `email: true` (justifié par la décision). Ajout : valeur vraie puis fausse conservée.
+- Rouge observé : `expected <input …> to be null` (1 échec sur 5). Les deux cas de conservation passaient avant le changement.
+
+## Avancement Task 9, compléments du 24/12/2026
+
+Décisions de l'utilisateur du 24/12/2026 : module `healthy-propose-passkey` gardé ; trace automatique maintenant, conservée 5 ans ; vérification d'identité par rappel et confirmation. Remplace les points à valider « authentificateur », « vérification d'identité » et « traces » ci-dessus.
+
+### Trace des actions d'administration (realm `professionals`, développement et recette)
+
+- `adminEventsEnabled: true`, `adminEventsDetailsEnabled: false`, `eventsEnabled: false`, attribut de realm `adminEventsExpiration: 157766400` (secondes, 1826 jours). Nom et unité vérifiés dans les classes de Keycloak 26.8.4 (`RealmAttributes`, `JpaEventStoreProvider.clearExpiredAdminEvents` : multiplication par 1000) ; l'import est vérifié par `ProRealmConfigurationIT`. La purge elle-même n'est pas testée.
+- **Test rouge** (avant le realm) : `ProRealmConfigurationIT` et `SupportRemovalAuditIT` (sans activation temporaire) : 6 tests, 2 échecs.
+- `SupportRemovalAuditIT` : retrait d'un TOTP, d'une clé d'accès et fermeture des sessions par un administrateur : un événement chacun avec auteur, compte, date, adresse IP, sans contenu. Traces `System.out` retirées.
+- **Volume produit par `healthy-staff-admin`** (lecture du code de l'adaptateur, non mesuré) : une synchronisation sans changement ne produit rien ; un changement d'appartenance sans effet sur le second facteur : 1 ; passage à `mfa_required` : 4 (marqueur, rôle, fermeture, retrait du marqueur), plus 1 ou 2 pour `establishments` et `professional_id` ; sortie de `mfa_required` : 1, plus 1 pour `establishments`. Les inscriptions et invitations au volume réel restent à estimer.
+- **Limites** : la base Keycloak des piles locales et de recette n'est pas persistante, les événements sont perdus à la recréation du conteneur : **les 5 ans ne sont tenus sur aucun environnement actuel** ; la trace ne dit pas le type d'identifiant retiré ; avec le compte partagé `admin`, elle ne désigne pas la personne ; adresse IP en recette non vérifiée (derrière Traefik, `KC_PROXY_HEADERS=xforwarded` : peut être une adresse interne au cluster) ; le retrait d'une clé par la personne elle-même n'est pas tracé ; rien n'est écrit dans `admin_audit_log`.
+- Durée de 5 ans : choix de l'utilisateur, **à confirmer par le DPO** (la trace contient des identifiants de compte et des adresses IP).
+
+### Vérification d'identité avant retrait d'un second facteur
+
+- Rappel du numéro de l'établissement enregistré avant la demande (`Establishment.Phone`, facultatif) et confirmation par un autre `establishment_admin` actif ; sinon aucun retrait, remontée au responsable et au DPO. Écrit dans `RUNBOOKS` et `HEALTHY-Securite.md` § 9. **À faire valider par le DPO avant toute donnée réelle.**
+- Restent à fixer : ce qu'est un numéro « modifié récemment » (et comment le support le constate) ; l'emplacement et la durée du registre manuel ; le cas d'un professionnel sans établissement ou seul administrateur (cabinet individuel) : aucun retrait possible selon la règle.
+
+### Résultats
+
+- Premier `./mvnw -B clean verify` après le changement de realm : 59 sur 60, 1 erreur `SendCeilingsIT` (`ContainerLaunchException`, le Keycloak propre à ce test n'a pas répondu sur `/health/started` à temps ; VM WSL chargée et sujette à des redémarrages). Aucun délai modifié.
+- Second passage, inchangé : BUILD SUCCESS, 45 tests unitaires et 60 tests d'intégration, 0 échec.
+- `build-recette-realms.py --check` : code 0.
+- Non rejoués après ce complément : intégration Staff, image et Trivy (image inchangée), démarrage manuel du realm de recette.
+
+## Avancement Task 10 : jeu de recette et parcours E2E (D18)
+
+Réalisée avec l'assistance d'une IA (Claude Code) ; à relire.
+
+### Livré
+- Volet réservation du jeu `Seed` : `Seed/BookingDataSet.cs`, `Seed/RecetteSeeder.Booking.cs`, `Seed/BookingSeedTests.cs`, `Seed/BookingDataSetTests.cs`.
+- `BookingJourneyE2ETests.cs` (CT-16-027 : recherche, fiche, conditions, réservation idempotente, SMS et notification, Mes rendez-vous, agenda, déplacement, annulation, offre à l'inscrit, réservation de l'offre), `MailpitSms.cs`.
+- `SecondFactorSessionE2ETests.cs` (chaîne Staff puis Keycloak : jeton de rafraîchissement refusé après attribution du rôle administrateur).
+- `ProfessionalPublisher.cs` : classe publique, compte et vérification extraits en méthodes réutilisables.
+- `.github/scripts/detect-changes.sh` et `test-detect-changes.sh` : `keycloak` déclenché par les fichiers du design system copiés dans l'image.
+- `docs/RUNBOOKS.md` : sous-section « Volet réservation du jeu de recette ».
+
+### Preuves des tests rouges
+- `test-detect-changes.sh` avant la règle : 4 assertions en échec ; après : « all cases pass ».
+- `BookingDataSetTests` avant les données : échec de compilation (CS0103) ; après : vert.
+- Les E2E et le `Seed` portent sur un comportement déjà livré : pas de rouge préalable sans modifier le serveur. L'E2E du second facteur vérifie d'abord que la session se renouvelle.
+
+### Résultats
+| Validation | Résultat |
+|---|---|
+| `dotnet build Healthy.E2E`, `dotnet format --verify-no-changes` | 0 erreur, sans écart |
+| Tests sans pile (jeux de données, attente, résolveur) | 15 réussis |
+| Pile complète (WSL, projet `hs-it16-t10`, k3s arrêté), `E2E__AuthMode=Keycloak` | 59 réussis, 0 échec, 5 ignorés (`Seed`) |
+| `Seed`, passage 1 | 5 réussis (7 min 49) |
+| `Seed`, passage 2 (idempotence) | 5 réussis (18 s) |
+
+Aucun ajustement après la première passe, aucun défaut de service, aucun code de service touché. L'échec intermittent « disponible avant » n'est pas revenu (deux passages).
+
+Durée de `Given_TheSeededDataset_When_Searching…` au premier passage (3 min 53) : ce test est le premier à exécuter `RunAsync` et porte donc la mise en place du jeu (4 s au second passage).
+
+### Constats sur la pile
+- Realm `professionals` importé : `adminEventsEnabled: true`, `adminEventsDetailsEnabled: false`, conservation 157 766 400 s (lu par `kcadm get events/config`). Le realm est **monté** dans le conteneur depuis `docker/keycloak/`, il n'est pas inclus dans l'image. `eventsEnabled: false` (événements de connexion non persistés).
+- RabbitMQ : `healthy.exchange` lié à `notification.patient.account-deleted` par `patient.account-deleted`, 1 consommateur, DLQ vide.
+- Journaux de Notification : 1 609 lignes `info`, 3 `warn` de démarrage (DataProtection, redirection HTTPS), 0 erreur, 0 exception ; aucune occurrence de libellé d'acte ou de spécialité recherché, de nom de patient du jeu ni de numéro `+225`.
+- Mémoire de la VM (7 815 Mo) : 7 098 Mo disponibles avant démarrage, 4 821 Mo juste après, 4 150 à 4 314 Mo après les tests (images construites à part, `COMPOSE_PARALLEL_LIMIT=1`).
+
+### Limites et écarts
+- **Purge de Notification à la suppression du compte non traversée sur la pile** (effective à J+30) : prouvée par le test d'intégration de la Task 6 ; sur la pile, seule la liaison de la file est vérifiée.
+- Rendez-vous passé : praticien 9 (établissement 5), non le praticien de référence comme l'écrit le cahier (Task 11). Obtenu par l'API : délai minimal nul, acte de 5 minutes et plage temporaires, puis attente.
+- Fiche non publiée : praticien supplémentaire `seed.pro13` avec un établissement en brouillon.
+- Patients du jeu : P1 `+2250700000001`, P2 `+2250700000002` (5 codes SMS par heure et par numéro).
+- Aucun rendez-vous pour la personne à charge (P1 en a déjà trois, nécessaires à CT-16-004).
+- Mot « medecine » et libellé « Consultation » : le parcours E2E vérifie leur absence des SMS, pas de toute spécialité possible.
+- `Healthy.E2E/README.md` (liste des tests) non modifié (Task 11).
+
+### À nettoyer (WSL, non supprimé)
+- Volumes `hs-it16-t10_healthy_postgres_data` et `hs-it16-t10_healthy_minio_data`.
+- Images `hs-it16-t10-*` (15), `healthy/keycloak:dev`, `healthy-minio:RELEASE.2025-10-15T17-29-55Z` (reconstruites) et deux images sans étiquette apparues depuis le relevé d'avant construction.
+- `~/hs-it16-t10/` et `~/hs-it16-t10-*` (journaux, relevé d'images).
+- Reliquats antérieurs à la Task 10 : `~/hs-e2e*`, `~/hs-it16*` (sans `-t10`), `~/hs-kc9*`.
+
+**Contrôle de l'orchestrateur (24/12/2026)** : journal du premier `Seed` lu (5 sur 5) et journaux des services comptés sur la pile, avant la fin du second `Seed`.
+
+### Constat hors périmètre : collisions dans la projection de recherche de Directory
+
+- 12 lignes d'erreur dans `directory-api`, dont au moins 7 échecs de consommation au **premier essai** (`ActChanged`, `MembershipChanged`, `ProfessionalSuspended`) : `23505` sur `PK_SearchEntries` et `DbUpdateConcurrencyException`. Toutes les files RabbitMQ étaient vides ensuite : le rejeu a suffi.
+- Cause supposée, non démontrée : recalcul simultané de la même clé par deux consommateurs. Doute ouvert : deux recalculs qui se croisent **sans** erreur pourraient laisser une fiche périmée (par exemple un praticien suspendu encore visible).
+- Non corrigé ici ; session séparée proposée à l'utilisateur, à signaler à la revue de fin d'itération et à traiter avant toute mise en production.
+
+## Décisions de l'utilisateur au point d'arrêt 4 (24/12/2026)
+
+| Sujet | Décision |
+| --- | --- |
+| « Mot de passe oublié » qui évitait le second facteur | Exiger le TOTP |
+| Session ouverte avant l'obligation du second facteur | Staff ferme les sessions |
+| Vérification d'identité d'un professionnel | Rappel et confirmation par un autre administrateur (numéro de l'établissement, faute de numéro personnel enregistré) ; à valider par le DPO |
+| Module `healthy-propose-passkey` | Gardé |
+| Trace des retraits de second facteur | Automatique dès maintenant, 5 ans ; à confirmer par le DPO ; exige une base Keycloak persistante, condition de mise en production |
+| Préférence e-mail | Masquée, web et mobile |
+| Cache des rendez-vous sur le téléphone | Chiffré, le coût étant faible |
+
+Retenus par défaut, annoncés à l'utilisateur sans objection reçue : liste d'attente proposée dès que la période affichée est vide ; pas d'annulation par l'administrateur d'établissement (POL-152) ; taille de l'APK Patient traitée à part.
