@@ -101,6 +101,10 @@ services:
       Email__Smtp__Port: "1025"
       # SMS (iteration 13, D8): the simulator drops every SMS into Mailpit (<digits>@sms.seneya.local, subject "SMS"); no HTTP aggregator adapter yet.
       Sms__Provider: ${HEALTHY_SMS_PROVIDER:-Mailpit}
+      # Simulated SMS failure for acceptance tests (iteration 16): none, provider_error, timeout or invalid_recipient; refused in Production.
+      Sms__FailureMode: ${HEALTHY_SMS_FAILURE_MODE:-none}
+      # Base URL of the patient web app, used in the waitlist offer SMS.
+      Notification__PatientWebBaseUrl: ${HEALTHY_PATIENT_WEB_BASE_URL:-http://localhost:4201}
       Notification__VerificationTeamEmail: ${HEALTHY_VERIFICATION_TEAM_EMAIL:-verification@seneya.local}
     ports:
       - "5171:8080"

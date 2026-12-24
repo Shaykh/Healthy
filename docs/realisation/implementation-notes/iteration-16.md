@@ -76,7 +76,8 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 3 : contrat | Steps 1 à 4 faits ; **Step 5 (point d'arrêt 1) : validation de l'utilisateur en attente** |
 | Task 4 : Appointment, réservation | Steps 1 à 4 faits |
 | Task 5 : liste d'attente, suspensions, agenda | Steps 1 à 4 faits ; **Step 5 (point d'arrêt 2) : validation de l'utilisateur en attente** |
-| Tasks 6 à 11 | À faire |
+| Task 6 : Notification | Steps 1 à 3 faits ; **Step 4 (point d'arrêt 3) : validation de l'utilisateur en attente** |
+| Tasks 7 à 11 | À faire |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 16
 
@@ -353,3 +354,94 @@ La passe E2E de la Task 12 (pile complète, `E2E__AuthMode=Keycloak`) donnait 51
 ### Route héritée de la Gateway retirée (orchestrateur, 24/12/2026)
 
 La route `appointments` (`/api/appointments/{**catch-all}`) restait dans `Healthy.Gateway/src/Healthy.Gateway/appsettings.json` alors qu'Appointment ne la sert plus (D1). Retirée ; aucune autre référence hors documents ; tests unitaires de la Gateway : 90 réussis.
+
+## Avancement Task 6 : Notification
+
+### Preuves de tests rouges (consignées avant le code)
+
+Méthode : signatures posées avec des corps `NotImplementedException` (aucune logique), tests écrits, puis exécutés.
+
+| Périmètre | Commande | Échecs observés avant le code |
+| --- | --- | --- |
+| Domaine (échéances, essais, cycle de vie) | `dotnet test Healthy.Notification/tests/Healthy.Notification.Domain.Tests` | 21 sur 39 |
+| Application (gabarits, consommateurs, essais, métrique, routes) | `dotnet test Healthy.Notification/tests/Healthy.Notification.Application.Tests` | 55 sur 134 |
+
+Couches suivantes, tests écrits et exécutés avant leur code (preuves par échec de compilation, les types et actions visés n'existant pas) :
+
+| Projet | Commande | Résultat rouge |
+|---|---|---|
+| Infrastructure | `dotnet test Healthy.Notification/tests/Healthy.Notification.Infrastructure.Tests` | ne compile pas : espace de noms `Healthy.Notification.Infrastructure.Delivery` absent (CS0234) |
+| Api | `dotnet test Healthy.Notification/tests/Healthy.Notification.Api.Tests` | ne compile pas : actions `List` et `MarkRead` et `NotificationPreferencesController` absents (6 erreurs) |
+| Gateway | `dotnet test Healthy.Gateway/tests/Healthy.Gateway.Tests` | 1 échec sur 91 (route `notification-preferences-v1` absente) |
+| Intégration | `dotnet build Healthy.Notification/tests/Healthy.Notification.IntegrationTests` | ne compile pas : `DbSet` des nouvelles tables et `ScheduledNotificationRepository` absents |
+
+### Livré (Steps 1 à 3)
+
+- **Consommateurs idempotents** de `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`, et projections de `directory.establishment-settings-changed` (rappels), `directory.site-changed` (nom du site), `staff.professional-profile-changed` (nom affiché seul).
+- **Destinataire** : `BookedByPatientId` (RG-039), `RecipientPatientId` pour une offre ; téléphone lu dans `patient_contacts`.
+- **SMS** : cinq gabarits (version 2), ASCII, 160 caractères au plus, sans motif, spécialité ni acte ; les noms sont raccourcis (le site d'abord, jusqu'à six caractères).
+- **Envois planifiés** (`ScheduledNotifications`) : rappels selon les `reminders` en vigueur à la réservation, envoi immédiat des autres SMS, tâche périodique (15 s, `FOR UPDATE SKIP LOCKED`, `Notification:Delivery:Enabled`), préférence `reminders` lue à l'envoi, horloge injectée (`TimeProvider`).
+- **Échec** : trois essais (attentes 1 min puis 5 min, `Notification:Delivery:RetryDelays`), puis `notification.delivery-failed` par l'outbox (code fermé, sans téléphone) et compteur `notification.delivery.failed` (instrument `Healthy.Notification`). Simulateur en échec : `Sms:FailureMode` (`none`, `provider_error`, `timeout`, `invalid_recipient`), variable de pile `HEALTHY_SMS_FAILURE_MODE`, refusé en Production.
+- **Routes** `listMyNotifications`, `markNotificationRead`, `getMyNotificationPreferences`, `updateMyNotificationPreferences` ; route Gateway `notification-preferences-v1`.
+- **Migration** `AddAppointmentNotifications` : RLS patient sur `AppNotifications` et `NotificationPreferences`, RLS établissement sur `ReminderSettings`, table `OutboxMessages`.
+- **Configuration** : `Notification:PatientWebBaseUrl` (compose : `HEALTHY_PATIENT_WEB_BASE_URL`, défaut `http://localhost:4201` ; k3s de recette : `https://patient.recette.seneya.local`).
+- **E2E** : la réservation de bout en bout vérifie le SMS dans Mailpit et la notification de l'application.
+
+### Retraits et tests modifiés
+
+| Élément | Justification |
+|---|---|
+| Routes `GET /api/notifications`, `GET /api/notifications/{id}`, `PATCH /api/notifications/{id}/read`, route Gateway historique `notifications`, requêtes, commande, DTO et mapping associés | Remplacées par les routes du contrat (POL-102) ; listes figées réduites (routes : 4 à 3, politiques : 2 à 0) |
+| `GetNotificationsQueryHandlerTests`, `NotificationsAuthorizationTests`, anciens scénarios de `NotificationsApiTests` et `NotificationsControllerTests` | Testaient les routes retirées ; remplacés par les tests des nouvelles routes (droits, portée, pagination) |
+| `NotificationApiHost` (intégration) | Plus utilisé ; remplacé par `NotificationPatientApiHost` |
+| `INotificationRepository` réduit à `AddAsync` ; `NotificationRepositoryTests` relit par le `DbContext` | Plus aucun lecteur |
+| `DependencyInjectionTests` | Nouveaux types et dépendances |
+| `PlatformEventContractTests` (41 à 42 fiches), `EventClassificationRulesTests` (51 à 52 événements) | Ajout de `notification.delivery-failed` (extension) |
+| `GatewayE2ETests` (`/api/notifications?targetId=...` devient `/api/v1/notifications`) | Route retirée |
+
+### Points à valider au point d'arrêt 3
+
+1. **Ancien agrégat `Notification` conservé** avec les consommateurs `patient.created` et `billing.invoice.created` (le catalogue désigne Notification comme consommateur) : ces lignes sont écrites mais ne sont plus lisibles par l'API.
+2. Compte sans claim `patient_id` : liste vide, `404` au marquage, `403` aux préférences.
+3. Tous les SMS de rendez-vous passent par `ScheduledNotifications` (statuts `scheduled`, `sent`, `cancelled`, `failed`) ; colonnes ajoutées au DAT § 7 (code, praticien, site, début, échéance d'offre, prochain essai) ; table sans RLS (tâche système).
+4. Tables hors DAT : `AppointmentSchedules` (ordre des événements, rappels de la réservation), `ReminderSettings`, `DisplayNames`.
+5. Réservation reçue après l'annulation : rien n'est envoyé ; déplacement plus ancien que l'état connu : ignoré ; un déplacement annule les envois en attente, confirmation comprise.
+6. Contact absent : essai en échec (`invalid_recipient`) ; compte purgé : envoi annulé ; aucun message dans l'application si le SMS n'est pas parti.
+7. Seuls les SMS de rendez-vous et d'offre créent une notification dans l'application (le contrat énumère cinq natures) ; titres en français posés par le service.
+8. **Confidentialité** : `AppNotifications` et préférences **ne sont pas supprimées** à `patient.account-deleted` (non spécifié) ; à trancher.
+9. Le nom public d'un site peut à lui seul évoquer une spécialité ; le lien d'offre n'est jamais coupé (l'URL de base doit rester courte), et le SMS d'offre porte la date sans l'année.
+10. La préférence `email` est enregistrée sans effet (D11) ; le paramètre `fields` de `listMyNotifications` n'a pas d'effet.
+11. Rappel déjà passé à la planification : non créé ; rendez-vous commencé : non envoyé.
+12. Documentation d'exploitation (`RUNBOOKS`, « Simulateur SMS en mode échec ») : à écrire à la Task 11.
+
+### Validations (Task 6, 24/12/2026)
+
+| Validation | Résultat |
+|---|---|
+| Tests unitaires Notification | Domain 39, Application 130, Infrastructure 57, Api 11, Architecture 11 : 0 échec |
+| Tests unitaires Gateway et Shared (`Category!=Integration`) | Gateway 91, Shared 902 : 0 échec |
+| `dotnet format --verify-no-changes` (Notification, Gateway, Shared, E2E), `dotnet build healthy.slnx` | sans écart, 0 erreur |
+| Couverture de lignes de Notification | 91,6 % (seuil 83) |
+| Clients Angular et Kiota régénérés | aucun changement de contenu |
+| Intégration sous WSL (`Category=Integration`) | Notification 33, Appointment 53 : 0 échec |
+| Pile complète (projet `hs-it16`), `E2E__AuthMode=Keycloak` | 54 réussis, 0 échec, 4 ignorés (`Seed`) ; puis `Seed` (`E2E__SeedEnabled=true`) : 4 réussis ; `down -v` |
+
+Première passe d'intégration : quatre échecs, tous dans les nouveaux tests (migration exécutée sous `healthy_app`, rôle `patient` absent du jeton de test, rejeu simulé par un second événement et non par le même) ; tests corrigés, aucun code de production modifié pour cette raison.
+
+## Décisions de l'utilisateur au point d'arrêt 3 (24/12/2026)
+
+| Point | Décision |
+|---|---|
+| 1 | Accepté. **Dette** : l'ancien agrégat `Notification` et ses consommateurs `patient.created` et `billing.invoice.created` écrivent des lignes illisibles ; à solder avec la reprise de Billing à l'itération 18. |
+| 2 | **Purge à la suppression du compte** (correctif ci-dessous). |
+| 3, 4, 6, 7 | Acceptés. |
+| 5 | Accepté. **Limite** : le nom public du site reste dans le SMS et peut évoquer une spécialité ; c'est une information publique de l'établissement, et le SMS est adressé au patient ou à son responsable. |
+
+**Purge** : à la réception de `patient.account-deleted`, `PatientAccountDeletedIntegrationEventHandler` supprime, sous la portée RLS du patient, ses notifications de l'application, ses préférences et les envois `scheduled` de `ScheduledNotifications` qui lui sont adressés (comme responsable d'une personne à charge aussi), dans la même écriture que la purge du contact. Le SMS de confirmation de suppression reste envoyé. Au rejeu, le reliquat éventuel est supprimé. Aucun contrat ni migration modifié.
+
+Limites : les lignes d'envois déjà traités (`sent`, `cancelled`, `failed`), qui ne portent que des identifiants et un code de rendez-vous, sont conservées ; un envoi en cours de traitement au moment exact de la suppression peut encore créer une notification ; sans contact projeté et sans SMS envoyé, le message est repris puis placé en file morte sans purge (comportement existant).
+
+Tests rouges constatés avant le correctif : `AccountDeletionPurgeTests` (1 échec sur 131) et `AppointmentConsumersTests.Given_Account_When_Deleted_...` sous WSL (1 échec sur 34). Les tests existants du consommateur reçoivent les nouvelles dépendances simulées, sans changement d'assertion.
+
+Validations après correctif : unitaires Notification 249 (39, 131, 57, 11, 11), 0 échec ; `dotnet format --verify-no-changes` sans écart ; intégration Notification seule sous WSL : 34 réussis, 0 échec (dont le nouveau test de purge, deux livraisons de l'événement). Pile complète non rejouée (décision).
+

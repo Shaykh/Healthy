@@ -141,4 +141,24 @@ public class PlatformRoutingTests
         waitlist.AuthorizationPolicy.ShouldBeNull();
         waitlist.Match.Path.ShouldBe("/api/v1/waitlist/{**catch-all}");
     }
+
+    [Fact]
+    public void Given_NotificationRoutes_When_ReadingProxyConfiguration_Then_OnlyThePlatformRoutesAreExposedAndProtected()
+    {
+        var config = LoadConfig();
+
+        foreach (var (routeId, path) in new[]
+        {
+            ("notifications-v1", "/api/v1/notifications/{**catch-all}"),
+            ("notification-preferences-v1", "/api/v1/notification-preferences/{**catch-all}")
+        })
+        {
+            var route = config.Routes.Single(candidate => candidate.RouteId == routeId);
+            route.ClusterId.ShouldBe("notification-api");
+            route.AuthorizationPolicy.ShouldBeNull(routeId);
+            route.Match.Path.ShouldBe(path);
+        }
+
+        config.Routes.ShouldNotContain(candidate => candidate.RouteId == "notifications");
+    }
 }

@@ -150,15 +150,15 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 - [x] **Step 2:** liste d'attente (inscription, lecture, retrait, offres séquentielles, `appointment.slot-released`, `getWaitlistOffer`, réservation avec `waitlistOfferId`).
 - [x] **Step 3:** suspensions ; agenda avec rendez-vous ; refus de blocage avec la liste réelle.
 - [x] **Step 4:** routes de la Gateway (D17).
-- [ ] **Step 5:** **point d'arrêt 2** (tâches 4 et 5).
+- [x] **Step 5:** **point d'arrêt 2** (tâches 4 et 5).
 
 ### Task 6: Notification (D11)
 
 **Files:** `Healthy.Notification/src/…` (consommateurs, projections des réglages de rappel, du nom du praticien et du site, gabarits SMS, `scheduled_notifications` et tâche périodique, préférences, notifications de l'application, essais et `notification.delivery-failed`, mode échec du simulateur) ; migration ; tests Domain, intégration, contrat, `ContractCoverageTests` (route figée `GET /api/notifications/{}` retirée si l'ancien modèle de notification n'a plus d'usage, sinon conservée et justifiée).
 
-- [ ] **Step 1:** tests rouges : CT-16-009, 010, 011, 019, 020 ; destinataire d'une personne à charge.
-- [ ] **Step 2:** consommateurs et gabarits ; planification et annulation des rappels ; préférences lues à l'envoi.
-- [ ] **Step 3:** notifications de l'application et préférences (routes) ; essais, `notification.delivery-failed`, métrique.
+- [x] **Step 1:** tests rouges : CT-16-009, 010, 011, 019, 020 ; destinataire d'une personne à charge.
+- [x] **Step 2:** consommateurs et gabarits ; planification et annulation des rappels ; préférences lues à l'envoi.
+- [x] **Step 3:** notifications de l'application et préférences (routes) ; essais, `notification.delivery-failed`, métrique.
 - [ ] **Step 4:** **point d'arrêt 3** (tâche 6), passe d'intégration et pile complète sous WSL.
 
 ### Task 7: Web patient et portail pro (D9, D13, D14)
@@ -227,7 +227,7 @@ docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build &&
 ```
 Expected: tous les tests JUnit et d'intégration du fournisseur verts ; scan `exit 0` ; intégrations Staff et Patient (claims, `healthy-staff-admin`, `healthy-patient-admin`) et E2E verts. Un échec de compilation ou de test du fournisseur : arrêt, écart consigné, retour à l'utilisateur (repli de D21).
 
-- [ ] **Step 4:** commit séparé proposé à l'utilisateur (`fix(keycloak): upgrade to Keycloak 26.8.4 to clear base image CVEs`, corps `Iteration 16 (task 12)`) ; après la fusion dans `develop`, run `images` vert pour les 16 composants (Keycloak compris) puis nouveau digest de `healthy-keycloak` déployé par Flux sur la recette (constat à la Task 11).
+- [x] **Step 4:** commit séparé proposé à l'utilisateur (`fix(keycloak): upgrade to Keycloak 26.8.4 to clear base image CVEs`, corps `Iteration 16 (task 12)`) ; après la fusion dans `develop`, run `images` vert pour les 16 composants (Keycloak compris) puis nouveau digest de `healthy-keycloak` déployé par Flux sur la recette (constat à la Task 11).
 
 ## Dépendances
 

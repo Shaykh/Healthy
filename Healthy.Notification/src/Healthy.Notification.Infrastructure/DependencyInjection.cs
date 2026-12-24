@@ -1,6 +1,8 @@
+using Healthy.Notification.Application.Appointments;
 using Healthy.Notification.Application.Email;
 using Healthy.Notification.Application.Sms;
 using Healthy.Notification.Domain.Repositories;
+using Healthy.Notification.Infrastructure.Delivery;
 using Healthy.Notification.Infrastructure.Email;
 using Healthy.Notification.Infrastructure.Persistence;
 using Healthy.Notification.Infrastructure.Persistence.Repositories;
@@ -8,7 +10,9 @@ using Healthy.Notification.Infrastructure.Sms;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
+using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
+using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
@@ -17,6 +21,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using OpenTelemetry.Metrics;
 
 namespace Healthy.Notification.Infrastructure;
 
@@ -52,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<IEmailProjectionRepository, EmailProjectionRepository>();
         services.AddScoped<IEmailDeliveryRepository, EmailDeliveryRepository>();
         services.AddScoped<IPatientContactRepository, PatientContactRepository>();
+        AddAppointmentNotifications(services, configuration);
         services.AddSingleton<IVerificationTeamAddress>(new VerificationTeamAddress(configuration));
         AddEmailSender(services, configuration, environment);
         AddSmsSender(services, configuration, environment);
@@ -77,9 +83,48 @@ public static class DependencyInjection
             .AddSubscription<PatientRegisteredIntegrationEvent>("notification.patient.registered", "patient.registered")
             .AddSubscription<PatientPhoneChangedIntegrationEvent>("notification.patient.phone-changed", "patient.phone-changed")
             .AddSubscription<PatientDeletionRequestedIntegrationEvent>("notification.patient.deletion-requested", "patient.deletion-requested")
-            .AddSubscription<PatientAccountDeletedIntegrationEvent>("notification.patient.account-deleted", "patient.account-deleted"));
+            .AddSubscription<PatientAccountDeletedIntegrationEvent>("notification.patient.account-deleted", "patient.account-deleted")
+            // Notifications de rendez-vous (itération 16, D11)
+            .AddSubscription<AppointmentBookedIntegrationEvent>("notification.appointment.booked", "appointment.booked")
+            .AddSubscription<AppointmentCancelledV2IntegrationEvent>("notification.appointment.cancelled.v2", "appointment.cancelled.v2")
+            .AddSubscription<AppointmentRescheduledV2IntegrationEvent>("notification.appointment.rescheduled.v2", "appointment.rescheduled.v2")
+            .AddSubscription<SlotReleasedIntegrationEvent>("notification.appointment.slot-released", "appointment.slot-released")
+            .AddSubscription<EstablishmentSettingsChangedIntegrationEvent>("notification.directory.establishment-settings-changed", "directory.establishment-settings-changed")
+            .AddSubscription<SiteChangedIntegrationEvent>("notification.directory.site-changed", "directory.site-changed")
+            .AddSubscription<ProfessionalProfileChangedIntegrationEvent>("notification.staff.professional-profile-changed", "staff.professional-profile-changed"));
 
         return services;
+    }
+
+    private static void AddAppointmentNotifications(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<IScheduledNotificationRepository, ScheduledNotificationRepository>();
+        services.AddScoped<IAppointmentScheduleRepository, AppointmentScheduleRepository>();
+        services.AddScoped<IReminderSettingsRepository, ReminderSettingsRepository>();
+        services.AddScoped<IDisplayNameRepository, DisplayNameRepository>();
+        services.AddScoped<IAppNotificationRepository, AppNotificationRepository>();
+        services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
+
+        services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<NotificationDbContext>());
+        services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
+        services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<NotificationDbContext>()));
+        services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
+        services.AddOutboxProcessor(configuration);
+
+        var options = new AppointmentNotificationOptions();
+        var section = configuration.GetSection("Notification");
+        options.PatientWebBaseUrl = section["PatientWebBaseUrl"] is { Length: > 0 } url ? url : options.PatientWebBaseUrl;
+        options.TimeZone = section["TimeZone"] is { Length: > 0 } zone ? zone : options.TimeZone;
+        var delays = section.GetSection("Delivery:RetryDelays").Get<TimeSpan[]>();
+        if (delays is { Length: > 0 })
+            options.RetryDelays = delays;
+        services.AddSingleton(options);
+
+        services.ConfigureOpenTelemetryMeterProvider(builder => builder.AddMeter(NotificationMetrics.MeterName));
+
+        // Envois échus (rappels et reprises) : désactivable par Notification:Delivery:Enabled=false (tests, instance de maintenance).
+        if (configuration.GetValue("Notification:Delivery:Enabled", true))
+            services.AddHostedService<NotificationDeliveryHostedService>();
     }
 
     /// <summary>
@@ -91,6 +136,17 @@ public static class DependencyInjection
         services.AddOptions<SmsOptions>().Bind(configuration.GetSection(SmsOptions.SectionName));
 
         var provider = configuration[$"{SmsOptions.SectionName}:Provider"] ?? "Mailpit";
+        var failureMode = configuration[$"{SmsOptions.SectionName}:FailureMode"];
+        if (!string.IsNullOrEmpty(failureMode) && !string.Equals(failureMode, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            if (environment?.IsProduction() == true)
+                throw new InvalidOperationException("Sms:FailureMode is not allowed in the Production environment.");
+            if (!FailingSmsSender.Modes.Contains(failureMode))
+                throw new InvalidOperationException($"Unknown Sms:FailureMode '{failureMode}': expected 'none', {string.Join(", ", FailingSmsSender.Modes.Select(m => $"'{m}'"))}.");
+
+            services.AddSingleton<ISmsSender>(new FailingSmsSender(failureMode));
+            return;
+        }
         if (string.Equals(provider, "Simulator", StringComparison.OrdinalIgnoreCase))
         {
             if (environment?.IsProduction() == true)

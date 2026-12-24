@@ -1,4 +1,5 @@
 using Healthy.Notification.Application.Sms;
+using Healthy.Notification.Domain.Scheduling;
 using Healthy.Notification.Infrastructure.Email;
 using MailKit;
 using MailKit.Net.Smtp;
@@ -40,11 +41,20 @@ public sealed class MailpitSmsSender : ISmsSender
         mime.Subject = "SMS";
         mime.Body = new TextPart(TextFormat.Plain) { Text = message.Text };
 
-        using var client = new SmtpClient();
-        await client.ConnectAsync(smtp.Host!, smtp.Port, smtp.UseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.None, cancellationToken);
-        if (!string.IsNullOrEmpty(smtp.Username))
-            await client.AuthenticateAsync(smtp.Username, smtp.Password ?? string.Empty, cancellationToken);
-        await client.SendAsync(mime, cancellationToken);
-        await client.DisconnectAsync(true, cancellationToken);
+        try
+        {
+            using var client = new SmtpClient();
+            await client.ConnectAsync(smtp.Host!, smtp.Port, smtp.UseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.None, cancellationToken);
+            if (!string.IsNullOrEmpty(smtp.Username))
+                await client.AuthenticateAsync(smtp.Username, smtp.Password ?? string.Empty, cancellationToken);
+            await client.SendAsync(mime, cancellationToken);
+            await client.DisconnectAsync(true, cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Code fermé seulement : le message du fournisseur peut porter l'adresse, donc le numéro.
+            var reason = exception is TimeoutException or OperationCanceledException ? DeliveryFailureReasons.Timeout : DeliveryFailureReasons.ProviderError;
+            throw new SmsSendException(reason, exception);
+        }
     }
 }

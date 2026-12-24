@@ -3,6 +3,7 @@ using Healthy.Notification.Application.Sms;
 using Healthy.Notification.Domain.Entities;
 using Healthy.Notification.Domain.Repositories;
 using Healthy.Shared.Application.Common;
+using Healthy.Shared.Application.Establishments;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -133,7 +134,7 @@ public sealed class SmsEventHandlersTests
         _dispatcher.Setup(d => d.SendOnceAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback(() => calls.Add(contact!.IsPurged ? "purged-too-early" : "sms")).ReturnsAsync(true);
         _unitOfWork.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).Callback(() => calls.Add("save")).Returns(Task.CompletedTask);
-        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
+        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, Mock.Of<IScheduledNotificationRepository>(), Mock.Of<IAppNotificationRepository>(), Mock.Of<INotificationPreferenceRepository>(), Mock.Of<IEstablishmentContextAccessor>(), _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
 
         await handler.HandleAsync(new PatientAccountDeletedIntegrationEvent { PatientId = PatientId });
 
@@ -150,7 +151,7 @@ public sealed class SmsEventHandlersTests
         var contact = await _contacts.Object.GetAsync(PatientId);
         _dispatcher.Setup(d => d.SendOnceAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("sms down"));
-        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
+        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, Mock.Of<IScheduledNotificationRepository>(), Mock.Of<IAppNotificationRepository>(), Mock.Of<INotificationPreferenceRepository>(), Mock.Of<IEstablishmentContextAccessor>(), _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
 
         await Should.ThrowAsync<InvalidOperationException>(() => handler.HandleAsync(new PatientAccountDeletedIntegrationEvent { PatientId = PatientId }));
 
@@ -163,7 +164,7 @@ public sealed class SmsEventHandlersTests
     {
         var integrationEvent = new PatientAccountDeletedIntegrationEvent { PatientId = PatientId };
         _dispatcher.Setup(d => d.WasSentAsync(integrationEvent.EventId, SmsTemplateCodes.AccountDeleted, PatientId.ToString(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
+        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, Mock.Of<IScheduledNotificationRepository>(), Mock.Of<IAppNotificationRepository>(), Mock.Of<INotificationPreferenceRepository>(), Mock.Of<IEstablishmentContextAccessor>(), _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
 
         await handler.HandleAsync(integrationEvent);
 
@@ -210,7 +211,7 @@ public sealed class SmsEventHandlersTests
         _contacts.Setup(c => c.GetAsync(PatientId, It.IsAny<CancellationToken>())).ReturnsAsync(tombstone);
         var integrationEvent = new PatientAccountDeletedIntegrationEvent { PatientId = PatientId };
         _dispatcher.Setup(d => d.WasSentAsync(integrationEvent.EventId, SmsTemplateCodes.AccountDeleted, PatientId.ToString(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
+        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, Mock.Of<IScheduledNotificationRepository>(), Mock.Of<IAppNotificationRepository>(), Mock.Of<INotificationPreferenceRepository>(), Mock.Of<IEstablishmentContextAccessor>(), _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
 
         await handler.HandleAsync(integrationEvent);
 
@@ -221,7 +222,7 @@ public sealed class SmsEventHandlersTests
     [Fact]
     public async Task Given_ContactMissingAndSmsNeverSent_When_AccountDeleted_Then_ExceptionForRetry()
     {
-        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
+        var handler = new PatientAccountDeletedIntegrationEventHandler(_dispatcher.Object, _contacts.Object, Mock.Of<IScheduledNotificationRepository>(), Mock.Of<IAppNotificationRepository>(), Mock.Of<INotificationPreferenceRepository>(), Mock.Of<IEstablishmentContextAccessor>(), _unitOfWork.Object, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
 
         await Should.ThrowAsync<InvalidOperationException>(() => handler.HandleAsync(new PatientAccountDeletedIntegrationEvent { PatientId = PatientId }));
     }

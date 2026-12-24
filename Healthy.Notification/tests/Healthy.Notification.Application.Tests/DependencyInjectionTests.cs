@@ -1,11 +1,14 @@
 using System.Reflection;
 using FluentValidation;
-using Healthy.Notification.Application.Commands.MarkNotificationAsRead;
-using Healthy.Notification.Application.Queries.GetNotificationById;
-using Healthy.Notification.Application.Queries.GetNotifications;
+using Healthy.Notification.Application.Commands.MarkNotificationRead;
+using Healthy.Notification.Application.Commands.UpdateMyNotificationPreferences;
+using Healthy.Notification.Application.Queries.GetMyNotificationPreferences;
+using Healthy.Notification.Application.Queries.ListMyNotifications;
 using Healthy.Notification.Domain.Repositories;
+using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Cqrs.Decorators;
+using Healthy.Shared.Application.Identity;
 using Healthy.Shared.Application.Logging;
 using Healthy.Shared.Application.Resilience;
 using Healthy.Shared.Domain.Common;
@@ -35,9 +38,10 @@ public class DependencyInjectionTests
         services.AddApplicationServices();
 
         var serviceProvider = services.BuildServiceProvider();
-        serviceProvider.GetService<IValidator<MarkNotificationAsReadCommand>>().ShouldNotBeNull();
-        serviceProvider.GetService<IValidator<GetNotificationByIdQuery>>().ShouldNotBeNull();
-        serviceProvider.GetService<IValidator<GetNotificationsQuery>>().ShouldNotBeNull();
+        serviceProvider.GetService<IValidator<MarkNotificationReadCommand>>().ShouldNotBeNull();
+        serviceProvider.GetService<IValidator<UpdateMyNotificationPreferencesCommand>>().ShouldNotBeNull();
+        serviceProvider.GetService<IValidator<ListMyNotificationsQuery>>().ShouldNotBeNull();
+        serviceProvider.GetService<IValidator<GetMyNotificationPreferencesQuery>>().ShouldNotBeNull();
     }
 
     [Fact]
@@ -77,14 +81,14 @@ public class DependencyInjectionTests
     }
 
     [Fact]
-    public void GivenMarkAsReadCommand_WhenResolvingItsHandler_ThenItIsReachableOnlyThroughTheTwoParameterInterface()
+    public void GivenMarkReadCommand_WhenResolvingItsHandler_ThenItIsReachableOnlyThroughTheTwoParameterInterface()
     {
         // La commande est à arité 1 (ICommand) : seule la forme ICommandHandler<Cmd, Result> est résolvable (D9).
         using var provider = BuildProvider();
         using var scope = provider.CreateScope();
 
-        scope.ServiceProvider.GetService<ICommandHandler<MarkNotificationAsReadCommand, Result>>().ShouldNotBeNull();
-        scope.ServiceProvider.GetService<ICommandHandler<MarkNotificationAsReadCommand>>().ShouldBeNull();
+        scope.ServiceProvider.GetService<ICommandHandler<MarkNotificationReadCommand, Result>>().ShouldNotBeNull();
+        scope.ServiceProvider.GetService<ICommandHandler<MarkNotificationReadCommand>>().ShouldBeNull();
     }
 
     [Theory]
@@ -168,6 +172,10 @@ public class DependencyInjectionTests
         services.AddSingleton(Mock.Of<INotificationRepository>());
         services.AddSingleton(Mock.Of<ICorrelationIdProvider>());
         services.AddSingleton(Mock.Of<IApplicationRetryPipeline>());
+        services.AddSingleton(Mock.Of<ICurrentUser>());
+        services.AddSingleton(Mock.Of<IAppNotificationRepository>());
+        services.AddSingleton(Mock.Of<INotificationPreferenceRepository>());
+        services.AddSingleton(Mock.Of<IUnitOfWork>());
         services.AddApplicationServices();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }

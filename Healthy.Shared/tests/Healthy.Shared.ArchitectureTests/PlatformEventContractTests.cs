@@ -61,6 +61,7 @@ public sealed class PlatformEventContractTests
         ("Appointment.AppointmentRescheduledV2IntegrationEvent", DataClassification.Personal, ["AppointmentId", "BookedByPatientId", "Code", "NewStart", "OldStart", "PatientId", "ProfessionalId", "SiteId"]),
         ("Appointment.SlotReleasedIntegrationEvent", DataClassification.Personal, ["ActId", "ExpiresAt", "OfferId", "ProfessionalId", "RecipientPatientId", "SiteId", "SlotId", "Start", "WaitlistPatientId"]),
         ("Directory.SiteChangedIntegrationEvent", DataClassification.Internal, ["Active", "Name", "SiteId"]),
+        ("Notification.NotificationDeliveryFailedIntegrationEvent", DataClassification.Internal, ["Channel", "NotificationId", "ReasonCode"]),
     ];
 
     public static TheoryData<string> EventTypes()
@@ -78,14 +79,14 @@ public sealed class PlatformEventContractTests
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
 
     [Fact]
-    public void Given_PlatformEvents_When_Counting_Then_ThereAreFortyOneAndTheyAreExactlyTheOnesOfTheNamespaces()
+    public void Given_PlatformEvents_When_Counting_Then_ThereAreFortyTwoAndTheyAreExactlyTheOnesOfTheNamespaces()
     {
-        Contract.Length.ShouldBe(41);
+        Contract.Length.ShouldBe(42);
         var platform = EventsAssembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t))
             .Where(t => t.Namespace is "Healthy.Shared.IntegrationEvents.Directory" or "Healthy.Shared.IntegrationEvents.Compliance"
                         || (t.Namespace == "Healthy.Shared.IntegrationEvents.Patient" && t.Name is not ("PatientCreatedIntegrationEvent" or "PatientUpdatedIntegrationEvent"))
-                        || t.Namespace == "Healthy.Shared.IntegrationEvents.Appointment"
+                        || t.Namespace is "Healthy.Shared.IntegrationEvents.Appointment" or "Healthy.Shared.IntegrationEvents.Notification"
                         || (t.Namespace == "Healthy.Shared.IntegrationEvents.Staff" && t.Name is not ("StaffCreatedIntegrationEvent" or "StaffUpdatedIntegrationEvent")))
             .Select(t => $"{t.Namespace!["Healthy.Shared.IntegrationEvents.".Length..]}.{t.Name}")
             .Order(StringComparer.Ordinal);

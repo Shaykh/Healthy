@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Healthy.E2E.Tests.Seed;
 using Shouldly;
 using Xunit;
 
@@ -125,7 +126,7 @@ public sealed class GatewayE2ETests
     [InlineData("/api/staff")]
     [InlineData("/api/items")]
     [InlineData("/api/medicalrecords/patient/00000000-0000-0000-0000-000000000001")]
-    [InlineData("/api/notifications?targetId=00000000-0000-0000-0000-000000000001")]
+    [InlineData("/api/v1/notifications")]
     public async Task Gateway_ProxiesToApi_WhenAuthenticated_Returns200Json(string path)
     {
         var response = await _fixture.GetAsync(path);
@@ -283,9 +284,10 @@ public sealed class GatewayE2ETests
         page.GetProperty("items").GetArrayLength().ShouldBe(0);
     }
 
-    // Parcours Patient (inscription), Staff (profil du praticien), Directory (fiche publiée), Appointment (plage, réservation) : le rendez-vous réservé est lu par le patient.
+    // Parcours Patient (inscription), Staff (profil du praticien), Directory (fiche publiée), Appointment (plage, réservation) : le rendez-vous réservé est lu par le patient,
+    // qui reçoit le SMS de confirmation (simulateur, Mailpit) et la notification de l'application de même contenu (Notification).
     [Fact]
-    public async Task CrossService_PublishPractitioner_ThenPatientBooksASlot_ThenGetsItInMyAppointments()
+    public async Task CrossService_PublishPractitioner_ThenPatientBooksASlot_ThenGetsItInMyAppointmentsAndIsNotified()
     {
         RequireKeycloakMode();
         var practitioner = await _publisher.PublishPractitionerAsync();
@@ -299,7 +301,8 @@ public sealed class GatewayE2ETests
         var slots = await _publisher.SlotsAsync(practitioner.ProfessionalId, actId, from, from.AddDays(1), untilNotEmpty: true);
         var slot = slots[0];
 
-        var (patientId, patientToken) = await _publisher.RegisterPatientAsync();
+        var phone = PatientOtpLogin.NewPhoneNumber();
+        var (patientId, patientToken) = await _publisher.RegisterPatientAsync(phone);
         var booking = await _publisher.SendAsync(patientToken, HttpMethod.Post, "/api/v1/appointments", new
         {
             professionalId = practitioner.ProfessionalId,
@@ -310,7 +313,9 @@ public sealed class GatewayE2ETests
             paymentMode = "on_site"
         }, idempotent: true);
         booking.StatusCode.ShouldBe(HttpStatusCode.Created, await booking.Content.ReadAsStringAsync());
-        var appointmentId = (await ProfessionalPublisher.ReadAsync(booking)).GetProperty("id").GetGuid();
+        var booked = await ProfessionalPublisher.ReadAsync(booking);
+        var appointmentId = booked.GetProperty("id").GetGuid();
+        var code = booked.GetProperty("code").GetString()!;
 
         var mine = await _publisher.SendAsync(patientToken, HttpMethod.Get, "/api/v1/appointments/mine");
 
@@ -318,6 +323,56 @@ public sealed class GatewayE2ETests
         (await ProfessionalPublisher.ReadAsync(mine)).GetProperty("items").EnumerateArray()
             .Any(e => e.GetProperty("id").GetGuid() == appointmentId)
             .ShouldBeTrue($"The booked appointment of patient {patientId} should appear in GET /api/v1/appointments/mine");
+
+        var sms = await WaitForSmsAsync(phone);
+        sms.ShouldContain(code);
+        sms.Length.ShouldBeLessThanOrEqualTo(160);
+
+        JsonElement notification = default;
+        await SeedWait.UntilAsync(
+            "application notification of the booking",
+            async () =>
+            {
+                var response = await _publisher.SendAsync(patientToken, HttpMethod.Get, "/api/v1/notifications");
+                response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+                var found = (await ProfessionalPublisher.ReadAsync(response)).GetProperty("items").EnumerateArray()
+                    .Where(n => n.GetProperty("appointmentId").GetGuid() == appointmentId).ToList();
+                if (found.Count > 0)
+                    notification = found[0];
+                return found.Count;
+            },
+            count => count == 1,
+            _ => "no notification",
+            timeout: TimeSpan.FromSeconds(30));
+        notification.GetProperty("kind").GetString().ShouldBe("appointment_confirmed");
+        notification.GetProperty("body").GetString()!.Trim().ShouldBe(sms);
+        (await _publisher.SendAsync(patientToken, HttpMethod.Patch, $"/api/v1/notifications/{notification.GetProperty("id").GetGuid()}/read"))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    /// <summary>Attend le SMS déposé par Notification dans Mailpit pour ce numéro et renvoie son texte.</summary>
+    private static async Task<string> WaitForSmsAsync(string phone)
+    {
+        var mailpit = (Environment.GetEnvironmentVariable("E2E__MailpitBaseUrl") ?? "http://localhost:8025").TrimEnd('/');
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var text = string.Empty;
+        await SeedWait.UntilAsync(
+            "booking SMS in Mailpit",
+            async () =>
+            {
+                using var search = await client.GetAsync($"{mailpit}/api/v1/search?query={Uri.EscapeDataString($"to:{phone.TrimStart('+')}@sms.seneya.local")}");
+                search.StatusCode.ShouldBe(HttpStatusCode.OK);
+                var messages = (await ProfessionalPublisher.ReadAsync(search)).GetProperty("messages").EnumerateArray().ToList();
+                if (messages.Count == 0)
+                    return 0;
+                using var message = await client.GetAsync($"{mailpit}/api/v1/message/{messages[0].GetProperty("ID").GetString()}");
+                text = (await ProfessionalPublisher.ReadAsync(message)).GetProperty("Text").GetString()?.Trim() ?? string.Empty;
+                return messages.Count;
+            },
+            count => count > 0,
+            _ => "no SMS",
+            timeout: TimeSpan.FromSeconds(60));
+        return text;
     }
 
     private void RequireKeycloakMode()

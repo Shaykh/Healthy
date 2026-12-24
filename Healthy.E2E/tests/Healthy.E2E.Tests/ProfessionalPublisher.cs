@@ -161,9 +161,9 @@ internal sealed class ProfessionalPublisher
     /// Inscrit un patient neuf (code SMS lu par le simulateur, profil) et attend le claim <c>patient_id</c> posé par la synchronisation d'identité (asynchrone) ;
     /// renvoie l'identifiant du patient et un jeton du realm <c>patients</c> qui le porte.
     /// </summary>
-    public async Task<(Guid PatientId, string Token)> RegisterPatientAsync()
+    public async Task<(Guid PatientId, string Token)> RegisterPatientAsync(string? phone = null)
     {
-        var session = await PatientOtpLogin.SignInWithTokensAsync(_fixture.KeycloakBaseUrl, PatientOtpLogin.NewPhoneNumber());
+        var session = await PatientOtpLogin.SignInWithTokensAsync(_fixture.KeycloakBaseUrl, phone ?? PatientOtpLogin.NewPhoneNumber());
         var created = await SendAsync(session.AccessToken, HttpMethod.Put, "/api/v1/patients/me", new
         {
             firstName = "Aminata",
