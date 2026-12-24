@@ -117,6 +117,9 @@ public sealed partial class DependentsViewModel : PatientScreenViewModel
         SaveGuardianCommand = new AsyncRelayCommand(() => SaveGuardianAsync());
     }
 
+    /// <summary>Proche à ouvrir au prochain chargement (réservation refusée pour profil incomplet) ; consommé une seule fois.</summary>
+    public Guid? RequestedDependentId { get; set; }
+
     /// <summary>Proches de l'appelant.</summary>
     public ObservableCollection<DependentItem> Items { get; } = [];
 
@@ -172,11 +175,33 @@ public sealed partial class DependentsViewModel : PatientScreenViewModel
             {
                 Items.Add(new DependentItem(profile));
             }
+
+            OpenRequested();
         }
         finally
         {
             IsLoading = false;
             OnPropertyChanged(nameof(IsEmpty));
+        }
+    }
+
+    /// <summary>Ouvre la fiche demandée : à modifier pour un représentant légal, en lecture pour un aidant.</summary>
+    private void OpenRequested()
+    {
+        var item = Items.FirstOrDefault(i => i.Id == RequestedDependentId);
+        RequestedDependentId = null;
+        if (item is null)
+        {
+            return;
+        }
+
+        if (item.CanEdit)
+        {
+            Edit(item);
+        }
+        else
+        {
+            ShowDetail(item);
         }
     }
 

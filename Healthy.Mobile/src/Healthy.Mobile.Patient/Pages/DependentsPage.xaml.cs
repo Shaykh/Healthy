@@ -4,7 +4,7 @@ using Healthy.Mobile.Core.ViewModels;
 namespace Healthy.Mobile.Patient.Pages;
 
 /// <summary>Proches du patient : liste, ajout, modification, retrait et second responsable (US-004).</summary>
-public partial class DependentsPage : ContentPage
+public partial class DependentsPage : ContentPage, IQueryAttributable
 {
     private readonly DependentsViewModel _viewModel;
     private readonly RegistrationGate _gate;
@@ -26,7 +26,21 @@ public partial class DependentsPage : ContentPage
             return;
         }
 
+        var requested = _viewModel.RequestedDependentId is not null;
         await _viewModel.LoadAsync();
+        if (requested && (_viewModel.IsFormVisible || _viewModel.IsDetailVisible))
+        {
+            await Scroll.ScrollToAsync(_viewModel.IsFormVisible ? FormCard : DetailCard, ScrollToPosition.Start, false);
+        }
+    }
+
+    /// <inheritdoc />
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue("dependentId", out var value) && value is Guid id)
+        {
+            _viewModel.RequestedDependentId = id;
+        }
     }
 
     private static DependentItem? ItemOf(object? sender) => (sender as BindableObject)?.BindingContext as DependentItem;

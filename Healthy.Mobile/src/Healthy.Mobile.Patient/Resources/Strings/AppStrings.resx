@@ -267,6 +267,7 @@
   <data name="appointments.offline" xml:space="preserve"><value>Hors connexion.</value></data>
   <data name="appointments.data_of" xml:space="preserve"><value>Données du {0}</value></data>
   <data name="appointments.empty" xml:space="preserve"><value>Aucun rendez-vous.</value></data>
+  <data name="appointments.offline_no_copy" xml:space="preserve"><value>Aucune copie de vos rendez-vous sur ce téléphone. Connectez-vous à Internet pour les voir.</value></data>
   <data name="appointments.upcoming" xml:space="preserve"><value>À venir</value></data>
   <data name="appointments.past" xml:space="preserve"><value>Passés</value></data>
   <data name="appointments.open" xml:space="preserve"><value>Voir le détail</value></data>
@@ -281,7 +282,8 @@
   <data name="appointments.cancel_confirm" xml:space="preserve"><value>Confirmer l’annulation ?</value></data>
   <data name="appointments.late" xml:space="preserve"><value>Le délai d'annulation gratuite est passé. Aucun montant n'est prélevé : le paiement se fait sur place.</value></data>
   <data name="appointments.reason" xml:space="preserve"><value>Motif (facultatif)</value></data>
-  <data name="appointments.reason_hint" xml:space="preserve"><value>Motif facultatif. N'indiquez aucune information médicale.</value></data>
+  <data name="appointments.cancellation_reason" xml:space="preserve"><value>Motif de l’annulation</value></data>
+  <data name="appointments.reason_hint" xml:space="preserve"><value>Visible par vous et par l’établissement. N’indiquez aucune information médicale.</value></data>
   <data name="appointments.cancel_yes" xml:space="preserve"><value>Oui, annuler</value></data>
   <data name="appointments.cancel_no" xml:space="preserve"><value>Non, garder le rendez-vous</value></data>
   <data name="appointments.cancelled" xml:space="preserve"><value>Rendez-vous annulé.</value></data>
@@ -311,4 +313,17 @@
   <data name="preferences.mandatory_sms" xml:space="preserve"><value>Les SMS de confirmation, d’annulation et de déplacement sont toujours envoyés ; ils ne peuvent pas être désactivés.</value></data>
   <data name="preferences.save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="preferences.saved" xml:space="preserve"><value>Préférences enregistrées.</value></data>
+  <data name="refusal.consent_retry" xml:space="preserve"><value>Après avoir donné votre accord, revenez ici et réessayez : sa prise en compte peut demander quelques secondes.</value></data>
+  <data name="refusal.consent_link" xml:space="preserve"><value>Voir mes consentements</value></data>
+  <data name="refusal.missing_title" xml:space="preserve"><value>Informations manquantes :</value></data>
+  <data name="refusal.unknown_profile" xml:space="preserve"><value>Vérifiez le profil de la personne concernée, puis réessayez dans un instant.</value></data>
+  <data name="refusal.profile_link" xml:space="preserve"><value>Compléter mon profil</value></data>
+  <data name="refusal.profile_view" xml:space="preserve"><value>Voir mon profil</value></data>
+  <data name="refusal.dependent_link" xml:space="preserve"><value>Compléter la fiche de ce proche</value></data>
+  <data name="refusal.dependent_view" xml:space="preserve"><value>Voir la fiche de ce proche</value></data>
+  <data name="refusal.carer" xml:space="preserve"><value>Vous êtes aidant de ce proche : seul un représentant légal peut modifier sa fiche.</value></data>
+  <data name="deletion.appointments_effect" xml:space="preserve"><value>Vos rendez-vous à venir seront annulés à la suppression définitive, 30 jours après votre demande, sauf si vous vous reconnectez avant. Ceux d’un proche ne le sont que s’il n’a pas d’autre responsable.</value></data>
+  <data name="deletion.upcoming" xml:space="preserve"><value>Rendez-vous à venir (les vôtres et ceux de vos proches) : {0}. Vous pouvez les annuler avant de demander la suppression.</value></data>
+  <data name="deletion.upcoming_unknown" xml:space="preserve"><value>Impossible de vérifier vos rendez-vous à venir. Consultez « Mes rendez-vous » ; vous pouvez tout de même demander la suppression.</value></data>
+  <data name="deletion.my_appointments" xml:space="preserve"><value>Mes rendez-vous</value></data>
 </root>

@@ -89,6 +89,7 @@
   <data name="errors.appointment.professional_not_found" xml:space="preserve"><value>Ce praticien est introuvable dans l’établissement actif.</value></data>
   <data name="errors.appointment.block_not_found" xml:space="preserve"><value>Ce blocage est introuvable.</value></data>
   <data name="errors.appointment.availability_rule_not_found" xml:space="preserve"><value>Cette plage est introuvable.</value></data>
+  <data name="errors.appointment.invalid_cancellation" xml:space="preserve"><value>Le motif d’annulation est trop long : 500 caractères au plus.</value></data>
   <data name="errors.appointment.invalid_slot" xml:space="preserve"><value>Ce créneau n’est pas valide pour ce rendez-vous. Choisissez-en un autre.</value></data>
   <data name="errors.appointment.patient_not_found" xml:space="preserve"><value>Cette personne est introuvable.</value></data>
   <data name="errors.appointment.not_found" xml:space="preserve"><value>Ce rendez-vous est introuvable.</value></data>
@@ -104,8 +105,10 @@
   <data name="errors.appointment.payment_mode_unavailable" xml:space="preserve"><value>Ce mode de paiement n’est pas encore disponible : le paiement se fait sur place.</value></data>
   <data name="errors.appointment.offer_expired" xml:space="preserve"><value>Cette offre a expiré : elle était valable 30 minutes.</value></data>
   <data name="errors.appointment.offer_taken" xml:space="preserve"><value>Ce créneau a déjà été réservé.</value></data>
-  <data name="errors.appointment.invalid_transition" xml:space="preserve"><value>Ce rendez-vous ne peut plus être modifié : il est annulé, terminé ou déjà passé.</value></data>
+  <data name="errors.appointment.invalid_transition" xml:space="preserve"><value>Ce rendez-vous ne peut plus être modifié : il est annulé, terminé ou déjà passé, ou vient d’être modifié par quelqu’un d’autre. Rouvrez-le pour voir son état.</value></data>
   <data name="errors.notification.not_found" xml:space="preserve"><value>Cette notification est introuvable.</value></data>
   <data name="errors.notification.invalid_preferences" xml:space="preserve"><value>Les préférences envoyées sont invalides.</value></data>
   <data name="errors.idempotency.in_progress" xml:space="preserve"><value>La demande précédente est encore en cours de traitement. Réessayez dans quelques instants.</value></data>
+  <data name="errors.appointment.consent_required" xml:space="preserve"><value>Pour réserver, vous devez accepter le traitement de vos données. La recherche et l’annulation restent possibles.</value></data>
+  <data name="errors.appointment.profile_incomplete" xml:space="preserve"><value>Le profil du patient doit être complété avant de réserver.</value></data>
 </root>

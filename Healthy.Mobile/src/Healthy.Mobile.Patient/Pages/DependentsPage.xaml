@@ -10,10 +10,11 @@
              Title="{loc:Translate dependents.title}">
     <ContentPage.Resources>
         <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:InvertBoolConverter x:Key="Invert" />
     </ContentPage.Resources>
     <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
         <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
-        <ScrollView Grid.Row="1">
+        <ScrollView x:Name="Scroll" Grid.Row="1">
             <VerticalStackLayout Spacing="{StaticResource HySpace16}">
                 <Label Style="{StaticResource HyH2}" Text="{loc:Translate dependents.title}" SemanticProperties.HeadingLevel="Level1" />
                 <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
@@ -42,7 +43,7 @@
                 </VerticalStackLayout>
 
                 <!-- Détail d'un proche (EVO-13-001) : identité, relation, rôle de l'appelant et responsables. -->
-                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsDetailVisible}" AutomationId="DependentDetail">
+                <Border x:Name="DetailCard" Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsDetailVisible}" AutomationId="DependentDetail">
                     <VerticalStackLayout Spacing="{StaticResource HySpace8}">
                         <Label Style="{StaticResource HyH4}" Text="{Binding DetailTarget.DisplayName}" SemanticProperties.HeadingLevel="Level2" />
                         <Label Style="{StaticResource HyLabel}" Text="{loc:Translate dependents.detail.first_name}" />
@@ -69,6 +70,7 @@
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
+                        <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate refusal.carer}" IsVisible="{Binding DetailTarget.CanEdit, Converter={StaticResource Invert}, FallbackValue=False}" AutomationId="DependentCarerNotice" />
                         <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate dependents.detail.close}" Command="{Binding CloseDetailCommand}" AutomationId="CloseDependentDetailButton" />
                     </VerticalStackLayout>
                 </Border>
@@ -101,7 +103,7 @@
                 <Button Text="{loc:Translate dependents.add}" Command="{Binding ShowAddCommand}" AutomationId="AddDependentButton" />
 
                 <!-- Formulaire affiché à la demande seulement (leçon RCT-12-03). -->
-                <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsFormVisible}" AutomationId="DependentForm">
+                <Border x:Name="FormCard" Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsFormVisible}" AutomationId="DependentForm">
                     <VerticalStackLayout Spacing="{StaticResource HySpace8}">
                         <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate common.required_hint}" />
                         <Label Style="{StaticResource HyLabel}" Text="{loc:Translate profile.first_name}" />

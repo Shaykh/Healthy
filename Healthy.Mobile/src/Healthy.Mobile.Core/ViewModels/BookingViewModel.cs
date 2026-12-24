@@ -15,7 +15,7 @@ public sealed record BookingRequest(SlotSelectionModel Slot, Guid? OfferId = nul
 /// l'intention (créneau, personne, offre) : une nouvelle tentative après une coupure ne crée pas de doublon. Le choix reste en place le temps de se
 /// connecter.
 /// </summary>
-public sealed partial class BookingViewModel : PatientScreenViewModel
+public sealed partial class BookingViewModel : BookingRefusalViewModel
 {
     private const string OfflineKey = "booking.offline";
 
@@ -171,7 +171,7 @@ public sealed partial class BookingViewModel : PatientScreenViewModel
             {
                 FailWith(OfflineKey);
             }
-            else
+            else if (!Refuse(problem, person))
             {
                 Fail(problem);
                 if (problem.Code == "appointment.slot_unavailable")

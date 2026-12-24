@@ -77,17 +77,25 @@ public sealed partial class WaitlistViewModel : PatientScreenViewModel
         if (!result.IsSuccess)
         {
             Fail(result.Problem!);
-            return;
+
+            // Déjà retirée ou honorée : elle n'existe plus, elle quitte l'écran.
+            if (result.Problem!.Code != "appointment.waitlist_entry_not_found")
+            {
+                return;
+            }
+        }
+        else
+        {
+            Succeed("waitlist.left");
         }
 
         Items.Remove(item);
         IsEmpty = Items.Count == 0;
-        Succeed("waitlist.left");
     }
 }
 
 /// <summary>Inscription sur la liste d'attente d'un praticien (US-037), pour soi ou un proche, avec une date limite facultative.</summary>
-public sealed partial class WaitlistJoinViewModel : PatientScreenViewModel
+public sealed partial class WaitlistJoinViewModel : BookingRefusalViewModel
 {
     private readonly IAppointmentApi _api;
     private readonly IPatientAccountApi _patients;
@@ -124,6 +132,8 @@ public sealed partial class WaitlistJoinViewModel : PatientScreenViewModel
     /// <summary>Prépare l'inscription.</summary>
     public async Task LoadAsync(Guid professionalId, string professionalName)
     {
+        // Retour sur le même praticien (après avoir complété un profil ou un consentement) : la personne choisie est gardée.
+        var previous = professionalId == _professionalId ? SelectedPerson?.RealId : null;
         ClearMessages();
         _professionalId = professionalId;
         ProfessionalName = professionalName;
@@ -148,11 +158,15 @@ public sealed partial class WaitlistJoinViewModel : PatientScreenViewModel
             Persons.Add(person);
         }
 
-        SelectedPerson = Persons[0];
+        SelectedPerson = Persons.FirstOrDefault(p => previous is not null && p.RealId == previous) ?? Persons[0];
     }
 
     /// <summary>Choisit la personne.</summary>
-    public void SelectPerson(PersonChoice person) => SelectedPerson = person;
+    public void SelectPerson(PersonChoice person)
+    {
+        SelectedPerson = person;
+        ClearMessages();
+    }
 
     /// <summary>S'inscrit.</summary>
     public async Task JoinAsync()
@@ -174,7 +188,11 @@ public sealed partial class WaitlistJoinViewModel : PatientScreenViewModel
             _keys.Settle(intent, result.Problem);
             if (!result.IsSuccess)
             {
-                Fail(result.Problem!);
+                if (!Refuse(result.Problem!, SelectedPerson))
+                {
+                    Fail(result.Problem!);
+                }
+
                 return;
             }
 

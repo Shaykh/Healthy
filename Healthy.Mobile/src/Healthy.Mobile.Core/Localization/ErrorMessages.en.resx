@@ -89,6 +89,7 @@
   <data name="errors.appointment.professional_not_found" xml:space="preserve"><value>This practitioner was not found in the active establishment.</value></data>
   <data name="errors.appointment.block_not_found" xml:space="preserve"><value>This block was not found.</value></data>
   <data name="errors.appointment.availability_rule_not_found" xml:space="preserve"><value>This availability slot was not found.</value></data>
+  <data name="errors.appointment.invalid_cancellation" xml:space="preserve"><value>The cancellation reason is too long: 500 characters at most.</value></data>
   <data name="errors.appointment.invalid_slot" xml:space="preserve"><value>This time slot is not valid for this appointment. Choose another one.</value></data>
   <data name="errors.appointment.patient_not_found" xml:space="preserve"><value>This person was not found.</value></data>
   <data name="errors.appointment.not_found" xml:space="preserve"><value>This appointment was not found.</value></data>
@@ -104,8 +105,10 @@
   <data name="errors.appointment.payment_mode_unavailable" xml:space="preserve"><value>This payment method is not available yet: payment is made on site.</value></data>
   <data name="errors.appointment.offer_expired" xml:space="preserve"><value>This offer has expired: it was valid for 30 minutes.</value></data>
   <data name="errors.appointment.offer_taken" xml:space="preserve"><value>This time slot has already been booked.</value></data>
-  <data name="errors.appointment.invalid_transition" xml:space="preserve"><value>This appointment can no longer be changed: it is cancelled, completed or already past.</value></data>
+  <data name="errors.appointment.invalid_transition" xml:space="preserve"><value>This appointment can no longer be changed: it is cancelled, completed or already past, or someone else has just changed it. Open it again to see its status.</value></data>
   <data name="errors.notification.not_found" xml:space="preserve"><value>This notification was not found.</value></data>
   <data name="errors.notification.invalid_preferences" xml:space="preserve"><value>The preferences sent are invalid.</value></data>
   <data name="errors.idempotency.in_progress" xml:space="preserve"><value>The previous request is still being processed. Try again in a few moments.</value></data>
+  <data name="errors.appointment.consent_required" xml:space="preserve"><value>To book, you must agree to the processing of your data. Search and cancellation remain available.</value></data>
+  <data name="errors.appointment.profile_incomplete" xml:space="preserve"><value>The patient’s profile must be completed before booking.</value></data>
 </root>

@@ -29,6 +29,7 @@ public class AppointmentLocalTests
     [InlineData(502, "gateway.upstream_unavailable", true)]
     [InlineData(500, "common.internal", true)]
     [InlineData(401, "auth.unauthenticated", true)]
+    [InlineData(429, "common.too_many_requests", true)]
     [InlineData(409, "idempotency.in_progress", true)]
     [InlineData(409, "appointment.slot_unavailable", false)]
     [InlineData(400, "appointment.invalid_slot", false)]
@@ -189,7 +190,7 @@ public class AppointmentLocalTests
         AppointmentSessionCleanup.Attach(session, () => cache);
         await cache.SaveAsync(Sample("sub-1"));
         var patients = BookingData.PatientApi();
-        var model = new Healthy.Mobile.Core.ViewModels.AccountDeletionViewModel(patients, session);
+        var model = new Healthy.Mobile.Core.ViewModels.AccountDeletionViewModel(patients, session, new FakeAppointmentApi());
         model.AskConfirmationCommand.Execute(null);
 
         (await model.ConfirmAsync()).ShouldBeTrue();

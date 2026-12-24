@@ -267,6 +267,7 @@
   <data name="appointments.offline" xml:space="preserve"><value>Offline.</value></data>
   <data name="appointments.data_of" xml:space="preserve"><value>Data as of {0}</value></data>
   <data name="appointments.empty" xml:space="preserve"><value>No appointment.</value></data>
+  <data name="appointments.offline_no_copy" xml:space="preserve"><value>There is no copy of your appointments on this phone. Connect to the Internet to see them.</value></data>
   <data name="appointments.upcoming" xml:space="preserve"><value>Upcoming</value></data>
   <data name="appointments.past" xml:space="preserve"><value>Past</value></data>
   <data name="appointments.open" xml:space="preserve"><value>See details</value></data>
@@ -281,7 +282,8 @@
   <data name="appointments.cancel_confirm" xml:space="preserve"><value>Confirm the cancellation?</value></data>
   <data name="appointments.late" xml:space="preserve"><value>The free cancellation period is over. Nothing is charged: payment is made on site.</value></data>
   <data name="appointments.reason" xml:space="preserve"><value>Reason (optional)</value></data>
-  <data name="appointments.reason_hint" xml:space="preserve"><value>Optional reason. Do not include any medical information.</value></data>
+  <data name="appointments.cancellation_reason" xml:space="preserve"><value>Reason for cancellation</value></data>
+  <data name="appointments.reason_hint" xml:space="preserve"><value>Visible to you and the establishment. Do not include any medical information.</value></data>
   <data name="appointments.cancel_yes" xml:space="preserve"><value>Yes, cancel</value></data>
   <data name="appointments.cancel_no" xml:space="preserve"><value>No, keep the appointment</value></data>
   <data name="appointments.cancelled" xml:space="preserve"><value>Appointment cancelled.</value></data>
@@ -311,4 +313,17 @@
   <data name="preferences.mandatory_sms" xml:space="preserve"><value>Confirmation, cancellation and rescheduling text messages are always sent; they cannot be turned off.</value></data>
   <data name="preferences.save" xml:space="preserve"><value>Save</value></data>
   <data name="preferences.saved" xml:space="preserve"><value>Preferences saved.</value></data>
+  <data name="refusal.consent_retry" xml:space="preserve"><value>Once you have agreed, come back here and try again: it may take a few seconds to be taken into account.</value></data>
+  <data name="refusal.consent_link" xml:space="preserve"><value>View my consents</value></data>
+  <data name="refusal.missing_title" xml:space="preserve"><value>Missing information:</value></data>
+  <data name="refusal.unknown_profile" xml:space="preserve"><value>Check the profile of the person concerned, then try again in a moment.</value></data>
+  <data name="refusal.profile_link" xml:space="preserve"><value>Complete my profile</value></data>
+  <data name="refusal.profile_view" xml:space="preserve"><value>View my profile</value></data>
+  <data name="refusal.dependent_link" xml:space="preserve"><value>Complete this relative’s record</value></data>
+  <data name="refusal.dependent_view" xml:space="preserve"><value>View this relative’s record</value></data>
+  <data name="refusal.carer" xml:space="preserve"><value>You are a carer for this relative: only a legal representative can edit their record.</value></data>
+  <data name="deletion.appointments_effect" xml:space="preserve"><value>Your upcoming appointments will be cancelled at final deletion, 30 days after your request, unless you sign in again before then. A relative’s appointments are cancelled only if they have no other guardian.</value></data>
+  <data name="deletion.upcoming" xml:space="preserve"><value>Upcoming appointments (yours and your relatives’): {0}. You can cancel them before requesting the deletion.</value></data>
+  <data name="deletion.upcoming_unknown" xml:space="preserve"><value>Your upcoming appointments could not be checked. See “My appointments”; you can still request the deletion.</value></data>
+  <data name="deletion.my_appointments" xml:space="preserve"><value>My appointments</value></data>
 </root>

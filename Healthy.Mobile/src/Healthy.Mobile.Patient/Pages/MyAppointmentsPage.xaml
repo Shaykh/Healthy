@@ -31,6 +31,7 @@
 <Label x:Name="CachedLabel" Style="{StaticResource HyBodySm}" />
 </VerticalStackLayout>
 </Border>
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.offline_no_copy}" IsVisible="{Binding IsOfflineWithoutCopy}" AutomationId="AppointmentsNoCopy" />
 <Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.empty}" IsVisible="{Binding IsEmpty}" AutomationId="AppointmentsEmpty" />
 <VerticalStackLayout Spacing="{StaticResource HySpace16}" BindableLayout.ItemsSource="{Binding Groups}">
     <BindableLayout.ItemTemplate>

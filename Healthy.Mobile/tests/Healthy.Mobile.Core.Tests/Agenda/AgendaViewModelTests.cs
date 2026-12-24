@@ -47,7 +47,9 @@ public class AgendaViewModelTests
 
         public CachedAgenda? Load(Guid establishmentId) => Entries.GetValueOrDefault(establishmentId);
 
-        public void Save(Guid establishmentId, CachedAgenda agenda) => Entries[establishmentId] = agenda;
+        public int Generation => 0;
+
+        public void Save(Guid establishmentId, CachedAgenda agenda, int? generation = null) => Entries[establishmentId] = agenda;
 
         public void Clear() => Entries.Clear();
     }

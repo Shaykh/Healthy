@@ -103,6 +103,16 @@ public class AppointmentApiTests
     }
 
     [Fact]
+    public async Task Given_ACancelledAppointment_When_Read_Then_ItsReasonIsMapped()
+    {
+        var id = Guid.NewGuid();
+        var json = AppointmentJson(id, "cancelled").Replace("\"code\"", "\"cancellationReason\":\"Voyage\",\"code\"", StringComparison.Ordinal);
+        var (api, _) = Create(_ => RecordingHandler.Json(json));
+
+        (await api.GetAsync(id)).Value!.CancellationReason.ShouldBe("Voyage");
+    }
+
+    [Fact]
     public async Task Given_AnUnreadableError_When_Reading_Then_TheGenericCodeOfTheStatus()
     {
         var (api, _) = Create(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError));

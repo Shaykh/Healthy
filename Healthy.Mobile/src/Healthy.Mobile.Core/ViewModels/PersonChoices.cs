@@ -6,7 +6,8 @@ namespace Healthy.Mobile.Core.ViewModels;
 /// <param name="RealId">Identifiant du patient.</param>
 /// <param name="Name">Prénom affiché.</param>
 /// <param name="IsSelf">Vrai pour le titulaire du compte.</param>
-public sealed record PersonChoice(Guid? RealId, string Name, bool IsSelf)
+/// <param name="CanEdit">Vrai si l'appelant peut modifier la fiche (lui-même, ou un proche dont il est représentant légal).</param>
+public sealed record PersonChoice(Guid? RealId, string Name, bool IsSelf, bool CanEdit = true)
 {
     /// <summary>Identifiant à envoyer au serveur : <see langword="null"/> pour soi-même (contrat <c>patientId</c>).</summary>
     public Guid? BookingPatientId => IsSelf ? null : RealId;
@@ -28,7 +29,7 @@ public static class PersonChoices
         var dependents = await api.ListDependentsAsync();
         if (dependents.IsSuccess)
         {
-            persons.AddRange((dependents.Value ?? []).Select(d => new PersonChoice(d.Id, d.FirstName ?? string.Empty, false)));
+            persons.AddRange((dependents.Value ?? []).Select(d => new PersonChoice(d.Id, d.FirstName ?? string.Empty, false, d.LegalRepresentative != false)));
         }
 
         return ApiResult<IReadOnlyList<PersonChoice>>.Success(persons);

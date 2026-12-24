@@ -30,6 +30,7 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
     [ObservableProperty] private bool _isOffline;
     [ObservableProperty] private bool _isFromCache;
     [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private bool _isOfflineWithoutCopy;
     [ObservableProperty] private DateTimeOffset? _cachedAt;
 
     /// <summary>Crée l'écran.</summary>
@@ -134,7 +135,7 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
         }
 
         var cards = (cached?.Items ?? []).Where(i => i.End > now).OrderBy(i => i.Start).Select(AppointmentCardModel.FromCache).ToList();
-        Show(generation, Grouped(Upcoming, cards), offline: true, cachedAt: cards.Count > 0 ? cached!.SavedAt : null);
+        Show(generation, Grouped(Upcoming, cards), offline: true, cachedAt: cached?.SavedAt);
     }
 
     private void Show(int generation, IReadOnlyList<AppointmentGroup> groups, bool signedOut = false, bool offline = false,
@@ -155,12 +156,14 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
         IsOffline = offline;
         CachedAt = cachedAt;
         IsFromCache = cachedAt is not null;
+        // Sans copie datée, l'application ne sait rien des rendez-vous : elle ne dit pas qu'il n'y en a aucun.
+        IsOfflineWithoutCopy = offline && cachedAt is null;
         if (problem is not null)
         {
             Fail(problem);
         }
 
-        IsEmpty = Groups.Count == 0 && !signedOut && problem is null;
+        IsEmpty = Groups.Count == 0 && !signedOut && problem is null && !IsOfflineWithoutCopy;
         IsBusy = false;
     }
 }

@@ -15,7 +15,10 @@
         <controls:InvertBoolConverter x:Key="Invert" />
     </ContentPage.Resources>
     <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
-        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <VerticalStackLayout Grid.Row="0" Spacing="{StaticResource HySpace8}">
+            <controls:StatusBanner ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+            <controls:BookingRefusalView Refusal="{Binding Refusal}" />
+        </VerticalStackLayout>
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Spacing="{StaticResource HySpace16}">
 <Label Style="{StaticResource HyH3}" Text="{Binding ProfessionalName}" />

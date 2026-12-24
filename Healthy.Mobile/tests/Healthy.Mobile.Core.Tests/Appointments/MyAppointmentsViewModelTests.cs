@@ -83,7 +83,7 @@ public class MyAppointmentsViewModelTests
     }
 
     [Fact]
-    public async Task Given_NoConnectionAndNoCache_When_Loading_Then_OfflineAndEmpty()
+    public async Task Given_NoConnectionAndNoCache_When_Loading_Then_NothingIsAffirmedAboutTheAppointments()
     {
         _api.Mine = _ => ApiResult<AppointmentListing>.Failure(Offline);
         var (session, _) = await SignedInAsync();
@@ -93,7 +93,50 @@ public class MyAppointmentsViewModelTests
 
         model.IsOffline.ShouldBeTrue();
         model.IsFromCache.ShouldBeFalse();
+        model.IsOfflineWithoutCopy.ShouldBeTrue();
+        model.IsEmpty.ShouldBeFalse("without a copy the application does not know whether there are appointments");
+    }
+
+    [Fact]
+    public async Task Given_NoConnectionAndACopyWithNothingUpcoming_When_Loading_Then_TheEmptyListIsDated()
+    {
+        _api.Mine = _ => ApiResult<AppointmentListing>.Failure(Offline);
+        var (session, _) = await SignedInAsync();
+        await _cache.SaveAsync(new CachedAppointments("sub-1", Now.AddDays(-3), [Cached("OLD", -2)]));
+        var model = Create(session);
+
+        await model.LoadAsync();
+
         model.IsEmpty.ShouldBeTrue();
+        model.IsOfflineWithoutCopy.ShouldBeFalse();
+        model.IsFromCache.ShouldBeTrue();
+        model.CachedAt.ShouldBe(Now.AddDays(-3));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_NoCopyShownOffline_When_BackOnlineOrSignedOut_Then_TheStateIsReset(bool signOut)
+    {
+        _api.Mine = _ => ApiResult<AppointmentListing>.Failure(Offline);
+        var (session, _) = await SignedInAsync();
+        var model = Create(session);
+        await model.LoadAsync();
+
+        if (signOut)
+        {
+            await session.SignOutAsync();
+        }
+        else
+        {
+            _api.Mine = _ => ApiResult<AppointmentListing>.Success(new AppointmentListing([], 0));
+        }
+
+        await model.LoadAsync();
+
+        model.IsOfflineWithoutCopy.ShouldBeFalse();
+        model.IsSignedOut.ShouldBe(signOut);
+        model.IsEmpty.ShouldBe(!signOut);
     }
 
     [Fact]

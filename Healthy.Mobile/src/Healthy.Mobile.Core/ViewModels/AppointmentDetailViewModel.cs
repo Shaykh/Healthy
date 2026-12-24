@@ -7,7 +7,8 @@ using Healthy.Mobile.Core.Patients;
 namespace Healthy.Mobile.Core.ViewModels;
 
 /// <summary>
-/// Détail d'un rendez-vous (US-035, US-038) : annulation en deux temps (avertissement si le délai gratuit est passé, motif facultatif jamais conservé),
+/// Détail d'un rendez-vous (US-035, US-038) : annulation en deux temps (avertissement si le délai gratuit est passé, motif facultatif jamais conservé
+/// sur l'appareil, affiché dans le détail lu auprès du serveur),
 /// calendrier et partage. Sans connexion, la copie locale ; annulation et déplacement sont refusés.
 /// </summary>
 public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
@@ -28,6 +29,7 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
     [NotifyPropertyChangedFor(nameof(CanChange))]
     [NotifyPropertyChangedFor(nameof(IsLate))]
     [NotifyPropertyChangedFor(nameof(CanShare))]
+    [NotifyPropertyChangedFor(nameof(CancellationReason))]
     private AppointmentCardModel? _card;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanShare))]
@@ -67,6 +69,10 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
 
     /// <summary>Vrai si la fiche du praticien peut être partagée.</summary>
     public bool CanShare => !IsOffline && Card?.Appointment.ProfessionalId is not null;
+
+    /// <summary>Motif d'annulation à afficher : rendez-vous annulé et motif renseigné, sinon <see langword="null"/>.</summary>
+    public string? CancellationReason =>
+        Card?.Appointment is { Status: AppointmentStatuses.Cancelled, CancellationReason: { Length: > 0 } reason } ? reason : null;
 
     /// <summary>Charge le rendez-vous.</summary>
     public async Task LoadAsync(Guid appointmentId)
@@ -158,8 +164,15 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
             Card = card with { Appointment = result.Value! };
             await _cache.ApplyAsync(owner, _tokens, card.Appointment.Id, result.Value!, card.PersonName, _clock.GetUtcNow());
 
+            var withReason = !string.IsNullOrWhiteSpace(Reason);
             Abandon();
             Succeed("appointments.cancelled");
+
+            // La réponse d'une annulation ne porte pas le motif : seul le détail le rend. Lecture au mieux, l'annulation est acquise.
+            if (withReason && await _api.GetAsync(card.Appointment.Id) is { IsSuccess: true } detail)
+            {
+                Card = card with { Appointment = result.Value! with { CancellationReason = detail.Value!.CancellationReason } };
+            }
         }
         finally
         {

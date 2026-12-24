@@ -76,6 +76,20 @@ public class BookingScreensTests
     }
 
     [Fact]
+    public void Given_TheCancellationReason_When_ReadingTheScreens_Then_OnlyTheDetailShowsItAsPlainText()
+    {
+        var reason = ById(Page("AppointmentPage"), "CancellationReason");
+
+        ((string?)reason.Attribute("Text")).ShouldBe("{Binding CancellationReason}");
+        reason.Attribute("TextType").ShouldBeNull();
+
+        var others = Directory.EnumerateFiles(Source(), "*.xaml", SearchOption.AllDirectories)
+            .Where(path => !path.EndsWith("AppointmentPage.xaml", StringComparison.Ordinal))
+            .Where(path => File.ReadAllText(path).Contains("CancellationReason", StringComparison.Ordinal));
+        others.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Given_ThePreferences_When_Read_Then_OnlyRemindersCanBeSwitchedAndMandatorySmsAreExplained()
     {
         var page = Page("PreferencesPage");
@@ -114,6 +128,10 @@ public class BookingScreensTests
         File.ReadAllText(Patient("MauiProgram.cs")).ShouldContain("AppointmentSessionCleanup.Attach(");
 
     [Fact]
+    public void Given_TheProApplication_When_Composed_Then_TheLocalAgendaFollowsTheSession() =>
+        File.ReadAllText(Source("Healthy.Mobile.Pro", "MauiProgram.cs")).ShouldContain("AgendaSessionCleanup.Attach(");
+
+    [Fact]
     public void Given_TheAppointmentCache_When_Read_Then_ItIsEncryptedByTheDeviceAndNeverKeptInClear()
     {
         var cache = File.ReadAllText(Source("Healthy.Mobile.Core", "Appointments", "AppointmentCache.cs"));
@@ -127,6 +145,55 @@ public class BookingScreensTests
         var store = File.ReadAllText(path);
         store.ShouldContain("SecureStorage.Default");
         store.ShouldNotContain("Preferences");
+    }
+
+    [Theory]
+    [InlineData("BookingPage")]
+    [InlineData("WaitlistJoinPage")]
+    [InlineData("ReschedulePage")]
+    public void Given_ABookingScreen_When_Read_Then_ARefusalIsExplainedAboveTheScroll(string name)
+    {
+        var view = Page(name).Descendants().SingleOrDefault(e => e.Name.LocalName == "BookingRefusalView").ShouldNotBeNull();
+
+        ((string?)view.Attribute("Refusal")).ShouldBe("{Binding Refusal}");
+        view.Ancestors().ShouldNotContain(e => e.Name.LocalName == "ScrollView");
+    }
+
+    [Fact]
+    public void Given_TheRefusalView_When_Read_Then_ItIsAnnouncedAndOpensTheScreensWithoutAnIdentifierInTheRoute()
+    {
+        var code = File.ReadAllText(Patient("Controls", "BookingRefusalView.xaml.cs"));
+
+        code.ShouldContain("SemanticScreenReader.Announce");
+        code.ShouldContain("SetSemanticFocus");
+        foreach (var route in new[] { "\"consents\"", "\"profile\"", "\"dependents\"", "ShellNavigationQueryParameters" })
+        {
+            code.ShouldContain(route);
+        }
+
+        code.ShouldNotContain("dependentId=");
+        File.ReadAllText(Patient("Pages", "DependentsPage.xaml.cs")).ShouldContain("IQueryAttributable");
+        foreach (var language in new[] { "", ".en" })
+        {
+            var keys = Keys(Patient("Resources", "Strings", $"AppStrings{language}.resx"));
+            Regex.Matches(code, "\"(refusal\\.\\w+)\"").Select(m => m.Groups[1].Value).Where(k => !keys.Contains(k)).ShouldBeEmpty();
+        }
+    }
+
+    [Theory]
+    [InlineData("DeletionAppointmentsEffect", "{loc:Translate deletion.appointments_effect}")]
+    [InlineData("DeletionUpcomingUnknown", "{loc:Translate deletion.upcoming_unknown}")]
+    [InlineData("DeletionUpcoming", null)]
+    public void Given_TheDeletionScreen_When_Read_Then_UpcomingAppointmentsAreAnnounced(string id, string? text)
+    {
+        var element = ById(Page("AccountDeletionPage"), id);
+
+        if (text is not null)
+        {
+            ((string?)element.Attribute("Text")).ShouldBe(text);
+        }
+
+        File.ReadAllText(Patient("Pages", "AccountDeletionPage.xaml.cs")).ShouldContain("LoadAsync");
     }
 
     [Theory]

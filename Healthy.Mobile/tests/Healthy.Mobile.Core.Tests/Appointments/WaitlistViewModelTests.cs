@@ -61,11 +61,25 @@ public class WaitlistViewModelTests
         await model.RemoveAsync(model.Items[0]);
 
         model.ErrorKey.ShouldBe("errors.appointment.waitlist_entry_not_found");
-        model.Items.Count.ShouldBe(1);
+        model.Items.ShouldBeEmpty();
+        model.IsEmpty.ShouldBeTrue();
         _api.Waitlist = ApiResult<IReadOnlyList<WaitlistEntryModel>>.Failure(Offline);
         await model.LoadAsync();
         model.ErrorKey.ShouldBe("errors.gateway.upstream_unavailable");
         model.IsEmpty.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_ALeaveWithAnUnknownOutcome_When_Removing_Then_TheEntryStays()
+    {
+        _api.Waitlist = ApiResult<IReadOnlyList<WaitlistEntryModel>>.Success([new WaitlistEntryModel(Guid.NewGuid(), Professional, Me, "Dr", null)]);
+        _api.Left = ApiResult.Failure(Offline);
+        var model = List();
+        await model.LoadAsync();
+
+        await model.RemoveAsync(model.Items[0]);
+
+        model.Items.Count.ShouldBe(1);
     }
 
     [Fact]

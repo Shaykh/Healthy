@@ -356,4 +356,28 @@ public class DependentsViewModelTests
         vm.ErrorKey.ShouldBe("validation.name_required");
         DependentsViewModel.Relationships.ShouldContain("child");
     }
+
+    [Fact]
+    public async Task Given_ARequestedDependentICanEdit_When_Loading_Then_TheirFormOpensOnce()
+    {
+        var vm = new DependentsViewModel(_api) { RequestedDependentId = ChildId };
+
+        await vm.LoadAsync();
+
+        vm.IsFormVisible.ShouldBeTrue();
+        vm.IsEditing.ShouldBeTrue();
+        vm.FirstName.ShouldBe("Lou");
+        vm.RequestedDependentId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Given_ARequestedDependentICareFor_When_Loading_Then_TheirDetailOnly()
+    {
+        var vm = new DependentsViewModel(_api) { RequestedDependentId = ParentId };
+
+        await vm.LoadAsync();
+
+        vm.IsFormVisible.ShouldBeFalse();
+        vm.DetailTarget.ShouldNotBeNull().Id.ShouldBe(ParentId);
+    }
 }

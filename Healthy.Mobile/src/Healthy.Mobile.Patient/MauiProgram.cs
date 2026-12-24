@@ -37,7 +37,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISecureTokenStore, SecureStorageTokenStore>();
         builder.Services.AddSingleton<IAuthenticationService, OidcAuthenticationService>();
         builder.Services.AddSingleton<IDeviceUnlock, BiometricDeviceUnlock>();
-        // Les données locales des rendez-vous (cache, fichier de calendrier) suivent la session : effacées à toute fin ou nouvelle connexion.
+        // Les données locales des rendez-vous (cache, fichier de calendrier) et de l'annuaire (dernière recherche, favoris) suivent la session :
+        // effacées à toute fin ou nouvelle connexion.
         builder.Services.AddSingleton(provider =>
         {
             var session = ActivatorUtilities.CreateInstance<SessionService>(provider);
@@ -45,6 +46,7 @@ public static class MauiProgram
                 session,
                 () => provider.GetRequiredService<IAppointmentCache>(),
                 () => provider.GetRequiredService<ICalendarPublisher>().Clear());
+            DirectorySessionCleanup.Attach(session, () => provider.GetRequiredService<IDirectoryCache>());
             return session;
         });
         builder.Services.AddSingleton<IAccessTokenSource>(provider => provider.GetRequiredService<SessionService>());

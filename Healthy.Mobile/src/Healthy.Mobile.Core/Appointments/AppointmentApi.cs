@@ -196,6 +196,7 @@ public sealed class AppointmentApi : IAppointmentApi
         SiteName = appointment.SiteName ?? string.Empty,
         CancellableFreeUntil = appointment.CancellableFreeUntil,
         AmountXof = appointment.AmountXof,
+        CancellationReason = appointment.CancellationReason,
     };
 
     /// <summary>Valeur du contrat d'un statut généré (<c>No_show</c> donne <c>no_show</c>).</summary>

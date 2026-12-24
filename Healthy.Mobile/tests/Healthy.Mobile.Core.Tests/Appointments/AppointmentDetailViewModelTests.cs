@@ -32,6 +32,72 @@ public class AppointmentDetailViewModelTests
         return model;
     }
 
+    private const string SecretReason = "Voyage imprévu";
+
+    private static AppointmentModel CancelledWith(string? reason) => Appointment(status: AppointmentStatuses.Cancelled) with { CancellationReason = reason };
+
+    [Fact]
+    public async Task Given_ACancelledAppointmentWithAReason_When_Opened_Then_TheReasonIsShown()
+    {
+        var model = await LoadedAsync(CancelledWith(SecretReason));
+
+        model.CancellationReason.ShouldBe(SecretReason);
+    }
+
+    [Theory]
+    [InlineData(AppointmentStatuses.Cancelled, null)]
+    [InlineData(AppointmentStatuses.Cancelled, "")]
+    [InlineData(AppointmentStatuses.Confirmed, "ignored")]
+    public async Task Given_NoReasonToShow_When_Opened_Then_Nothing(string status, string? reason)
+    {
+        var model = await LoadedAsync(Appointment(status: status) with { CancellationReason = reason });
+
+        model.CancellationReason.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_ACancellationWithAReason_When_Confirmed_Then_TheDetailIsReadAgainAndNothingIsStored(bool readable)
+    {
+        var store = new InMemorySecureStore();
+        var cache = new StoredAppointmentCache(store);
+        var (session, _) = await SignedInAsync();
+        var appointment = Appointment();
+        _api.Appointment = ApiResult<AppointmentModel>.Success(appointment);
+        _api.Cancelled = ApiResult<AppointmentModel>.Success(appointment with { Status = AppointmentStatuses.Cancelled });
+        var model = new AppointmentDetailViewModel(_api, PatientApi(), session, cache, _calendar, _actions, new DirectoryOptions(), _clock);
+        await model.LoadAsync(appointment.Id);
+        await cache.SaveAsync(new CachedAppointments("sub-1", Now, [Cached(appointment.Id), Cached(Guid.NewGuid())]));
+        _api.Appointment = readable
+            ? ApiResult<AppointmentModel>.Success(appointment with { Status = AppointmentStatuses.Cancelled, CancellationReason = SecretReason })
+            : ApiResult<AppointmentModel>.Failure(Offline);
+
+        model.AskCancel();
+        model.Reason = SecretReason;
+        await model.ConfirmCancelAsync();
+
+        model.CancellationReason.ShouldBe(readable ? SecretReason : null);
+        model.CanChange.ShouldBeFalse();
+        model.ErrorKey.ShouldBeNullOrEmpty();
+        model.SuccessKey.ShouldBe("appointments.cancelled");
+        store.Value.ShouldNotBeNull().ShouldNotContain("Voyage");
+    }
+
+    [Fact]
+    public async Task Given_AConfirmedAppointmentCarryingAReason_When_Cached_Then_TheReasonNeverReachesTheOfflineCopy()
+    {
+        var store = new InMemorySecureStore();
+        var (session, _) = await SignedInAsync();
+        var appointment = Appointment() with { CancellationReason = SecretReason };
+
+        await new StoredAppointmentCache(store).ApplyAsync("sub-1", session, appointment.Id, appointment, "Aya", Now);
+
+        store.Value.ShouldNotBeNull().ShouldContain(appointment.Code);
+        store.Value.ShouldNotContain("Voyage");
+        store.Value.ShouldNotContain("Reason");
+    }
+
     private static CachedAppointment Cached(Guid id) =>
         new(id, "RDV-9", "Dr Aya", "Niangon", Now.AddDays(2), Now.AddDays(2).AddMinutes(30), "confirmed", Me, "Aya");
 

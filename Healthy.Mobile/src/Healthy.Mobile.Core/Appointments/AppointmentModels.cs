@@ -10,7 +10,7 @@ public static class AppointmentStatuses
     public const string Cancelled = "cancelled";
 }
 
-/// <summary>Rendez-vous (<c>Appointment</c>) tel que l'affiche l'application ; aucun champ n'est journalisé et le motif d'annulation n'est jamais rendu.</summary>
+/// <summary>Rendez-vous (<c>Appointment</c>) tel que l'affiche l'application ; aucun champ n'est journalisé ni mémorisé hors de ce que garde la copie hors connexion.</summary>
 public sealed record AppointmentModel
 {
     /// <summary>Identifiant.</summary>
@@ -57,6 +57,9 @@ public sealed record AppointmentModel
 
     /// <summary>Montant en francs CFA.</summary>
     public int? AmountXof { get; init; }
+
+    /// <summary>Motif libre d'annulation, rendu par la lecture du détail seulement ; jamais mémorisé ni journalisé.</summary>
+    public string? CancellationReason { get; init; }
 }
 
 /// <summary>Page de rendez-vous.</summary>

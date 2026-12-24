@@ -11,7 +11,7 @@ namespace Healthy.Mobile.Core.ViewModels;
 /// Déplacement d'un rendez-vous (US-036, V3) : même praticien, même acte, sur les sites du même établissement. Le rendez-vous initial reste tant que le
 /// serveur n'a pas confirmé le nouveau créneau.
 /// </summary>
-public sealed partial class RescheduleViewModel : PatientScreenViewModel
+public sealed partial class RescheduleViewModel : BookingRefusalViewModel
 {
     private const string OfflineKey = "appointments.offline_reschedule";
 
@@ -144,6 +144,11 @@ public sealed partial class RescheduleViewModel : PatientScreenViewModel
                 await CopyAsync(owner, appointment.Id, outcome.Result.Value!);
                 IsDone = true;
                 Succeed("appointments.rescheduled");
+                return;
+            }
+
+            if (Refuse(problem))
+            {
                 return;
             }
 
