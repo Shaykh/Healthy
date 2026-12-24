@@ -10,6 +10,7 @@ import { abidjanDayKey, addDays, dayStartIso, NoticeComponent } from '@healthy/s
 
 import { BookingPeople } from '../../../core/booking-people';
 import { IntentKeys } from '../../../core/intent-keys';
+import { BookingRefusal, bookingRefusal, BookingRefusalComponent } from '../booking-refusal.component';
 
 const SCOPE = 'waitlist';
 
@@ -20,7 +21,7 @@ const SCOPE = 'waitlist';
  */
 @Component({
   selector: 'hy-waitlist-join',
-  imports: [RouterLink, MatButtonModule, TranslocoPipe, NoticeComponent],
+  imports: [RouterLink, MatButtonModule, TranslocoPipe, BookingRefusalComponent, NoticeComponent],
   template: `
     @if (done()) {
       <app-ui-notice severity="success" class="join__done">
@@ -41,7 +42,7 @@ const SCOPE = 'waitlist';
       <form class="panel join__form" (submit)="submit($event, patient.value, from.value, to.value)" novalidate>
         <label class="field">
           <span>{{ 'appointments.personLabel' | transloco }}</span>
-          <select #patient class="join__patient">
+          <select #patient class="join__patient" (change)="refusal.set(null)">
             @for (person of people.people(); track person.id) {
               <option [value]="person.self ? '' : person.id">{{ person.self ? people.label(person.id) : person.name }}</option>
             }
@@ -57,6 +58,9 @@ const SCOPE = 'waitlist';
         </label>
         @if (error(); as message) {
           <app-ui-notice severity="danger" class="join__error">{{ message }}</app-ui-notice>
+        }
+        @if (refusal(); as r) {
+          <hy-booking-refusal class="refusal" [refusal]="r" />
         }
         <div class="actions">
           <button mat-flat-button type="submit" [disabled]="busy()">{{ 'appointments.waitlist.submit' | transloco }}</button>
@@ -82,6 +86,7 @@ export class WaitlistJoinComponent {
   protected readonly busy = signal(false);
   protected readonly done = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly refusal = signal<BookingRefusal | null>(null);
 
   protected async start(): Promise<void> {
     if (!this.auth.isLoggedIn()) {
@@ -112,13 +117,20 @@ export class WaitlistJoinComponent {
     };
     this.busy.set(true);
     this.error.set(null);
+    this.refusal.set(null);
     try {
       await this.api.invoke(joinWaitlist, { 'Idempotency-Key': this.intents.keyFor(SCOPE, body), body });
       this.intents.settle(SCOPE);
       this.done.set(true);
     } catch (err) {
       this.intents.settle(SCOPE, err);
-      this.error.set(httpErrorDetail(err, this.transloco));
+      const self = this.people.people().find((p) => p.self)?.id;
+      const refusal = bookingRefusal(err, patientId || self, this.people.people());
+      if (refusal) {
+        this.refusal.set(refusal);
+      } else {
+        this.error.set(httpErrorDetail(err, this.transloco));
+      }
     } finally {
       this.busy.set(false);
     }

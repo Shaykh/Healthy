@@ -116,4 +116,44 @@ describe('WaitlistJoinComponent (US-037)', () => {
     expect(ui.el.querySelector('.join__error')).toBeNull();
   });
 
+  describe('refus de consentement ou de profil (US-003 c1, US-005 c1)', () => {
+    const refusing = (code: string, extensions: Record<string, unknown> = {}): FakeApi =>
+      patientApi().on(joinWaitlist, () => {
+        throw problem(409, code, undefined, extensions);
+      });
+
+    it('Given_NoConsent_When_Joining_Then_TheConsentsAreLinkedTheFormStaysAndARetryUsesANewKey', async () => {
+      const { ui } = await open(refusing('appointment.consent_required'));
+
+      await ui.click('.join__open');
+      await ui.submit('.join__form');
+
+      expect(ui.text('.refusal [role="alert"]')).toContain(ERR.appointment.consent_required);
+      expect(ui.el.querySelector('a.refusal__consents')?.getAttribute('href')).toBe('/consents');
+      expect(ui.el.querySelector('.join__error')).toBeNull();
+      await ui.submit('.join__form');
+
+      expect(calls()).toHaveLength(2);
+      expect(calls()[1]['Idempotency-Key']).not.toBe(calls()[0]['Idempotency-Key']);
+    });
+
+    it('Given_AnIncompleteDependent_When_Joining_Then_TheirRecordIsLinkedAndARetryUsesANewKey', async () => {
+      const { ui } = await open(
+        refusing('appointment.profile_incomplete', { missingFields: ['firstName'] }).on(listMyDependents, () => [
+          { id: 'child', firstName: 'Aya', lastName: 'Koné', legalRepresentative: true },
+        ]),
+      );
+
+      await ui.click('.join__open');
+      await ui.fill('.join__patient', 'child', 'change');
+      await ui.submit('.join__form');
+
+      expect(ui.text('.refusal__fields')).toContain(T.profile.fields.firstName);
+      expect(ui.el.querySelector('a.refusal__dependent')).not.toBeNull();
+      expect(ui.el.querySelector('a.refusal__profile')).toBeNull();
+      await ui.submit('.join__form');
+
+      expect(calls()[1]['Idempotency-Key']).not.toBe(calls()[0]['Idempotency-Key']);
+    });
+  });
 });

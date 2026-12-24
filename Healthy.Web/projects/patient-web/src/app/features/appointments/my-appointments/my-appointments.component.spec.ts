@@ -134,6 +134,24 @@ describe('MyAppointmentsComponent (US-034, US-037)', () => {
     await ui.settle();
 
     expect(ui.text('.waitlist__error')).toContain(ERR.appointment.waitlist_entry_not_found);
+    expect(ui.el.querySelector('.waitlist__entry')).toBeNull();
+  });
+
+  it('Given_AFailedRemoval_When_TheOutcomeIsUnknown_Then_TheEntryStays', async () => {
+    const { ui, confirmations } = await open(
+      api0()
+        .on(listMyWaitlistEntries, () => [{ id: 'w-1', patientId: 'me', professionalDisplayName: 'Dr Awa' }])
+        .on(leaveWaitlist, () => {
+          throw problem(503, 'gateway.upstream_unavailable');
+        }),
+    );
+
+    await ui.click('.waitlist__leave');
+    confirmations[0].accept();
+    await ui.settle();
+
+    expect(ui.el.querySelector('.waitlist__entry')).not.toBeNull();
+    expect(ui.text('.waitlist__error')).toContain(ERR.gateway.upstream_unavailable);
   });
 
   it('Given_AFailureOnTheNextPage_When_ShowMore_Then_ATranslatedError', async () => {

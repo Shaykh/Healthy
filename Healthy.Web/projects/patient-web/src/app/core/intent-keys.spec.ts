@@ -30,6 +30,8 @@ describe('IntentKeys (Idempotency-Key par intention)', () => {
     ['a server failure', problem(503, 'gateway.upstream_unavailable')],
     ['a request still in progress', problem(409, 'idempotency.in_progress')],
     ['an unexpected error', new Error('boom')],
+    ['an expired session, which says nothing of the first request', problem(401, 'auth.unauthenticated')],
+    ['a rate limit, which says nothing of the first request', problem(429, '')],
   ])('Given_AnUnknownOutcome_When_Settled_Then_TheKeyIsKeptForARetry (%s)', (_label, error) => {
     const first = keys().keyFor('book', intent);
 

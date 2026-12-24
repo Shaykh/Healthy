@@ -8,7 +8,8 @@ const PREFIX = 'hy.patient.intent.';
 
 /**
  * `Idempotency-Key` d'une intention (réserver, déplacer, s'inscrire) : la même clé est rendue tant que l'intention ne change pas et
- * que son issue est inconnue (coupure réseau, erreur serveur, demande en cours), y compris après un rechargement de la page. Elle est
+ * que son issue est inconnue (coupure réseau, erreur serveur, demande en cours, session expirée, trop de demandes), y compris après un
+ * rechargement de la page. Elle est
  * renouvelée après un succès ou un refus définitif : le serveur conserve la réponse d'une clé, refus compris, et la rejouerait.
  */
 @Injectable({ providedIn: 'root' })
@@ -41,7 +42,10 @@ export class IntentKeys {
   }
 }
 
-/** Refus définitif : réponse `4xx`, hors « demande encore en cours ». */
+/** Réponses `4xx` qui ne disent rien de l'issue d'une première demande : session expirée, débit dépassé. */
+const UNDECIDED = [401, 429];
+
+/** Refus définitif : réponse `4xx`, hors `401`, `429` et « demande encore en cours ». */
 function isFinal(error: unknown): boolean {
-  return error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500 && problemCode(error) !== 'idempotency.in_progress';
+  return error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500 && !UNDECIDED.includes(error.status) && problemCode(error) !== 'idempotency.in_progress';
 }

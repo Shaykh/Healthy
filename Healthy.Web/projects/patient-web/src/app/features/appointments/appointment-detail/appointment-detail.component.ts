@@ -33,6 +33,7 @@ import { downloadIcs, buildIcs } from '../../../core/calendar';
 import { IntentKeys } from '../../../core/intent-keys';
 import { DIRECTORY_CONFIG } from '../../directory/directory-config';
 import { shareUrl } from '../../directory/directory-links';
+import { BookingRefusal, bookingRefusal, BookingRefusalComponent } from '../booking-refusal.component';
 
 const WINDOW_DAYS = 7;
 const MAX_BOOKING_HORIZON_DAYS = 180;
@@ -40,12 +41,12 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
 
 /**
  * Détail d'un rendez-vous (US-034 à US-036, US-038) : carte, adresse, tarif, paiement et délai d'annulation ; annulation avec
- * avertissement du délai et motif libre facultatif (sans information médicale, V11) ; déplacement chez le même praticien, pour le
+ * avertissement du délai et motif libre facultatif (sans information médicale, V11), relu dans le détail seulement ; déplacement chez le même praticien, pour le
  * même acte, dans le même établissement (V3) ; calendrier sans motif ni acte (D14) ; lien de la fiche du praticien.
  */
 @Component({
   selector: 'hy-appointment-detail',
-  imports: [MatButtonModule, TranslocoPipe, AppointmentCardComponent, NoticeComponent, PageHeaderComponent, SlotPickerComponent],
+  imports: [MatButtonModule, TranslocoPipe, AppointmentCardComponent, BookingRefusalComponent, NoticeComponent, PageHeaderComponent, SlotPickerComponent],
   template: `
     <app-ui-page-header [title]="'appointments.detail.title' | transloco" backLink="/rendez-vous" [backLabel]="'appointments.detail.back' | transloco" />
 
@@ -76,6 +77,12 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
       </dl>
       @if (a.status === 'cancelled' && a.cancelledBy) {
         <p class="detail__cancelled-by">{{ 'appointments.detail.cancelledBy.' + a.cancelledBy | transloco }}</p>
+      }
+      @if (a.status === 'cancelled' && a.cancellationReason) {
+        <dl class="panel detail__cancellation-reason">
+          <dt>{{ 'appointments.detail.cancellationReason' | transloco }}</dt>
+          <dd>{{ a.cancellationReason }}</dd>
+        </dl>
       }
 
       <div class="actions">
@@ -141,6 +148,9 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
           @if (newSlot(); as slot) {
             <p class="detail__new-slot" role="status">{{ 'appointments.detail.newSlot' | transloco: { when: dateTime(slot.start!) } }}</p>
           }
+          @if (refusal(); as r) {
+            <hy-booking-refusal class="refusal" [refusal]="r" />
+          }
           <div class="actions">
             <button mat-flat-button type="button" class="detail__confirm-move" [disabled]="busy() || !newSlot()" (click)="move(a)">{{ 'appointments.detail.confirmMove' | transloco }}</button>
             <button mat-button type="button" class="detail__close-panel" (click)="openPanel(null)">{{ 'appointments.detail.keep' | transloco }}</button>
@@ -167,6 +177,7 @@ export class AppointmentDetailComponent implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly actionError = signal<string | null>(null);
+  protected readonly refusal = signal<BookingRefusal | null>(null);
   protected readonly panel = signal<'cancel' | 'move' | null>(null);
 
   protected readonly windowFrom = signal(todayKey());
@@ -225,6 +236,7 @@ export class AppointmentDetailComponent implements OnInit {
   protected openPanel(panel: 'cancel' | 'move' | null): void {
     this.panel.set(panel);
     this.actionError.set(null);
+    this.refusal.set(null);
     this.taken.set(false);
     this.newSlot.set(null);
   }
@@ -272,13 +284,27 @@ export class AppointmentDetailComponent implements OnInit {
     this.busy.set(true);
     this.actionError.set(null);
     try {
-      this.appointment.set(await this.api.invoke(cancelAppointment, { appointmentId: this.id, body: text ? { reason: text } : {} }));
+      const cancelled = await this.api.invoke(cancelAppointment, { appointmentId: this.id, body: text ? { reason: text } : {} });
+      this.appointment.set(cancelled);
       this.openPanel(null);
       this.feedback.success('appointments.detail.cancelled');
+      if (text) {
+        await this.readCancellationReason(cancelled);
+      }
     } catch (err) {
       this.fail(err);
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** La réponse d'une annulation ne porte pas le motif : seul le détail le rend. Lecture au mieux, l'annulation est déjà acquise. */
+  private async readCancellationReason(cancelled: Appointment): Promise<void> {
+    try {
+      const { cancellationReason } = await this.api.invoke(getAppointment, { appointmentId: this.id });
+      this.appointment.set({ ...cancelled, cancellationReason });
+    } catch {
+      // Le motif paraîtra à la prochaine ouverture.
     }
   }
 
@@ -296,6 +322,7 @@ export class AppointmentDetailComponent implements OnInit {
     const scope = `reschedule.${this.id}`;
     this.busy.set(true);
     this.actionError.set(null);
+    this.refusal.set(null);
     this.taken.set(false);
     try {
       this.appointment.set(
@@ -306,7 +333,11 @@ export class AppointmentDetailComponent implements OnInit {
       this.feedback.success('appointments.detail.moved');
     } catch (err) {
       this.intents.settle(scope, err);
-      if (problemCode(err) === 'appointment.slot_unavailable') {
+      // Le déplacement ne porte que sur le consentement de l'appelant : aucune personne à désigner.
+      const refusal = bookingRefusal(err, undefined, []);
+      if (refusal) {
+        this.refusal.set(refusal);
+      } else if (problemCode(err) === 'appointment.slot_unavailable') {
         this.alternatives.set(problemExtension<Slot>(err, 'alternatives'));
         this.newSlot.set(null);
         this.taken.set(true);

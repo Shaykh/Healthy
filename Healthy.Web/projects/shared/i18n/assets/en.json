@@ -105,6 +105,7 @@
       "professional_not_found": "This practitioner was not found in the active establishment.",
       "block_not_found": "This block was not found.",
       "availability_rule_not_found": "This availability slot was not found.",
+      "invalid_cancellation": "The cancellation reason is too long: 500 characters at most.",
       "invalid_slot": "This time slot is not valid for this appointment. Choose another one.",
       "patient_not_found": "This person was not found.",
       "not_found": "This appointment was not found.",
@@ -120,7 +121,9 @@
       "payment_mode_unavailable": "This payment method is not available yet: payment is made on site.",
       "offer_expired": "This offer has expired: it was valid for 30 minutes.",
       "offer_taken": "This time slot has already been booked.",
-      "invalid_transition": "This appointment can no longer be changed: it is cancelled, completed or already past."
+      "invalid_transition": "This appointment can no longer be changed: it is cancelled, completed or already past, or someone else has just changed it. Open it again to see its status.",
+      "consent_required": "To book, you must agree to the processing of your data. Search and cancellation remain available.",
+      "profile_incomplete": "The patient’s profile must be completed before booking."
     },
     "notification": {
       "not_found": "This notification was not found.",

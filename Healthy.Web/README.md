@@ -1,6 +1,11 @@
 # Healthy.Web
 
-Workspace Angular des applications web Seneya (nom de code `Healthy`), créé à l'itération 10 (décision C12, D1). Il ne contient pour l'instant qu'un projet, **`backoffice`** (`projects/backoffice/`, l'ancien Dashboard déplacé avec son historique git), décrit ci-dessous ; les bibliothèques partagées et les applications `patient-web` et `pro-portal` s'y ajoutent aux tâches suivantes de l'itération. Un seul `package.json` et un seul `package-lock.json` à la racine du workspace ; le projet porte ses propres `tsconfig.app.json` et `tsconfig.spec.json` (qui étendent `tsconfig.json`), ses sources, ses ressources publiques et son `Dockerfile`.
+Workspace Angular des applications web Seneya (nom de code `Healthy`), créé à l'itération 10 (décision C12, D1). Il contient quatre projets : **`backoffice`** (`projects/backoffice/`, l'ancien Dashboard déplacé avec son historique git, décrit ci-dessous), **`patient-web`** (port 4201), **`pro-portal`** (port 4202) et la bibliothèque **`shared`** (API générée, authentification, établissement actif, i18n, carte, composants). Un seul `package.json` et un seul `package-lock.json` à la racine du workspace ; le projet porte ses propres `tsconfig.app.json` et `tsconfig.spec.json` (qui étendent `tsconfig.json`), ses sources, ses ressources publiques et son `Dockerfile`.
+
+## Réservation et suivi des rendez-vous (itération 16)
+
+- **`patient-web`** : réservation (`/rendez-vous/reserver`), Mes rendez-vous (`/rendez-vous`, `/rendez-vous/:id`), offre de liste d'attente (`/rendez-vous/offre/:offerId`), notifications (`/notifications`) et préférences (`/preferences`). La préférence e-mail est masquée.
+- **`pro-portal`** : les rendez-vous apparaissent dans l'agenda, avec détail et annulation selon le rôle. Quand la session est fermée par le serveur, un bandeau propose de se reconnecter.
 
 ## Back-office
 

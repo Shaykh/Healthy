@@ -252,6 +252,7 @@
     "effects": {
       "delay": "La suppression est effective 30 jours après votre demande.",
       "cancel": "Vous pouvez l’annuler pendant ce délai en vous reconnectant.",
+      "appointments": "Vos rendez-vous à venir seront annulés à la suppression définitive, 30 jours après votre demande, sauf si vous vous reconnectez avant. Ceux d’un proche ne le sont que s’il n’a pas d’autre responsable.",
       "anonymise": "À l’échéance, vos données personnelles sont anonymisées et votre compte est supprimé.",
       "billing": "Les factures et paiements sont conservés, conformément à la réglementation."
     },
@@ -261,7 +262,10 @@
     "confirmAccept": "Oui, supprimer mon compte",
     "requestedTitle": "Suppression demandée",
     "requestedText": "Votre compte sera supprimé le {{date}}. Vous êtes déconnecté ; reconnectez-vous avant cette date pour annuler la demande.",
-    "logout": "Quitter"
+    "logout": "Quitter",
+    "upcoming": "Rendez-vous à venir (les vôtres et ceux de vos proches) : {{count}}. Vous pouvez les annuler avant de demander la suppression.",
+    "upcomingUnknown": "Impossible de vérifier vos rendez-vous à venir. Consultez « Mes rendez-vous » ; vous pouvez tout de même demander la suppression.",
+    "myAppointments": "Mes rendez-vous"
   },
   "directory": {
     "search": {
@@ -498,7 +502,8 @@
       "cancelTitle": "Annuler ce rendez-vous ?",
       "lateWarning": "Le délai d’annulation sans frais est dépassé. L’annulation reste possible ; avec le paiement sur place, aucun frais ne vous est demandé.",
       "reason": "Motif (facultatif)",
-      "reasonHint": "N’indiquez aucune information médicale.",
+      "cancellationReason": "Motif de l’annulation",
+      "reasonHint": "Visible par vous et par l’établissement. N’indiquez aucune information médicale.",
       "confirmCancel": "Confirmer l’annulation",
       "keep": "Fermer",
       "cancelled": "Rendez-vous annulé.",
@@ -536,6 +541,17 @@
       "leaveHeader": "Vous retirer de la liste d’attente ?",
       "leaveMessage": "Vous ne recevrez plus d’offre de ce praticien.",
       "removed": "Inscription retirée."
+    },
+    "refusal": {
+      "consentRetry": "Après avoir donné votre accord, revenez ici et réessayez : sa prise en compte peut demander quelques secondes.",
+      "consentLink": "Voir mes consentements",
+      "missingTitle": "Informations manquantes :",
+      "unknownProfile": "Vérifiez le profil de la personne concernée, puis réessayez dans un instant.",
+      "profileLink": "Compléter mon profil",
+      "profileView": "Voir mon profil",
+      "dependentLink": "Compléter la fiche de ce proche",
+      "dependentView": "Voir la fiche de ce proche",
+      "carer": "Vous êtes aidant de ce proche : seul un représentant légal peut modifier sa fiche."
     }
   },
   "notifications": {

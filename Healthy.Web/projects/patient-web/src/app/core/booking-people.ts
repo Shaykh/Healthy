@@ -11,6 +11,8 @@ export interface Person {
   id: string;
   name: string;
   self: boolean;
+  /** Peut modifier la fiche : le titulaire pour lui-même, un représentant légal pour un proche. */
+  legalRepresentative: boolean;
 }
 
 const fullName = (profile: PatientProfile): string => `${orEmpty(profile.firstName)} ${orEmpty(profile.lastName)}`.trim();
@@ -24,6 +26,12 @@ export class BookingPeople {
 
   readonly people = signal<Person[]>([]);
 
+  /** Proche à ouvrir à l’arrivée sur « Mes proches » (mémoire seulement : jamais dans l’adresse ni le stockage). */
+  focusDependentId: string | null = null;
+
+  /** Personne choisie pour un créneau, gardée en mémoire le temps d'aller corriger ce qui bloquait la réservation. */
+  chosen: { slotId: string; patientId: string } | null = null;
+
   /** Relit soi et les proches ; sans profil (inscription non terminée), la liste est vide. */
   async load(): Promise<void> {
     await this.session.ensureLoaded();
@@ -34,8 +42,8 @@ export class BookingPeople {
     }
     const dependents = await this.api.invoke(listMyDependents);
     this.people.set([
-      { id: self.id, name: fullName(self), self: true },
-      ...dependents.map((d) => ({ id: d.id as string, name: fullName(d), self: false })),
+      { id: self.id, name: fullName(self), self: true, legalRepresentative: true },
+      ...dependents.map((d) => ({ id: d.id as string, name: fullName(d), self: false, legalRepresentative: d.legalRepresentative === true })),
     ]);
   }
 

@@ -67,6 +67,69 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
     expect(ui.text('.detail__cancelled-by')).toContain(T.appointments.detail.cancelledBy.establishment);
   });
 
+  const REASON = '<b>Voyage</b> & empêchement';
+
+  it('Given_ACancelledAppointmentWithAReason_When_Opened_Then_TheReasonIsShownAsPlainTextAndNeverStored', async () => {
+    const { ui } = await open(api0({ status: 'cancelled', cancelledBy: 'establishment', cancellationReason: REASON }));
+
+    expect(ui.text('.detail__cancellation-reason')).toContain(T.appointments.detail.cancellationReason);
+    expect(ui.text('.detail__cancellation-reason')).toContain(REASON);
+    expect(ui.el.querySelector('.detail__cancellation-reason b')).toBeNull();
+    expect(JSON.stringify(sessionStorage)).not.toContain('Voyage');
+  });
+
+  it.each([
+    ['cancelled without a reason', { status: 'cancelled' as const, cancellationReason: null }],
+    ['not cancelled', { cancellationReason: 'Ignoré' }],
+  ])('Given_NoReasonToShow_When_Opened_Then_NoReasonBlock (%s)', async (_label, over) => {
+    const { ui } = await open(api0(over));
+
+    expect(ui.el.querySelector('.detail__cancellation-reason')).toBeNull();
+  });
+
+  it('Given_ACancellationWithAReason_When_Confirmed_Then_TheDetailIsReadAgainToShowIt', async () => {
+    let cancelled = false;
+    const { ui } = await open(
+      api0()
+        .on(getAppointment, () => appointment(cancelled ? { status: 'cancelled', cancellationReason: 'Empêchement' } : {}))
+        .on(cancelAppointment, () => {
+          cancelled = true;
+          return appointment({ status: 'cancelled' });
+        }),
+    );
+
+    await ui.click('.detail__cancel');
+    await ui.fill('.detail__reason', 'Empêchement');
+    await ui.click('.detail__confirm-cancel');
+
+    expect(ui.text('.detail__cancellation-reason')).toContain('Empêchement');
+  });
+
+  it('Given_AFailedReadAfterCancelling_When_Confirmed_Then_TheCancellationStillShows', async () => {
+    let cancelled = false;
+    const { ui } = await open(
+      api0()
+        .on(getAppointment, () => {
+          if (cancelled) {
+            throw problem(503, 'gateway.upstream_unavailable');
+          }
+          return appointment();
+        })
+        .on(cancelAppointment, () => {
+          cancelled = true;
+          return appointment({ status: 'cancelled' });
+        }),
+    );
+
+    await ui.click('.detail__cancel');
+    await ui.fill('.detail__reason', 'Empêchement');
+    await ui.click('.detail__confirm-cancel');
+
+    expect(ui.el.querySelector('.detail__cancel')).toBeNull();
+    expect(ui.el.querySelector('.detail__error')).toBeNull();
+    expect(ui.el.querySelector('.detail__action-error')).toBeNull();
+  });
+
   it('Given_MinimalData_When_Opened_Then_NoEmptyLines', async () => {
     const { ui } = await open(
       api0({ amountXof: undefined, paymentMode: undefined, cancellableFreeUntil: undefined, professionalId: undefined }),
@@ -265,5 +328,27 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
     writeText.mockRejectedValueOnce(new Error('denied'));
     await ui.click('.detail__share');
     expect(notifications.summaries('error')).toHaveLength(1);
+  });
+
+  it('Given_NoConsent_When_Moving_Then_TheConsentsAreLinkedTheChosenSlotStaysAndARetryUsesANewKey', async () => {
+    const { ui } = await open(
+      api0().on(rescheduleAppointment, () => {
+        throw problem(409, 'appointment.consent_required');
+      }),
+    );
+
+    await ui.click('.detail__move');
+    await ui.click('.slot-picker__slot');
+    await ui.click('.detail__confirm-move');
+
+    expect(ui.text('.refusal [role="alert"]')).toContain(ERR.appointment.consent_required);
+    expect(ui.el.querySelector('a.refusal__consents')?.getAttribute('href')).toBe('/consents');
+    expect(ui.text('.detail__new-slot')).toContain(abidjanDateLong(FREE, 'en'));
+    expect(ui.el.querySelector('.detail__action-error')).toBeNull();
+    await ui.click('.detail__confirm-move');
+
+    const calls = api.paramsOf(rescheduleAppointment) as { 'Idempotency-Key': string }[];
+    expect(calls).toHaveLength(2);
+    expect(calls[1]['Idempotency-Key']).not.toBe(calls[0]['Idempotency-Key']);
   });
 });

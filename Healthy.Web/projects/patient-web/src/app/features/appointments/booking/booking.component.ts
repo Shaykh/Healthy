@@ -21,6 +21,7 @@ import { ActionFeedback } from '../../../core/action-feedback';
 import { BookingPeople } from '../../../core/booking-people';
 import { IntentKeys } from '../../../core/intent-keys';
 import { orEmpty } from '../../../core/text';
+import { BookingRefusal, bookingRefusal, BookingRefusalComponent } from '../booking-refusal.component';
 
 /** Créneau choisi à réserver. */
 interface Choice {
@@ -41,7 +42,7 @@ const SCOPE = 'book';
  */
 @Component({
   selector: 'hy-booking',
-  imports: [RouterLink, MatButtonModule, TranslocoPipe, NoticeComponent, PageHeaderComponent],
+  imports: [RouterLink, MatButtonModule, TranslocoPipe, BookingRefusalComponent, NoticeComponent, PageHeaderComponent],
   template: `
     <app-ui-page-header [title]="(offerId ? 'appointments.booking.offerTitle' : 'appointments.booking.title') | transloco" />
 
@@ -65,7 +66,7 @@ const SCOPE = 'book';
       <section class="panel booking__summary">
         <label class="field">
           <span>{{ 'appointments.personLabel' | transloco }}</span>
-          <select class="booking__patient" (change)="patientId.set($any($event.target).value)">
+          <select class="booking__patient" (change)="choosePerson($any($event.target).value)">
             @for (person of people.people(); track person.id) {
               <option [value]="person.id" [selected]="person.id === patientId()">{{ person.self ? people.label(person.id) + ' (' + person.name + ')' : person.name }}</option>
             }
@@ -111,6 +112,9 @@ const SCOPE = 'book';
         @if (actionError(); as message) {
           <app-ui-notice severity="danger" class="booking__action-error">{{ message }}</app-ui-notice>
         }
+        @if (refusal(); as r) {
+          <hy-booking-refusal class="refusal" [refusal]="r" />
+        }
         <div class="actions">
           <button mat-flat-button type="button" class="booking__confirm" [disabled]="busy()" (click)="confirm()">{{ 'appointments.booking.confirm' | transloco }}</button>
         </div>
@@ -148,6 +152,7 @@ export class BookingComponent implements OnInit {
   protected readonly retryable = signal(false);
   protected readonly busy = signal(false);
   protected readonly actionError = signal<string | null>(null);
+  protected readonly refusal = signal<BookingRefusal | null>(null);
   protected readonly taken = signal(false);
   protected readonly alternatives = signal<Slot[]>([]);
 
@@ -182,7 +187,9 @@ export class BookingComponent implements OnInit {
       ]);
       this.profile.set(profile);
       this.conditions.set(conditions);
-      this.patientId.set(patientId || orEmpty(this.people.people()[0]?.id));
+      const chosen = this.people.chosen;
+      const restored = chosen?.slotId === this.choice().slotId ? this.people.people().find((p) => p.id === chosen.patientId)?.id : undefined;
+      this.patientId.set(restored || patientId || orEmpty(this.people.people()[0]?.id));
     } catch (err) {
       this.loadError.set(httpErrorDetail(err, this.transloco));
       const code = problemCode(err);
@@ -190,6 +197,14 @@ export class BookingComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Choix de la personne : le refus précédent ne la concerne plus. */
+  protected choosePerson(patientId: string): void {
+    this.patientId.set(patientId);
+    this.people.chosen = { slotId: this.choice().slotId, patientId };
+    this.refusal.set(null);
+    this.actionError.set(null);
   }
 
   protected practitioner(): string {
@@ -222,6 +237,7 @@ export class BookingComponent implements OnInit {
     this.taken.set(false);
     this.alternatives.set([]);
     this.actionError.set(null);
+    this.refusal.set(null);
     if (!this.offerId) {
       await this.router.navigate([], { relativeTo: this.route, queryParams: this.choice(), replaceUrl: true });
     }
@@ -237,14 +253,19 @@ export class BookingComponent implements OnInit {
     };
     this.busy.set(true);
     this.actionError.set(null);
+    this.refusal.set(null);
     try {
       const booked = await this.api.invoke(bookAppointment, { 'Idempotency-Key': this.intents.keyFor(SCOPE, body), body });
       this.intents.settle(SCOPE);
+      this.people.chosen = null;
       this.feedback.success('appointments.booking.booked', { code: booked.code });
       await this.router.navigate(['/rendez-vous', booked.id], { replaceUrl: true });
     } catch (err) {
       this.intents.settle(SCOPE, err);
-      if (problemCode(err) === 'appointment.slot_unavailable') {
+      const refusal = bookingRefusal(err, this.patientId(), this.people.people());
+      if (refusal) {
+        this.refusal.set(refusal);
+      } else if (problemCode(err) === 'appointment.slot_unavailable') {
         this.alternatives.set(problemExtension<Slot>(err, 'alternatives'));
         this.taken.set(true);
       } else {

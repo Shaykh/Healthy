@@ -252,6 +252,7 @@
     "effects": {
       "delay": "The deletion takes effect 30 days after your request.",
       "cancel": "You can cancel it during this period by signing in again.",
+      "appointments": "Your upcoming appointments will be cancelled at final deletion, 30 days after your request, unless you sign in again before then. A relative’s appointments are cancelled only if they have no other guardian.",
       "anonymise": "When the period ends, your personal data is anonymised and your account is deleted.",
       "billing": "Invoices and payments are kept, as required by regulation."
     },
@@ -261,7 +262,10 @@
     "confirmAccept": "Yes, delete my account",
     "requestedTitle": "Deletion requested",
     "requestedText": "Your account will be deleted on {{date}}. You are signed out; sign in again before then to cancel the request.",
-    "logout": "Leave"
+    "logout": "Leave",
+    "upcoming": "Upcoming appointments (yours and your relatives’): {{count}}. You can cancel them before requesting the deletion.",
+    "upcomingUnknown": "Your upcoming appointments could not be checked. See “My appointments”; you can still request the deletion.",
+    "myAppointments": "My appointments"
   },
   "directory": {
     "search": {
@@ -498,7 +502,8 @@
       "cancelTitle": "Cancel this appointment?",
       "lateWarning": "The free cancellation period has passed. You can still cancel; with payment on site nothing is charged.",
       "reason": "Reason (optional)",
-      "reasonHint": "Do not write any medical information.",
+      "cancellationReason": "Reason for cancellation",
+      "reasonHint": "Visible to you and the establishment. Do not include any medical information.",
       "confirmCancel": "Confirm cancellation",
       "keep": "Close",
       "cancelled": "Appointment cancelled.",
@@ -536,6 +541,17 @@
       "leaveHeader": "Leave the waiting list?",
       "leaveMessage": "You will no longer receive offers from this practitioner.",
       "removed": "Registration removed."
+    },
+    "refusal": {
+      "consentRetry": "Once you have agreed, come back here and try again: it may take a few seconds to be taken into account.",
+      "consentLink": "View my consents",
+      "missingTitle": "Missing information:",
+      "unknownProfile": "Check the profile of the person concerned, then try again in a moment.",
+      "profileLink": "Complete my profile",
+      "profileView": "View my profile",
+      "dependentLink": "Complete this relative’s record",
+      "dependentView": "View this relative’s record",
+      "carer": "You are a carer for this relative: only a legal representative can edit their record."
     }
   },
   "notifications": {

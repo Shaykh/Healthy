@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Api, leaveWaitlist, listMyWaitlistEntries, WaitlistEntry } from '@healthy/shared/api';
-import { httpErrorDetail } from '@healthy/shared/http';
+import { httpErrorDetail, problemCode } from '@healthy/shared/http';
 import { abidjanDateLong, addDays, abidjanDayKey, ConfirmService, NoticeComponent } from '@healthy/shared/ui';
 
 import { ActionFeedback } from '../../../core/action-feedback';
@@ -78,6 +78,10 @@ export class WaitlistEntriesComponent implements OnInit {
       await this.load();
     } catch (err) {
       this.error.set(httpErrorDetail(err, this.transloco));
+      // Déjà retirée ou honorée : elle n'existe plus, elle quitte l'écran.
+      if (problemCode(err) === 'appointment.waitlist_entry_not_found') {
+        this.entries.set((this.entries() as WaitlistEntry[]).filter((item) => item.id !== entry.id));
+      }
     }
   }
 

@@ -105,6 +105,7 @@
       "professional_not_found": "Ce praticien est introuvable dans l’établissement actif.",
       "block_not_found": "Ce blocage est introuvable.",
       "availability_rule_not_found": "Cette plage est introuvable.",
+      "invalid_cancellation": "Le motif d’annulation est trop long : 500 caractères au plus.",
       "invalid_slot": "Ce créneau n’est pas valide pour ce rendez-vous. Choisissez-en un autre.",
       "patient_not_found": "Cette personne est introuvable.",
       "not_found": "Ce rendez-vous est introuvable.",
@@ -120,7 +121,9 @@
       "payment_mode_unavailable": "Ce mode de paiement n’est pas encore disponible : le paiement se fait sur place.",
       "offer_expired": "Cette offre a expiré : elle était valable 30 minutes.",
       "offer_taken": "Ce créneau a déjà été réservé.",
-      "invalid_transition": "Ce rendez-vous ne peut plus être modifié : il est annulé, terminé ou déjà passé."
+      "invalid_transition": "Ce rendez-vous ne peut plus être modifié : il est annulé, terminé ou déjà passé, ou vient d’être modifié par quelqu’un d’autre. Rouvrez-le pour voir son état.",
+      "consent_required": "Pour réserver, vous devez accepter le traitement de vos données. La recherche et l’annulation restent possibles.",
+      "profile_incomplete": "Le profil du patient doit être complété avant de réserver."
     },
     "notification": {
       "not_found": "Cette notification est introuvable.",

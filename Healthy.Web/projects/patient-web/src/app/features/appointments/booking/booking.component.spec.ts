@@ -1,12 +1,17 @@
+import { TestBed } from '@angular/core/testing';
+
 import {
   bookAppointment,
   BookingInput,
   getBookingConditions,
   getProfessionalPublicProfile,
   getWaitlistOffer,
+  listMyDependents,
   WaitlistOffer,
 } from '@healthy/shared/api';
 import { abidjanDateLong } from '@healthy/shared/ui';
+
+import { BookingPeople } from '../../../core/booking-people';
 
 import { appointment, CONDITIONS, inHours, openScreen, patientApi, PROFILE, Screen, slot } from '../../../testing/appointments';
 import { FakeApi } from '../../../testing/fake-api';
@@ -279,4 +284,92 @@ describe('BookingComponent : récapitulatif et confirmation (US-031, US-032)', (
     expect(bodies()[1].body.waitlistOfferId).toBeUndefined();
   });
 
+  describe('refus de consentement ou de profil (US-003 c1, US-005 c1)', () => {
+    const refusing = (code: string, extensions: Record<string, unknown> = {}): FakeApi =>
+      api0().on(bookAppointment, () => {
+        throw problem(409, code, undefined, extensions);
+      });
+    const href = (ui: Screen['ui'], selector: string): string | null | undefined => ui.el.querySelector(selector)?.getAttribute('href');
+
+    it('Given_NoDataProcessingConsent_When_Confirmed_Then_TheAlertLinksToTheConsentsAndARetryUsesANewKey', async () => {
+      const { ui } = await open(URL, refusing('appointment.consent_required'));
+
+      await ui.click('.booking__confirm');
+
+      expect(ui.text('.refusal [role="alert"]')).toContain(ERR.appointment.consent_required);
+      expect(ui.text('.refusal')).toContain(T.appointments.refusal.consentRetry);
+      expect(href(ui, 'a.refusal__consents')).toBe('/consents');
+      expect(document.activeElement).toBe(ui.el.querySelector('.refusal__body'));
+      expect(ui.el.querySelector('.booking__action-error')).toBeNull();
+      await ui.click('.booking__confirm');
+
+      expect(bodies()).toHaveLength(2);
+      expect(bodies()[1]['Idempotency-Key']).not.toBe(bodies()[0]['Idempotency-Key']);
+    });
+
+    it('Given_MyIncompleteProfile_When_Confirmed_Then_TheMissingFieldsAndMyProfileAreShownAndARetryUsesANewKey', async () => {
+      const { ui } = await open(URL, refusing('appointment.profile_incomplete', { missingFields: ['gender', 'dateOfBirth'] }));
+
+      await ui.click('.booking__confirm');
+
+      const fields = Array.from(ui.el.querySelectorAll('.refusal__fields li')).map((li) => li.textContent?.trim());
+      expect(fields).toEqual([T.profile.fields.gender, T.profile.fields.dateOfBirth]);
+      expect(href(ui, 'a.refusal__profile')).toBe('/profile');
+      expect(ui.el.querySelector('a.refusal__dependent')).toBeNull();
+      await ui.click('.booking__confirm');
+
+      expect(bodies()[1]['Idempotency-Key']).not.toBe(bodies()[0]['Idempotency-Key']);
+    });
+
+    it('Given_AProfileNotKnownYet_When_Confirmed_Then_TheUserIsAskedToCheckAndRetry', async () => {
+      const { ui } = await open(URL, refusing('appointment.profile_incomplete', { missingFields: [] }));
+
+      await ui.click('.booking__confirm');
+
+      expect(ui.text('.refusal [role="alert"]')).toContain(T.appointments.refusal.unknownProfile);
+      expect(ui.el.querySelector('.refusal__fields')).toBeNull();
+      expect(href(ui, 'a.refusal__profile')).toBe('/profile');
+    });
+
+    it('Given_AnIncompleteDependent_When_Confirmed_Then_OnlyTheirRecordIsOfferedAndTheChoiceIsKeptOnReturn', async () => {
+      const fake = refusing('appointment.profile_incomplete', { missingFields: ['gender'] }).on(listMyDependents, () => [
+        { id: 'child', firstName: 'Aya', lastName: 'Koné', legalRepresentative: true },
+      ]);
+      const { ui, router, harness } = await open(URL, fake);
+
+      await ui.fill('.booking__patient', 'child', 'change');
+      await ui.click('.booking__confirm');
+
+      expect(ui.el.querySelector('a.refusal__profile')).toBeNull();
+      expect(ui.text('a.refusal__dependent')).toContain(T.appointments.refusal.dependentLink);
+      await ui.click('a.refusal__dependent');
+      expect(router.url).toBe('/dependents');
+      expect(TestBed.inject(BookingPeople).focusDependentId).toBe('child');
+      expect(sessionStorage.length).toBe(0);
+
+      await harness.navigateByUrl(URL);
+      await ui.settle();
+      expect((ui.el.querySelector('.booking__patient') as HTMLSelectElement).value).toBe('child');
+    });
+
+    it('Given_ARefusalForADependent_When_AnotherPersonIsChosen_Then_TheRefusalIsCleared', async () => {
+      const { ui } = await open(URL, refusing('appointment.profile_incomplete', { missingFields: ['gender'] }));
+      await ui.fill('.booking__patient', 'child', 'change');
+      await ui.click('.booking__confirm');
+
+      await ui.fill('.booking__patient', 'me', 'change');
+
+      expect(ui.el.querySelector('.refusal')).toBeNull();
+    });
+
+    it('Given_ACarer_When_TheDependentIsIncomplete_Then_ItIsSaidThatOnlyALegalRepresentativeCanEdit', async () => {
+      const { ui } = await open(URL, refusing('appointment.profile_incomplete', { missingFields: ['gender'] }));
+
+      await ui.fill('.booking__patient', 'child', 'change');
+      await ui.click('.booking__confirm');
+
+      expect(ui.text('.refusal')).toContain(T.appointments.refusal.carer);
+      expect(ui.text('a.refusal__dependent')).toContain(T.appointments.refusal.dependentView);
+    });
+  });
 });

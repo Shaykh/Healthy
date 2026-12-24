@@ -1,8 +1,8 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import { Api, Appointment, cancelAppointment } from '@healthy/shared/api';
+import { Api, Appointment, cancelAppointment, getAppointment } from '@healthy/shared/api';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { AppointmentCardComponent, ConfirmService, NoticeComponent } from '@healthy/shared/ui';
 
@@ -11,7 +11,8 @@ import { ActionFeedback } from '../../../core/action-feedback';
 /**
  * Rendez-vous ouvert depuis l'agenda (US-041, D9) : statut, horaire, praticien, lieu, acte, « Patient » et code, jamais le nom ni
  * l'identifiant du patient. Un professionnel autorisé (POL-152) annule un rendez-vous confirmé et à venir, après confirmation ; le
- * motif est libre et facultatif, sans information médicale (V11).
+ * motif est libre et facultatif, sans information médicale (V11). Le motif d'un rendez-vous annulé n'est rendu que par le détail
+ * (`getAppointment`) : il est lu à l'ouverture, jamais porté par l'agenda.
  */
 @Component({
   selector: 'hy-appointment-panel',
@@ -27,6 +28,12 @@ import { ActionFeedback } from '../../../core/action-feedback';
 
       @if (error(); as message) {
         <app-ui-notice severity="danger" class="appointment-panel__error">{{ message }}</app-ui-notice>
+      }
+      @if (cancellationReason(); as reason) {
+        <div class="appointment-panel__cancellation-reason">
+          <h3>{{ 'agenda.appointment.cancellationReason' | transloco }}</h3>
+          <p>{{ reason }}</p>
+        </div>
       }
       @if (cancellable()) {
         <label class="appointment-panel__field">
@@ -61,12 +68,22 @@ import { ActionFeedback } from '../../../core/action-feedback';
     }
 
     .appointment-panel h2,
+    .appointment-panel h3,
     .appointment-panel p {
       margin: 0;
     }
 
     .appointment-panel h2 {
       font-size: 1.125rem;
+    }
+
+    .appointment-panel h3 {
+      font-size: 1rem;
+    }
+
+    .appointment-panel__cancellation-reason p {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
     .appointment-panel__field {
@@ -118,7 +135,21 @@ export class AppointmentPanelComponent implements AfterViewInit {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly cancellationReason = signal<string | null>(null);
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
+  private readonly cancelledId = computed(() => (this.appointment().status === 'cancelled' ? (this.appointment().id as string) : null));
+
+  constructor() {
+    effect((onCleanup) => {
+      const appointmentId = this.cancelledId();
+      let stale = false;
+      onCleanup(() => (stale = true));
+      this.cancellationReason.set(null);
+      if (appointmentId) {
+        void this.readCancellationReason(appointmentId, () => stale);
+      }
+    });
+  }
 
   /** Le panneau apparaît au-dessus de la grille : le focus y est porté (clavier et lecteur d'écran). */
   ngAfterViewInit(): void {
@@ -128,6 +159,19 @@ export class AppointmentPanelComponent implements AfterViewInit {
   protected cancellable(): boolean {
     const { status, start } = this.appointment();
     return this.canCancel() && status === 'confirmed' && Date.parse(start as string) > Date.now();
+  }
+
+  private async readCancellationReason(appointmentId: string, stale: () => boolean): Promise<void> {
+    try {
+      const detail = await this.api.invoke(getAppointment, { appointmentId });
+      if (!stale()) {
+        this.cancellationReason.set(detail.cancellationReason ?? null);
+      }
+    } catch (err) {
+      if (!stale()) {
+        this.error.set(httpErrorDetail(err, this.transloco));
+      }
+    }
   }
 
   protected cancel(reason: string): void {
