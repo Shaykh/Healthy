@@ -234,6 +234,56 @@ public sealed class AppointmentConsumersTests(PostgreSqlFixture postgres, Rabbit
         (await SentAsync(scenario)).Count.ShouldBe(2); // confirmation puis suppression du compte
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_AccountDeletionAndCancellationInAnyOrder_When_Consumed_Then_NothingFailsNorIsDeadLettered(bool purgedFirst)
+    {
+        var clock = new ShiftedClock();
+        await using var scenario = await StartAsync(clock);
+        var booking = await BookAsync(scenario);
+        await EventuallyAsync(async () => (await ScheduledAsync(scenario, booking.Appointment)).Any(n => n.Kind == NotificationKinds.Confirmation && n.Status == ScheduledStatus.Sent));
+        async Task DeleteAsync()
+        {
+            await scenario.PublishAsync("patient.account-deleted", new PatientAccountDeletedIntegrationEvent { PatientId = booking.Patient }, Guid.NewGuid().ToString());
+            await scenario.WaitForAcknowledgementAsync("notification.patient.account-deleted", 1, Timeout);
+        }
+
+        async Task CancelAsync()
+        {
+            await scenario.PublishAsync("appointment.cancelled.v2", new AppointmentCancelledV2IntegrationEvent
+            {
+                AppointmentId = booking.Appointment,
+                Code = "RDV-TEST1",
+                PatientId = booking.Patient,
+                BookedByPatientId = booking.Patient,
+                ProfessionalId = booking.Professional,
+                SiteId = booking.Site,
+                Start = booking.Start,
+                CancelledBy = "patient"
+            }, Guid.NewGuid().ToString());
+            await scenario.WaitForAcknowledgementAsync("notification.appointment.cancelled.v2", 1, Timeout);
+        }
+
+        if (purgedFirst)
+        {
+            await DeleteAsync();
+            await CancelAsync();
+        }
+        else
+        {
+            await CancelAsync();
+            await DeleteAsync();
+        }
+
+        var rows = await ScheduledAsync(scenario, booking.Appointment);
+        rows.ShouldAllBe(n => n.Status != ScheduledStatus.Scheduled && n.Status != ScheduledStatus.Failed);
+        (await scenario.Client.GetQueueDepthAsync(NotificationScenario.DeadLetterQueue("notification.appointment.cancelled.v2"))).ShouldBe(0u);
+        (await scenario.Client.GetQueueDepthAsync(NotificationScenario.DeadLetterQueue("notification.patient.account-deleted"))).ShouldBe(0u);
+        // Confirmation et suppression du compte, plus l'annulation seulement si elle est reçue avant la purge.
+        (await SentAsync(scenario)).Count.ShouldBe(purgedFirst ? 2 : 3);
+    }
+
     private sealed class DownSmsSender : ISmsSender
     {
         public Task SendAsync(SmsMessage message, CancellationToken cancellationToken = default) =>

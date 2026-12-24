@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.TryAddSingleton<AppointmentNotificationOptions>();
         services.AddSingleton<NotificationMetrics>();
         services.AddScoped<INotificationDelivery, NotificationDeliveryService>();
+        services.AddScoped<ScheduledNotificationSender>();
         services.AddScoped<IIntegrationEventHandler<AppointmentBookedIntegrationEvent>, AppointmentBookedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<AppointmentCancelledV2IntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<AppointmentRescheduledV2IntegrationEvent>, AppointmentRescheduledIntegrationEventHandler>();

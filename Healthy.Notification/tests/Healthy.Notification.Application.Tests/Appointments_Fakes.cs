@@ -10,6 +10,7 @@ using Healthy.Shared.Application.Establishments;
 using Healthy.Shared.Application.Identity;
 using Healthy.Shared.IntegrationEvents;
 using Healthy.Shared.IntegrationEvents.Appointment;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Notification.Application.Tests;
@@ -42,13 +43,17 @@ internal sealed class FakeSmsSender : ISmsSender
 
     public int Calls { get; private set; }
 
-    public Task SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
+    /// <summary>Action jouée pendant l'envoi (concurrence, lenteur du fournisseur).</summary>
+    public Func<CancellationToken, Task>? OnSend { get; set; }
+
+    public async Task SendAsync(SmsMessage message, CancellationToken cancellationToken = default)
     {
         Calls++;
         if (Failure is not null)
-            return Task.FromException(Failure);
+            throw Failure;
+        if (OnSend is not null)
+            await OnSend(cancellationToken);
         Sent.Add(message);
-        return Task.CompletedTask;
     }
 }
 
@@ -118,6 +123,13 @@ internal sealed class Store :
         foreach (var item in due)
             item.Lease(leaseUntil);
         return Task.FromResult<IReadOnlyList<ScheduledNotification>>(due);
+    }
+
+    public Task<ScheduledNotification?> RenewLeaseAsync(Guid id, DateTime currentLease, DateTime newLease, CancellationToken cancellationToken = default)
+    {
+        var item = Scheduled.FirstOrDefault(s => s.Id == id && s.Status == ScheduledStatus.Scheduled && s.NextAttemptAt == currentLease);
+        item?.Lease(newLease);
+        return Task.FromResult(item);
     }
 
     Task<AppointmentSchedule?> IAppointmentScheduleRepository.GetAsync(Guid appointmentId, CancellationToken cancellationToken) =>
@@ -202,7 +214,11 @@ internal sealed class Store :
         return Task.CompletedTask;
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    /// <summary>Nombre des prochaines écritures qui échouent (base indisponible).</summary>
+    public int SaveFailures { get; set; }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        SaveFailures-- > 0 ? Task.FromException(new IOException("database unavailable")) : Task.CompletedTask;
 
     public Task EnqueueAsync<TEvent>(string routingKey, TEvent integrationEvent, CancellationToken cancellationToken = default)
         where TEvent : IntegrationEvent
@@ -238,6 +254,7 @@ internal sealed class Bench : IDisposable
     public Guid Appointment { get; } = Guid.NewGuid();
 
     private readonly MeterListener _listener = new();
+    private readonly ServiceProvider _services;
 
     public Bench()
     {
@@ -250,8 +267,12 @@ internal sealed class Bench : IDisposable
         _listener.Start();
 
         var dispatcher = new SmsDispatcher(Sms, Store, Store, new CapturingLogger<SmsDispatcher>(Logs));
+        _services = new ServiceCollection()
+            .AddScoped(_ => new ScheduledNotificationSender(
+                Store, Store, Store, Store, Store, dispatcher, Store, Store, Context, Clock, Metrics, Options, new CapturingLogger<ScheduledNotificationSender>(Logs)))
+            .BuildServiceProvider();
         Delivery = new NotificationDeliveryService(
-            Store, Store, Store, Store, Store, dispatcher, Store, Store, Context, Clock, Metrics, Options, new CapturingLogger<NotificationDeliveryService>(Logs));
+            Store, _services.GetRequiredService<IServiceScopeFactory>(), Clock, Options, new CapturingLogger<NotificationDeliveryService>(Logs));
 
         Store.Contacts.Add(PatientContact.Create(Guardian, GuardianPhone, Start.AddYears(-1)));
         Store.Names.Add(DisplayNameProjection.Create(Professional, DisplayNameProjection.Professional, "Dr Awa Kouassi", Start.AddYears(-1)));
@@ -323,6 +344,7 @@ internal sealed class Bench : IDisposable
 
     public void Dispose()
     {
+        _services.Dispose();
         _listener.Dispose();
         Metrics.Dispose();
     }

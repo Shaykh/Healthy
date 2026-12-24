@@ -22,6 +22,12 @@ public interface IScheduledNotificationRepository
     /// </summary>
     Task<IReadOnlyList<ScheduledNotification>> ClaimDueAsync(DateTime now, DateTime leaseUntil, int limit, Guid? id = null, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Prolonge jusqu'à <paramref name="newLease"/> (écriture validée aussitôt, en une instruction) le bail d'un envoi toujours en attente et encore sous le bail
+    /// <paramref name="currentLease"/>, puis le relit ; <see langword="null"/> s'il a été envoyé, annulé, supprimé ou repris par une autre passe.
+    /// </summary>
+    Task<ScheduledNotification?> RenewLeaseAsync(Guid id, DateTime currentLease, DateTime newLease, CancellationToken cancellationToken = default);
+
     /// <summary>Retire (écriture non validée) les envois en attente adressés à ce patient, y compris en tant que responsable d'une personne à charge ; renvoie leur nombre.</summary>
     Task<int> RemovePendingForRecipientAsync(Guid patientId, CancellationToken cancellationToken = default);
 }

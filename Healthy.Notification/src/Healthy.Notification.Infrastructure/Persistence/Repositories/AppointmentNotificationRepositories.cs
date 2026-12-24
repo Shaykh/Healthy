@@ -22,6 +22,14 @@ public sealed class ScheduledNotificationRepository(NotificationDbContext contex
     public async Task AddAsync(ScheduledNotification notification, CancellationToken cancellationToken = default) =>
         await context.ScheduledNotifications.AddAsync(notification, cancellationToken);
 
+    public async Task<ScheduledNotification?> RenewLeaseAsync(Guid id, DateTime currentLease, DateTime newLease, CancellationToken cancellationToken = default)
+    {
+        var renewed = await context.ScheduledNotifications
+            .Where(n => n.Id == id && n.Status == ScheduledStatus.Scheduled && n.NextAttemptAt == currentLease)
+            .ExecuteUpdateAsync(update => update.SetProperty(n => n.NextAttemptAt, newLease), cancellationToken);
+        return renewed == 0 ? null : await context.ScheduledNotifications.FirstOrDefaultAsync(n => n.Id == id, cancellationToken);
+    }
+
     public async Task<int> RemovePendingForRecipientAsync(Guid patientId, CancellationToken cancellationToken = default)
     {
         var pending = await context.ScheduledNotifications

@@ -6,16 +6,57 @@ using Healthy.Notification.Domain.Scheduling;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Establishments;
 using Healthy.Shared.IntegrationEvents.Notification;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Healthy.Notification.Application.Appointments;
 
 /// <summary>
-/// Envoi des SMS planifiés (D11). Chaque envoi est pris sous bail (<c>SKIP LOCKED</c>), son texte rendu à l'envoi, puis la notification de l'application de même contenu est créée
-/// (US-046). La préférence <c>reminders</c> est lue <b>à l'envoi</b> ; un rappel dont le rendez-vous a commencé et une offre échue ne partent jamais. Un échec est repris après les attentes
-/// configurées (trois essais), puis publié en <c>notification.delivery-failed</c> avec un code fermé et compté. Les journaux ne portent que des identifiants.
+/// Envoi des SMS planifiés (D11) : prend le lot sous bail (<c>SKIP LOCKED</c>) puis traite chaque envoi dans <b>sa propre portée</b>, donc son propre contexte de base : l'échec
+/// d'écriture d'un envoi (ligne supprimée par la purge d'un compte, par exemple) ne contamine pas les suivants. Les journaux ne portent que des identifiants.
 /// </summary>
 public sealed class NotificationDeliveryService(
+    IScheduledNotificationRepository scheduled,
+    IServiceScopeFactory scopeFactory,
+    TimeProvider clock,
+    AppointmentNotificationOptions options,
+    ILogger<NotificationDeliveryService> logger) : INotificationDelivery
+{
+    public async Task DispatchAsync(Guid scheduledNotificationId, CancellationToken cancellationToken = default) =>
+        await ProcessAsync(1, scheduledNotificationId, cancellationToken);
+
+    public Task<int> RunDueAsync(CancellationToken cancellationToken = default) => ProcessAsync(options.BatchSize, null, cancellationToken);
+
+    private async Task<int> ProcessAsync(int limit, Guid? id, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var claimed = await scheduled.ClaimDueAsync(now, EventTime.Truncate(now + options.Lease), limit, id, cancellationToken);
+        // Bail de chaque envoi relevé à la prise : il prouve ensuite qu'aucune autre instance ne l'a repris.
+        foreach (var (notificationId, lease) in claimed.Select(n => (n.Id, n.NextAttemptAt)).ToList())
+        {
+            try
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<ScheduledNotificationSender>().SendAsync(notificationId, lease, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // Le bail expire : l'envoi sera repris. Le message de l'exception n'est pas journalisé (il peut porter un numéro).
+                logger.LogError("Delivery of notification {NotificationId} failed unexpectedly ({ExceptionType}).", notificationId, exception.GetType().Name);
+            }
+        }
+
+        return claimed.Count;
+    }
+}
+
+/// <summary>
+/// Traitement d'un envoi planifié, dans une portée qui lui est propre. Le statut et le bail sont relus et le bail prolongé avant l'envoi ; l'appel au fournisseur est borné à la
+/// moitié du bail. Le texte est rendu à l'envoi, puis la notification de l'application de même contenu est créée (US-046). La préférence <c>reminders</c> est lue <b>à l'envoi</b> ;
+/// un rappel dont le rendez-vous a commencé et une offre échue ne partent jamais. Un échec est repris après les attentes configurées (trois essais), puis publié en
+/// <c>notification.delivery-failed</c> avec un code fermé et compté.
+/// </summary>
+public sealed class ScheduledNotificationSender(
     IScheduledNotificationRepository scheduled,
     IPatientContactRepository contacts,
     IDisplayNameRepository names,
@@ -28,33 +69,22 @@ public sealed class NotificationDeliveryService(
     TimeProvider clock,
     NotificationMetrics metrics,
     AppointmentNotificationOptions options,
-    ILogger<NotificationDeliveryService> logger) : INotificationDelivery
+    ILogger<ScheduledNotificationSender> logger)
 {
     private const string SmsChannel = "sms";
 
-    public async Task DispatchAsync(Guid scheduledNotificationId, CancellationToken cancellationToken = default) =>
-        await ProcessAsync(1, scheduledNotificationId, cancellationToken);
-
-    public Task<int> RunDueAsync(CancellationToken cancellationToken = default) => ProcessAsync(options.BatchSize, null, cancellationToken);
-
-    private async Task<int> ProcessAsync(int limit, Guid? id, CancellationToken cancellationToken)
+    /// <summary>Envoie l'envoi <paramref name="scheduledNotificationId"/> s'il est toujours en attente et sous le bail <paramref name="lease"/>.</summary>
+    public async Task SendAsync(Guid scheduledNotificationId, DateTime lease, CancellationToken cancellationToken = default)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        var claimed = await scheduled.ClaimDueAsync(now, now + options.Lease, limit, id, cancellationToken);
-        foreach (var notification in claimed)
+        var notification = await scheduled.RenewLeaseAsync(scheduledNotificationId, lease, EventTime.Truncate(now + options.Lease), cancellationToken);
+        if (notification is null)
         {
-            try
-            {
-                await DeliverAsync(notification, now, cancellationToken);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                // Le bail expire : l'envoi sera repris. Le message de l'exception n'est pas journalisé (il peut porter un numéro).
-                logger.LogError("Delivery of notification {NotificationId} failed unexpectedly ({ExceptionType}).", notification.Id, exception.GetType().Name);
-            }
+            logger.LogInformation("Notification {NotificationId} skipped: no longer pending, or leased by another pass.", scheduledNotificationId);
+            return;
         }
 
-        return claimed.Count;
+        await DeliverAsync(notification, now, cancellationToken);
     }
 
     private async Task DeliverAsync(ScheduledNotification notification, DateTime now, CancellationToken cancellationToken)
@@ -86,10 +116,17 @@ public sealed class NotificationDeliveryService(
         }
 
         var text = await RenderAsync(notification, cancellationToken);
+        using var sendTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        sendTimeout.CancelAfter(options.Lease / 2);
         try
         {
             await dispatcher.SendOnceAsync(
-                notification.Id, notification.Kind, notification.RecipientPatientId.ToString(), notification.RecipientPatientId, contact.Phone, text, cancellationToken);
+                notification.Id, notification.Kind, notification.RecipientPatientId.ToString(), notification.RecipientPatientId, contact.Phone, text, sendTimeout.Token);
+        }
+        catch (SmsRecordException exception)
+        {
+            // Le SMS est parti : ce n'est pas un échec d'envoi. La trace reste en attente dans le contexte et part avec l'écriture ci-dessous.
+            logger.LogError("SMS of notification {NotificationId} sent but not recorded ({ExceptionType}); writing again.", notification.Id, exception.InnerException?.GetType().Name);
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
@@ -97,19 +134,22 @@ public sealed class NotificationDeliveryService(
             return;
         }
 
+        // Le SMS est parti : l'arrêt du service n'interrompt plus les écritures.
+        var recording = CancellationToken.None;
+
         using (contextAccessor.Use(null, notification.RecipientPatientId))
         {
-            if (!await applicationNotifications.ExistsAsync(notification.Id, cancellationToken))
+            if (!await applicationNotifications.ExistsAsync(notification.Id, recording))
             {
                 await applicationNotifications.AddAsync(
                     AppNotification.Create(
                         notification.RecipientPatientId, notification.Id, NotificationKinds.ToApplicationKind(notification.Kind), Title(notification.Kind), text, now,
                         notification.AppointmentId, notification.WaitlistOfferId),
-                    cancellationToken);
+                    recording);
             }
 
             notification.MarkSent(now);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await unitOfWork.SaveChangesAsync(recording);
         }
     }
 

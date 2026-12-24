@@ -46,4 +46,33 @@ public sealed class AccountDeletionPurgeTests
         store.Scheduled.ShouldBe([sent, foreign], ignoreOrder: true);
         dispatcher.Verify(d => d.SendOnceAsync(deleted.EventId, SmsTemplateCodes.AccountDeleted, guardian.ToString(), guardian, Bench.GuardianPhone, SmsTemplates.AccountDeleted(), It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_ACancellationAndAnAccountDeletion_When_ConsumedInAnyOrder_Then_NoErrorAndNothingPending(bool purgedFirst)
+    {
+        using var bench = new Bench();
+        var store = bench.Store;
+        await bench.BookAsync();
+        var dispatcher = new SmsDispatcher(bench.Sms, store, store, NullLogger<SmsDispatcher>.Instance);
+        var handler = new PatientAccountDeletedIntegrationEventHandler(
+            dispatcher, store, store, store, store, bench.Context, store, NullLogger<PatientAccountDeletedIntegrationEventHandler>.Instance);
+        Task DeleteAsync() => handler.HandleAsync(new PatientAccountDeletedIntegrationEvent { PatientId = bench.Guardian });
+
+        if (purgedFirst)
+        {
+            await DeleteAsync();
+            await bench.CancelAsync();
+        }
+        else
+        {
+            await bench.CancelAsync();
+            await DeleteAsync();
+        }
+
+        store.Scheduled.ShouldAllBe(n => n.Status == ScheduledStatus.Sent || n.Status == ScheduledStatus.Cancelled);
+        bench.Sms.Sent.Count.ShouldBe(purgedFirst ? 2 : 3);
+        store.Outbox.ShouldBeEmpty();
+    }
 }
