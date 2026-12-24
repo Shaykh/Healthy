@@ -22,6 +22,12 @@ public sealed class KeycloakProfessionalIdentityAdmin : IProfessionalIdentityAdm
     /// <summary>Nom du rôle de realm exigeant le second facteur (D6 de l'itération 11).</summary>
     public const string MfaRequiredRole = "mfa_required";
 
+    /// <summary>
+    /// Attribut posé avant d'attribuer <see cref="MfaRequiredRole"/> et effacé une fois les sessions fermées : il permet au rejeu de refaire une fermeture échouée alors que le
+    /// rôle est déjà là. Déclaré dans le profil utilisateur du realm (administration seule), sans quoi Keycloak l'ignorerait.
+    /// </summary>
+    public const string LogoutPendingAttribute = "mfa_logout_pending";
+
     private static readonly TimeSpan TokenMargin = TimeSpan.FromSeconds(30);
 
     private readonly HttpClient _http;
@@ -59,20 +65,42 @@ public sealed class KeycloakProfessionalIdentityAdmin : IProfessionalIdentityAdm
     /// <inheritdoc />
     public async Task SetMfaRequiredAsync(string keycloakUserId, bool required, CancellationToken cancellationToken = default)
     {
+        var userLock = _userLocks.GetOrAdd(keycloakUserId, _ => new SemaphoreSlim(1, 1));
+        await userLock.WaitAsync(cancellationToken);
+        try
+        {
+            await ApplyMfaRequiredAsync(keycloakUserId, required, cancellationToken);
+        }
+        finally
+        {
+            userLock.Release();
+        }
+    }
+
+    private async Task ApplyMfaRequiredAsync(string keycloakUserId, bool required, CancellationToken cancellationToken)
+    {
         var mappings = $"users/{Uri.EscapeDataString(keycloakUserId)}/role-mappings/realm";
         if (required)
         {
             var available = await ReadRolesAsync($"{mappings}/available", keycloakUserId, cancellationToken);
             if (FindRole(available) is { } role)
             {
+                await WriteAttributeAsync(keycloakUserId, LogoutPendingAttribute, "true", cancellationToken);
                 await SendAsync(HttpMethod.Post, mappings, new JsonArray(role.DeepClone()), keycloakUserId, cancellationToken);
-                return;
+            }
+            else
+            {
+                // Absent des rôles disponibles : soit déjà attribué, soit inexistant dans le realm.
+                var assigned = await ReadRolesAsync(mappings, keycloakUserId, cancellationToken);
+                if (FindRole(assigned) is null)
+                    throw new IdentityAdminException($"The realm role '{MfaRequiredRole}' exists neither among the available nor among the assigned roles of the user.");
+                if (!await IsLogoutPendingAsync(keycloakUserId, cancellationToken))
+                    return;
             }
 
-            // Absent des rôles disponibles : soit déjà attribué, soit inexistant dans le realm.
-            var assigned = await ReadRolesAsync(mappings, keycloakUserId, cancellationToken);
-            if (FindRole(assigned) is null)
-                throw new IdentityAdminException($"The realm role '{MfaRequiredRole}' exists neither among the available nor among the assigned roles of the user.");
+            // Les sessions ouvertes sans second facteur ne doivent pas survivre à l'obligation (les jetons d'accès déjà émis expirent sous 5 minutes).
+            await SendAsync(HttpMethod.Post, $"users/{Uri.EscapeDataString(keycloakUserId)}/logout", null, keycloakUserId, cancellationToken);
+            await WriteAttributeAsync(keycloakUserId, LogoutPendingAttribute, null, cancellationToken);
         }
         else
         {
@@ -102,7 +130,14 @@ public sealed class KeycloakProfessionalIdentityAdmin : IProfessionalIdentityAdm
         }
     }
 
-    private async Task WriteAttributeAsync(string keycloakUserId, string name, string value, CancellationToken cancellationToken)
+    private async Task<bool> IsLogoutPendingAsync(string keycloakUserId, CancellationToken cancellationToken)
+    {
+        var user = await SendAsync(HttpMethod.Get, $"users/{Uri.EscapeDataString(keycloakUserId)}", null, keycloakUserId, cancellationToken) as JsonObject;
+        return user?["attributes"]?[LogoutPendingAttribute] is JsonArray { Count: > 0 };
+    }
+
+    /// <summary>Écrit l'attribut, ou l'efface si <paramref name="value"/> est <see langword="null"/>.</summary>
+    private async Task WriteAttributeAsync(string keycloakUserId, string name, string? value, CancellationToken cancellationToken)
     {
         var path = $"users/{Uri.EscapeDataString(keycloakUserId)}";
         var user = await SendAsync(HttpMethod.Get, path, null, keycloakUserId, cancellationToken) as JsonObject
@@ -115,10 +150,18 @@ public sealed class KeycloakProfessionalIdentityAdmin : IProfessionalIdentityAdm
             user["attributes"] = attributes;
         }
 
-        if (attributes[name] is JsonArray { Count: 1 } current && current[0] is JsonValue existing && existing.TryGetValue<string>(out var text) && text == value)
-            return;
+        if (value is null)
+        {
+            if (!attributes.Remove(name))
+                return;
+        }
+        else
+        {
+            if (attributes[name] is JsonArray { Count: 1 } current && current[0] is JsonValue existing && existing.TryGetValue<string>(out var text) && text == value)
+                return;
 
-        attributes[name] = new JsonArray(value);
+            attributes[name] = new JsonArray(value);
+        }
         await SendAsync(HttpMethod.Put, path, user, keycloakUserId, cancellationToken);
     }
 

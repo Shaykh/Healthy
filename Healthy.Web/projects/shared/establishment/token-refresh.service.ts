@@ -18,7 +18,8 @@ export class TokenRefreshService {
 
   /**
    * Renouvelle le jeton jusqu'à ce que `isReady` soit vrai pour l'état d'authentification ; retourne `false` au-delà de
-   * l'attente bornée (l'appelant affiche alors le message « création en cours »). Sans Keycloak actif, retourne `true` (aucun claim à attendre).
+   * l'attente bornée (l'appelant affiche alors le message « création en cours »), ou sans attendre si la session est fermée
+   * (`AuthService.sessionLost`). Sans Keycloak actif, retourne `true` (aucun claim à attendre).
    */
   async refreshUntil(
     isReady: (auth: AuthService) => boolean,
@@ -34,7 +35,7 @@ export class TokenRefreshService {
       if (isReady(this.auth)) {
         return true;
       }
-      if (Date.now() + intervalMs > deadline) {
+      if (this.auth.sessionLost() || Date.now() + intervalMs > deadline) {
         return false;
       }
       await new Promise<void>((resolve) => setTimeout(resolve, intervalMs));

@@ -13,6 +13,9 @@ COPY Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml ./
 # Unit tests run in the "keycloak" CI job; the integration tests need Docker and are not part of the image build.
 RUN ./mvnw -B -q dependency:go-offline -DskipTests || true
 COPY Healthy.Keycloak/healthy-keycloak-sms-otp/src src
+# Tokens and fonts of the design system served by the seneya-pro login theme (pom.xml resolves them as ../../Healthy.DesignSystem).
+COPY Healthy.DesignSystem/dist/css /Healthy.DesignSystem/dist/css
+COPY Healthy.DesignSystem/fonts /Healthy.DesignSystem/fonts
 RUN ./mvnw -B -DskipTests package
 
 FROM quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165

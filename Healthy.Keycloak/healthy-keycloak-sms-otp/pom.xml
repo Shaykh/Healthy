@@ -100,6 +100,22 @@
 
   <build>
     <finalName>${project.artifactId}</finalName>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- Jetons et polices de la charte, servis par le thème de connexion seneya-pro (D15) : copiés depuis le design system, jamais dupliqués. -->
+      <resource>
+        <directory>../../Healthy.DesignSystem</directory>
+        <targetPath>theme/seneya-pro/login/resources/design</targetPath>
+        <includes>
+          <include>dist/css/healthy-tokens.css</include>
+          <include>dist/css/healthy-fonts.css</include>
+          <include>fonts/web/*.woff2</include>
+          <include>fonts/OFL-*.txt</include>
+        </includes>
+      </resource>
+    </resources>
     <testResources>
       <!-- The integration tests import the realms of the repository as they are shipped (docker/keycloak). -->
       <testResource>

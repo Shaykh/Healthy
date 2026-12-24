@@ -28,5 +28,20 @@ public sealed class SimulatorProfessionalIdentityAdminTests
     }
 
     [Fact]
+    public async Task Given_Simulator_When_MfaBecomesRequired_Then_SessionsAreClosedOnThatTransitionOnly()
+    {
+        var simulator = new SimulatorProfessionalIdentityAdmin();
+
+        await simulator.SetMfaRequiredAsync("kc-1", false);
+        await simulator.SetMfaRequiredAsync("kc-1", true);
+        await simulator.SetMfaRequiredAsync("kc-1", true);
+        simulator.Get("kc-1")!.SessionLogouts.ShouldBe(1);
+
+        await simulator.SetMfaRequiredAsync("kc-1", false);
+        await simulator.SetMfaRequiredAsync("kc-1", true);
+        simulator.Get("kc-1")!.SessionLogouts.ShouldBe(2);
+    }
+
+    [Fact]
     public void Given_UnknownUser_When_Reading_Then_Null() => new SimulatorProfessionalIdentityAdmin().Get("nobody").ShouldBeNull();
 }

@@ -1,0 +1,68 @@
+/*
+ * Charte Seneya sur le thème keycloak.v2 (PatternFly 5) : uniquement les rôles --hy-color-* et les polices de la charte
+ * (ADR 0003). Les jetons suivent le thème clair ou sombre du système.
+ */
+:root,
+:root.pf-v5-theme-dark {
+  --pf-v5-global--primary-color--100: var(--hy-color-primary-default);
+  --pf-v5-global--primary-color--200: var(--hy-color-primary-hover);
+  --pf-v5-global--link--Color: var(--hy-color-text-link);
+  --pf-v5-global--link--Color--hover: var(--hy-color-primary-hover);
+  --pf-v5-global--Color--100: var(--hy-color-text-primary);
+  --pf-v5-global--Color--200: var(--hy-color-text-secondary);
+  --pf-v5-global--BackgroundColor--100: var(--hy-color-surface-default);
+  --pf-v5-global--BorderColor--100: var(--hy-color-border-default);
+  --pf-v5-global--danger-color--100: var(--hy-color-danger-solid);
+  --pf-v5-global--FontFamily--text: var(--hy-font-family-data);
+  --pf-v5-global--FontFamily--heading: var(--hy-font-family-brand);
+}
+
+.login-pf body,
+.login-pf .pf-v5-c-login {
+  background: var(--hy-color-surface-canvas);
+  color: var(--hy-color-text-primary);
+  font-family: var(--hy-font-family-data);
+}
+
+#kc-header-wrapper {
+  color: var(--hy-color-text-primary);
+  font-family: var(--hy-font-family-brand);
+}
+
+#kc-page-title {
+  font-family: var(--hy-font-family-brand);
+}
+
+.pf-v5-c-login__main {
+  background-color: var(--hy-color-surface-default);
+  border-top-color: var(--hy-color-primary-default);
+}
+
+.pf-v5-c-button.pf-m-primary {
+  background-color: var(--hy-color-primary-default);
+  color: var(--hy-color-text-on-primary);
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background-color: var(--hy-color-primary-hover);
+  color: var(--hy-color-text-on-primary);
+}
+
+/* Enrôlement TOTP (D15) : le bouton et la clé de secours ne s'adressent qu'aux écrans étroits ; le QR code reste sur ordinateur. */
+.hy-totp-phone {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .hy-totp-phone {
+    display: block;
+    margin-bottom: var(--hy-space-24);
+  }
+}
+
+.hy-totp-phone code {
+  display: block;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
