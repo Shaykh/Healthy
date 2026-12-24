@@ -16,4 +16,9 @@ public sealed record DependentUpdatedIntegrationEvent : IntegrationEvent
     public string GuardianKind { get; init; } = string.Empty;
     /// <summary>Noms des champs modifiés.</summary>
     public IReadOnlyList<string> ChangedFields { get; init; } = [];
+    /// <summary>
+    /// Noms des champs de profil manquants pour réserver de la personne à charge (RG-005 : <c>firstName</c>, <c>lastName</c>, <c>dateOfBirth</c>, <c>gender</c>), jamais de valeur ; vide : profil complet.
+    /// Champ additif (itération 16) : <see langword="null"/> (absent) signifie inconnu.
+    /// </summary>
+    public IReadOnlyList<string>? MissingFields { get; init; }
 }

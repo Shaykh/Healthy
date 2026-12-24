@@ -40,16 +40,16 @@ public sealed class PlatformEventContractTests
         ("Directory.ReferentialChangedIntegrationEvent", DataClassification.Public, ["Active", "Code", "Kind", "Label", "ParentCode", "RequiresOrderRegistration"]),
         ("Directory.DirectoryAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
         ("Compliance.VerificationDocumentAddedIntegrationEvent", DataClassification.Internal, ["DocumentId", "Kind", "SubjectId", "SubjectKind"]),
-        ("Patient.PatientRegisteredIntegrationEvent", DataClassification.Personal, ["Channel", "KeycloakUserId", "PatientId", "Phone", "RegisteredAt"]),
-        ("Patient.PatientProfileUpdatedIntegrationEvent", DataClassification.Personal, ["ChangedFields", "PatientId", "UpdatedAt"]),
-        ("Patient.DependentAddedIntegrationEvent", DataClassification.Personal, ["DependentPatientId", "GuardianKind", "GuardianPatientId", "LegalRepresentative", "Relationship"]),
+        ("Patient.PatientRegisteredIntegrationEvent", DataClassification.Personal, ["Channel", "KeycloakUserId", "MissingFields", "PatientId", "Phone", "RegisteredAt"]),
+        ("Patient.PatientProfileUpdatedIntegrationEvent", DataClassification.Personal, ["ChangedFields", "MissingFields", "PatientId", "UpdatedAt"]),
+        ("Patient.DependentAddedIntegrationEvent", DataClassification.Personal, ["DependentPatientId", "GuardianKind", "GuardianPatientId", "LegalRepresentative", "MissingFields", "Relationship"]),
         ("Patient.DependentGuardianAddedIntegrationEvent", DataClassification.Personal, ["AddedByPatientId", "DependentPatientId", "GuardianKind", "GuardianPatientId"]),
-        ("Patient.DependentUpdatedIntegrationEvent", DataClassification.Personal, ["ChangedFields", "DependentPatientId", "GuardianKind", "GuardianPatientId", "Relationship"]),
+        ("Patient.DependentUpdatedIntegrationEvent", DataClassification.Personal, ["ChangedFields", "DependentPatientId", "GuardianKind", "GuardianPatientId", "MissingFields", "Relationship"]),
         ("Patient.DependentRemovedIntegrationEvent", DataClassification.Personal, ["DependentPatientId", "GuardianPatientId", "RemovedAt"]),
         ("Patient.PatientPhoneChangedIntegrationEvent", DataClassification.Personal, ["ChangedAt", "NewPhone", "OldPhone", "PatientId"]),
         ("Patient.PatientDeletionRequestedIntegrationEvent", DataClassification.Personal, ["EffectiveAt", "PatientId", "RequestedAt"]),
         ("Patient.PatientDeletionCancelledIntegrationEvent", DataClassification.Personal, ["CancelledAt", "PatientId"]),
-        ("Patient.PatientAccountDeletedIntegrationEvent", DataClassification.Personal, ["PatientId"]),
+        ("Patient.PatientAccountDeletedIntegrationEvent", DataClassification.Personal, ["AnonymisedDependentIds", "PatientId"]),
         ("Patient.PatientAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
         ("Compliance.ConsentGrantedIntegrationEvent", DataClassification.Personal, ["ConsentId", "GrantedByPatientId", "Kind", "PatientId", "Version"]),
         ("Compliance.ConsentRevokedIntegrationEvent", DataClassification.Personal, ["ConsentId", "GrantedByPatientId", "Kind", "PatientId", "Version"]),
@@ -124,6 +124,15 @@ public sealed class PlatformEventContractTests
         var forbidden = new[] { "Reason", "CancellationReason", "Phone", "Name", "DisplayName", "Label", "ActLabel", "Specialty", "Notes", "Email" };
 
         OwnProperties(Resolve(type)).ShouldNotContain(property => forbidden.Contains(property), type);
+    }
+
+    [Fact] // REV-16-009 : champ additif ; un message publié avant son ajout reste lisible.
+    public void Given_AccountDeletedMessageWithoutDependents_When_Deserialising_Then_TheListIsEmpty()
+    {
+        var message = System.Text.Json.JsonSerializer.Deserialize<Healthy.Shared.IntegrationEvents.Patient.PatientAccountDeletedIntegrationEvent>(
+            """{"patientId":"00000000-0000-0000-0000-000000000001"}""", IntegrationEventJson.Options)!;
+
+        message.AnonymisedDependentIds.ShouldBeEmpty();
     }
 
     [Fact]

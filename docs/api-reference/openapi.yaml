@@ -38,7 +38,7 @@ paths:
     get:
       operationId: searchDirectory
       summary: Rechercher des professionnels et des établissements (spécialité, commune, proximité, disponibilité, tarif, CMU, mode, sexe)
-      description: 'Filtres combinables (RG-024) ; recherche textuelle sans accent, tolérante à une faute légère (RG-023) ; sans `commune`, `neighbourhood` ni position : toutes les entrées publiées (RG-022). `radiusKm` (défaut 5, de 1 à 50) ne s''applique qu''avec `lat` et `lon` ; `distanceMeters` n''est renvoyé qu''avec une position. Tri (`sort`, RG-021) : `availability` (défaut : prochaine disponibilité la plus proche, puis distance, puis nom ; tant qu''aucune disponibilité n''est connue, retombe sur la distance puis sur le nom, D1), `distance` (exige `lat` et `lon`) ou `fee` (tarif « à partir de » croissant). `availableBefore` ne retient que les entrées dont la prochaine disponibilité est antérieure. Résultats regroupés par praticien (le site le plus proche, ou le premier par nom sans position), 20 par page par défaut (RG-027) ; `fields` réduit la réponse (mode « données réduites »). `sponsored` est toujours `false` (H4). Refus `400` `directory.invalid_search` : `radiusKm` hors de 1 à 50, `lat` sans `lon` (ou l''inverse), latitude ou longitude hors bornes, `sort=distance` sans position, `maxFeeXof` négatif.'
+      description: 'Filtres combinables (RG-024) ; recherche textuelle sans accent, tolérante à une faute légère (RG-023) ; sans `commune`, `neighbourhood` ni position : toutes les entrées publiées (RG-022). `radiusKm` (défaut 5, de 1 à 50) ne s''applique qu''avec `lat` et `lon` ; `distanceMeters` n''est renvoyé qu''avec une position. Tri (`sort`, RG-021) : `availability` (défaut : prochaine disponibilité la plus proche, puis distance, puis nom ; tant qu''aucune disponibilité n''est connue, retombe sur la distance puis sur le nom, D1), `distance` (exige `lat` et `lon`) ou `fee` (tarif « à partir de » croissant). `availableBefore` ne retient que les entrées dont la prochaine disponibilité est antérieure. Résultats regroupés par praticien ou établissement : pour `sort=distance` et `sort=fee` avec une position, le site le plus proche (la prochaine disponibilité départageant les égalités) ; sinon (tri par disponibilité, ou recherche sans position), le site dont la prochaine disponibilité est la plus proche (sans disponibilité en dernier), puis le plus proche, puis le premier par nom ; 20 par page par défaut (RG-027) ; `fields` réduit la réponse (mode « données réduites »). `sponsored` est toujours `false` (H4). Refus `400` `directory.invalid_search` : `radiusKm` hors de 1 à 50, `lat` sans `lon` (ou l''inverse), latitude ou longitude hors bornes, `sort=distance` sans position, `maxFeeXof` négatif.'
       tags:
       - Annuaire
       x-service: Directory
@@ -2056,7 +2056,7 @@ paths:
       description: |-
         Réserve le créneau désigné par `professionalId`, `siteId`, `actId` et `start` ; `slotId` est un **identifiant de contrôle** : le serveur recalcule l'UUID v5 déterministe (praticien, site, acte, début) et refuse un écart (`400` `appointment.invalid_slot`). Le rendez-vous et la période occupée `booked` sont créés **en une transaction** sous la contrainte d'exclusion `slots_no_overlap` (RG-032, RG-033) ; le serveur revalide le créneau (plage réservable en ligne, durée de l'acte, délai minimal et horizon, fiche publiée, praticien et établissement non suspendus, D3, D8, D10). `Idempotency-Key` obligatoire : une même clé rend le même rendez-vous (US-031 c4). Sans `patientId` : le patient connecté ; avec `patientId` : une personne à charge dont le patient connecté est responsable (RG-043), sinon `404` `appointment.patient_not_found` (US-032 c2, existence non révélée) ; le rendez-vous est au nom de la personne à charge, `bookedByPatientId` garde le responsable. Paiement sur place seulement (D5) : `paymentMode = online` est refusé `409` `appointment.payment_mode_unavailable` ; le rendez-vous est `confirmed` immédiatement (RG-034) et publie `appointment.booked`. `type` absent : `first`. `waitlistOfferId` (facultatif) rattache la réservation à l'offre de la liste d'attente (RG-040) ; `questionnaire` est ignoré (phase 2). La réservation par le secrétariat (`active-establishment`) est livrée à l'itération 18 (US-042).
 
-        Refus : `400` `appointment.invalid_slot` (identifiant de contrôle différent, créneau ne correspondant pas à une plage) ; `403` pour un rôle sans droit ; `404` `appointment.patient_not_found` ; `409` `appointment.slot_unavailable` (créneau pris, `23P01` : l'extension `alternatives` donne les trois créneaux suivants du même acte, RG-032), `appointment.too_many_upcoming` (plus de 3 rendez-vous futurs actifs avec le même praticien, RG-035), `appointment.patient_overlap` (le patient a déjà un rendez-vous actif qui se chevauche, **tous établissements confondus**, RG-035), `appointment.not_bookable` (fiche non publiée, plage non réservable en ligne, praticien ou établissement suspendu, délai minimal ou horizon dépassé, acte inconnu ou supprimé, établissement sans paiement sur place, D5), `appointment.payment_mode_unavailable`, `appointment.offer_expired` et `appointment.offer_taken` (offre de liste d'attente échue ou créneau déjà obtenu par un autre patient, US-037 c2).
+        Refus : `400` `appointment.invalid_slot` (identifiant de contrôle différent, créneau ne correspondant pas à une plage) ; `403` pour un rôle sans droit ; `404` `appointment.patient_not_found` ; `409` `appointment.slot_unavailable` (créneau pris, `23P01` : l'extension `alternatives` donne les trois créneaux suivants du même acte, RG-032), `appointment.too_many_upcoming` (plus de 3 rendez-vous futurs actifs avec le même praticien, RG-035), `appointment.patient_overlap` (le patient a déjà un rendez-vous actif qui se chevauche, **tous établissements confondus**, RG-035), `appointment.not_bookable` (fiche non publiée, plage non réservable en ligne, praticien ou établissement suspendu, délai minimal ou horizon dépassé, acte inconnu ou supprimé, établissement sans paiement sur place, D5), `appointment.payment_mode_unavailable`, `appointment.offer_expired` et `appointment.offer_taken` (offre de liste d'attente échue ou créneau déjà obtenu par un autre patient, US-037 c2) ; `appointment.consent_required` (le patient **connecté** n'a pas de consentement au traitement des données `data_processing` en vigueur, RG-009, US-005 c1) ; `appointment.profile_incomplete` (le profil du patient **concerné**, soi ou proche, est incomplet ou pas encore connu, RG-005, US-003 c1 : l'extension `missingFields` donne les noms des champs manquants, vide si le profil n'est pas encore connu). Ces deux refus suivent le contrôle de portée (`404` inchangé) et précèdent toute écriture.
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -2134,7 +2134,7 @@ paths:
     get:
       operationId: getAppointment
       summary: Consulter un rendez-vous
-      description: 'Le patient (ou son responsable, D7) lit un rendez-vous de sa portée ; un professionnel de l''établissement actif (`X-Establishment-Id`, rôles de POL-151) lit ceux de son établissement. `404` `appointment.not_found` pour un rendez-vous inconnu ou hors portée (existence non révélée).'
+      description: 'Le patient (ou son responsable, D7) lit un rendez-vous de sa portée ; un professionnel de l''établissement actif (`X-Establishment-Id`, rôles de POL-151) lit ceux de son établissement. `404` `appointment.not_found` pour un rendez-vous inconnu ou hors portée (existence non révélée). C''est la **seule** lecture qui rend `cancellationReason` (motif libre d''annulation), au patient, à son responsable ou à l''établissement du rendez-vous : jamais dans les listes, l''agenda, un événement, un journal ni un SMS.'
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -2164,7 +2164,7 @@ paths:
     post:
       operationId: cancelAppointment
       summary: Annuler un rendez-vous
-      description: 'Le patient (ou son responsable) annule sans condition de délai à cette itération : au-delà de `cancellableFreeUntil` (RG-036) l''annulation reste possible et, sans paiement en ligne (D5), n''entraîne aucun frais ; le client affiche l''avertissement du délai. Un professionnel de l''établissement actif (`X-Establishment-Id` ; `practitioner`, `replacement`, `secretary`, `reception`) annule un rendez-vous de son établissement depuis l''agenda (D9) : `cancelledBy = establishment`, SMS au patient (RG-038). La période occupée est supprimée dans la même transaction (le créneau redevient public) ; publie `appointment.cancelled.v2` et, si un inscrit de la liste d''attente correspond, `appointment.slot-released` (D12). `reason` : texte libre facultatif (500 caractères au plus), conservé avec le rendez-vous et lisible par le patient et l''établissement seulement ; jamais publié dans un événement, écrit dans un journal ni envoyé par SMS (RG-039) ; le client invite à n''y indiquer aucune information médicale. Refus `409` `appointment.invalid_transition` : rendez-vous déjà annulé, terminé, absent ou passé (RG-041) ; `404` `appointment.not_found` : inconnu ou hors portée.'
+      description: 'Le patient (ou son responsable) annule sans condition de délai à cette itération : au-delà de `cancellableFreeUntil` (RG-036) l''annulation reste possible et, sans paiement en ligne (D5), n''entraîne aucun frais ; le client affiche l''avertissement du délai. Un professionnel de l''établissement actif (`X-Establishment-Id` ; `practitioner`, `replacement`, `secretary`, `reception`) annule un rendez-vous de son établissement depuis l''agenda (D9) : `cancelledBy = establishment`, SMS au patient (RG-038). La période occupée est supprimée dans la même transaction (le créneau redevient public) ; publie `appointment.cancelled.v2` et, si un inscrit de la liste d''attente correspond, `appointment.slot-released` (D12). `reason` : texte libre facultatif (500 caractères au plus), conservé avec le rendez-vous et lisible par le patient et l''établissement seulement ; jamais publié dans un événement, écrit dans un journal ni envoyé par SMS (RG-039) ; le client invite à n''y indiquer aucune information médicale. Refus `400` `appointment.invalid_cancellation` : motif de plus de 500 caractères ; `409` `appointment.invalid_transition` : rendez-vous déjà annulé, terminé, absent ou passé (RG-041), ou modifié au même moment par une autre demande ; `404` `appointment.not_found` : inconnu ou hors portée.'
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -2204,7 +2204,7 @@ paths:
     post:
       operationId: rescheduleAppointment
       summary: Déplacer un rendez-vous vers un autre créneau
-      description: 'Le nouveau créneau est désigné comme à la réservation (`newSlot` : `professionalId`, `siteId`, `actId`, `start`, `slotId` de contrôle). Une seule transaction (RG-037, D3) : nouvelle période `booked` insérée puis ancienne supprimée ; en cas d''échec le rendez-vous initial reste intact (US-036 c1). Le rendez-vous garde son identifiant et son code, publie `appointment.rescheduled.v2` ; le nouveau créneau est du même praticien, du même acte et d''un site du même établissement, sinon `400` `appointment.invalid_slot` ; l''ancien créneau est libéré (et peut produire `appointment.slot-released`). Mêmes refus que la réservation pour le nouveau créneau (`400` `appointment.invalid_slot`, `409` `appointment.slot_unavailable` avec `alternatives`, `appointment.patient_overlap`, `appointment.not_bookable`) ; `409` `appointment.invalid_transition` si le rendez-vous n''est plus `confirmed` ; `404` `appointment.not_found`. Le déplacement par un professionnel est livré à l''itération 18 (US-042) : à cette itération, seul le patient (ou son responsable) déplace.'
+      description: 'Le nouveau créneau est désigné comme à la réservation (`newSlot` : `professionalId`, `siteId`, `actId`, `start`, `slotId` de contrôle). Une seule transaction (RG-037, D3) : nouvelle période `booked` insérée puis ancienne supprimée ; en cas d''échec le rendez-vous initial reste intact (US-036 c1). Le rendez-vous garde son identifiant et son code, publie `appointment.rescheduled.v2` ; le nouveau créneau est du même praticien, du même acte et d''un site du même établissement, sinon `400` `appointment.invalid_slot` ; l''ancien créneau est libéré (et peut produire `appointment.slot-released`). Mêmes refus que la réservation pour le nouveau créneau (`400` `appointment.invalid_slot`, `409` `appointment.slot_unavailable` avec `alternatives`, `appointment.patient_overlap`, `appointment.not_bookable`) ; `409` `appointment.invalid_transition` si le rendez-vous n''est plus `confirmed` ; `404` `appointment.not_found`. Le déplacement par un professionnel est livré à l''itération 18 (US-042) : à cette itération, seul le patient (ou son responsable) déplace : tout appelant sans compte patient reçoit `404` `appointment.not_found`. Un « nouveau » créneau identique au créneau actuel (même site, même début) est refusé `400` `appointment.invalid_slot` ; `409` `appointment.invalid_transition` aussi si le rendez-vous est modifié au même moment par une autre demande. `409` `appointment.consent_required` : le patient connecté n''a pas de consentement au traitement des données en vigueur (RG-009, US-005 c1) ; le profil n''est pas recontrôlé au déplacement. L''annulation et les lectures restent toujours possibles.'
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -2245,7 +2245,7 @@ paths:
     post:
       operationId: joinWaitlist
       summary: S'inscrire sur la liste d'attente d'un professionnel
-      description: 'Inscription par praticien (US-037), pour soi ou une personne à charge (`patientId`, `404` `appointment.patient_not_found` hors portée) ; `wantedFrom` et `wantedTo` (facultatifs) bornent la fenêtre souhaitée, l''inscription expire à `wantedTo` (RG-040). Refus `400` `appointment.invalid_waitlist_window` : `wantedTo` passé ou avant `wantedFrom` ; `409` `appointment.already_on_waitlist` : inscription active du même patient pour le même praticien. Quand une période `booked` est libérée dans la fenêtre d''un inscrit, il reçoit une offre par SMS, valable 30 minutes, **non exclusive** (D12) : voir `getWaitlistOffer`.'
+      description: 'Inscription par praticien (US-037), pour soi ou une personne à charge (`patientId`, `404` `appointment.patient_not_found` hors portée) ; `wantedFrom` et `wantedTo` (facultatifs) bornent la fenêtre souhaitée, l''inscription expire à `wantedTo` (RG-040). Refus `400` `appointment.invalid_waitlist_window` : `wantedTo` passé ou avant `wantedFrom` ; `409` `appointment.already_on_waitlist` : inscription active du même patient pour le même praticien ; `409` `appointment.consent_required` : le patient connecté n''a pas de consentement au traitement des données en vigueur (RG-009) ; `409` `appointment.profile_incomplete` avec `missingFields` : profil du patient concerné incomplet ou pas encore connu (RG-005). Le retrait d''une inscription (`leaveWaitlist`) reste toujours possible. Quand une période `booked` est libérée dans la fenêtre d''un inscrit, il reçoit une offre par SMS, valable 30 minutes, **non exclusive** (D12) : voir `getWaitlistOffer`.'
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -3545,6 +3545,16 @@ components:
           maxItems: 3
           items:
             $ref: '#/components/schemas/Slot'
+        missingFields:
+          type: array
+          description: Pour `appointment.profile_incomplete` seulement, noms des champs de profil manquants (jamais de valeur), même vocabulaire que `PatientProfile.missingFields` ; vide si le profil n'est pas encore connu du service des rendez-vous.
+          items:
+            type: string
+            enum:
+            - firstName
+            - lastName
+            - dateOfBirth
+            - gender
         conflicts:
           type: array
           description: Pour `appointment.availability_overlap` seulement, plages en conflit.
@@ -3583,7 +3593,7 @@ components:
         siteId:
           type: string
           format: uuid
-          description: Site retenu pour l'entrée (le plus proche avec une position, sinon le premier par nom) ; `location` donne sa position, absente si le site n'en a pas
+          description: Site retenu pour l'entrée (selon le tri, le plus proche ou celui de la prochaine disponibilité la plus proche, voir `searchDirectory`) ; `location` donne sa position, absente si le site n'en a pas
         location:
           $ref: '#/components/schemas/GeoPoint'
         displayName:
@@ -4710,6 +4720,11 @@ components:
           type: string
           format: date-time
           description: 'Fin du délai d''annulation gratuite (début moins `freeCancellationHours` de l''établissement, RG-036) ; au-delà, l''annulation reste possible'
+        cancellationReason:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: 'Motif libre d''annulation. Rendu par `getAppointment` seulement (patient, responsable ou établissement du rendez-vous) ; nul ou absent ailleurs, et après la suppression du compte du patient.'
         status:
           type: string
           description: 'À l''itération 16 : `confirmed` et `cancelled` ; `pending_payment` et `expired` arrivent avec le paiement (itération 17), `arrived` à `no_show` à l''itération 18'

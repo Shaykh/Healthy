@@ -70,7 +70,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Item
         {
         }
         /// <summary>
-        /// Le patient (ou son responsable, D7) lit un rendez-vous de sa portée ; un professionnel de l&apos;établissement actif (`X-Establishment-Id`, rôles de POL-151) lit ceux de son établissement. `404` `appointment.not_found` pour un rendez-vous inconnu ou hors portée (existence non révélée).
+        /// Le patient (ou son responsable, D7) lit un rendez-vous de sa portée ; un professionnel de l&apos;établissement actif (`X-Establishment-Id`, rôles de POL-151) lit ceux de son établissement. `404` `appointment.not_found` pour un rendez-vous inconnu ou hors portée (existence non révélée). C&apos;est la **seule** lecture qui rend `cancellationReason` (motif libre d&apos;annulation), au patient, à son responsable ou à l&apos;établissement du rendez-vous : jamais dans les listes, l&apos;agenda, un événement, un journal ni un SMS.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Appointment"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -97,7 +97,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Item
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Appointment.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Le patient (ou son responsable, D7) lit un rendez-vous de sa portée ; un professionnel de l&apos;établissement actif (`X-Establishment-Id`, rôles de POL-151) lit ceux de son établissement. `404` `appointment.not_found` pour un rendez-vous inconnu ou hors portée (existence non révélée).
+        /// Le patient (ou son responsable, D7) lit un rendez-vous de sa portée ; un professionnel de l&apos;établissement actif (`X-Establishment-Id`, rôles de POL-151) lit ceux de son établissement. `404` `appointment.not_found` pour un rendez-vous inconnu ou hors portée (existence non révélée). C&apos;est la **seule** lecture qui rend `cancellationReason` (motif libre d&apos;annulation), au patient, à son responsable ou à l&apos;établissement du rendez-vous : jamais dans les listes, l&apos;agenda, un événement, un journal ni un SMS.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

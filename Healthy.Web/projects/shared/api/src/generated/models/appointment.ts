@@ -21,6 +21,11 @@ export interface Appointment {
   cancellableFreeUntil?: string;
 
   /**
+   * Motif libre d'annulation. Rendu par `getAppointment` seulement (patient, responsable ou établissement du rendez-vous) ; nul ou absent ailleurs, et après la suppression du compte du patient.
+   */
+  cancellationReason?: string | null;
+
+  /**
    * Présent pour un rendez-vous `cancelled`
    */
   cancelledBy?: 'patient' | 'establishment';

@@ -36,6 +36,11 @@ export interface Problem {
    * Pour `staff.missing_document` seulement, codes des pièces manquantes, que le client traduit (`diploma`, `identity`, `order_registration`, `practice_authorisation`).
    */
   missingDocuments?: Array<string>;
+
+  /**
+   * Pour `appointment.profile_incomplete` seulement, noms des champs de profil manquants (jamais de valeur), même vocabulaire que `PatientProfile.missingFields` ; vide si le profil n'est pas encore connu du service des rendez-vous.
+   */
+  missingFields?: Array<'firstName' | 'lastName' | 'dateOfBirth' | 'gender'>;
   status: number;
   title: string;
   type?: string;

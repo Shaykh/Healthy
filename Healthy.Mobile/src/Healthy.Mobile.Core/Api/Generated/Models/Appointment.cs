@@ -30,6 +30,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public Guid? BookedByPatientId { get; set; }
         /// <summary>Fin du délai d&apos;annulation gratuite (début moins `freeCancellationHours` de l&apos;établissement, RG-036) ; au-delà, l&apos;annulation reste possible</summary>
         public DateTimeOffset? CancellableFreeUntil { get; set; }
+        /// <summary>Motif libre d&apos;annulation. Rendu par `getAppointment` seulement (patient, responsable ou établissement du rendez-vous) ; nul ou absent ailleurs, et après la suppression du compte du patient.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? CancellationReason { get; set; }
+#nullable restore
+#else
+        public string CancellationReason { get; set; }
+#endif
         /// <summary>Présent pour un rendez-vous `cancelled`</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_cancelledBy? CancelledBy { get; set; }
         /// <summary>The code property</summary>
@@ -112,6 +120,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "amountXof", n => { AmountXof = n.GetIntValue(); } },
                 { "bookedByPatientId", n => { BookedByPatientId = n.GetGuidValue(); } },
                 { "cancellableFreeUntil", n => { CancellableFreeUntil = n.GetDateTimeOffsetValue(); } },
+                { "cancellationReason", n => { CancellationReason = n.GetStringValue(); } },
                 { "cancelledBy", n => { CancelledBy = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_cancelledBy>(); } },
                 { "code", n => { Code = n.GetStringValue(); } },
                 { "end", n => { End = n.GetDateTimeOffsetValue(); } },
@@ -140,6 +149,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteIntValue("amountXof", AmountXof);
             writer.WriteGuidValue("bookedByPatientId", BookedByPatientId);
             writer.WriteDateTimeOffsetValue("cancellableFreeUntil", CancellableFreeUntil);
+            writer.WriteStringValue("cancellationReason", CancellationReason);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_cancelledBy>("cancelledBy", CancelledBy);
             writer.WriteStringValue("code", Code);
             writer.WriteDateTimeOffsetValue("end", End);

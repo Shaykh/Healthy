@@ -89,6 +89,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public List<string> MissingDocuments { get; set; }
 #endif
+        /// <summary>Pour `appointment.profile_incomplete` seulement, noms des champs de profil manquants (jamais de valeur), même vocabulaire que `PatientProfile.missingFields` ; vide si le profil n&apos;est pas encore connu du service des rendez-vous.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_missingFields?>? MissingFields { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_missingFields?> MissingFields { get; set; }
+#endif
         /// <summary>The status property</summary>
         public int? Status { get; set; }
         /// <summary>The title property</summary>
@@ -141,6 +149,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "detail", n => { Detail = n.GetStringValue(); } },
                 { "errors", n => { Errors = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors>(global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors.CreateFromDiscriminatorValue); } },
                 { "missingDocuments", n => { MissingDocuments = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "missingFields", n => { MissingFields = n.GetCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_missingFields>()?.AsList(); } },
                 { "status", n => { Status = n.GetIntValue(); } },
                 { "title", n => { Title = n.GetStringValue(); } },
                 { "type", n => { Type = n.GetStringValue(); } },
@@ -162,6 +171,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteStringValue("detail", Detail);
             writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors>("errors", Errors);
             writer.WriteCollectionOfPrimitiveValues<string>("missingDocuments", MissingDocuments);
+            writer.WriteCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_missingFields>("missingFields", MissingFields);
             writer.WriteIntValue("status", Status);
             writer.WriteStringValue("title", Title);
             writer.WriteStringValue("type", Type);
