@@ -120,4 +120,25 @@ public class PlatformRoutingTests
             route.AuthorizationPolicy.ShouldBeNull(routeId);
         }
     }
+
+    [Fact]
+    public void Given_BookingRoutes_When_ReadingProxyConfiguration_Then_OnlyBookingConditionsIsAnonymousAndGetOnly()
+    {
+        var config = LoadConfig();
+
+        var conditions = config.Routes.Single(route => route.RouteId == "booking-conditions-v1");
+        conditions.ClusterId.ShouldBe("appointment-api");
+        conditions.AuthorizationPolicy.ShouldBe("anonymous");
+        conditions.Match.Path.ShouldBe("/api/v1/booking-conditions");
+        conditions.Match.Methods.ShouldBe(new[] { "GET" });
+
+        var appointments = config.Routes.Single(route => route.RouteId == "appointments-v1");
+        appointments.ClusterId.ShouldBe("appointment-api");
+        appointments.AuthorizationPolicy.ShouldBeNull();
+
+        var waitlist = config.Routes.Single(route => route.RouteId == "waitlist-v1");
+        waitlist.ClusterId.ShouldBe("appointment-api");
+        waitlist.AuthorizationPolicy.ShouldBeNull();
+        waitlist.Match.Path.ShouldBe("/api/v1/waitlist/{**catch-all}");
+    }
 }

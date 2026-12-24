@@ -1,123 +1,37 @@
-using Healthy.Appointment.Domain.ValueObjects;
+using Healthy.Appointment.Domain.Booking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 
 namespace Healthy.Appointment.Infrastructure.Persistence.Configurations;
 
-/// <summary>
-/// Configuration EF Core de l'agrégat rendez-vous.
-/// </summary>
+/// <summary>Table <c>Appointments</c> (itération 16, D1) : double RLS (établissement et patient, avec ses personnes à charge). Le motif d'annulation est un texte libre de 500 caractères au plus (V11).</summary>
 internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<AppointmentAggregate>
 {
     public void Configure(EntityTypeBuilder<AppointmentAggregate> builder)
     {
         builder.ToTable("Appointments");
-
-        // Configure primary key
         builder.HasKey(a => a.Id);
-
-        // Configure value objects as owned entities
-        builder.OwnsOne(a => a.PatientId, patientId =>
-        {
-            patientId.Property(p => p.Value)
-                .HasColumnName("PatientId")
-                .IsRequired();
-
-            // Configure index on owned entity property
-            patientId.HasIndex(p => p.Value)
-                .HasDatabaseName("IX_Appointments_PatientId");
-        });
-
-        builder.OwnsOne(a => a.StaffId, staffId =>
-        {
-            staffId.Property(s => s.Value)
-                .HasColumnName("StaffId")
-                .IsRequired();
-
-            // Configure index on owned entity property
-            staffId.HasIndex(s => s.Value)
-                .HasDatabaseName("IX_Appointments_StaffId");
-        });
-
-        builder.OwnsOne(a => a.AppointmentTime, appointmentTime =>
-        {
-            appointmentTime.Property(at => at.StartTime)
-                .HasColumnName("StartTime")
-                .IsRequired();
-
-            appointmentTime.Property(at => at.EndTime)
-                .HasColumnName("EndTime")
-                .IsRequired();
-
-            // Configure index on owned entity property
-            appointmentTime.HasIndex(at => at.StartTime)
-                .HasDatabaseName("IX_Appointments_StartTime");
-
-            // Configure composite index for date range queries
-            appointmentTime.HasIndex(at => new { at.StartTime, at.EndTime })
-                .HasDatabaseName("IX_Appointments_DateRange");
-        });
-
-        // Configure code
-        builder.Property(a => a.Code)
-            .HasColumnName("Code")
-            .HasMaxLength(50)
-            .IsRequired();
-
-        // Configure status as a string
+        builder.Property(a => a.Code).HasMaxLength(16).IsRequired();
         builder.Property(a => a.Status)
-            .HasConversion(
-                status => status.Value,
-                value => AppointmentStatus.FromString(value).Value)
-            .HasColumnName("Status")
-            .HasMaxLength(50)
+            .HasConversion(status => status.ToWire(), wire => AppointmentStatusRules.Parse(wire))
+            .HasMaxLength(32)
             .IsRequired();
-
-        // Configure simple properties
-        builder.Property(a => a.Notes)
-            .HasColumnName("Notes")
-            .HasMaxLength(1000)
-            .IsRequired(false);
-
-        builder.Property(a => a.CancellationReason)
-            .HasColumnName("CancellationReason")
-            .HasMaxLength(500)
-            .IsRequired(false);
-
-        // Configure audit properties (from Entity base class)
-        builder.Property(a => a.CreatedAt)
-            .HasColumnName("CreatedAt")
-            .IsRequired();
-
-        builder.Property(a => a.CreatedBy)
-            .HasColumnName("CreatedBy")
-            .HasMaxLength(255)
-            .IsRequired(false);
-
-        builder.Property(a => a.UpdatedAt)
-            .HasColumnName("UpdatedAt")
-            .IsRequired();
-
-        builder.Property(a => a.UpdatedBy)
-            .HasColumnName("UpdatedBy")
-            .HasMaxLength(255)
-            .IsRequired(false);
-
-        // Configure soft delete property (from Entity base class)
-        builder.Property(a => a.DeletedAt)
-            .HasColumnName("DeletedAt")
-            .IsRequired(false);
-
-        // Configure global query filter to exclude soft-deleted entities
-        // Entities with DeletedAt != null are considered deleted
-        builder.HasQueryFilter(a => a.DeletedAt == null);
-
-        // Configure indexes for performance
-        builder.HasIndex(a => a.Code)
-            .IsUnique()
-            .HasDatabaseName("IX_Appointments_Code");
-
-        // Note: Indexes on owned entity properties are configured within the OwnsOne configuration above
+        builder.Property(a => a.PaymentMode).HasMaxLength(16).IsRequired();
+        builder.Property(a => a.Kind).HasMaxLength(24).IsRequired();
+        builder.Property(a => a.ActLabel).HasMaxLength(200).IsRequired();
+        builder.Property(a => a.ProfessionalDisplayName).HasMaxLength(300).IsRequired();
+        builder.Property(a => a.SiteName).HasMaxLength(200).IsRequired();
+        builder.Property(a => a.CancelledBy).HasMaxLength(16);
+        builder.Property(a => a.CancellationReason).HasMaxLength(AppointmentAggregate.MaxReasonLength);
+        builder.Property(a => a.Start).HasColumnType("timestamp with time zone");
+        builder.Property(a => a.End).HasColumnType("timestamp with time zone");
+        builder.Property(a => a.CancellableFreeUntil).HasColumnType("timestamp with time zone");
+        builder.Property(a => a.CreatedBy).HasMaxLength(255);
+        builder.Property(a => a.UpdatedBy).HasMaxLength(255);
+        builder.Ignore(a => a.IsActive);
+        builder.HasIndex(a => a.Code).IsUnique().HasDatabaseName("IX_Appointments_Code");
+        builder.HasIndex(a => new { a.PatientId, a.Start });
+        builder.HasIndex(a => new { a.EstablishmentId, a.ProfessionalId, a.Start });
     }
 }

@@ -119,6 +119,9 @@ public sealed class NextAvailabilityRecalculator(
             return none;
 
         var settings = await repository.GetSettingsAsync(cancellationToken);
+        if (settings is not null && settings.IsSuspendedAt(now))
+            return none;
+
         var horizonDays = settings?.BookingHorizonDays ?? SlotCalculator.DefaultHorizonDays;
         var noticeHours = settings?.MinimumNoticeHours ?? SlotCalculator.DefaultMinimumNoticeHours;
         var acts = await repository.ListActsAsync(professionalId, cancellationToken);

@@ -56,6 +56,10 @@ public sealed class PlatformEventContractTests
         ("Directory.DirectoryListingChangedIntegrationEvent", DataClassification.Public, ["DisplayName", "Kind", "Published", "TargetId"]),
         ("Compliance.CoverageCatalogImportedIntegrationEvent", DataClassification.Public, ["ConventionedEstablishmentIds", "ImportedAt", "ReferenceDate", "VersionId"]),
         ("Appointment.SlotsChangedIntegrationEvent", DataClassification.Public, ["NextAvailableAt", "ProfessionalId", "SiteId"]),
+        ("Appointment.AppointmentBookedIntegrationEvent", DataClassification.Personal, ["ActId", "AmountXof", "AppointmentId", "BookedByPatientId", "Code", "PatientId", "PaymentMode", "ProfessionalId", "SiteId", "Start"]),
+        ("Appointment.AppointmentCancelledV2IntegrationEvent", DataClassification.Personal, ["AppointmentId", "BookedByPatientId", "CancelledBy", "Code", "PatientId", "ProfessionalId", "SiteId", "Start"]),
+        ("Appointment.AppointmentRescheduledV2IntegrationEvent", DataClassification.Personal, ["AppointmentId", "BookedByPatientId", "Code", "NewStart", "OldStart", "PatientId", "ProfessionalId", "SiteId"]),
+        ("Appointment.SlotReleasedIntegrationEvent", DataClassification.Personal, ["ActId", "ExpiresAt", "OfferId", "ProfessionalId", "RecipientPatientId", "SiteId", "SlotId", "Start", "WaitlistPatientId"]),
         ("Directory.SiteChangedIntegrationEvent", DataClassification.Internal, ["Active", "Name", "SiteId"]),
     ];
 
@@ -74,14 +78,14 @@ public sealed class PlatformEventContractTests
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
 
     [Fact]
-    public void Given_PlatformEvents_When_Counting_Then_ThereAreThirtySevenAndTheyAreExactlyTheOnesOfTheNamespaces()
+    public void Given_PlatformEvents_When_Counting_Then_ThereAreFortyOneAndTheyAreExactlyTheOnesOfTheNamespaces()
     {
-        Contract.Length.ShouldBe(37);
+        Contract.Length.ShouldBe(41);
         var platform = EventsAssembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t))
             .Where(t => t.Namespace is "Healthy.Shared.IntegrationEvents.Directory" or "Healthy.Shared.IntegrationEvents.Compliance"
                         || (t.Namespace == "Healthy.Shared.IntegrationEvents.Patient" && t.Name is not ("PatientCreatedIntegrationEvent" or "PatientUpdatedIntegrationEvent"))
-                        || t.Name == "SlotsChangedIntegrationEvent"
+                        || t.Namespace == "Healthy.Shared.IntegrationEvents.Appointment"
                         || (t.Namespace == "Healthy.Shared.IntegrationEvents.Staff" && t.Name is not ("StaffCreatedIntegrationEvent" or "StaffUpdatedIntegrationEvent")))
             .Select(t => $"{t.Namespace!["Healthy.Shared.IntegrationEvents.".Length..]}.{t.Name}")
             .Order(StringComparer.Ordinal);
@@ -106,6 +110,19 @@ public sealed class PlatformEventContractTests
 
         attribute.ShouldNotBeNull(type);
         attribute.Classification.ShouldBe(Contract.Single(c => c.Type == type).Classification, type);
+    }
+
+    [Theory]
+    [InlineData("Appointment.AppointmentBookedIntegrationEvent")]
+    [InlineData("Appointment.AppointmentCancelledV2IntegrationEvent")]
+    [InlineData("Appointment.AppointmentRescheduledV2IntegrationEvent")]
+    [InlineData("Appointment.SlotReleasedIntegrationEvent")]
+    public void Given_AppointmentEvent_When_ReadingPublicProperties_Then_NoReasonPhoneNameSpecialtyOrFreeText(string type)
+    {
+        // Catalogue § 4 et § 6.3 : ni motif d'annulation (texte libre, V11), ni téléphone, nom, spécialité ou libellé dans un événement de rendez-vous.
+        var forbidden = new[] { "Reason", "CancellationReason", "Phone", "Name", "DisplayName", "Label", "ActLabel", "Specialty", "Notes", "Email" };
+
+        OwnProperties(Resolve(type)).ShouldNotContain(property => forbidden.Contains(property), type);
     }
 
     [Fact]

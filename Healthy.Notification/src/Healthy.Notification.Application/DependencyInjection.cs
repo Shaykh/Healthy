@@ -5,7 +5,6 @@ using Healthy.Notification.Application.IntegrationEvents;
 using Healthy.Notification.Application.Sms;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
-using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
@@ -31,12 +30,6 @@ public static class DependencyInjection
         // Integration event handlers
         services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<InvoiceCreatedIntegrationEvent>, InvoiceCreatedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentCancelledIntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>, AppointmentCompletedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentCreatedIntegrationEvent>, AppointmentCreatedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentConfirmedIntegrationEvent>, AppointmentConfirmedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentRescheduledIntegrationEvent>, AppointmentRescheduledIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentNoShowIntegrationEvent>, AppointmentNoShowIntegrationEventHandler>();
 
         // E-mails (D8) : projections, alertes à l'équipe de vérification et envoi dédupliqué
         services.AddScoped<IEmailDispatcher, EmailDispatcher>();

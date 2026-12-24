@@ -2,7 +2,7 @@
 
 **Goal:** Une patiente réserve un créneau pour elle ou pour un proche (paiement sur place), le retrouve dans « Mes rendez-vous », l'annule ou le déplace, s'inscrit sur une liste d'attente, reçoit la confirmation, les rappels et les offres par SMS et dans l'application, et choisit ses rappels ; le praticien et le secrétariat voient enfin les rendez-vous dans l'agenda et peuvent en annuler ; un professionnel se connecte sur téléphone sans saisir de code TOTP (clé d'accès) et s'enrôle au TOTP sans scanner son propre écran.
 **Architecture:** **Appointment** remplace l'ancien agrégat par le rendez-vous de la plateforme (table `appointments`, cycle de vie § 3 des spécifications), posé sur les **périodes occupées** de l'itération 15 : une réservation insère une période `booked` sous la contrainte d'exclusion `slots_no_overlap` (RG-032, RG-033), dans la même transaction que le rendez-vous ; double portée RLS (établissement pour les professionnels, **patient et personnes à charge** pour la patiente) ; projections nouvelles (responsables, fiches publiées) ; événements `appointment.*` de la plateforme par l'outbox. **Notification** planifie confirmations, rappels et offres (SMS par `ISmsSender`, simulateur vers Mailpit), tient les notifications de l'application et les préférences. **Keycloak** : thème de connexion du realm `professionals` et clés d'accès WebAuthn.
-**Tech Stack:** .NET 10, ASP.NET Core, EF Core + Npgsql, PostgreSQL 19 (`btree_gist`, contraintes d'exclusion partielles), RabbitMQ (outbox), xUnit, Shouldly, Moq, Testcontainers ; Angular 22.3, Angular Material, Vitest ; .NET MAUI 10 ; Keycloak 26.8.3 (thème FreeMarker, WebAuthn), Java 21 ; GitHub Actions ; k3s de recette.
+**Tech Stack:** .NET 10, ASP.NET Core, EF Core + Npgsql, PostgreSQL 19 (`btree_gist`, contraintes d'exclusion partielles), RabbitMQ (outbox), xUnit, Shouldly, Moq, Testcontainers ; Angular 22.3, Angular Material, Vitest ; .NET MAUI 10 ; Keycloak 26.8.4 (thème FreeMarker, WebAuthn ; montée de correctif D21), Java 21 ; GitHub Actions ; k3s de recette.
 **Reference executable:** `Healthy.Appointment/`, `Healthy.Notification/`, `Healthy.Billing/` (retrait des consommateurs de l'ancien modèle), `Healthy.Shared/`, `Healthy.Gateway/`, `Healthy.Web/projects/{shared,patient-web,pro-portal}/`, `Healthy.Mobile/src/Healthy.Mobile.{Core,UI,Patient,Pro}/`, `Healthy.Keycloak/` et `docker/keycloak/` (realm `professionals`), `deploy/`, `Healthy.E2E/` ; contrats : [`openapi.yaml`](../docs/api-reference/openapi.yaml) (tags Rendez-vous, Notifications) ; [catalogue](../docs/events/catalogue-evenements.md) § 4 et § 6.2 ; [spécifications « Rendez-vous »](../docs/cadrage/HEALTHY-Specifications-Fonctionnelles-RendezVous.md) (US-031 à US-038, US-045, US-046 ; RG-032 à RG-041, RG-043, RG-045, RG-048, RG-049 ; § 3 cycle de vie ; § 5 écrans) ; [spécifications « Comptes »](../docs/cadrage/HEALTHY-Specifications-Fonctionnelles-Comptes.md) (RG-004) ; [sécurité](../docs/cadrage/HEALTHY-Securite.md) § 2.2, 2.4, 3 (`self-or-guardian`) et 4 (POL-102, POL-120, POL-150 à POL-153) ; [DAT](../docs/cadrage/HEALTHY-Architecture-Technique.md) § 7 et 9 ; [guide de conception](../docs/cadrage/HEALTHY-Guide-Conception-Technique.md) A.1 à A.12, B.2, C ; charte (composants AppointmentCard, SmsMessage, SlotPicker, [Healthy.DesignSystem](../Healthy.DesignSystem/README.md)).
 
 ## Analyse de l'itération 15 et de l'existant
@@ -51,6 +51,7 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 | D18 | **Jeu de recette étendu** : volet réservation du jeu `Seed` (un patient avec une personne à charge, trois rendez-vous futurs avec un praticien, un rendez-vous passé, une inscription en liste d'attente, un établissement sans paiement sur place, une fiche non publiée), par l'API et idempotent ; parcours E2E `BookingJourneyE2ETests`. | Recette manuelle et E2E de bout en bout. |
 | D19 | **Pile, CI et documentation** : projet d'intégration de Notification au job `integration` s'il n'y est pas (vérifier) ; seuils de couverture relevés (cliquet) ; `CLAUDE.md` (réservation, double portée RLS, rappels, liste d'attente, thème et WebAuthn), `README.md`, `docs/RUNBOOKS.md` (perte des données de l'ancien modèle, rattrapage des projections nouvelles, rappels en échec, simulateur SMS en mode échec, retrait d'une clé d'accès), README d'Appointment et de Notification, `Healthy.Keycloak/README.md`, DAT § 7 (tables `appointments`, `guardianships`, `listings`, `waitlist_entries`, `waitlist_offers` ; Notification : `scheduled_notifications`, `notification_preferences`). | Règles de `CLAUDE.md`. |
 | D20 | **Traçabilité** : matrice complétée (US-031 à US-038, US-045, US-046 ; US-031 c2 et US-035 c1 et c2 renvoyés à l'itération 17 ; US-039 c2 volet secrétariat et US-042 à l'itération 18 ; US-040 c1 et US-041 c2 passés à « bout en bout »). | Adaptation P3. |
+| D21 | **Keycloak 26.8.4, correctif de sécurité de l'image de base** (décision de l'utilisateur du 24/12/2026 ; analyse `analyse-keycloak-26.8.4.md` du même jour) : le scan Trivy bloquant de l'image `keycloak` (`images.yml`, `--severity CRITICAL,HIGH --ignore-unfixed --exit-code 1`) signale 11 vulnérabilités HIGH corrigées dans les paquets système Red Hat 9.9 de `quay.io/keycloak/keycloak:26.8.3` (glibc, nss et nspr, sqlite-libs), toutes les jar à 0 ; le tag 26.8.3 n'est pas reconstruit (digest `d4b6ba7b…` inchangé) et la base minimale n'a pas de gestionnaire de paquets. Montée **en une fois** vers 26.8.4 épinglée par digest (`sha256:d6fa62cd…`, relevé le 24/12/2026) : image de base, `keycloak.version`, `keycloak.image` et valeurs par défaut des tests d'intégration du fournisseur ; `Healthy.Keycloak/README.md`, `docs/RUNBOOKS.md` (titre et image 26.8.x, procédure inchangée) et `CLAUDE.md` alignés ; documents historiques (plans, notes et revues des itérations 14 et 15, DAT § « réalisé à l'itération 14 ») inchangés ; aucune migration de données (realms réimportés, `docker-compose.yml` et manifestes k8s sans référence de version) ; commit séparé. **Avant la Task 9**, pour ne valider le thème et les flux qu'une fois. Repli, non retenu a priori : garder 26.8.3 et mettre à jour les paquets système par une étape `ubi9` (`dnf --installroot`) ; une exception d'audit est exclue (correctif disponible, glibc et sqlite). | Publication de l'image Keycloak et PR de l'itération bloquées par `scan (keycloak)` tant que la base n'est pas corrigée ; une version de correctif ne change pas l'API des SPI, mais le fournisseur se recompile contre la version exacte (`Healthy.Keycloak/README.md`). |
 
 ## Livrables
 
@@ -64,6 +65,7 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 | Gateway | routes nouvelles, tests | D17 |
 | Web | `patient-web` (réservation, Mes rendez-vous, liste d'attente, offre, notifications, préférences, `.ics`), `pro-portal` (rendez-vous de l'agenda, annulation), `shared` (AppointmentCard) | D9, D13, D14 |
 | Mobile | `Healthy.Mobile.{Core,UI,Patient}` (mêmes écrans, cache daté, calendrier) ; `Healthy.Mobile.Pro` (rendez-vous de l'agenda) | D9, D13, D14 |
+| Keycloak 26.8.4 | `docker/keycloak/Dockerfile`, `Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml`, tests d'intégration du fournisseur (`KeycloakFixture`, `SendCeilingsIT`, `SimulatorDisabledIT`), `Healthy.Keycloak/README.md`, `docs/RUNBOOKS.md`, `CLAUDE.md` | D21 |
 | Keycloak | `Healthy.Keycloak/` (thème `seneya-pro`, page TOTP), `docker/keycloak/realm-professionals.json` (thème, WebAuthn, flux), `deploy/scripts/build-recette-realms.py` ; gabarit de l'e-mail d'invitation (Notification) | D15, D16 |
 | E2E et données | `Healthy.E2E/` (`Seed` étendu, `BookingJourneyE2ETests`) | D18 |
 | Documentation | `CLAUDE.md`, `README.md`, `docs/RUNBOOKS.md`, README des services et de Keycloak, DAT | D19 |
@@ -135,19 +137,19 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 
 **Files:** `Healthy.Appointment/src/{Domain,Application,Infrastructure,Api}/…` (agrégat `Appointment` de la plateforme et cycle de vie, projections `guardianships` et `listings`, portée patient, commandes `Book`, `Cancel`, `Reschedule`, requêtes `ListMine`, `Get`, `GetBookingConditions`) ; migration `AddBooking` (table `appointments`, contrainte `appointments_patient_no_overlap`, RLS double, suppression de l'ancienne table) ; `Healthy.Shared` et `Healthy.Billing` (ancien modèle retiré) ; `CqrsConventions`, `FromServicesResolutionTests`, `ContractCoverageTests`, `legacy-endpoints.txt`.
 
-- [ ] **Step 1:** tests rouges : cycle de vie (transitions permises et refusées, RG-041) ; CT-16-001, 003, 004, 006, 007, 023 ; consommateurs idempotents et rejouables ; portée patient figée.
-- [ ] **Step 2:** retirer l'ancien modèle (D1) ; tests de Billing et Notification ajustés, suppression justifiée dans la note.
-- [ ] **Step 3:** migration, projections, réservation (verrou consultatif par patient, contrainte d'exclusion, `alternatives`), conditions, lecture.
-- [ ] **Step 4:** annulation (patient, établissement) et déplacement en une transaction ; événements `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2` par l'outbox, tests de contrat.
+- [x] **Step 1:** tests rouges : cycle de vie (transitions permises et refusées, RG-041) ; CT-16-001, 003, 004, 006, 007, 023 ; consommateurs idempotents et rejouables ; portée patient figée.
+- [x] **Step 2:** retirer l'ancien modèle (D1) ; tests de Billing et Notification ajustés, suppression justifiée dans la note.
+- [x] **Step 3:** migration, projections, réservation (verrou consultatif par patient, contrainte d'exclusion, `alternatives`), conditions, lecture.
+- [x] **Step 4:** annulation (patient, établissement) et déplacement en une transaction ; événements `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2` par l'outbox, tests de contrat.
 
 ### Task 5: Appointment, liste d'attente, suspensions et agenda (D9, D10, D12, D17)
 
 **Files:** `Healthy.Appointment/src/…` (`waitlist_entries`, `waitlist_offers`, tâche périodique des offres, consommateurs de suspension, rendez-vous dans `getAgenda`, RG-045 sur de vrais rendez-vous) ; `Healthy.Gateway/…` et tests.
 
-- [ ] **Step 1:** tests rouges : CT-16-017 (horloge simulée), 021 (volet service), 022, 024 (volet Appointment).
-- [ ] **Step 2:** liste d'attente (inscription, lecture, retrait, offres séquentielles, `appointment.slot-released`, `getWaitlistOffer`, réservation avec `waitlistOfferId`).
-- [ ] **Step 3:** suspensions ; agenda avec rendez-vous ; refus de blocage avec la liste réelle.
-- [ ] **Step 4:** routes de la Gateway (D17).
+- [x] **Step 1:** tests rouges : CT-16-017 (horloge simulée), 021 (volet service), 022, 024 (volet Appointment).
+- [x] **Step 2:** liste d'attente (inscription, lecture, retrait, offres séquentielles, `appointment.slot-released`, `getWaitlistOffer`, réservation avec `waitlistOfferId`).
+- [x] **Step 3:** suspensions ; agenda avec rendez-vous ; refus de blocage avec la liste réelle.
+- [x] **Step 4:** routes de la Gateway (D17).
 - [ ] **Step 5:** **point d'arrêt 2** (tâches 4 et 5).
 
 ### Task 6: Notification (D11)
@@ -199,6 +201,34 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 - [ ] **Step 2:** campagne de recette sur le cluster k3s (web patient, portail pro) et sur téléphone en USB (application Patient, Seneya Pro, clé d'accès).
 - [ ] **Step 3:** **point d'arrêt 5** (tâche 11), revue de fin d'itération, PR.
 
+### Task 12: Keycloak 26.8.4, correctif de l'image (D21)
+
+Exécutée au **point d'arrêt 2**, après les tâches 4 et 5 (passes WSL l'une après l'autre : la machine virtuelle WSL du poste a 7 Go), et **avant la Task 9**. Numérotée 12 pour ne pas renuméroter les tâches existantes.
+
+**Files:**
+- Modify: `docker/keycloak/Dockerfile` (ligne `FROM`), `Healthy.Keycloak/healthy-keycloak-sms-otp/pom.xml` (`keycloak.version`, `keycloak.image`), `Healthy.Keycloak/healthy-keycloak-sms-otp/src/test/java/ci/healthy/keycloak/it/{KeycloakFixture,SendCeilingsIT,SimulatorDisabledIT}.java` (image par défaut), `Healthy.Keycloak/README.md` (version, digest abrégé, tableau des dépendances `org.keycloak:*`), `docs/RUNBOOKS.md` (titre et image 26.8.x), `CLAUDE.md` (« Keycloak 26.8.4 »), note de l'itération
+- Check (sans modification attendue): `docker-compose.yml`, `deploy/k8s/overlays/recette/kustomization.yaml`, `docker/keycloak/realm-*.json`, `.github/dependabot.yml`
+
+- [x] **Step 1: Constat rouge**
+Relever de nouveau le digest (`docker buildx imagetools inspect quay.io/keycloak/keycloak:26.8.4`) ; s'il diffère de `sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165`, prendre le nouveau et le consigner. Scanner l'image finale **actuelle** (26.8.3) avec la commande de `images.yml` (ci-dessous) : `exit 1`, 11 HIGH, consigné dans la note. Lire les notes de version 26.8.4 (release GitHub `keycloak/keycloak`) : SPI, authenticators, thèmes FreeMarker, WebAuthn, import des realms ; résultat consigné.
+
+- [x] **Step 2: Montée en une fois**
+Remplacer toutes les références de version et de digest (`git grep -n "26\.8\.3"` et `git grep -n d4b6ba7b` hors documents historiques : vides ensuite) ; fins de ligne préservées.
+
+- [x] **Step 3: Vérifier**
+Run (sous WSL, copie sans `target/`, `bin/`, `obj/`) :
+```
+cd Healthy.Keycloak/healthy-keycloak-sms-otp && ./mvnw -B clean verify
+docker build -f docker/keycloak/Dockerfile -t healthy/keycloak:dev .
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy@sha256:<digest de images.yml> image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 healthy/keycloak:dev
+dotnet test Healthy.Staff/Healthy.Staff.slnx --filter "Category=Integration"
+dotnet test Healthy.Patient/Healthy.Patient.slnx --filter "Category=Integration"
+docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build && dotnet test Healthy.E2E/Healthy.E2E.slnx   # E2E__AuthMode=Keycloak
+```
+Expected: tous les tests JUnit et d'intégration du fournisseur verts ; scan `exit 0` ; intégrations Staff et Patient (claims, `healthy-staff-admin`, `healthy-patient-admin`) et E2E verts. Un échec de compilation ou de test du fournisseur : arrêt, écart consigné, retour à l'utilisateur (repli de D21).
+
+- [ ] **Step 4:** commit séparé proposé à l'utilisateur (`fix(keycloak): upgrade to Keycloak 26.8.4 to clear base image CVEs`, corps `Iteration 16 (task 12)`) ; après la fusion dans `develop`, run `images` vert pour les 16 composants (Keycloak compris) puis nouveau digest de `healthy-keycloak` déployé par Flux sur la recette (constat à la Task 11).
+
 ## Dépendances
 
 - **Itération 15** : périodes occupées, contrainte d'exclusion, créneaux calculés à identifiant déterministe, agenda ; **itération 14** : fiches publiques, `directory.listing-changed` ; **itération 13** : personnes à charge et leurs événements, `patient_contacts`, simulateur SMS ; **itération 12** : paramètres d'établissement (délai d'annulation, paiement sur place, rappels), e-mail d'invitation ; **itération 11** : realm `professionals`, POL-1xx, `IAccessGuard`.
@@ -216,7 +246,7 @@ Livrer US-031 à US-038, US-045 et US-046 (paiement sur place), les rendez-vous 
 6. L'agenda montre les rendez-vous avec leur statut ; l'établissement annule un rendez-vous ; un blocage sur des rendez-vous est refusé avec leur liste (US-040, US-041, RG-038, RG-045).
 7. Un professionnel s'enrôle au TOTP depuis son téléphone sans scanner son propre écran et se connecte au portail pro et à Seneya Pro par une clé d'accès sans saisir de code (ANO-15-014).
 8. L'ancien modèle de rendez-vous a disparu (routes, événements, consommateurs) ; chaque table nouvelle est isolée (test croisé établissement et patient) ; chaque route respecte son `x-policy` ; chaque événement publié est conforme à sa fiche.
-9. Aucun test existant supprimé ou affaibli sans justification écrite ; couverture au-dessus du cliquet ; CI verte.
+9. Aucun test existant supprimé ou affaibli sans justification écrite ; couverture au-dessus du cliquet ; CI verte, y compris le run `images` des 16 composants (scan Trivy de l'image Keycloak à 0, D21).
 
 ## Tests et validations
 
@@ -235,6 +265,7 @@ docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build &&
 kustomize build deploy/k8s/overlays/recette | kubeconform -strict -summary
 bash deploy/scripts/smoke-recette.sh https://<hôte de recette>
 git status --porcelain   # vide après régénération des clients
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy@sha256:<digest de images.yml> image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 healthy/keycloak:dev   # sous WSL, D21
 bash scripts/ci-local/ci-local.sh   # avant la PR
 ```
 
@@ -244,12 +275,14 @@ Validation documentaire : `CLAUDE.md`, `README.md`, `RUNBOOKS.md`, README d'Appo
 
 | Risque | Impact | Mitigation |
 | --- | --- | --- |
-| Charge très supérieure au découpage (8 j/h) : réservation, liste d'attente, notifications planifiées, écrans web et mobiles, retrait de l'ancien modèle, Keycloak | Élevé | Réestimée à **≈ 17 j/h** (≈ 5 Appointment, ≈ 2,5 Notification, ≈ 3 web, ≈ 3 mobile, ≈ 2 Keycloak, ≈ 1,5 recette et documentation) ; paiement en ligne laissé à l'itération 17 (D5) ; points ouverts 4 et 5 pour réduire ; un lot non terminé est reporté et consigné plutôt que livré incomplet |
+| Charge très supérieure au découpage (8 j/h) : réservation, liste d'attente, notifications planifiées, écrans web et mobiles, retrait de l'ancien modèle, Keycloak | Élevé | Réestimée à **≈ 17,5 j/h** (dont ≈ 0,5 pour Keycloak 26.8.4, D21) (≈ 5 Appointment, ≈ 2,5 Notification, ≈ 3 web, ≈ 3 mobile, ≈ 2 Keycloak, ≈ 1,5 recette et documentation) ; paiement en ligne laissé à l'itération 17 (D5) ; points ouverts 4 et 5 pour réduire ; un lot non terminé est reporté et consigné plutôt que livré incomplet |
 | Double portée RLS de `appointments` mal posée (fuite entre patients ou établissements) | Élevé | Portée patient nommée et figée, tests croisés établissement et patient, contexte d'établissement posé par le handler depuis le créneau |
 | Concurrence (réservations, déplacement, limite de 3) | Élevé | Contraintes d'exclusion, verrou consultatif par patient, tests de concurrence |
 | Rappels manqués ou en double (redémarrage, rejeu) | Moyen | Table planifiée, `SKIP LOCKED`, clé unique par rendez-vous et échéance, rejeu idempotent, horloge simulée dans les tests |
 | Clés d'accès dans l'onglet personnalisé de Seneya Pro (prise en charge du navigateur, identifiant de partie de confiance, TLS de recette) | Moyen | Vérification manuelle en tête de la Task 9 ; TOTP conservé en secours ; repli consigné (clé d'accès au portail pro seulement) si l'onglet ne la prend pas en charge |
 | Perte des données de développement de l'ancien modèle | Faible | Aucune donnée de production ; consigné dans le runbook ; le jeu `Seed` recrée les rendez-vous |
+| Image Keycloak bloquée par le scan Trivy (CVE du système de base, tag 26.8.3 non reconstruit) | Élevé (publication de l'image et recette bloquées, PR rouge) | Montée vers 26.8.4 au point d'arrêt 2 (D21, Task 12), avant la Task 9 ; repli par mise à jour des paquets (`ubi9`) si le fournisseur ne passe pas |
+| Récidive : nouvelle CVE du système de base de l'image Keycloak (pas de `apk upgrade`, Dependabot ne suit pas `org.keycloak:*`) | Moyen | Hors périmètre ; veille à décider avec l'utilisateur (scan planifié de `images.yml` ou suivi de l'image de base) |
 | Agenda sans nom de patient jusqu'à l'itération 18 | Faible | Code et statut affichés, décision consignée (D9, point ouvert 3) |
 
 ## Décision de sortie
@@ -261,7 +294,7 @@ L'itération est close quand les critères 1 à 9 sont remplis, la recette joué
 | Point d'arrêt | Tâches | Contenu |
 | --- | --- | --- |
 | 1 | 1 à 3 | Trace, recette, **contrat** (OpenAPI, catalogue, sécurité, DAT, clients régénérés) : validation de l'utilisateur avant tout code de service |
-| 2 | 4 et 5 | Rendez-vous, réservation, annulation, déplacement, liste d'attente, suspensions, agenda, Gateway ; ancien modèle retiré |
+| 2 | 4, 5 et 12 | Rendez-vous, réservation, annulation, déplacement, liste d'attente, suspensions, agenda, Gateway ; ancien modèle retiré ; **Keycloak 26.8.4** (correctif de l'image, D21, commit séparé) |
 | 3 | 6 | Notification : SMS, rappels, préférences, notifications de l'application |
 | 4 | 7 à 10 | Web patient, portail pro, applications mobiles, Keycloak (TOTP, clés d'accès), jeu de recette et E2E |
 | 5 | 11 | Documentation, campagne, revue de fin, PR |
@@ -284,3 +317,4 @@ Chaque point d'arrêt : implémenteur neuf (Sonnet), avec un point d'avancement 
 | --- | --- |
 | 24/12/2026 | Plan rédigé (D1 à D20, ≈ 17 j/h) ; points ouverts 1 à 5 soumis à l'utilisateur |
 | 24/12/2026 | Points ouverts tranchés par l'utilisateur : (1) ancien agrégat retiré (D1) ; (2) paiement sur place seul (D5) ; (3) « Patient » et code dans l'agenda jusqu'à l'itération 18 (D9) ; (5) clés d'accès sans mot de passe ni TOTP (D16) ; (4) offre non exclusive retenue par défaut (D12) |
+| 24/12/2026 | Ajout de D21 et de la Task 12 (Keycloak 26.8.4) : scan Trivy de l'image Keycloak en échec (11 HIGH du système de base Red Hat 9.9), décision de l'utilisateur ; exécution au point d'arrêt 2, avant la Task 9 ; charge ≈ 17,5 j/h |

@@ -109,16 +109,10 @@ Règles de domaine :
 
 ## Événements d'intégration
 
-Le service publie sept événements, écrits dans l'outbox (`IOutboxWriter`) ; il en consomme six depuis l'itération 15. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
+Le service publie `appointment.slots-changed` et, depuis l'itération 16, `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2` et `appointment.slot-released` (ancien modèle et ses six événements retirés, D1), écrits dans l'outbox (`IOutboxWriter`) ; il consomme les événements listés plus bas. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
 
 | Routing key | Déclencheur | Consommateurs |
 | --- | --- | --- |
-| `appointment.created` | Création | Notification |
-| `appointment.confirmed` | Confirmation | Notification |
-| `appointment.rescheduled` | Report | Notification |
-| `appointment.cancelled` | Annulation | Notification, Billing |
-| `appointment.completed` | Rendez-vous terminé | Notification, Billing |
-| `appointment.noshow` | Absence du patient | Notification |
 | `appointment.slots-changed` | Changement de la prochaine disponibilité d'un praticien sur un site (plage, blocage, projection, tâche horaire) ; **publié seulement si la valeur change** | Directory (`next_available_at`) |
 
 Consommés (projections de l'agenda, files `appointment.<routing key>`) : `staff.act-changed`, `staff.membership-changed`, `staff.professional-suspended`, `staff.professional-profile-changed`, `directory.establishment-settings-changed` et `directory.site-changed`. Les sites existants avant la mise en service du consommateur se rattrapent par `dotnet Healthy.Directory.Api.dll publish-sites`.

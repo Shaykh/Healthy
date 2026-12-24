@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace Healthy.Appointment.IntegrationTests.Agenda;
 
 /// <summary>
-/// Authentification de test d'Appointment : le jeton de Keycloak est remplacé par des en-têtes (<c>X-Test-Sub</c>, <c>X-Test-Roles</c>, <c>X-Test-Professional</c> :
+/// Authentification de test d'Appointment : le jeton de Keycloak est remplacé par des en-têtes (<c>X-Test-Sub</c>, <c>X-Test-Roles</c>, <c>X-Test-Patient</c> : claim <c>patient_id</c>, <c>X-Test-Professional</c> :
 /// claim <c>professional_id</c>, <c>X-Test-Establishments</c> : JSON du claim <c>establishments</c>).
 /// </summary>
 public sealed class AgendaTestAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
@@ -30,6 +30,8 @@ public sealed class AgendaTestAuthenticationHandler(IOptionsMonitor<Authenticati
         var claims = new List<Claim> { new("sub", sub.ToString()), new(ClaimTypes.Name, sub.ToString()) };
         if (Request.Headers.TryGetValue("X-Test-Roles", out var roles))
             claims.AddRange(roles.ToString().Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(r => new Claim(ClaimTypes.Role, r)));
+        if (Request.Headers.TryGetValue("X-Test-Patient", out var patient))
+            claims.Add(new Claim("patient_id", patient.ToString()));
         if (Request.Headers.TryGetValue("X-Test-Professional", out var professional))
             claims.Add(new Claim("professional_id", professional.ToString()));
         if (Request.Headers.TryGetValue("X-Test-Establishments", out var establishments))

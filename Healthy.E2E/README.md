@@ -43,15 +43,14 @@ Les réglages se lisent, par ordre de priorité : variable d'environnement `E2E_
 Tous les tests s'exécutent séquentiellement (une seule collection, une fixture partagée), sur la pile complète.
 
 - Santé de la Gateway : `GET /health` répond 200 et chaque backend est `Healthy` ; `GET /health/live` répond 200.
-- Relais Gateway vers API (requêtes authentifiées) : `GET /api/invoices`, `/api/v1/invoices`, `/api/patients`, `/api/staff`, `/api/items`, `/api/appointments/patient/{id}`, `/api/medicalrecords/patient/{id}` et `/api/notifications?targetId={id}` répondent 200 en JSON (Appointment, MedicalRecords et Notification n'ont pas de liste à la racine).
+- Relais Gateway vers API (requêtes authentifiées) : `GET /api/invoices`, `/api/v1/invoices`, `/api/patients`, `/api/staff`, `/api/items`, `/api/medicalrecords/patient/{id}` et `/api/notifications?targetId={id}` répondent 200 en JSON (MedicalRecords et Notification n'ont pas de liste à la racine) ; `GET /api/v1/appointments/mine` répond 200 en JSON avec un jeton du realm `patients` (itération 16).
 - Route inconnue (par exemple `GET /api/nonexistent`) : 404.
 - Forme de la réponse des factures : le JSON a les propriétés `items`, `page`, `pageSize` et `totalCount`.
 - ProblemDetails : un patient inconnu donne 404 `application/problem+json` avec `status` et `detail`.
 - Identifiant de corrélation : `X-Correlation-ID` envoyé est renvoyé identique dans la réponse.
 - Authentification : sans jeton, 401 (Keycloak) ou 200 (Development) ; jeton invalide, 401 (Keycloak) ou 200 (Development) ; jeton valide, 200.
 - CRUD patient : POST, GET par identifiant, PUT, DELETE, puis GET 404.
-- Parcours inter-services : création d'un patient et d'un membre du personnel, puis d'un rendez-vous, puis lecture des rendez-vous du patient.
-- Parcours par événements : rendez-vous confirmé puis terminé, puis facture brouillon visible par la Gateway en 15 secondes au plus.
+- Parcours inter-services (itération 16) : praticien publié par l'API (compte, profil, justificatifs, établissement, site, acte), plage, attente de la publication de la fiche dans la projection `listings` d'Appointment (D8, sondage borné), patient inscrit par code SMS, réservation `POST /api/v1/appointments`, puis lecture par `GET /api/v1/appointments/mine`.
 - Plateforme (itération 12, CT-12-022) : parcours 3.2 de bout en bout (`PlatformJourneyE2ETests`) : compte créé dans le realm `professionals` par le client `healthy-staff-admin`, profil, claims `professional_id` et `establishments` rafraîchis par la synchronisation de Staff, justificatifs déposés par la Gateway vers Compliance (MinIO), vérification par `platform-verifier`, établissement, site, acte, vérification de l'établissement jusqu'à l'état `published`, e-mails lus par l'API de Mailpit (`E2E:MailpitBaseUrl`, `http://localhost:8025` par défaut ; `E2E:StaffAdminSecret` pour le secret de développement) ; routes de la plateforme sans jeton : 401.
 - Résilience : `docker compose stop billing-api` donne `/health` 503, puis 200 après `start` ; `pause billing-api` (backend lent) donne 504 après le délai d'activité du cluster (30 s), puis la pile est rétablie par `unpause`.
 

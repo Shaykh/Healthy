@@ -74,7 +74,9 @@ Décisions du plan (voir « Choix de cadrage » du plan, reprises telles quelles
 | Task 1 : trace de réalisation | Steps 1 à 3 faits |
 | Task 2 : cahier de recette | Step 1 fait |
 | Task 3 : contrat | Steps 1 à 4 faits ; **Step 5 (point d'arrêt 1) : validation de l'utilisateur en attente** |
-| Tasks 4 à 11 | À faire |
+| Task 4 : Appointment, réservation | Steps 1 à 4 faits |
+| Task 5 : liste d'attente, suspensions, agenda | Steps 1 à 4 faits ; **Step 5 (point d'arrêt 2) : validation de l'utilisateur en attente** |
+| Tasks 6 à 11 | À faire |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 16
 
@@ -166,3 +168,188 @@ Choix **non fixés par le plan**, pris au plus près des routes existantes ; à 
 | idem Shared | 61, 61, 144, 121, 502 réussis |
 | idem Gateway | 88 réussis (après l'entrée `NotYetRouted`) ; 1 échec avant, voir écarts |
 | `git status --porcelain` | Documents (`openapi.yaml`, catalogue, sécurité, DAT, plan, note, cahier, matrice, README), clients générés, un test de la Gateway |
+
+## Avancement Task 4 : Appointment, rendez-vous et réservation
+
+### Livré
+
+- **Shared** : quatre événements (`AppointmentBookedIntegrationEvent`, `AppointmentCancelledV2IntegrationEvent`, `AppointmentRescheduledV2IntegrationEvent`, `SlotReleasedIntegrationEvent`, V10 : `BookedByPatientId` dans les trois premiers) ; les six anciens `Appointment*IntegrationEvent` sont retirés (`git rm`) ; `PlatformEventContractTests`, `EventClassificationRulesTests`, `IntegrationEventConsumerBuilderTests` ajustés.
+- **Retrait de l'ancien modèle (D1)** : agrégat, routes `/api/appointments` historiques, commandes, requêtes, DTO, événements de domaine et tests de l'ancien modèle (Appointment) ; six consommateurs de Notification et deux de Billing avec leurs tests, enregistrements DI et files ; fiches « Appointment » retirées du catalogue (§ 2.1, 2.2, 2.3, § 4) et du `README.md`. `legacy-endpoints.txt` ne garde que les trois lignes `/health` (plafond 9 vers 3), `legacy-policies.txt` ne garde que ses commentaires (plafond 5 vers 0).
+- **Domaine** : `Appointment` (`Book`, `Cancel`, `Reschedule`, statuts et transitions RG-041), `AppointmentCode`, `BookingErrors` (codes `appointment.*` du contrat), `ListingEntry`, `WaitlistEntry`, `WaitlistOffer`, ports (`IAppointmentRepository`, `IListingRepository`, `IWaitlistRepository`, `IWaitlistOfferGate`, `IGuardianshipDirectory`, `IPatientLock`).
+- **Application** : `BookingPlanner` (contrôle du créneau par trois passes de `SlotCalculator`, `alternatives` au plus trois), commandes `BookAppointment`, `CancelAppointment`, `RescheduleAppointment`, requêtes `ListMyAppointments`, `GetAppointment`, `GetBookingConditions`, gestionnaires d'événements de domaine vers l'outbox (`appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`), consommation de `directory.listing-changed` ; `ListAvailableSlots` exige des fiches publiées et des paramètres non suspendus.
+- **Infrastructure** : migration `20261224113158_AddBooking` (table `Appointments` refondue sous **deux politiques RLS** : établissement et patient avec responsables, tables `Listings`, `guardianships`, `WaitlistEntries`, `WaitlistOffers`, contrainte d'exclusion `appointments_patient_no_overlap` partielle sur les statuts actifs, colonnes `FreeCancellationHours` et `OnSitePaymentAllowed`) ; verrous consultatifs `PatientLock` et `ProfessionalLock` ; traduction SQLSTATE 23P01 par nom de contrainte (`AppointmentUnitOfWork.Translate`) ; réutilisation de `AddGuardianshipProjection` et `EnablePatientRls(includeGuardians)` de Shared.
+- **Api** : `POST /appointments` (`[Idempotent]`, POL-150, 201), `GET /appointments/mine` (POL-120), `GET /appointments/{id}` (POL-151), `POST /appointments/{id}/cancel` et `/reschedule` (POL-152, `[Idempotent]` pour le report), `GET /booking-conditions` (anonyme, POL-100).
+- **V3** : un report garde le même praticien, le même acte et un site du même établissement, sinon `400 appointment.invalid_slot`. **V11** : `CancellationInput.reason` est un texte libre de 500 caractères au plus, conservé avec le rendez-vous, jamais dans un événement, un journal ni un SMS (preuves ci-dessous).
+
+### Preuves de tests rouges (commandes et échecs observés)
+
+| Périmètre | Commande | Échec observé avant l'implémentation |
+| --- | --- | --- |
+| Infrastructure et architecture (modèle, migration, RLS) | `dotnet test Healthy.Appointment/tests/Healthy.Appointment.Infrastructure.Tests` et `...ArchitectureTests` | Compilation impossible : 28 lignes d'erreur par projet (types absents) |
+| Api (couverture du contrat) | `dotnet test Healthy.Appointment/tests/Healthy.Appointment.Api.Tests` | `ContractCoverageTests` : 8 lignes périmées dans `legacy-*.txt` |
+| Gateway | `dotnet test Healthy.Gateway/Healthy.Gateway.slnx --filter "Category!=Integration"` | 3 échecs sur 90, puis 90 verts |
+
+### Écart de méthode (à lire)
+
+- **La couche Application (et les événements de Shared) ont été écrits avant leurs tests**, contrairement à la consigne « test rouge d'abord ». Pour compenser, chaque règle a été cassée temporairement, l'échec constaté, puis la règle rétablie (`dotnet test tests/Healthy.Appointment.Application.Tests` depuis `Healthy.Appointment/`) :
+
+| Règle cassée | Échecs observés |
+| --- | --- |
+| Plafond de trois rendez-vous à venir porté à quatre | 1 |
+| Contrôle `CanTransition` retiré de l'annulation (`invalid_transition`) | 1 |
+| Contrôle `self-or-guardian` retiré de la réservation | 1 |
+| Motif d'annulation écrit dans un journal (V11) | 1 |
+| V3 : contrôle de l'acte retiré | non détecté d'abord ; tests renforcés (règle offrant les deux actes à 13:00-15:00) puis 1 échec |
+| V3 : contrôle du site (même établissement) retiré | non détecté d'abord ; pré-contrôle ajouté dans le gestionnaire (`agenda.GetSiteAsync` sous le contexte de l'établissement du rendez-vous) puis 1 échec |
+| V3 : contrôle du praticien retiré | 1 |
+
+Base de référence rétablie : 204 réussis.
+
+### Tests supprimés ou modifiés (justification)
+
+- Supprimés : tous les tests de l'ancien modèle Appointment (agrégat, valeurs, commandes, requêtes, gestionnaires, anciens événements, 120 tests de domaine et 239 d'application avant, voir validations) : ils ne testaient que le modèle retiré (D1). Notification : tests des six consommateurs retirés et `AppointmentCompletedIdempotencyTests` ; Billing : tests des deux consommateurs retirés.
+- Modifiés sans affaiblissement : `NotificationSourceEventIdTests`, `NotificationIdempotencyTests` (autres événements sources), `AgendaModelAndMigrationTests` (les tables de la réservation sont exclues de la liste des tables d'agenda), `DependencyInjectionTests`, `GetAgendaQueryHandlerTests`, `ListAvailableSlotsQueryHandlerTests`, `ProjectionConsumersTests`, `RecalculationTriggersTests` (nouveaux paramètres de constructeur), `ProducerExchangeConfigurationTests` (clé `appointment.cancelled.v2`), `ArchitectureTests` (liste blanche `IgnoreQueryFilters`, voir écarts), tests d'intégration existants (jeu `SeedEstablishmentAsync` pose désormais des fiches publiées ; l'authentification de test lit `X-Test-Patient`).
+
+## Avancement Task 5 : Appointment, liste d'attente, suspensions et agenda
+
+### Livré
+
+- **Liste d'attente (D12)** : `POST /waitlist`, `GET /waitlist/mine`, `DELETE /waitlist/{entryId}`, `GET /waitlist/offers/{offerId}` (`getWaitlistOffer`) ; unicité d'une inscription active par patient et praticien ; offres séquentielles de 30 minutes (ordre d'inscription), non exclusives (le créneau reste réservable par un autre jusqu'à la réservation) ; `appointment.slot-released` écrit par l'outbox à la libération ; réservation avec `waitlistOfferId` (`appointment.offer_expired`, `appointment.offer_taken`) ; tâche périodique (`WaitlistOfferHostedService`, `Agenda:WaitlistOffers:Enabled`, `FOR UPDATE SKIP LOCKED`) qui fait échoir les offres et passe au candidat suivant.
+- **Suspensions (D10)** : `staff.professional-suspended` et `directory.establishment-suspended` (avec `CancelUpcomingAppointments`) annulent les rendez-vous à venir (`UpcomingAppointmentsCanceller`), le premier par établissement ; la prochaine disponibilité devient vide quand les paramètres sont suspendus.
+- **Agenda** : `getAgenda` renvoie les rendez-vous réels ; le refus de blocage (RG-045) liste les identifiants réels.
+- **Gateway (D17)** : routes `booking-conditions-v1` (anonyme) et `waitlist-v1` (`appointments-v1` existait) ; entrée `GET /api/v1/booking-conditions` retirée de `NotYetRouted` ; tests ajoutés dans `AnonymousRoutesContractTests`, `AnonymousRateLimitingTests`, `PlatformRoutingTests`. Les routes `notifications-v1` et `notification-preferences-v1` relèvent de la Task 6 et ne sont pas ajoutées.
+- **Portée système nommée `app.appointment_system`** (comme `app.patient_system` de Patient) : `IAppointmentSystemAccess.Begin(AppointmentSystemReason)` avec deux motifs fermés (`WaitlistSlotRelease`, `WaitlistOfferTask`), politique `appointment_system_access` sur `WaitlistEntries` et `WaitlistOffers` ; utilisateurs et motifs figés par `BookingArchitectureTests`.
+
+### Tests
+
+- Application : `BookAppointmentCommandHandlerTests`, `CancelAndRescheduleTests` (dont la preuve V11 : une chaîne secrète n'apparaît ni dans les événements, ni dans les journaux, ni dans la réponse), `WaitlistAndSuspensionTests`.
+- Infrastructure : `BookingModelAndMigrationTests` (RLS, exceptions figées `Listings` et `guardianships`, migration), `AppointmentSystemAccessTests`.
+- Intégration (WSL) : `BookingRlsAndConstraintTests` (test croisé entre **deux établissements et deux patients**, personnes à charge, portée système, contrainte d'exclusion entre établissements et statut annulé) et `BookingApiTests` (CT-16-001 concurrence sur un créneau, 004 cinq réservations concurrentes d'un patient donnent exactement trois créations, 003 chevauchement entre établissements, portée des lectures et `404` hors portée, annulation et motif absent de l'outbox, report, fiche non publiée, offre de liste d'attente jusqu'à l'expiration et au candidat suivant, conditions anonymes).
+
+### Validations des Tasks 4 et 5
+
+| Commande | Résultat |
+| --- | --- |
+| `dotnet test` (`Category!=Integration`) Appointment | 88, 204, 38, 22, 46 réussis |
+| idem Notification | 18, 79, 38, 11, 5 réussis |
+| idem Billing | 19, 76, 20, 11, 20 réussis |
+| idem Shared | 61, 61, 156, 121, 500 réussis |
+| idem Gateway | 90 réussis |
+| `dotnet format <slnx> --verify-no-changes` (Appointment, Notification, Billing, Shared, Gateway) | Sans écart (après `dotnet format` sur les nouveaux fichiers d'Appointment) |
+| `dotnet build healthy.slnx` | 0 erreur |
+| Intégration sous WSL (une passe, `Category=Integration`) | Appointment 51 réussis (3 échecs de la première passe, tous dans mes nouveaux tests : doublon de paramètres au jeu de données, nom de colonne de l'outbox, absence de plage ; corrigés puis 16 tests `Booking` verts) ; Notification 43 ; Billing 45 ; Shared 83 |
+| `npm run generate:api` et `generate-api.ps1` | Aucun écart de contenu (seules les fins de ligne de Kiota/Windows diffèrent ; fichiers restaurés en LF) |
+| Couverture Appointment (hors migrations) | **90,6 % pour un seuil de 93** (voir blocage) |
+
+### Ecarts et décisions à valider au point d'arrêt 2
+
+1. **V13 : `guardianships` sans RLS** dans Appointment (comme Compliance), pour que les politiques patient des rendez-vous et de la liste d'attente puissent lire les liens de responsabilité sans contexte ; exception figée par `BookingModelAndMigrationTests`. `Listings` hors RLS (projection publique), exception figée de la même façon.
+2. **Report par `UPDATE` de la même ligne** `Slots` (`OccupiedSlot.MoveTo`) plutôt qu'insertion puis suppression : l'identifiant du rendez-vous est celui de sa ligne `Slots` (état `booked`) et reste stable après un report.
+3. **Liste blanche `IgnoreQueryFilters`** (`AppointmentRepository`, `WaitlistRepository`) dans `ArchitectureTests` : le filtre global (établissement ou patient) ne sait pas exprimer les responsables ; les lectures patient passent par des identifiants explicites, bornées par la RLS.
+4. `WaitlistOffer.EstablishmentId` renommé `SlotEstablishmentId` (règle 9.E.1 : une propriété `EstablishmentId` impose `IEstablishmentScoped`) ; les offres n'ont donc pas de RLS d'établissement.
+5. Après une course perdue sur un créneau, `slot_unavailable` rend `alternatives` vide (le calcul se fait avant la tentative d'écriture).
+6. Une fiche absente vaut « non publiée » (strict) : sans ligne `Listings`, ni créneaux ni réservation.
+7. Suspension d'un praticien : les établissements concernés sont trouvés par la vue des plages (au moins une plage de disponibilité) ; un praticien sans plage dans un établissement n'y a de toute façon pas de rendez-vous réservable en ligne, mais un rendez-vous pris par l'établissement sans plage ne serait pas annulé.
+8. Le questionnaire de réservation n'est pas traité (hors périmètre de l'itération 16).
+9. Sémantique des verrous : `PatientLock` (clé salée) sérialise les réservations d'un patient (RG-035) ; `ProfessionalLock` celles d'un praticien (RG-032) ; la contrainte d'exclusion reste le filet.
+10. À vérifier en recette : droits DML de `healthy_app` sur les nouvelles tables (passe WSL verte, donc accordés par les privilèges par défaut du rôle migrateur).
+
+### Blocage et question
+
+- **Couverture d'Appointment : 90,6 % contre un seuil bloquant de 93** (`.github/coverage-thresholds.json`, cliquet à la hausse seulement). Le retrait de l'ancien modèle, très testé, réduit le dénominateur ; le code restant à faible couverture unitaire est l'infrastructure PostgreSQL (`AppointmentRepository`, verrous, portes, tâche horaire, `NextAvailabilityGate`, `WaitlistRepository`), couverte par les tests d'intégration que la mesure du job `backend` ne compte pas (Infrastructure 69 %, Application 96,4 %, Domaine 97,8 %, Api 91,1 %). Le seuil n'a **pas** été modifié. Choix à faire par l'utilisateur : abaisser le seuil à 90 avec une justification datée, ou ajouter des tests unitaires de l'infrastructure avec une base simulée (faible valeur).
+
+## Décisions de l'utilisateur au point d'arrêt 2 (24/12/2026)
+
+Les points 1 à 4, 6 et 8 à 10 des écarts ci-dessus sont acceptés. Les points 5 et 7 sont corrigés, et la couverture est remontée sans toucher à `.github/coverage-thresholds.json` ni exclure de code.
+
+### Point 5 corrigé : `alternatives` après une course perdue (US-031 c1)
+
+- `IBookingPlanner.ListAlternativesAsync` calcule les trois créneaux libres suivants du même acte et du même site, à neuf : règles relues, périodes occupées relues par la vue système (nouvelle connexion, donc après l'échec d'écriture et la validation de la transaction gagnante). `PlanAsync` l'utilise aussi pour le cas « occupé au contrôle ». `BookAppointment` et `RescheduleAppointment` l'appellent dans leur `catch (OccupiedPeriodConflictException)` ; le report exclut sa propre période.
+- Preuve rouge : `Given_RaceLostAtSave_When_Booking_Then_SlotUnavailable` renforcé (3 alternatives, croissantes, après le créneau demandé) : `dotnet test tests/Healthy.Appointment.Application.Tests --filter "FullyQualifiedName~RaceLostAtSave"` échoue (« should be 3, but was 0 ») avant la correction ; vert après (205 tests, dont `Given_RaceLostAtSave_When_Rescheduling_...` ajouté). Intégration : le perdant de `Given_OneSlotAndTwoPatients_When_BookingConcurrently_...` doit recevoir exactement 3 alternatives ; vert sous WSL.
+- Limite : les règles sont relues par le contexte de la requête (lecture seule après l'échec de l'écriture) ; seules les périodes occupées, seule donnée modifiée par le gagnant, passent par une nouvelle connexion.
+
+### Point 7 corrigé : suspension d'un praticien par les rendez-vous eux-mêmes (D10)
+
+- `IAppointmentRepository.ListEstablishmentsWithUpcomingActiveAsync` retrouve les établissements des rendez-vous actifs à venir du praticien, sous la portée système (motif fermé existant `WaitlistSlotRelease`, aucun motif ajouté ; `BookingArchitectureTests` inchangé et vert). `ProfessionalSuspendedIntegrationEventHandler` n'utilise plus la vue des plages (dépendance `IProfessionalWindowsReader` retirée) ; l'annulation se fait ensuite sous chaque établissement.
+- Migration `AddBooking` (non commitée, modifiée sur place) : politique `appointment_system_read ON "Appointments" FOR SELECT USING (current_setting('app.appointment_system', true) = 'on')`. Elle n'autorise que `SELECT` ; elle ne s'ouvre que si l'intercepteur pose `on`, ce qu'il ne fait que sous `IAppointmentSystemAccess.Begin(motif)` (enum fermé et utilisateurs figés par `BookingArchitectureTests`) ; sans portée, le réglage vaut la chaîne vide, y compris pour `healthy_app`.
+- Preuves rouges : `Given_Migration_When_ReadingAppointmentsPolicies_Then_TheSystemScopeOnlyReadsThem` échoue (politique absente) avant la migration ; le test unitaire `Given_ProfessionalWithoutAnyAvailabilityRuleLeft_When_Suspended_Then_TheirAppointmentsAreStillCancelled` : la double `FakeAppointmentRepository.ListEstablishmentsWithUpcomingActiveAsync` rendue vide (équivalent du comportement qui ignorait le rendez-vous) fait échouer 2 tests, puis rétablie (206 réussis). Limite de la preuve : le test a été écrit après le correctif de code (compilation sans retour intermédiaire), la preuve rouge est donc obtenue par mutation et non par l'état antérieur.
+- Intégration (WSL) : `BookingRlsAndConstraintTests.Given_TheNamedSystemScope_...` prouve que sans la portée ni établissement ni patient aucune ligne n'est lisible, qu'une valeur autre que `on` n'ouvre rien, qu'avec la portée la lecture rend toutes les lignes mais `UPDATE`, `DELETE` et `INSERT` sont refusés ; `BookingApiTests.Given_ABookedAppointmentWhoseRuleWasDeleted_...` : un rendez-vous dont la plage a été supprimée est bien annulé (« establishment ») à la suspension.
+
+### Couverture (filtres de la CI, hors migrations, `check-coverage.sh`)
+
+| Mesure | Lignes couvertes / couvrables | Taux |
+| --- | --- | --- |
+| Avant (début du point d'arrêt 2) | 2594 / 2863 | 90,6 % |
+| Après | 2708 / 2881 | **93,9 %** (seuil 93) |
+
+Tests ajoutés : `BookingRepositoriesTests` (InMemory : dépôts de rendez-vous, liste d'attente, fiches, porte), `AppointmentSystemAccessTests` (portée et intercepteur), `WaitlistOfferHostedServiceTests` (passe, reprise après erreur, arrêt), cas d'échec des contrôleurs (`BookingControllersTests`). `InternalsVisibleTo Healthy.Appointment.Infrastructure.Tests` ajouté au `.csproj` d'Infrastructure pour atteindre `WaitlistOfferGate`. Restent non couverts en unitaire (intégration seulement) : verrous consultatifs (`PatientLock`, `ProfessionalLock`), `NextAvailabilityGate`, `ProfessionalWindowsReader` (vues sans clé, non initialisables en InMemory), traduction d'`AppointmentUnitOfWork`.
+
+### Validations
+
+`dotnet test` Appointment (`Category!=Integration`) vert ; `dotnet format --verify-no-changes` sans écart ; `dotnet build healthy.slnx` 0 erreur ; intégration WSL Appointment : 52 réussis en une passe, puis les 18 tests `Booking` (dont le nouveau test de suspension) après l'ajout de celui-ci ; copie `~/hs-it` supprimée.
+
+## Avancement Task 12 : Keycloak 26.8.4
+
+Montée de correctif de l'image Keycloak (D21), en une fois, commit séparé.
+
+### Constat rouge (Step 1)
+
+- Scan Trivy de l'image **26.8.3** (`quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b…`) avec la commande de `images.yml` (`--scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1`, image Trivy `aquasec/trivy@sha256:8f6bb947…`) : **exit 1, 11 HIGH** (glibc, nss, nspr, nss-softokn, nss-util, nss-sysinit, sqlite-libs : paquets Red Hat 9.9 de la base).
+- Digest de 26.8.4 relevé de nouveau (`docker buildx imagetools inspect`) : **`sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165`**, identique à celui de D21.
+- Notes de version 26.8.4 (release GitHub `keycloak/keycloak`, lues par extraction de page, à recouper avec le guide de migration officiel) : 18 correctifs de sécurité (redirections OIDC, PKCE de `login-actions`, actions requises contournées, jetons après désactivation d'un utilisateur, ACR/LoA, UMA, attributs lus par un mapper de scope, undertow). **SPI, authenticators, API des SPI : aucune mention** ; **WebAuthn : aucune mention** ; **thèmes FreeMarker** : QR code OTP plus grand, retour à la ligne des noms d'IdP, styles de boutons `keycloak.v2`, format de date des codes de récupération ; **import de realm** : correctif d'un échec lorsque des permissions FGAP référencent une organisation, export partiel concurrent corrigé ; aucune section de changements incompatibles ; à surveiller : le correctif du flux OTP accepté en SSO sur mot de passe seul et celui des actions requises (le flux « OTP SMS » est couvert par `SmsOtpFlowIT`).
+
+### Montée (Step 2)
+
+Fichiers : `docker/keycloak/Dockerfile`, `pom.xml` (`keycloak.version`, `keycloak.image`), `KeycloakFixture`, `SendCeilingsIT`, `SimulatorDisabledIT`, `Healthy.Keycloak/README.md` (version, digest abrégé `d6fa62cd…`, tableau des dépendances), `docs/RUNBOOKS.md` (titre, image, ligne 739), `CLAUDE.md` (ligne 32). `git grep` de `26.8.3` et `d4b6ba7b` : ne reste que l'historique (plans, notes, revues et recette des itérations 14 et 16, DAT § « réalisé à l'itération 14 », `planning/README.md`, matrice de traçabilité), non modifié. Fins de ligne CRLF préservées (`perl -pi`, pas de `sed -i`). Vérifiés sans modification : `docker-compose.yml`, manifestes k8s, realms, Dependabot.
+
+### Vérification (Step 3, WSL, copie `~/hs-kc` sans `bin`/`obj`/`target`)
+
+- `./mvnw -B clean verify` : **BUILD SUCCESS**, 45 tests JUnit et 32 tests d'intégration (`SmsOtpFlowIT`, `RealmClaimsIT`, `StaffAdminClientIT`, `PatientAdminClientIT`, `SendCeilingsIT`, `SimulatorDisabledIT`, `TotpLoginPageIT`, `ProfessionalRegistrationIT`), 0 échec.
+- `docker build` de `healthy/keycloak:dev` puis scan Trivy (commande de `images.yml`) : **exit 0**.
+- `Healthy.Staff` `Category=Integration` : 45 réussis ; `Healthy.Patient` : 92 réussis.
+- Écart d'environnement : le JDK 21 du poste WSL n'a que le JRE (pas de `javac`) ; `mvnw` a été lancé avec `JAVA_HOME` du JDK 25 (`--release 21` conservé dans le POM). La CI utilise le JDK 21.
+- Pile complète (`up -d --build`, projet compose isolé `hy-kc`, `COMPOSE_PARALLEL_LIMIT=2`) et `E2E__AuthMode=Keycloak` : Keycloak 26.8.4 démarre sans erreur et les parcours d'authentification passent (51 réussis, 4 ignorés) ; **4 échecs, tous étrangers à Keycloak**, causés par les tâches 4 et 5 non commitées : (1) `Gateway_ProxiesToApi_WhenAuthenticated_Returns200Json` sur `/api/appointments/patient/{id}`, (2) `Publish_AppointmentCompleted_InvoiceVisibleViaGateway` et (3) `CrossService_CreatePatient_ThenCreateAppointment_ThenGetAppointmentsByPatient` : ces tests `GatewayE2ETests` appellent les routes `/api/appointments*` retirées à la Task 4 (404) ; (4) `AgendaJourneyE2ETests` (créneaux publics attendus : 8, reçus : 0, reproduit seul) : depuis la Task 4, `ListAvailableSlotsQueryHandler` renvoie une liste vide tant que la fiche du praticien n'est pas publiée dans la projection `listings` (D8) et ne l'attend pas dans le test. À corriger dans les tests E2E (Task 10 ou avant le commit des tâches 4 et 5) ; aucun test n'a été modifié ici.
+- Nettoyage WSL : voir le compte rendu (refusé par le mode automatique, à exécuter par l'utilisateur).
+
+## Corrections E2E avant le point d'arrêt 2
+
+### Constat
+
+La passe E2E de la Task 12 (pile complète, `E2E__AuthMode=Keycloak`) donnait 51 réussis, 4 ignorés et 4 échecs, tous causés par les tâches 4 et 5 : trois tests appelaient les routes `/api/appointments*` ou l'événement `appointment.completed` retirés par D1, et `AgendaJourneyE2ETests` attendait 8 créneaux alors que D8 n'en sert aucun tant que la fiche n'est pas publiée dans la projection `listings` (`directory.listing-changed`). Revue de la Task 5 : les motifs de la portée système `app.appointment_system` étaient réutilisés (`WaitlistSlotRelease` pour la suspension d'un praticien).
+
+### Correctifs
+
+- **Helper `ProfessionalPublisher`** (`Healthy.E2E/tests/Healthy.E2E.Tests/ProfessionalPublisher.cs`, nouveau) : la publication d'un praticien par l'API (compte, profil, justificatifs, établissement, site, acte), la création d'une plage, les créneaux publics, l'inscription d'un patient (code SMS, claim `patient_id`) et les attentes bornées (`SeedWait`) sont extraits d'`AgendaJourneyE2ETests` pour être partagés. `SlotsAsync(..., untilNotEmpty: true)` attend, par sondage borné de 90 s, la publication de la fiche (D8) : l'exigence de D8 n'est pas retirée.
+- **`AgendaJourneyE2ETests`** : délègue au helper ; la première lecture des 8 créneaux est attendue (`untilNotEmpty: true`) ; la lecture « sans plage » reste immédiate et vide.
+- **`GatewayE2ETests`** :
+  - `Gateway_ProxiesToApi_WhenAuthenticated_Returns200Json` : la ligne `/api/appointments/patient/{id}` est retirée ; l'équivalent est le nouveau `Gateway_ListMyAppointments_WithAPatientToken_Returns200Json` (`GET /api/v1/appointments/mine`, jeton du realm `patients`, JSON `items` vide pour un patient neuf).
+  - `CrossService_CreatePatient_ThenCreateAppointment_ThenGetAppointmentsByPatient` est remplacé par `CrossService_PublishPractitioner_ThenPatientBooksASlot_ThenGetsItInMyAppointments` : praticien publié, plage, attente de la publication de la fiche, patient inscrit, `POST /api/v1/appointments` (`Idempotency-Key`, `paymentMode: on_site`, `slotId` de contrôle lu sur le créneau), puis `GET /api/v1/appointments/mine` contient le rendez-vous. Même intention qu'avant (parcours entre services jusqu'à un rendez-vous lu par le patient), sur le contrat de la plateforme.
+  - Helpers `CreateAppointmentAsync` (ancien modèle) supprimé.
+- **Test supprimé : `Publish_AppointmentCompleted_InvoiceVisibleViaGateway`.** Il vérifiait que Billing crée une facture brouillon à partir de l'ancien `AppointmentCompletedIntegrationEvent`, supprimé par D1 avec l'ancien agrégat. Le flux n'existe plus et Billing consommera les événements de la plateforme à l'itération 18 : le test de reprise y sera écrit. Aucun équivalent possible aujourd'hui sans code des tâches 6 à 10.
+- **Jeu `Seed`** (`AgendaSeedTests`) : les lectures de créneaux dont le résultat doit être non vide attendent la publication de la fiche (`untilNotEmpty`), y compris celle du praticien 7 avant la lecture des prochaines disponibilités. Les tests `Seed` ne lisent aucun rendez-vous. L'assertion « disponible avant » porte maintenant un message qui détaille les lectures en cas d'échec (aucun affaiblissement).
+- **Motif système dédié** : `AppointmentSystemReason.ProfessionalSuspension` ajouté (liste figée de `BookingArchitectureTests` : `WaitlistSlotRelease`, `WaitlistOfferTask`, `ProfessionalSuspension`). `ProfessionalSuspendedIntegrationEventHandler` ouvre ce motif pour `ListEstablishmentsWithUpcomingActiveAsync` (documenté dans `IAppointmentRepository`), puis `WaitlistSlotRelease` pour les annulations, qui libèrent des créneaux et créent des offres de liste d'attente.
+- `Healthy.E2E/README.md` : liste des tests alignée.
+
+### Tests et preuves des rouges
+
+- Rouge du motif : `BookingArchitectureTests.Given_TheReasonsOfTheSystemScope_When_Listing_Then_TheClosedListIsTheDocumentedOne` (liste attendue avec `ProfessionalSuspension`) échoue (`dotnet test tests/Healthy.Appointment.ArchitectureTests` : 1 échec, 21 réussis) ; les assertions de `WaitlistAndSuspensionTests` (`Opened` contient `ProfessionalSuspension`, deux tests de suspension) ne compilaient pas avant l'ajout du motif ; verts après.
+- Les rouges E2E sont ceux de la passe de la Task 12 (4 échecs listés plus haut) ; verts après correction (résultats ci-dessous).
+
+### Résultats
+
+- `dotnet test Healthy.Appointment/Healthy.Appointment.slnx --filter "Category!=Integration"` : 88 + 206 + 47 + 48 + 22 réussis. `dotnet format` sans écart (Appointment, E2E) ; `dotnet build healthy.slnx` : 0 erreur.
+- Couverture d'Appointment (WSL, `check-coverage.sh`) : **94 %** pour un seuil de 93 %.
+- Intégration d'Appointment (WSL, `Category=Integration`) : 53 réussis.
+- Pile complète (projet compose `hs-e2e`, `COMPOSE_PARALLEL_LIMIT=2`, `COMPOSE_BAKE=false`), `E2E__AuthMode=Keycloak` : **54 réussis, 0 échec, 4 ignorés** (les tests `Seed`, désactivés par défaut).
+- Catégorie `Seed` (`E2E__SeedEnabled=true`) : première passe 3 réussis, 1 échec (`AgendaSeedTests`, assertion `availableBefore` : un praticien du jeu apparaissait avec une disponibilité antérieure à la plus petite lue, lecture transitoire du recalcul de `next_available_at` après la publication de la fiche, D8) ; seconde passe sur une pile neuve : 2 réussis (`AgendaSeedTests`). Cause non reproduite : intermittence de cohérence à terme, durcie par l'attente de la publication de la fiche du praticien 7 ; résultat de la passe de validation du durcissement ci-dessous.
+- Validation du durcissement (même pile, jeu déjà créé donc idempotent) : `Category=Seed` 4 réussis ; `AgendaJourneyE2ETests` et `GatewayE2ETests` : 32 réussis. Pile arrêtée par `down -v` ; aucun conteneur `healthy-*` restant.
+
+### Écarts et points à connaître
+
+- L'échec `Seed` intermittent n'est pas expliqué avec certitude (une seule occurrence, pas de reproduction) : le durcissement est une hypothèse, à surveiller à la recette.
+- La route héritée `appointments` (`/api/appointments/{**catch-all}`) de la Gateway (`appsettings`) subsiste ; elle n'est plus servie par Appointment (404) et n'est plus appelée par les tests. Son retrait relève de la Gateway, non traité ici.
+- Le patient de l'E2E est inscrit à chaque test par le simulateur de SMS (comme `PatientAccountE2ETests`) ; le test `Gateway_ListMyAppointments_…` et le parcours de réservation créent chacun un patient.
+
+### Route héritée de la Gateway retirée (orchestrateur, 24/12/2026)
+
+La route `appointments` (`/api/appointments/{**catch-all}`) restait dans `Healthy.Gateway/src/Healthy.Gateway/appsettings.json` alors qu'Appointment ne la sert plus (D1). Retirée ; aucune autre référence hors documents ; tests unitaires de la Gateway : 90 réussis.

@@ -1,5 +1,4 @@
 using Healthy.Notification.IntegrationTests.Infrastructure;
-using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Healthy.Shared.Testing.Containers;
@@ -29,13 +28,7 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
     public static TheoryData<string, string> Subscriptions => new()
     {
         { "patient.created", "notification.patient.created" },
-        { "billing.invoice.created", "notification.billing.invoice.created" },
-        { "appointment.cancelled", "notification.appointment.cancelled" },
-        { "appointment.completed", "notification.appointment.completed" },
-        { "appointment.created", "notification.appointment.created" },
-        { "appointment.confirmed", "notification.appointment.confirmed" },
-        { "appointment.rescheduled", "notification.appointment.rescheduled" },
-        { "appointment.noshow", "notification.appointment.noshow" }
+        { "billing.invoice.created", "notification.billing.invoice.created" }
     };
 
     /// <summary>
@@ -119,27 +112,6 @@ public sealed class NotificationIdempotencyTests(PostgreSqlFixture postgres, Rab
                 Currency = "USD",
                 IssueDate = DateOnly.FromDateTime(DateTime.UtcNow)
             },
-            "appointment.cancelled" => new AppointmentCancelledIntegrationEvent { AppointmentId = entityId, PatientId = patientId, Reason = "Test" },
-            "appointment.completed" => new AppointmentCompletedIntegrationEvent { AppointmentId = entityId, PatientId = patientId },
-            "appointment.created" => new AppointmentCreatedIntegrationEvent
-            {
-                AppointmentId = entityId,
-                PatientId = patientId,
-                StaffId = Guid.NewGuid(),
-                StartTime = start,
-                EndTime = start.AddMinutes(30)
-            },
-            "appointment.confirmed" => new AppointmentConfirmedIntegrationEvent { AppointmentId = entityId, PatientId = patientId },
-            "appointment.rescheduled" => new AppointmentRescheduledIntegrationEvent
-            {
-                AppointmentId = entityId,
-                PatientId = patientId,
-                OldStartTime = start,
-                OldEndTime = start.AddMinutes(30),
-                NewStartTime = start.AddDays(1),
-                NewEndTime = start.AddDays(1).AddMinutes(30)
-            },
-            "appointment.noshow" => new AppointmentNoShowIntegrationEvent { AppointmentId = entityId, PatientId = patientId },
             _ => throw new ArgumentOutOfRangeException(nameof(routingKey), routingKey, "Unknown routing key.")
         };
     }

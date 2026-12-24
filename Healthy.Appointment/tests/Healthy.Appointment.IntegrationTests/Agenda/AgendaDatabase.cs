@@ -1,4 +1,5 @@
 using Healthy.Appointment.Domain.Agenda;
+using Healthy.Appointment.Domain.Booking;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Testing.Containers;
@@ -72,6 +73,10 @@ public sealed class AgendaDatabase
             context.Acts.AddRange(act30, act45);
             context.EstablishmentPractitioners.Add(AgendaPractitioner.Create(Guid.NewGuid(), establishment, professionalId, ["practitioner"], "active", now));
             context.BookingSettings.Add(BookingSettings.Create(establishment, horizonDays, noticeHours, 1));
+            // Fiches publiées (D8) : sans elles ni les créneaux ni la réservation ne sont servis.
+            if (await context.Listings.FindAsync(ListingEntry.ProfessionalKind, professionalId) is null)
+                context.Listings.Add(new ListingEntry { Kind = ListingEntry.ProfessionalKind, TargetId = professionalId, DisplayName = "Dr Test", Published = true, LastEventAt = now });
+            context.Listings.Add(new ListingEntry { Kind = ListingEntry.EstablishmentKind, TargetId = establishment, DisplayName = "Cabinet Test", Published = true, LastEventAt = now });
             await context.SaveChangesAsync();
         }
 

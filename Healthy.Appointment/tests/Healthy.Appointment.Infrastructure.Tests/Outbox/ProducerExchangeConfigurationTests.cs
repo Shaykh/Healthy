@@ -43,7 +43,7 @@ public class ProducerExchangeConfigurationTests
         await using (var scope = provider.CreateAsyncScope())
         {
             var handler = scope.ServiceProvider.GetRequiredService<AppointmentCancelledEventHandler>();
-            var domainEvent = new AppointmentCancelledEvent(Guid.NewGuid(), Guid.NewGuid(), "Patient request");
+            var domainEvent = new AppointmentCancelledEvent(Guid.NewGuid(), "RV-ABC234", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(1).AddMinutes(30), "patient", DateTime.UtcNow);
 
             await handler.HandleAsync(domainEvent, CancellationToken.None);
             await scope.ServiceProvider.GetRequiredService<AppointmentDbContext>().SaveChangesAsync();
@@ -53,6 +53,6 @@ public class ProducerExchangeConfigurationTests
         var row = await verificationScope.ServiceProvider.GetRequiredService<AppointmentDbContext>()
             .OutboxMessages.AsNoTracking().SingleAsync();
         row.Exchange.ShouldBe("test.exchange");
-        row.RoutingKey.ShouldBe("appointment.cancelled");
+        row.RoutingKey.ShouldBe("appointment.cancelled.v2");
     }
 }

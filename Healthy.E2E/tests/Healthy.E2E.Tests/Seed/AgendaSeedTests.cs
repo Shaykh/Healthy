@@ -31,8 +31,8 @@ public sealed class AgendaSeedTests
         var longAct = seeder.ActIds[(1, 1, "Consultation de pédiatrie longue (45 min)")];
         var from = DateTimeOffset.UtcNow;
         var to = from.AddDays(14);
-        var short30 = await SlotsAsync(seeder.ProfessionalIds[1], shortAct, from, to);
-        var long45 = await SlotsAsync(seeder.ProfessionalIds[1], longAct, from, to);
+        var short30 = await SlotsAsync(seeder.ProfessionalIds[1], shortAct, from, to, untilNotEmpty: true);
+        var long45 = await SlotsAsync(seeder.ProfessionalIds[1], longAct, from, to, untilNotEmpty: true);
         short30.ShouldNotBeEmpty();
         long45.ShouldNotBeEmpty();
         short30.ShouldAllBe(s => s.End - s.Start == TimeSpan.FromMinutes(30));
@@ -40,7 +40,7 @@ public sealed class AgendaSeedTests
 
         // Blocage : le mercredi bloqué, aucun créneau ne recoupe 10:00-11:00 mais la matinée reste réservable.
         var blockDay = seeder.BlockFrom!.Value.UtcDateTime.Date;
-        var blocked = await SlotsAsync(seeder.ProfessionalIds[1], shortAct, new DateTimeOffset(blockDay, TimeSpan.Zero), new DateTimeOffset(blockDay.AddDays(1), TimeSpan.Zero));
+        var blocked = await SlotsAsync(seeder.ProfessionalIds[1], shortAct, new DateTimeOffset(blockDay, TimeSpan.Zero), new DateTimeOffset(blockDay.AddDays(1), TimeSpan.Zero), untilNotEmpty: true);
         blocked.ShouldNotBeEmpty();
         blocked.ShouldAllBe(s => s.End <= seeder.BlockFrom.Value || s.Start >= seeder.BlockFrom.Value.AddHours(1));
 
@@ -51,11 +51,14 @@ public sealed class AgendaSeedTests
         // Praticien 3 sur deux établissements, plages adjacentes du lundi : créneaux sur les deux sites, jamais deux à la même heure (RG-033).
         var siteEstablishment3 = seeder.SiteIds[3];
         var siteEstablishment1 = seeder.SiteIds[1];
-        var cardiologyNorth = await SlotsAsync(seeder.ProfessionalIds[3], seeder.ActIds[(3, 3, "Consultation de cardiologie")], from, to, siteEstablishment3);
-        var cardiologyNiangon = await SlotsAsync(seeder.ProfessionalIds[3], seeder.ActIds[(3, 1, "Consultation de cardiologie")], from, to, siteEstablishment1);
+        var cardiologyNorth = await SlotsAsync(seeder.ProfessionalIds[3], seeder.ActIds[(3, 3, "Consultation de cardiologie")], from, to, siteEstablishment3, untilNotEmpty: true);
+        var cardiologyNiangon = await SlotsAsync(seeder.ProfessionalIds[3], seeder.ActIds[(3, 1, "Consultation de cardiologie")], from, to, siteEstablishment1, untilNotEmpty: true);
         cardiologyNorth.ShouldNotBeEmpty();
         cardiologyNiangon.ShouldNotBeEmpty();
         cardiologyNorth.Select(s => s.Start).Intersect(cardiologyNiangon.Select(s => s.Start)).ShouldBeEmpty();
+
+        // Praticien 7 : sa fiche doit aussi être publiée (D8) avant de lire les prochaines disponibilités, sinon le recalcul qui suit la publication peut encore les déplacer.
+        (await SlotsAsync(seeder.ProfessionalIds[7], seeder.ActIds[(7, 2, "Consultation de pédiatrie")], from, to, untilNotEmpty: true)).ShouldNotBeEmpty();
 
         // Annuaire (projection asynchrone de appointment.slots-changed) : prochaines disponibilités des praticiens 1, 3 et 7, aucune pour les praticiens 2 et 6.
         var withSlots = new[] { 1, 3, 7 }.Select(i => seeder.ProfessionalIds[i]).ToHashSet();
@@ -83,7 +86,9 @@ public sealed class AgendaSeedTests
         withSlots.ShouldBeSubsetOf(beforeAll);
         withoutSlots.Intersect(beforeAll).ShouldBeEmpty();
         var beforeEarliest = (await SearchAsync($"availableBefore={Uri.EscapeDataString(earliest.UtcDateTime.ToString("O"))}&pageSize=100")).Select(i => i.Id).ToHashSet();
-        known.Intersect(beforeEarliest).ShouldBeEmpty();
+        var tooEarly = known.Intersect(beforeEarliest).ToList();
+        var fresh = tooEarly.Count == 0 ? [] : (await SearchAsync("sort=availability&pageSize=100")).Where(i => tooEarly.Contains(i.Id)).Select(i => $"{i.Id}={i.NextAvailableAt:O}").ToList();
+        tooEarly.ShouldBeEmpty($"earliest={earliest:O}; first reading: {string.Join(", ", entries.Where(e => known.Contains(e.Id)).Select(e => $"{e.Id}={e.NextAvailableAt:O}"))}; fresh reading of the offenders: {string.Join(", ", fresh)}");
 
         // Fiche du praticien 1 : ses deux actes (30 et 45 minutes) sont publiés.
         var profile = await GetAnonymousAsync($"/api/v1/directory/professionals/{seeder.ProfessionalIds[1]}");
@@ -153,14 +158,26 @@ public sealed class AgendaSeedTests
 
     private sealed record SearchItem(string Kind, Guid Id, DateTimeOffset? NextAvailableAt);
 
-    private async Task<List<SlotRow>> SlotsAsync(Guid professionalId, Guid actId, DateTimeOffset from, DateTimeOffset to, Guid? siteId = null)
+    /// <summary>
+    /// Créneaux publics. Depuis D8, rien n'est servi tant que la fiche n'est pas publiée dans la projection <c>listings</c> d'Appointment
+    /// (<c>directory.listing-changed</c>, asynchrone) : avec <paramref name="untilNotEmpty"/>, la lecture est reprise par sondage borné (<see cref="SeedWait"/>).
+    /// </summary>
+    private async Task<List<SlotRow>> SlotsAsync(Guid professionalId, Guid actId, DateTimeOffset from, DateTimeOffset to, Guid? siteId = null, bool untilNotEmpty = false)
     {
         var query = $"professionalId={professionalId}&actId={actId}&from={Uri.EscapeDataString(from.UtcDateTime.ToString("O"))}&to={Uri.EscapeDataString(to.UtcDateTime.ToString("O"))}"
             + (siteId is null ? string.Empty : $"&siteId={siteId}");
-        var response = await GetAnonymousAsync($"/api/v1/slots?{query}");
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        return JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync()).EnumerateArray()
-            .Select(s => new SlotRow(s.GetProperty("start").GetDateTimeOffset(), s.GetProperty("end").GetDateTimeOffset())).ToList();
+
+        async Task<List<SlotRow>> ReadOnceAsync()
+        {
+            var response = await GetAnonymousAsync($"/api/v1/slots?{query}");
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync()).EnumerateArray()
+                .Select(s => new SlotRow(s.GetProperty("start").GetDateTimeOffset(), s.GetProperty("end").GetDateTimeOffset())).ToList();
+        }
+
+        return untilNotEmpty
+            ? await SeedWait.UntilAsync($"the listing of professional {professionalId} is published so the slots are served (D8)", ReadOnceAsync, slots => slots.Count > 0, _ => "no slot served yet")
+            : await ReadOnceAsync();
     }
 
     private async Task<List<SearchItem>> SearchAsync(string query)

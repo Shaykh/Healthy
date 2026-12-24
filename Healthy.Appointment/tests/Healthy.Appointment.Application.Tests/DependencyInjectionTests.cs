@@ -1,16 +1,12 @@
 using System.Reflection;
 using FluentValidation;
 using Healthy.Appointment.Application.Agenda;
-using Healthy.Appointment.Application.Commands.CancelAppointment;
-using Healthy.Appointment.Application.Commands.CompleteAppointment;
-using Healthy.Appointment.Application.Commands.ConfirmAppointment;
-using Healthy.Appointment.Application.Commands.CreateAppointment;
+using Healthy.Appointment.Application.Booking;
+using Healthy.Appointment.Application.Commands.BookAppointment;
 using Healthy.Appointment.Application.Commands.DeleteAvailabilityRule;
-using Healthy.Appointment.Application.Commands.MarkAppointmentAsNoShow;
 using Healthy.Appointment.Application.Commands.UnblockSlots;
-using Healthy.Appointment.Application.Commands.UpdateAppointmentNotes;
 using Healthy.Appointment.Application.DomainEvents.Handlers;
-using Healthy.Appointment.Application.Queries.GetAppointmentById;
+using Healthy.Appointment.Application.Queries.GetAppointment;
 using Healthy.Appointment.Domain.Events;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
@@ -56,9 +52,9 @@ public class DependencyInjectionTests
 
         // Assert
         var serviceProvider = services.BuildServiceProvider();
-        var validator = serviceProvider.GetService<IValidator<CreateAppointmentCommand>>();
+        var validator = serviceProvider.GetService<IValidator<BookAppointmentCommand>>();
         validator.ShouldNotBeNull();
-        validator.ShouldBeOfType<CreateAppointmentCommandValidator>();
+        validator.ShouldBeOfType<BookAppointmentCommandValidator>();
     }
 
     [Fact]
@@ -74,8 +70,8 @@ public class DependencyInjectionTests
         var serviceProvider = services.BuildServiceProvider();
 
         // Verify a few validators are registered
-        serviceProvider.GetService<IValidator<CreateAppointmentCommand>>().ShouldNotBeNull();
-        serviceProvider.GetService<IValidator<GetAppointmentByIdQuery>>().ShouldNotBeNull();
+        serviceProvider.GetService<IValidator<BookAppointmentCommand>>().ShouldNotBeNull();
+        serviceProvider.GetService<IValidator<GetAppointmentQuery>>().ShouldNotBeNull();
     }
 
     // Remplace les anciens contrôles sur l'enregistrement du médiateur, des behaviors et des handlers ;
@@ -114,10 +110,10 @@ public class DependencyInjectionTests
         var serviceProvider = services.BuildServiceProvider();
 
         // Verify validators can be resolved
-        var createValidator = serviceProvider.GetService<IValidator<CreateAppointmentCommand>>();
+        var createValidator = serviceProvider.GetService<IValidator<BookAppointmentCommand>>();
         createValidator.ShouldNotBeNull();
 
-        var getByIdValidator = serviceProvider.GetService<IValidator<GetAppointmentByIdQuery>>();
+        var getByIdValidator = serviceProvider.GetService<IValidator<GetAppointmentQuery>>();
         getByIdValidator.ShouldNotBeNull();
     }
 
@@ -173,17 +169,12 @@ public class DependencyInjectionTests
     }
 
     [Fact]
-    public void GivenApplicationAssembly_WhenListingArityOneCommands_ThenTheFiveStatusAndNotesCommandsAreFound()
+    public void GivenApplicationAssembly_WhenListingArityOneCommands_ThenTheTwoAgendaCommandsAreFound()
     {
-        // Les 5 commandes sans résultat (ICommand) sont celles qui exposent le piège de l'arité 1 (D9).
+        // Les commandes sans résultat (ICommand) exposent le piège de l'arité 1 (D9).
         ArityOneCommandTypes().Select(t => t.Name).ShouldBe(
         [
-            nameof(ConfirmAppointmentCommand),
-            nameof(CancelAppointmentCommand),
-            nameof(UpdateAppointmentNotesCommand),
-            nameof(CompleteAppointmentCommand),
-            nameof(MarkAppointmentAsNoShowCommand),
-            // Itération 15 : deux commandes sans résultat de l'agenda s'ajoutent aux cinq commandes de rendez-vous.
+            // Itération 16 : l'ancien modèle (cinq commandes sans résultat) est retiré ; restent les deux commandes de l'agenda (itération 15).
             nameof(DeleteAvailabilityRuleCommand),
             nameof(UnblockSlotsCommand),
         ], ignoreOrder: true);
@@ -221,26 +212,20 @@ public class DependencyInjectionTests
     }
 
     [Fact]
-    public void GivenApplicationAssembly_WhenListingDomainEventHandlers_ThenTheSixAppointmentEventsAreHandled()
+    public void GivenApplicationAssembly_WhenListingDomainEventHandlers_ThenTheThreeAppointmentEventsAreHandled()
     {
         DomainEventHandlerTypes().ShouldBe(
         [
-            typeof(AppointmentCreatedEventHandler),
-            typeof(AppointmentConfirmedEventHandler),
+            typeof(AppointmentBookedEventHandler),
             typeof(AppointmentRescheduledEventHandler),
             typeof(AppointmentCancelledEventHandler),
-            typeof(AppointmentCompletedEventHandler),
-            typeof(AppointmentNoShowEventHandler),
         ], ignoreOrder: true);
 
         using var provider = BuildProvider();
         using var scope = provider.CreateScope();
-        scope.ServiceProvider.GetServices<IDomainEventHandler<AppointmentCreatedEvent>>().Single().ShouldBeOfType<AppointmentCreatedEventHandler>();
-        scope.ServiceProvider.GetServices<IDomainEventHandler<AppointmentConfirmedEvent>>().Single().ShouldBeOfType<AppointmentConfirmedEventHandler>();
+        scope.ServiceProvider.GetServices<IDomainEventHandler<AppointmentBookedEvent>>().Single().ShouldBeOfType<AppointmentBookedEventHandler>();
         scope.ServiceProvider.GetServices<IDomainEventHandler<AppointmentRescheduledEvent>>().Single().ShouldBeOfType<AppointmentRescheduledEventHandler>();
         scope.ServiceProvider.GetServices<IDomainEventHandler<AppointmentCancelledEvent>>().Single().ShouldBeOfType<AppointmentCancelledEventHandler>();
-        scope.ServiceProvider.GetServices<IDomainEventHandler<AppointmentCompletedEvent>>().Single().ShouldBeOfType<AppointmentCompletedEventHandler>();
-        scope.ServiceProvider.GetServices<IDomainEventHandler<AppointmentNoShowEvent>>().Single().ShouldBeOfType<AppointmentNoShowEventHandler>();
     }
 
     public static IEnumerable<object[]> CommandNames() => CommandTypes().Select(t => new object[] { t.Name });
@@ -300,6 +285,14 @@ public class DependencyInjectionTests
         services.AddSingleton(Mock.Of<IAgendaRepository>());
         services.AddSingleton(Mock.Of<IProfessionalWindowsReader>());
         services.AddSingleton(Mock.Of<IProfessionalLock>());
+        // Réservation (itération 16)
+        services.AddSingleton(Mock.Of<IAppointmentSystemAccess>());
+        services.AddSingleton(Mock.Of<IPatientLock>());
+        services.AddSingleton(Mock.Of<IWaitlistRepository>());
+        services.AddSingleton(Mock.Of<IListingRepository>());
+        services.AddSingleton(Mock.Of<IGuardianshipDirectory>());
+        services.AddSingleton(Mock.Of<IWaitlistOfferGate>());
+        services.AddSingleton(Mock.Of<IAccessGuard>());
         services.AddSingleton(Mock.Of<IEstablishmentContext>());
         services.AddSingleton(Mock.Of<IEstablishmentContextAccessor>());
         services.AddSingleton(Mock.Of<ICurrentUser>());

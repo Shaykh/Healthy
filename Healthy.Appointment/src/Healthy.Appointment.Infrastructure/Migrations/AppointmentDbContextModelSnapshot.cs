@@ -41,11 +41,17 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("DepositXof")
+                        .HasColumnType("integer");
+
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("EstablishmentId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("FeeXof")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Label")
                         .IsRequired()
@@ -172,7 +178,7 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid[]>("ActIds")
+                    b.PrimitiveCollection<Guid[]>("ActIds")
                         .IsRequired()
                         .HasColumnType("uuid[]");
 
@@ -248,8 +254,23 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                     b.Property<Guid>("EstablishmentId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("FreeCancellationHours")
+                        .HasColumnType("integer");
+
                     b.Property<int>("MinimumNoticeHours")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("OnSitePaymentAllowed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Suspended")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("SuspendedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("SuspensionEventAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -416,49 +437,95 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("ActId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActLabel")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("AmountXof")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("BookedByPatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CancellableFreeUntil")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("CancellationReason");
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("CancelledBy")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("Code")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("Code");
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("CreatedAt");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("CreatedBy");
+                        .HasColumnType("character varying(255)");
 
                     b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("DeletedAt");
+                        .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("Notes");
+                    b.Property<DateTime>("End")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EstablishmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PaymentMode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("ProfessionalDisplayName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("ProfessionalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SiteName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("Status");
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("UpdatedAt");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("UpdatedBy")
                         .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("UpdatedBy");
+                        .HasColumnType("character varying(255)");
 
                     b.HasKey("Id");
 
@@ -466,7 +533,218 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_Appointments_Code");
 
+                    b.HasIndex("PatientId", "Start");
+
+                    b.HasIndex("EstablishmentId", "ProfessionalId", "Start");
+
                     b.ToTable("Appointments", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Appointment.Domain.Booking.ListingEntry", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime>("LastEventAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Published")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Kind", "TargetId");
+
+                    b.ToTable("Listings", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Appointment.Domain.Booking.WaitlistEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProfessionalDisplayName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("ProfessionalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RegisteredByPatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("WantedFrom")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("WantedTo")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId", "ProfessionalId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'active'");
+
+                    b.HasIndex("ProfessionalId", "Status");
+
+                    b.ToTable("WaitlistEntries", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Appointment.Domain.Booking.WaitlistOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActLabel")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("End")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProfessionalDisplayName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("ProfessionalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecipientPatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SiteName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("SlotEstablishmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("Start")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId", "SlotId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "ExpiresAt");
+
+                    b.ToTable("WaitlistOffers", (string)null);
+                });
+
+            modelBuilder.Entity("Healthy.Shared.Infrastructure.Guardianships.GuardianshipEntry", b =>
+                {
+                    b.Property<Guid>("DependentPatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dependent_patient_id");
+
+                    b.Property<Guid>("GuardianPatientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("guardian_patient_id");
+
+                    b.Property<string>("GuardianKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("guardian_kind");
+
+                    b.Property<DateTime>("LastEventAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_event_at");
+
+                    b.Property<string>("Relationship")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("relationship");
+
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at");
+
+                    b.HasKey("DependentPatientId", "GuardianPatientId");
+
+                    b.HasIndex("GuardianPatientId")
+                        .HasDatabaseName("ix_guardianships_guardian");
+
+                    b.ToTable("guardianships", (string)null);
                 });
 
             modelBuilder.Entity("Healthy.Shared.Infrastructure.Messaging.ProcessedIntegrationMessage", b =>
@@ -541,85 +819,6 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                     b.HasIndex("ProcessedAtUtc", "LockedUntilUtc", "CreatedAtUtc");
 
                     b.ToTable("OutboxMessages", (string)null);
-                });
-
-            modelBuilder.Entity("Healthy.Appointment.Domain.Aggregates.Appointment", b =>
-                {
-                    b.OwnsOne("Healthy.Appointment.Domain.ValueObjects.AppointmentTime", "AppointmentTime", b1 =>
-                        {
-                            b1.Property<Guid>("AppointmentId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<DateTime>("EndTime")
-                                .HasColumnType("timestamp with time zone")
-                                .HasColumnName("EndTime");
-
-                            b1.Property<DateTime>("StartTime")
-                                .HasColumnType("timestamp with time zone")
-                                .HasColumnName("StartTime");
-
-                            b1.HasKey("AppointmentId");
-
-                            b1.HasIndex("StartTime")
-                                .HasDatabaseName("IX_Appointments_StartTime");
-
-                            b1.HasIndex("StartTime", "EndTime")
-                                .HasDatabaseName("IX_Appointments_DateRange");
-
-                            b1.ToTable("Appointments");
-
-                            b1.WithOwner()
-                                .HasForeignKey("AppointmentId");
-                        });
-
-                    b.OwnsOne("Healthy.Appointment.Domain.ValueObjects.PatientId", "PatientId", b1 =>
-                        {
-                            b1.Property<Guid>("AppointmentId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<Guid>("Value")
-                                .HasColumnType("uuid")
-                                .HasColumnName("PatientId");
-
-                            b1.HasKey("AppointmentId");
-
-                            b1.HasIndex("Value")
-                                .HasDatabaseName("IX_Appointments_PatientId");
-
-                            b1.ToTable("Appointments");
-
-                            b1.WithOwner()
-                                .HasForeignKey("AppointmentId");
-                        });
-
-                    b.OwnsOne("Healthy.Appointment.Domain.ValueObjects.StaffId", "StaffId", b1 =>
-                        {
-                            b1.Property<Guid>("AppointmentId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<Guid>("Value")
-                                .HasColumnType("uuid")
-                                .HasColumnName("StaffId");
-
-                            b1.HasKey("AppointmentId");
-
-                            b1.HasIndex("Value")
-                                .HasDatabaseName("IX_Appointments_StaffId");
-
-                            b1.ToTable("Appointments");
-
-                            b1.WithOwner()
-                                .HasForeignKey("AppointmentId");
-                        });
-
-                    b.Navigation("AppointmentTime")
-                        .IsRequired();
-
-                    b.Navigation("PatientId")
-                        .IsRequired();
-
-                    b.Navigation("StaffId")
-                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

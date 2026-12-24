@@ -9,7 +9,6 @@ using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
-using Healthy.Shared.IntegrationEvents.Appointment;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,11 +54,7 @@ public static class DependencyInjection
         services.AddOutboxProcessor(configuration);
 
         // Integration event consumption: Billing reacts to appointment lifecycle
-        services.AddScoped<IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>, AppointmentCompletedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentCancelledIntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
         services.AddIntegrationEventConsumer(config => config
-            .AddSubscription<AppointmentCompletedIntegrationEvent>("billing.appointment.completed", "appointment.completed")
-            .AddSubscription<AppointmentCancelledIntegrationEvent>("billing.appointment.cancelled", "appointment.cancelled")
             .WithProcessedMessageStore<ProcessedMessageStoreEfCore>());
 
         return services;

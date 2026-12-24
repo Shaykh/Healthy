@@ -37,18 +37,12 @@ Avant l'itération 01, le consommateur lisait avec les options par défaut (sens
 
 ## 2. Table de routage
 
-### 2.1 Publications (16 événements)
+### 2.1 Publications (10 événements)
 
-> **Retiré à l'itération 16 (Task 4, D1)** : les six événements `appointment.*` de l'ancien agrégat (`appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.completed`, `appointment.noshow`) et leurs consommateurs (Notification : six gestionnaires ; Billing : `appointment.cancelled`, `appointment.completed`) sont supprimés avec l'ancien modèle. Les lignes ci-dessous restent tant que le code existe ; elles seront retirées par la Task 4. Les événements de remplacement sont ceux de « Plateforme (itération 16) » (§ 4) et du § 6.2 (`appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2` ; `appointment.completed` et `appointment.noshow` reviennent à l'itération 18 sous leur forme de plateforme).
+> **Retiré à l'itération 16 (Task 4, D1)** : les six événements `appointment.*` de l'ancien agrégat (`appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.completed`, `appointment.noshow`) et leurs consommateurs (Notification : six gestionnaires ; Billing : deux) sont supprimés avec l'ancien modèle. Les événements de remplacement sont ceux de « Plateforme (itération 16) » (§ 4) et du § 6.2 (`appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2` ; `appointment.completed` et `appointment.noshow` reviennent à l'itération 18 sous leur forme de plateforme).
 
 | Clé de routage | Événement | Producteur | Gestionnaire producteur (écrit dans l'outbox) | Consommé |
 | --- | --- | --- | --- | --- |
-| `appointment.created` | `AppointmentCreatedIntegrationEvent` | Appointment | `AppointmentCreatedEventHandler` | Notification |
-| `appointment.confirmed` | `AppointmentConfirmedIntegrationEvent` | Appointment | `AppointmentConfirmedEventHandler` | Notification |
-| `appointment.rescheduled` | `AppointmentRescheduledIntegrationEvent` | Appointment | `AppointmentRescheduledEventHandler` | Notification |
-| `appointment.cancelled` | `AppointmentCancelledIntegrationEvent` | Appointment | `AppointmentCancelledEventHandler` | Notification, Billing |
-| `appointment.completed` | `AppointmentCompletedIntegrationEvent` | Appointment | `AppointmentCompletedEventHandler` | Notification, Billing |
-| `appointment.noshow` | `AppointmentNoShowIntegrationEvent` | Appointment | `AppointmentNoShowEventHandler` | Notification |
 | `billing.invoice.created` | `InvoiceCreatedIntegrationEvent` | Billing | `InvoiceCreatedEventHandler` | Notification |
 | `billing.invoice.updated` | `InvoiceUpdatedIntegrationEvent` | Billing | `InvoiceUpdatedEventHandler` | aucun |
 | `inventory.item.created` | `ItemCreatedIntegrationEvent` | Inventory | `InventoryItemCreatedEventHandler` | aucun |
@@ -60,40 +54,30 @@ Avant l'itération 01, le consommateur lisait avec les options par défaut (sens
 | `staff.staff.created` | `StaffCreatedIntegrationEvent` | Staff | `StaffCreatedEventHandler` | aucun |
 | `staff.staff.updated` | `StaffUpdatedIntegrationEvent` | Staff | `StaffUpdatedEventHandler` | aucun |
 
-Huit événements sont consommés par au moins un service, dont trois par plusieurs services (`appointment.cancelled`, `appointment.completed`, `patient.created`) ; huit ne sont consommés par personne (publiés pour usage futur).
+Deux événements sont consommés par au moins un service (`patient.created`, par deux services, et `billing.invoice.created`) ; huit ne sont consommés par personne (publiés pour usage futur).
 
-### 2.2 Abonnements (11)
+### 2.2 Abonnements (3)
 
-> **Retiré à l'itération 16 (Task 4, D1)** : les abonnements 1 et 2 (Billing) et 6 à 11 (Notification, un par événement `appointment.*` de l'ancien modèle) sont supprimés, avec leurs files et leurs DLQ ; restent les abonnements `patient.created` (3 et 4) et `billing.invoice.created` (5). Les abonnements de la plateforme (itération 16) sont décrits au § 6.2.
+> **Retiré à l'itération 16 (Task 4, D1)** : les abonnements Billing et Notification aux six événements `appointment.*` de l'ancien modèle sont supprimés, avec leurs files et leurs DLQ ; restent les abonnements `patient.created` (MedicalRecords et Notification) et `billing.invoice.created` (Notification). Les abonnements de la plateforme (itération 16) sont décrits au § 6.2.
 
 Source : `git grep -n "AddSubscription<" -- "*/src/*.cs"`.
 
 | # | Service | File | Clé de routage | Événement | Gestionnaire (Application) | Magasin d'idempotence (état avant l'itération 02) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Billing | `billing.appointment.completed` | `appointment.completed` | `AppointmentCompletedIntegrationEvent` | `AppointmentCompletedIntegrationEventHandler` : crée une facture brouillon si absente | EF Core (`BillingDbContext`) |
-| 2 | Billing | `billing.appointment.cancelled` | `appointment.cancelled` | `AppointmentCancelledIntegrationEvent` | `AppointmentCancelledIntegrationEventHandler` : annule la facture brouillon | EF Core (`BillingDbContext`) |
-| 3 | MedicalRecords | `medicalrecords.patient.created` | `patient.created` | `PatientCreatedIntegrationEvent` | `PatientCreatedIntegrationEventHandler` : crée le dossier initial « Registration » | **Mémoire** |
-| 4 | Notification | `notification.patient.created` | `patient.created` | `PatientCreatedIntegrationEvent` | `PatientCreatedIntegrationEventHandler` | **Mémoire** |
-| 5 | Notification | `notification.billing.invoice.created` | `billing.invoice.created` | `InvoiceCreatedIntegrationEvent` | `InvoiceCreatedIntegrationEventHandler` | **Mémoire** |
-| 6 | Notification | `notification.appointment.cancelled` | `appointment.cancelled` | `AppointmentCancelledIntegrationEvent` | `AppointmentCancelledIntegrationEventHandler` | **Mémoire** |
-| 7 | Notification | `notification.appointment.completed` | `appointment.completed` | `AppointmentCompletedIntegrationEvent` | `AppointmentCompletedIntegrationEventHandler` | **Mémoire** |
-| 8 | Notification | `notification.appointment.created` | `appointment.created` | `AppointmentCreatedIntegrationEvent` | `AppointmentCreatedIntegrationEventHandler` | **Mémoire** |
-| 9 | Notification | `notification.appointment.confirmed` | `appointment.confirmed` | `AppointmentConfirmedIntegrationEvent` | `AppointmentConfirmedIntegrationEventHandler` | **Mémoire** |
-| 10 | Notification | `notification.appointment.rescheduled` | `appointment.rescheduled` | `AppointmentRescheduledIntegrationEvent` | `AppointmentRescheduledIntegrationEventHandler` | **Mémoire** |
-| 11 | Notification | `notification.appointment.noshow` | `appointment.noshow` | `AppointmentNoShowIntegrationEvent` | `AppointmentNoShowIntegrationEventHandler` | **Mémoire** |
+| 1 | MedicalRecords | `medicalrecords.patient.created` | `patient.created` | `PatientCreatedIntegrationEvent` | `PatientCreatedIntegrationEventHandler` : crée le dossier initial « Registration » | **Mémoire** |
+| 2 | Notification | `notification.patient.created` | `patient.created` | `PatientCreatedIntegrationEvent` | `PatientCreatedIntegrationEventHandler` | **Mémoire** |
+| 3 | Notification | `notification.billing.invoice.created` | `billing.invoice.created` | `InvoiceCreatedIntegrationEvent` | `InvoiceCreatedIntegrationEventHandler` | **Mémoire** |
 
-Chaque abonnement a sa DLQ : `<file>.dlq` (11 DLQ).
+Chaque abonnement a sa DLQ : `<file>.dlq` (3 DLQ).
 
 ### 2.3 Idempotence et classement des échecs par abonnement (cible, itération 02)
 
-Pour les **11 abonnements**, le store d'idempotence cible est **durable** (EF Core, table `ProcessedIntegrationMessages` de la base du service) : Billing l'utilise déjà ; MedicalRecords et Notification l'adoptent à l'itération 02 (défaut 2.2). Le store en mémoire n'est plus utilisé que sur demande explicite, dans les tests.
+Pour les **3 abonnements**, le store d'idempotence cible est **durable** (EF Core, table `ProcessedIntegrationMessages` de la base du service) : Billing l'utilise déjà ; MedicalRecords et Notification l'adoptent à l'itération 02 (défaut 2.2). Le store en mémoire n'est plus utilisé que sur demande explicite, dans les tests.
 
 | # | Abonnement | Clé d'idempotence métier (D1) | Store cible | Échec définitif (DLQ directe) | Échec transitoire (retry puis DLQ) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Billing `appointment.completed` | `AppointmentId` : une facture au plus par rendez-vous, **tous statuts** (D6), index unique filtré `IX_Invoices_AppointmentId_Unique` | Durable (`BillingDbContext`) | `Result` en échec de code `Validation` | tout autre échec (`NotFound`, `Conflict`, `Internal`, exception) |
-| 2 | Billing `appointment.cancelled` | `AppointmentId` : l'annulation ne s'applique qu'à un **brouillon** (comportement inchangé) ; un événement rejoué ne trouve plus de brouillon | Durable (`BillingDbContext`) | `Result` en échec de code `Validation` | tout autre échec |
-| 3 | MedicalRecords `patient.created` | `PatientId` + type `Registration` : un dossier « Registration » au plus par patient, index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` | Durable (`MedicalRecordDbContext`) | `Result` en échec de code `Validation` (par exemple `PatientId` vide) | tout autre échec |
-| 4 à 11 | Notification (8 abonnements) | `EventId` de l'événement, stocké dans `SourceEventId` de la notification : index unique filtré `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` | Durable (`NotificationDbContext`) | aucun cas de validation (la création d'une notification ne valide rien) | tout échec d'écriture |
+| 1 | MedicalRecords `patient.created` | `PatientId` + type `Registration` : un dossier « Registration » au plus par patient, index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` | Durable (`MedicalRecordDbContext`) | `Result` en échec de code `Validation` (par exemple `PatientId` vide) | tout autre échec |
+| 2 et 3 | Notification (2 abonnements) | `EventId` de l'événement, stocké dans `SourceEventId` de la notification : index unique filtré `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` | Durable (`NotificationDbContext`) | aucun cas de validation (la création d'une notification ne valide rien) | tout échec d'écriture |
 
 Règles communes aux gestionnaires d'intégration (décisions D1, D5, D9 de l'itération 02), classées sur `Error.Code` (il n'existe pas d'énumération de type d'erreur) :
 
@@ -170,30 +154,7 @@ Classification des données :
 
 Tous les événements héritent de `EventId` (`Guid`, T) et `OccurredOn` (`DateTime`, T), puis des champs de l'enveloppe v2 (§ 3.2).
 
-**Classification de l'événement (`DataClassification`, D6)** : distincte des classes **par champ** ci-dessus, elle porte sur l'événement entier et se déclare par l'attribut `[EventClassification(DataClassification.X)]` ; elle prend la valeur la plus sensible de l'événement. Les 16 événements existants : `Appointment` et `Billing` et `Patient` → `personal` ; `MedicalRecords` → `health` ; `Staff` et `Inventory` → `internal`. Le contenu des événements existants n'est pas révisé par l'itération 09 (revue de leurs payloads : itération qui migre chaque événement).
-
-### Appointment
-
-> **Fiches retirées à l'itération 16 (Task 4, D1)** : le payload ancien de `AppointmentCancelledIntegrationEvent` porte `Reason` (texte libre, classe S), interdit par § 6.3 ; l'ancien modèle de rendez-vous est supprimé avec ses six événements. Les fiches ci-dessous restent tant que le code existe ; les fiches de remplacement sont dans « Plateforme (itération 16) ».
-
-**Classification de l'événement** (`DataClassification`) : `personal`.
-
-| Événement | Champ | Type | Classe |
-| --- | --- | --- | --- |
-| `AppointmentCreatedIntegrationEvent` | `AppointmentId` | `Guid` | T |
-| | `PatientId` | `Guid` | S |
-| | `StaffId` | `Guid` | PRO |
-| | `StartTime`, `EndTime` | `DateTime` | S (créneau de soin) |
-| `AppointmentConfirmedIntegrationEvent` | `AppointmentId` | `Guid` | T |
-| | `PatientId` | `Guid` | S |
-| `AppointmentRescheduledIntegrationEvent` | `AppointmentId` | `Guid` | T |
-| | `PatientId` | `Guid` | S |
-| | `OldStartTime`, `OldEndTime`, `NewStartTime`, `NewEndTime` | `DateTime` | S |
-| `AppointmentCancelledIntegrationEvent` | `AppointmentId` | `Guid` | T |
-| | `PatientId` | `Guid` | S |
-| | `Reason` | `string` | S (texte libre, peut contenir une information de santé) |
-| `AppointmentCompletedIntegrationEvent` | `AppointmentId`, `PatientId` | `Guid` | T, S |
-| `AppointmentNoShowIntegrationEvent` | `AppointmentId`, `PatientId` | `Guid` | T, S |
+**Classification de l'événement (`DataClassification`, D6)** : distincte des classes **par champ** ci-dessus, elle porte sur l'événement entier et se déclare par l'attribut `[EventClassification(DataClassification.X)]` ; elle prend la valeur la plus sensible de l'événement. Les 10 événements existants : `Billing` et `Patient` → `personal` ; `MedicalRecords` → `health` ; `Staff` et `Inventory` → `internal`. Le contenu des événements existants n'est pas révisé par l'itération 09 (revue de leurs payloads : itération qui migre chaque événement).
 
 ### Billing
 

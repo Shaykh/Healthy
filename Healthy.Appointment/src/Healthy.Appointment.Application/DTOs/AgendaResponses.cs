@@ -39,8 +39,7 @@ public sealed record AgendaResourcesResponse(
     IReadOnlyList<AgendaActResponse> Acts);
 
 /// <summary>
-/// Agenda d'une période (schéma <c>Agenda</c> du contrat) : plages (y compris non réservables en ligne), blocages et rendez-vous (vides jusqu'à l'itération 16 : l'ancien modèle de
-/// rendez-vous n'a pas d'établissement).
+/// Agenda d'une période (schéma <c>Agenda</c> du contrat) : plages (y compris non réservables en ligne), blocages et rendez-vous de l'établissement actif (itération 16).
 /// </summary>
 public sealed record AgendaResponse(
     DateTime From,

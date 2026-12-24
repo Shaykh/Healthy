@@ -9,7 +9,6 @@ using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Resilience;
-using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
@@ -62,12 +61,6 @@ public static class DependencyInjection
         services.AddIntegrationEventConsumer(config => config
             .AddSubscription<PatientCreatedIntegrationEvent>("notification.patient.created", "patient.created")
             .AddSubscription<InvoiceCreatedIntegrationEvent>("notification.billing.invoice.created", "billing.invoice.created")
-            .AddSubscription<AppointmentCancelledIntegrationEvent>("notification.appointment.cancelled", "appointment.cancelled")
-            .AddSubscription<AppointmentCompletedIntegrationEvent>("notification.appointment.completed", "appointment.completed")
-            .AddSubscription<AppointmentCreatedIntegrationEvent>("notification.appointment.created", "appointment.created")
-            .AddSubscription<AppointmentConfirmedIntegrationEvent>("notification.appointment.confirmed", "appointment.confirmed")
-            .AddSubscription<AppointmentRescheduledIntegrationEvent>("notification.appointment.rescheduled", "appointment.rescheduled")
-            .AddSubscription<AppointmentNoShowIntegrationEvent>("notification.appointment.noshow", "appointment.noshow")
             // E-mails de la plateforme (itération 12, D8)
             .AddSubscription<ProfessionalRegisteredIntegrationEvent>("notification.staff.professional-registered", "staff.professional-registered")
             .AddSubscription<ProfessionalSubmittedIntegrationEvent>("notification.staff.professional-submitted", "staff.professional-submitted")

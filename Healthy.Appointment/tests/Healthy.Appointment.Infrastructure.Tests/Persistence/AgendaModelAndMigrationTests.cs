@@ -15,10 +15,13 @@ namespace Healthy.Appointment.Infrastructure.Tests.Persistence;
 public sealed class AgendaModelAndMigrationTests
 {
     /// <summary>
-    /// Exceptions à la règle « tables d'Appointment sous RLS » : l'ancien agrégat (D1, sans établissement jusqu'à l'itération 16), l'outbox et le store d'idempotence
-    /// (techniques, sans donnée métier), et <c>ProfessionalStates</c> (transverse, décision de l'utilisateur du 21/12/2026 : événements sans établissement, identifiant, suspension et nom affiché).
+    /// Exceptions à la règle « tables d'Appointment sous RLS » <b>dans la migration AddAgenda seule</b> : l'ancien agrégat (retiré par AddBooking, D1), l'outbox et le store d'idempotence
+    /// (techniques, sans donnée métier), et <c>ProfessionalStates</c> (transverse, décision de l'utilisateur du 21/12/2026). Depuis l'itération 16, la liste complète est figée par
+    /// <see cref="BookingModelAndMigrationTests"/> ; les tables ajoutées par AddBooking (liste d'attente, fiches, liens de responsabilité) sont écartées ici.
     /// </summary>
     private static readonly string[] TablesWithoutRls = ["Appointments", "OutboxMessages", "ProcessedIntegrationMessages", "ProfessionalStates"];
+
+    private static readonly string[] TablesOfBooking = ["WaitlistEntries", "WaitlistOffers", "Listings", "guardianships"];
 
     private static AppointmentDbContext NewContext() =>
         new(new DbContextOptionsBuilder<AppointmentDbContext>().UseNpgsql("Host=localhost;Database=model-only;Username=x;Password=x").Options);
@@ -29,7 +32,7 @@ public sealed class AgendaModelAndMigrationTests
     public void Given_Model_When_ListingTables_Then_EveryTableIsUnderRlsExceptTheFrozenList()
     {
         using var context = NewContext();
-        var tables = context.Model.GetEntityTypes().Select(type => type.GetTableName()).Where(name => name is not null).Distinct().Order(StringComparer.Ordinal).ToList();
+        var tables = context.Model.GetEntityTypes().Select(type => type.GetTableName()).Where(name => name is not null && !TablesOfBooking.Contains(name)).Distinct().Order(StringComparer.Ordinal).ToList();
         var sql = MigrationSql();
 
         var withoutRls = tables.Where(table => !sql.Contains($"ALTER TABLE \"{table}\" ENABLE ROW LEVEL SECURITY", StringComparison.Ordinal)).ToList();

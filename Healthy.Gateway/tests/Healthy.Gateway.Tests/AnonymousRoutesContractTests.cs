@@ -23,9 +23,7 @@ public class AnonymousRoutesContractTests
     /// </summary>
     private static readonly HashSet<string> NotYetRouted = new(StringComparer.OrdinalIgnoreCase)
     {
-        "POST /api/v1/payments/webhooks/{provider}",
-        // Itération 16 (Task 3) : contrat posé avant le code ; la route anonyme `booking-conditions-v1` est ajoutée à la Gateway par la Task 5 (D17), qui retire cette ligne.
-        "GET /api/v1/booking-conditions"
+        "POST /api/v1/payments/webhooks/{provider}"
     };
 
     private sealed record Operation(string Method, string Path, bool Anonymous);

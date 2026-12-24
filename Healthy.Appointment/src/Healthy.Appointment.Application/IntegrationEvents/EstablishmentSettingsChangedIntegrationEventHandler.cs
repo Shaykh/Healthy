@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace Healthy.Appointment.Application.IntegrationEvents;
 
 /// <summary>
-/// Projette <c>directory.establishment-settings-changed</c> dans <c>booking_settings</c> (D4) : horizon de réservation et délai minimal (RG-030, RG-031). Une ligne par
+/// Projette <c>directory.establishment-settings-changed</c> dans <c>booking_settings</c> (D4) : horizon de réservation et délai minimal (RG-030, RG-031), délai d'annulation gratuite (RG-036) et paiement sur place (D5). Une ligne par
 /// établissement ; une version plus ancienne que celle déjà appliquée est ignorée (rejeu et désordre sans effet).
 /// </summary>
 public sealed class EstablishmentSettingsChangedIntegrationEventHandler(
@@ -30,10 +30,13 @@ public sealed class EstablishmentSettingsChangedIntegrationEventHandler(
             if (existing is null)
             {
                 await repository.AddSettingsAsync(
-                    BookingSettings.Create(establishmentId, integrationEvent.Settings.BookingHorizonDays, integrationEvent.Settings.MinimumNoticeHours, integrationEvent.Version),
+                    BookingSettings.Create(establishmentId, integrationEvent.Settings.BookingHorizonDays, integrationEvent.Settings.MinimumNoticeHours, integrationEvent.Version,
+                        integrationEvent.Settings.FreeCancellationHours, integrationEvent.Settings.OnSitePaymentAllowed),
                     cancellationToken);
             }
-            else if (!existing.Apply(integrationEvent.Settings.BookingHorizonDays, integrationEvent.Settings.MinimumNoticeHours, integrationEvent.Version))
+            else if (!existing.Apply(
+                integrationEvent.Settings.BookingHorizonDays, integrationEvent.Settings.MinimumNoticeHours, integrationEvent.Version,
+                integrationEvent.Settings.FreeCancellationHours, integrationEvent.Settings.OnSitePaymentAllowed))
             {
                 logger.LogInformation("Settings version {Version} of establishment {EstablishmentId} is older than the current state; ignored.", integrationEvent.Version, establishmentId);
                 return;

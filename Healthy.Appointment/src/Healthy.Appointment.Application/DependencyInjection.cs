@@ -1,6 +1,7 @@
 using System.Reflection;
 using FluentValidation;
 using Healthy.Appointment.Application.Agenda;
+using Healthy.Appointment.Application.Booking;
 using Healthy.Appointment.Application.IntegrationEvents;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
@@ -29,6 +30,12 @@ public static class DependencyInjection
         services.AddScoped<INextAvailabilityRecalculator, NextAvailabilityRecalculator>();
         services.AddScoped<NextAvailabilityRefresher>();
 
+        // Réservation et liste d'attente (itération 16)
+        services.AddScoped<IBookingPlanner, BookingPlanner>();
+        services.AddScoped<IWaitlistOfferService, WaitlistOfferService>();
+        services.AddScoped<IUpcomingAppointmentsCanceller, UpcomingAppointmentsCanceller>();
+        services.AddScoped<WaitlistOfferExpiryService>();
+
         // Consommateurs de la projection de l'agenda (itération 15, D4) ; les abonnements RabbitMQ sont déclarés par l'Infrastructure.
         services.AddScoped<IIntegrationEventHandler<ActChangedIntegrationEvent>, ActChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<MembershipChangedIntegrationEvent>, MembershipChangedIntegrationEventHandler>();
@@ -36,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<ProfessionalProfileChangedIntegrationEvent>, ProfessionalProfileChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<EstablishmentSettingsChangedIntegrationEvent>, EstablishmentSettingsChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<SiteChangedIntegrationEvent>, SiteChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<DirectoryListingChangedIntegrationEvent>, ListingChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<EstablishmentSuspendedIntegrationEvent>, EstablishmentSuspendedIntegrationEventHandler>();
 
         return services;
     }

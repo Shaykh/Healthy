@@ -2,6 +2,7 @@ using Healthy.Appointment.Application.Agenda;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Mappings;
 using Healthy.Appointment.Domain.Agenda;
+using Healthy.Appointment.Domain.Booking;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Application.Establishments;
@@ -24,6 +25,7 @@ namespace Healthy.Appointment.Application.Queries.ListAvailableSlots;
 public sealed class ListAvailableSlotsQueryHandler(
     IProfessionalWindowsReader windows,
     IAgendaRepository repository,
+    IListingRepository listings,
     IEstablishmentContextAccessor contextAccessor,
     IOptions<AgendaOptions> options,
     TimeProvider clock) : IQueryHandler<ListAvailableSlotsQuery, Result<IReadOnlyList<SlotResponse>>>
@@ -45,6 +47,10 @@ public sealed class ListAvailableSlotsQueryHandler(
             return Fail(AgendaErrors.InvalidSlotQuery("The end of the window must be after its start."));
         if (to - from > TimeSpan.FromDays(MaximumWindowDays))
             return Fail(AgendaErrors.InvalidSlotQuery($"The window cannot exceed {MaximumWindowDays} days."));
+
+        // Fiche du praticien non publiée (D8, REV-15-005) : aucune ligne reçue = non publiée.
+        if (await listings.GetAsync(ListingEntry.ProfessionalKind, professionalId, cancellationToken) is not { Published: true })
+            return Success([]);
 
         var state = await repository.GetProfessionalStateAsync(professionalId, cancellationToken);
         if (state is not null && state.IsSuspendedAt(now))
@@ -76,9 +82,14 @@ public sealed class ListAvailableSlotsQueryHandler(
                 if (!(await repository.ListMembershipsAsync(professionalId, cancellationToken)).Any(m => m.IsActivePractitioner))
                     continue;
 
+                if (await listings.GetAsync(ListingEntry.EstablishmentKind, establishmentId, cancellationToken) is not { Published: true })
+                    continue;
+                var settings = await repository.GetSettingsAsync(cancellationToken);
+                if (settings is not null && (settings.IsSuspendedAt(now) || !settings.OnSitePaymentAllowed))
+                    continue;
+
                 act = candidate;
                 actRules = await repository.ListRulesAsync([professionalId], query.SiteId, cancellationToken);
-                var settings = await repository.GetSettingsAsync(cancellationToken);
                 if (settings is not null)
                 {
                     horizonDays = settings.BookingHorizonDays;
