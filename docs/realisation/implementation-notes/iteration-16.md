@@ -835,6 +835,7 @@ Joué par l'utilisateur sur un téléphone réel en USB (Android 12, Chrome 159)
 - **Copie hors connexion** : à jour après un déplacement, relue après un redémarrage, absente du stockage après la déconnexion (vérifié sur le téléphone).
 - **Anomalies** ANO-16-001 à 004, corrigées dans cette itération sur décision de l'utilisateur.
 - **Demande notée pour une prochaine itération** : raccourci « Prochain rendez-vous » dans l'agenda de Seneya Pro (la semaine affichée peut être vide alors qu'un rendez-vous existe plus tard).
+- **ANO-16-010, reportée à l'itération suivante** (décision de l'utilisateur, 25/12/2026) : en petite largeur, le menu du web patient s'affiche sur plusieurs lignes. Piste proposée : sous 40rem, un bouton « Menu » regroupant la navigation et les liens de « Mon compte » ; tablette et ordinateur inchangés.
 
 ### Correctifs mobiles après l'essai (ANO-16-001 et 002)
 
