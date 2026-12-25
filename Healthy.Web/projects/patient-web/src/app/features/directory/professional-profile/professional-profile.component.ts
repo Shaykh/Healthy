@@ -243,6 +243,12 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
       margin-block-end: var(--hy-space-16);
     }
 
+    /* Libellé d'acte lisible en entier : toute la largeur, plafonnée (ANO-16-006). */
+    .professional__act-field {
+      inline-size: 100%;
+      max-inline-size: 36rem;
+    }
+
     .professional__single-act {
       font-weight: var(--hy-font-weight-semibold);
     }

@@ -920,6 +920,10 @@ Jouée sur le dossier de travail, avant commit.
 
 L'en-tête garde l'annuaire, les favoris, les rendez-vous et les notifications. Profil, proches, consentements, préférences, suppression du compte, numéro de connexion et déconnexion passent dans un menu « Mon compte » (`UserMenuComponent`, même motif que le portail pro). Tests rouges observés, puis 509 verts ; mise en page contrôlée par captures à 1500, 1050 et 390 pixels. Deux tests existants adaptés au nouvel emplacement des liens (`shell.component.spec.ts`, `app.routes.spec.ts`) : tous les liens restent vérifiés. Le composant du portail pro n'est pas mis en commun (duplication d'environ 40 lignes).
 
+**Fiche du praticien (ANO-16-006)** : la liste des actes occupe toute la largeur, 36rem au plus ; les jours du sélecteur de créneaux (`SlotPicker`, partagé avec l'écran de déplacement) sont en colonnes égales. Styles seulement : pas de test automatisé, contrôle par captures à 1100 et 390 pixels.
+
+**Cahier de recette repris (ANO-16-007, 25/12/2026)** : le cahier se joue par blocs sur la pile locale (adresses, comptes et second facteur, gestes répétés, remise en état), avec le script `scripts/recette/iteration-16.ps1` (liens du jeu, SMS, rappels, mode échec, quatre vérifications par l'API). Essayé sur la pile locale : liens, SMS, rappels, mode échec (`failed` au troisième essai, puis retour à la normale) et les quatre refus attendus, avec P2 à la place de P1 (quota de codes atteint) ; `Reset-RecetteData` : même commande essayée depuis Windows sans le volet réservation. Les parcours à l'écran restent à jouer. **Constat, sans correction** : un praticien publié sans aucune plage affiche « Réservation en ligne bientôt disponible pour cet établissement. » et ne propose pas la liste d'attente (`BookingPlanner` ne connaît que les établissements où il a une plage).
+
 ## Etat constate
 
 État au 24/12/2026, d'après les preuves consignées plus haut. Elles n'ont pas été rejouées pour cette rédaction.

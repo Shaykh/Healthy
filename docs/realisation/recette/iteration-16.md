@@ -2,244 +2,321 @@
 
 Périmètre : réservation d'un créneau pour soi ou pour un proche (paiement sur place seulement), « Mes rendez-vous », annulation et déplacement par la patiente, liste d'attente et offres, SMS de confirmation, de rappel, d'annulation, de déplacement et d'offre (simulateur lu dans Mailpit) et notifications de l'application, préférences de rappel, ajout au calendrier, rendez-vous dans l'agenda du portail pro et de Seneya Pro avec annulation par l'établissement (RG-045 de bout en bout), suspension d'un praticien ou d'un établissement, retrait de l'ancien modèle de rendez-vous, enrôlement TOTP sur téléphone et clés d'accès WebAuthn du realm `professionals` (ANO-15-014).
 
-Statut de la campagne : **à jouer** (cahier rédigé à la Task 2, puis aligné sur les écrans et le jeu livrés à la Task 11, avec l'assistance d'une IA : à relire). Statut « OK (local) » : test automatisé vert, résultat consigné dans la [note de réalisation](../implementation-notes/iteration-16.md) ; **le constat de la CI de la PR fait foi**, et il n'est pas encore fait. Les cas manuels restent « À jouer ».
+Statut de la campagne : **en cours** (cahier rédigé à la Task 2, puis aligné sur les écrans et le jeu livrés à la Task 11, avec l'assistance d'une IA : à relire). Statut « OK (local) » : test automatisé vert, résultat consigné dans la [note de réalisation](../implementation-notes/iteration-16.md) ; **le constat de la CI de la PR fait foi**, et il n'est pas encore fait. Les cas manuels non joués restent « À jouer ». Cahier repris le 25/12/2026 : chaque bloc donne les comptes, les adresses et les commandes ; celles du script ont été essayées sur la pile locale.
 
 ## Principe
 
-- Les cas **manuels** web (web patient, portail pro) sont joués **sur le cluster k3s de recette** ; les volets mobiles (application Patient, Seneya Pro) sur un **téléphone réel en USB** contre la pile Compose locale (section « Campagne mobile ») ; les SMS (simulateur) se lisent dans **Mailpit** ; les autres cas sont **automatisés**.
-- Chaque cas cite l'exigence (US, règle de gestion, décision `D<n>`) et la tâche qui le livre.
-- Statuts : **Auto**, **À jouer**, puis OK, KO, Non joué (avec justification).
-- Les libellés entre guillemets ou en gras sont ceux **affichés en français** (relevés dans les fichiers de traduction) ; un libellé différent à l'écran est une anomalie.
+- **Où jouer** : la campagne web se joue sur la **pile Compose locale** (section « Avant de commencer ») ; les volets mobiles sur un **téléphone réel en USB** contre la même pile (« Campagne mobile »). Le cluster k3s de recette se vérifie **après la fusion** (« Cluster k3s »).
+- Chaque cas cite l'exigence (US, règle de gestion, décision `D<n>`) et la tâche qui le livre. Statuts : **Auto**, **À jouer**, puis OK, KO, Non joué (avec justification).
+- Les libellés entre guillemets ou en gras sont ceux **affichés en français** ; un libellé différent à l'écran est une anomalie.
 - **Données fictives** seulement. **Aucune donnée de santé** : ni les SMS, ni les notifications, ni les événements ne portent de motif ni de spécialité.
+- Résultat d'un cas : une ligne au tableau « Campagne » ; un écart : une ligne au tableau « Anomalies » (étape, ce qui est affiché, ce qui était attendu, capture).
 
 ## Points d'attention (à lire avant de commencer)
 
-1. **Heure d'Abidjan et heure du poste** : toutes les heures affichées et envoyées par SMS sont à l'heure d'Abidjan (UTC+0) ; le poste est à l'heure de Paris : **10:00 à Abidjan = 11:00 à Paris**.
-2. **Paiement sur place seul** : il n'existe ni paiement en ligne, ni rétention de 15 minutes, ni acompte, ni remboursement avant l'itération 17 ; le mode « en ligne » est refusé et un établissement sans paiement sur place n'est pas réservable en ligne (D5).
-3. **Agenda sans nom de patient** : l'agenda affiche « Patient » et le code du rendez-vous jusqu'à l'itération 18 (D9).
-4. **Propagation asynchrone** : SMS, notifications, projections (fiche publiée, responsables, nom du praticien) et offres de la liste d'attente arrivent **après quelques secondes** (événements par l'outbox) ; recharger ou attendre avant de conclure. L'enchaînement de l'offre au suivant (30 minutes) est rejoué par les tests à horloge simulée ; en manuel, on observe la première offre.
-5. **Rappels** : un rappel « 2 h » demande un rendez-vous dans plus de 2 heures et moins de 3 heures (délai minimal de l'établissement : 2 heures) ; le rappel « la veille à 18 h » est replanifié au déplacement. Les rappels se règlent par les paramètres de l'établissement **en vigueur à la réservation**.
-6. **Une seule session par navigateur** : deux profils de navigateur (patiente, professionnel) ; menu du compte pour changer de compte.
-7. **Limite de débit** des routes publiques (créneaux, conditions) : 100 requêtes par minute, puis `429`.
-8. **Clés d'accès** : WebAuthn exige un contexte sécurisé ; sur l'hôte de recette, le certificat de l'autorité de recette doit être reconnu **par le téléphone** ; sinon utiliser `localhost` par `adb reverse`. L'émulateur par `10.0.2.2` ne convient pas.
-9. **Remise en état** : chaque pas-à-pas termine par une étape qui annule les rendez-vous, retire les inscriptions et rétablit les préférences et paramètres modifiés.
+1. **Heure d'Abidjan** : toutes les heures affichées et envoyées par SMS sont à l'heure d'Abidjan (UTC+0). En hiver, le poste a une heure d'avance (10:00 à Abidjan = 11:00 à Paris) ; en été, deux.
+2. **Paiement sur place seul** : ni paiement en ligne, ni acompte, ni remboursement avant l'itération 17. Un établissement sans paiement sur place n'est pas réservable en ligne (D5).
+3. **Agenda sans nom de patient** : il affiche « Patient » et le code du rendez-vous jusqu'à l'itération 18 (D9).
+4. **Effets différés** : SMS, notifications, consentements, profils et offres arrivent **après quelques secondes** ; un SMS peut prendre 20 secondes. Attendre et recharger avant de conclure.
+5. **Codes de connexion** : **5 par heure et par numéro**. Garder P1 et P2 connectés dans leur navigateur évite d'en consommer. Au-delà, la page affiche « Trop de codes demandés » : attendre l'heure indiquée.
+6. **Trois navigateurs séparés** (profils ou fenêtres privées) : **A** pour P1, **B** pour P2, **C** pour les professionnels. Deux comptes dans le même navigateur se remplacent.
+7. **Limite de débit** des routes publiques : 100 requêtes par minute, puis `429` : attendre une minute.
+8. **Trois rendez-vous au plus par praticien** : P1 en a déjà trois avec Aya Konaté ; pour elle, réserver avec Awa Coulibaly (`seed.pro07`).
+9. **Remise en état** : chaque bloc finit par une ligne « Remise en état » ; ne pas la sauter, les blocs suivants en dépendent.
 
-## Prérequis de l'environnement de recette
+## Avant de commencer (pile locale)
 
-1. **Accès depuis Windows** : comme à l'itération 15 (adresse de l'Ingress dans `hosts`, autorité de recette `deploy/tls/ca.crt` dans les racines de confiance, `https://api.recette.seneya.local/health` sans alerte). Adresses : portail pro `https://pro.recette.seneya.local`, web patient `https://patient.recette.seneya.local`, API `https://api.recette.seneya.local`, Keycloak `https://auth.recette.seneya.local`, **Mailpit `https://mail.recette.seneya.local`** (SMS simulés : destinataire `<numéro>@sms.seneya.local`).
-2. **Version testée** : commit de la branche `iteration/16_reservation` à renseigner à la campagne (images construites et chargées dans le cluster, migrations `AddBooking` d'Appointment et de Notification appliquées ; **les données de développement de l'ancien modèle de rendez-vous sont perdues**, voir le runbook).
-3. **Rôle PostgreSQL `healthy_appointment_system`** : déjà créé à l'itération 15.
-4. **Jeu de données D18** (volet réservation du jeu `Seed`, par l'API de la Gateway, idempotent) : procédure du [RUNBOOKS](../../RUNBOOKS.md), « Volet réservation du jeu de recette (itération 16, D18) ». Contenu : tableau « Jeu de données » ci-dessous.
-5. **Mot de passe des comptes professionnels** : `seed-pro-password-1` pour tous les comptes `seed.*@recette.seneya.local` ; patients par code SMS (simulateur de Keycloak, `GET /realms/patients/sms-simulator/messages?phone=…`).
-6. **Poste** : Edge ou Chrome, deux profils ; outils de développement (F12, onglet Réseau) ; Mailpit ouvert dans un onglet.
-7. **Simulateur SMS en mode échec** (CT-16-010) : `Sms__FailureMode=provider_error` sur `notification-api` ; procédure : [RUNBOOKS](../../RUNBOOKS.md), « Simulateur SMS en mode échec (recette) ».
-8. **Téléphone** (CT-16-013, 018, 029, 030) : Android réel en USB, débogage USB, **biométrie déclarée** et **gestionnaire de clés d'accès** (compte Google), `adb`, JDK 21, charge de travail MAUI.
+### Adresses
 
-## Jeu de données (D18)
+| Application | Adresse | Sert à |
+| --- | --- | --- |
+| Web patient | `http://localhost:4201` | P1 et P2 |
+| Portail pro | `http://localhost:4202` | praticiens, secrétariat |
+| Back-office | `http://localhost:4300` | suspension d'un praticien |
+| Mailpit | `http://localhost:8025` | lire les SMS et les e-mails |
+| Keycloak (console) | `http://localhost:8080/admin` | second facteur, trace d'administration (`admin` / `admin`, valeurs de développement) |
+| Gateway (état) | `http://localhost:5160/health` | doit répondre 200 |
 
-| Élément | Contenu |
+Pile arrêtée : la démarrer selon le [README](../../../README.md) et le [RUNBOOKS](../../RUNBOOKS.md) (« Pile complète »), puis charger le jeu. Attention : recréer Keycloak efface les comptes ; il faut alors repartir de volumes neufs (`docker compose … down -v`, qui **supprime les données locales**) et recharger le jeu.
+
+### Outils de la campagne
+
+Un script regroupe ce qui ne se voit pas à l'écran. Dans **PowerShell 7** (`pwsh`), depuis la racine du dépôt (`C:\Cheick\healthy` sur le poste de développement) :
+
+```powershell
+. ./scripts/recette/iteration-16.ps1     # le point au début est nécessaire ; à refaire dans chaque nouveau terminal
+Show-RecetteLinks                        # adresse web de chaque fiche, y compris la fiche non publiée
+```
+
+| Commande | Sert à |
 | --- | --- |
-| Patiente **P1** | `+2250700000001`, Aya Kouassi, avec une personne à charge : **Emma Kouassi** (notée P1-E) |
-| Patient **P2** | `+2250700000002`, Moussa Ouedraogo, **non responsable** d'Emma |
-| Rendez-vous futurs de P1 | Trois avec `seed.pro01` (Cabinet de pédiatrie Niangon), un par mercredi, « Consultation de pédiatrie » |
-| Rendez-vous passé de P1 | Un avec **`seed.pro09`** (Polyclinique de Marcory), « Contrôle rapide (jeu de recette) » |
-| Liste d'attente | P2 inscrit sur `seed.pro01` |
-| Praticien pour réserver | `seed.pro07` (Clinique Les Palmiers), jeudi 9 h à 13 h |
-| Sans paiement sur place | Centre médical Deux Plateaux, `seed.pro04`, vendredi 8 h à 12 h |
-| Fiche **non publiée** | `seed.pro13` (Akissi Nguessan), « Cabinet non publié (jeu de recette) » en brouillon |
-| Comptes de l'établissement 1 (Niangon) | `seed.secretary`, `seed.reception`, `seed.estadmin`, `seed.replacement` (`@recette.seneya.local`) |
+| `Show-RecetteLinks` | Adresses des fiches de `seed.pro01` à `seed.pro13`. Elles changent à chaque rechargement complet du jeu |
+| `Show-RecetteCode P1` (ou `P2`) | Dernier code de connexion envoyé |
+| `Show-RecetteSms P1` (ou `P2`) | Cinq derniers SMS de rendez-vous, avec leur longueur |
+| `Show-RecetteReminders RV-XXXXXX` | Envois d'un rendez-vous : confirmation, rappels, annulation, et leur statut. Sans code : les 30 dernières lignes |
+| `Set-RecetteSmsFailure provider_error` (puis `none`) | Fait échouer tous les SMS, puis rétablit l'envoi |
+| `Test-RecetteOnlinePayment`, `Test-RecetteUnpublishedSlots`, `Test-RecetteOtherChild`, `Test-RecetteCancelTwice RV-XXXXXX` | Vérifications par l'API : affichent `OK` ou `KO` avec la réponse reçue |
+| `Reset-RecetteData` | Recharge le jeu (une à deux minutes ; consomme un code de P1 et un de P2) |
 
-Un numéro de patient est limité à **5 codes SMS par heure**. Le jeu n'a ni fenêtres en ligne superposées ni troisième patient : certains pas-à-pas créent une plage temporaire.
+La première vérification par l'API qui agit pour P1 ou P2 consomme un code du numéro ; les suivantes, dans le même terminal, n'en consomment plus tant que la session dure.
+
+### Comptes
+
+**Patients** : sur le web patient, **Se connecter**, saisir le numéro, puis le code donné par `Show-RecetteCode`.
+
+| Nom | Numéro | Situation |
+| --- | --- | --- |
+| **P1**, Aya Kouassi | `+2250700000001` | Trois rendez-vous à venir avec Aya Konaté, le mercredi à 8:00 ; un rendez-vous passé avec Nadège Ahoussou ; une fille, **Emma Kouassi** |
+| **P2**, Moussa Ouedraogo | `+2250700000002` | Inscrit sur la liste d'attente d'Aya Konaté ; sans lien avec Emma |
+
+**Professionnels** : mot de passe `seed-pro-password-1`, identifiant `<compte>@recette.seneya.local` (exemple : `seed.pro07@recette.seneya.local`). « TOTP : oui » : à la première connexion, un QR code s'affiche ; le scanner avec l'application d'authentification du téléphone, puis saisir le code. La clé d'accès proposée ensuite est facultative (**Annuler**).
+
+| Compte | Nom | Établissement | Rôle | TOTP | Particularité |
+| --- | --- | --- | --- | --- | --- |
+| `seed.pro01` | Aya Konaté | Cabinet de pédiatrie Niangon | Praticien, administrateur | oui | Mercredi 8:00-12:00 ; un blocage un mercredi de 10:00 à 11:00 |
+| `seed.pro02` | Yao Kouadio | Clinique Les Palmiers | Praticien, administrateur | oui | Mardi 8:00-12:00, **non réservable en ligne** |
+| `seed.pro03` | Fatou Traoré | Cabinet de cardiologie Riviera et Niangon | Praticien, administrateur | oui | Lundi, dans deux établissements |
+| `seed.pro04` | Mariam Diallo | Centre médical Deux Plateaux | Praticien, administrateur | oui | Vendredi 8:00-12:00, établissement **sans paiement sur place** |
+| `seed.pro06` | Serge Kacou | Cabinet du Plateau | Praticien, administrateur | oui | **Aucune plage** |
+| `seed.pro07` | Awa Coulibaly | Clinique Les Palmiers | Praticien | non | Jeudi 9:00-13:00 : **praticienne à utiliser pour réserver** |
+| `seed.pro09` | Nadège Ahoussou | Polyclinique de Marcory | Praticien | non | Rendez-vous passé de P1 |
+| `seed.pro10` | Jean-Marc Yapi | Cabinet du Plateau | Praticien | non | Utilisé pour « Sessions fermées » |
+| `seed.pro13` | Akissi Nguessan | Cabinet non publié (jeu de recette) | Praticien, administrateur | oui | **Fiche non publiée** |
+| `seed.secretary` | Mariame Sidibé | Cabinet de pédiatrie Niangon | Secrétaire | non | Gère les agendas de l'établissement |
+| `seed.reception` | Rosine Gnahoré | Cabinet de pédiatrie Niangon | Accueil | non | Lit les agendas |
+| `seed.estadmin` | Lucien Brou | Cabinet de pédiatrie Niangon | Administrateur | oui | Invite des membres |
+| `platform-admin` | (compte de développement) | | Administrateur de plateforme | oui | Identifiant sans domaine, mot de passe `pro-dev-password` |
+
+### Gestes répétés
+
+- **G1. Ouvrir une fiche** : web patient, **Trouver un praticien**, saisir le nom (exemple : « Awa Coulibaly »), ouvrir la fiche du **praticien** (et non celle de son établissement). Ou coller l'adresse donnée par `Show-RecetteLinks`.
+- **G2. Choisir un créneau** : sur la fiche, section « Créneaux disponibles », choisir l'acte dans la liste **Acte** s'il y en a plusieurs, puis un jour (**Jours suivants** pour avancer), puis une heure.
+- **G3. Réserver** : G1, G2, **Réserver ce créneau**, vérifier « Pour qui », puis **Confirmer le rendez-vous**. Noter le code `RV-XXXXXX`.
+- **G4. Annuler** : **Mes rendez-vous**, **Voir le détail**, **Annuler le rendez-vous**, puis **Confirmer l’annulation**.
+- **G5. Créer une plage temporaire** (navigateur C, `seed.pro07`) : **Agenda**, **Gérer les disponibilités**, **Ajouter une plage** ; Jour, Début, Fin, Site « Site principal », cocher « Consultation de pédiatrie » et « Réservable en ligne », **même date** dans « Valide à partir du » et « Valide jusqu’au » (elle doit tomber le jour choisi), **Enregistrer** : « Plage créée. ». Pour la retirer : **Supprimer** sur la même ligne.
+- **G6. Lire les SMS** : `Show-RecetteSms P1`, ou dans Mailpit la boîte `2250700000001@sms.seneya.local` (P1) ou `2250700000002@sms.seneya.local` (P2), **sans « + »**.
+- **G7. Menu du compte patient** : bouton **Mon compte**, en haut à droite : Mon profil, Mes proches, Mes consentements, Préférences, Supprimer mon compte.
+
+### Cluster k3s (après la fusion)
+
+Prérequis de l'itération 15 (Ingress dans `hosts`, autorité `deploy/tls/ca.crt`, rôle `healthy_appointment_system`). Mêmes parcours, avec `https://patient.recette.seneya.local`, `https://pro.recette.seneya.local`, `https://auth.recette.seneya.local`, `https://mail.recette.seneya.local` et `https://api.recette.seneya.local/health`. Le script d'aide ne vise que la pile locale. Migrations `AddBooking` d'Appointment et de Notification appliquées (**les rendez-vous de l'ancien modèle sont perdus**), rattrapages `republish-consents` puis `republish-profiles`, realm `professionals` réimporté ; mode échec des SMS par `kubectl` : [RUNBOOKS](../../RUNBOOKS.md).
 
 ## Ordre de jeu
 
-| Étape | Cas | Compte(s) |
-| --- | --- | --- |
-| 0 | Préparation : prérequis 1 à 8 ; contrôle du jeu D18 | tous |
-| 1 | CT-16-005, 006, 008 (conditions, refus) | anonyme, P1 |
-| 2 | CT-16-002, 004, 007 (réservation, limites, proche) | P1, P2, Mailpit |
-| 3 | CT-16-001 (concurrence, manuel à deux navigateurs) | P1, P2 |
-| 4 | CT-16-012, 014, 015, 016 (Mes rendez-vous, annulation, déplacement) | P1, `seed.secretary` |
-| 5 | CT-16-009, 010, 019, 020 (SMS, rappels, préférences, notifications) | P1, Mailpit |
-| 6 | CT-16-017 (liste d'attente et offre) | P1, P2 |
-| 7 | CT-16-021, 022 (agenda, blocage, suspension) | `seed.pro01`, `seed.secretary`, `seed.estadmin`, administrateur de plateforme |
-| 8 | CT-16-018, 028 (calendrier, écrans) | P1, `seed.secretary` |
-| 9 | Campagne mobile : CT-16-013, 018, 028, 029, 030 | P1, praticiens |
+Les blocs se jouent dans cet ordre ; chacun part du jeu remis en état par le précédent.
+
+| Bloc | Cas | Navigateurs et comptes | Durée indicative |
+| --- | --- | --- | --- |
+| 0 | Préparation | A : P1 ; B : P2 ; C : `seed.pro07` | 10 min |
+| 1. Conditions et refus | CT-16-005, 006, 008 | Fenêtre privée sans connexion | 10 min |
+| 2. Réservation | CT-16-001, 002, 020, 021 (affichage) | A, B, C `seed.pro07` | 15 min |
+| 3. Limites et proche | CT-16-004, 007 | A, C `seed.pro07` | 10 min |
+| 4. Consentement et profil | CT-16-037, 038 | A | 10 min |
+| 5. Mes rendez-vous | CT-16-012, 014 à 016, 018, 036, 039 | A, B, C `seed.secretary` | 20 min |
+| 6. SMS, rappels, préférences | CT-16-009, 010, 014 (délai dépassé), 019 | A, C `seed.pro07` | 35 min, dont 20 d'attente |
+| 7. Liste d'attente | CT-16-017 | A, B, C `seed.secretary` puis `seed.pro07` | 15 min |
+| 8. Agenda, blocage, suspension | CT-16-021, 022 | A, B, C `seed.secretary` puis `platform-admin` | 15 min |
+| 9. Écrans | CT-16-028 | A, C | 15 min |
+| 10. Sessions et trace | CT-16-029 (e-mail), 030 (retrait), 032, 033 | C, D (quatrième navigateur) | 20 min |
+
+**Bloc 0, préparation** : charger le script ; `Show-RecetteLinks` affiche 13 lignes, dont `seed.pro12` et `seed.pro13` « fiche non publiée » ; connecter P1 dans A : **Mes rendez-vous** montre trois rendez-vous à venir avec Aya Konaté et un passé avec Nadège Ahoussou (sinon `Reset-RecetteData`) ; connecter P2 dans B, `seed.pro07` dans C ; noter le commit testé (`git rev-parse --short HEAD`).
 
 ## Cas de test
 
 | CT | Cas | Couvre | Tâche | Type | Profil | Test automatisé ou procédure | Statut |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CT-16-001 | Deux réservations simultanées du même créneau : une réussit, l'autre reçoit « Ce créneau vient d'être pris » et les créneaux suivants | US-031 c1, RG-032, D3 | 4, 7 | Auto (intégration, concurrence) + Manuel | P1, P2 | Test d'intégration de réservation concurrente (`23P01`, `alternatives`) ; pas-à-pas « Réservation » | À jouer |
-| CT-16-002 | Réservation sur place : rendez-vous confirmé, SMS de confirmation dans Mailpit, notification de l'application, rendez-vous dans l'agenda du praticien | US-031 c3, US-033, US-046, D3, D9 | 4, 6, 7, 10 | Auto (intégration, E2E) + Manuel | P1, `seed.pro01` | Tests d'intégration ; `BookingJourneyE2ETests` ; pas-à-pas « Réservation » | À jouer |
+| CT-16-001 | Deux réservations simultanées du même créneau : une réussit, l'autre reçoit « Ce créneau vient d'être pris » et les créneaux suivants | US-031 c1, RG-032, D3 | 4, 7 | Auto (intégration, concurrence) + Manuel | P1, P2 | Test d'intégration de réservation concurrente (`23P01`, `alternatives`) ; bloc 2 | À jouer |
+| CT-16-002 | Réservation sur place : rendez-vous confirmé, SMS de confirmation dans Mailpit, notification de l'application, rendez-vous dans l'agenda du praticien | US-031 c3, US-033, US-046, D3, D9 | 4, 6, 7, 10 | Auto (intégration, E2E) + Manuel | P1, `seed.pro01` | Tests d'intégration ; `BookingJourneyE2ETests` ; bloc 2 | À jouer |
 | CT-16-003 | Même demande renvoyée avec la même `Idempotency-Key` : un seul rendez-vous | US-031 c4 | 4 | Auto (API, intégration) | Tests | Tests d'API et d'intégration d'idempotence | OK (local) |
-| CT-16-004 | Quatrième rendez-vous futur avec le même praticien refusé avec un message ; deux rendez-vous qui se chevauchent dans deux établissements refusés | US-031 c5, RG-035, D4 | 4 | Auto (intégration croisée) + Manuel | P1 | Tests d'intégration (contrainte `appointments_patient_no_overlap`, verrou par patient) ; pas-à-pas « Limites » | À jouer |
-| CT-16-005 | Paiement en ligne refusé ; établissement sans paiement sur place : réservation indisponible avec le message prévu | D5 | 4 | Auto (API) + Manuel | P1 | Tests d'API (`appointment.payment_mode_unavailable`, `appointment.not_bookable`) ; pas-à-pas « Conditions et refus » | À jouer |
+| CT-16-004 | Quatrième rendez-vous futur avec le même praticien refusé avec un message ; deux rendez-vous qui se chevauchent dans deux établissements refusés | US-031 c5, RG-035, D4 | 4 | Auto (intégration croisée) + Manuel | P1 | Tests d'intégration (contrainte `appointments_patient_no_overlap`, verrou par patient) ; bloc 3 | À jouer |
+| CT-16-005 | Paiement en ligne refusé ; établissement sans paiement sur place : réservation indisponible avec le message prévu | D5 | 4 | Auto (API) + Manuel | P1 | Tests d'API (`appointment.payment_mode_unavailable`, `appointment.not_bookable`) ; bloc 1 | À jouer |
 | CT-16-006 | Créneau devenu invalide entre l'affichage et la réservation (bloqué, délai minimal passé, plage non réservable en ligne, fiche dépubliée, praticien suspendu, identifiant falsifié) : refusé | D3, D8, D10, REV-15-005 | 4, 5 | Auto (intégration) | Tests | Tests d'intégration de revalidation | OK (local) |
-| CT-16-007 | Réservation pour ma fille : rendez-vous à son nom, SMS à moi ; pour un patient dont je ne suis pas responsable : `404` | US-032, RG-043, RG-004, D7 | 4, 6 | Auto (API, intégration) + Manuel | P1, P2 | Tests d'API ; pas-à-pas « Proche » | À jouer |
-| CT-16-008 | Conditions affichées avant la réservation (tarif, paiement sur place, délai d'annulation gratuite) | RG-036, D2, D13 | 4, 7, 8 | Auto (Vitest, Core) + Manuel | Anonyme, P1 | Specs Vitest, tests Core ; pas-à-pas « Conditions et refus » | À jouer |
-| CT-16-009 | Rappels : rendez-vous jeudi 9 h 30, SMS mercredi 18 h puis 2 h avant, sans motif ni spécialité ; rendez-vous annulé : aucun rappel ; déplacé : rappels replanifiés | US-033 c1, c2, RG-039, D11 | 6 | Auto (intégration, horloge simulée) + Manuel (rappel « 2 h » sur un rendez-vous proche) | P1 | Tests d'intégration de planification ; pas-à-pas « SMS et rappels » | À jouer |
-| CT-16-010 | Échec d'envoi : trois essais puis `notification.delivery-failed` et métrique | US-033 c3, D11 | 6 | Auto (intégration) + Manuel (simulateur en mode échec) | P1 | Tests d'intégration ; pas-à-pas « Échec d'envoi » | À jouer |
+| CT-16-007 | Réservation pour ma fille : rendez-vous à son nom, SMS à moi ; pour un patient dont je ne suis pas responsable : `404` | US-032, RG-043, RG-004, D7 | 4, 6 | Auto (API, intégration) + Manuel | P1, P2 | Tests d'API ; bloc 3 | À jouer |
+| CT-16-008 | Conditions affichées avant la réservation (tarif, paiement sur place, délai d'annulation gratuite) | RG-036, D2, D13 | 4, 7, 8 | Auto (Vitest, Core) + Manuel | Anonyme, P1 | Specs Vitest, tests Core ; bloc 1 | À jouer |
+| CT-16-009 | Rappels : rendez-vous jeudi 9 h 30, SMS mercredi 18 h puis 2 h avant, sans motif ni spécialité ; rendez-vous annulé : aucun rappel ; déplacé : rappels replanifiés | US-033 c1, c2, RG-039, D11 | 6 | Auto (intégration, horloge simulée) + Manuel (rappel « 2 h » sur un rendez-vous proche) | P1 | Tests d'intégration de planification ; bloc 6 | À jouer |
+| CT-16-010 | Échec d'envoi : trois essais puis `notification.delivery-failed` et métrique | US-033 c3, D11 | 6 | Auto (intégration) + Manuel (simulateur en mode échec) | P1 | Tests d'intégration ; bloc 6 | À jouer |
 | CT-16-011 | Gabarits SMS : sans accents, 160 caractères au plus, sans motif ni spécialité, heure d'Abidjan | RG-039, RG-048 | 6 | Auto (Domain) | Tests | Tests de gabarits | OK (local) |
-| CT-16-012 | Mes rendez-vous : les miens et ceux de mes enfants, à venir puis passés (web, application) | US-034 c1 | 4, 7, 8 | Auto (API, Vitest, Core) + Manuel | P1 | Tests d'API, Vitest, Core ; pas-à-pas « Mes rendez-vous » | À jouer |
+| CT-16-012 | Mes rendez-vous : les miens et ceux de mes enfants, à venir puis passés (web, application) | US-034 c1 | 4, 7, 8 | Auto (API, Vitest, Core) + Manuel | P1 | Tests d'API, Vitest, Core ; bloc 5 | À jouer |
 | CT-16-013 | Application hors connexion : prochains rendez-vous en cache « Données du <date> » ; annulation refusée « Connexion nécessaire pour annuler » | US-034 c2, US-035 c3 | 8 | Auto (Core) + Manuel | P1 (téléphone) | Tests Core (cache daté, refus hors connexion) ; section « Campagne mobile » | OK (téléphone, 24/12/2026) |
-| CT-16-014 | Annulation par la patiente avant et après le délai gratuit (avertissement affiché, aucun frais sans paiement en ligne) ; SMS ; période libérée, créneau de nouveau public | US-035, RG-036, D5 | 4, 6, 7 | Auto (intégration) + Manuel | P1 | Tests d'intégration ; pas-à-pas « Annulation » | À jouer |
-| CT-16-015 | Annulation par l'établissement depuis l'agenda : SMS au patient ; transition interdite (annuler un rendez-vous annulé) : `appointment.invalid_transition` | RG-038, RG-041, D9 | 4, 7 | Auto (API) + Manuel | `seed.secretary` | Tests d'API ; pas-à-pas « Annulation par l'établissement » | À jouer |
-| CT-16-016 | Déplacement : nouveau créneau pris entre-temps, échec et rendez-vous initial conservé ; déplacement réussi : ancien créneau libéré, SMS | US-036, RG-037, D3 | 4, 6, 7 | Auto (intégration) + Manuel | P1 | Tests d'intégration ; pas-à-pas « Déplacement » | À jouer |
-| CT-16-017 | Liste d'attente : deux inscrits, créneau libéré, offre au premier ; sans réservation en 30 minutes, offre au second ; offre ouverte après réservation d'un autre : « créneau pris » ; inscription expirée ; retrait | US-037, RG-040, D12 | 5, 7 | Auto (intégration, horloge simulée) + Manuel | P1, P2 | Tests d'intégration ; pas-à-pas « Liste d'attente » | À jouer |
-| CT-16-018 | Ajouter au calendrier : événement sans motif ni acte (application), fichier `.ics` (web) | US-038, D14 | 7, 8 | Auto (Core, Vitest) + Manuel | P1 | Tests Core et Vitest ; pas-à-pas « Calendrier » | OK sur téléphone (24/12/2026) ; web à jouer |
-| CT-16-019 | Préférences : rappels désactivés, aucun rappel, confirmation et annulation toujours envoyées ; SMS obligatoires signalés comme non désactivables | US-045, RG-049 | 6, 7 | Auto (intégration) + Manuel | P1 | Tests d'intégration ; pas-à-pas « Préférences » | À jouer |
-| CT-16-020 | Notifications de l'application : même information que le SMS ; marquer comme lue | US-046 | 6, 7 | Auto (API) + Manuel | P1 | Tests d'API ; pas-à-pas « Notifications » | À jouer |
-| CT-16-021 | Agenda (portail pro, Seneya Pro) : rendez-vous avec statut en couleur, icône et mot, « Patient » et code ; blocage d'une plage avec deux rendez-vous refusé avec leur liste, puis accepté après leur annulation | US-041 c2, US-040, RG-045, D9 | 5, 7, 8 | Auto (intégration, Vitest) + Manuel | `seed.pro01`, `seed.secretary` | Tests d'intégration, Vitest ; pas-à-pas « Agenda et blocage » | À jouer |
-| CT-16-022 | Suspension d'un praticien ou d'un établissement avec annulation demandée : rendez-vous à venir annulés, SMS ; sans annulation : plus de réservation, rendez-vous conservés | D10 | 5 | Auto (intégration) | Tests | Tests d'intégration des suspensions | OK (local) |
+| CT-16-014 | Annulation par la patiente avant et après le délai gratuit (avertissement affiché, aucun frais sans paiement en ligne) ; SMS ; période libérée, créneau de nouveau public | US-035, RG-036, D5 | 4, 6, 7 | Auto (intégration) + Manuel | P1 | Tests d'intégration ; blocs 5 et 6 | À jouer |
+| CT-16-015 | Annulation par l'établissement depuis l'agenda : SMS au patient ; transition interdite (annuler un rendez-vous annulé) : `appointment.invalid_transition` | RG-038, RG-041, D9 | 4, 7 | Auto (API) + Manuel | `seed.secretary` | Tests d'API ; bloc 5 | À jouer |
+| CT-16-016 | Déplacement : nouveau créneau pris entre-temps, échec et rendez-vous initial conservé ; déplacement réussi : ancien créneau libéré, SMS | US-036, RG-037, D3 | 4, 6, 7 | Auto (intégration) + Manuel | P1 | Tests d'intégration ; bloc 5 | À jouer |
+| CT-16-017 | Liste d'attente : deux inscrits, créneau libéré, offre au premier ; sans réservation en 30 minutes, offre au second ; offre ouverte après réservation d'un autre : « créneau pris » ; inscription expirée ; retrait | US-037, RG-040, D12 | 5, 7 | Auto (intégration, horloge simulée) + Manuel | P1, P2 | Tests d'intégration ; bloc 7 | À jouer |
+| CT-16-018 | Ajouter au calendrier : événement sans motif ni acte (application), fichier `.ics` (web) | US-038, D14 | 7, 8 | Auto (Core, Vitest) + Manuel | P1 | Tests Core et Vitest ; bloc 5 | OK sur téléphone (24/12/2026) ; web à jouer |
+| CT-16-019 | Préférences : rappels désactivés, aucun rappel, confirmation et annulation toujours envoyées ; SMS obligatoires signalés comme non désactivables | US-045, RG-049 | 6, 7 | Auto (intégration) + Manuel | P1 | Tests d'intégration ; bloc 6 | À jouer |
+| CT-16-020 | Notifications de l'application : même information que le SMS ; marquer comme lue | US-046 | 6, 7 | Auto (API) + Manuel | P1 | Tests d'API ; bloc 2 | À jouer |
+| CT-16-021 | Agenda (portail pro, Seneya Pro) : rendez-vous avec statut en couleur, icône et mot, « Patient » et code ; blocage d'une plage avec deux rendez-vous refusé avec leur liste, puis accepté après leur annulation | US-041 c2, US-040, RG-045, D9 | 5, 7, 8 | Auto (intégration, Vitest) + Manuel | `seed.pro01`, `seed.secretary` | Tests d'intégration, Vitest ; blocs 2 et 8 | À jouer |
+| CT-16-022 | Suspension d'un praticien ou d'un établissement avec annulation demandée : rendez-vous à venir annulés, SMS ; sans annulation : plus de réservation, rendez-vous conservés | D10 | 5 | Auto (intégration) + Manuel (facultatif) | Tests, `platform-admin` | Tests d'intégration des suspensions ; bloc 8 | OK (local) |
 | CT-16-023 | Isolation : rendez-vous d'un établissement invisibles depuis un autre ; d'un patient invisibles d'un autre patient ; portée patient figée | D6 | 4 | Auto (intégration croisée, architecture) | Tests | `BookingRlsAndConstraintTests` (établissements, patients, portée système), `PatientContextArchitectureTests`, `BookingArchitectureTests` | OK (local) |
 | CT-16-024 | Matrice des politiques des routes nouvelles (anonyme, patient, responsable, autre patient, praticien, secrétaire, accueil, autre établissement) ; égalité `x-policy` ; `Idempotency-Key` ; routes de la Gateway | POL-100, POL-102, POL-120, POL-150 à POL-152 | 4, 5, 6 | Auto (API, `ContractCoverageTests`, Gateway) | Tests | `ContractCoverageTests` (Appointment, Notification), `Healthy.Gateway.Tests` | OK (local) |
 | CT-16-025 | Contrats d'événements : `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`, `notification.delivery-failed` conformes à leur fiche (aucun téléphone, motif ni texte libre) | Catalogue § 6 | 4, 5, 6 | Auto (tests de contrat) | Tests | `PlatformEventContractTests`, `EventClassificationRulesTests` | OK (local) |
 | CT-16-026 | Ancien modèle retiré : routes `/api/appointments/...` absentes, `legacy-endpoints.txt` réduite, aucun événement `Appointment*IntegrationEvent` ancien | D1 | 4 | Auto (`ContractCoverageTests`, architecture) | Tests | `ContractCoverageTests`, tests d'architecture | OK (local) |
 | CT-16-027 | Parcours de bout en bout : recherche, fiche, réservation, confirmation, Mes rendez-vous, déplacement, annulation, offre à l'inscrit | US-031 à US-037 | 10 | Auto (E2E) | Test | `BookingJourneyE2ETests` (job `e2e`) | OK (local) |
-| CT-16-028 | Écrans (réservation, Mes rendez-vous, liste d'attente, notifications, préférences, agenda) lisibles, états vides et erreurs traduits, `fr` et `en`, web et téléphone | Spécifications § 5, D13 | 7, 8 | Manuel | P1, `seed.secretary` | Pas-à-pas « Écrans » ; section « Campagne mobile » | OK sur téléphone (24/12/2026, `fr`) ; web et `en` à jouer |
+| CT-16-028 | Écrans (réservation, Mes rendez-vous, liste d'attente, notifications, préférences, agenda) lisibles, états vides et erreurs traduits, `fr` et `en`, web et téléphone | Spécifications § 5, D13 | 7, 8 | Manuel | P1, `seed.secretary` | Bloc 9 ; section « Campagne mobile » | OK sur téléphone (24/12/2026, `fr`) ; web et `en` à jouer |
 | CT-16-029 | Enrôlement TOTP sur téléphone : bouton « Ajouter à mon application d'authentification » ouvre l'application avec le compte ; clé en secours ; e-mail d'invitation décrivant le parcours par ordinateur | ANO-15-014, D15 | 9 | Auto (rendu du gabarit) + Manuel (téléphone en USB) | `seed.estadmin` (nouveau compte invité) | Tests du gabarit de page et d'e-mail ; section « Campagne mobile » | OK sur téléphone (24/12/2026) ; e-mail d'invitation à relire |
 | CT-16-030 | Clé d'accès : enrôlement après une connexion par mot de passe et TOTP ; connexion suivante au portail pro et à Seneya Pro par l'empreinte, sans TOTP, claim `mfa_required` satisfait ; secours par mot de passe et TOTP ; clé retirée par le support | ANO-15-014, D16 | 9 | Auto (export du realm, fournisseur) + Manuel (téléphone en USB, ordinateur) | `seed.estadmin` | Tests de configuration du realm ; section « Campagne mobile » | OK sur téléphone (24/12/2026) ; retrait par le support à jouer |
 | CT-16-031 | « Mot de passe oublié » d'un compte avec TOTP : le code est demandé avant le nouveau mot de passe | D16, sécurité § 2.4 | 9 | Auto (Keycloak) + Manuel | `pro-estab-admin` | `ResetPasswordMfaIT` ; « Campagne mobile », clé d'accès, étape 8 | OK (24/12/2026) |
-| CT-16-032 | Compte connecté par mot de passe seul qui devient administrateur d'établissement : sessions fermées, portail pro avec bandeau de reconnexion | Sécurité § 2.4 | 9, 10 | Auto (E2E, Keycloak, Staff) + Manuel | Compte professionnel neuf | `SecondFactorSessionE2ETests`, `SecondFactorPathsIT`, `KeycloakProfessionalIdentityAdminTests` ; pas-à-pas « Sessions fermées » | À jouer |
-| CT-16-033 | Retrait d'un second facteur : trace d'administration (auteur, compte, date, adresse IP, sans contenu) | Sécurité § 7 | 9 | Auto (Keycloak) + Manuel | Support | `ProRealmConfigurationIT`, `SupportRemovalAuditIT` ; pas-à-pas « Trace d'administration » | À jouer |
+| CT-16-032 | Compte connecté par mot de passe seul qui devient administrateur d'établissement : sessions fermées, portail pro avec bandeau de reconnexion | Sécurité § 2.4 | 9, 10 | Auto (E2E, Keycloak, Staff) + Manuel | `seed.pro10`, `seed.estadmin` | `SecondFactorSessionE2ETests`, `SecondFactorPathsIT`, `KeycloakProfessionalIdentityAdminTests` ; bloc 10 | À jouer |
+| CT-16-033 | Retrait d'un second facteur : trace d'administration (auteur, compte, date, adresse IP, sans contenu) | Sécurité § 7 | 9 | Auto (Keycloak) + Manuel | Support | `ProRealmConfigurationIT`, `SupportRemovalAuditIT` ; bloc 10 | À jouer |
 | CT-16-034 | Copie hors connexion chiffrée, sans acte ni motif, à jour après un déplacement fait dans l'application | US-034 c2, REV-15-007 | 8 | Auto (Core) + Manuel | P1 (téléphone) | `AppointmentSecureCacheTests`, `AppointmentLocalTests`, `AppointmentCacheUpdateTests` ; « Campagne mobile », application Patient, étapes 7 et 8 | OK (24/12/2026) |
 | CT-16-035 | Compte supprimé (et proche sans autre responsable) : rendez-vous à venir annulés, créneaux libérés, inscriptions closes, motifs effacés ; proche qui garde un responsable : inchangé | US-006, REV-16-009 | 5 | Auto (intégration) | Tests | `ReviewFixesTests`, `BookingApiTests`, `AccountDeletionTests` (Patient) | OK (local) |
-| CT-16-036 | Motif d'annulation visible par le patient ou son responsable et par l'établissement, dans le détail d'un rendez-vous annulé seulement ; absent des listes, de l'agenda et du SMS | V11, REV-16-011 | 4, 7, 8 | Auto (API, Vitest, Core) + Manuel | P1, `seed.secretary` | Annuler avec un motif, ouvrir le détail (web, application), puis le rendez-vous dans l'agenda du portail pro | À jouer |
-| CT-16-037 | Consentement au traitement retiré : recherche possible, réservation refusée avec un lien pour le rétablir ; rétabli : réservation acceptée | US-005 c1, RG-009 | 4, 7, 8 | Auto + Manuel | P1 | Mes consentements, retirer, réserver, rétablir, réserver (web et application) | À jouer |
-| CT-16-038 | Profil sans sexe (soi ou proche) : réservation refusée, champ à compléter indiqué | US-003 c1, RG-005 | 4, 7, 8 | Auto + Manuel | P1 | Profil incomplet, réserver, compléter, réserver | À jouer |
-| CT-16-039 | Suppression du compte avec un rendez-vous à venir : proposition de l'annuler d'abord, effet annoncé | US-006 c2 | 7, 8 | Auto + Manuel | P1 | Mon compte, supprimer | À jouer |
+| CT-16-036 | Motif d'annulation visible par le patient ou son responsable et par l'établissement, dans le détail d'un rendez-vous annulé seulement ; absent des listes, de l'agenda et du SMS | V11, REV-16-011 | 4, 7, 8 | Auto (API, Vitest, Core) + Manuel | P1, `seed.secretary` | Bloc 5, étapes 7 à 11 | À jouer |
+| CT-16-037 | Consentement au traitement retiré : recherche possible, réservation refusée avec un lien pour le rétablir ; rétabli : réservation acceptée | US-005 c1, RG-009 | 4, 7, 8 | Auto + Manuel | P1 | Bloc 4, étapes 1 à 3 | À jouer |
+| CT-16-038 | Profil sans sexe (soi ou proche) : réservation refusée, champ à compléter indiqué | US-003 c1, RG-005 | 4, 7, 8 | Auto + Manuel | P1 | Bloc 4, étapes 4 à 7 | À jouer |
+| CT-16-039 | Suppression du compte avec un rendez-vous à venir : proposition de l'annuler d'abord, effet annoncé | US-006 c2 | 7, 8 | Auto + Manuel | P1 | Bloc 5, étape 6 | À jouer |
 
 ## Pas-à-pas des cas manuels
 
-Les pas-à-pas ci-dessous donnent les actions et les résultats attendus ; les libellés sont ceux des écrans livrés, en français.
+« G1 » à « G7 » renvoient aux « Gestes répétés ».
 
-### Conditions et refus (CT-16-005, 006, 008 ; étape 1)
+### Bloc 1. Conditions et refus (CT-16-005, 006, 008)
 
-| # | Action | Résultat attendu |
-| --- | --- | --- |
-| 1 | Web patient, **sans connexion** : fiche de `seed.pro07`, choisir un acte puis un créneau | « Conditions de réservation » avant toute réservation : tarif, paiement sur place, délai d'annulation gratuite (CT-16-008) |
-| 2 | **Réserver ce créneau** | « La réservation demande de vous connecter. » |
-| 3 | Fiche de `seed.pro04` (Centre médical Deux Plateaux) | « Réservation en ligne bientôt disponible pour cet établissement. » ; aucun créneau réservable (CT-16-005) |
-| 4 | Fiche **non publiée** de `seed.pro13` (identifiant : claim `professional_id` de son jeton) : adresse web de la fiche, puis `GET /api/v1/slots?professionalId=…&actId=…` | « Cette fiche n'existe pas ou n'est plus publiée. » ; liste de créneaux vide (CT-16-006) |
-| 5 | Appel d'API `POST /api/v1/appointments` avec `paymentMode = online` (outil de développement, jeton de P1) | `409` `appointment.payment_mode_unavailable` (CT-16-005) |
-
-### Réservation (CT-16-001, 002 ; étape 2 et 3)
-
-Profils : P1 (navigateur A), P2 (navigateur B), `seed.pro07` (portail pro). P1 a déjà trois rendez-vous avec `seed.pro01` : réserver avec `seed.pro07`.
+Fenêtre privée, **sans connexion**.
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | P1 connectée, fiche de `seed.pro07`, créneau du jeudi, **Réserver ce créneau** | « Récapitulatif du rendez-vous » : personne, praticien, lieu, date et heure, tarif, « Paiement sur place », « Conditions d’annulation » |
-| 2 | **Confirmer le rendez-vous** | « Rendez-vous confirmé, code RV-XXXXXX. » |
-| 3 | Mailpit, boîte `+2250700000001@sms.seneya.local` | SMS de confirmation : code, praticien, site, date et heure d'Abidjan ; **sans accent**, 160 caractères au plus, **sans motif ni spécialité** (CT-16-002, 011) |
-| 4 | Application ou web, **Notifications** | Notification de même contenu ; marquer comme lue |
-| 5 | Portail pro, `seed.pro07`, **Agenda**, semaine du rendez-vous | Rendez-vous avec statut en couleur, icône et mot, « Patient » et le code (CT-16-002, 021) |
-| 6 | **Concurrence (CT-16-001)** : P1 (A) et P2 (B) ouvrent le récapitulatif du **même** créneau libre ; P1 confirme, **puis** P2 confirme | P2 : « Ce créneau vient d’être pris. » et « Créneaux suivants » (trois au plus) ; un seul rendez-vous existe pour ce créneau |
-| 7 | **Remise en état** : annuler le rendez-vous créé (pas-à-pas « Annulation ») | Rendez-vous annulé |
+| 1 | Fiche d'**Awa Coulibaly** (`seed.pro07`, G1), choisir un créneau d'un jeudi (G2) | « Conditions de réservation » avant toute réservation : « Tarif : 12000 XOF », « Paiement sur place », annulation sans frais jusqu'à 24 h avant (CT-16-008) |
+| 2 | Lire le texte au-dessus de **Réserver ce créneau**, puis cliquer sur ce bouton | « La réservation demande de vous connecter. », puis page de connexion par téléphone. Ne pas se connecter : revenir en arrière |
+| 3 | Fiche de **Mariam Diallo** (`seed.pro04`, G1), section « Créneaux disponibles » | Aucun créneau et « Réservation en ligne bientôt disponible pour cet établissement. » (CT-16-005). Même message chez Serge Kacou (`seed.pro06`), qui n'a aucune plage |
+| 4 | Fiche **non publiée** d'Akissi Nguessan : dans le terminal, `Show-RecetteLinks` ; copier l'adresse de la ligne `seed.pro13` dans le navigateur | « Cette fiche n'existe pas ou n'est plus publiée. » (CT-16-006) |
+| 5 | Terminal : `Test-RecetteUnpublishedSlots` | `OK  200, liste de créneaux vide` |
+| 6 | Terminal : `Test-RecetteOnlinePayment` | `OK  409 appointment.payment_mode_unavailable` (CT-16-005) |
 
-### Limites (CT-16-004 ; étape 2)
-
-| # | Action | Résultat attendu |
-| --- | --- | --- |
-| 1 | P1 a déjà **trois** rendez-vous futurs avec `seed.pro01` ; réserver un quatrième créneau | « La limite de 3 rendez-vous à venir avec ce praticien est atteinte. … » ; `appointment.too_many_upcoming` |
-| 2 | `seed.pro07` crée une plage temporaire un **mercredi** à l'heure d'un rendez-vous de P1 avec `seed.pro01` ; P1 réserve ce créneau | « Cette personne a déjà un rendez-vous à la même heure. » ; `appointment.patient_overlap` (deux établissements) |
-| 3 | **Remise en état** : supprimer la plage temporaire | Plages du jeu seules |
-
-### Proche (CT-16-007 ; étape 2)
+### Bloc 2. Réservation (CT-16-001, 002, 020, 021)
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | P1, réservation : choix de **Emma Kouassi** | Récapitulatif au **nom de P1-E** |
-| 2 | Confirmer | Rendez-vous au nom de P1-E ; **SMS à P1** (Mailpit, `+2250700000001@sms.seneya.local`), aucun SMS à un autre numéro |
-| 3 | P2 : appel d'API `POST /api/v1/appointments` avec le `patientId` de P1-E | `404` `appointment.patient_not_found` (existence non révélée) |
-| 4 | **Remise en état** : annuler | Rendez-vous annulé |
+| 1 | A (P1) : fiche d'Awa Coulibaly, un créneau du prochain jeudi, **Réserver ce créneau** | « Récapitulatif du rendez-vous » : pour qui, praticien, lieu, date et heure, tarif, « Paiement sur place », « Conditions d’annulation » |
+| 2 | **Confirmer le rendez-vous** ; noter le code | « Rendez-vous confirmé, code RV-XXXXXX. » (CT-16-002) |
+| 3 | Attendre 20 secondes, puis `Show-RecetteSms P1` (G6) | « Seneya : RDV RV-XXXXXX confirme le … a … avec Awa Coulibaly, Site principal. » : sans accent, 160 caractères au plus, ni motif ni spécialité |
+| 4 | A : **Notifications** | Même contenu que le SMS, « Non lue » ; **Marquer comme lue** la fait passer en lue ; **Voir le rendez-vous** ouvre le détail (CT-16-020) |
+| 5 | C (`seed.pro07`) : **Agenda**, **Semaine**, **Suivant** jusqu'à la semaine du rendez-vous | Rendez-vous avec statut en couleur, icône et mot (« Confirmé »), « Patient » et le code, **jamais le nom** (CT-16-021) |
+| 6 | **Concurrence (CT-16-001)** : A et B ouvrent la fiche d'Awa Coulibaly et vont jusqu'au récapitulatif du **même** créneau, sans confirmer | Les deux récapitulatifs sont affichés |
+| 7 | A confirme, **puis** B confirme | A : confirmé. B : « Ce créneau vient d’être pris. » et « Créneaux suivants » (trois au plus) |
+| 8 | **Remise en état** : A annule les rendez-vous des étapes 2 et 7 (G4) | Les trois rendez-vous avec Aya Konaté restent seuls à venir |
 
-### Mes rendez-vous, annulation, déplacement (CT-16-012, 014, 015, 016 ; étape 4)
-
-| # | Action | Résultat attendu |
-| --- | --- | --- |
-| 1 | P1, **Mes rendez-vous** | « À venir » et « Passés et annulés » (dont `seed.pro09`), filtre « Pour qui » ; statut en couleur, icône et mot |
-| 2 | **Voir le détail** | Praticien, lieu, heure, tarif, paiement sur place, conditions ; **Annuler le rendez-vous**, **Déplacer**, **Ajouter au calendrier** |
-| 3 | **Annuler le rendez-vous** puis **Confirmer l’annulation**, **dans** le délai gratuit (motif facultatif : ne rien saisir de médical) | SMS d'annulation ; rendez-vous annulé ; créneau de nouveau réservable |
-| 4 | Annuler un rendez-vous **après** le délai gratuit (dans moins de 24 h) | « Le délai d’annulation sans frais est dépassé. … » ; annulation acceptée, **aucun frais** (D5) |
-| 5 | **Déplacer**, « Choisir un nouveau créneau », **Confirmer le déplacement** | Même code ; SMS de déplacement ; ancien créneau libre |
-| 6 | **Déplacement en échec (CT-16-016)** : P1 ouvre le sélecteur ; P2 réserve le créneau visé ; P1 confirme | « Ce créneau vient d’être pris. » ; « Votre rendez-vous initial est conservé. » |
-| 7 | **Annulation par l'établissement (CT-16-015)** : `seed.secretary`, **Agenda**, **Détail** d'un rendez-vous de `seed.pro01`, **Annuler le rendez-vous** et confirmer | « Rendez-vous annulé. » ; SMS au patient ; plus de bouton d'annulation. Le refus `appointment.invalid_transition` se vérifie par l'API |
-| 8 | **Remise en état** | Tous les rendez-vous créés annulés ; jeu D18 rétabli par `Seed` si besoin |
-
-### SMS, rappels, échec d'envoi (CT-16-009, 010 ; étape 5)
+### Bloc 3. Limites et proche (CT-16-004, 007)
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | `seed.pro07` crée une plage temporaire du jour ; P1 réserve un créneau **dans 2 h 30 environ** | SMS de confirmation |
-| 2 | Attendre l'échéance du rappel « 2 h » (tâche toutes les 15 secondes) | SMS de rappel dans Mailpit, **sans motif ni spécialité**, et notification correspondante (CT-16-009) |
-| 3 | Réserver un rendez-vous **jeudi 9 h 30** | Le rappel « la veille 18 h » est planifié (table `ScheduledNotifications`, requête du [RUNBOOKS](../../RUNBOOKS.md), « Rappels et SMS en échec ») ; annuler le rendez-vous : le rappel passe à « annulé » (aucun SMS) ; déplacé : échéances replanifiées |
-| 4 | **Échec (CT-16-010)** : activer le mode échec (prérequis 7) ; réserver | Aucun SMS ; trois essais puis statut `failed` après environ 6 minutes, `notification.delivery-failed` et métrique `notification.delivery.failed` ; aucune donnée personnelle dans le journal |
-| 5 | **Remise en état** : désactiver le mode échec, annuler les rendez-vous | Simulateur normal |
+| 1 | A (P1) : fiche d'**Aya Konaté** (`seed.pro01`), acte « Consultation de pédiatrie », un créneau d'un mercredi, réserver pour « Moi » et confirmer | « La limite de 3 rendez-vous à venir avec ce praticien est atteinte. Annulez-en un avant d’en réserver un autre. » |
+| 2 | A : **Mes rendez-vous**, noter la date du premier rendez-vous avec Aya Konaté (un mercredi à 8:00) | |
+| 3 | C (`seed.pro07`) : plage temporaire (G5) : Mercredi, 08:00 à 08:30, valide seulement à cette date | « Plage créée. » |
+| 4 | A : fiche d'Awa Coulibaly, créneau de 8:00 de cette date, réserver pour « Moi » et confirmer | « Cette personne a déjà un rendez-vous à la même heure. » (deux établissements différents) |
+| 5 | **Proche (CT-16-007)** : même créneau, « Pour qui » : **Emma Kouassi**, confirmer | Rendez-vous confirmé au nom d'Emma Kouassi |
+| 6 | `Show-RecetteSms P1`, puis `Show-RecetteSms P2` | Le SMS est arrivé à P1 seulement |
+| 7 | Terminal : `Test-RecetteOtherChild` (P2 tente de réserver pour Emma) | `OK  404 appointment.patient_not_found` |
+| 8 | **Remise en état** : A annule le rendez-vous d'Emma (G4) ; C supprime la plage du mercredi (G5) | « Plage supprimée. » |
 
-### Liste d'attente (CT-16-017 ; étape 6)
-
-| # | Action | Résultat attendu |
-| --- | --- | --- |
-| 1 | P1 : fiche de `seed.pro06` (aucune plage) | « Aucun créneau disponible sur cette période. » et **Me prévenir quand un créneau se libère** ; si le bouton manque, le signaler |
-| 2 | **M’inscrire**, puis « Mes inscriptions » | Inscription visible |
-| 3 | `seed.secretary` annule un rendez-vous de P1 avec `seed.pro01` | **Offre à P2** (déjà inscrit) : SMS avec le lien `/rendez-vous/offre/{offerId}` et notification ; P1, qui libère le créneau, n'en reçoit pas |
-| 4 | P1 réserve ce créneau **avant** P2 (offre non exclusive), puis P2 ouvre le lien | « Ce créneau a déjà été réservé. » |
-| 5 | Libérer de nouveau le créneau ; P2 ouvre la nouvelle offre | « Un créneau s’est libéré », échéance de 30 minutes ; la réservation réussit |
-| 6 | Passage au second inscrit après 30 minutes | **Automatique seulement** (tests à horloge simulée) : le délai n'est pas configurable et le jeu n'a pas de troisième patient |
-| 7 | P1, « Mes inscriptions », **Me retirer** | Inscription retirée |
-| 8 | **Remise en état** : annuler les rendez-vous, retirer les inscriptions, relancer `Seed` | Jeu rétabli |
-
-### Préférences et notifications (CT-16-019, 020 ; étape 5)
+### Bloc 4. Consentement et profil (CT-16-037, 038)
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | P1, « Préférences de notification » | « Rappels par SMS (la veille et 2 h avant le rendez-vous) » ; « SMS toujours envoyés » et « Ces SMS ne peuvent pas être désactivés. » ; **aucune ligne e-mail** |
-| 2 | Désactiver les rappels, **Enregistrer** ; réserver un rendez-vous dans 2 h 30 | SMS de **confirmation** envoyé ; **aucun rappel** à l'échéance ; l'annulation envoie encore son SMS (CT-16-019) |
-| 3 | **Notifications** | Liste : chaque SMS envoyé a sa notification de même contenu ; **Marquer comme lue** : la notification passe en lue ; « Voir le rendez-vous » ou « Voir l’offre » ouvre la cible |
-| 4 | **Remise en état** : réactiver les rappels | Préférences d'origine |
+| 1 | A (P1) : **Mon compte**, **Mes consentements**, personne « Moi-même », ligne « Traitement des données personnelles », **Retirer** et confirmer | « Consentement retiré. » ; bandeau « Sans vos consentements d'inscription, seule la recherche de professionnels est possible. » (CT-16-037) |
+| 2 | Attendre 10 secondes ; fiche d'Awa Coulibaly, choisir un créneau, aller jusqu'à **Confirmer le rendez-vous** | La recherche et la fiche fonctionnent ; la réservation est refusée : « Pour réserver, vous devez accepter le traitement de vos données. La recherche et l’annulation restent possibles. » et le lien **Voir mes consentements** |
+| 3 | Suivre ce lien, **Rétablir** le consentement, attendre 10 secondes, refaire la réservation | « Consentement rétabli. », puis rendez-vous confirmé |
+| 4 | **Mon compte**, **Mon profil**, **Modifier mon profil**, Sexe : « Non renseigné », **Enregistrer** | « Profil enregistré. » et « Profil incomplet » avec « Sexe » (CT-16-038) |
+| 5 | Attendre 10 secondes, réserver un autre créneau d'Awa Coulibaly pour « Moi » | « Le profil du patient doit être complété avant de réserver. », « Informations manquantes : » Sexe, lien **Compléter mon profil** |
+| 6 | Suivre ce lien, Sexe : « Femme », **Enregistrer**, attendre 10 secondes, réserver | Rendez-vous confirmé |
+| 7 | **Proche** : **Mon compte**, **Mes proches**, Emma, **Modifier**, Sexe « Non renseigné », **Enregistrer** ; réserver pour Emma | Refus, avec le lien **Compléter la fiche de ce proche** |
+| 8 | **Remise en état** : Emma, Sexe « Femme » ; annuler les rendez-vous pris aux étapes 3 et 6 | Consentement accordé, deux profils complets |
 
-### Calendrier (CT-16-018 ; étape 8)
-
-| # | Action | Résultat attendu |
-| --- | --- | --- |
-| 1 | Web, détail d'un rendez-vous, **Ajouter au calendrier** | Fichier `.ics` téléchargé : titre « Rendez-vous Seneya », praticien, lieu, début et fin ; **ni motif ni acte** |
-| 2 | Application (section « Campagne mobile ») | L'événement s'ouvre par l'application d'agenda ou le partage ; mêmes champs, sans motif ni acte |
-
-### Agenda, blocage et suspension (CT-16-021, 022 ; étape 7)
+### Bloc 5. Mes rendez-vous (CT-16-012, 014, 015, 016, 018, 036, 039)
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | P1 a un rendez-vous avec `seed.pro01` un mercredi ; P2 en réserve un autre la même matinée. Portail pro, `seed.pro01`, **Agenda** | Deux rendez-vous avec statut en couleur, icône et mot, « Patient » et le code, jamais de nom |
-| 2 | **Gérer les disponibilités**, **Ajouter un blocage** couvrant les deux rendez-vous | **Refus** : « Rendez-vous à traiter avant de bloquer cette période : » et la liste (RG-045) |
-| 3 | `seed.secretary` annule les deux rendez-vous, puis bloquer de nouveau | Blocage accepté ; créneaux retirés |
-| 4 | **Remise en état** : **Lever le blocage**, relancer `Seed` | Créneaux rétablis |
-| 5 | **Suspension (CT-16-022, API et tests seulement)** | Prouvée par les tests d'intégration ; en manuel, l'administrateur de plateforme suspend le praticien d'essai avec **annulation des rendez-vous à venir** : rendez-vous annulés, SMS, plus de réservation ; levée de la suspension en fin de cas |
+| 1 | A (P1) : réserver un créneau d'Awa Coulibaly le jeudi (G3), à plus de 24 h ; noter le code. Ouvrir **Mes rendez-vous** | « À venir » : quatre rendez-vous, du plus proche au plus lointain ; « Passés et annulés » : dont Nadège Ahoussou ; filtre « Pour qui » (Moi, Emma Kouassi, Tout le monde) (CT-16-012) |
+| 2 | **Voir le détail** du nouveau rendez-vous | Praticien, lieu, heure, tarif, « Paiement sur place », « Annulation sans frais jusqu’au … » ; **Annuler le rendez-vous**, **Déplacer**, **Ajouter au calendrier** |
+| 3 | **Ajouter au calendrier**, ouvrir le fichier `.ics` téléchargé avec le Bloc-notes | Titre « Rendez-vous Seneya », praticien, lieu, début et fin ; **ni acte ni motif** (CT-16-018) |
+| 4 | **Déplacer**, choisir une autre heure, **Confirmer le déplacement** ; puis `Show-RecetteSms P1` | « Rendez-vous déplacé. », même code, SMS de déplacement ; sur la fiche, l'ancienne heure est de nouveau proposée (CT-16-016) |
+| 5 | **Déplacement en échec** : A, **Déplacer**, choisir une heure **sans confirmer** ; B (P2) réserve cette même heure chez Awa Coulibaly ; A confirme | « Ce créneau vient d’être pris. » et « Votre rendez-vous initial est conservé. » ; B annule ensuite son rendez-vous |
+| 6 | A : **Mon compte**, **Supprimer mon compte** | « Rendez-vous à venir (les vôtres et ceux de vos proches) : 4. Vous pouvez les annuler avant de demander la suppression. », lien **Mes rendez-vous** ; « Ce qui se passe » annonce l'annulation à 30 jours (CT-16-039). **Ne pas confirmer** la suppression |
+| 7 | A : annuler le rendez-vous d'Awa Coulibaly (G4) avec le motif « Essai de recette » ; `Show-RecetteSms P1` | « Rendez-vous annulé. », SMS d'annulation **sans le motif** ; l'heure est de nouveau proposée sur la fiche (CT-16-014) |
+| 8 | A : **Mes rendez-vous**, « Passés et annulés », puis **Voir le détail** | Motif **absent de la liste**, présent dans le détail : « Motif de l’annulation : Essai de recette », « Annulé par vous ou votre responsable. » (CT-16-036) |
+| 9 | C (`seed.pro07`) : **Agenda**, vue **Jour** à la date du rendez-vous, puis **Détail** sur la ligne « Annulé » | Motif absent de l'agenda, présent dans le panneau « Rendez-vous » |
+| 10 | Terminal : `Test-RecetteCancelTwice RV-XXXXXX` avec ce code | `OK  409 appointment.invalid_transition` (CT-16-015) |
+| 11 | **Par l'établissement (CT-16-015)** : C, se déconnecter puis se connecter en `seed.secretary` ; **Agenda**, aller à la date du **troisième** (dernier) rendez-vous de P1 avec Aya Konaté ; **Détail**, motif « Essai du secrétariat », **Annuler le rendez-vous** et confirmer | « Rendez-vous annulé. », plus de bouton d'annulation ; SMS à P1 sans motif ; chez P1, détail : « Annulé par l’établissement. » et le motif |
+| 12 | `Show-RecetteSms P2` | P2, inscrit sur la liste d'attente d'Aya Konaté, reçoit une offre pour ce créneau : normal, ne pas la prendre |
+| 13 | **Remise en état** : A réserve de nouveau l'heure de l'étape 11 chez Aya Konaté | Trois rendez-vous à venir avec Aya Konaté |
 
-### Écrans (CT-16-028 ; étape 8)
+### Bloc 6. SMS, rappels, préférences, échec d'envoi (CT-16-009, 010, 014, 019)
 
-| # | Action | Résultat attendu |
-| --- | --- | --- |
-| 1 | Parcourir **réservation**, **Mes rendez-vous**, **liste d'attente**, **notifications**, **préférences**, **agenda** en `fr` puis en `en` (sélecteur de langue) | Libellés traduits, aucun message technique, états vides (« Aucun rendez-vous à venir ») et erreurs traduits ; rôles de la charte, boutons sans troncature |
-| 2 | Largeur téléphone (F12, mode appareil) et largeur tablette | Écrans lisibles, sans recouvrement |
-
-### Sessions fermées (CT-16-032)
-
-| # | Action | Résultat attendu |
-| --- | --- | --- |
-| 1 | Compte professionnel neuf, vérifié, sans TOTP, connecté au portail pro par mot de passe | Connecté |
-| 2 | Créer un établissement (le compte devient administrateur) | Dans les 5 minutes au plus : « Votre session est terminée. Reconnectez-vous pour continuer : une double authentification peut vous être demandée. » |
-| 3 | **Se reconnecter** | Enrôlement du TOTP demandé ; retour à la page en cours |
-| 4 | Ouvrir de nouveau une invitation déjà acceptée | « Invitation déjà acceptée. » et « Ouvrir mon établissement » |
-
-### Trace d'administration (CT-16-033)
+À jouer avant 21:00, heure d'Abidjan. Le rappel part **2 h avant** : la plage temporaire est placée 2 h 10 plus tard, pour n'attendre que 10 minutes.
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | Sur un compte d'essai, retirer le TOTP selon le [RUNBOOKS](../../RUNBOOKS.md), « Téléphone perdu d'un professionnel » | Identifiant retiré, sessions fermées |
-| 2 | Lire les événements d'administration du realm `professionals` | Auteur, compte, date, adresse IP ; aucun contenu. En recette, noter si l'adresse IP est interne au cluster |
-| 3 | Consigner à la main | Ligne au registre ; la base Keycloak n'est pas persistante : la trace se perd à la recréation |
+| 1 | C (`seed.pro07`) : plage temporaire (G5) du **jour même**, début = heure d'Abidjan + 2 h 10 (arrondie à 5 minutes), fin = début + 1 h, valide aujourd'hui seulement. Exemple à 14:20 : 16:30 à 17:30 | « Plage créée. » |
+| 2 | A (P1) : réserver le **premier** créneau (16:30 dans l'exemple) ; noter le code. `Show-RecetteReminders RV-XXXXXX` | Confirmation `sent` ; un rappel `scheduled` à 14:30 ; aucun rappel « veille 18 h », déjà passé |
+| 3 | Attendre l'heure du rappel et 30 secondes ; `Show-RecetteSms P1` et **Notifications** | SMS de rappel, sans motif ni spécialité, et notification de même contenu (CT-16-009) |
+| 4 | A : détail de ce rendez-vous, **Annuler le rendez-vous** | Avertissement « Le délai d’annulation sans frais est dépassé. … aucun frais ne vous est demandé. » ; **Confirmer l’annulation** réussit (CT-16-014) |
+| 5 | A : **Mon compte**, **Préférences** | « Rappels par SMS (la veille et 2 h avant le rendez-vous) » ; « SMS toujours envoyés » (confirmation, annulation, déplacement), « Ces SMS ne peuvent pas être désactivés. » ; **aucune ligne e-mail** |
+| 6 | Décocher les rappels, **Enregistrer** ; réserver le **second** créneau (17:00) | « Préférences enregistrées. » ; SMS de **confirmation** reçu |
+| 7 | Une minute après l'heure du rappel (15:00 dans l'exemple) : `Show-RecetteReminders RV-XXXXXX` et `Show-RecetteSms P1` | Rappel `cancelled`, **aucun SMS de rappel** (CT-16-019). Pendant l'attente, jouer les étapes 9 à 12 |
+| 8 | A : annuler ce rendez-vous, puis réactiver les rappels et **Enregistrer** | SMS d'**annulation** reçu malgré la préférence |
+| 9 | A : réserver chez Awa Coulibaly un **jeudi à 9:30** (à plus d'un jour) ; `Show-RecetteReminders RV-XXXXXX` | Deux rappels `scheduled` : mercredi 18:00 et jeudi 7:30 |
+| 10 | Déplacer ce rendez-vous à 11:00, puis relancer la commande ; l'annuler, puis la relancer | Déplacé : rappels à 18:00 la veille et 9:00 ; annulé : rappels `cancelled` |
+| 11 | **Échec (CT-16-010)** : `Set-RecetteSmsFailure provider_error` ; A réserve un créneau d'un jeudi ; attendre **7 minutes**, en relançant `Show-RecetteReminders RV-XXXXXX` | Confirmation : `Attempts` passe de 1 à 2 (après 1 minute) puis 3 (après 5 minutes), et `Status` à `failed` ; aucun SMS ni notification ; le rendez-vous reste visible |
+| 12 | `Set-RecetteSmsFailure none` ; annuler le rendez-vous | « Mode des SMS : none » ; SMS d'annulation reçu |
+| 13 | **Remise en état** : C supprime la plage du jour (G5) | Rappels actifs, SMS normaux, plages du jeu seules |
+
+### Bloc 7. Liste d'attente (CT-16-017)
+
+Le bouton d'inscription apparaît quand un praticien **réservable** n'a plus de créneau sur les jours affichés. On vide donc un jeudi d'Awa Coulibaly par un blocage.
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | C (`seed.pro07`) : **Agenda**, **Gérer les disponibilités**, **Ajouter un blocage** : le prochain jeudi, de 09:00 à 13:00, **Enregistrer** | « Blocage ajouté. » |
+| 2 | A (P1) : fiche d'Awa Coulibaly, sans avancer dans les jours | « Aucun créneau disponible sur cette période. » et **Me prévenir quand un créneau se libère** |
+| 3 | Cliquer sur ce bouton, laisser les dates vides, **M’inscrire** ; puis **Mes rendez-vous**, « Mes inscriptions » | « Vous êtes sur la liste d’attente. … » ; inscription visible |
+| 4 | **Me retirer** et confirmer | « Inscription retirée. » |
+| 5 | C : **Lever le blocage** | « Blocage levé. » ; créneaux de nouveau proposés |
+| 6 | **Offre** : A annule son **dernier** rendez-vous avec Aya Konaté (noter date et heure) ; attendre 20 secondes ; `Show-RecetteSms P2` et `Show-RecetteSms P1` | P2 (déjà inscrit) reçoit un SMS d'offre avec un lien `/rendez-vous/offre/…` et une notification ; P1 ne reçoit que son annulation |
+| 7 | A réserve aussitôt ce même créneau chez Aya Konaté ; puis B (P2) : **Notifications**, **Voir l’offre** | « Ce créneau a déjà été réservé. » : l'offre ne retient pas le créneau |
+| 8 | A annule encore ce rendez-vous ; B ouvre la **nouvelle** offre | « Un créneau s’est libéré », « Offre valable jusqu’à … » (30 minutes) |
+| 9 | B confirme | Rendez-vous confirmé pour P2 |
+| 10 | Passage au second inscrit après 30 minutes | **Tests automatiques seulement** : le délai n'est pas réglable et le jeu n'a pas de troisième patient |
+| 11 | **Remise en état** : B annule son rendez-vous ; `Reset-RecetteData` | Jeu rétabli : trois rendez-vous de P1, P2 inscrit |
+
+### Bloc 8. Agenda, blocage, suspension (CT-16-021, 022)
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | B (P2) : réserver chez Aya Konaté, « Consultation de pédiatrie », à 8:30 le jour du **premier** rendez-vous de P1 (qui est à 8:00) | Rendez-vous confirmé |
+| 2 | C (`seed.secretary`) : **Agenda**, praticien « Aya Konaté », vue **Jour** à cette date ; puis vues **Semaine** et **Mois** | Deux rendez-vous à 8:00 et 8:30, « Confirmé », « Patient » et le code, jamais de nom ; compteurs dans le mois |
+| 3 | **Gérer les disponibilités**, praticien « Aya Konaté », **Ajouter un blocage** à cette date, de 08:00 à 09:00, **Enregistrer** | **Refus** : « Rendez-vous à traiter avant de bloquer cette période : » et la liste des deux (CT-16-021) |
+| 4 | **Retour à l’agenda**, annuler les deux rendez-vous (**Détail**, **Annuler le rendez-vous**), puis refaire l'étape 3 | « Blocage ajouté. » ; 8:00 et 8:30 ne sont plus proposés sur la fiche |
+| 5 | **Lever le blocage** | Créneaux de nouveau proposés |
+| 6 | **Suspension (CT-16-022)** : A réserve chez Awa Coulibaly. Fenêtre privée : `http://localhost:4300`, `platform-admin`, **Suspensions**, type « Professionnel », rechercher « Coulibaly », **Choisir**, motif « Essai de recette », cocher « Annuler et rembourser intégralement les rendez-vous à venir », **Suspendre** | « Suspension enregistrée » ; après quelques secondes, rendez-vous de P1 annulé et SMS d'annulation ; fiche d'Awa Coulibaly non publiée |
+| 7 | Même écran : **Lever la suspension** | « Suspension levée » ; fiche et créneaux de retour après quelques secondes ; le rendez-vous reste annulé |
+| 8 | **Remise en état** : `Reset-RecetteData` | Trois rendez-vous de P1 avec Aya Konaté |
+
+### Bloc 9. Écrans (CT-16-028)
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | A : choisir **English** dans « Langue », puis ouvrir la fiche d'Awa Coulibaly, le récapitulatif, `/rendez-vous`, un détail, `/notifications`, `/preferences`, `/consents`, `/account-deletion` | Tout est traduit ; aucun texte technique (du type `appointments.mine.title`) ; noms, dates et heures corrects |
+| 2 | C (`seed.secretary`) : **English**, puis `/agenda` et `/agenda/availability` | Idem |
+| 3 | États vides : **Mes rendez-vous** de P2 ; agenda d'un dimanche | « Aucun rendez-vous à venir. » ; « Aucune plage ni rendez-vous ce jour. » |
+| 4 | F12 puis Ctrl+Maj+M : largeur 390 (téléphone) puis 768 (tablette), sur les mêmes écrans | Rien ne se recouvre, aucun défilement horizontal, menu **Mon compte** utilisable, boutons lisibles |
+| 5 | Fiche d'**Aya Konaté** : liste « Acte » et jours | L'acte « Consultation de pédiatrie longue (45 min) » s'affiche en entier ; jours en colonnes égales (ANO-16-006) |
+| 6 | **Remise en état** : revenir en **Français** | |
+
+### Bloc 10. Sessions fermées et trace d'administration (CT-16-029, 030, 032, 033)
+
+Jean-Marc Yapi (`seed.pro10`), connecté par mot de passe seul, devient administrateur d'un établissement : sa session doit être fermée et le TOTP exigé.
+
+| # | Action | Résultat attendu |
+| --- | --- | --- |
+| 1 | D (nouveau navigateur) : portail pro, `seed.pro10@recette.seneya.local` ; rester connecté | Connecté sans TOTP |
+| 2 | C : `seed.estadmin` (TOTP) ; **Mon établissement**, **Membres et invitations**, **Inviter un membre** : `seed.pro10@recette.seneya.local`, rôle « Administrateur », **Envoyer l’invitation** | « Invitation envoyée à seed.pro10@recette.seneya.local. » |
+| 3 | Mailpit : ouvrir l'e-mail « Invitation à rejoindre un établissement sur Seneya » adressé à `seed.pro10` | L'e-mail demande d'utiliser un **ordinateur** à la première connexion et de scanner le QR code avec le téléphone (CT-16-029) |
+| 4 | Copier le lien de l'e-mail dans D, **Accepter l’invitation** ; garder l'onglet ouvert et naviguer de temps en temps | Dans les 5 minutes : « Votre session est terminée. Reconnectez-vous pour continuer : une double authentification peut vous être demandée. » (CT-16-032) |
+| 5 | **Se reconnecter** | Mot de passe, puis enrôlement du TOTP ; enregistrer aussi une clé d'accès si le poste le permet (Windows Hello), sinon **Annuler** ; retour au portail |
+| 6 | Ouvrir de nouveau le lien de l'invitation dans D | « Invitation déjà acceptée. » et **Ouvrir mon établissement** |
+| 7 | **Retrait par le support (CT-16-030, 033)** : `http://localhost:8080/admin` (`admin` / `admin`), choisir le realm **professionals**, **Users**, `seed.pro10`, onglet **Credentials** : supprimer `otp` (et la clé d'accès s'il y en a une) ; onglet **Sessions** : **Logout all sessions** | Identifiants retirés, session de D fermée dans les 5 minutes |
+| 8 | Console, **Events**, onglet **Admin events** | Une ligne par suppression (`users/…/credentials/…`) et une pour la fermeture des sessions (`users/…/logout`), avec auteur, date et adresse IP, **sans contenu** (CT-16-033) |
+| 9 | D : se connecter de nouveau en `seed.pro10` | Mot de passe, puis **nouvel** enrôlement du TOTP |
+| 10 | **Remise en état** : C (`seed.estadmin`), **Membres et invitations**, ligne `seed.pro10`, **Retirer** | « Membre retiré. » ; la trace d'administration, elle, se perd si Keycloak est recréé (condition avant production) |
 
 ## Campagne mobile (téléphone réel en USB)
 
@@ -309,6 +386,8 @@ Téléphone : Xiaomi M2007J20CG, Android 12, Chrome 159.
 | ANO-16-003 | Jeu `Seed` | Recherche d'un praticien sur deux sites : un site sans créneau peut être retenu ; le jeu échoue (« tooEarly ») | Choix du site par son nom, sans tenir compte de la prochaine disponibilité | Choix par disponibilité ou par distance selon le tri | Corrigé (intégration Directory), vérifié sur pile neuve le 24/12/2026 |
 | ANO-16-004 | Jeu `Seed` | Échec au-delà de 5 minutes d'exécution | Jeton d'administration demandé une seule fois | Renouvellement du jeton | Corrigé (tests unitaires), vérifié sur pile neuve le 24/12/2026 |
 | ANO-16-005 | CT-16-028 (web) | Web patient, connecté : le menu s'étale sur quatre lignes | Deux navigations de largeur égale, trois liens ajoutés à l'itération 16 | Écrans du compte regroupés dans un menu « Mon compte » ; navigation sous la première ligne sur écran étroit | Corrigé (Vitest, captures à trois largeurs) ; validé par l'utilisateur le 25/12/2026 |
+| ANO-16-006 | CT-16-028 (web) | Fiche d'un praticien : l'acte choisi est coupé dans la liste, et le septième jour passe seul à la ligne | Largeur par défaut du champ ; jours de largeur variable | Champ sur toute la largeur (36rem au plus) ; jours en colonnes égales | Corrigé (captures, `fr` et `en`) ; à revoir par l'utilisateur |
+| ANO-16-007 | Cahier (toute la campagne web) | Étapes impossibles à jouer sans deviner : adresse de la fiche non publiée absente, appels d'API sans commande, boîte Mailpit écrite avec « + », second facteur non annoncé ; liste d'attente décrite chez Serge Kacou, où le bouton n'apparaît pas | Cahier aligné sur les écrans, non rejoué pas à pas | Cahier repris, script `scripts/recette/iteration-16.ps1` ; liste d'attente jouée sur un jeudi bloqué d'Awa Coulibaly | Corrigé le 25/12/2026 ; à confirmer pendant la campagne |
 
 ## Synthèse
 
