@@ -245,6 +245,11 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
 
     expect(ui.text('.detail__taken')).toContain(ERR.appointment.slot_unavailable);
     expect(ui.text('.detail__taken')).toContain(T.appointments.detail.unchanged);
+    // ANO-16-009 : encadré coloré entre le sélecteur et le bouton, avec le focus ; en haut du panneau, il restait hors de l'écran.
+    const taken = ui.el.querySelector('.detail__taken') as HTMLElement;
+    expect(taken.closest('.hy-notice')?.getAttribute('data-severity')).toBe('warning');
+    expect(ui.el.querySelector('app-ui-slot-picker')!.compareDocumentPosition(taken) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.activeElement).toBe(taken);
     await ui.click('.detail__alternative');
     await ui.click('.detail__confirm-move');
 

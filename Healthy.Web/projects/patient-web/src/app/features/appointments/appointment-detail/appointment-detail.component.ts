@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -30,6 +30,7 @@ import {
 
 import { ActionFeedback } from '../../../core/action-feedback';
 import { downloadIcs, buildIcs } from '../../../core/calendar';
+import { focusAfterRender } from '../../../core/focus';
 import { IntentKeys } from '../../../core/intent-keys';
 import { DIRECTORY_CONFIG } from '../../directory/directory-config';
 import { shareUrl } from '../../directory/directory-links';
@@ -125,16 +126,6 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
           @if (late()) {
             <app-ui-notice severity="warning" class="detail__late-warning">{{ 'appointments.detail.lateWarning' | transloco }}</app-ui-notice>
           }
-          @if (taken()) {
-            <div class="detail__taken" role="alert">
-              <p><strong>{{ 'errors.appointment.slot_unavailable' | transloco }}</strong> {{ 'appointments.detail.unchanged' | transloco }}</p>
-              <div class="actions">
-                @for (alternative of alternatives(); track alternative.id) {
-                  <button mat-stroked-button type="button" class="detail__alternative" (click)="chooseSlot(alternative)">{{ dateTime(alternative.start!) }}</button>
-                }
-              </div>
-            </div>
-          }
           @if (slotsError(); as message) {
             <app-ui-notice severity="danger" class="detail__slots-error">
               {{ message }}
@@ -144,6 +135,22 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
             <app-ui-slot-picker [slots]="slots()" [from]="windowFrom()" [loading]="slotsLoading()" [canGoBack]="canGoBack()" [canGoForward]="canGoForward()"
               (slotSelected)="chooseSlot($event)" (previousWindow)="moveWindow(-1)" (nextWindow)="moveWindow(1)"
             />
+          }
+          @if (taken()) {
+            <!-- Entre le sélecteur et le bouton : en haut du panneau, le message restait hors de l'écran (ANO-16-009). -->
+            <app-ui-notice severity="warning" [role]="'alert'">
+              <div class="detail__taken" tabindex="-1">
+                <p><strong>{{ 'errors.appointment.slot_unavailable' | transloco }}</strong> {{ 'appointments.detail.unchanged' | transloco }}</p>
+                @if (alternatives().length > 0) {
+                  <p>{{ 'appointments.booking.alternatives' | transloco }}</p>
+                  <div class="actions">
+                    @for (alternative of alternatives(); track alternative.id) {
+                      <button mat-stroked-button type="button" class="detail__alternative" (click)="chooseSlot(alternative)">{{ dateTime(alternative.start!) }}</button>
+                    }
+                  </div>
+                }
+              </div>
+            </app-ui-notice>
           }
           @if (newSlot(); as slot) {
             <p class="detail__new-slot" role="status">{{ 'appointments.detail.newSlot' | transloco: { when: dateTime(slot.start!) } }}</p>
@@ -169,6 +176,8 @@ export class AppointmentDetailComponent implements OnInit {
   private readonly feedback = inject(ActionFeedback);
   private readonly intents = inject(IntentKeys);
   private readonly config = inject(DIRECTORY_CONFIG);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   private readonly id = this.route.snapshot.paramMap.get('id') as string;
   protected readonly appointment = signal<Appointment | null>(null);
@@ -342,6 +351,10 @@ export class AppointmentDetailComponent implements OnInit {
         this.newSlot.set(null);
         this.taken.set(true);
         await this.loadSlots();
+        // Après la relecture des créneaux : la page a alors sa hauteur définitive. Panneau fermé entre-temps : plus rien à montrer.
+        if (this.taken()) {
+          focusAfterRender(this.injector, this.host, '.detail__taken');
+        }
       } else {
         this.fail(err);
       }
