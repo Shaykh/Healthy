@@ -258,6 +258,28 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
     expect(calls[1]['Idempotency-Key']).not.toBe(calls[0]['Idempotency-Key']);
   });
 
+  it('Given_ThePanelClosedWhileSlotsReload_When_TheSlotWasTaken_Then_NoMessageIsShownAfterwards', async () => {
+    let release: (slots: unknown[]) => void = () => undefined;
+    let reads = 0;
+    const { ui } = await open(
+      api0()
+        .on(listAvailableSlots, () => (++reads === 1 ? [slot('s-new', FREE)] : new Promise<unknown[]>((resolve) => (release = resolve))))
+        .on(rescheduleAppointment, () => {
+          throw problem(409, 'appointment.slot_unavailable');
+        }),
+    );
+
+    await ui.click('.detail__move');
+    await ui.click('.slot-picker__slot');
+    await ui.click('.detail__confirm-move');
+    await ui.click('.detail__close-panel');
+    release([]);
+    await ui.settle();
+
+    expect(ui.el.querySelector('.detail__taken')).toBeNull();
+    expect(ui.el.querySelector('.detail__move')).not.toBeNull();
+  });
+
   it('Given_TheMoveWindow_When_Navigated_Then_ItStaysWithinBoundsAndSlotErrorsAreRetryable', async () => {
     let fail = true;
     const { ui } = await open(

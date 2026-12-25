@@ -836,6 +836,7 @@ Joué par l'utilisateur sur un téléphone réel en USB (Android 12, Chrome 159)
 - **Anomalies** ANO-16-001 à 004, corrigées dans cette itération sur décision de l'utilisateur.
 - **Demande notée pour une prochaine itération** : raccourci « Prochain rendez-vous » dans l'agenda de Seneya Pro (la semaine affichée peut être vide alors qu'un rendez-vous existe plus tard).
 - **ANO-16-010, reportée à l'itération suivante** (décision de l'utilisateur, 25/12/2026) : en petite largeur, le menu du web patient s'affiche sur plusieurs lignes. Piste proposée : sous 40rem, un bouton « Menu » regroupant la navigation et les liens de « Mon compte » ; tablette et ordinateur inchangés.
+- **CI locale après la recette** (25/12/2026, `531c6b91`) : une branche d'ANO-16-009 n'était pas testée (couverture de patient-web à 99,81 % pour 100 % exigés) ; test ajouté, 100 %. Trois échecs dus à la charge ou au parallélisme du script (Shared et intégration Patient : collision de compilation ; portail pro : deux dépassements de délai), verts rejoués seuls. `mobile-generated-client` échoue sous Windows sur les seules fins de ligne écrites par Kiota (contenu identique, fichiers restaurés).
 
 ### Correctifs mobiles après l'essai (ANO-16-001 et 002)
 
