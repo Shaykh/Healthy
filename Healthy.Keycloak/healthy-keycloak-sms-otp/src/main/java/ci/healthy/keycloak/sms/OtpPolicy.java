@@ -17,6 +17,9 @@ import java.time.Duration;
 public record OtpPolicy(int codeLength, Duration codeLifetime, int maxAttempts, int maxSendsPerWindow, Duration sendWindow,
                         Duration blockDuration, int maxSendsPerAddress, int maxSendsGlobal) {
 
+    /** Plafond par défaut d'envois par numéro et par heure (RG-002). */
+    public static final int DEFAULT_MAX_SENDS_PER_NUMBER = 5;
+
     /** Plafond par défaut d'envois par adresse IP et par heure. */
     public static final int DEFAULT_MAX_SENDS_PER_ADDRESS = 20;
 
@@ -25,12 +28,12 @@ public record OtpPolicy(int codeLength, Duration codeLifetime, int maxAttempts, 
 
     /** Valeurs de RG-002 : 6 chiffres, 5 minutes, 3 essais, 5 envois par heure, refus d'une heure au-delà ; 20 envois par adresse IP et 1000 au total par heure. */
     public static OtpPolicy defaults() {
-        return new OtpPolicy(6, Duration.ofMinutes(5), 3, 5, Duration.ofHours(1), Duration.ofHours(1),
+        return new OtpPolicy(6, Duration.ofMinutes(5), 3, DEFAULT_MAX_SENDS_PER_NUMBER, Duration.ofHours(1), Duration.ofHours(1),
                 DEFAULT_MAX_SENDS_PER_ADDRESS, DEFAULT_MAX_SENDS_GLOBAL);
     }
 
-    /** Copie de la politique avec d'autres plafonds par adresse IP et global. */
-    public OtpPolicy withSendCeilings(int perAddress, int global) {
-        return new OtpPolicy(codeLength, codeLifetime, maxAttempts, maxSendsPerWindow, sendWindow, blockDuration, perAddress, global);
+    /** Copie de la politique avec d'autres plafonds d'envoi : par numéro, par adresse IP et global. */
+    public OtpPolicy withSendCeilings(int perNumber, int perAddress, int global) {
+        return new OtpPolicy(codeLength, codeLifetime, maxAttempts, perNumber, sendWindow, blockDuration, perAddress, global);
     }
 }

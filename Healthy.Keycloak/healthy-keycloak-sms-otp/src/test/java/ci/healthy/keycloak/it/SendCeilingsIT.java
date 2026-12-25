@@ -81,6 +81,19 @@ class SendCeilingsIT {
     }
 
     @Test
+    void Given_PerNumberCeiling_When_OneNumberExceedsIt_Then_OnlyThatNumberIsRefused() throws Exception {
+        try (var keycloak = container(1000, 1000, null)) {
+            keycloak.withEnv("KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_NUMBER", "2").start();
+            var base = baseUrl(keycloak);
+
+            assertThat(requestCode(base, "+2250700000501", null)).contains("kc-sms-code-form");
+            assertThat(requestCode(base, "+2250700000501", null)).contains("kc-sms-code-form");
+            assertThat(requestCode(base, "+2250700000501", null)).contains("kc-sms-phone-form").contains(REFUSED);
+            assertThat(requestCode(base, "+2250700000502", null)).contains("kc-sms-code-form");
+        }
+    }
+
+    @Test
     void Given_GlobalHourlyCeiling_When_ReachedByDifferentAddresses_Then_EveryoneRefused() throws Exception {
         try (var keycloak = container(1000, 2, TRUSTED_DOCKER_NETWORKS)) {
             keycloak.start();

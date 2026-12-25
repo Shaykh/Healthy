@@ -78,13 +78,14 @@ En plus des 5 envois par heure et par numéro (RG-002), l'authenticator limite l
 
 | Option Keycloak (`--spi-authenticator-healthy-sms-otp-…`) | Variable d'environnement | Défaut | Rôle |
 | --- | --- | --- | --- |
+| `max-sends-per-number` | `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_NUMBER` | 5 | envois par numéro et par heure (RG-002) ; **ne pas le relever en production** |
 | `max-sends-per-address` | `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_ADDRESS` | 20 | envois par adresse IP du client et par heure, tous numéros confondus |
 | `max-sends-global` | `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_GLOBAL` | 1000 | envois par heure pour tout le realm |
 | `trusted-proxies` | `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__TRUSTED_PROXIES` | vide | adresses ou blocs CIDR (séparés par des virgules) des proxys dont l'en-tête `X-Forwarded-For` est cru ; vide : l'en-tête est ignoré et l'adresse du pair TCP est comptée |
 
 **Format des options (Keycloak 26).** Une option d'un fournisseur s'écrit `--spi-<spi>--<fournisseur>--<option>` (séparateur `--`), et la variable d'environnement `KC_SPI_<SPI>__<FOURNISSEUR>__<OPTION>` (séparateur `__`, tirets remplacés par des soulignés). L'ancien format (`KC_SPI_SMS_SENDER_SIMULATOR_ENABLED`) est ambigu quand un nom contient un tiret : Keycloak 26 le signale par un avertissement (`legacy format`) et ne le traite pas comme option de construction. Les variables de ce dépôt sont toutes au nouveau format.
 
-Derrière la Gateway ou un Ingress, renseigner `trusted-proxies` avec l'adresse de ce proxy, sinon toutes les requêtes comptent pour la même adresse. Le proxy doit **ajouter** l'adresse du client à la fin de `X-Forwarded-For` (comportement par défaut de Traefik, nginx et YARP). La pile de développement (`docker-compose.yml`) relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`), car navigateurs locaux et tests E2E partagent une adresse. Tests : `OtpServiceTest`, `ClientAddressResolverTest`, `SendCeilingsIT`.
+Derrière la Gateway ou un Ingress, renseigner `trusted-proxies` avec l'adresse de ce proxy, sinon toutes les requêtes comptent pour la même adresse. Le proxy doit **ajouter** l'adresse du client à la fin de `X-Forwarded-For` (comportement par défaut de Traefik, nginx et YARP). La pile de développement (`docker-compose.yml`) relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`), car navigateurs locaux et tests E2E partagent une adresse, et le plafond par numéro à 50 (`HEALTHY_SMS_MAX_SENDS_PER_NUMBER`), pour les campagnes de recette manuelles. Tests : `OtpServiceTest`, `SmsOtpAuthenticatorFactoryTest`, `ClientAddressResolverTest`, `SendCeilingsIT`.
 
 ## Client d'administration du realm `patients` (itération 13, D6)
 
