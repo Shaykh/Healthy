@@ -87,6 +87,18 @@ describe('OnboardingConsentsComponent (RG-009, D4)', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
+  it('Given_AKeptBookingChoice_When_RegistrationEnds_Then_ItIsReopenedOnce', async () => {
+    sessionStorage.setItem('hy.patient.returnUrl', '/rendez-vous/reserver?slotId=s');
+    await create();
+
+    await screen.check('[data-kind="terms_of_use"]', true);
+    await screen.check('[data-kind="data_processing"]', true);
+    await screen.click('.onboarding__submit');
+
+    expect(navigate).toHaveBeenCalledWith('/rendez-vous/reserver?slotId=s');
+    expect(sessionStorage.getItem('hy.patient.returnUrl')).toBeNull();
+  });
+
   it('Given_ATextUncheckedAgain_When_Submitting_Then_ItIsRefusedAgain', async () => {
     await create();
 

@@ -1,7 +1,6 @@
 using Healthy.Notification.Application.IntegrationEvents;
 using Healthy.Notification.Domain.Repositories;
 using Healthy.Shared.Domain.Common;
-using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Microsoft.Extensions.Logging;
@@ -20,8 +19,7 @@ public sealed class NotificationSourceEventIdTests
 {
     public static TheoryData<string> Handlers => new()
     {
-        "patient.created", "billing.invoice.created", "appointment.cancelled", "appointment.completed",
-        "appointment.created", "appointment.confirmed", "appointment.rescheduled", "appointment.noshow"
+        "patient.created", "billing.invoice.created"
     };
 
     [Theory]
@@ -69,57 +67,6 @@ public sealed class NotificationSourceEventIdTests
                         IssueDate = DateOnly.FromDateTime(DateTime.UtcNow)
                     };
                     await new InvoiceCreatedIntegrationEventHandler(repository, Logger<InvoiceCreatedIntegrationEventHandler>()).HandleAsync(e, token);
-                    return e.EventId;
-                }
-            case "appointment.cancelled":
-                {
-                    var e = new AppointmentCancelledIntegrationEvent { AppointmentId = entityId, PatientId = patientId, Reason = "Test" };
-                    await new AppointmentCancelledIntegrationEventHandler(repository, Logger<AppointmentCancelledIntegrationEventHandler>()).HandleAsync(e, token);
-                    return e.EventId;
-                }
-            case "appointment.completed":
-                {
-                    var e = new AppointmentCompletedIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
-                    await new AppointmentCompletedIntegrationEventHandler(repository, Logger<AppointmentCompletedIntegrationEventHandler>()).HandleAsync(e, token);
-                    return e.EventId;
-                }
-            case "appointment.created":
-                {
-                    var e = new AppointmentCreatedIntegrationEvent
-                    {
-                        AppointmentId = entityId,
-                        PatientId = patientId,
-                        StaffId = Guid.NewGuid(),
-                        StartTime = start,
-                        EndTime = start.AddMinutes(30)
-                    };
-                    await new AppointmentCreatedIntegrationEventHandler(repository, Logger<AppointmentCreatedIntegrationEventHandler>()).HandleAsync(e, token);
-                    return e.EventId;
-                }
-            case "appointment.confirmed":
-                {
-                    var e = new AppointmentConfirmedIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
-                    await new AppointmentConfirmedIntegrationEventHandler(repository, Logger<AppointmentConfirmedIntegrationEventHandler>()).HandleAsync(e, token);
-                    return e.EventId;
-                }
-            case "appointment.rescheduled":
-                {
-                    var e = new AppointmentRescheduledIntegrationEvent
-                    {
-                        AppointmentId = entityId,
-                        PatientId = patientId,
-                        OldStartTime = start,
-                        OldEndTime = start.AddMinutes(30),
-                        NewStartTime = start.AddDays(1),
-                        NewEndTime = start.AddDays(1).AddMinutes(30)
-                    };
-                    await new AppointmentRescheduledIntegrationEventHandler(repository, Logger<AppointmentRescheduledIntegrationEventHandler>()).HandleAsync(e, token);
-                    return e.EventId;
-                }
-            case "appointment.noshow":
-                {
-                    var e = new AppointmentNoShowIntegrationEvent { AppointmentId = entityId, PatientId = patientId };
-                    await new AppointmentNoShowIntegrationEventHandler(repository, Logger<AppointmentNoShowIntegrationEventHandler>()).HandleAsync(e, token);
                     return e.EventId;
                 }
             default:

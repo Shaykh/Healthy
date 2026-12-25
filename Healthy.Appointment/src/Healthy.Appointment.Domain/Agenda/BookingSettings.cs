@@ -18,23 +18,65 @@ public sealed class BookingSettings : Entity, IEstablishmentScoped
     /// <summary>Délai minimal avant un rendez-vous (heures).</summary>
     public int MinimumNoticeHours { get; private set; }
 
+    /// <summary>Délai d'annulation gratuite (heures, RG-036) ; défaut 24.</summary>
+    public int FreeCancellationHours { get; private set; } = 24;
+
+    /// <summary>Paiement sur place autorisé (D5) ; sans lui, l'établissement n'est pas réservable en ligne avant l'itération 17.</summary>
+    public bool OnSitePaymentAllowed { get; private set; } = true;
+
+    /// <summary>Établissement suspendu (<c>directory.establishment-suspended</c>, D10) : plus de réservation.</summary>
+    public bool Suspended { get; private set; }
+
+    /// <summary>Fin prévue de la suspension, ou <see langword="null"/> sans terme.</summary>
+    public DateTime? SuspendedUntil { get; private set; }
+
+    /// <summary>Date (UTC) du dernier événement de suspension appliqué.</summary>
+    public DateTime SuspensionEventAt { get; private set; }
+
     /// <summary>Numéro de la version reçue : une version plus ancienne est ignorée.</summary>
     public int Version { get; private set; }
 
     /// <summary>Crée la projection des paramètres d'un établissement.</summary>
-    public static BookingSettings Create(Guid establishmentId, int horizonDays, int minimumNoticeHours, int version) =>
-        new() { EstablishmentId = establishmentId, BookingHorizonDays = horizonDays, MinimumNoticeHours = minimumNoticeHours, Version = version };
+    public static BookingSettings Create(Guid establishmentId, int horizonDays, int minimumNoticeHours, int version, int freeCancellationHours = 24, bool onSitePaymentAllowed = true) =>
+        new()
+        {
+            EstablishmentId = establishmentId,
+            BookingHorizonDays = horizonDays,
+            MinimumNoticeHours = minimumNoticeHours,
+            Version = version,
+            FreeCancellationHours = freeCancellationHours,
+            OnSitePaymentAllowed = onSitePaymentAllowed
+        };
 
     /// <summary>Applique une version ; une version plus ancienne que l'état courant est ignorée (rejeu et désordre sans effet).</summary>
     /// <returns><see langword="true"/> si la version a été appliquée.</returns>
-    public bool Apply(int horizonDays, int minimumNoticeHours, int version)
+    public bool Apply(int horizonDays, int minimumNoticeHours, int version, int freeCancellationHours = 24, bool onSitePaymentAllowed = true)
     {
         if (version < Version)
             return false;
 
         BookingHorizonDays = horizonDays;
         MinimumNoticeHours = minimumNoticeHours;
+        FreeCancellationHours = freeCancellationHours;
+        OnSitePaymentAllowed = onSitePaymentAllowed;
         Version = version;
+        UpdatedAt = DateTime.UtcNow;
+        return true;
+    }
+
+    /// <summary>L'établissement est suspendu à l'instant donné (la suspension sans terme dure jusqu'à nouvel ordre).</summary>
+    public bool IsSuspendedAt(DateTime nowUtc) => Suspended && (SuspendedUntil is null || SuspendedUntil > nowUtc);
+
+    /// <summary>Applique une suspension ; un événement plus ancien que le dernier appliqué est ignoré.</summary>
+    /// <returns><see langword="true"/> si l'état a été appliqué.</returns>
+    public bool ApplySuspension(DateTime? until, DateTime occurredAt)
+    {
+        if (SuspensionEventAt != default && occurredAt < SuspensionEventAt)
+            return false;
+
+        Suspended = true;
+        SuspendedUntil = until;
+        SuspensionEventAt = occurredAt;
         UpdatedAt = DateTime.UtcNow;
         return true;
     }

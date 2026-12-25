@@ -40,23 +40,28 @@ public sealed class PlatformEventContractTests
         ("Directory.ReferentialChangedIntegrationEvent", DataClassification.Public, ["Active", "Code", "Kind", "Label", "ParentCode", "RequiresOrderRegistration"]),
         ("Directory.DirectoryAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
         ("Compliance.VerificationDocumentAddedIntegrationEvent", DataClassification.Internal, ["DocumentId", "Kind", "SubjectId", "SubjectKind"]),
-        ("Patient.PatientRegisteredIntegrationEvent", DataClassification.Personal, ["Channel", "KeycloakUserId", "PatientId", "Phone", "RegisteredAt"]),
-        ("Patient.PatientProfileUpdatedIntegrationEvent", DataClassification.Personal, ["ChangedFields", "PatientId", "UpdatedAt"]),
-        ("Patient.DependentAddedIntegrationEvent", DataClassification.Personal, ["DependentPatientId", "GuardianKind", "GuardianPatientId", "LegalRepresentative", "Relationship"]),
+        ("Patient.PatientRegisteredIntegrationEvent", DataClassification.Personal, ["Channel", "KeycloakUserId", "MissingFields", "PatientId", "Phone", "RegisteredAt"]),
+        ("Patient.PatientProfileUpdatedIntegrationEvent", DataClassification.Personal, ["ChangedFields", "MissingFields", "PatientId", "UpdatedAt"]),
+        ("Patient.DependentAddedIntegrationEvent", DataClassification.Personal, ["DependentPatientId", "GuardianKind", "GuardianPatientId", "LegalRepresentative", "MissingFields", "Relationship"]),
         ("Patient.DependentGuardianAddedIntegrationEvent", DataClassification.Personal, ["AddedByPatientId", "DependentPatientId", "GuardianKind", "GuardianPatientId"]),
-        ("Patient.DependentUpdatedIntegrationEvent", DataClassification.Personal, ["ChangedFields", "DependentPatientId", "GuardianKind", "GuardianPatientId", "Relationship"]),
+        ("Patient.DependentUpdatedIntegrationEvent", DataClassification.Personal, ["ChangedFields", "DependentPatientId", "GuardianKind", "GuardianPatientId", "MissingFields", "Relationship"]),
         ("Patient.DependentRemovedIntegrationEvent", DataClassification.Personal, ["DependentPatientId", "GuardianPatientId", "RemovedAt"]),
         ("Patient.PatientPhoneChangedIntegrationEvent", DataClassification.Personal, ["ChangedAt", "NewPhone", "OldPhone", "PatientId"]),
         ("Patient.PatientDeletionRequestedIntegrationEvent", DataClassification.Personal, ["EffectiveAt", "PatientId", "RequestedAt"]),
         ("Patient.PatientDeletionCancelledIntegrationEvent", DataClassification.Personal, ["CancelledAt", "PatientId"]),
-        ("Patient.PatientAccountDeletedIntegrationEvent", DataClassification.Personal, ["PatientId"]),
+        ("Patient.PatientAccountDeletedIntegrationEvent", DataClassification.Personal, ["AnonymisedDependentIds", "PatientId"]),
         ("Patient.PatientAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
         ("Compliance.ConsentGrantedIntegrationEvent", DataClassification.Personal, ["ConsentId", "GrantedByPatientId", "Kind", "PatientId", "Version"]),
         ("Compliance.ConsentRevokedIntegrationEvent", DataClassification.Personal, ["ConsentId", "GrantedByPatientId", "Kind", "PatientId", "Version"]),
         ("Directory.DirectoryListingChangedIntegrationEvent", DataClassification.Public, ["DisplayName", "Kind", "Published", "TargetId"]),
         ("Compliance.CoverageCatalogImportedIntegrationEvent", DataClassification.Public, ["ConventionedEstablishmentIds", "ImportedAt", "ReferenceDate", "VersionId"]),
         ("Appointment.SlotsChangedIntegrationEvent", DataClassification.Public, ["NextAvailableAt", "ProfessionalId", "SiteId"]),
+        ("Appointment.AppointmentBookedIntegrationEvent", DataClassification.Personal, ["ActId", "AmountXof", "AppointmentId", "BookedByPatientId", "Code", "PatientId", "PaymentMode", "ProfessionalId", "SiteId", "Start"]),
+        ("Appointment.AppointmentCancelledV2IntegrationEvent", DataClassification.Personal, ["AppointmentId", "BookedByPatientId", "CancelledBy", "Code", "PatientId", "ProfessionalId", "SiteId", "Start"]),
+        ("Appointment.AppointmentRescheduledV2IntegrationEvent", DataClassification.Personal, ["AppointmentId", "BookedByPatientId", "Code", "NewStart", "OldStart", "PatientId", "ProfessionalId", "SiteId"]),
+        ("Appointment.SlotReleasedIntegrationEvent", DataClassification.Personal, ["ActId", "ExpiresAt", "OfferId", "ProfessionalId", "RecipientPatientId", "SiteId", "SlotId", "Start", "WaitlistPatientId"]),
         ("Directory.SiteChangedIntegrationEvent", DataClassification.Internal, ["Active", "Name", "SiteId"]),
+        ("Notification.NotificationDeliveryFailedIntegrationEvent", DataClassification.Internal, ["Channel", "NotificationId", "ReasonCode"]),
     ];
 
     public static TheoryData<string> EventTypes()
@@ -74,14 +79,14 @@ public sealed class PlatformEventContractTests
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
 
     [Fact]
-    public void Given_PlatformEvents_When_Counting_Then_ThereAreThirtySevenAndTheyAreExactlyTheOnesOfTheNamespaces()
+    public void Given_PlatformEvents_When_Counting_Then_ThereAreFortyTwoAndTheyAreExactlyTheOnesOfTheNamespaces()
     {
-        Contract.Length.ShouldBe(37);
+        Contract.Length.ShouldBe(42);
         var platform = EventsAssembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t))
             .Where(t => t.Namespace is "Healthy.Shared.IntegrationEvents.Directory" or "Healthy.Shared.IntegrationEvents.Compliance"
                         || (t.Namespace == "Healthy.Shared.IntegrationEvents.Patient" && t.Name is not ("PatientCreatedIntegrationEvent" or "PatientUpdatedIntegrationEvent"))
-                        || t.Name == "SlotsChangedIntegrationEvent"
+                        || t.Namespace is "Healthy.Shared.IntegrationEvents.Appointment" or "Healthy.Shared.IntegrationEvents.Notification"
                         || (t.Namespace == "Healthy.Shared.IntegrationEvents.Staff" && t.Name is not ("StaffCreatedIntegrationEvent" or "StaffUpdatedIntegrationEvent")))
             .Select(t => $"{t.Namespace!["Healthy.Shared.IntegrationEvents.".Length..]}.{t.Name}")
             .Order(StringComparer.Ordinal);
@@ -106,6 +111,28 @@ public sealed class PlatformEventContractTests
 
         attribute.ShouldNotBeNull(type);
         attribute.Classification.ShouldBe(Contract.Single(c => c.Type == type).Classification, type);
+    }
+
+    [Theory]
+    [InlineData("Appointment.AppointmentBookedIntegrationEvent")]
+    [InlineData("Appointment.AppointmentCancelledV2IntegrationEvent")]
+    [InlineData("Appointment.AppointmentRescheduledV2IntegrationEvent")]
+    [InlineData("Appointment.SlotReleasedIntegrationEvent")]
+    public void Given_AppointmentEvent_When_ReadingPublicProperties_Then_NoReasonPhoneNameSpecialtyOrFreeText(string type)
+    {
+        // Catalogue § 4 et § 6.3 : ni motif d'annulation (texte libre, V11), ni téléphone, nom, spécialité ou libellé dans un événement de rendez-vous.
+        var forbidden = new[] { "Reason", "CancellationReason", "Phone", "Name", "DisplayName", "Label", "ActLabel", "Specialty", "Notes", "Email" };
+
+        OwnProperties(Resolve(type)).ShouldNotContain(property => forbidden.Contains(property), type);
+    }
+
+    [Fact] // REV-16-009 : champ additif ; un message publié avant son ajout reste lisible.
+    public void Given_AccountDeletedMessageWithoutDependents_When_Deserialising_Then_TheListIsEmpty()
+    {
+        var message = System.Text.Json.JsonSerializer.Deserialize<Healthy.Shared.IntegrationEvents.Patient.PatientAccountDeletedIntegrationEvent>(
+            """{"patientId":"00000000-0000-0000-0000-000000000001"}""", IntegrationEventJson.Options)!;
+
+        message.AnonymisedDependentIds.ShouldBeEmpty();
     }
 
     [Fact]

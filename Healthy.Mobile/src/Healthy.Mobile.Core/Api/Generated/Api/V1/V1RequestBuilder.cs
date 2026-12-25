@@ -7,6 +7,7 @@ using Healthy.Mobile.Core.Api.Generated.Api.V1.Agenda;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.AvailabilityRules;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Billing;
+using Healthy.Mobile.Core.Api.Generated.Api.V1.BookingConditions;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Consents;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Coverage;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.DirectoryNamespace;
@@ -73,6 +74,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Billing.BillingRequestBuilder Billing
         {
             get => new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Billing.BillingRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The bookingConditions property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Api.V1.BookingConditions.BookingConditionsRequestBuilder BookingConditions
+        {
+            get => new global::Healthy.Mobile.Core.Api.Generated.Api.V1.BookingConditions.BookingConditionsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The consents property</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Consents.ConsentsRequestBuilder Consents

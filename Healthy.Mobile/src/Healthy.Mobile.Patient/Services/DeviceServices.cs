@@ -1,3 +1,4 @@
+using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Directory;
 
 namespace Healthy.Mobile.Patient.Services;
@@ -70,4 +71,30 @@ internal sealed class DeviceNativeActions : INativeActions
 
     /// <inheritdoc />
     public Task CopyAsync(string text) => Clipboard.Default.SetTextAsync(text);
+}
+
+/// <summary>
+/// Fichier de calendrier (US-038) : écrit dans le cache de l'application puis remis à l'application de calendrier, à défaut au partage natif.
+/// Effacé avec la session.
+/// </summary>
+internal sealed class CalendarFilePublisher : ICalendarPublisher
+{
+    private const string ContentType = "text/calendar";
+
+    private static string PathOf(string fileName) => Path.Combine(FileSystem.CacheDirectory, fileName);
+
+    /// <inheritdoc />
+    public async Task PublishAsync(string fileName, string content)
+    {
+        var path = PathOf(fileName);
+        await File.WriteAllTextAsync(path, content);
+        var file = new ReadOnlyFile(path, ContentType);
+        if (!await Launcher.Default.OpenAsync(new OpenFileRequest(fileName, file)))
+        {
+            await Share.Default.RequestAsync(new ShareFileRequest(fileName, new ShareFile(path, ContentType)));
+        }
+    }
+
+    /// <inheritdoc />
+    public void Clear() => File.Delete(PathOf(ICalendarFile.FileName));
 }

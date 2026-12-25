@@ -4,6 +4,10 @@
     "fr": "Français"
   },
   "shell": {
+    "userMenu": {
+      "account": "Mon compte",
+      "navigation": "Navigation du compte"
+    },
     "logoAlt": "Seneya, retour à l'accueil",
     "language": "Langue",
     "footer": "© {{year}} Seneya. Tous droits réservés.",
@@ -15,7 +19,10 @@
       "accountDeletion": "Supprimer mon compte",
       "search": "Trouver un praticien",
       "coverage": "Couverture CMU",
-      "favorites": "Mes favoris"
+      "favorites": "Mes favoris",
+      "appointments": "Mes rendez-vous",
+      "notifications": "Notifications",
+      "preferences": "Préférences"
     },
     "deletionCancelled": {
       "title": "Suppression annulée",
@@ -56,7 +63,13 @@
     "professional": "Praticien",
     "establishment": "Établissement",
     "coverage": "Couverture CMU",
-    "favorites": "Mes favoris"
+    "favorites": "Mes favoris",
+    "appointments": "Mes rendez-vous",
+    "booking": "Réservation",
+    "offer": "Créneau libéré",
+    "appointment": "Rendez-vous",
+    "notifications": "Notifications",
+    "preferences": "Préférences"
   },
   "form": {
     "required": "Ce champ est obligatoire.",
@@ -243,6 +256,7 @@
     "effects": {
       "delay": "La suppression est effective 30 jours après votre demande.",
       "cancel": "Vous pouvez l’annuler pendant ce délai en vous reconnectant.",
+      "appointments": "Vos rendez-vous à venir seront annulés à la suppression définitive, 30 jours après votre demande, sauf si vous vous reconnectez avant. Ceux d’un proche ne le sont que s’il n’a pas d’autre responsable.",
       "anonymise": "À l’échéance, vos données personnelles sont anonymisées et votre compte est supprimé.",
       "billing": "Les factures et paiements sont conservés, conformément à la réglementation."
     },
@@ -252,7 +266,10 @@
     "confirmAccept": "Oui, supprimer mon compte",
     "requestedTitle": "Suppression demandée",
     "requestedText": "Votre compte sera supprimé le {{date}}. Vous êtes déconnecté ; reconnectez-vous avant cette date pour annuler la demande.",
-    "logout": "Quitter"
+    "logout": "Quitter",
+    "upcoming": "Rendez-vous à venir (les vôtres et ceux de vos proches) : {{count}}. Vous pouvez les annuler avant de demander la suppression.",
+    "upcomingUnknown": "Impossible de vérifier vos rendez-vous à venir. Consultez « Mes rendez-vous » ; vous pouvez tout de même demander la suppression.",
+    "myAppointments": "Mes rendez-vous"
   },
   "directory": {
     "search": {
@@ -388,8 +405,11 @@
       "chooseAct": "Choisissez un acte pour voir les créneaux.",
       "slotsNoAct": "Aucun acte réservable en ligne : pas de créneau à proposer.",
       "slotsOffline": "Vous êtes hors connexion : les créneaux ne sont pas affichés (ils pourraient être périmés). Reconnectez-vous pour les consulter.",
-      "bookingSoon": "Réservation disponible prochainement.",
-      "selectedSlot": "Créneau choisi : {{when}} {{site}} (heure d’Abidjan)"
+      "selectedSlot": "Créneau choisi : {{when}} {{site}} (heure d’Abidjan)",
+      "book": "Réserver ce créneau",
+      "bookingSignIn": "La réservation demande de vous connecter.",
+      "conditionsTitle": "Conditions de réservation",
+      "bookingUnavailable": "Réservation en ligne bientôt disponible pour cet établissement."
     },
     "establishment": {
       "title": "Fiche de l'établissement",
@@ -436,5 +456,130 @@
       "missing": "Le catalogue de la CMU n'est pas encore publié. Revenez plus tard.",
       "loadError": "Le catalogue n'a pas pu être chargé."
     }
+  },
+  "appointments": {
+    "me": "Moi",
+    "personLabel": "Pour qui",
+    "everyone": "Tout le monde",
+    "onSite": "Paiement sur place",
+    "fee": "Tarif : {{fee}} XOF",
+    "paymentTitle": "Paiement",
+    "booking": {
+      "title": "Récapitulatif du rendez-vous",
+      "offerTitle": "Un créneau s’est libéré",
+      "offerExpiry": "Offre valable jusqu’à {{time}}. Le créneau reste ouvert à tous : le premier qui réserve l’obtient.",
+      "patient": "Patient",
+      "practitioner": "Praticien",
+      "place": "Lieu",
+      "when": "Date et heure",
+      "cancellationTitle": "Conditions d’annulation",
+      "cancellation": "Annulation sans frais jusqu’à {{hours}} h avant le rendez-vous. Au-delà, l’annulation reste possible ; avec le paiement sur place, aucun frais ne vous est demandé.",
+      "confirm": "Confirmer le rendez-vous",
+      "booked": "Rendez-vous confirmé, code {{code}}.",
+      "missing": "Choisissez d’abord un créneau sur la fiche d’un praticien.",
+      "search": "Trouver un praticien",
+      "backToProfile": "Retour à la fiche",
+      "mine": "Mes rendez-vous",
+      "noAlternative": "Aucun autre créneau proche n’est proposé : revenez à la fiche du praticien pour en choisir un.",
+      "alternatives": "Créneaux suivants"
+    },
+    "mine": {
+      "title": "Mes rendez-vous",
+      "intro": "Vos rendez-vous et ceux de vos proches, à l’heure d’Abidjan.",
+      "upcoming": "À venir",
+      "past": "Passés et annulés",
+      "emptyUpcoming": "Aucun rendez-vous à venir.",
+      "emptyPast": "Aucun rendez-vous passé.",
+      "search": "Trouver un praticien",
+      "detail": "Voir le détail",
+      "more": "Afficher plus"
+    },
+    "detail": {
+      "title": "Détail du rendez-vous",
+      "back": "Mes rendez-vous",
+      "address": "Adresse",
+      "freeUntil": "Annulation sans frais jusqu’au {{date}} à {{time}}.",
+      "cancel": "Annuler le rendez-vous",
+      "move": "Déplacer",
+      "calendar": "Ajouter au calendrier",
+      "share": "Copier le lien de la fiche du praticien",
+      "cancelTitle": "Annuler ce rendez-vous ?",
+      "lateWarning": "Le délai d’annulation sans frais est dépassé. L’annulation reste possible ; avec le paiement sur place, aucun frais ne vous est demandé.",
+      "reason": "Motif (facultatif)",
+      "cancellationReason": "Motif de l’annulation",
+      "reasonHint": "Visible par vous et par l’établissement. N’indiquez aucune information médicale.",
+      "confirmCancel": "Confirmer l’annulation",
+      "keep": "Fermer",
+      "cancelled": "Rendez-vous annulé.",
+      "cancelledBy": {
+        "patient": "Annulé par vous ou votre responsable.",
+        "establishment": "Annulé par l’établissement."
+      },
+      "moveTitle": "Choisir un nouveau créneau",
+      "moveHint": "Même praticien, même acte, dans le même établissement. Les conditions d’annulation s’appliquent.",
+      "newSlot": "Nouveau créneau : {{when}}",
+      "confirmMove": "Confirmer le déplacement",
+      "moved": "Rendez-vous déplacé.",
+      "unchanged": "Votre rendez-vous initial est conservé."
+    },
+    "calendar": {
+      "title": "Rendez-vous Seneya"
+    },
+    "waitlist": {
+      "title": "Liste d’attente",
+      "mine": "Mes inscriptions",
+      "join": "Me prévenir quand un créneau se libère",
+      "from": "À partir du (facultatif)",
+      "to": "Jusqu’au (facultatif)",
+      "submit": "M’inscrire",
+      "cancel": "Fermer",
+      "joined": "Vous êtes sur la liste d’attente. Un SMS vous préviendra si un créneau se libère.",
+      "seeMine": "Voir mes inscriptions",
+      "completeFirst": "Terminez d’abord votre inscription.",
+      "completeLink": "Terminer mon inscription",
+      "empty": "Aucune inscription sur une liste d’attente.",
+      "window": "Du {{from}} au {{to}}",
+      "windowFrom": "À partir du {{from}}",
+      "windowTo": "Jusqu’au {{to}}",
+      "leave": "Me retirer",
+      "leaveHeader": "Vous retirer de la liste d’attente ?",
+      "leaveMessage": "Vous ne recevrez plus d’offre de ce praticien.",
+      "removed": "Inscription retirée."
+    },
+    "refusal": {
+      "consentRetry": "Après avoir donné votre accord, revenez ici et réessayez : sa prise en compte peut demander quelques secondes.",
+      "consentLink": "Voir mes consentements",
+      "missingTitle": "Informations manquantes :",
+      "unknownProfile": "Vérifiez le profil de la personne concernée, puis réessayez dans un instant.",
+      "profileLink": "Compléter mon profil",
+      "profileView": "Voir mon profil",
+      "dependentLink": "Compléter la fiche de ce proche",
+      "dependentView": "Voir la fiche de ce proche",
+      "carer": "Vous êtes aidant de ce proche : seul un représentant légal peut modifier sa fiche."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Les messages envoyés par SMS, retrouvés ici.",
+    "unread": "Non lue",
+    "markRead": "Marquer comme lue",
+    "openAppointment": "Voir le rendez-vous",
+    "openOffer": "Voir l’offre",
+    "empty": "Aucune notification.",
+    "previous": "Page précédente",
+    "next": "Page suivante"
+  },
+  "preferences": {
+    "title": "Préférences de notification",
+    "intro": "Choisissez les messages non obligatoires.",
+    "optionalTitle": "Au choix",
+    "reminders": "Rappels par SMS (la veille et 2 h avant le rendez-vous)",
+    "mandatoryTitle": "SMS toujours envoyés",
+    "mandatoryHint": "Ces SMS ne peuvent pas être désactivés.",
+    "confirmation": "Confirmation d’un rendez-vous",
+    "cancellation": "Annulation d’un rendez-vous",
+    "reschedule": "Déplacement d’un rendez-vous",
+    "save": "Enregistrer",
+    "saved": "Préférences enregistrées."
   }
 }

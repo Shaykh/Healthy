@@ -211,4 +211,23 @@ public class AgendaApiAndCacheTests
         cache.Load(first).ShouldBeNull();
         cache.Load(second).ShouldBeNull();
     }
+    [Fact]
+    public async Task Given_AnAppointment_When_Read_Then_ItsCodeAndActAreKeptButNeitherPatientNorReason()
+    {
+        const string body = """
+            {"appointments":[{"start":"2026-12-22T09:00:00Z","end":"2026-12-22T09:30:00Z","status":"cancelled","code":"RDV-7","actLabel":"Consultation",
+            "patientId":"55555555-5555-5555-5555-555555555555","cancellationReason":"Secret"}]}
+            """;
+        var (api, _) = Create(_ => Json(body));
+
+        var result = await api.GetAgendaAsync(Guid.NewGuid(), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(1));
+
+        var item = result.Value!.ShouldHaveSingleItem();
+        item.Code.ShouldBe("RDV-7");
+        item.Label.ShouldBe("Consultation");
+        var serialized = System.Text.Json.JsonSerializer.Serialize(item);
+        serialized.ShouldNotContain("55555555");
+        serialized.ShouldNotContain("Secret");
+    }
+
 }

@@ -2,6 +2,7 @@ using Healthy.Mobile.Core.Api;
 using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.Directory;
+using Healthy.Mobile.Core.Notifications;
 using Healthy.Mobile.Core.Patients;
 using Healthy.Mobile.Core.ViewModels;
 using Healthy.Mobile.Patient.Pages;
@@ -10,6 +11,7 @@ using Healthy.Mobile.Patient.Services;
 using Healthy.Mobile.Patient.Storage;
 using Healthy.Mobile.UI.Authentication;
 using Healthy.Mobile.UI.Hosting;
+using Healthy.Mobile.UI.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp.Views.Maui.Controls.Hosting;
@@ -35,7 +37,18 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISecureTokenStore, SecureStorageTokenStore>();
         builder.Services.AddSingleton<IAuthenticationService, OidcAuthenticationService>();
         builder.Services.AddSingleton<IDeviceUnlock, BiometricDeviceUnlock>();
-        builder.Services.AddSingleton<SessionService>();
+        // Les données locales des rendez-vous (cache, fichier de calendrier) et de l'annuaire (dernière recherche, favoris) suivent la session :
+        // effacées à toute fin ou nouvelle connexion.
+        builder.Services.AddSingleton(provider =>
+        {
+            var session = ActivatorUtilities.CreateInstance<SessionService>(provider);
+            AppointmentSessionCleanup.Attach(
+                session,
+                () => provider.GetRequiredService<IAppointmentCache>(),
+                () => provider.GetRequiredService<ICalendarPublisher>().Clear());
+            DirectorySessionCleanup.Attach(session, () => provider.GetRequiredService<IDirectoryCache>());
+            return session;
+        });
         builder.Services.AddSingleton<IAccessTokenSource>(provider => provider.GetRequiredService<SessionService>());
         builder.Services.AddSingleton<AccountViewModel>();
         builder.Services.AddTransient<AccountPage>();
@@ -78,6 +91,33 @@ public static class MauiProgram
         builder.Services.AddTransient<EstablishmentPage>();
         builder.Services.AddTransient<FavoritesPage>();
         builder.Services.AddTransient<CoveragePage>();
+
+        // Réservation (itération 16) : rendez-vous, liste d'attente, notifications ; clés d'idempotence partagées par toute l'application.
+        builder.Services.AddTransient<IAppointmentApi, AppointmentApi>();
+        builder.Services.AddTransient<INotificationApi, NotificationApi>();
+        builder.Services.AddSingleton<IdempotencyKeys>();
+        // Rendez-vous mémorisés : chiffrés par l'appareil, contrairement à l'annuaire public.
+        builder.Services.AddSingleton<ISecureValueStore>(_ => new SecureStorageValueStore("healthy.appointments"));
+        builder.Services.AddSingleton<IAppointmentCache, StoredAppointmentCache>();
+        builder.Services.AddSingleton<ICalendarPublisher, CalendarFilePublisher>();
+        builder.Services.AddTransient<BookingViewModel>();
+        builder.Services.AddTransient<MyAppointmentsViewModel>();
+        builder.Services.AddTransient<AppointmentDetailViewModel>();
+        builder.Services.AddTransient<RescheduleViewModel>();
+        builder.Services.AddTransient<WaitlistViewModel>();
+        builder.Services.AddTransient<WaitlistJoinViewModel>();
+        builder.Services.AddTransient<WaitlistOfferViewModel>();
+        builder.Services.AddTransient<NotificationsViewModel>();
+        builder.Services.AddTransient<NotificationPreferencesViewModel>();
+        builder.Services.AddTransient<BookingPage>();
+        builder.Services.AddTransient<MyAppointmentsPage>();
+        builder.Services.AddTransient<AppointmentPage>();
+        builder.Services.AddTransient<ReschedulePage>();
+        builder.Services.AddTransient<WaitlistPage>();
+        builder.Services.AddTransient<WaitlistJoinPage>();
+        builder.Services.AddTransient<OfferPage>();
+        builder.Services.AddTransient<NotificationsPage>();
+        builder.Services.AddTransient<PreferencesPage>();
 
         // Client d'API et sonde de la Gateway sur IHttpClientFactory (REV-10-013, D14).
         builder.Services.AddHealthyApiClient();

@@ -35,6 +35,13 @@ classify() {
       audit=true ;;
   esac
 
+  # L'image Keycloak copie ces fichiers du design system (docker/keycloak/Dockerfile) : indépendant des règles suivantes.
+  case "$f" in
+    Healthy.DesignSystem/dist/css/healthy-tokens.css | Healthy.DesignSystem/dist/css/healthy-fonts.css | \
+      Healthy.DesignSystem/fonts/web/*.woff2 | Healthy.DesignSystem/fonts/OFL-*.txt)
+      keycloak=true ;;
+  esac
+
   case "$f" in
     .github/workflows/ci.yml | .github/scripts/detect-changes.sh | .github/scripts/test-detect-changes.sh)
       all=true ;;

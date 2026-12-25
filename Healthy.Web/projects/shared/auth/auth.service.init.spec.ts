@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import Keycloak from 'keycloak-js';
 
 import { AUTH_CONFIG, AuthConfig } from './auth.config';
 import { AuthService, parseEstablishmentsClaim } from './auth.service';
@@ -99,6 +100,57 @@ describe('AuthService initialisation par application (D11)', () => {
 
     expect(fake.updateToken).toHaveBeenCalledWith(60);
     expect(service.preferredUsername()).toBe('after');
+  });
+});
+
+describe('AuthService : session fermée côté Keycloak (vraie bibliothèque keycloak-js, réseau simulé)', () => {
+  const config: AuthConfig = { enabled: true, url: 'http://kc.test', realm: 'professionals', clientId: 'healthy-pro-web' };
+  const jwt = (): string =>
+    `x.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 300, iat: Math.floor(Date.now() / 1000), preferred_username: 'awa' }))}.x`;
+  const tokens = (): Response =>
+    new Response(JSON.stringify({ access_token: jwt(), refresh_token: jwt() }), { status: 200 });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Session ouverte par la vraie bibliothèque : jetons fournis à `init`, qui les renouvelle aussitôt. */
+  const openSession = async (): Promise<{ service: AuthService; fetchMock: ReturnType<typeof vi.fn> }> => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(tokens()));
+    vi.stubGlobal('fetch', fetchMock);
+    TestBed.configureTestingModule({ providers: [{ provide: AUTH_CONFIG, useValue: config }] });
+    const service = TestBed.inject(AuthService);
+    const real = new Keycloak({ url: config.url, realm: config.realm, clientId: config.clientId });
+    const init = real.init.bind(real);
+    real.init = (options) => init({ ...options, onLoad: undefined, token: jwt(), refreshToken: jwt() });
+    (service as unknown as { createKeycloak: () => Keycloak }).createKeycloak = () => real;
+    await service.initKeycloak();
+    expect(service.initError()).toBeNull();
+    expect(service.authenticated()).toBe(true);
+    return { service, fetchMock };
+  };
+
+  it('Given_AnOpenSession_When_KeycloakRefusesTheRenewal_Then_SessionIsReportedLost', async () => {
+    const { service, fetchMock } = await openSession();
+    expect(service.sessionLost()).toBe(false);
+    fetchMock.mockImplementation(() => Promise.resolve(new Response('{"error":"invalid_grant"}', { status: 400 })));
+
+    expect(await service.refreshToken()).toBe(false);
+
+    expect(service.sessionLost()).toBe(true);
+    // La garde de connexion ne redirige pas d'elle-même : pas de boucle.
+    expect(service.isLoggedIn()).toBe(true);
+  });
+
+  it.each([
+    { failure: 'network cut', answer: () => Promise.reject(new TypeError('Failed to fetch')) },
+    { failure: 'server error', answer: () => Promise.resolve(new Response('', { status: 503 })) },
+  ])('Given_AnOpenSession_When_RenewalFailsWithA_$failure_Then_SessionIsKept', async ({ answer }) => {
+    const { service, fetchMock } = await openSession();
+    fetchMock.mockImplementation(answer);
+
+    expect(await service.refreshToken()).toBe(false);
+
+    expect(service.sessionLost()).toBe(false);
+    expect(service.getAccessToken()).not.toBeNull();
   });
 });
 

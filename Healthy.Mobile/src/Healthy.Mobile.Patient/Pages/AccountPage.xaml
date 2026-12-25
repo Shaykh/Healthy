@@ -38,11 +38,18 @@
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.signin_other}" Command="{Binding SignInCommand}" AutomationId="SignInOtherButton" />
         </VerticalStackLayout>
 
+        <!-- Appareil déverrouillé sans serveur : les prochains rendez-vous mémorisés restent lisibles (US-034 c2). -->
+        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.appointments_offline}" Clicked="OnAppointmentsClicked" IsVisible="{Binding CanViewOffline}" AutomationId="OfflineAppointmentsButton" />
+
         <!-- Connecté : compte créé, profil à compléter si besoin ; accès aux écrans du compte (D11) ; première réponse de la Gateway (CT-11-016). -->
         <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsSignedIn}">
             <Label Style="{StaticResource HyH3}" Text="{loc:Translate account.profile.title}" HorizontalTextAlignment="Center" AutomationId="ProfileToComplete" />
             <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.profile.body}" HorizontalTextAlignment="Center" />
-            <Button Text="{loc:Translate account.menu.profile}" Clicked="OnProfileClicked" AutomationId="MenuProfileButton" />
+            <Button Text="{loc:Translate account.menu.appointments}" Clicked="OnAppointmentsClicked" AutomationId="MenuAppointmentsButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.waitlist}" Clicked="OnWaitlistClicked" AutomationId="MenuWaitlistButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.notifications}" Clicked="OnNotificationsClicked" AutomationId="MenuNotificationsButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.preferences}" Clicked="OnPreferencesClicked" AutomationId="MenuPreferencesButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.profile}" Clicked="OnProfileClicked" AutomationId="MenuProfileButton" />
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.dependents}" Clicked="OnDependentsClicked" AutomationId="MenuDependentsButton" />
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.consents}" Clicked="OnConsentsClicked" AutomationId="MenuConsentsButton" />
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.deletion}" Clicked="OnDeletionClicked" AutomationId="MenuDeletionButton" />

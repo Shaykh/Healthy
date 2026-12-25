@@ -1,13 +1,13 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { Agenda, getAgenda } from '@healthy/shared/api';
+import { Agenda, Appointment, cancelAppointment, getAgenda, getAppointment } from '@healthy/shared/api';
 import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { provideTestTransloco } from '@healthy/shared/i18n';
-import { abidjanDayKey, addDays, dayStartIso } from '@healthy/shared/ui';
+import { abidjanDayKey, addDays, ConfirmOptions, ConfirmService, dayStartIso } from '@healthy/shared/ui';
 
 import { FakeApi, provideFakeApi } from '../../../testing/fake-api';
 import { FakeNotifications, provideFakeNotifications } from '../../../testing/notifications';
@@ -43,14 +43,21 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
     appointments: [{ id: 'a1', professionalId: 'p1', siteId: 's1', start: `${TODAY}T09:00:00Z`, end: `${TODAY}T09:30:00Z`, status: 'confirmed' }],
   });
 
-  const open = async (roles: string[], handler: () => Agenda = agendaFor): Promise<void> => {
-    api = new FakeApi().on(getAgenda, handler);
+  let confirmations: ConfirmOptions[];
+  let notifications: FakeNotifications;
+
+  const open = async (roles: string[], handler: () => Agenda = agendaFor, query: Record<string, string> = {}, fake: FakeApi = new FakeApi()): Promise<void> => {
+    api = fake.on(getAgenda, handler);
+    confirmations = [];
+    notifications = new FakeNotifications();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
+        { provide: ConfirmService, useValue: { confirm: (o: ConfirmOptions) => confirmations.push(o) } },
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
-        provideFakeNotifications(new FakeNotifications()),
+        provideFakeNotifications(notifications),
         {
           provide: AgendaScope,
           useValue: {
@@ -58,6 +65,7 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
             canManage: signal(roles.some((r) => ['practitioner', 'secretary', 'establishment_admin'].includes(r))),
             ownOnly: signal(roles.length === 1 && roles[0] === 'practitioner'),
             ownProfessionalId: signal('p1'),
+            canCancel: signal(roles.some((r) => ['practitioner', 'replacement', 'secretary', 'reception'].includes(r))),
           },
         },
         {
@@ -258,4 +266,180 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
 
     expect(ui.el.querySelectorAll('.agenda__cell--outside').length).toBeGreaterThan(0);
   });
+  describe('rendez-vous (itération 16, D9)', () => {
+    const later = new Date(Math.floor(Date.now() / 1000) * 1000 + 48 * 3_600_000).toISOString();
+    const DEEP = { date: abidjanDayKey(later), appointment: 'a9' };
+    const booked = (over: Partial<Appointment> = {}): Appointment => ({
+      id: 'a9', code: 'RV-7K2', status: 'confirmed', professionalId: 'p1', siteId: 's1', actLabel: 'Consultation', patientId: 'secret-patient', start: later, end: later, ...over,
+    });
+    const withAppointments = (...appointments: Appointment[]) => (): Agenda => ({ from: '', to: '', availability: [], blocks: [], appointments });
+    const deep = (roles: string[], over: Partial<Appointment> = {}, fake = new FakeApi().on(cancelAppointment, () => booked({ status: 'cancelled' }))): Promise<void> =>
+      open(roles, withAppointments(booked(over)), DEEP, fake);
+
+    it.each(['day', 'week'])('Given_An%sView_When_AnAppointmentIsOpened_Then_ItsCardShowsStatusActPlaceAndCodeWithoutPatientName', async (view) => {
+      await open(['secretary']);
+      if (view === 'day') {
+        await ui.click('.agenda__view-day');
+      }
+
+      await ui.click('.agenda-day__open');
+
+      const panel = ui.text('hy-appointment-panel');
+      expect(panel).toContain(SHARED.ui.appointmentStatus.confirmed);
+      expect(panel).toContain(SHARED.ui.agendaDay.patient);
+      expect(panel).toContain('Dr Awa');
+      expect(panel).toContain('Cabinet Plateau');
+      await ui.click('.appointment-panel__close');
+      expect(ui.el.querySelector('hy-appointment-panel')).toBeNull();
+    });
+
+    it('Given_ADeepLink_When_Opened_Then_TheDayViewShowsThatAppointment', async () => {
+      await deep(['secretary']);
+
+      expect(last().view).toBe('day');
+      expect(last().from).toBe(dayStartIso(abidjanDayKey(later)));
+      expect(ui.text('hy-appointment-panel')).toContain('RV-7K2');
+      expect(ui.text('hy-appointment-panel')).toContain('Consultation');
+      expect(ui.el.textContent).not.toContain('secret-patient');
+    });
+
+    it('Given_AnUpcomingAppointment_When_CancelledWithAReasonAndConfirmed_Then_SentAndTheAgendaReloaded', async () => {
+      await deep(['reception']);
+
+      const reason = ui.el.querySelector('.appointment-panel__reason') as HTMLTextAreaElement;
+      expect(reason.maxLength).toBe(500);
+      expect(ui.text('.appointment-panel__hint')).toContain(T.agenda.appointment.reasonHint);
+      await ui.fill('.appointment-panel__reason', '  Praticien absent ');
+      await ui.click('.appointment-panel__cancel');
+      expect(api.paramsOf(cancelAppointment)).toEqual([]);
+      const before = calls().length;
+      confirmations[0].accept();
+      await ui.settle();
+
+      expect(api.paramsOf(cancelAppointment)).toEqual([{ appointmentId: 'a9', body: { reason: 'Praticien absent' } }]);
+      expect(calls().length).toBe(before + 1);
+      expect(notifications.summaries('success')).toEqual([T.agenda.appointment.cancelled]);
+      expect(ui.el.querySelector('hy-appointment-panel')).toBeNull();
+    });
+
+    it('Given_NoReason_When_Cancelled_Then_AnEmptyBodyIsSent', async () => {
+      await deep(['practitioner']);
+
+      await ui.click('.appointment-panel__cancel');
+      confirmations[0].accept();
+      await ui.settle();
+
+      expect(api.paramsOf(cancelAppointment)).toEqual([{ appointmentId: 'a9', body: {} }]);
+    });
+
+    it('Given_ARefusal_When_Cancelled_Then_TheTranslatedMessageStaysAndTheAgendaIsReadAgain', async () => {
+      await deep(['secretary'], {}, new FakeApi().on(cancelAppointment, () => {
+        throw problem(409, 'appointment.invalid_transition');
+      }));
+      const before = calls().length;
+
+      await ui.click('.appointment-panel__cancel');
+      confirmations[0].accept();
+      await ui.settle();
+
+      expect(ui.text('.appointment-panel__error')).toContain(ERR.appointment.invalid_transition);
+      expect(calls().length).toBe(before + 1);
+    });
+
+    const cancelledWith = (reason: string | null): FakeApi => new FakeApi().on(getAppointment, () => booked({ status: 'cancelled', cancellationReason: reason }));
+
+    it('Given_ACancelledAppointment_When_Opened_Then_ItsReasonIsReadFromTheDetailAndShownAsPlainText', async () => {
+      await deep(['secretary'], { status: 'cancelled' }, cancelledWith('<b>Voyage</b>'));
+
+      expect(api.paramsOf(getAppointment)).toEqual([{ appointmentId: 'a9' }]);
+      expect(ui.text('.appointment-panel__cancellation-reason')).toContain(T.agenda.appointment.cancellationReason);
+      expect(ui.text('.appointment-panel__cancellation-reason')).toContain('<b>Voyage</b>');
+      expect(ui.el.querySelector('.appointment-panel__cancellation-reason b')).toBeNull();
+      expect(ui.text('.agenda-day__entry--appointment')).not.toContain('Voyage');
+    });
+
+    it('Given_ACancelledAppointmentWithoutReason_When_Opened_Then_NoReasonBlock', async () => {
+      await deep(['secretary'], { status: 'cancelled' }, cancelledWith(null));
+
+      expect(ui.el.querySelector('.appointment-panel__cancellation-reason')).toBeNull();
+      expect(ui.el.querySelector('.appointment-panel__error')).toBeNull();
+    });
+
+    it('Given_ACancelledAppointmentWhoseDetailFails_When_Opened_Then_TheErrorIsShown', async () => {
+      await deep(['secretary'], { status: 'cancelled' }, new FakeApi().on(getAppointment, () => {
+        throw problem(404, 'appointment.not_found');
+      }));
+
+      expect(ui.text('.appointment-panel__error')).toContain(ERR.appointment.not_found);
+    });
+
+    it.each([
+      ['an answer', (): unknown => booked({ status: 'cancelled', cancellationReason: 'Tardif' })],
+      ['a failure', (): unknown => { throw problem(503, 'gateway.upstream_unavailable'); }],
+    ])('Given_APanelClosedBeforeTheDetail_When_ItArrives_Then_ItIsIgnored (%s)', async (_label, answer) => {
+      let release = (): void => undefined;
+      const pending = new Promise<void>((resolve) => (release = resolve));
+      await deep(['secretary'], { status: 'cancelled' }, new FakeApi().on(getAppointment, () => pending.then(answer)));
+
+      await ui.click('.appointment-panel__close');
+      release();
+      await ui.settle();
+
+      expect(ui.el.querySelector('hy-appointment-panel')).toBeNull();
+      expect(ui.el.querySelector('.agenda__error')).toBeNull();
+    });
+
+    it('Given_AConfirmedAppointment_When_Opened_Then_TheDetailIsNotRead', async () => {
+      await deep(['secretary']);
+
+      expect(api.paramsOf(getAppointment)).toEqual([]);
+    });
+
+    it.each([
+      ['an administrator', ['establishment_admin'], {}],
+      ['a cancelled appointment', ['secretary'], { status: 'cancelled' as const }],
+      ['a past appointment', ['secretary'], { start: '2020-01-01T08:00:00Z' }],
+    ])('Given_NoRightToCancel_When_Shown_Then_NoCancelAction (%s)', async (_label, roles, over) => {
+      // Un rendez-vous passé se lit sur son propre jour.
+      const start = (over as Appointment).start ?? later;
+      await open(roles, withAppointments(booked({ ...over, start, end: start })), { date: abidjanDayKey(start), appointment: 'a9' });
+
+      expect(ui.el.querySelector('hy-appointment-panel')).not.toBeNull();
+      expect(ui.el.querySelector('.appointment-panel__cancel')).toBeNull();
+    });
+
+    it('Given_ALinkToAnAppointmentGoneFromTheAgenda_When_Opened_Then_AMessageSaysSo', async () => {
+      await open(['secretary'], withAppointments(), DEEP);
+
+      expect(ui.text('.agenda__missing')).toContain(T.agenda.appointment.notFound);
+      expect(ui.el.querySelector('hy-appointment-panel')).toBeNull();
+    });
+
+    it.each([
+      ['a date alone', { date: abidjanDayKey(later) }, 'day'],
+      ['an unreadable date', { date: 'demain', appointment: 'a9' }, 'week'],
+    ])('Given_AnIncompleteLink_When_Opened_Then_NothingIsSelected (%s)', async (_label, query, view) => {
+      await open(['secretary'], withAppointments(booked()), query as Record<string, string>);
+
+      expect(last().view).toBe(view);
+      expect(ui.el.querySelector('hy-appointment-panel')).toBeNull();
+      expect(ui.el.querySelector('.agenda__missing')).toBeNull();
+    });
+
+    it('Given_TheMonthView_When_Shown_Then_EachStatusHasAnIconAndAWord', async () => {
+      await open(['secretary'], () => ({
+        ...agendaFor(),
+        appointments: [...agendaFor().appointments, { id: 'a2', status: 'cancelled', start: `${TODAY}T10:00:00Z` }, { id: 'a3', status: 'confirmed', start: `${TODAY}T11:00:00Z` }],
+      }));
+
+      await ui.click('.agenda__view-month');
+
+      const statuses = Array.from(ui.el.querySelectorAll('.agenda__cell--today .agenda__cell-status'));
+      expect(statuses.map((e) => e.querySelector('mat-icon')?.textContent?.trim())).toEqual(['check_circle', 'cancel']);
+      expect(statuses[0].textContent).toContain('2');
+      expect(statuses[0].textContent).toContain(SHARED.ui.appointmentStatus.confirmed);
+      expect(statuses[1].textContent).toContain(SHARED.ui.appointmentStatus.cancelled);
+    });
+  });
+
 });

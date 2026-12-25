@@ -18,6 +18,13 @@ internal sealed class FakeDirectoryApi : IDirectoryApi
 
     public List<SearchCriteria> Searches { get; } = [];
 
+    /// <summary>Retient la réponse d'une lecture ou d'un retrait tant qu'il n'est pas complété (session effacée entre-temps).</summary>
+    public TaskCompletionSource? SearchGate { get; set; }
+
+    public TaskCompletionSource? FavoritesGate { get; set; }
+
+    public TaskCompletionSource? RemoveGate { get; set; }
+
     public ApiResult<ProfessionalProfileModel> Professional { get; set; } = ApiResult<ProfessionalProfileModel>.Success(
         new ProfessionalProfileModel(Guid.NewGuid(), "Dr Kouassi", "Medecin", "female", null, true, 15000, ["PED"], [], [], []));
 
@@ -46,10 +53,11 @@ internal sealed class FakeDirectoryApi : IDirectoryApi
         new CoverageCatalogModel("recette, fictif", new DateOnly(2026, 12, 1), new DateTimeOffset(2026, 12, 2, 8, 0, 0, TimeSpan.Zero),
             [new CoveredServiceModel("CONS", "Consultation generale", 0.3), new CoveredServiceModel("LAB", "Analyses", null)], [Guid.NewGuid(), Guid.NewGuid()]));
 
-    public Task<ApiResult<DirectorySearchPage>> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken = default)
+    public async Task<ApiResult<DirectorySearchPage>> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken = default)
     {
         Searches.Add(criteria);
-        return Task.FromResult(SearchHandler(criteria));
+        await (SearchGate?.Task ?? Task.CompletedTask);
+        return SearchHandler(criteria);
     }
 
     public Task<ApiResult<ProfessionalProfileModel>> GetProfessionalAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Professional);
@@ -62,10 +70,11 @@ internal sealed class FakeDirectoryApi : IDirectoryApi
         return Task.FromResult(Referential);
     }
 
-    public Task<ApiResult<IReadOnlyList<FavoriteModel>>> ListFavoritesAsync(CancellationToken cancellationToken = default)
+    public async Task<ApiResult<IReadOnlyList<FavoriteModel>>> ListFavoritesAsync(CancellationToken cancellationToken = default)
     {
         FavoritesCalls++;
-        return Task.FromResult(Favorites);
+        await (FavoritesGate?.Task ?? Task.CompletedTask);
+        return Favorites;
     }
 
     public Task<ApiResult<FavoriteModel>> AddFavoriteAsync(string targetKind, Guid targetId, CancellationToken cancellationToken = default)
@@ -74,10 +83,11 @@ internal sealed class FakeDirectoryApi : IDirectoryApi
         return Task.FromResult(AddHandler(targetKind, targetId));
     }
 
-    public Task<ApiResult> RemoveFavoriteAsync(Guid favoriteId, CancellationToken cancellationToken = default)
+    public async Task<ApiResult> RemoveFavoriteAsync(Guid favoriteId, CancellationToken cancellationToken = default)
     {
         Removed.Add(favoriteId);
-        return Task.FromResult(RemoveResult);
+        await (RemoveGate?.Task ?? Task.CompletedTask);
+        return RemoveResult;
     }
 
     public Task<ApiResult<CoverageCatalogModel>> GetCoverageCatalogAsync(CancellationToken cancellationToken = default) => Task.FromResult(Catalog);
@@ -91,6 +101,8 @@ internal sealed class FakeDirectoryCache : IDirectoryCache
 
     public bool Cleared { get; private set; }
 
+    public int Generation { get; private set; }
+
     public bool FavoritesCleared { get; private set; }
 
     public void ClearFavorites()
@@ -101,15 +113,28 @@ internal sealed class FakeDirectoryCache : IDirectoryCache
 
     public CachedSearch? LoadSearch() => Search;
 
-    public void SaveSearch(CachedSearch search) => Search = search;
+    public void SaveSearch(CachedSearch search, int? generation = null)
+    {
+        if (generation is null || generation == Generation)
+        {
+            Search = search;
+        }
+    }
 
     public CachedFavorites? LoadFavorites() => Favorites;
 
-    public void SaveFavorites(CachedFavorites favorites) => Favorites = favorites;
+    public void SaveFavorites(CachedFavorites favorites, int? generation = null)
+    {
+        if (generation is null || generation == Generation)
+        {
+            Favorites = favorites;
+        }
+    }
 
     public void Clear()
     {
         Cleared = true;
+        Generation++;
         Search = null;
         Favorites = null;
     }

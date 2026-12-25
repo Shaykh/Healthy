@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
@@ -31,6 +32,7 @@ describe('BlocksComponent (US-040, RG-045, D9)', () => {
     notifications = new FakeNotifications();
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         provideTestTransloco({ en: EN }),
         provideFakeApi(api),
         provideFakeNotifications(notifications),
@@ -115,6 +117,18 @@ describe('BlocksComponent (US-040, RG-045, D9)', () => {
     expect(appointments).toHaveLength(2);
     expect(appointments[0]).toContain('08:30');
     expect(appointments[1]).toContain('09:00');
+  });
+
+  it('Given_ARefusalWithAppointments_When_Listed_Then_EachLeadsToTheAppointmentInTheAgenda', async () => {
+    await open();
+    api.on(blockSlots, () => {
+      throw problem(409, 'appointment.block_has_appointments', undefined, { appointments: [{ id: 'a1', start: '2026-12-30T08:30:00Z' }] });
+    });
+
+    await fillBlock({ fromDate: '2026-12-30', fromTime: '08:00', toDate: '2026-12-30', toTime: '10:00' });
+    await ui.submit('form.blocks__form');
+
+    expect(ui.el.querySelector('.blocks__appointment a')?.getAttribute('href')).toBe('/agenda?date=2026-12-30&appointment=a1');
   });
 
   it('Given_AnOverlappingBlock_When_Blocked_Then_TheTranslatedRefusalIsShown', async () => {

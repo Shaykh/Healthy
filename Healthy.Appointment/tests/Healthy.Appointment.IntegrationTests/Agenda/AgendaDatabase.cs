@@ -1,4 +1,5 @@
 using Healthy.Appointment.Domain.Agenda;
+using Healthy.Appointment.Domain.Booking;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Shared.Infrastructure.Establishments;
 using Healthy.Shared.Testing.Containers;
@@ -72,10 +73,28 @@ public sealed class AgendaDatabase
             context.Acts.AddRange(act30, act45);
             context.EstablishmentPractitioners.Add(AgendaPractitioner.Create(Guid.NewGuid(), establishment, professionalId, ["practitioner"], "active", now));
             context.BookingSettings.Add(BookingSettings.Create(establishment, horizonDays, noticeHours, 1));
+            // Fiches publiées (D8) : sans elles ni les créneaux ni la réservation ne sont servis.
+            if (await context.Listings.FindAsync(ListingEntry.ProfessionalKind, professionalId) is null)
+                context.Listings.Add(new ListingEntry { Kind = ListingEntry.ProfessionalKind, TargetId = professionalId, DisplayName = "Dr Test", Published = true, LastEventAt = now });
+            context.Listings.Add(new ListingEntry { Kind = ListingEntry.EstablishmentKind, TargetId = establishment, DisplayName = "Cabinet Test", Published = true, LastEventAt = now });
             await context.SaveChangesAsync();
         }
 
         return new SeededAgendaEstablishment(establishment, site.Id, act30.Id, act45.Id, professionalId);
+    }
+
+    /// <summary>Pose pour un patient un consentement en vigueur et un profil complet (projections des contrôles de réservation) ; sans effet s'ils existent déjà.</summary>
+    public async Task AllowPatientAsync(Guid patientId)
+    {
+        await using var connection = new NpgsqlConnection(AdminConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO "BookingConsents" ("ConsentId", "PatientId", "Revoked") VALUES (@id, @id, false) ON CONFLICT DO NOTHING;
+            INSERT INTO "BookingProfiles" ("PatientId", "MissingFields", "Erased", "LastEventAt") VALUES (@id, '{}', false, now()) ON CONFLICT DO NOTHING;
+            """;
+        command.Parameters.AddWithValue("id", patientId);
+        await command.ExecuteNonQueryAsync();
     }
 
     /// <summary>Ouvre une connexion brute sous <paramref name="connectionString"/> et positionne <c>app.establishment_id</c> (ou le vide si <see langword="null"/>).</summary>

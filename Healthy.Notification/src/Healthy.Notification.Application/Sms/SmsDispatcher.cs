@@ -35,8 +35,16 @@ public sealed class SmsDispatcher(
             throw;
         }
 
-        await repository.AddSmsAsync(SmsLog.Sent(sourceEventId, template, recipientKey, patientId, masked, DateTime.UtcNow), cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            // Le SMS est parti : la trace s'écrit même si l'appel est annulé, sinon le rejeu l'enverrait de nouveau.
+            await repository.AddSmsAsync(SmsLog.Sent(sourceEventId, template, recipientKey, patientId, masked, DateTime.UtcNow), CancellationToken.None);
+            await unitOfWork.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            throw new SmsRecordException(exception);
+        }
 
         logger.LogInformation("SMS {Template} sent to {MaskedPhone} (recipient {Recipient}, event {EventId}).", template, masked, recipientKey, sourceEventId);
         return true;

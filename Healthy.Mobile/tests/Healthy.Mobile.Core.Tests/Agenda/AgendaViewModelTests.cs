@@ -47,7 +47,9 @@ public class AgendaViewModelTests
 
         public CachedAgenda? Load(Guid establishmentId) => Entries.GetValueOrDefault(establishmentId);
 
-        public void Save(Guid establishmentId, CachedAgenda agenda) => Entries[establishmentId] = agenda;
+        public int Generation => 0;
+
+        public void Save(Guid establishmentId, CachedAgenda agenda, int? generation = null) => Entries[establishmentId] = agenda;
 
         public void Clear() => Entries.Clear();
     }
@@ -343,4 +345,20 @@ public class AgendaViewModelTests
         names.ShouldNotContain(n => n.Contains("Create", StringComparison.Ordinal) || n.Contains("Delete", StringComparison.Ordinal)
             || n.Contains("Block", StringComparison.Ordinal) || n.Contains("Update", StringComparison.Ordinal));
     }
+    [Fact]
+    public async Task Given_AnAppointmentWithItsAct_When_Cached_Then_TheCodeIsKeptButNotTheAct()
+    {
+        var (model, api, cache, _) = Create("practitioner");
+        var appointment = Item(AgendaItemKind.Appointment, 22, 8, "confirmed") with { Label = "Echographie", Code = "RDV-7" };
+        api.Handler = () => ApiResult<IReadOnlyList<AgendaItem>>.Success([appointment]);
+
+        await model.InitializeAsync();
+
+        model.Days.SelectMany(d => d.Items).ShouldHaveSingleItem().Label.ShouldBe("Echographie");
+        var cached = cache.Entries[Clinic].Snapshot.Items.ShouldHaveSingleItem();
+        cached.Code.ShouldBe("RDV-7");
+        cached.Label.ShouldBeNull();
+        System.Text.Json.JsonSerializer.Serialize(cache.Entries[Clinic]).ShouldNotContain("Echographie");
+    }
+
 }

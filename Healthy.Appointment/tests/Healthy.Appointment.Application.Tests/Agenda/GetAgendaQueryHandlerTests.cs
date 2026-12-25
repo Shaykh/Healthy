@@ -14,7 +14,7 @@ public sealed class GetAgendaQueryHandlerTests
     private readonly AgendaWorld _world = new();
 
     private GetAgendaQueryHandler Handler(Guid establishment, TestUser user) =>
-        new(_world.AccessFor(establishment, user), _world.Repository, _world.Options);
+        new(_world.AccessFor(establishment, user), _world.Repository, new FakeAppointmentRepository(_world.Context), _world.Options);
 
     private TestUser Practitioner => new(_world.Professional, "practitioner");
 

@@ -3,6 +3,9 @@ import { CanActivateFn, Router } from '@angular/router';
 
 import { PatientSession } from './patient-session';
 
+/** Adresse à rouvrir à la fin de l'inscription : le choix d'un créneau fait avant d'avoir un profil. */
+export const RETURN_URL_KEY = 'hy.patient.returnUrl';
+
 /** Étape de la fin d'inscription (D4, D11) : profil puis consentements. */
 export type OnboardingStep = 'profile' | 'consents';
 
@@ -22,12 +25,18 @@ function pendingStep(session: PatientSession): OnboardingStep | null {
  * patient est renvoyé à l'étape manquante (il ne peut que rechercher, RG-009). Une lecture en échec ne bloque pas : l'écran
  * affiche lui-même l'erreur.
  */
-export const registrationGuard: CanActivateFn = async () => {
+export const registrationGuard: CanActivateFn = async (_route, state) => {
   const session = inject(PatientSession);
   const router = inject(Router);
   await session.ensureLoaded();
   const step = pendingStep(session);
-  return session.loadError() !== null || step === null ? true : router.parseUrl(`/onboarding/${step}`);
+  if (session.loadError() !== null || step === null) {
+    return true;
+  }
+  if (String(state.url).startsWith('/rendez-vous')) {
+    sessionStorage.setItem(RETURN_URL_KEY, state.url);
+  }
+  return router.parseUrl(`/onboarding/${step}`);
 };
 
 /**

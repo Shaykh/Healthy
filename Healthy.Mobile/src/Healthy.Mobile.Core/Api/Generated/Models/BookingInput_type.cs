@@ -3,10 +3,9 @@ using System.Runtime.Serialization;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>Absent : `first`</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
     public enum BookingInput_type
-    #pragma warning restore CS1591
     {
         [EnumMember(Value = "first")]
         #pragma warning disable CS1591

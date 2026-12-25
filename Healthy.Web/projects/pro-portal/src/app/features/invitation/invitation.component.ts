@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { acceptInvitation, Api, getInvitation, Membership } from '@healthy/shared/api';
+import { AuthService } from '@healthy/shared/auth';
 import { ActiveEstablishmentService, EstablishmentNamesService, TokenRefreshService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import { NoticeComponent, PageHeaderComponent, SectionCardComponent } from '@healthy/shared/ui';
@@ -12,11 +13,12 @@ import { NoticeComponent, PageHeaderComponent, SectionCardComponent } from '@hea
 /**
  * Invitation reçue par e-mail (US-010, D16) : la route est protégée par la garde de connexion, qui renvoie ici après connexion ou
  * inscription. L'acceptation (e-mail du compte = e-mail de l'invitation, sinon `404`) attend le claim `establishments` (D7) puis
- * rend l'établissement disponible dans le sélecteur.
+ * rend l'établissement disponible dans le sélecteur. Une invitation déjà acceptée (statut `active`, au retour d'une reconnexion par
+ * exemple) n'est plus proposée à l'acceptation.
  */
 @Component({
   selector: 'hy-invitation',
-  imports: [DatePipe, MatButtonModule, TranslocoPipe, NoticeComponent, PageHeaderComponent, SectionCardComponent],
+  imports: [DatePipe, MatButtonModule, RouterLink, TranslocoPipe, NoticeComponent, PageHeaderComponent, SectionCardComponent],
   templateUrl: './invitation.component.html',
   styleUrl: './invitation.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +31,7 @@ export class InvitationComponent implements OnInit {
   private readonly tokens = inject(TokenRefreshService);
   private readonly names = inject(EstablishmentNamesService);
   private readonly active = inject(ActiveEstablishmentService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly invitation = signal<Membership | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -62,6 +65,14 @@ export class InvitationComponent implements OnInit {
       await this.names.load();
       await this.router.navigateByUrl('/establishment');
     });
+  }
+
+  /** Ouvre l'établissement de l'invitation s'il figure déjà dans le jeton ; sinon l'établissement actif ne change pas. */
+  protected selectEstablishment(invitation: Membership): void {
+    const id = invitation.establishmentId;
+    if (id && this.auth.establishments().some((m) => m.id === id)) {
+      this.active.set(id);
+    }
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

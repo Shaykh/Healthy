@@ -10,11 +10,15 @@ public sealed record SlotDayModel(DateOnly Date, IReadOnlyList<SlotModel> Slots)
 {
     /// <summary>Jour lisible dans la langue de l'application (« mardi 22 décembre »).</summary>
     public string DayLabel => Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.CurrentUICulture);
+
+    /// <summary>Range des créneaux par jour d'Abidjan, dans l'ordre.</summary>
+    public static IEnumerable<SlotDayModel> Group(IEnumerable<SlotModel> slots) =>
+        slots.GroupBy(s => AbidjanTime.DateOf(s.Start)).OrderBy(g => g.Key).Select(g => new SlotDayModel(g.Key, g.OrderBy(s => s.Start).ToList()));
 }
 
 /// <summary>
 /// Créneaux de la fiche praticien (US-030, D10) : choix de l'acte, puis des jours et créneaux sur 7 jours (3 en mode « données réduites »).
-/// <b>Aucune réservation</b> : le choix d'un créneau affiche « Réservation disponible prochainement » ; hors connexion, aucun créneau (jamais de cache,
+/// Le choix d'un créneau ouvre le récapitulatif (US-031), qui seul réserve ; hors connexion, aucun créneau (jamais de cache,
 /// un créneau périmé serait faux). La fenêtre se déplace par « Jours précédents » et « Jours suivants » (ANO-15-004), d'aujourd'hui à l'horizon
 /// maximal d'un établissement ; le serveur applique ensuite l'horizon propre à l'établissement (RG-030).
 /// </summary>
@@ -34,10 +38,10 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
     private readonly TimeProvider _clock;
     private Guid _professionalId;
     private Guid? _siteId;
+    private IReadOnlyCollection<Guid>? _siteIds;
 
     [ObservableProperty] private ActModel? _selectedAct;
     [ObservableProperty] private SlotModel? _selectedSlot;
-    [ObservableProperty] private string _noticeKey = string.Empty;
     [ObservableProperty] private bool _isLoading;
     [ObservableProperty] private bool _isOffline;
     [ObservableProperty] private bool _hasNoSlots;
@@ -75,8 +79,10 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
     /// <param name="professionalId">Praticien de la fiche.</param>
     /// <param name="acts">Actes de la fiche ; seuls ceux réservables en ligne sont proposés (D10).</param>
     /// <param name="siteId">Site à filtrer, ou <see langword="null"/> pour tous.</param>
-    public async Task InitializeAsync(Guid professionalId, IReadOnlyList<ActModel> acts, Guid? siteId = null)
+    /// <param name="siteIds">Sites admis (déplacement dans le même établissement), ou <see langword="null"/> pour tous.</param>
+    public async Task InitializeAsync(Guid professionalId, IReadOnlyList<ActModel> acts, Guid? siteId = null, IReadOnlyCollection<Guid>? siteIds = null)
     {
+        _siteIds = siteIds;
         _professionalId = professionalId;
         _siteId = siteId;
         Acts.Clear();
@@ -155,9 +161,9 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
                 return;
             }
 
-            foreach (var group in (result.Value ?? []).GroupBy(s => AbidjanTime.DateOf(s.Start)).OrderBy(g => g.Key))
+            foreach (var day in SlotDayModel.Group((result.Value ?? []).Where(s => _siteIds?.Contains(s.SiteId) != false)))
             {
-                Days.Add(new SlotDayModel(group.Key, group.OrderBy(s => s.Start).ToList()));
+                Days.Add(day);
             }
 
             HasNoSlots = Days.Count == 0;
@@ -168,24 +174,15 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
         }
     }
 
-    /// <summary>Choisit un créneau : la réservation n'existe pas encore (itération 16), seul le message « Réservation disponible prochainement » s'affiche.</summary>
-    public void SelectSlot(SlotModel slot)
-    {
-        SelectedSlot = slot;
-        NoticeKey = "slots.booking_coming_soon";
-    }
+    /// <summary>Retient le créneau choisi ; la page ouvre alors le récapitulatif.</summary>
+    public void SelectSlot(SlotModel slot) => SelectedSlot = slot;
 
-    partial void OnSelectedActChanged(ActModel? value)
-    {
-        SelectedSlot = null;
-        NoticeKey = string.Empty;
-    }
+    partial void OnSelectedActChanged(ActModel? value) => SelectedSlot = null;
 
     private void ResetResults()
     {
         Days.Clear();
         SelectedSlot = null;
-        NoticeKey = string.Empty;
         IsOffline = false;
         HasNoSlots = false;
     }

@@ -22,7 +22,7 @@ public sealed class NotificationRepositoryTests
     }
 
     [Fact]
-    public async Task AddAsync_ThenGetByIdAsync_ReturnsNotification()
+    public async Task AddAsync_ThenTheNotificationIsStored()
     {
         await using var context = CreateContext();
         var repo = new NotificationRepository(context);
@@ -38,9 +38,7 @@ public sealed class NotificationRepositoryTests
         var addResult = await repo.AddAsync(notification, CancellationToken.None);
         addResult.IsSuccess.ShouldBeTrue();
 
-        var getResult = await repo.GetByIdAsync(notification.Id, CancellationToken.None);
-        getResult.IsSuccess.ShouldBeTrue();
-        getResult.Value.Title.ShouldBe("Title");
+        (await context.Notifications.SingleAsync(n => n.Id == notification.Id)).Title.ShouldBe("Title");
     }
 
     /// <summary>Intercepteur qui simule l'échec de l'enregistrement par une <see cref="DbUpdateException"/> dont la cause est donnée.</summary>

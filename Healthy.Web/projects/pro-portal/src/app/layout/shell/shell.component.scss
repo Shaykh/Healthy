@@ -47,6 +47,17 @@
   padding: var(--hy-space-32) var(--hy-space-24);
 }
 
+/* Reste visible au défilement : la session peut se fermer au milieu d'une page longue. */
+.shell__session-closed {
+  position: sticky;
+  inset-block-start: var(--hy-space-8);
+  z-index: 2;
+}
+
+.shell__session-message {
+  margin: 0 0 var(--hy-space-8);
+}
+
 .shell__breadcrumb {
   display: block;
   margin-bottom: var(--hy-space-16);

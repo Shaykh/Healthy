@@ -2,25 +2,16 @@ using FluentValidation;
 
 namespace Healthy.Appointment.Application.Commands.RescheduleAppointment;
 
-/// <summary>
-/// Validateur de <c>RescheduleAppointmentCommand</c>.
-/// </summary>
+/// <summary>Valide la forme d'un déplacement.</summary>
 public sealed class RescheduleAppointmentCommandValidator : AbstractValidator<RescheduleAppointmentCommand>
 {
     public RescheduleAppointmentCommandValidator()
     {
-        RuleFor(x => x.AppointmentId)
-            .NotEmpty()
-            .WithMessage("Appointment ID is required.");
-
-        RuleFor(x => x.NewStartTime)
-            .NotEmpty()
-            .WithMessage("New start time is required.");
-
-        RuleFor(x => x.NewEndTime)
-            .NotEmpty()
-            .WithMessage("New end time is required.")
-            .GreaterThan(x => x.NewStartTime)
-            .WithMessage("New end time must be after new start time.");
+        RuleFor(x => x.AppointmentId).NotEmpty();
+        RuleFor(x => x.ProfessionalId).NotEmpty();
+        RuleFor(x => x.SiteId).NotEmpty();
+        RuleFor(x => x.ActId).NotEmpty();
+        RuleFor(x => x.SlotId).NotEmpty();
+        RuleFor(x => x.Start).NotEqual(default(DateTime));
     }
 }

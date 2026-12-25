@@ -11,17 +11,18 @@ namespace Healthy.Notification.IntegrationTests.Infrastructure;
 /// </summary>
 public sealed class NotificationScenario : IAsyncDisposable
 {
-    /// <summary>Les files de consommation du service (huit historiques, onze e-mails (itération 12) et quatre SMS (itération 13)) (noms fixes dans <c>AddSubscription</c>).</summary>
+    /// <summary>Les files de consommation du service (deux historiques, onze e-mails (itération 12), quatre SMS (itération 13) et sept de rendez-vous (itération 16)) (noms fixes dans <c>AddSubscription</c>).</summary>
     public static readonly string[] ServiceQueues =
     [
         "notification.patient.created",
         "notification.billing.invoice.created",
-        "notification.appointment.cancelled",
-        "notification.appointment.completed",
-        "notification.appointment.created",
-        "notification.appointment.confirmed",
-        "notification.appointment.rescheduled",
-        "notification.appointment.noshow",
+        "notification.appointment.booked",
+        "notification.appointment.cancelled.v2",
+        "notification.appointment.rescheduled.v2",
+        "notification.appointment.slot-released",
+        "notification.directory.establishment-settings-changed",
+        "notification.directory.site-changed",
+        "notification.staff.professional-profile-changed",
         "notification.staff.professional-registered",
         "notification.staff.professional-submitted",
         "notification.staff.professional-verified",
@@ -43,6 +44,7 @@ public sealed class NotificationScenario : IAsyncDisposable
 
     private readonly string _rabbitConnectionString;
     private NotificationApiFactory? _factory;
+    private string? _migrationConnectionString;
     private readonly Action<IServiceCollection>? _configureServices;
 
     private NotificationScenario(
@@ -73,15 +75,22 @@ public sealed class NotificationScenario : IAsyncDisposable
     public static string DeadLetterQueue(string queue) => $"{queue}.dlq";
 
     /// <summary>Crée la base, applique les migrations réelles, purge les files fixes du service puis démarre l'API.</summary>
-    public static async Task<NotificationScenario> StartAsync(PostgreSqlFixture postgres, RabbitMqFixture rabbit, Action<IServiceCollection>? configureServices = null)
+    public static async Task<NotificationScenario> StartAsync(PostgreSqlFixture postgres, RabbitMqFixture rabbit, Action<IServiceCollection>? configureServices = null, bool useApplicationRole = false)
     {
         var names = MessagingTestNames.Create();
         var databaseConnectionString = await postgres.CreateDatabaseAsync("notification_it");
-        await PostgreSqlFixture.MigrateAsync<NotificationDbContext>(databaseConnectionString, options => new NotificationDbContext(options));
+        await PostgreSqlFixture.MigrateAsync<NotificationDbContext>(
+            useApplicationRole ? PostgreSqlFixture.ToMigratorConnectionString(databaseConnectionString) : databaseConnectionString, options => new NotificationDbContext(options));
+        string? migrationConnectionString = null;
+        if (useApplicationRole)
+        {
+            migrationConnectionString = PostgreSqlFixture.ToMigratorConnectionString(databaseConnectionString);
+            databaseConnectionString = PostgreSqlFixture.ToAppConnectionString(databaseConnectionString); // RLS active, comme en service
+        }
 
         var client = await RabbitMqTestClient.ConnectAsync(rabbit.ConnectionString);
         var management = new RabbitMqManagementClient(rabbit.ManagementUri, rabbit.ConnectionString);
-        var scenario = new NotificationScenario(databaseConnectionString, rabbit.ConnectionString, names, client, management, configureServices);
+        var scenario = new NotificationScenario(databaseConnectionString, rabbit.ConnectionString, names, client, management, configureServices) { _migrationConnectionString = migrationConnectionString };
 
         // Les files du service ont des noms fixes : on repart d'un courtier propre pour ne pas consommer le reliquat d'un autre test.
         await client.CleanupAsync(names.Exchange, AllServiceQueues());
@@ -122,7 +131,7 @@ public sealed class NotificationScenario : IAsyncDisposable
 
     private void StartService()
     {
-        _factory = new NotificationApiFactory(DatabaseConnectionString, _rabbitConnectionString, Names.Exchange, _configureServices);
+        _factory = new NotificationApiFactory(DatabaseConnectionString, _rabbitConnectionString, Names.Exchange, _configureServices, _migrationConnectionString);
         _ = _factory.Services; // Force le démarrage de l'hôte : le consommateur déclare l'exchange et les files avant la première publication.
     }
 

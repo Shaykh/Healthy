@@ -3,20 +3,59 @@
 
 export interface Appointment {
   actId?: string;
+  actLabel?: string;
 
   /**
    * Montant en francs CFA (XOF), entier
    */
   amountXof?: number;
+
+  /**
+   * Le patient qui a réservé (le responsable pour une personne à charge, RG-043) ; absent pour une réservation du secrétariat (itération 18)
+   */
+  bookedByPatientId?: string;
+
+  /**
+   * Fin du délai d'annulation gratuite (début moins `freeCancellationHours` de l'établissement, RG-036) ; au-delà, l'annulation reste possible
+   */
+  cancellableFreeUntil?: string;
+
+  /**
+   * Motif libre d'annulation. Rendu par `getAppointment` seulement (patient, responsable ou établissement du rendez-vous) ; nul ou absent ailleurs, et après la suppression du compte du patient.
+   */
+  cancellationReason?: string | null;
+
+  /**
+   * Présent pour un rendez-vous `cancelled`
+   */
+  cancelledBy?: 'patient' | 'establishment';
   code?: string;
   end?: string;
   establishmentId?: string;
   holdExpiresAt?: string;
   id?: string;
+
+  /**
+   * Le patient concerné (la personne à charge pour un rendez-vous d'un proche)
+   */
   patientId?: string;
   paymentMode?: string;
+
+  /**
+   * Nom affiché du praticien (projection `staff.professional-profile-changed`)
+   */
+  professionalDisplayName?: string;
   professionalId?: string;
   siteId?: string;
+
+  /**
+   * Nom du site (projection `directory.site-changed`)
+   */
+  siteName?: string;
   start?: string;
+
+  /**
+   * À l'itération 16 : `confirmed` et `cancelled` ; `pending_payment` et `expired` arrivent avec le paiement (itération 17), `arrived` à `no_show` à l'itération 18
+   */
   status?: 'pending_payment' | 'pending' | 'confirmed' | 'arrived' | 'in_consultation' | 'completed' | 'cancelled' | 'no_show' | 'expired';
 }

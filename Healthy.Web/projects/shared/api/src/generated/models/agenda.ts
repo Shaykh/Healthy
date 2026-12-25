@@ -7,7 +7,7 @@ import { Block } from '../models/block';
 export interface Agenda {
 
   /**
-   * Vide jusqu'à l'itération 16 (l'ancien modèle de rendez-vous n'a pas d'établissement)
+   * Rendez-vous de la période (D9) : sans nom de patient jusqu'à l'itération 18 (identifiant, code, statut, acte, heures ; le client affiche « Patient » et le code)
    */
   appointments: Array<Appointment>;
 

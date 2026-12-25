@@ -16,4 +16,9 @@ public sealed record DependentAddedIntegrationEvent : IntegrationEvent
     public bool LegalRepresentative { get; init; }
     /// <summary><c>legal_representative</c> ou <c>caregiver</c> (équivaut à <c>LegalRepresentative</c>).</summary>
     public string GuardianKind { get; init; } = string.Empty;
+    /// <summary>
+    /// Noms des champs de profil manquants pour réserver de la personne à charge (RG-005 : <c>firstName</c>, <c>lastName</c>, <c>dateOfBirth</c>, <c>gender</c>), jamais de valeur ; vide : profil complet.
+    /// Champ additif (itération 16) : <see langword="null"/> (absent) signifie inconnu.
+    /// </summary>
+    public IReadOnlyList<string>? MissingFields { get; init; }
 }

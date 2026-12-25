@@ -7,21 +7,18 @@ using System.IO;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>
+    /// Préférences non obligatoires (RG-049, D2) : les SMS de confirmation, d&apos;annulation et de déplacement ne sont pas des préférences ; `push` est hors MVP (phase 2)
+    /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
     public partial class NotificationPreferences : IAdditionalDataHolder, IParsable
-    #pragma warning restore CS1591
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The email property</summary>
+        /// <summary>E-mails ; enregistré sans effet tant qu&apos;aucun e-mail patient n&apos;existe (D11)</summary>
         public bool? Email { get; set; }
-        /// <summary>The push property</summary>
-        public bool? Push { get; set; }
-        /// <summary>The reminders property</summary>
+        /// <summary>Rappels par SMS (la veille à 18 h et 2 h avant par défaut) ; lus à l&apos;envoi</summary>
         public bool? Reminders { get; set; }
-        /// <summary>The sms property</summary>
-        public bool? Sms { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.NotificationPreferences"/> and sets the default values.
         /// </summary>
@@ -48,9 +45,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "email", n => { Email = n.GetBoolValue(); } },
-                { "push", n => { Push = n.GetBoolValue(); } },
                 { "reminders", n => { Reminders = n.GetBoolValue(); } },
-                { "sms", n => { Sms = n.GetBoolValue(); } },
             };
         }
         /// <summary>
@@ -61,9 +56,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteBoolValue("email", Email);
-            writer.WriteBoolValue("push", Push);
             writer.WriteBoolValue("reminders", Reminders);
-            writer.WriteBoolValue("sms", Sms);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

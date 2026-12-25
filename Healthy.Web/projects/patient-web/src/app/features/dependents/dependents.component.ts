@@ -10,6 +10,7 @@ import { ConfirmService, EmptyStateComponent, FORM_FIELD_DEFAULTS, NoticeCompone
 
 import { ActionFeedback } from '../../core/action-feedback';
 import { ActionRunner, ActionState } from '../../core/action-runner';
+import { BookingPeople } from '../../core/booking-people';
 import { focusAfterRender } from '../../core/focus';
 import { orEmpty } from '../../core/text';
 
@@ -44,6 +45,7 @@ export class DependentsComponent implements OnInit {
   private readonly feedback = inject(ActionFeedback);
   private readonly confirm = inject(ConfirmService);
   private readonly injector = inject(Injector);
+  private readonly bookingPeople = inject(BookingPeople);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly relationships = RELATIONSHIPS;
@@ -78,6 +80,7 @@ export class DependentsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.reload();
+    this.openRequested();
   }
 
   /** Vrai quand le proche a déjà deux responsables (RG-004) : l'ajout d'un second responsable est alors inutile. */
@@ -201,6 +204,25 @@ export class DependentsComponent implements OnInit {
           .then((removed) => removed && this.feedback.success('dependents.removed'));
       },
     });
+  }
+
+  /**
+   * Arrivée depuis une réservation refusée pour profil incomplet : le représentant légal obtient la fiche du proche à modifier,
+   * un aidant son détail en lecture.
+   */
+  private openRequested(): void {
+    const id = this.bookingPeople.focusDependentId;
+    this.bookingPeople.focusDependentId = null;
+    const dependent = this.dependents().find((d) => d.id === id);
+    if (!dependent) {
+      return;
+    }
+    if (dependent.legalRepresentative) {
+      this.openEdit(dependent);
+    } else {
+      this.detailId.set(dependent.id as string);
+      focusAfterRender(this.injector, this.host, '.dependents__detail-close');
+    }
   }
 
   private openForm(): void {

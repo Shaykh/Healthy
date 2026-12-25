@@ -104,7 +104,33 @@
       "agenda_not_allowed": "Vous ne pouvez pas consulter ni gérer l’agenda de ce praticien.",
       "professional_not_found": "Ce praticien est introuvable dans l’établissement actif.",
       "block_not_found": "Ce blocage est introuvable.",
-      "availability_rule_not_found": "Cette plage est introuvable."
+      "availability_rule_not_found": "Cette plage est introuvable.",
+      "invalid_cancellation": "Le motif d’annulation est trop long : 500 caractères au plus.",
+      "invalid_slot": "Ce créneau n’est pas valide pour ce rendez-vous. Choisissez-en un autre.",
+      "patient_not_found": "Cette personne est introuvable.",
+      "not_found": "Ce rendez-vous est introuvable.",
+      "offer_not_found": "Cette offre est introuvable.",
+      "waitlist_entry_not_found": "Cette inscription sur la liste d’attente est introuvable.",
+      "invalid_query": "La liste des rendez-vous demandée est invalide.",
+      "invalid_waitlist_window": "La période souhaitée est invalide : la date de fin doit être à venir et postérieure à la date de début.",
+      "already_on_waitlist": "Cette personne est déjà sur la liste d’attente de ce praticien.",
+      "slot_unavailable": "Ce créneau vient d’être pris.",
+      "too_many_upcoming": "La limite de 3 rendez-vous à venir avec ce praticien est atteinte. Annulez-en un avant d’en réserver un autre.",
+      "patient_overlap": "Cette personne a déjà un rendez-vous à la même heure.",
+      "not_bookable": "Ce rendez-vous ne peut pas être réservé en ligne.",
+      "payment_mode_unavailable": "Ce mode de paiement n’est pas encore disponible : le paiement se fait sur place.",
+      "offer_expired": "Cette offre a expiré : elle était valable 30 minutes.",
+      "offer_taken": "Ce créneau a déjà été réservé.",
+      "invalid_transition": "Ce rendez-vous ne peut plus être modifié : il est annulé, terminé ou déjà passé, ou vient d’être modifié par quelqu’un d’autre. Rouvrez-le pour voir son état.",
+      "consent_required": "Pour réserver, vous devez accepter le traitement de vos données. La recherche et l’annulation restent possibles.",
+      "profile_incomplete": "Le profil du patient doit être complété avant de réserver."
+    },
+    "notification": {
+      "not_found": "Cette notification est introuvable.",
+      "invalid_preferences": "Les préférences envoyées sont invalides."
+    },
+    "idempotency": {
+      "in_progress": "La demande précédente est encore en cours de traitement. Réessayez dans quelques instants."
     }
   },
   "auth": {
@@ -184,7 +210,10 @@
       "availability": "Plage de disponibilité",
       "online": "Réservable en ligne",
       "offline": "Non réservable en ligne",
-      "block": "Blocage"
+      "block": "Blocage",
+      "patient": "Patient",
+      "openAppointment": "Détail",
+      "openAppointmentLabel": "Détail du rendez-vous de {{time}} {{code}}"
     },
     "appointmentStatus": {
       "pending_payment": "Paiement en attente",
@@ -196,6 +225,10 @@
       "cancelled": "Annulé",
       "no_show": "Absent",
       "expired": "Expiré"
+    },
+    "appointmentCard": {
+      "code": "Code : {{code}}",
+      "person": "Pour : {{name}}"
     }
   }
 }

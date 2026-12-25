@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:WaitlistOfferViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.OfferPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate offer.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:HasValueConverter x:Key="HasValue" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+<ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedOut}" AutomationId="SignedOut">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate waitlist.sign_in}" />
+<Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
+</VerticalStackLayout>
+</Border>
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding Offer, Converter={StaticResource HasValue}}" AutomationId="Offer">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyH3}" Text="{Binding Offer.ProfessionalName}" />
+<Label x:Name="WhenLabel" Style="{StaticResource HyDataStrong}" />
+<Label Style="{StaticResource HyBody}" Text="{Binding Offer.SiteName}" />
+<Label Style="{StaticResource HyBody}" Text="{Binding Offer.ActLabel}" />
+<Label x:Name="ExpiryLabel" Style="{StaticResource HyBodySm}" />
+<Button Text="{loc:Translate offer.book}" Clicked="OnBookClicked" AutomationId="BookOfferButton" />
+</VerticalStackLayout>
+</Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

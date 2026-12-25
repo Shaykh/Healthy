@@ -8,7 +8,7 @@ using Shouldly;
 
 namespace Healthy.Mobile.Core.Tests.Appointments;
 
-/// <summary>Créneaux de la fiche praticien (US-030, D10) : choix de l'acte, jours, créneaux, aucune réservation, données réduites, aucun créneau hors connexion.</summary>
+/// <summary>Créneaux de la fiche praticien (US-030, D10) : choix de l'acte, jours, créneaux (la réservation passe par le récapitulatif), données réduites, aucun créneau hors connexion.</summary>
 public class SlotPickerViewModelTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 22, 9, 30, 0, TimeSpan.Zero);
@@ -162,7 +162,7 @@ public class SlotPickerViewModelTests
     }
 
     [Fact]
-    public async Task Given_ASlot_When_ChoosingIt_Then_OnlyTheComingSoonNoticeIsShownAndNothingIsBooked()
+    public async Task Given_ASlot_When_ChoosingIt_Then_ItIsSelectedAndNothingIsBookedByThePicker()
     {
         var (model, api, _) = Create();
         var slot = Slot(Consultation.Id, new DateTimeOffset(2026, 12, 22, 9, 0, 0, TimeSpan.Zero));
@@ -173,12 +173,11 @@ public class SlotPickerViewModelTests
         model.SelectSlot(slot);
 
         model.SelectedSlot.ShouldBe(slot);
-        model.NoticeKey.ShouldBe("slots.booking_coming_soon");
         api.Calls.Count.ShouldBe(callsBefore);
     }
 
     [Fact]
-    public async Task Given_AnotherAct_When_Chosen_Then_TheSelectedSlotAndNoticeAreForgotten()
+    public async Task Given_AnotherAct_When_Chosen_Then_TheSelectedSlotIsForgotten()
     {
         var (model, api, _) = Create();
         var slot = Slot(Consultation.Id, new DateTimeOffset(2026, 12, 22, 9, 0, 0, TimeSpan.Zero));
@@ -190,7 +189,6 @@ public class SlotPickerViewModelTests
         await model.SelectActAsync(Followup);
 
         model.SelectedSlot.ShouldBeNull();
-        model.NoticeKey.ShouldBeEmpty();
     }
 
     [Fact]
@@ -351,4 +349,17 @@ public class SlotPickerViewModelTests
         typeof(SlotPickerViewModel).GetConstructors().Single().GetParameters().Select(p => p.ParameterType)
             .ShouldNotContain(typeof(IDirectoryCache));
     }
+    [Fact]
+    public async Task Given_ASiteRestriction_When_Loading_Then_OnlyTheSlotsOfThoseSitesAreShown()
+    {
+        var (model, api, _) = Create();
+        var kept = Slot(Consultation.Id, new DateTimeOffset(2026, 12, 23, 9, 0, 0, TimeSpan.Zero));
+        var other = Slot(Consultation.Id, new DateTimeOffset(2026, 12, 23, 10, 0, 0, TimeSpan.Zero));
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([kept, other]);
+
+        await model.InitializeAsync(Professional, [Consultation], siteIds: [kept.SiteId]);
+
+        model.Days.SelectMany(d => d.Slots).ShouldHaveSingleItem().ShouldBe(kept);
+    }
+
 }

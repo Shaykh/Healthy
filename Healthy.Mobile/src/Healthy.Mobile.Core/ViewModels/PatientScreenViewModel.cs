@@ -28,7 +28,7 @@ public abstract partial class PatientScreenViewModel : ObservableObject
     public bool HasSuccess => SuccessKey.Length > 0;
 
     /// <summary>Efface les messages avant une nouvelle action.</summary>
-    protected void ClearMessages()
+    protected virtual void ClearMessages()
     {
         ErrorKey = string.Empty;
         SuccessKey = string.Empty;

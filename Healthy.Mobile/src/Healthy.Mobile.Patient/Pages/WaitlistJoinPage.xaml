@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:WaitlistJoinViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.WaitlistJoinPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate waitlist.join}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:HasValueConverter x:Key="HasValue" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <VerticalStackLayout Grid.Row="0" Spacing="{StaticResource HySpace8}">
+            <controls:StatusBanner ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+            <controls:BookingRefusalView Refusal="{Binding Refusal}" />
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+<Label Style="{StaticResource HyH3}" Text="{Binding ProfessionalName}" />
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate waitlist.explanation}" />
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedOut}" AutomationId="SignedOut">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate waitlist.sign_in}" />
+<Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
+</VerticalStackLayout>
+</Border>
+<VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding IsSignedOut, Converter={StaticResource Invert}}">
+<Label Style="{StaticResource HyH4}" Text="{loc:Translate booking.for_whom}" />
+<VerticalStackLayout x:Name="PersonChoices" Spacing="{StaticResource HySpace8}" />
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate waitlist.deadline_optional}" />
+<Switch IsToggled="{Binding HasDeadline}" SemanticProperties.Description="{loc:Translate waitlist.deadline_optional}" AutomationId="DeadlineSwitch" />
+<DatePicker Date="{Binding Deadline}" IsVisible="{Binding HasDeadline}" SemanticProperties.Description="{loc:Translate waitlist.deadline}" AutomationId="DeadlinePicker" />
+<Button Text="{loc:Translate waitlist.join}" Clicked="OnJoinClicked" AutomationId="JoinButton" IsEnabled="{Binding CanJoin}" />
+</VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

@@ -106,7 +106,7 @@ public sealed class AgendaBrokerRoundTripTests(PostgreSqlFixture postgres, Rabbi
             await client.PublishRawAsync(names.Exchange, "directory.establishment-settings-changed", IntegrationEventPayload.Serialize(
                 new EstablishmentSettingsChangedIntegrationEvent
                 {
-                    Settings = new EstablishmentSettingsPayload { BookingHorizonDays = 60, MinimumNoticeHours = 2, FreeCancellationHours = 24 },
+                    Settings = new EstablishmentSettingsPayload { BookingHorizonDays = 60, MinimumNoticeHours = 2, FreeCancellationHours = 24, OnSitePaymentAllowed = true },
                     Version = 1,
                     EstablishmentId = establishment,
                     OccurredOn = now

@@ -68,13 +68,14 @@ public sealed partial class FavoritesViewModel : PatientScreenViewModel
         IsLoading = true;
         try
         {
+            var generation = _cache.Generation;
             var result = await _api.ListFavoritesAsync(cancellationToken);
             if (result.IsSuccess)
             {
                 IsOffline = false;
                 CachedAt = null;
                 Fill(result.Value ?? []);
-                _cache.SaveFavorites(new CachedFavorites(result.Value ?? [], _clock.GetUtcNow()));
+                _cache.SaveFavorites(new CachedFavorites(result.Value ?? [], _clock.GetUtcNow()), generation);
             }
             else if (result.Problem!.IsConnectivity() && _cache.LoadFavorites() is { } cached)
             {
@@ -110,6 +111,7 @@ public sealed partial class FavoritesViewModel : PatientScreenViewModel
         IsBusy = true;
         try
         {
+            var generation = _cache.Generation;
             var result = await _api.RemoveFavoriteAsync(item.Favorite.Id);
             if (!result.IsSuccess)
             {
@@ -118,7 +120,7 @@ public sealed partial class FavoritesViewModel : PatientScreenViewModel
             }
 
             Items.Remove(item);
-            _cache.SaveFavorites(new CachedFavorites(Items.Select(i => i.Favorite).ToList(), _clock.GetUtcNow()));
+            _cache.SaveFavorites(new CachedFavorites(Items.Select(i => i.Favorite).ToList(), _clock.GetUtcNow()), generation);
             Succeed("favorites.removed");
         }
         finally

@@ -356,9 +356,9 @@ Les comptes qui portent `mfa_required` doivent saisir, après le mot de passe, u
 
 - **Première connexion** : Keycloak affiche un QR code. On le scanne avec une application d'authentification (FreeOTP, Google Authenticator, Microsoft Authenticator), puis on saisit le code affiché par l'application.
 - **Connexions suivantes** : la page demande le code à 6 chiffres affiché par cette application. Son libellé le précise (surcharge `loginOtpOneTime` dans `localizationTexts` du realm, fr et en ; RCT-12-11).
-- **Application perdue ou changement de téléphone** : console d'administration `http://localhost:8080/admin`, realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp`. L'enrôlement est redemandé à la connexion suivante.
+- **Application perdue ou changement de téléphone** : console d'administration `http://localhost:8080/admin`, realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp`. L'enrôlement est redemandé à la connexion suivante. Procédure complète (vérification, sessions, trace) : « Téléphone perdu d'un professionnel » ci-dessous.
 
-**Realm déjà importé.** `--import-realm` n'importe un realm que s'il n'existe pas : une modification de `realm-professionals.json` ne s'applique pas à une pile déjà démarrée. Il faut soit recréer le conteneur `healthy-keycloak` (`docker compose up -d --force-recreate keycloak` ; les comptes et enrôlements créés à la main sont alors perdus), soit appliquer la modification par l'API d'administration. Exemple pour les libellés de la page du code :
+**Realm déjà importé.** `--import-realm` n'importe un realm que s'il n'existe pas : une modification de `realm-professionals.json` ne s'applique pas à une pile déjà démarrée (voir aussi « Réimport des realms Keycloak »). Il faut soit recréer le conteneur `healthy-keycloak` (`docker compose up -d --force-recreate keycloak` ; les comptes et enrôlements créés à la main sont alors perdus), soit appliquer la modification par l'API d'administration. Exemple pour les libellés de la page du code :
 
 ```bash
 docker exec healthy-keycloak bash -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" --config /tmp/k.config'
@@ -394,17 +394,30 @@ La révocation d'un appareil depuis le web est un écran de l'itération 13 ; ic
 
 ### Plafonds d'envoi de SMS et client `healthy-patient-admin` (itération 13)
 
-- **Plafonds** (REV-11-011) : 5 envois par heure et par numéro (RG-002), **20 par adresse IP** et **1000 au total par heure** (valeurs par défaut du fournisseur). Réglage par `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_ADDRESS`, `..._MAX_SENDS_GLOBAL` et `..._TRUSTED_PROXIES` (adresses ou blocs CIDR des proxys dont `X-Forwarded-For` est cru ; vide : en-tête ignoré). La pile de développement relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`). Un refus affiche « Trop de codes demandés… » avec l'heure de nouvel essai ; derrière un Ingress, sans `trusted-proxies`, tous les clients comptent pour la même adresse. Détail : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
+- **Plafonds** (REV-11-011) : 5 envois par heure et par numéro (RG-002), **20 par adresse IP** et **1000 au total par heure** (valeurs par défaut du fournisseur). Réglage par `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_NUMBER`, `..._MAX_SENDS_PER_ADDRESS`, `..._MAX_SENDS_GLOBAL` et `..._TRUSTED_PROXIES` (adresses ou blocs CIDR des proxys dont `X-Forwarded-For` est cru ; vide : en-tête ignoré). La pile de développement relève le plafond par adresse à 200 (`HEALTHY_SMS_MAX_SENDS_PER_ADDRESS`) et celui par numéro à 50 (`HEALTHY_SMS_MAX_SENDS_PER_NUMBER` ; **5 partout ailleurs**, RG-002). Le compteur ne se remet pas à zéro à la main : au-delà, attendre une heure. Un refus affiche « Trop de codes demandés… » avec l'heure de nouvel essai ; derrière un Ingress, sans `trusted-proxies`, tous les clients comptent pour la même adresse. Détail : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
 - **Client d'administration** : `healthy-patient-admin` (realm `patients`, secret `HEALTHY_KC_PATIENT_ADMIN_SECRET`, valeur de développement dans le realm exporté et `.env.example` seulement), rôles `view-users` et `manage-users` du realm `patients` uniquement. Patient l'utilise pour le claim `patient_id`, le changement de numéro, la fermeture des sessions et la suppression de compte.
 
-### Keycloak 26.8.3 : migration depuis la 25.0 (itération 14, D14)
+### Keycloak 26.8.4 : migration depuis la 25.0 (itération 14, D14)
 
-- **Image** : `quay.io/keycloak/keycloak:26.8.3` (épinglée par digest dans `docker/keycloak/Dockerfile`) et fournisseur « OTP SMS » compilé contre la même version (`keycloak.version` du `pom.xml`) ; la 25.0.6 portait 109 vulnérabilités au scan Trivy, ce qui bloquait la publication de l'image. Reconstruire l'image après tout changement (`docker compose build keycloak`, ou la pile complète en série : `COMPOSE_PARALLEL_LIMIT=1 COMPOSE_BAKE=false docker compose -f docker-compose.yml -f docker-compose.full.yml build`).
+- **Image** : `quay.io/keycloak/keycloak:26.8.4` (épinglée par digest dans `docker/keycloak/Dockerfile`) et fournisseur « OTP SMS » compilé contre la même version (`keycloak.version` du `pom.xml`) ; la 25.0.6 portait 109 vulnérabilités au scan Trivy, ce qui bloquait la publication de l'image. Reconstruire l'image après tout changement (`docker compose build keycloak`, ou la pile complète en série : `COMPOSE_PARALLEL_LIMIT=1 COMPOSE_BAKE=false docker compose -f docker-compose.yml -f docker-compose.full.yml build`).
 - **Compte d'amorçage** : Keycloak 26 lit `KC_BOOTSTRAP_ADMIN_USERNAME` et `KC_BOOTSTRAP_ADMIN_PASSWORD` (les anciennes `KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD` sont dépréciées). **Ces noms sont utilisés partout, sans conversion** : `.env` (modèle `.env.example`), `deploy/secrets.recette.env` (modèle `deploy/secrets.recette.env.example`), Secret `healthy-secrets`, `docker-compose.yml` et `deploy/k8s/base/keycloak/deployment.yaml`. **Migration d'un poste existant** : dans `.env` et `deploy/secrets.recette.env`, renommer `KEYCLOAK_ADMIN` en `KC_BOOTSTRAP_ADMIN_USERNAME` et `KEYCLOAK_ADMIN_PASSWORD` en `KC_BOOTSTRAP_ADMIN_PASSWORD` (valeurs inchangées) ; sur le cluster de recette, recréer le Secret avec `bash deploy/scripts/create-secrets-recette.sh` (la clé de Secret change de nom) puis `kubectl -n healthy rollout restart deployment/keycloak`. Le compte n'est créé qu'au **premier démarrage** d'un realm `master` vide.
 - **Pas de base persistante** : la pile de développement et la recette démarrent `start-dev --import-realm`, sans volume de base Keycloak : la montée de version consiste à reconstruire l'image et à recréer le conteneur (`docker compose up -d --force-recreate keycloak` ; Kubernetes : `rollout restart deployment/keycloak`). Les realms sont réimportés depuis `docker/keycloak/` ; les comptes créés à la main sont perdus (même effet que « Realm déjà importé » ci-dessus).
 - **Options du fournisseur** : `KC_SPI_SMS_SENDER__*` et `KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__*` (valeurs inchangées) ; formes acceptées et avertissements de Keycloak 26 : [Healthy.Keycloak/README.md](../Healthy.Keycloak/README.md).
 - **Particularités de Keycloak 26 (realms de ce dépôt)** : (1) l'API d'administration contrôle son audience : les clients `healthy-staff-admin` et `healthy-patient-admin` portent les portées par défaut `basic` et `kc-admin-api` ; sans elles, `401` (journal : `Expected audience not available in the token`, visible avec `KC_LOG_LEVEL=INFO,org.keycloak.services:debug`) ; (2) l'audience `healthy-api` est posée par `included.custom.audience` (`healthy-api` n'est pas un client) ; (3) le realm `professionals` a son flux d'inscription `pro-registration` (mot de passe demandé sur le formulaire, `always_set_password_on_register_form`) ; (4) les cookies de connexion sont `Secure; SameSite=None` sur `localhost` et en HTTPS, `SameSite=Lax` sans `Secure` sur une origine HTTP non locale comme `10.0.2.2` : un client de test sans navigateur doit donc garder les cookies sans tenir compte de `Secure` (`LoopbackCookieHandler`, `LocalCookieJar`). Sous WSL, le JDK 21 de la VM n'a pas `javac` : `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64` pour `./mvnw` (le bytecode reste en Java 21).
 - **Preuves** attendues d'une montée de version : `./mvnw -B clean verify` (tests d'intégration du fournisseur, Docker donc WSL, copie **sans** `target/`), intégrations Staff et Patient (Keycloak réel), E2E (`E2E__AuthMode=Keycloak`), scan Trivy de l'image à 0 comme dans `images.yml`.
+
+### Téléphone perdu d'un professionnel : retirer le TOTP ou une clé d'accès (itération 16)
+
+Le « mot de passe oublié » du realm `professionals` exige le code TOTP existant (flux `pro-reset-credentials`) : il ne réinitialise **pas** le second facteur. Il n'existe pas de code de récupération. Un professionnel qui a perdu son téléphone se connecte par une clé d'accès enrôlée sur un autre appareil s'il en a une ; sinon le support intervient.
+
+1. **Vérifier l'identité du demandeur : rappel et confirmation** (règle du 24/12/2026, **à faire valider par le DPO avant toute donnée réelle**). Un message reçu de l'adresse du compte, ou la maîtrise de cette boîte, ne prouve rien (c'est précisément ce que le flux refuse).
+   - Le support rappelle le **numéro de l'établissement enregistré avant la demande** (`Establishment.Phone`, service Directory), jamais un numéro donné par le demandeur. Aucun téléphone personnel de professionnel n'est enregistré.
+   - Un **autre** `establishment_admin` actif de l'établissement, joint par ce rappel, confirme la demande.
+   - **Pas de numéro, pas de second administrateur, ou numéro modifié récemment : aucun retrait.** Le support remonte au responsable et au DPO. La durée qui rend une modification « récente » reste à fixer.
+2. Console d'administration (`http://localhost:8080/admin` en local), realm `professionals`, **Users**, le compte, onglet **Credentials** : supprimer l'identifiant `otp` (TOTP) et, pour l'appareil perdu, l'identifiant `webauthn-passwordless` correspondant (le libellé choisi à l'enrôlement l'identifie).
+3. Onglet **Sessions** : **Logout all sessions**. Le jeton d'accès déjà émis expire sous 5 minutes.
+4. **Vérifier la trace et consigner à la main.** Keycloak enregistre automatiquement les événements d'administration du realm `professionals` (auteur, compte, date, adresse IP, **sans** le contenu modifié ; expiration réglée à 5 ans, durée choisie par l'utilisateur, à confirmer par le DPO) : console, realm `professionals`, **Events**, onglet **Admin events**, filtrer le chemin de ressource `users/<identifiant du compte>*` ; on doit y lire les suppressions d'identifiants (`users/…/credentials/…`) et la fermeture des sessions (`users/…/logout`). La trace ne dit pas si l'identifiant retiré était un TOTP ou une clé, ni pourquoi. Le support consigne donc à la main, dans un **registre non versionné** (durée de conservation à fixer) : le motif, le numéro rappelé, le nom de la personne qui confirme, les identifiants retirés, qui a fait le retrait et quand. Utiliser un compte d'administration **nominatif** : avec le compte partagé `admin`, la trace ne désigne pas la personne. **Limites** : la base de Keycloak des piles locales et de recette n'est pas persistante (événements perdus à la recréation du conteneur, quelle que soit l'expiration réglée) ; le retrait d'une clé par la personne elle-même n'est pas tracé ; rien n'est écrit dans `admin_audit_log`.
+5. Le professionnel se reconnecte **sans tarder** par mot de passe : un compte `mfa_required` doit alors enrôler un nouveau TOTP avant d'entrer. Jusqu'à cet enrôlement, le mot de passe seul suffit à l'enrôler (même situation qu'à la première connexion) : en cas de doute sur le mot de passe, le faire changer avant.
 
 ### Construire et tester l'authenticator (Maven)
 
@@ -589,6 +602,96 @@ Appointment valide le site d'une plage à partir de sa projection `Sites`, alime
 
 Plages et créneaux sont en heure locale `Africa/Abidjan` (`Agenda:TimeZone`, UTC+0 sans changement d'heure) ; une date sans fuseau reçue par `GET /slots` est lue comme UTC. Changer le fuseau recalcule les créneaux à la volée mais ne republie les prochaines disponibilités qu'au prochain changement ou à la prochaine passe horaire.
 
+## Réservation et notifications (itération 16)
+
+Appointment tient les rendez-vous, la liste d'attente et les projections `guardianships` et `Listings` ; Notification planifie et envoie les SMS. Contrats : [catalogue](events/catalogue-evenements.md) ; décisions et limites : [note de l'itération 16](realisation/implementation-notes/iteration-16.md).
+
+### Données de l'ancien modèle de rendez-vous : perdues
+
+La migration `AddBooking` d'Appointment **supprime puis recrée** la table `Appointments`. Les rendez-vous de l'ancien modèle sont perdus, sans reprise ni retour arrière (le `Down` ne les rend pas). Aucune donnée de production n'existe à ce jour (pilote non ouvert). Sur un poste ou un cluster de recette, le jeu `Seed` recrée des rendez-vous. **Avant tout environnement avec des données réelles**, vérifier que la table est vide.
+
+### Rattrapage des projections nouvelles
+
+Les projections ne se remplissent que par les événements. Sur un environnement qui contient déjà des données, déployer d'abord Appointment et Notification (les files doivent exister), puis jouer, dans cet ordre :
+
+```bash
+# 1. Noms des praticiens, actes et appartenances
+kubectl -n healthy exec deploy/staff-api -- dotnet Healthy.Staff.Api.dll republish-directory
+# 2. Sites (Appointment et noms de site des SMS de Notification)
+kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll publish-sites
+# 3. Fiches publiées (table Listings d'Appointment) : sans elle, ni créneau ni réservation
+kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll rebuild-search --republish
+# 4. Consentements au traitement des données en vigueur (contrôle à la réservation)
+kubectl -n healthy exec deploy/compliance-api -- dotnet Healthy.Compliance.Api.dll republish-consents
+# 5. Profils des comptes et personnes à charge (contrôle du profil, et liens de responsabilité d'Appointment)
+kubectl -n healthy exec deploy/patient-api -- dotnet Healthy.Patient.Api.dll republish-profiles
+```
+
+**Sans les commandes 4 et 5, les patients existants ne peuvent plus réserver** (`409 appointment.consent_required` ou `appointment.profile_incomplete`) : un consentement ou un profil inconnu d'Appointment est refusé. Les jouer après avoir appliqué les migrations (`AddBookingEligibility` d'Appointment, `AddConsentRepublication` de Compliance) et après le déploiement d'Appointment (ses files doivent exister). Elles écrivent dans l'outbox (Compliance et Patient doivent tourner pour publier), affichent le nombre d'événements et s'arrêtent ; elles sont rejouables, ne déclenchent ni SMS ni synchronisation Keycloak (`patient.registered` n'est pas republié) et n'écrivent aucune donnée personnelle dans les journaux. `republish-consents` ne rejoue que les consentements en vigueur, pas les retraits : un `compliance.consent-revoked` perdu se rejoue depuis la DLQ. `republish-profiles` ne reprend pas les fiches sans compte ni responsable (anciennes fiches créées par le personnel).
+
+Hors cluster, les mêmes commandes se lancent comme à la section « Annuaire ». Les services Staff et Directory doivent tourner pour publier l'outbox. Contrôle : `GET /api/v1/slots?professionalId=<id>&actId=<id>` rend des créneaux pour un praticien publié. Sans la troisième commande, une fiche **absente** de `Listings` vaut « non publiée ».
+
+Deux cas particuliers :
+
+- **Paramètres d'établissement** (délai d'annulation, paiement sur place, rappels) : une modification d'un paramètre les rejoue. D'ici là, les défauts s'appliquent : 24 h d'annulation gratuite, paiement sur place autorisé, rappels `D-1@18:00` et `PT2H`.
+- **Proches déclarés avant le déploiement** : tant que la commande 5 (`republish-profiles`) n'est pas jouée, `guardianships` d'Appointment est vide et la réservation pour ce proche répond `404` `appointment.patient_not_found`. La commande publie `patient.dependent-added` pour chaque responsable de chaque personne à charge.
+
+### Rappels et SMS en échec
+
+Chaque SMS de rendez-vous ou d'offre est une ligne de `ScheduledNotifications` (base `HealthyNotification`, sans RLS, sans texte ni téléphone) : `scheduled`, `sent`, `cancelled` ou `failed`. La tâche passe toutes les 15 secondes (`Notification:Delivery:Enabled`). Après **trois essais** (attentes de 1 puis 5 minutes, `Notification:Delivery:RetryDelays`), la ligne passe à `failed` : journal `Notification <id> abandoned after 3 attempts (<code>).`, événement `notification.delivery-failed` (aucun consommateur), métrique `notification.delivery.failed` (instrument `Healthy.Notification`, visible seulement si OpenTelemetry est exporté). Codes : `provider_error`, `invalid_recipient`, `timeout`, `unknown`.
+
+```bash
+docker exec -e PGPASSWORD=healthy_migrator_dev healthy-postgres \
+  psql -h 127.0.0.1 -U healthy_migrator -d HealthyNotification \
+  -c 'SELECT "Id", "Kind", "Status", "Attempts", "DueAt", "NextAttemptAt", "Code" FROM "ScheduledNotifications" ORDER BY "DueAt" DESC LIMIT 30;'
+# cluster k3s : kubectl -n healthy exec -i sts/postgres -- psql -U postgres -d HealthyNotification -c '...'
+```
+
+**Aucune commande ne relance un envoi `failed`** : le SMS est perdu et aucune notification de l'application n'est créée pour lui. Le rendez-vous reste valable et visible dans « Mes rendez-vous ». Corriger la cause (fournisseur, contact absent de `PatientContacts`) pour les envois suivants. Des envois restés `scheduled` bien après `NextAttemptAt` : vérifier que `notification-api` tourne et que la tâche n'est pas désactivée.
+
+### Simulateur SMS en mode échec (recette)
+
+`Sms:FailureMode` (variable de pile `HEALTHY_SMS_FAILURE_MODE`) vaut `none`, `provider_error`, `timeout` ou `invalid_recipient`. Il fait échouer **tous** les SMS de Notification (ceux du compte patient compris), pas les codes de connexion de Keycloak. Refusé en Production.
+
+```bash
+# Pile Compose
+HEALTHY_SMS_FAILURE_MODE=provider_error docker compose -f docker-compose.yml -f docker-compose.full.yml up -d notification-api
+# retour à la normale : la même commande avec HEALTHY_SMS_FAILURE_MODE=none
+
+# Cluster k3s de recette
+kubectl -n healthy set env deployment/notification-api Sms__FailureMode=provider_error
+kubectl -n healthy set env deployment/notification-api Sms__FailureMode-     # retour à la normale
+```
+
+Un envoi atteint `failed` après environ 6 minutes. Si Flux est amorcé, il peut annuler la variable posée à la main : geler d'abord (`flux suspend kustomization healthy-recette`), puis `flux resume`.
+
+### Offres de liste d'attente
+
+Une offre vaut **30 minutes** (valeur du code, non réglable). La tâche d'Appointment passe chaque minute (`Agenda:WaitlistOffers:Enabled`, défaut `true`) : elle fait échoir les offres et passe à l'inscrit suivant. Désactivée, les offres restent ouvertes.
+
+### Réimport des realms Keycloak
+
+`--import-realm` ignore un realm qui existe. Le thème `seneya-pro`, les flux (clé d'accès, « mot de passe oublié »), les traces d'administration et l'attribut `mfa_logout_pending` ne s'appliquent donc qu'après un réimport. La base de Keycloak n'est pas persistante : recréer le conteneur suffit.
+
+```bash
+docker compose up -d --build --force-recreate keycloak        # pile Compose (le thème est dans l'image)
+kubectl -n healthy rollout restart deployment/keycloak        # cluster k3s, après le redéploiement des manifestes et de l'image
+```
+
+**Perte** : tous les comptes et enrôlements (TOTP, clés d'accès) créés à la main, et aussi les comptes créés par les services (patients inscrits, professionnels invités). Les bases des services gardent leurs profils, qui ne sont plus rattachés. Pour un environnement cohérent, repartir de zéro : `docker compose -f docker-compose.yml -f docker-compose.full.yml down -v` (toutes les données), redémarrer, relancer le jeu `Seed`.
+
+### Pile complète sous WSL : mémoire et arrêt de k3s
+
+La machine virtuelle WSL du poste a **7 815 Mo** au total. Relevé de l'itération 16, k3s arrêté et images déjà construites : 7 098 Mo disponibles avant démarrage, **4 821 Mo juste après**, de 4 150 à 4 314 Mo après les tests. **Arrêter k3s avant la pile**, puis le redémarrer après.
+
+```bash
+sudo /usr/local/bin/k3s-killall.sh      # arrête k3s et ses conteneurs (les données restent)
+# ... pile Compose (COMPOSE_PARALLEL_LIMIT=1 pour construire sans saturer la mémoire), puis down
+sudo systemctl start k3s                # reprise de la recette
+```
+
+L'adresse de WSL peut changer au redémarrage : vérifier la ligne `hosts` (« Accès depuis Windows »).
+
 ## Jeu de données de recette (itération 14, D13)
 
 Le jeu d'annuaire est créé **par l'API** de la Gateway (parcours réels : comptes Keycloak, profils, justificatifs, vérifications, établissements, invitations, actes, catalogue CMU), donc avec de vraies projections. Il est porté par les tests de la catégorie **`Seed`** de `Healthy.E2E` (`Healthy.E2E/tests/Healthy.E2E.Tests/Seed/`), qui sont **ignorés par défaut** : ni `dotnet test` ordinaire ni le job `e2e` de la CI ne créent de données.
@@ -645,6 +748,28 @@ Les praticiens 1 à 12 (`seed.pro01@…` à `seed.pro12@…`) se connectent avec
 **Parcours E2E CT-15-017** : `AgendaJourneyE2ETests` n'est **pas** de catégorie `Seed` : il s'exécute dans le job `e2e` de la CI (`--filter "Category!=Seed"`) et sur la pile locale (`dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "FullyQualifiedName~AgendaJourneyE2ETests"`, mode Keycloak). Il publie son propre praticien (aucune dépendance du jeu `Seed`) ; la propagation de `appointment.slots-changed` vers Directory est attendue par sondage borné (90 s, `SeedWait`), jamais par une pause fixe.
 
 **Rattrapage et recalcul** : si un jeu rejoué n'apparaît pas dans l'annuaire, vérifier les consommateurs d'Appointment (`appointment.directory.site-changed`, `appointment.staff.*`) puis rejouer `dotnet Healthy.Directory.Api.dll publish-sites`.
+
+### Volet réservation du jeu de recette (itération 16, D18)
+
+Le même jeu `Seed` reçoit, **par l'API**, un volet « réservation » (`RecetteSeeder.Booking.cs`, données dans `BookingDataSet`), contrôlé par `BookingSeedTests`. Il est idempotent : chaque donnée est lue avant d'être écrite, et le nombre de rendez-vous futurs est complété à trois quand l'un d'eux est passé ou a été annulé.
+
+| Cas D18 | Donnée |
+| --- | --- |
+| Patiente **P1**, avec une **personne à charge** | `+2250700000001` (Aya Kouassi) ; enfant : Emma Kouassi |
+| Patient **P2**, non responsable de l'enfant | `+2250700000002` (Moussa Ouedraogo) |
+| **Trois rendez-vous futurs** de P1 | praticien 1 (`seed.pro01`, établissement 1), « Consultation de pédiatrie », un par mercredi |
+| **Un rendez-vous passé** de P1 | praticien 9 (`seed.pro09`, établissement 5), « Contrôle rapide (jeu de recette) » (5 min) |
+| **Liste d'attente** | P2 inscrit sur le praticien 1 |
+| Établissement **sans paiement sur place** | établissement 4 (Deux Plateaux), `onSitePaymentAllowed = false` ; praticien 4, plage du vendredi 08:00-12:00 |
+| Fiche **non publiée** | `seed.pro13` (Akissi Nguessan, vérifiée), établissement « Cabinet non publié (jeu de recette) » resté en **brouillon**, plage du mardi 14:00-17:00 |
+
+Les patients se connectent par **code SMS** (`GET /realms/patients/sms-simulator/messages?phone=…`) ; une exécution envoie un code à chacun, et un numéro est limité à **50 codes par heure** sur la pile Compose, et à **5** sur le cluster de recette (connexions manuelles comprises).
+
+**Rendez-vous passé** : sans écriture en base ni horloge simulée, le jeu met à zéro le délai minimal de l'établissement 5, crée une plage temporaire du jour, réserve le premier créneau, supprime la plage, rétablit le délai, puis attend l'heure de début (quelques minutes au premier passage). Si l'exécution est interrompue brutalement entre ces étapes, rétablir le délai minimal (2 heures) de l'établissement 5 et supprimer les plages du praticien 9.
+
+**Lancer** : même commande que ci-dessus (`--filter "Category=Seed"`) ; pour ce seul volet : `--filter "FullyQualifiedName~BookingSeedTests"`.
+
+**Parcours E2E CT-16-027** : `BookingJourneyE2ETests` n'est pas de catégorie `Seed` (job `e2e` de la CI) ; il publie son propre praticien et ses propres patients.
 
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 
@@ -736,7 +861,7 @@ Relever la **durée** du déploiement (du `apply` au smoke test vert) dans la no
 
 Aucun jeton n'est créé par le dépôt. Pas à pas, après la fusion de la PR de l'itération sur `develop` (les images `ghcr.io/shaykh/healthy-*` sont alors publiées par `images.yml`) :
 
-0. **Constater la publication de toutes les images (CT-14-023)** : sur GitHub, onglet Actions, run `images` de `develop` : les 16 jobs `scan` et `publish` sont verts, **Keycloak 26.8.3 compris** (le scan Trivy ne signale plus aucune vulnérabilité `CRITICAL` ou `HIGH` corrigeable) ; sans cela, Flux ne trouverait pas l'image `healthy-keycloak` et le déploiement resterait bloqué. Un run rouge : ne pas amorcer Flux, relever le job en échec.
+0. **Constater la publication de toutes les images (CT-14-023)** : sur GitHub, onglet Actions, run `images` de `develop` : les 16 jobs `scan` et `publish` sont verts, **Keycloak 26.8.4 compris** (le scan Trivy ne signale plus aucune vulnérabilité `CRITICAL` ou `HIGH` corrigeable) ; sans cela, Flux ne trouverait pas l'image `healthy-keycloak` et le déploiement resterait bloqué. Un run rouge : ne pas amorcer Flux, relever le job en échec.
 1. Créer la branche `deploy/recette` depuis `develop` et la pousser : `git switch -c deploy/recette develop && git push -u origin deploy/recette` ; protéger `develop` et `main` (règles de branche) : seule `deploy/recette` reçoit les mises à jour automatiques de digests.
 2. Créer deux jetons : **lecture seule** du dépôt (contenu) et **écriture limitée** (contenu, dépôt de l'organisation) pour `ImageUpdateAutomation` ; un jeton GHCR `read:packages` pour tirer les images si le paquet est privé.
 3. Installer Flux (pas de `flux bootstrap`, qui écrirait dans le dépôt) : `flux install` (ou `flux install --components=source-controller,kustomize-controller,image-reflector-controller,image-automation-controller`), puis :

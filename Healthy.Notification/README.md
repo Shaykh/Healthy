@@ -1,8 +1,8 @@
 # Healthy.Notification
 
-Microservice de notifications du système de gestion hospitalière Seneya (nom de code `Healthy`). Il consomme huit événements d'intégration (patient créé, facture créée et six événements de rendez-vous), crée une notification par événement pour le patient concerné, puis stocke et sert ces notifications par API. Il ne publie aucun événement : il n'utilise pas l'outbox. Depuis l'itération 12 (D8), il est aussi **le seul émetteur d'e-mails** de la plateforme (voir « E-mails »).
+Microservice de notifications de la plateforme Seneya (nom de code `Healthy`), **seul émetteur de SMS et d'e-mails**. Il consomme des événements d'intégration (comptes patients, professionnels, établissements, rendez-vous, facture), planifie les confirmations, rappels et offres, tient les notifications de l'application et les préférences des patients. Depuis l'itération 16, il publie un événement, `notification.delivery-failed`, par l'outbox.
 
-Une notification porte : une cible (`TargetId`, `TargetType`, toujours `Patient` aujourd'hui), un titre, un corps, un type (`Type`, par exemple `PatientCreated`), une source (`Source` : `Patient`, `Appointment` ou `Billing`), l'identifiant de l'entité liée (`RelatedEntityId`), la date de l'événement (`OccurredAt`), la date de lecture (`ReadAt`) et l'identifiant de l'événement d'origine (`SourceEventId`). Les titres et les corps générés sont en anglais (le texte des notifications n'est pas traduit).
+L'ancienne entité `Notification` (cible, titre, corps, type) est encore écrite pour `patient.created` et `billing.invoice.created`, mais **plus aucune route ne la lit** (dette à solder à l'itération 18).
 
 ## Structure
 
@@ -10,10 +10,10 @@ Une notification porte : une cible (`TargetId`, `TargetType`, toujours `Patient`
 Healthy.Notification/
 ├── Healthy.Notification.slnx
 ├── src/
-│   ├── Healthy.Notification.Api/             # Contrôleur, configuration, health checks
-│   ├── Healthy.Notification.Application/     # CQRS à décorateurs : commande, requêtes, DTO, handlers d'événements d'intégration
-│   ├── Healthy.Notification.Domain/          # Entité Notification, interface du repository
-│   └── Healthy.Notification.Infrastructure/  # EF Core, PostgreSQL, repository, consommateur RabbitMQ
+│   ├── Healthy.Notification.Api/             # Contrôleurs, configuration, health checks
+│   ├── Healthy.Notification.Application/     # CQRS à décorateurs, gabarits, envois, handlers d'événements d'intégration
+│   ├── Healthy.Notification.Domain/          # Envois planifiés, préférences, notifications de l'application
+│   └── Healthy.Notification.Infrastructure/  # EF Core, PostgreSQL, tâche d'envoi, simulateur SMS, consommateur RabbitMQ
 └── tests/
     ├── Healthy.Notification.Domain.Tests/
     ├── Healthy.Notification.Application.Tests/
@@ -46,7 +46,10 @@ Fichier `src/Healthy.Notification.Api/appsettings.json` :
 
 - `ConnectionStrings:DefaultConnection` : base PostgreSQL `HealthyNotification` (`localhost:5432` par défaut) ;
 - `ConnectionStrings:RabbitMQ` et `RabbitMQ:ExchangeName` (`healthy.exchange`) : consommation des événements ;
-- `Authentication:Realms:Patients:Authority` et `Authentication:Realms:Professionals:Authority` (vides par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5.
+- `Authentication:Realms:Patients:Authority` et `Authentication:Realms:Professionals:Authority` (vides par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5 ;
+- `Sms:Provider` et `Sms:FailureMode` (`none`, `provider_error`, `timeout`, `invalid_recipient` ; refusé en Production) ;
+- `Notification:Delivery:Enabled` et `Notification:Delivery:RetryDelays` (tâche d'envoi toutes les 15 secondes, trois essais) ;
+- `Notification:PatientWebBaseUrl` (lien de l'offre dans le SMS ; `HEALTHY_PATIENT_WEB_BASE_URL` en pile).
 
 Les autres sections (CORS, limitation de débit, OpenTelemetry, nouvelles tentatives applicatives, magasin des messages traités) sont communes à toutes les API et décrites dans le [README racine](../README.md#configuration).
 
@@ -60,17 +63,26 @@ dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healt
 
 La procédure pour tous les services (et le service `migrations` de la pile complète) est dans [docs/RUNBOOKS.md](../docs/RUNBOOKS.md#migrations-de-bases-de-données).
 
-## API
+## API (itération 16)
 
-Routes de `NotificationsController`, disponibles sous `/api/notifications` et `/api/v1/notifications`. Toutes exigent la politique `RequireStaffMember` (rôles `admin`, `doctor`, `nurse`, `receptionist`, `billing_staff` ; le rôle `user` est refusé) ; le catalogue des politiques est dans [docs/SECURITE.md](../docs/SECURITE.md), § 2.
+Routes pour les patients. Contrat : [openapi.yaml](../docs/api-reference/openapi.yaml).
 
-| Méthode | Route | Description |
-| --- | --- | --- |
-| GET | `/api/notifications/{id}` | Obtient une notification par identifiant |
-| GET | `/api/notifications` | Liste paginée des notifications d'une cible (paramètre de requête obligatoire : `targetId` ; facultatifs : `targetType`, `type`, `unreadOnly`, `page` à 1 par défaut, `pageSize` à 20 par défaut) |
-| PATCH | `/api/notifications/{id}/read` | Marque la notification comme lue (204) |
+| Méthode | Route | Politique | Description |
+| --- | --- | --- | --- |
+| GET | `/api/v1/notifications` | POL-102 | `listMyNotifications` : mes notifications de l'application, paginées |
+| PATCH | `/api/v1/notifications/{id}/read` | POL-102 | marquer comme lue |
+| GET, PUT | `/api/v1/notification-preferences/me` | POL-120 | préférences `reminders` et `email` (`email` sans effet, masqué dans les clients) |
 
-Un `targetId` absent ou vide est rejeté par la validation de la requête (`TargetId` ne peut pas être vide) : il n'existe pas de liste globale des notifications.
+Un compte sans claim `patient_id` reçoit une liste vide, `404` au marquage et `403` aux préférences. Les tables `AppNotifications` et `NotificationPreferences` sont sous RLS par patient.
+
+## Rendez-vous, rappels et offres (itération 16)
+
+- **Consommés** : `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`, et les projections `directory.establishment-settings-changed` (rappels), `directory.site-changed` et `staff.professional-profile-changed` (noms). Files `notification.<routing key>`.
+- **Destinataire** : le responsable pour un proche (RG-039) ; téléphone lu dans `PatientContacts`.
+- **SMS** : cinq gabarits, ASCII, 160 caractères au plus, sans motif, spécialité ni acte. Chaque SMS envoyé crée une notification de l'application de même contenu.
+- **Rappels** : `D-1@18:00` et `PT2H` par défaut, ceux de l'établissement en vigueur à la réservation ; préférence `reminders` lue à l'envoi.
+- **Envois** : table `ScheduledNotifications` (`scheduled`, `sent`, `cancelled`, `failed`) ; trois essais puis `notification.delivery-failed` et la métrique `notification.delivery.failed`. Exploitation : [RUNBOOKS](../docs/RUNBOOKS.md#rappels-et-sms-en-échec).
+- **Suppression de compte** (`patient.account-deleted`) : purge des notifications, des préférences et des envois en attente ; les envois déjà traités, sans texte ni téléphone, sont conservés.
 
 ## E-mails (itération 12, D8)
 
@@ -80,22 +92,9 @@ Les adresses arrivent par `staff.professional-registered` et `staff.member-invit
 
 Onze files `notification.<routing key>` supplémentaires : `staff.professional-registered`, `staff.membership-changed`, `staff.member-invited`, `staff.professional-verified`, `staff.professional-rejected`, `staff.professional-suspended`, `staff.professional-submitted`, `directory.establishment-verified`, `-rejected`, `-suspended` et `-submitted`.
 
-## Événements d'intégration
+## Autres événements consommés
 
-Le service ne publie rien. Il consomme **huit** événements, une file par routing key, tous traités par un handler d'intégration de la couche Application qui crée une notification (catalogue des événements, [§ 2.2](../docs/events/catalogue-evenements.md), lignes 4 à 11). Le contrat (enveloppe, fiche de chaque événement, garanties de livraison) est le [catalogue des événements](../docs/events/catalogue-evenements.md).
-
-| File | Routing key | Type de notification (`Type`) |
-| --- | --- | --- |
-| `notification.patient.created` | `patient.created` | `PatientCreated` |
-| `notification.billing.invoice.created` | `billing.invoice.created` | `InvoiceCreated` |
-| `notification.appointment.created` | `appointment.created` | `AppointmentCreated` |
-| `notification.appointment.confirmed` | `appointment.confirmed` | `AppointmentConfirmed` |
-| `notification.appointment.rescheduled` | `appointment.rescheduled` | `AppointmentRescheduled` |
-| `notification.appointment.cancelled` | `appointment.cancelled` | `AppointmentCancelled` |
-| `notification.appointment.completed` | `appointment.completed` | `AppointmentCompleted` |
-| `notification.appointment.noshow` | `appointment.noshow` | `AppointmentNoShow` |
-
-**Idempotence** : le consommateur réserve chaque message avant traitement (magasin durable des messages traités, table `ProcessedIntegrationMessages`), et un index unique `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` empêche de créer deux fois la notification d'un même événement : un doublon est traité comme un succès. Chaque file a une file de messages en échec (dead-letter queue, DLQ) `<file>.dlq` ; procédures d'exploitation (inspection et rejeu) : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md).
+Comptes professionnels et établissements (e-mails, voir ci-dessus), comptes patients (SMS, voir ci-dessous), `patient.created` et `billing.invoice.created` (ancienne entité). Le contrat de chaque événement et les garanties de livraison sont le [catalogue des événements](../docs/events/catalogue-evenements.md). Chaque file a une file morte `<file>.dlq` ; rejeu : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md). Le consommateur réserve chaque message (table `ProcessedIntegrationMessages`).
 
 ## Tests
 

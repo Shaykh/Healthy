@@ -77,6 +77,7 @@ public sealed class AddDependentCommandHandler(
                     Relationship = link.Value.Relationship,
                     LegalRepresentative = link.Value.LegalRepresentative,
                     GuardianKind = link.Value.GuardianKind,
+                    MissingFields = dependent.MissingFields(),
                     OccurredOn = now
                 },
                 cancellationToken);

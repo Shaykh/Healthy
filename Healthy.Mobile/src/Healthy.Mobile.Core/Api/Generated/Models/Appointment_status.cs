@@ -3,10 +3,9 @@ using System.Runtime.Serialization;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>À l&apos;itération 16 : `confirmed` et `cancelled` ; `pending_payment` et `expired` arrivent avec le paiement (itération 17), `arrived` à `no_show` à l&apos;itération 18</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
     public enum Appointment_status
-    #pragma warning restore CS1591
     {
         [EnumMember(Value = "pending_payment")]
         #pragma warning disable CS1591

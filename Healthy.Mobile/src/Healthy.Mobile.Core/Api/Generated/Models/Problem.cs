@@ -15,6 +15,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>Pour `appointment.slot_unavailable` seulement, les trois créneaux libres suivants du même acte (même praticien et même site), le plus proche d&apos;abord (RG-032, D2).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>? Alternatives { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Slot> Alternatives { get; set; }
+#endif
         /// <summary>Pour `appointment.block_has_appointments` seulement, rendez-vous à traiter (RG-045).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -81,6 +89,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public List<string> MissingDocuments { get; set; }
 #endif
+        /// <summary>Pour `appointment.profile_incomplete` seulement, noms des champs de profil manquants (jamais de valeur), même vocabulaire que `PatientProfile.missingFields` ; vide si le profil n&apos;est pas encore connu du service des rendez-vous.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_missingFields?>? MissingFields { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_missingFields?> MissingFields { get; set; }
+#endif
         /// <summary>The status property</summary>
         public int? Status { get; set; }
         /// <summary>The title property</summary>
@@ -124,6 +140,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "alternatives", n => { Alternatives = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>(global::Healthy.Mobile.Core.Api.Generated.Models.Slot.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "appointments", n => { Appointments = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment>(global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "category", n => { Category = n.GetStringValue(); } },
                 { "code", n => { Code = n.GetStringValue(); } },
@@ -132,6 +149,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "detail", n => { Detail = n.GetStringValue(); } },
                 { "errors", n => { Errors = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors>(global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors.CreateFromDiscriminatorValue); } },
                 { "missingDocuments", n => { MissingDocuments = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "missingFields", n => { MissingFields = n.GetCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_missingFields>()?.AsList(); } },
                 { "status", n => { Status = n.GetIntValue(); } },
                 { "title", n => { Title = n.GetStringValue(); } },
                 { "type", n => { Type = n.GetStringValue(); } },
@@ -144,6 +162,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Slot>("alternatives", Alternatives);
             writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.ConflictingAppointment>("appointments", Appointments);
             writer.WriteStringValue("category", Category);
             writer.WriteStringValue("code", Code);
@@ -152,6 +171,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteStringValue("detail", Detail);
             writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_errors>("errors", Errors);
             writer.WriteCollectionOfPrimitiveValues<string>("missingDocuments", MissingDocuments);
+            writer.WriteCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.Problem_missingFields>("missingFields", MissingFields);
             writer.WriteIntValue("status", Status);
             writer.WriteStringValue("title", Title);
             writer.WriteStringValue("type", Type);

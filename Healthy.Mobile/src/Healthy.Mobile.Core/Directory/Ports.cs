@@ -42,17 +42,23 @@ public sealed record CachedFavorites(IReadOnlyList<FavoriteModel> Items, DateTim
 /// <summary>Cache local de l'annuaire, implémenté par l'application (préférences) ; un seul jeu : les derniers résultats et les derniers favoris.</summary>
 public interface IDirectoryCache
 {
+    /// <summary>
+    /// Compteur des effacements complets. Relevé <b>avant</b> une lecture du serveur puis rendu à l'écriture, il empêche une réponse arrivée après
+    /// l'effacement de recréer la copie.
+    /// </summary>
+    int Generation { get; }
+
     /// <summary>Derniers résultats de la première page d'une recherche, ou <see langword="null"/>.</summary>
     CachedSearch? LoadSearch();
 
     /// <summary>Mémorise les résultats de la première page.</summary>
-    void SaveSearch(CachedSearch search);
+    void SaveSearch(CachedSearch search, int? generation = null);
 
     /// <summary>Derniers favoris reçus, ou <see langword="null"/>.</summary>
     CachedFavorites? LoadFavorites();
 
     /// <summary>Mémorise les favoris.</summary>
-    void SaveFavorites(CachedFavorites favorites);
+    void SaveFavorites(CachedFavorites favorites, int? generation = null);
 
     /// <summary>Efface les favoris en cache (fin de session : ils sont propres au patient connecté).</summary>
     void ClearFavorites();

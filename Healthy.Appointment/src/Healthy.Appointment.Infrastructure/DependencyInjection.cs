@@ -1,15 +1,20 @@
 using Healthy.Appointment.Application.Agenda;
+using Healthy.Appointment.Application.Booking;
 using Healthy.Appointment.Domain.Repositories;
+using Healthy.Appointment.Infrastructure.IntegrationEvents;
 using Healthy.Appointment.Infrastructure.Persistence;
 using Healthy.Appointment.Infrastructure.Persistence.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Infrastructure.CorrelationId;
 using Healthy.Shared.Infrastructure.DomainEvents;
 using Healthy.Shared.Infrastructure.Establishments;
+using Healthy.Shared.Infrastructure.Guardianships;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
+using Healthy.Shared.IntegrationEvents.Compliance;
 using Healthy.Shared.IntegrationEvents.Directory;
+using Healthy.Shared.IntegrationEvents.Patient;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -46,7 +51,12 @@ public static class DependencyInjection
                         maxRetryCount: 5,
                         maxRetryDelay: TimeSpan.FromSeconds(30),
                         errorCodesToAdd: null);
-                }).AddInterceptors(sp.GetRequiredService<EstablishmentRlsConnectionInterceptor>()));
+                }).AddInterceptors(sp.GetRequiredService<EstablishmentRlsConnectionInterceptor>(), sp.GetRequiredService<AppointmentSystemRlsInterceptor>()));
+
+        // Portée système nommée (D12, V13) : singleton à état asynchrone, lue par l'intercepteur à chaque ouverture de connexion.
+        services.AddSingleton<AppointmentSystemAccess>();
+        services.AddSingleton<IAppointmentSystemAccess>(sp => sp.GetRequiredService<AppointmentSystemAccess>());
+        services.AddScoped<AppointmentSystemRlsInterceptor>();
 
         // La chaîne du rôle système est lue à la création du contexte : elle n'est exigée que par les routes qui l'utilisent (D5).
         services.AddDbContext<AppointmentSystemDbContext>((_, options) =>
@@ -65,6 +75,16 @@ public static class DependencyInjection
         services.AddScoped<IOutboxWriter, EfCoreOutboxWriter>();
         services.AddScoped<IOutboxStore>(sp => new EfCoreOutboxStore(sp.GetRequiredService<AppointmentDbContext>()));
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+        services.AddScoped<IListingRepository, ListingRepository>();
+        services.AddScoped<IWaitlistRepository, WaitlistRepository>();
+        services.AddScoped<IGuardianshipDirectory, GuardianshipDirectory>();
+        services.AddScoped<IPatientLock, PatientLock>();
+        services.AddScoped<IWaitlistOfferGate, WaitlistOfferGate>();
+        services.AddGuardianshipProjection<AppointmentDbContext>();
+        // Après la projection générique : ces deux gestionnaires la remplacent et alimentent aussi le profil de la personne à charge (US-003 c1).
+        services.AddScoped<IIntegrationEventHandler<DependentAddedIntegrationEvent>, BookingDependentAddedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<DependentUpdatedIntegrationEvent>, BookingDependentUpdatedIntegrationEventHandler>();
+        services.AddScoped<IBookingEligibilityRepository, BookingEligibilityRepository>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IMessagePublisher, RabbitMQMessagePublisher>();
         services.AddApplicationRetryPipeline(configuration);
@@ -76,7 +96,15 @@ public static class DependencyInjection
             .AddSubscription<ProfessionalSuspendedIntegrationEvent>("appointment.staff.professional-suspended", "staff.professional-suspended")
             .AddSubscription<ProfessionalProfileChangedIntegrationEvent>("appointment.staff.professional-profile-changed", "staff.professional-profile-changed")
             .AddSubscription<EstablishmentSettingsChangedIntegrationEvent>("appointment.directory.establishment-settings-changed", "directory.establishment-settings-changed")
-            .AddSubscription<SiteChangedIntegrationEvent>("appointment.directory.site-changed", "directory.site-changed"));
+            .AddSubscription<SiteChangedIntegrationEvent>("appointment.directory.site-changed", "directory.site-changed")
+            .AddSubscription<DirectoryListingChangedIntegrationEvent>("appointment.directory.listing-changed", "directory.listing-changed")
+            .AddSubscription<EstablishmentSuspendedIntegrationEvent>("appointment.directory.establishment-suspended", "directory.establishment-suspended")
+            .AddSubscription<PatientAccountDeletedIntegrationEvent>("appointment.patient.account-deleted", "patient.account-deleted")
+            .AddSubscription<ConsentGrantedIntegrationEvent>("appointment.compliance.consent-granted", "compliance.consent-granted")
+            .AddSubscription<ConsentRevokedIntegrationEvent>("appointment.compliance.consent-revoked", "compliance.consent-revoked")
+            .AddSubscription<PatientRegisteredIntegrationEvent>("appointment.patient.registered", "patient.registered")
+            .AddSubscription<PatientProfileUpdatedIntegrationEvent>("appointment.patient.profile-updated", "patient.profile-updated")
+            .AddGuardianshipSubscriptions("appointment"));
 
         // Recalcul horaire des prochaines disponibilités (D8) : désactivable par Agenda:NextAvailability:Enabled=false (tests, instance de maintenance).
         services.TryAddSingleton(TimeProvider.System);
@@ -85,6 +113,10 @@ public static class DependencyInjection
             services.AddSingleton<NextAvailabilityHostedService>();
             services.AddHostedService(sp => sp.GetRequiredService<NextAvailabilityHostedService>());
         }
+
+        // Offres de liste d'attente (D12) : désactivable par Agenda:WaitlistOffers:Enabled=false (tests, instance de maintenance).
+        if (configuration.GetValue("Agenda:WaitlistOffers:Enabled", true))
+            services.AddHostedService<WaitlistOfferHostedService>();
 
         return services;
     }

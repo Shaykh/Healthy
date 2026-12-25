@@ -129,7 +129,7 @@ export class EstablishmentComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly feedback = inject(ActionFeedback);
   private readonly tokens = inject(TokenRefreshService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly names = inject(EstablishmentNamesService);
   protected readonly active = inject(ActiveEstablishmentService);
   private readonly injector = inject(Injector);

@@ -1,6 +1,8 @@
 using Healthy.Appointment.Domain.Agenda;
+using Healthy.Appointment.Domain.Booking;
 using Healthy.Shared.Application.Establishments;
 using Healthy.Shared.Infrastructure.Establishments;
+using Healthy.Shared.Infrastructure.Guardianships;
 using Healthy.Shared.Infrastructure.Messaging;
 using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Persistence.Interceptors;
@@ -16,10 +18,10 @@ namespace Healthy.Appointment.Infrastructure.Persistence;
 /// </summary>
 /// <remarks>
 /// <b>Filtre d'établissement lu en direct</b> : <see cref="CurrentEstablishmentId"/> lit le contexte d'établissement à chaque requête (les consommateurs et la route
-/// publique des créneaux changent d'établissement par <c>IEstablishmentContextAccessor.Use</c> après la création du contexte). L'ancien agrégat <c>Appointment</c> n'est pas
-/// rattaché à un établissement (D1) : ni filtre ni RLS. <see cref="ProfessionalState"/> est transverse (exception figée par un test d'architecture).
+/// publique des créneaux changent d'établissement par <c>IEstablishmentContextAccessor.Use</c> après la création du contexte). <c>Appointments</c> est sous double portée
+/// (établissement ou patient et personnes à charge, D6). <see cref="ProfessionalState"/> est transverse (exception figée par un test d'architecture).
 /// </remarks>
-public sealed class AppointmentDbContext : DbContext, IHasOutbox, IProcessedMessageStoreDbContext, IEstablishmentFilterSource
+public sealed class AppointmentDbContext : DbContext, IHasOutbox, IProcessedMessageStoreDbContext, IEstablishmentFilterSource, IGuardianshipsDbContext
 {
     private readonly IEstablishmentContext? _establishmentContext;
     private readonly AuditableEntityInterceptor _auditableEntityInterceptor = new();
@@ -50,6 +52,12 @@ public sealed class AppointmentDbContext : DbContext, IHasOutbox, IProcessedMess
     public DbSet<BookingSettings> BookingSettings { get; set; } = null!;
     public DbSet<AgendaSite> Sites { get; set; } = null!;
     public DbSet<NextAvailability> NextAvailabilities { get; set; } = null!;
+    public DbSet<ListingEntry> Listings { get; set; } = null!;
+    public DbSet<BookingConsent> BookingConsents { get; set; } = null!;
+    public DbSet<BookingProfile> BookingProfiles { get; set; } = null!;
+    public DbSet<WaitlistEntry> WaitlistEntries { get; set; } = null!;
+    public DbSet<WaitlistOffer> WaitlistOffers { get; set; } = null!;
+    public DbSet<GuardianshipEntry> Guardianships { get; set; } = null!;
     public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
     public DbSet<ProcessedIntegrationMessage> ProcessedIntegrationMessages { get; set; } = null!;
 
@@ -63,6 +71,7 @@ public sealed class AppointmentDbContext : DbContext, IHasOutbox, IProcessedMess
         base.OnModelCreating(modelBuilder);
         modelBuilder.HasPostgresExtension("btree_gist");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppointmentDbContext).Assembly);
+        modelBuilder.ConfigureGuardianships();
         modelBuilder.ApplyEstablishmentQueryFilters(this);
         modelBuilder.Entity<ProcessedIntegrationMessage>(e =>
         {

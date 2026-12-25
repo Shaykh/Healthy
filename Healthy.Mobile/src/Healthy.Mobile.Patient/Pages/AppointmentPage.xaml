@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:AppointmentDetailViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.AppointmentPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate appointments.detail}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:HasValueConverter x:Key="HasValue" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+<ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="OfflineBanner">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.offline}" />
+<Label x:Name="CachedLabel" Style="{StaticResource HyBodySm}" />
+</VerticalStackLayout>
+</Border>
+<ui:AppointmentCardView Card="{Binding Card}" />
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding CancellationReason, Converter={StaticResource HasValue}}">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyH4}" Text="{loc:Translate appointments.cancellation_reason}" />
+<Label Style="{StaticResource HyBody}" Text="{Binding CancellationReason}" AutomationId="CancellationReason" />
+</VerticalStackLayout>
+</Border>
+<Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate appointments.calendar}" Clicked="OnCalendarClicked" AutomationId="CalendarButton" IsVisible="{Binding Card, Converter={StaticResource HasValue}}" />
+<Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate appointments.share}" Clicked="OnShareClicked" AutomationId="ShareButton" IsVisible="{Binding CanShare}" />
+<VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding CanChange}">
+<Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate appointments.reschedule}" Clicked="OnRescheduleClicked" AutomationId="RescheduleButton" />
+<Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate appointments.cancel}" Clicked="OnCancelClicked" AutomationId="CancelButton" />
+</VerticalStackLayout>
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsConfirmingCancel}" AutomationId="CancelConfirmation">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyH4}" Text="{loc:Translate appointments.cancel_confirm}" />
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.late}" IsVisible="{Binding IsLate}" AutomationId="LateWarning" />
+<Label Style="{StaticResource HyBodySm}" Text="{loc:Translate appointments.reason_hint}" AutomationId="CancelReasonHint" />
+<Editor Text="{Binding Reason}" MaxLength="500" HeightRequest="96" Placeholder="{loc:Translate appointments.reason}" SemanticProperties.Description="{loc:Translate appointments.reason}" AutomationId="CancelReason" />
+<Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate appointments.cancel_yes}" Clicked="OnConfirmCancelClicked" AutomationId="ConfirmCancelButton" />
+<Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate appointments.cancel_no}" Clicked="OnAbandonClicked" AutomationId="AbandonCancelButton" />
+</VerticalStackLayout>
+</Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>
