@@ -916,6 +916,10 @@ Jouée sur le dossier de travail, avant commit.
 - **gitleaks** : un faux positif (motif d'annulation fictif de `CancelAndRescheduleTests`, commit 729843d) ; exception limitée au fichier et à la valeur dans `.gitleaks.toml`. Rejoué sur l'historique et sur les fichiers non commités : aucune fuite.
 - **Seuils relevés** (cliquet) : Shared 72, Inventory 89, MedicalRecords 92, Notification 90. Patient est à 90,02 % pour un seuil de 90 : marge d'une ligne environ.
 
+### En-tête du web patient (ANO-16-005, campagne web du 25/12/2026)
+
+L'en-tête garde l'annuaire, les favoris, les rendez-vous et les notifications. Profil, proches, consentements, préférences, suppression du compte, numéro de connexion et déconnexion passent dans un menu « Mon compte » (`UserMenuComponent`, même motif que le portail pro). Tests rouges observés, puis 509 verts ; mise en page contrôlée par captures à 1500, 1050 et 390 pixels. Deux tests existants adaptés au nouvel emplacement des liens (`shell.component.spec.ts`, `app.routes.spec.ts`) : tous les liens restent vérifiés. Le composant du portail pro n'est pas mis en commun (duplication d'environ 40 lignes).
+
 ## Etat constate
 
 État au 24/12/2026, d'après les preuves consignées plus haut. Elles n'ont pas été rejouées pour cette rédaction.

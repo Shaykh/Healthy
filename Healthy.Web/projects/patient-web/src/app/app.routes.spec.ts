@@ -207,7 +207,8 @@ describe('registration flow routing (D4, D11)', () => {
 
     const { el, harness } = await navigate('/consents');
     expect(harness.routeNativeElement?.querySelector('hy-consents')).not.toBeNull();
-    expect(el.querySelectorAll('nav.shell__nav a').length).toBe(7);
+    expect(el.querySelectorAll('nav.shell__nav a').length).toBe(2);
+    expect(el.querySelector('hy-user-menu')).not.toBeNull();
 
     await harness.navigateByUrl('/account-deletion');
     expect(harness.routeNativeElement?.querySelector('hy-account-deletion')).not.toBeNull();

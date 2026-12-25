@@ -4,6 +4,10 @@
     "fr": "Français"
   },
   "shell": {
+    "userMenu": {
+      "account": "Mon compte",
+      "navigation": "Navigation du compte"
+    },
     "logoAlt": "Seneya, retour à l'accueil",
     "language": "Langue",
     "footer": "© {{year}} Seneya. Tous droits réservés.",

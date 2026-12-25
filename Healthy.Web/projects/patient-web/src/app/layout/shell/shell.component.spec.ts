@@ -16,6 +16,7 @@ const EN = {
     language: 'Language',
     footer: '© {{year}} Seneya. All rights reserved.',
     navigation: 'Main navigation',
+    userMenu: { account: 'My account', navigation: 'Account navigation' },
     directoryNavigation: 'Directory navigation',
     nav: { search: 'Find a professional', coverage: 'CMU coverage', favorites: 'My favorites', appointments: 'My appointments', notifications: 'Notifications', preferences: 'Preferences', profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
     deletionCancelled: { title: 'Deletion cancelled', text: 'Cancelled on {{date}}.', close: 'Close' },
@@ -134,16 +135,33 @@ describe('ShellComponent', () => {
   it('Given_ACompleteRegistration_When_Rendered_Then_TheNavigationListsTheScreensOfTheAccount', async () => {
     const el = await create({ complete: true });
 
-    const links = Array.from(el.querySelectorAll('nav.shell__nav a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
-    expect(links).toEqual([
+    const links = (selector: string) => Array.from(el.querySelectorAll(selector)).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    // En-tête : seulement les écrans courants ; ceux du compte sont dans le menu « Mon compte » (ANO-16-005).
+    expect(links('nav.shell__nav a')).toEqual([
       ['My appointments', '/rendez-vous'],
       ['Notifications', '/notifications'],
-      ['Preferences', '/preferences'],
+    ]);
+
+    (el.querySelector('hy-user-menu button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(links('hy-user-menu nav a')).toEqual([
       ['My profile', '/profile'],
       ['My dependents', '/dependents'],
       ['My consents', '/consents'],
+      ['Preferences', '/preferences'],
       ['Delete my account', '/account-deletion'],
     ]);
+  });
+
+  it('Given_ASignedInPatient_When_Rendered_Then_TheAccountMenuReplacesTheSignInButton', async () => {
+    const el = await create({ authenticated: true });
+
+    expect(el.querySelector('hy-user-menu')).not.toBeNull();
+    expect(el.querySelector('header app-account-menu')).toBeNull();
+  });
+
+  it('Given_AnAnonymousVisitor_When_Rendered_Then_NoAccountMenu', async () => {
+    expect((await create()).querySelector('hy-user-menu')).toBeNull();
   });
 
   it('Given_AnIncompleteRegistration_When_Rendered_Then_NoNavigationIsOffered', async () => {

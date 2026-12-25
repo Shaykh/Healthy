@@ -308,6 +308,7 @@ Téléphone : Xiaomi M2007J20CG, Android 12, Chrome 159.
 | ANO-16-002 | CT-16-034 | Après déconnexion, la dernière recherche et les favoris restent sur le téléphone | Cache de l'annuaire non effacé à la déconnexion | Effacement à la déconnexion | Corrigé (tests Core) ; à revoir sur téléphone |
 | ANO-16-003 | Jeu `Seed` | Recherche d'un praticien sur deux sites : un site sans créneau peut être retenu ; le jeu échoue (« tooEarly ») | Choix du site par son nom, sans tenir compte de la prochaine disponibilité | Choix par disponibilité ou par distance selon le tri | Corrigé (intégration Directory), vérifié sur pile neuve le 24/12/2026 |
 | ANO-16-004 | Jeu `Seed` | Échec au-delà de 5 minutes d'exécution | Jeton d'administration demandé une seule fois | Renouvellement du jeton | Corrigé (tests unitaires), vérifié sur pile neuve le 24/12/2026 |
+| ANO-16-005 | CT-16-028 (web) | Web patient, connecté : le menu s'étale sur quatre lignes | Deux navigations de largeur égale, trois liens ajoutés à l'itération 16 | Écrans du compte regroupés dans un menu « Mon compte » ; navigation sous la première ligne sur écran étroit | Corrigé (Vitest, captures à trois largeurs) ; validé par l'utilisateur le 25/12/2026 |
 
 ## Synthèse
 
