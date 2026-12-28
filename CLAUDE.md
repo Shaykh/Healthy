@@ -61,7 +61,7 @@ cd Healthy.Keycloak/healthy-keycloak-sms-otp; ./mvnw -B verify                  
 dotnet ef database update --project ../Healthy.<Service>.Infrastructure/Healthy.<Service>.Infrastructure.csproj --context <Service>DbContext --connection "Host=localhost;Port=5432;Database=Healthy<Service>;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD"   # depuis Healthy.<Service>/src/Healthy.<Service>.Api ; `--context <Service>DbContext` obligatoire pour Directory et Appointment (deux contextes) ; les services tournent sous healthy_app (D2, it. 09)
 ```
 
-**CI** : `.github/workflows/ci.yml` (jobs `backend` en matrice par solution, `integration` avec Docker, `web`, `design-system`, `mobile`, `keycloak`) ; le SDK est fixé par `global.json` et lu par la CI. Les actions sont épinglées par SHA de commit complet (version en commentaire). **Les projets de tests d'intégration créés par une itération s'ajoutent au job `integration` de `ci.yml`, dans cette même itération.**
+**CI** : `.github/workflows/ci.yml` (jobs `backend` en matrice par solution, `integration` avec Docker, `web`, `design-system`, `mobile`, `keycloak`) ; le SDK est fixé par `global.json` et lu par la CI. Les actions sont épinglées par SHA de commit complet (version en commentaire). **Les projets de tests d'intégration créés par une itération s'ajoutent à un groupe `INTEGRATION_GROUPS` de `.github/scripts/detect-changes.sh` (groupes joués en parallèle, réunis par le check `integration`), dans cette même itération.**
 
 **Web et mobile (itération 10)** :
 

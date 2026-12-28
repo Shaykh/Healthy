@@ -26,7 +26,9 @@ expect() {
 }
 
 ALL_BACKEND='backend=["Shared","Gateway","Appointment","Billing","Inventory","MedicalRecords","Notification","Patient","Staff","Compliance","Directory","Payment"]'
-NONE=(backend=[] integration=false format= web=false design_system=false mobile=false keycloak=false e2e=false audit=false k8s=false)
+NONE=(backend=[] integration=false integration_groups=[] format= web=false design_system=false mobile=false keycloak=false e2e=false audit=false k8s=false)
+
+ALL_GROUPS='integration_groups=[{"group":"platform","solutions":"Shared Compliance"},{"group":"accounts","solutions":"Patient Staff"},{"group":"booking","solutions":"Appointment Payment"},{"group":"services","solutions":"Directory Notification Billing Inventory MedicalRecords"}]'
 
 expect "documentation only" "docs/CHAINE_CI_CD.md planning/iteration-12.md README.md" "${NONE[@]}"
 expect "other workflow" ".github/workflows/images.yml .github/dependabot.yml" "${NONE[@]}"
@@ -67,6 +69,24 @@ expect "audit exceptions" ".github/audit-exceptions.md" audit=true mobile=true b
 expect "coverage thresholds" ".github/coverage-thresholds.json" "$ALL_BACKEND" mobile=true web=false
 expect "hardcoded colors" ".github/hardcoded-colors-allowlist.txt" web=true mobile=true backend=[]
 expect "crlf input" $'Healthy.Patient/src/Foo.cs\r' 'backend=["Patient"]'
+
+# Groupes d'intégration : réduits aux solutions concernées, groupe absent si aucune ne l'est.
+expect "all integration groups" "--all" "$ALL_GROUPS"
+expect "shared runs every integration group" "Healthy.Shared/src/Healthy.Shared.Web/Foo.cs" "$ALL_GROUPS"
+expect "one integration group" "Healthy.Payment/src/Foo.cs" 'integration_groups=[{"group":"booking","solutions":"Payment"}]'
+expect "two integration groups" "Healthy.Staff/src/Foo.cs Healthy.Billing/src/Foo.cs" \
+  'integration_groups=[{"group":"accounts","solutions":"Staff"},{"group":"services","solutions":"Billing"}]'
+expect "no integration group for the gateway" "Healthy.Gateway/src/Foo.cs" integration_groups=[]
+
+# Tout projet *.IntegrationTests du dépôt est joué par un groupe, et un seul : un projet oublié ne serait jamais exécuté.
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+on_disk="$(cd "$root" && for d in Healthy.*/tests/*.IntegrationTests; do s="${d%%/*}"; echo "${s#Healthy.}"; done | sort)"
+in_groups="$(GITHUB_OUTPUT=/dev/stdout GITHUB_STEP_SUMMARY='' bash "$script" --all | grep '^integration_groups=' | grep -o '"solutions":"[^"]*"' | cut -d'"' -f4 | tr ' ' '\n' | sort)"
+if [[ "$on_disk" != "$in_groups" ]]; then
+  echo "FAIL [integration projects] INTEGRATION_GROUPS differs from the *.IntegrationTests projects (< repository, > groups):"
+  diff <(echo "$on_disk") <(echo "$in_groups") | sed 's/^/    /'
+  failures=$((failures + 1))
+fi
 
 if [[ "$failures" -gt 0 ]]; then
   echo "${failures} assertion(s) failed"

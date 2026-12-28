@@ -418,3 +418,7 @@ La vérification b à d a été faite par un test temporaire, non versionné.
 **`ci-local.sh` n'a pas été joué au point d'arrêt 3** : poste trop chargé (WSL sans réponse à deux reprises, tests d'un autre projet en parallèle). Sur décision de l'utilisateur, la passe complète est confiée à la CI GitHub ; elle n'est pas déclarée réussie, et le Step 3 de la Task 8 reste non coché. Non vérifiés ici : E2E complets, builds et tests web, APK, semgrep, gitleaks, audit des dépendances.
 
 `CLAUDE.md` (commande `dotnet ef`) ne cite que Directory et Appointment pour `--context` : Payment est à ajouter par l'utilisateur.
+
+**Passe complète par la CI** (28/12/2026) : tous les jobs de la PR en brouillon sont verts, `integration` compris (constaté par l'utilisateur). Le Step 3 de la Task 8 reste non coché : il demande une passe de `ci-local.sh`.
+
+**Job `integration` découpé** (demande de l'utilisateur, hors plan) : quatre groupes en parallèle (`INTEGRATION_GROUPS` de `detect-changes.sh`), réunis par un job de synthèse qui garde le nom de check obligatoire `integration`. Répartition faite sur le nombre de tests et les images communes (MinIO, Keycloak), à ajuster sur les durées mesurées. Un échec n'arrête plus les solutions suivantes du groupe. La couverture d'intégration, non bloquante, est publiée par groupe et non plus fusionnée. La libération de disque n'est faite que pour le groupe qui construit MinIO.
