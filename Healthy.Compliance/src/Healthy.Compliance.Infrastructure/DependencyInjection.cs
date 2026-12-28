@@ -39,6 +39,9 @@ public static class DependencyInjection
     /// <summary>Nom de la file de consommation de <c>payment.admin-action-recorded</c>.</summary>
     public const string PaymentAuditQueue = "compliance.payment.admin-action-recorded";
 
+    /// <summary>Nom de la file de consommation de <c>appointment.admin-action-recorded</c>.</summary>
+    public const string AppointmentAuditQueue = "compliance.appointment.admin-action-recorded";
+
     /// <summary>
     /// Ajoute la base, l'unité de travail, l'outbox, les repositories, le stockage objet (<c>DocumentStore:Provider</c>) et les abonnements
     /// aux événements d'audit.
@@ -81,6 +84,7 @@ public static class DependencyInjection
             .AddSubscription<DirectoryAdminActionRecordedIntegrationEvent>(DirectoryAuditQueue, "directory.admin-action-recorded")
             .AddSubscription<PatientAdminActionRecordedIntegrationEvent>(PatientAuditQueue, "patient.admin-action-recorded")
             .AddSubscription<PaymentAdminActionRecordedIntegrationEvent>(PaymentAuditQueue, "payment.admin-action-recorded")
+            .AddSubscription<Healthy.Shared.IntegrationEvents.Appointment.AppointmentAdminActionRecordedIntegrationEvent>(AppointmentAuditQueue, "appointment.admin-action-recorded")
             .AddGuardianshipSubscriptions("compliance"));
 
         return services;

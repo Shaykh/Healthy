@@ -28,6 +28,7 @@ public static class DependencyInjection
 
         services.AddScoped<IIntegrationEventHandler<PatientAdminActionRecordedIntegrationEvent>, PatientAdminActionRecordedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<PaymentAdminActionRecordedIntegrationEvent>, PaymentAdminActionRecordedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<Healthy.Shared.IntegrationEvents.Appointment.AppointmentAdminActionRecordedIntegrationEvent>, AppointmentAdminActionRecordedIntegrationEventHandler>();
 
         return services;
     }

@@ -44,8 +44,8 @@ public sealed class EventClassificationRulesTests
 
         MessagingRules.IntegrationEventsAreClassified([assembly], requireAtLeastOneEvent: true).ThrowIfFailed();
 
-        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; 5 de Staff publiés à la Task 7 : 35 au total avec staff.professional-verification-withdrawn, décision du point d'arrêt 3) + 13 de l'itération 13 (Patient : 11, Compliance : 2) + 1 de l'itération 14 (Staff : `staff.professional-profile-changed`) + 3 (Directory : `directory.listing-changed`, Compliance : `compliance.coverage-catalog-imported`, Appointment : `appointment.slots-changed`) + 1 de l'itération 15 (Directory : `directory.site-changed`) - 6 de l'ancien modèle de rendez-vous retirés (itération 16, D1) + 4 de la plateforme (itération 16 : `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`) + 1 de l'itération 16 (Notification : `notification.delivery-failed`) = 52, + 7 de l'itération 17 (Appointment : `appointment.payment-requested`, `appointment.payment-unapplied`, `appointment.expired` ; Payment : `payment.succeeded`, `payment.failed`, `payment.refunded`, `payment.admin-action-recorded`) = 59.
-        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(59);
+        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; 5 de Staff publiés à la Task 7 : 35 au total avec staff.professional-verification-withdrawn, décision du point d'arrêt 3) + 13 de l'itération 13 (Patient : 11, Compliance : 2) + 1 de l'itération 14 (Staff : `staff.professional-profile-changed`) + 3 (Directory : `directory.listing-changed`, Compliance : `compliance.coverage-catalog-imported`, Appointment : `appointment.slots-changed`) + 1 de l'itération 15 (Directory : `directory.site-changed`) - 6 de l'ancien modèle de rendez-vous retirés (itération 16, D1) + 4 de la plateforme (itération 16 : `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`) + 1 de l'itération 16 (Notification : `notification.delivery-failed`) = 52, + 7 de l'itération 17 (Appointment : `appointment.payment-requested`, `appointment.payment-unapplied`, `appointment.expired` ; Payment : `payment.succeeded`, `payment.failed`, `payment.refunded`, `payment.admin-action-recorded`) = 59, + 1 (Appointment : `appointment.admin-action-recorded`, Task 7) = 60.
+        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(60);
     }
 
     [Theory]
@@ -67,6 +67,8 @@ public sealed class EventClassificationRulesTests
             .Where(t => t.Name != "AppointmentPaymentUnappliedIntegrationEvent")
             // Exception de l'itération 17 : l'événement d'audit de Payment est internal.
             .Where(t => t.Name != "PaymentAdminActionRecordedIntegrationEvent")
+            // Exception de l'itération 17 : l'événement d'audit d'Appointment est internal.
+            .Where(t => t.Name != "AppointmentAdminActionRecordedIntegrationEvent")
             .ToList();
 
         events.ShouldNotBeEmpty();

@@ -299,6 +299,7 @@ public class DependencyInjectionTests
         services.AddSingleton(Mock.Of<IWaitlistOfferGate>());
         // Paiement en ligne (itération 17)
         services.AddSingleton(Mock.Of<IPaymentHoldGate>());
+        services.AddSingleton(Mock.Of<ISupportAppointmentsReader>());
         services.AddSingleton(Options.Create(new BookingOptions()));
         services.AddSingleton(Mock.Of<IAccessGuard>());
         services.AddSingleton(Mock.Of<IEstablishmentContext>());

@@ -127,4 +127,56 @@ public sealed class AdminActionRecordedHandlersTests
             It.Is<AdminAuditEntry>(e => e.Source == "payment" && e.SubjectKind == "payment" && e.Action == "view-payment" && e.SourceEventId == integrationEvent.EventId),
             It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task Given_AppointmentAuditEvent_When_Handled_Then_EntryAppendedWithAppointmentSource()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+        var integrationEvent = new Healthy.Shared.IntegrationEvents.Appointment.AppointmentAdminActionRecordedIntegrationEvent
+        {
+            ActorId = "kc-support",
+            ActorRoles = ["support"],
+            Action = "support-view-appointments",
+            SubjectKind = "patient",
+            SubjectId = Guid.NewGuid().ToString(),
+            OccurredAt = DateTime.UtcNow
+        };
+
+        await new AppointmentAdminActionRecordedIntegrationEventHandler(_repository.Object, NullLogger<AppointmentAdminActionRecordedIntegrationEventHandler>.Instance)
+            .HandleAsync(integrationEvent);
+
+        _repository.Verify(r => r.AppendAsync(
+            It.Is<AdminAuditEntry>(e => e.Source == "appointment" && e.SubjectKind == "patient" && e.Action == "support-view-appointments" && e.SourceEventId == integrationEvent.EventId),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private static Healthy.Shared.IntegrationEvents.Appointment.AppointmentAdminActionRecordedIntegrationEvent AppointmentEvent() => new()
+    {
+        ActorId = "kc-support",
+        ActorRoles = ["support"],
+        Action = "support-view-appointments",
+        SubjectKind = "patient",
+        SubjectId = Guid.NewGuid().ToString(),
+        OccurredAt = new DateTime(2026, 12, 28, 9, 0, 0, DateTimeKind.Utc)
+    };
+
+    private Task HandleAppointmentAsync() =>
+        new AppointmentAdminActionRecordedIntegrationEventHandler(_repository.Object, NullLogger<AppointmentAdminActionRecordedIntegrationEventHandler>.Instance)
+            .HandleAsync(AppointmentEvent());
+
+    [Fact]
+    public async Task Given_DuplicateAppointmentAudit_When_Handled_Then_IgnoredWithoutError()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Failure(Error.Duplicate("exists")));
+
+        await Should.NotThrowAsync(HandleAppointmentAsync);
+    }
+
+    [Fact]
+    public async Task Given_AppointmentAuditPersistenceFailure_When_Handled_Then_Throws()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Failure(Error.Internal("db")));
+
+        await Should.ThrowAsync<InvalidOperationException>(HandleAppointmentAsync);
+    }
 }

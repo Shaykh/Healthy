@@ -71,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<AppointmentDbContext>());
         services.AddScoped<IAgendaRepository, AgendaRepository>();
         services.AddScoped<IProfessionalWindowsReader, ProfessionalWindowsReader>();
+        services.AddScoped<ISupportAppointmentsReader, SupportAppointmentsReader>();
         services.AddScoped<IProfessionalLock, ProfessionalLock>();
         services.AddScoped<INextAvailabilityGate, NextAvailabilityGate>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<AppointmentDbContext>());

@@ -17,7 +17,7 @@ public sealed class AgendaArchitectureTests
         var users = Types.InAssembly(Infrastructure).That().HaveDependencyOn(typeof(AppointmentSystemDbContext).FullName!).GetTypes()
             .Select(t => t.Name).Order(StringComparer.Ordinal).ToList();
 
-        users.ShouldBe(["AppointmentSystemDbContext", "DependencyInjection", "ProfessionalWindowsReader"]);
+        users.ShouldBe(["AppointmentSystemDbContext", "DependencyInjection", "ProfessionalWindowsReader", "SupportAppointmentsReader"]);
     }
 
     [Fact]

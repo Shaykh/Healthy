@@ -238,7 +238,7 @@ public sealed class ConsentsApiTests(PostgreSqlFixture postgres, RabbitMqFixture
         {
             "compliance.patient.dependent-added", "compliance.patient.dependent-guardian-added", "compliance.patient.dependent-updated", "compliance.patient.dependent-removed",
             "compliance.staff.admin-action-recorded", "compliance.directory.admin-action-recorded", "compliance.patient.admin-action-recorded",
-            "compliance.payment.admin-action-recorded"
+            "compliance.payment.admin-action-recorded", "compliance.appointment.admin-action-recorded"
         };
         await client.CleanupAsync(names.Exchange, queues);
         var started = await StartAsync(rabbit.ConnectionString, names.Exchange);

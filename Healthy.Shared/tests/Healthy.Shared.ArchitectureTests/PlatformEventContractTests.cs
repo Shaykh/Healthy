@@ -69,6 +69,7 @@ public sealed class PlatformEventContractTests
         ("Payment.PaymentFailedIntegrationEvent", DataClassification.Personal, ["AppointmentId", "BookedByPatientId", "Code", "PatientId", "PaymentId", "ReasonCode"]),
         ("Payment.PaymentRefundedIntegrationEvent", DataClassification.Personal, ["AmountXof", "AppointmentId", "BookedByPatientId", "Cause", "Code", "PatientId", "PaymentId", "RefundId"]),
         ("Payment.PaymentAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
+        ("Appointment.AppointmentAdminActionRecordedIntegrationEvent", DataClassification.Internal, AuditFields),
     ];
 
     public static TheoryData<string> EventTypes()
@@ -86,9 +87,9 @@ public sealed class PlatformEventContractTests
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
 
     [Fact]
-    public void Given_PlatformEvents_When_Counting_Then_ThereAreFortyNineAndTheyAreExactlyTheOnesOfTheNamespaces()
+    public void Given_PlatformEvents_When_Counting_Then_ThereAreFiftyAndTheyAreExactlyTheOnesOfTheNamespaces()
     {
-        Contract.Length.ShouldBe(49);
+        Contract.Length.ShouldBe(50);
         var platform = EventsAssembly.GetTypes()
             .Where(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t))
             .Where(t => t.Namespace is "Healthy.Shared.IntegrationEvents.Directory" or "Healthy.Shared.IntegrationEvents.Compliance"

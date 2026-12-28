@@ -87,4 +87,33 @@ public class SupportRoutingTests
         response.IsSuccessStatusCode.ShouldBeTrue(await response.Content.ReadAsStringAsync());
         (await response.Content.ReadAsStringAsync()).ShouldBe(expectedBackend);
     }
+
+    /// <summary>
+    /// Itération 17 (D16) : les rendez-vous d'un compte sont servis par Appointment, par une route plus précise que celle de Patient, qui garde tout le reste de
+    /// <c>/api/v1/support/accounts</c> (test dans les deux sens).
+    /// </summary>
+    [Theory]
+    [InlineData("/api/v1/support/accounts/3f2b8c1e-0000-4000-8000-000000000001/appointments?page=2", "appointment")]
+    [InlineData("/api/v1/support/accounts/3f2b8c1e-0000-4000-8000-000000000001", "patient")]
+    [InlineData("/api/v1/support/accounts/3f2b8c1e-0000-4000-8000-000000000001/phone", "patient")]
+    [InlineData("/api/v1/support/accounts?phone=%2B2250700000001", "patient")]
+    [InlineData("/api/v1/support/accounts/3f2b8c1e-0000-4000-8000-000000000001/appointments/extra", "patient")]
+    public async Task Given_SupportAccountPath_When_Proxying_Then_AppointmentOnlyServesTheAppointments(string path, string expectedBackend)
+    {
+        var (patient, patientAddress) = await StartBackendAsync("patient");
+        await using var _patient = patient;
+        var (appointment, appointmentAddress) = await StartBackendAsync("appointment");
+        await using var _appointment = appointment;
+        await using var gateway = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("RateLimiting:Disabled", "true");
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
+            builder.UseSetting("ReverseProxy:Clusters:patient-api:Destinations:default:Address", patientAddress);
+            builder.UseSetting("ReverseProxy:Clusters:appointment-api:Destinations:default:Address", appointmentAddress);
+        });
+        using var client = gateway.CreateClient();
+
+        (await client.GetStringAsync(path)).ShouldBe(expectedBackend);
+    }
 }

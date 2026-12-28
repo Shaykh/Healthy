@@ -130,7 +130,7 @@ public sealed class AgendaRlsAndConstraintTests(PostgreSqlFixture postgres)
         (await AgendaDatabase.ScalarAsync(system, "SELECT count(*) FROM professional_availability_windows WHERE \"ProfessionalId\" = @p", ("p", a.ProfessionalId))).ShouldBe(2);
         (await AgendaDatabase.ScalarAsync(system, "SELECT count(DISTINCT \"EstablishmentId\") FROM professional_availability_windows")).ShouldBe(2);
 
-        foreach (var forbidden in new[] { "SELECT \"SiteId\" FROM \"Slots\"", "SELECT \"State\" FROM \"Slots\"", "SELECT \"EstablishmentId\" FROM \"Slots\"", "SELECT count(*) FROM \"Acts\"", "SELECT count(*) FROM \"Appointments\"", "SELECT \"ActIds\" FROM \"AvailabilityRules\"", "SELECT count(*) FROM \"ProfessionalStates\"" })
+        foreach (var forbidden in new[] { "SELECT \"SiteId\" FROM \"Slots\"", "SELECT \"State\" FROM \"Slots\"", "SELECT \"EstablishmentId\" FROM \"Slots\"", "SELECT count(*) FROM \"Acts\"", "SELECT \"ActLabel\" FROM \"Appointments\"", "SELECT \"CancellationReason\" FROM \"Appointments\"", "SELECT \"ActIds\" FROM \"AvailabilityRules\"", "SELECT count(*) FROM \"ProfessionalStates\"" })
         {
             var ex = await Should.ThrowAsync<PostgresException>(() => AgendaDatabase.ScalarAsync(system, forbidden));
             ex.SqlState.ShouldBe("42501", forbidden);
