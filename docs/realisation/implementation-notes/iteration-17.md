@@ -81,7 +81,10 @@ La campagne sur le cluster k3s et les nouveaux écrans sur téléphone de l'ité
 | Task 1 : trace de réalisation | Step 1 fait ; Step 2 constaté, un point à vérifier par l'utilisateur (non coché) |
 | Task 2 : cahier de recette | Rédigé ; essai des étapes sur la pile dû à la Task 11 (Step 1 non coché) |
 | Task 3 : contrat | Steps 1 à 4 faits ; **point d'arrêt 1 : contrat validé le 28/12/2026**, décisions appliquées |
-| Tasks 4 à 12 | Non commencées |
+| Task 4 : service Payment | Steps 1 à 6 faits (point d'arrêt 2) |
+| Task 5 : Appointment, retenue et résultat | Steps 1 à 5 faits (point d'arrêt 2) |
+| Task 6 : remboursements et supervision | Steps 1 à 4 faits ; **point d'arrêt 2 : à relire** |
+| Tasks 7 à 12 | Non commencées |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 17
 
@@ -171,3 +174,145 @@ Choix non fixés par le plan ni par les arbitrages ; l'option prise est réversi
 Non exécutés à ce point d'arrêt : tests d'intégration (Docker), `dotnet format`, APK Android, `ci-local.sh` (aucun code métier modifié).
 
 **Rejeu après les décisions du point d'arrêt 1 (28/12/2026)** : `openapi.yaml` valide (112 opérations, aucune référence cassée) ; seconde régénération identique, LF ; `ng build` des trois applications et `ng lint` OK ; `ng test shared` 357 ; mobile Core 637, architecture 77 ; Gateway 91, Appointment 460, Notification 257, Compliance 165, tous réussis ; `git diff --check` sans erreur. Les tests Angular des applications et ceux de Shared et Patient n'ont pas été rejoués.
+
+## Point d'arrêt 2 : Tasks 4 à 6 (28/12/2026)
+
+Deux sous-agents en parallèle (Payment : Tasks 4 et 6 ; Appointment : Task 5), après les événements partagés posés par le coordinateur du point d'arrêt. Relecture ciblée (remboursements, confirmation et expiration, migration de Payment) et validation finale par ce dernier. **Une relecture humaine reste due avant commit**, en priorité la migration de Payment (RLS, droits) et les règles de remboursement.
+
+**Tests rouges d'abord** : non constatés pour Payment (code écrit avant les tests) ni pour les événements partagés ; pour Appointment, constatés pour `PaymentModeRule` seulement.
+
+### Arbitrages de l'orchestrateur
+
+| N° | Arbitrage |
+| --- | --- |
+| B1 | Appel à l'agrégateur jamais dans une transaction de base : `initiated` validée, `InitiateAsync` (référence : `paymentId`), puis résultat. Agrégateur injoignable : reste `initiated`, `201`, rattrapage ; référence inconnue après 2 minutes : `failed` / `provider_error` ; après 24 heures : ouverte et signalée, jamais échouée d'office |
+| B2 | Simulateur sans état : scénario, instant et montant lus dans la référence qu'il fabrique, sans numéro payeur ; vraie notification signée ; refusé en Production, comme un secret absent ou par défaut |
+| B3 | Une notification valide ne fait que déclencher la vérification serveur ; un montant ou une référence discordants ne confirment jamais |
+| B4 | Remboursement automatique calculé sous verrou ; annulation et paiement non appliqué ne produisent qu'un remboursement, quel que soit l'ordre ; un remboursement `failed` libère son montant ; référence de remboursement idempotente |
+| B5 | Champs selon l'appelant : `redirectUrl` au patient (transaction ouverte), motif aux rôles de l'établissement, transitions, frais et commission en supervision |
+| B6 | Portée système de Payment à motifs fermés ; Appointment ajoute exactement `PaymentHoldExpiry` et `PaymentResult` |
+| B7 | Pourcentage d'acompte en arithmétique entière, arrondi au franc supérieur, plafonné ; règle unique |
+| B8 | Interrupteur `Booking:OnlinePaymentEnabled` faux par défaut ; désactivé, expiration et résultat d'une retenue en cours restent traités |
+| B9 | `WasConfirmed` et `RefundEligible` produits ici ; consommateur Notification à la Task 7 |
+| B10 | Horloge injectée ; concurrence testée sur PostgreSQL |
+| B11 | Exploitation reportée à la Task 8 |
+
+Coordination : une annulation d'un rendez-vous `pending_payment` porte `RefundEligible = true` ; le rejeu d'un `payment.succeeded` déjà appliqué ne produit jamais `appointment.payment-unapplied`.
+
+### Événements partagés
+
+Sept événements ajoutés à `Healthy.Shared.IntegrationEvents` (`appointment.payment-requested`, `appointment.payment-unapplied`, `appointment.expired`, `payment.succeeded`, `payment.failed`, `payment.refunded`, `payment.admin-action-recorded`) et champs `RefundEligible`, `WasConfirmed` de `appointment.cancelled.v2` (absents = vrai). `appointment.admin-action-recorded` vient à la Task 7.
+
+### Task 4 et Task 6 : Payment
+
+- Service `Healthy.Payment` (quatre projets, six projets de tests), migration `20261228133758_InitialCreate` : transactions, journal en ajout seul, remboursements, `PayableAppointments`, `guardianships`, double RLS, index uniques partiels, vues de supervision.
+- Gateway : routes `/api/v1/payments`, webhook anonyme (`POST`, 16 Kio, débit limité), `/api/v1/admin/payments`, cluster `payment-api` (port 5174) ; l'entrée `NotYetRouted` du webhook est retirée.
+- Compliance : consommation de `payment.admin-action-recorded` (`view-payment`, sujet `payment`).
+- Simulateur : le scénario dépend des deux derniers chiffres du numéro payeur : `01` refus, `02` sans réponse, `03` succès tardif (960 s), `04` remboursement refusé, `05` notification perdue ; tout autre numéro, et la carte, réussissent (5 s).
+- Portée système **en lecture seule**, cinq motifs : `OwnershipCheck`, `NotificationLookup`, `Reconciliation`, `RefundFollowUp`, `AccountDeletion`.
+
+### Task 5 : Appointment
+
+- Règle unique `PaymentModeRule` (réservation, créneaux libres, prochaine disponibilité, conditions) ; `DepositPercent` projeté dans `BookingSettings`.
+- Réservation en ligne (`pending_payment`, période `held`), expiration à la minute, `payment.succeeded` et `payment.failed`, reprise `expired` vers `confirmed`, `appointment.payment-unapplied`, `RefundEligible`, `WasConfirmed`.
+- Migration `20261228133616_AddOnlinePayment`.
+- Directory : commande `publish-settings` (aucune commande existante ne rattrapait `DepositPercent`) ; elle republie la version courante sous le même numéro.
+
+### Modifications de tests existants
+
+Aucune assertion retirée ni affaiblie (diff relu fichier par fichier).
+
+| Fichier | Nature | Justification |
+| --- | --- | --- |
+| Appointment `Agenda/GetAgendaQueryHandlerTests` | Constructeur (horloge) | Mécanique |
+| Appointment `Agenda/ListAvailableSlotsQueryHandlerTests` | Constructeur (réglages de réservation) | Mécanique |
+| Appointment `Booking/CancelAndRescheduleTests`, `ReviewFixesTests`, `WaitlistAndSuspensionTests` | Constructeurs (horloge) | Mécanique : secondes restantes de la retenue |
+| Appointment `Agenda/AgendaFakes`, `BookingFakes`, `Booking/BookingWorld` | Doublures | Nouvelles dépendances et nouveaux événements de domaine |
+| Appointment `DependencyInjectionTests` | Test renommé de trois à six gestionnaires, doublures ajoutées | Trois événements de domaine ajoutés ; l'égalité reste exacte |
+| Appointment `AgendaArchitectureTests` | Liste admise élargie à `PaymentSucceededIntegrationEventHandler` | Ne reprend pas un créneau d'un praticien suspendu (D9) |
+| Appointment `BookingArchitectureTests` | Deux usages et deux motifs de portée système ajoutés | B6 ; listes toujours exactes |
+| Appointment `AppointmentLifecycleTests` | `expired` vers `confirmed` : interdit devient permis | Assertion contraire au contrat validé (RG-063) |
+| Shared `PlatformEventContractTests`, `EventClassificationRulesTests` | 42 vers 49 fiches, 52 vers 59 types ; exceptions de classification `internal` ; champs de `cancelled.v2` | Événements du catalogue |
+| Shared `Testing/PostgreSqlFixture` | Rôle `healthy_payment_system` | Nouveau rôle |
+| Gateway `AnonymousRoutesContractTests` | `NotYetRouted` vidée | Route livrée |
+| Gateway `AnonymousRateLimitingTests`, `PlatformRoutingTests` ; Compliance (trois fichiers) ; Directory `SiteSettingsAndReferentialCommandTests` | Ajouts de cas | Nouvelles routes, file et commande |
+
+### Cas de course et champs réservés
+
+| Cas | Test |
+| --- | --- |
+| Notification et rattrapage simultanés ; double notification | Payment `Given_NotificationsAndReconciliationAtOnce_...`, `Given_PayableAppointment_When_PayingThenNotified_...` |
+| Deux initiations ; deux remboursements | Payment `Given_TwoInitiationsAtOnce_...`, `Given_TwoFullRefundsAtOnce_...` |
+| Annulation et paiement non appliqué ; annulation avant succès | Payment `Given_CancellationAndUnappliedPayment_...`, `Given_CancellationBeforeTheSuccess_...` |
+| Paiement contre expiration, annulation, autre réservation ; double livraison | Appointment `OnlinePaymentIntegrationTests` (`Given_PaymentAgainstExpiry_...`, `Given_PaymentAgainstCancellation_...`, `Given_LatePaymentAgainstAnotherBookingOfTheSlot_...`, `Given_TheSamePaymentDeliveredTwiceConcurrently`) |
+| `redirectUrl` ; motif selon l'appelant, profils cumulés compris | Payment `Given_Card_When_Reading_...`, `Given_ManualRefund_When_ReadByEachCaller_...` |
+| Isolation, journal en ajout seul, index uniques, rôle de supervision | Payment `PaymentRlsAndConstraintTests` |
+
+Les tests de concurrence ne prouvent pas l'absence de toute course.
+
+### Écarts et décisions à relire
+
+- Le « verrou de la transaction » est un verrou consultatif par rendez-vous.
+- Au plus un remboursement automatique par paiement ; après son échec, seul le manuel reste.
+- Un succès reçu pour un rendez-vous annulé porte la cause `unapplied_payment`.
+- Le paramètre `fields` du contrat n'est pas appliqué par les listes de Payment.
+- Webhook : `204` si l'agrégateur est injoignable pendant la vérification (le rattrapage reprend).
+- `security_invoker` : `healthy_payment_system` lit trois colonnes de `guardianships`.
+- Reprise d'un créneau refusée (`slot_unavailable`) aussi pour : trois rendez-vous à venir, chevauchement, suspension, plus d'appartenance active ; profil effacé : `appointment_cancelled`.
+- Second paiement réussi d'un rendez-vous confirmé : `slot_unavailable`, faute de motif plus précis au contrat.
+- Le délai gratuit non rouvert au déplacement vaut pour tous les modes de paiement.
+
+### Contrôle de l'orchestrateur : épreuve des tests par mutation
+
+Les tests ayant été écrits après le code, 16 règles ont été cassées une par une dans des copies jetables : 14 sont détectées (signature, fenêtre, montant, plafond, droit au remboursement, motif, `redirectUrl`, acompte retenu, tarif entier, délai après déplacement, `WasConfirmed`, rejeu, arrondi, période confirmée).
+
+| Mutation non détectée | Conclusion |
+| --- | --- |
+| Verrou de ligne de la tâche d'expiration (Appointment) | Pas de trou : le jeton de version `xmin` du rendez-vous refuse l'écriture concurrente |
+| Verrou consultatif des paiements (Payment) | **Trou de test** : seule protection du plafond de remboursement. Ajout de `Given_TheAppointmentLockHeld_When_TwoFullRefundsAreRequested_...` (croisement forcé), qui échoue sans le verrou ; `PaymentTransactionRunner.LockKeyOf` rendu public pour ce test. Intégration Payment : 28 réussis |
+
+Constat de relecture : un remboursement resté `pending` chez l'agrégateur, sans échec, n'est jamais signalé en supervision (R6).
+
+### Questions au point d'arrêt 2
+
+| N° | Question |
+| --- | --- |
+| R1 | Carte : `redirectUrl` du simulateur vise `/simulator/checkout/...`, qu'aucune route ne sert (hors contrat). La page répond 404 ; le paiement aboutit après le délai. Faut-il une page, et où ? |
+| R2 | Succès tardif dont le remboursement automatique échoue trois fois : la demande manuelle répond `payment.not_refundable` ; la supervision signale, sans action possible |
+| R3 | Remboursement manuel en cours puis annulation : le reste seul est remboursé ; si le manuel échoue ensuite, sa part n'est pas reprise |
+| R4 | Un acompte égal au tarif (ou 100 %) reste de nature `deposit`, donc retenu en cas d'annulation tardive : voulu ? |
+| R5 | L'inscription en liste d'attente est soldée dès la réservation `pending_payment`, même si elle expire : la réactiver ? |
+| R6 | Remboursement accepté mais jamais abouti chez l'agrégateur : aucune alerte. Le signaler après 24 heures ? |
+
+### À reprendre à la Task 8
+
+- Base `HealthyPayment` ; rôle `healthy_payment_system` à créer **avant** la migration (sinon les droits des vues sont omis), avec `CONNECT` et `USAGE` sur le schéma ; `CONNECT` à `healthy_app` ; création manuelle sur un volume ou un cluster existant.
+- Secrets : `HEALTHY_PAYMENT_WEBHOOK_SECRET` vers `Payment__Webhook__Secret` (32 caractères au moins en Production), `HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD` (nom proposé).
+- Configuration : `ConnectionStrings__DefaultConnection` et `__PaymentSystem`, `Payment__AllowedRedirectHosts`, `Payment__Simulator__NotificationUrl` (la Gateway) et `__CheckoutBaseUrl` ; `Booking__OnlinePaymentEnabled` (false), `Booking__PaymentHoldMinutes` (15), `Booking__PaymentExpiry__Enabled` ; adresse du cluster `payment-api` de la Gateway (sans lui, `/health` est dégradé).
+- Migrations `InitialCreate` (`--context PaymentDbContext`) et `AddOnlinePayment` ; files `appointment.payment.*` et `payment.*`.
+- Rattrapages : `republish-profiles` (Patient, après création des files de Payment, pour les proches déjà connus) et `publish-settings` (Directory, `DepositPercent`).
+- Dockerfile, compose, k8s, matrices et job `integration` de la CI, images, seuil de couverture, runbook.
+
+### Non vérifié
+
+- Aucun parcours par RabbitMQ entre Appointment et Payment ; envoi HTTP de la notification du simulateur à travers la Gateway, boucle de la tâche de fond de Payment et pile complète non joués.
+- Métriques `healthy.payment.*` non testées ; absence de numéro et de motif dans les journaux de Payment vérifiée sur les parcours réussi et remboursement seulement.
+
+### Validations du point d'arrêt 2
+
+| Commande (28/12/2026) | Résultat |
+| --- | --- |
+| `dotnet build healthy.slnx` | 0 erreur (passe incrémentale) |
+| `dotnet test` (`Category!=Integration`) Shared | 61, 67, 175, 124, 524 réussis |
+| idem Payment | 19, 12, 23, 14, 6 réussis (74) |
+| idem Appointment | 105, 289, 48, 48, 23 réussis (513) |
+| idem Compliance | 58, 64, 14, 11, 19 réussis (166) |
+| idem Directory | 101, 103, 32, 17, 36 réussis (289) |
+| idem Gateway | 96 réussis |
+| idem Notification | 39, 139, 57, 11, 11 réussis (257) |
+| `dotnet format --verify-no-changes` : Shared, Payment, Appointment, Compliance, Directory, Gateway | Aucun écart |
+| Intégration sous WSL (copie `~/hs-it17`) : Payment, Appointment, Compliance, Directory | 27, 71, 35, 73 réussis |
+
+Pendant la tâche, deux échecs d'intégration non reproduits au rejeu ont été relevés par le sous-agent Appointment : un dépassement de délai Npgsql à la création d'une base PostGIS (Directory) et un seuil de temps (`...MedianTimeIsMeasured`, Appointment, test non modifié), sur une machine chargée. La passe finale ci-dessus est entièrement verte.
+
+Non exécutés : tests Angular et mobiles (aucun code client modifié), APK, `ci-local.sh`, `dotnet test` de Patient, Staff, Billing, Inventory et MedicalRecords.

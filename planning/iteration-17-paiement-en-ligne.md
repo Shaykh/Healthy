@@ -125,31 +125,31 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 **Files:** Create: `Healthy.Payment/` (Domain, Application, Infrastructure, Api, tests unitaires, d'API, d'architecture et d'intégration) ; Modify: `healthy.slnx`, `Healthy.Gateway/`, `Healthy.Shared/` (événements)
 
-- [ ] **Step 1:** squelette, contexte EF, migration (tables, RLS, index uniques partiels, droits d'ajout seul, vues système), `ContractCoverageTests`, `FromServicesResolutionTests`, tests d'architecture.
-- [ ] **Step 2:** cycle de vie de la transaction et journal ; tests de toutes les transitions, permises et refusées.
-- [ ] **Step 3:** port et simulateur ; garde de Production.
-- [ ] **Step 4:** `initiatePayment`, `getPayment`, `listMyPayments` ; projections `PayableAppointments` et `guardianships`.
-- [ ] **Step 5:** `receivePaymentWebhook` : signature sur le corps brut, taille limitée, limitation de débit, route anonyme de la Gateway ; vérification serveur, puis `payment.succeeded` ou `payment.failed` par l'outbox.
-- [ ] **Step 6:** tâche de rattrapage avec horloge simulée ; tests de concurrence entre notification et rattrapage.
+- [x] **Step 1:** squelette, contexte EF, migration (tables, RLS, index uniques partiels, droits d'ajout seul, vues système), `ContractCoverageTests`, `FromServicesResolutionTests`, tests d'architecture.
+- [x] **Step 2:** cycle de vie de la transaction et journal ; tests de toutes les transitions, permises et refusées.
+- [x] **Step 3:** port et simulateur ; garde de Production.
+- [x] **Step 4:** `initiatePayment`, `getPayment`, `listMyPayments` ; projections `PayableAppointments` et `guardianships`.
+- [x] **Step 5:** `receivePaymentWebhook` : signature sur le corps brut, taille limitée, limitation de débit, route anonyme de la Gateway ; vérification serveur, puis `payment.succeeded` ou `payment.failed` par l'outbox.
+- [x] **Step 6:** tâche de rattrapage avec horloge simulée ; tests de concurrence entre notification et rattrapage.
 
 ### Task 5: Appointment, retenue et résultat du paiement (D3 à D6, D9, D10)
 
 **Files:** Modify: `Healthy.Appointment/`, `Healthy.Directory/` (rattrapage des paramètres, si aucune commande existante ne convient)
 
-- [ ] **Step 1:** calcul du montant et des modes ; `BookingSettings.DepositPercent` ; interrupteur ; les trois exclusions « sans paiement sur place » suivent la même règle unique.
-- [ ] **Step 2:** réservation en ligne : période `held`, échéance, `appointment.payment-requested` ; `appointment.booked` déplacé à la confirmation. Les tests existants du paiement sur place restent inchangés.
-- [ ] **Step 3:** tâche d'expiration ; libération et liste d'attente.
-- [ ] **Step 4:** consommation de `payment.succeeded` et `payment.failed` ; reprise après expiration ; `appointment.payment-unapplied` ; tests de course avec une autre réservation, une annulation et l'expiration.
-- [ ] **Step 5:** `RefundEligible` et délai gratuit après un déplacement ; annulation d'un rendez-vous en attente de paiement.
+- [x] **Step 1:** calcul du montant et des modes ; `BookingSettings.DepositPercent` ; interrupteur ; les trois exclusions « sans paiement sur place » suivent la même règle unique.
+- [x] **Step 2:** réservation en ligne : période `held`, échéance, `appointment.payment-requested` ; `appointment.booked` déplacé à la confirmation. Les tests existants du paiement sur place restent inchangés.
+- [x] **Step 3:** tâche d'expiration ; libération et liste d'attente.
+- [x] **Step 4:** consommation de `payment.succeeded` et `payment.failed` ; reprise après expiration ; `appointment.payment-unapplied` ; tests de course avec une autre réservation, une annulation et l'expiration.
+- [x] **Step 5:** `RefundEligible` et délai gratuit après un déplacement ; annulation d'un rendez-vous en attente de paiement.
 
 ### Task 6: Remboursements et supervision (D10, D11, D15)
 
 **Files:** Modify: `Healthy.Payment/`, `Healthy.Compliance/`
 
-- [ ] **Step 1:** remboursements automatiques (`appointment.cancelled.v2`, `appointment.payment-unapplied`), idempotents au rejeu, y compris si l'annulation arrive avant le succès du paiement.
-- [ ] **Step 2:** `refundPayment` et `listEstablishmentPayments` ; plafond sous verrou.
-- [ ] **Step 3:** suivi des remboursements, trois essais, `payment.refunded` à l'aboutissement.
-- [ ] **Step 4:** `listPlatformPayments`, `getPlatformPayment`, métriques, audit. **Point d'arrêt 2.**
+- [x] **Step 1:** remboursements automatiques (`appointment.cancelled.v2`, `appointment.payment-unapplied`), idempotents au rejeu, y compris si l'annulation arrive avant le succès du paiement.
+- [x] **Step 2:** `refundPayment` et `listEstablishmentPayments` ; plafond sous verrou.
+- [x] **Step 3:** suivi des remboursements, trois essais, `payment.refunded` à l'aboutissement.
+- [x] **Step 4:** `listPlatformPayments`, `getPlatformPayment`, métriques, audit. **Point d'arrêt 2.**
 
 ### Task 7: Notification et support (D12, D16)
 
