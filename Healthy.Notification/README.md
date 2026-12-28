@@ -79,10 +79,17 @@ Un compte sans claim `patient_id` reçoit une liste vide, `404` au marquage et `
 
 - **Consommés** : `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`, et les projections `directory.establishment-settings-changed` (rappels), `directory.site-changed` et `staff.professional-profile-changed` (noms). Files `notification.<routing key>`.
 - **Destinataire** : le responsable pour un proche (RG-039) ; téléphone lu dans `PatientContacts`.
-- **SMS** : cinq gabarits, ASCII, 160 caractères au plus, sans motif, spécialité ni acte. Chaque SMS envoyé crée une notification de l'application de même contenu.
+- **SMS** : cinq gabarits de rendez-vous, ASCII, 160 caractères au plus, sans motif, spécialité ni acte. Chaque SMS envoyé crée une notification de l'application de même contenu.
 - **Rappels** : `D-1@18:00` et `PT2H` par défaut, ceux de l'établissement en vigueur à la réservation ; préférence `reminders` lue à l'envoi.
 - **Envois** : table `ScheduledNotifications` (`scheduled`, `sent`, `cancelled`, `failed`) ; trois essais puis `notification.delivery-failed` et la métrique `notification.delivery.failed`. Exploitation : [RUNBOOKS](../docs/RUNBOOKS.md#rappels-et-sms-en-échec).
 - **Suppression de compte** (`patient.account-deleted`) : purge des notifications, des préférences et des envois en attente ; les envois déjà traités, sans texte ni téléphone, sont conservés.
+
+## Paiement en ligne (itération 17)
+
+- **Consommés** : `payment.failed`, `payment.refunded` et `appointment.expired` (files `notification.<routing key>`), destinataire `BookedByPatientId`.
+- **Application seule** : échec, expiration, et annulation par le patient d'un rendez-vous jamais confirmé (`WasConfirmed` faux sur `appointment.cancelled.v2`).
+- **SMS et application** : remboursement, non désactivable, texte selon la cause (`cancellation`, `unapplied_payment`, `manual`), sans acte, motif ni référence de paiement.
+- **Envois** : mêmes `ScheduledNotifications` ; le montant (`AmountXof`) n'est gardé que jusqu'à la fin de l'envoi.
 
 ## E-mails (itération 12, D8)
 

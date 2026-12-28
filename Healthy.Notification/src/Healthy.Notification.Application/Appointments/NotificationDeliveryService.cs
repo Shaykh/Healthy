@@ -53,7 +53,8 @@ public sealed class NotificationDeliveryService(
 /// <summary>
 /// Traitement d'un envoi planifié, dans une portée qui lui est propre. Le statut et le bail sont relus et le bail prolongé avant l'envoi ; l'appel au fournisseur est borné à la
 /// moitié du bail. Le texte est rendu à l'envoi, puis la notification de l'application de même contenu est créée (US-046). La préférence <c>reminders</c> est lue <b>à l'envoi</b> ;
-/// un rappel dont le rendez-vous a commencé et une offre échue ne partent jamais. Un échec est repris après les attentes configurées (trois essais), puis publié en
+/// un rappel dont le rendez-vous a commencé et une offre échue ne partent jamais. Les natures <see cref="NotificationKinds.IsInApplicationOnly"/> ne produisent que la
+/// notification de l'application, sans numéro ni SMS. Un échec est repris après les attentes configurées (trois essais), puis publié en
 /// <c>notification.delivery-failed</c> avec un code fermé et compté.
 /// </summary>
 public sealed class ScheduledNotificationSender(
@@ -103,6 +104,12 @@ public sealed class ScheduledNotificationSender(
             return;
         }
 
+        if (NotificationKinds.IsInApplicationOnly(notification.Kind))
+        {
+            await RecordAsync(notification, await RenderAsync(notification, cancellationToken), now, cancellationToken);
+            return;
+        }
+
         if (notification.Kind == NotificationKinds.Reminder && !await RemindersEnabledAsync(notification.RecipientPatientId, cancellationToken))
         {
             await AbandonAsync(notification, "reminders disabled", cancellationToken);
@@ -135,8 +142,12 @@ public sealed class ScheduledNotificationSender(
         }
 
         // Le SMS est parti : l'arrêt du service n'interrompt plus les écritures.
-        var recording = CancellationToken.None;
+        await RecordAsync(notification, text, now, CancellationToken.None);
+    }
 
+    /// <summary>Crée la notification de l'application (une seule par envoi) et clôt l'envoi.</summary>
+    private async Task RecordAsync(ScheduledNotification notification, string text, DateTime now, CancellationToken recording)
+    {
         using (contextAccessor.Use(null, notification.RecipientPatientId))
         {
             if (!await applicationNotifications.ExistsAsync(notification.Id, recording))
@@ -197,9 +208,14 @@ public sealed class ScheduledNotificationSender(
         var start = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(notification.Start, DateTimeKind.Utc), timeZone);
         return notification.Kind switch
         {
+            NotificationKinds.PaymentFailed => AppMessages.PaymentFailed(notification.Code),
+            NotificationKinds.AppointmentExpired => AppMessages.AppointmentExpired(notification.Code),
+            NotificationKinds.RefundCancellation => SmsTemplates.PaymentRefunded(RefundCauses.Cancellation, notification.Code, notification.AmountXof ?? 0),
+            NotificationKinds.RefundUnappliedPayment => SmsTemplates.PaymentRefunded(RefundCauses.UnappliedPayment, notification.Code, notification.AmountXof ?? 0),
+            NotificationKinds.RefundManual => SmsTemplates.PaymentRefunded(RefundCauses.Manual, notification.Code, notification.AmountXof ?? 0),
             NotificationKinds.Confirmation => SmsTemplates.AppointmentConfirmed(notification.Code, practitioner, site, start),
             NotificationKinds.Reminder => SmsTemplates.AppointmentReminder(notification.Code, practitioner, site, start),
-            NotificationKinds.Cancellation => SmsTemplates.AppointmentCancelled(notification.Code, practitioner, site, start),
+            NotificationKinds.Cancellation or NotificationKinds.CancellationInApplicationOnly => SmsTemplates.AppointmentCancelled(notification.Code, practitioner, site, start),
             NotificationKinds.Rescheduling => SmsTemplates.AppointmentRescheduled(notification.Code, practitioner, site, start),
             _ => SmsTemplates.WaitlistOffer(practitioner, site, start, $"{options.PatientWebBaseUrl.TrimEnd('/')}/rendez-vous/offre/{notification.WaitlistOfferId}")
         };
@@ -209,7 +225,10 @@ public sealed class ScheduledNotificationSender(
     {
         NotificationKinds.Confirmation => "Rendez-vous confirmé",
         NotificationKinds.Reminder => "Rappel de rendez-vous",
-        NotificationKinds.Cancellation => "Rendez-vous annulé",
+        NotificationKinds.Cancellation or NotificationKinds.CancellationInApplicationOnly => "Rendez-vous annulé",
+        NotificationKinds.PaymentFailed => "Paiement échoué",
+        NotificationKinds.AppointmentExpired => "Réservation expirée",
+        NotificationKinds.RefundCancellation or NotificationKinds.RefundUnappliedPayment or NotificationKinds.RefundManual => "Remboursement effectué",
         NotificationKinds.Rescheduling => "Rendez-vous déplacé",
         _ => "Créneau disponible"
     };

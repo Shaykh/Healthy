@@ -3,7 +3,7 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Notification.Domain.Entities;
 
 /// <summary>
-/// Notification de l'application (<c>app_notifications</c>, US-046) : même contenu que le SMS envoyé, pour le patient destinataire (le responsable pour une personne à charge).
+/// Notification de l'application (<c>app_notifications</c>, US-046) : même contenu que le SMS envoyé (ou texte propre pour les natures sans SMS), pour le patient destinataire (le responsable pour une personne à charge).
 /// Sous portée patient (RLS et filtre global).
 /// </summary>
 public sealed class AppNotification : Entity, IPatientScoped

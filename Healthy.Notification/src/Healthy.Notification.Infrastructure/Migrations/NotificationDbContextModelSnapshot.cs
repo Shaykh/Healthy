@@ -508,6 +508,9 @@ namespace Healthy.Notification.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("AmountXof")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("AppointmentId")
                         .HasColumnType("uuid");
 

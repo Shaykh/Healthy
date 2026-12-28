@@ -10,6 +10,7 @@ using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.IntegrationEvents.Payment;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -65,6 +66,10 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<AppointmentCancelledV2IntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<AppointmentRescheduledV2IntegrationEvent>, AppointmentRescheduledIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<SlotReleasedIntegrationEvent>, SlotReleasedIntegrationEventHandler>();
+        // Paiement en ligne (itération 17, D12)
+        services.AddScoped<IIntegrationEventHandler<PaymentFailedIntegrationEvent>, PaymentFailedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PaymentRefundedIntegrationEvent>, PaymentRefundedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<AppointmentExpiredIntegrationEvent>, AppointmentExpiredIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<EstablishmentSettingsChangedIntegrationEvent>, EstablishmentReminderSettingsChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<SiteChangedIntegrationEvent>, SiteNameChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<ProfessionalProfileChangedIntegrationEvent>, ProfessionalNameChangedIntegrationEventHandler>();

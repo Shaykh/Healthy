@@ -11,7 +11,7 @@ namespace Healthy.Notification.Application.Sms;
 public static class SmsTemplates
 {
     /// <summary>Version des gabarits.</summary>
-    public const string Version = "2";
+    public const string Version = "3";
 
     /// <summary>Longueur maximale d'un texte (un seul SMS).</summary>
     public const int MaxLength = 160;
@@ -47,6 +47,24 @@ public static class SmsTemplates
     /// <summary>Offre d'un créneau libéré.</summary>
     public static string WaitlistOffer(string practitioner, string site, DateTime localStart, string offerUrl) =>
         Fit(practitioner, site, (p, s) => $"Seneya: creneau libre {localStart.ToString("dd/MM", CultureInfo.InvariantCulture)} {Hour(localStart)}, {p}, {s}. 30 min: {offerUrl}");
+
+    /// <summary>
+    /// Remboursement abouti (D12), texte selon la cause (<see cref="RefundCauses"/>) : ni acte, ni motif saisi, ni référence de paiement.
+    /// </summary>
+    public static string PaymentRefunded(string cause, string code, int amountXof)
+    {
+        var amount = Amount(amountXof);
+        return cause switch
+        {
+            RefundCauses.Cancellation => $"Seneya : remboursement de {amount} FCFA effectue suite a l'annulation du RDV {code}.",
+            RefundCauses.UnappliedPayment => $"Seneya : votre paiement pour le RDV {code} n'a pas pu etre applique. {amount} FCFA vous sont rembourses.",
+            RefundCauses.Manual => $"Seneya : remboursement de {amount} FCFA effectue sur votre paiement du RDV {code}.",
+            _ => throw new ArgumentOutOfRangeException(nameof(cause), cause, "Unknown refund cause.")
+        };
+    }
+
+    /// <summary>Montant en FCFA, milliers séparés par une espace ASCII.</summary>
+    private static string Amount(int amountXof) => amountXof.ToString("N0", CultureInfo.InvariantCulture).Replace(',', ' ');
 
     /// <summary>Jour du rendez-vous (année comprise).</summary>
     private static string Day(DateTime localStart) => localStart.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

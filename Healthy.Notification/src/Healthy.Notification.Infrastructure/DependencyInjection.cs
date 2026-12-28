@@ -16,6 +16,7 @@ using Healthy.Shared.IntegrationEvents.Appointment;
 using Healthy.Shared.IntegrationEvents.Billing;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.IntegrationEvents.Payment;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -91,7 +92,11 @@ public static class DependencyInjection
             .AddSubscription<SlotReleasedIntegrationEvent>("notification.appointment.slot-released", "appointment.slot-released")
             .AddSubscription<EstablishmentSettingsChangedIntegrationEvent>("notification.directory.establishment-settings-changed", "directory.establishment-settings-changed")
             .AddSubscription<SiteChangedIntegrationEvent>("notification.directory.site-changed", "directory.site-changed")
-            .AddSubscription<ProfessionalProfileChangedIntegrationEvent>("notification.staff.professional-profile-changed", "staff.professional-profile-changed"));
+            .AddSubscription<ProfessionalProfileChangedIntegrationEvent>("notification.staff.professional-profile-changed", "staff.professional-profile-changed")
+            // Paiement en ligne (itération 17, D12)
+            .AddSubscription<PaymentFailedIntegrationEvent>("notification.payment.failed", "payment.failed")
+            .AddSubscription<PaymentRefundedIntegrationEvent>("notification.payment.refunded", "payment.refunded")
+            .AddSubscription<AppointmentExpiredIntegrationEvent>("notification.appointment.expired", "appointment.expired"));
 
         return services;
     }
