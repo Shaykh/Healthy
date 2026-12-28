@@ -171,24 +171,24 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 **Files:** Modify: `Healthy.Web/projects/patient-web/`, `pro-portal/`, `backoffice/`, `shared/`
 
-- [ ] **Step 1:** web patient : choix du mode, paiement, reprise, « Mes paiements », conditions d'annulation avec le sort exact du montant ; menu sur petit écran ; `sessionStorage`.
-- [ ] **Step 2:** portail pro : « Paiements » et remboursement ; statut « En attente de paiement » dans l'agenda.
-- [ ] **Step 3:** back-office : supervision, détail avec transitions ; volet rendez-vous de l'assistance.
-- [ ] **Step 4:** rendu contrôlé **en image** à 390, 768 et 1 280 pixels, avec messages visibles sans défilement après une action (leçon d'ANO-16-005, 009 et 010).
+- [x] **Step 1:** web patient : choix du mode, paiement, reprise, « Mes paiements », conditions d'annulation avec le sort exact du montant ; menu sur petit écran ; `sessionStorage`.
+- [x] **Step 2:** portail pro : « Paiements » et remboursement ; statut « En attente de paiement » dans l'agenda.
+- [x] **Step 3:** back-office : supervision, détail avec transitions ; volet rendez-vous de l'assistance.
+- [x] **Step 4:** rendu contrôlé **en image** à 390, 768 et 1 280 pixels, avec messages visibles sans défilement après une action (leçon d'ANO-16-005, 009 et 010).
 
 ### Task 10: Applications mobiles (D17, D18)
 
 **Files:** Modify: `Healthy.Mobile/`
 
-- [ ] **Step 1:** application Patient : paiement, reprise après fermeture, historique, refus hors connexion ; page de l'agrégateur ouverte dans le navigateur du système.
-- [ ] **Step 2:** Seneya Pro : statut « En attente de paiement », raccourci « Prochain rendez-vous ».
+- [x] **Step 1:** application Patient : paiement, reprise après fermeture, historique, refus hors connexion ; page de l'agrégateur ouverte dans le navigateur du système.
+- [x] **Step 2:** Seneya Pro : statut « En attente de paiement », raccourci « Prochain rendez-vous ».
 
 ### Task 11: Jeu de recette et E2E (D19)
 
 **Files:** Modify: `Healthy.E2E/`
 
-- [ ] **Step 1:** volet paiement de `Seed`, idempotent ; comportement avec TOTP enregistré.
-- [ ] **Step 2:** `PaymentJourneyE2ETests` : succès, échec et nouvel essai, paiement tardif, annulation remboursée. **Point d'arrêt 4.**
+- [x] **Step 1:** volet paiement de `Seed`, idempotent ; comportement avec TOTP enregistré.
+- [x] **Step 2:** `PaymentJourneyE2ETests` : succès, échec et nouvel essai, paiement tardif, annulation remboursée. **Point d'arrêt 4.**
 
 ### Task 12: Documentation et campagne (D20)
 

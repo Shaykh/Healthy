@@ -135,4 +135,4 @@ Chaque US cite les identifiants du cahier qu'elle couvre. Les exigences MUST du 
 | Point de repère | Indication de localisation usuelle à Abidjan (« face à la pharmacie… ») |
 | Responsable | Patient qui gère une personne à charge ; représentant légal ou aidant |
 | Site | Lieu physique d'exercice d'un établissement |
-| XOF | Franc CFA BCEAO ; montants entiers |
+| XOF | Franc CFA BCEAO ; montants entiers ; affiché « FCFA » à l'utilisateur |

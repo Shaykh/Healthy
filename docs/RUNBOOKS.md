@@ -828,7 +828,7 @@ Le même jeu `Seed` reçoit, **par l'API**, un volet « agenda » (`RecetteSeede
 | Cas D11 | Donnée |
 | --- | --- |
 | Praticien sur **deux établissements**, plages **adjacentes** | praticien 3 (Fatou Traoré) : lundi 08:00-12:00 au cabinet de cardiologie Riviera (établissement 3), lundi 12:00-17:00 au cabinet de Niangon (établissement 1) |
-| Actes de **30 et de 45 minutes** | praticien 1 (Aya Konaté, établissement 1) : « Consultation de pédiatrie » (30 min) et « Consultation de pédiatrie longue (45 min) » (45 min, 20 000 XOF), tous deux sur la plage du mercredi 08:00-12:00 |
+| Actes de **30 et de 45 minutes** | praticien 1 (Aya Konaté, établissement 1) : « Consultation de pédiatrie » (30 min) et « Consultation de pédiatrie longue (45 min) » (45 min, 20 000 FCFA), tous deux sur la plage du mercredi 08:00-12:00 |
 | Plage d'un autre praticien, réservable en ligne | praticien 7 (Awa Coulibaly, établissement 2) : jeudi 09:00-13:00 |
 | Plage **non réservable en ligne** | praticien 2 (Yao Kouadio, établissement 2) : mardi 08:00-12:00, `onlineBooking = false` (visible dans l'agenda, aucun créneau public) |
 | Praticien **sans plage** | praticien 6 (Serge Kacou) |
@@ -874,6 +874,10 @@ Les patients se connectent par **code SMS** (`GET /realms/patients/sms-simulator
 **Lancer** : même commande que ci-dessus (`--filter "Category=Seed"`) ; pour ce seul volet : `--filter "FullyQualifiedName~BookingSeedTests"`.
 
 **Parcours E2E CT-16-027** : `BookingJourneyE2ETests` n'est pas de catégorie `Seed` (job `e2e` de la CI) ; il publie son propre praticien et ses propres patients.
+
+### Volet paiement du jeu de recette (itération 17, D19)
+
+Même commande `Category=Seed`, pile avec le paiement en ligne activé (`RecetteSeeder.Payment.cs`, données dans `PaymentDataSet`), contrôlé par `PaymentSeedTests` ; idempotent, par l'API seule. Il ajoute l'acte « Consultation avec acompte (jeu de recette) » (`seed.pro05`, 15 000 FCFA, acompte 5 000), 30 % d'acompte sur l'établissement 2, le compte `seed.billing@recette.seneya.local` et trois paiements de P1 : réussi (personne à charge), remboursé, en attente (« ancien » 30 minutes après le premier chargement). **Numéros payeurs fictifs** : `+22507000010NN`, `NN` = `00` succès, `01` refus, `02` sans réponse, `03` succès tardif, `04` remboursement refusé, `05` notification perdue. **Second facteur** : si un compte auquel le jeu se connecte à chaque passage a un TOTP, le jeu s'arrête avant toute écriture en nommant le compte et la manière de retirer l'identifiant.
 
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 

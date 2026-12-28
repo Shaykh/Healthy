@@ -2,7 +2,7 @@
 
 Périmètre : réservation avec paiement en ligne (simulateur d'agrégateur), retenue de 15 minutes, confirmation après vérification, échec et nouvel essai, paiement tardif, montant et modes proposés, « Mes paiements », remboursements automatiques et manuels, « Paiements » au portail pro, supervision au back-office, rendez-vous vus par le support, menu du web patient sur petit écran, application Patient et Seneya Pro.
 
-Statut de la campagne : **non commencée**. Cahier rédigé à la Task 2, **avant le code**, avec l'assistance d'une IA : à relire. Les écrans et le jeu n'existent pas encore : **aucune étape n'a été essayée sur la pile**. Les valeurs « à fixer (Task 11) » (comptes, numéros payeurs, actes, commandes) et les libellés entre guillemets sont à confirmer avec les écrans et le jeu D19 ; chaque étape devra être essayée sur la pile avant d'être confiée à l'utilisateur.
+Statut de la campagne : **non commencée**. Cahier rédigé à la Task 2 puis aligné sur les écrans et le jeu au point d'arrêt 4, avec l'assistance d'une IA : à relire. **Les étapes n'ont pas été jouées une à une sur la pile** : les parcours principaux sont couverts par les E2E et un contrôle visuel du web ; les volets mobiles, la coupure du paiement en ligne et le journal d'audit restent à essayer avant de confier le cahier.
 
 ## Principe
 
@@ -13,14 +13,14 @@ Statut de la campagne : **non commencée**. Cahier rédigé à la Task 2, **avan
 
 ## Points d'attention (à lire avant de commencer)
 
-1. **Interrupteur** : le paiement en ligne est désactivé par défaut (`Booking:OnlinePaymentEnabled`) ; la campagne le joue **activé**, sauf CT-17-009. Variable et commande exactes : à fixer (Task 8).
-2. **Simulateur** : le résultat d'un paiement dépend du **numéro payeur** (succès, refus, sans réponse, succès tardif, remboursement refusé). Numéros : à fixer (Task 11).
+1. **Interrupteur** : le paiement en ligne est désactivé par défaut (`Booking:OnlinePaymentEnabled`) ; la campagne le joue **activé**, sauf CT-17-009. Couper : `$env:HEALTHY_ONLINE_PAYMENT_ENABLED='false'; docker compose -f docker-compose.yml -f docker-compose.full.yml up -d appointment-api` (PowerShell) ; réactiver avec `'true'`.
+2. **Simulateur** : le résultat d'un paiement dépend du **numéro payeur** (succès, refus, sans réponse, succès tardif, remboursement refusé). Numéros payeurs fictifs : succès `+2250700001000`, refus `+2250700001001`, sans réponse `+2250700001002`, succès tardif `+2250700001003` (16 minutes), remboursement refusé `+2250700001004`, notification perdue `+2250700001005`.
 3. **Retenue de 15 minutes** : les cas d'expiration et de paiement tardif demandent d'attendre ; ils sont regroupés au bloc 4.
 4. **Rattrapage** : toutes les 2 minutes ; « en attente depuis plus de 30 minutes » ne se joue à la main que sur le paiement ancien du jeu (D19).
 5. **Heure d'Abidjan** (UTC+0) : en hiver le poste a une heure d'avance, en été deux.
 6. **Effets différés** : SMS, confirmation et remboursement arrivent après quelques secondes ; recharger avant de conclure.
 7. **Codes de connexion** et **limite de débit** : voir le [cahier 16](iteration-16.md#points-dattention-à-lire-avant-de-commencer).
-8. **TOTP** : aucune remise en état ne doit dépendre d'une commande bloquée par un TOTP enregistré pendant la campagne. Charger le jeu **avant** les connexions à second facteur.
+8. **TOTP** : aucune remise en état ne doit dépendre d'une commande bloquée par un TOTP enregistré pendant la campagne. Charger le jeu **avant** les connexions à second facteur. La connexion de X (`platform-admin`) au back-office enregistre un TOTP, qui bloque ensuite tout rechargement du jeu (message explicite) : pour recharger, retirer l'identifiant `otp` de ce compte (console Keycloak, realm `professionals`, **Users**, **Credentials**). Aucune remise en état de ce cahier ne demande de recharger. Laisser `HEALTHY_PAYMENT_HOLD_MINUTES` et `HEALTHY_SIMULATOR_LATE_SUCCESS_SECONDS` non posées (15 minutes et 960 secondes).
 
 ## Avant de commencer (pile locale)
 
@@ -39,25 +39,31 @@ La base et le rôle de Payment sont à créer à la main sur un volume PostgreSQ
 
 ### Commandes utiles
 
-À fixer (Tasks 8 et 11) puis essayer : chargement du jeu, activation de l'interrupteur, lecture des transactions et du journal, envoi d'une notification falsifiée, coupure de la notification du simulateur.
+- Chargement du jeu (pile démarrée, Git Bash ou PowerShell) : `dotnet test Healthy.E2E/Healthy.E2E.slnx --filter "Category=Seed"` ([RUNBOOKS](../../RUNBOOKS.md), « Volet paiement du jeu de recette ») ; premier passage : plusieurs minutes.
+- Interrupteur : point d'attention 1. Notification perdue : numéro `+2250700001005`, rien à couper.
+- Journal d'audit : [RUNBOOKS](../../RUNBOOKS.md), « Consulter le journal d'audit des actions administratives ».
+- Notification falsifiée : sans geste manuel, prouvée par les tests (CT-17-003).
 
-### Comptes (rôles ; identifiants à fixer, Task 11)
+### Comptes (jeu D19)
 
-| Repère | Rôle | Situation attendue du jeu D19 |
+Patients : connexion par code SMS. Professionnels : mot de passe `seed-pro-password-1` (comptes `seed.*@recette.seneya.local`), `pro-dev-password` (comptes `platform-*`) ; valeurs de développement seulement.
+
+| Repère | Rôle | Compte et donnée |
 | --- | --- | --- |
-| **P1** | Patiente avec une fille | un rendez-vous payé, un remboursé, un en attente ancien |
-| **P2** | Autre patient, sans lien | contrôle d'isolation |
-| **A1** | Praticien d'un établissement avec acte à acompte | acte avec `depositXof` |
-| **A2** | Établissement à pourcentage d'acompte | acte sans acompte |
-| **A3** | Établissement **sans paiement sur place** | en ligne seulement |
-| **F** | `establishment_billing` ou `establishment_admin` | « Paiements » du portail pro |
-| **X** | `platform_admin` | supervision |
-| **S** | `support` | rendez-vous d'un patient |
+| **P1** | Patiente avec une fille (Emma) | `+2250700000001` (Aya Kouassi) ; un paiement réussi (Emma, 20 000 FCFA, établissement 1), un remboursé, un en attente (signalé « ancien » 30 minutes après le premier chargement) |
+| **P2** | Autre patient, sans lien | `+2250700000002` |
+| **A1** | Acte avec acompte | `seed.pro05` (Koffi Assi, établissement 5), « Consultation avec acompte (jeu de recette) », 15 000 FCFA, acompte 5 000 |
+| **A2** | Établissement à pourcentage d'acompte | établissement 2 (30 %), `seed.pro07`, « Consultation de pédiatrie » |
+| **A3** | Établissement **sans paiement sur place** | établissement 4, `seed.pro04`, « Consultation de gynécologie » |
+| **A0** | Acte sans acompte, établissement à 0 % | établissement 1, `seed.pro01`, « Consultation de pédiatrie longue (45 min) », 20 000 FCFA |
+| **F** | `establishment_billing` (établissement 1) | `seed.billing@recette.seneya.local` ; TOTP demandé à la première connexion au portail |
+| **X** | `platform_admin` | `platform-admin` |
+| **S** | `support` | `platform-support` |
 
-### Gestes répétés (libellés à confirmer)
+### Gestes répétés (web)
 
-- **G1. Réserver en ligne** : fiche du praticien, acte, créneau, **Réserver ce créneau**, choisir « Payer en ligne », **Confirmer**. Noter le code.
-- **G2. Payer** : écran de paiement, choisir l'opérateur, saisir le numéro du scénario, **Payer**.
+- **G1. Réserver en ligne** : fiche du praticien, acte, créneau, **Réserver ce créneau**, choisir « Payer en ligne » (aucun mode n'est présélectionné), **Réserver et passer au paiement** : l'écran de paiement s'ouvre. Noter le code.
+- **G2. Payer** : choisir le moyen de paiement, saisir le « Numéro Mobile Money du payeur », **Payer {montant} FCFA** (tous les écrans affichent « FCFA », milliers séparés).
 - **G3. Lire les SMS** : Mailpit, boîte `<numéro sans +>@sms.seneya.local`.
 - **G4. Annuler** : « Mes rendez-vous », détail, **Annuler le rendez-vous**, lire le sort de la somme, confirmer.
 
@@ -99,7 +105,7 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | CT-17-012 | Annulation tardive : acompte retenu et annoncé avant confirmation ; tarif entier remboursé | US-035 c2, RG-036, D10 | 5, 6, 9 | Auto + Manuel (bloc 5) | À jouer |
 | CT-17-013 | Déplacement : paiement reporté ; déplacer hors délai puis annuler ne rend pas l'acompte | US-036 c2, RG-037, D10 | 5 | Auto + Manuel (bloc 5) | À jouer |
 | CT-17-014 | Annulation ou suspension par l'établissement ou la plateforme : remboursement intégral, SMS | US-064, RG-038, RG-064 | 6, 7 | Auto + Manuel (bloc 5) | À jouer |
-| CT-17-015 | Remboursement manuel partiel puis total ; 20 000 sur 15 000 FCFA refusé ; deux demandes simultanées : plafond tenu ; motif relu par l'établissement, jamais par le patient ni la supervision | US-068, RG-072, D11 | 6, 9 | Auto (concurrence) + Manuel (bloc 6) | À jouer |
+| CT-17-015 | Remboursement manuel partiel puis total ; montant supérieur au reste refusé ; deux demandes simultanées : plafond tenu ; motif relu par l'établissement, jamais par le patient ni la supervision | US-068, RG-072, D11 | 6, 9 | Auto (concurrence) + Manuel (bloc 6) | À jouer |
 | CT-17-016 | Notification perdue : le rattrapage confirme ; en attente depuis plus de 30 minutes : signalé avec ses transitions | US-069, RG-070, D7, D15 | 4, 6 | Auto (horloge simulée) + Manuel (bloc 6) | À jouer |
 | CT-17-017 | Remboursement refusé par l'agrégateur : trois essais, puis alerte | D11, D15 | 6 | Auto + Manuel (bloc 6) | À jouer |
 | CT-17-018 | Journal des transitions non modifiable, source présente | RG-069, D1 | 4 | Auto (base) | À écrire |
@@ -108,13 +114,13 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | CT-17-021 | Matrice des politiques, `x-policy`, `Idempotency-Key`, routes de la Gateway | POL-101, 120, 160 à 162, 192, 193 | 4, 6, 7 | Auto | À écrire |
 | CT-17-022 | Événements conformes à leur fiche ; ni numéro payeur, ni motif, ni carte dans un événement, un journal ou un SMS ; champs réservés : `redirectUrl` au patient tant que la transaction est ouverte, motif à l'établissement, transitions et frais à la supervision ; `WasConfirmed` conforme | D13, catalogue | 4 à 7 | Auto | À écrire |
 | CT-17-023 | Simulateur et secret par défaut refusés en Production | D2, D7 | 4 | Auto | À écrire |
-| CT-17-024 | Parcours complet : réservation, paiement, déplacement, annulation, remboursement | US-031, 035, 036, 060, 064 | 11 | Auto (E2E) | À écrire |
+| CT-17-024 | Parcours complet : réservation, paiement, déplacement, annulation, remboursement (`PaymentJourneyE2ETests`) | US-031, 035, 036, 060, 064 | 11 | Auto (E2E) | À jouer |
 | CT-17-025 | Écrans lisibles, `fr` et `en`, à 390 et 768 pixels et sur téléphone ; menu regroupé | D17, D18, ANO-16-010 | 9, 10 | Manuel (bloc 8, mobile) | À jouer |
 | CT-17-026 | Hors connexion : paiement refusé, état du dernier paiement non présenté comme à jour | D17 | 10 | Auto (Core) + Manuel (téléphone) | À jouer |
 
 ## Pas-à-pas des cas manuels
 
-**Toutes les étapes ci-dessous sont à essayer sur la pile avant la campagne (Task 11).**
+**Les étapes ci-dessous n'ont pas été jouées une à une : à essayer avant la campagne.**
 
 ### Bloc 1. Conditions, montant et modes (CT-17-008, 009)
 
@@ -122,10 +128,11 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | --- | --- | --- |
 | 1 | Fiche d'A1, acte avec acompte, un créneau | Avant la réservation : tarif, montant à payer en ligne égal à l'acompte, « acompte retenu en cas d'annulation tardive », délai ; les deux modes, avec la précision que l'acompte ne concerne que le paiement en ligne |
 | 2 | Fiche d'A2, acte sans acompte | Montant = pourcentage du tarif, arrondi au franc supérieur |
-| 3 | Acte sans acompte d'un établissement à 0 % | Montant = tarif entier ; « remboursé même hors délai » |
+| 3 | A0 : acte sans acompte d'un établissement à 0 % | Montant = tarif entier ; « remboursé même hors délai » |
 | 4 | Fiche d'A3 | « En ligne » seul |
 | 5 | Réserver chez A1, faire modifier l'acompte de l'acte par son praticien, rouvrir le rendez-vous | Montant inchangé |
-| 6 | Désactiver l'interrupteur (commande à fixer), rouvrir A1 et A3 | A1 : « Paiement sur place » seul, comme à l'itération 16 ; A3 : aucun créneau, message d'indisponibilité |
+| 5 bis | Sur A1, web puis application : confirmer **sans choisir** de mode | Message « Choisissez un mode de paiement avant de confirmer. », aucun rendez-vous créé ; sur A3 (mode unique), aucune question |
+| 6 | Désactiver l'interrupteur (point d'attention 1), rouvrir A1 et A3 | A1 : « Paiement sur place » seul, comme à l'itération 16 ; A3 : aucun créneau, message d'indisponibilité |
 | 7 | **Remise en état** : réactiver l'interrupteur, rétablir l'acompte, annuler le rendez-vous de l'étape 5 | Jeu inchangé |
 
 ### Bloc 2. Paiement réussi et proche (CT-17-001, 002, 004, 010)
@@ -145,9 +152,9 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | P1 : G1, puis G2 avec le numéro « refus » | Échec affiché avec « Réessayer » ; notification de l'application, **aucun SMS** |
+| 1 | P1 : G1, puis G2 avec le numéro « refus » | « Le paiement n'a pas abouti : … », le formulaire reste affiché (pas de bouton « Réessayer ») ; notification de l'application, **aucun SMS** |
 | 2 | Changer d'opérateur, numéro « sans réponse » | Attente |
-| 3 | Dans un second onglet, lancer un autre paiement | Refus : un paiement est déjà en cours |
+| 3 | Dans un second onglet **ouvert sur l'écran de paiement avant l'étape 2**, lancer un autre paiement (un onglet ouvert après montre déjà l'attente) | Refus : un paiement est déjà en cours |
 | 4 | **Remise en état** : P1 annule le rendez-vous, encore en attente de paiement | Créneau libéré ; notification de l'application, **aucun SMS** d'annulation (CT-17-011) |
 
 ### Bloc 4. Expiration et paiement tardif (CT-17-006, 007)
@@ -177,14 +184,14 @@ La suspension avec annulation (CT-17-014) est prouvée par les tests ; la jouer 
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | F : « Paiements », paiement de 15 000 FCFA, rembourser 20 000 | Refusé : dépasse le reste remboursable |
+| 1 | F : « Paiements », paiement d'Emma (20 000 FCFA), « Détail », « Rembourser » 25 000 | Refusé : dépasse le reste remboursable |
 | 2 | Rembourser 5 000, motif « geste commercial » (aide de saisie : aucune donnée de santé) | « En cours » puis abouti ; paiement « Réussi » avec 5 000 remboursés ; rendez-vous maintenu ; SMS au patient |
-| 3 | Rembourser 10 000 | Paiement « Remboursé » |
+| 3 | Rembourser 15 000 | Paiement « Remboursé » |
 | 3 bis | F rouvre le paiement ; puis P1 le lit dans « Mes paiements » et X en supervision | Motif « geste commercial » visible de F seulement ; absent pour P1 et pour X (CT-17-015) |
-| 4 | Paiement au numéro « remboursement refusé » : rembourser | Trois essais puis échec ; alerte en supervision (CT-17-017) |
+| 4 | P1 paie un rendez-vous A0 avec `…004` ; F le rembourse | Trois essais puis échec ; alerte en supervision (CT-17-017) |
 | 5 | X : supervision, filtre des alertes | Le paiement ancien en attente est signalé ; son détail montre les transitions et leur source, frais et commission à 0, aucun nom de patient (CT-17-016) |
-| 6 | Couper la notification du simulateur (commande à fixer), payer, attendre 2 à 3 minutes | Confirmé par le rattrapage, source « rattrapage » dans le détail |
-| 7 | **Remise en état** : rétablir la notification, recharger le jeu (commande à fixer) | Jeu initial |
+| 6 | P1 paie un rendez-vous avec `…005` (notification perdue), attendre 2 à 3 minutes | Confirmé par le rattrapage, source « rattrapage » dans le détail |
+| 7 | **Remise en état** : annuler les rendez-vous créés aux étapes 4 et 6 (aucune commande) | Aucun rendez-vous de ce bloc à venir |
 
 ### Bloc 7. Support (CT-17-019)
 
@@ -192,7 +199,7 @@ La suspension avec annulation (CT-17-014) est prouvée par les tests ; la jouer 
 | --- | --- | --- |
 | 1 | S : assistance, chercher P1 par son téléphone, volet « Rendez-vous » | Date, praticien, lieu, statut, code ; **aucun** acte, type, motif ni montant |
 | 2 | Chercher un compte sans rendez-vous | Message neutre |
-| 3 | Vérifier le journal d'audit (commande à fixer) | Consultation tracée avec l'auteur et la date |
+| 3 | Vérifier le journal d'audit (RUNBOOKS) | Consultation tracée avec l'auteur et la date |
 
 ### Bloc 8. Écrans (CT-17-025)
 
@@ -206,9 +213,9 @@ Mise en place identique à celle du [cahier 15](iteration-15.md) (« Campagne mo
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | Réserver en ligne, payer avec « succès » | Attente puis « Confirmé » ; SMS dans Mailpit |
+| 1 | Choisir « Payer en ligne », **Retenir le créneau et payer**, payer avec « succès » | Attente puis « Confirmé » ; SMS dans Mailpit |
 | 2 | Payer avec « sans réponse », tuer l'application, la rouvrir sur le rendez-vous | État réel, compte à rebours cohérent |
-| 3 | Canal « carte » | La page de l'agrégateur simulé s'ouvre dans le navigateur du système ; le retour ne vaut pas preuve |
+| 3 | Moyen « Carte bancaire », **Ouvrir la page de paiement** | La page de l'agrégateur simulé s'ouvre dans le navigateur du système ; le retour ne vaut pas preuve |
 | 4 | « Mes paiements » | Liste par date, numéro masqué |
 | 5 | Couper la Gateway, tenter de payer (CT-17-026) | Refus avec message de connexion nécessaire ; dernier état non présenté comme à jour |
 | 6 | **Remise en état** : rétablir la redirection, annuler les rendez-vous créés | – |

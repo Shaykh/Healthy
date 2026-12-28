@@ -422,3 +422,112 @@ La vérification b à d a été faite par un test temporaire, non versionné.
 **Passe complète par la CI** (28/12/2026) : tous les jobs de la PR en brouillon sont verts, `integration` compris (constaté par l'utilisateur). Le Step 3 de la Task 8 reste non coché : il demande une passe de `ci-local.sh`.
 
 **Job `integration` découpé** (demande de l'utilisateur, hors plan) : quatre groupes en parallèle (`INTEGRATION_GROUPS` de `detect-changes.sh`), réunis par un job de synthèse qui garde le nom de check obligatoire `integration`. Répartition faite sur le nombre de tests et les images communes (MinIO, Keycloak), à ajuster sur les durées mesurées. Un échec n'arrête plus les solutions suivantes du groupe. La couverture d'intégration, non bloquante, est publiée par groupe et non plus fusionnée. La libération de disque n'est faite que pour le groupe qui construit MinIO.
+
+## Point d'arrêt 4 : Tasks 9 à 11
+
+Produit avec l'assistance d'une IA (Claude Code, trois délégués en parallèle : web patient ; portail pro et back-office ; mobile), à relire avant diffusion ; les libellés des écrans en particulier.
+
+### Règle d'idempotence des écrans (orchestrateur, au point d'arrêt 4)
+
+`IdempotencyFilter` conserve et rejoue les réponses 2xx et 4xx et libère les 5xx. Après un `409` `payment.appointment_not_ready`, ou tout autre `4xx` reçu du traitement, le nouvel essai prend une **nouvelle** `Idempotency-Key`. La même clé et le même corps ne sont gardés que si l'issue est inconnue ou la demande non traitée (réseau, délai dépassé, `5xx`, `401`, `429`, `idempotency.in_progress`). Le numéro payeur n'est dans aucune donnée persistée, même en empreinte. Appliqué au web patient, au remboursement du portail pro, à l'application Patient et aux E2E (clé neuve à chaque essai).
+
+### Task 9 : web patient, portail pro et back-office
+
+- **Web patient** : modes proposés, montant en ligne (acompte ou tarif entier), précision « L'acompte ne concerne que le paiement en ligne. », sort exact du montant ; sans `online`, écrans de l'itération 16. Quand les deux modes existent, aucun n'est présélectionné (décision du 28/12/2026, ci-dessous). `/rendez-vous/:id/paiement` (moyen de paiement en texte et pictogramme, numéro, compte à rebours depuis `holdRemainingSeconds`, attente, échec et nouvel essai, confirmation, paiement tardif, remboursements ; relecture toutes les 5 s, « Actualiser », refus hors connexion, carte dans un nouvel onglet) ; `/paiements` (« Mes paiements ») ; « Payer » au détail et dans la liste ; notifications `payment_failed` et `payment_refunded` liées au paiement ; bouton « Menu » sous 40rem ; effacement de `sessionStorage`, y compris à la déconnexion (jeton `AUTH_SESSION_END` de `shared`).
+- **Portail pro** : `/payments` (`establishment_admin`, `establishment_billing` ; filtres, détail, remboursement avec motif obligatoire et aide « aucune donnée de santé ») ; statut « En attente de paiement » dans l'agenda, rendez-vous annulable.
+- **Back-office** : `/payments` et `/payments/{id}` (alertes dont `refund_pending_too_long`, frais, commission, remboursements sans motif, journal des transitions) ; volet « Rendez-vous » de l'assistance, lu à la demande (« La consultation est journalisée. »). Le nom de l'établissement est lu par la route existante `supportGetEstablishments`. Les filtres `establishmentId` et `olderThanMinutes` ne sont pas exposés à l'écran.
+- Choix à relire : `formatXof` et les sévérités de statut sont dupliqués entre les deux applications  ; les montants étaient affichés en « XOF » (web) avant la décision du 28/12/2026 ; quitter la réservation après une issue inconnue efface la clé (le serveur refuse alors le doublon).
+
+### Task 10 : applications mobiles
+
+- **Patient** : choix « Payer en ligne » ou « Payer sur place » (aucun présélectionné), écran de paiement (`payment?appointmentId=`, relecture toutes les 3 s, horloge monotone, carte dans le navigateur du système, refus hors connexion et état marqué non à jour), « Mes paiements » (onglet Compte, première page de 100), détail (« Payer », sort exact du montant avant annulation). Un rendez-vous `pending_payment` n'entre pas dans la copie hors connexion. Manifeste Android : `<queries>` `VIEW` `http` et `https`.
+- **Pro** : raccourci « Prochain rendez-vous » (au plus 5 fenêtres de 42 jours, ouvre le jour en vue Jour) ; le statut « En attente de paiement » existait déjà.
+
+### Task 11 : jeu de recette et E2E
+
+- **`PaymentJourneyE2ETests`** : un seul test, pour tenir la durée. Deux paiements tardifs sont lancés d'abord ; pendant leur attente, échec puis nouvel essai avec un autre opérateur, confirmation (un seul SMS), déplacement, annulation remboursée. L'état « expiré » est lu auprès du serveur avant le paiement tardif ; les deux issues de D9 sont couvertes (créneau libre : confirmé ; créneau repris : remboursé). Si la pile a une retenue de plus de 3 minutes, le test échoue aussitôt avec les deux variables à poser.
+- **Variables** `HEALTHY_PAYMENT_HOLD_MINUTES` (15 par défaut) et `HEALTHY_SIMULATOR_LATE_SUCCESS_SECONDS` (960 par défaut), exposées dans `docker-compose.full.yml` sur des réglages existants (`Booking:PaymentHoldMinutes`, `Payment:Simulator:LateSuccessDelaySeconds`) ; 2 et 210 posés à la seule étape « Build and start the full stack » du job `e2e` (limite de 30 minutes inchangée) et dans `ci-local-wsl.sh` (accord de l'orchestrateur). Documentées dans `.env.example`, `CHAINE_CI_CD.md` et le README des E2E.
+- **Jeu de recette (D19)** : acte avec acompte chez `seed.pro05` (propre, pour ne pas heurter la limite de trois rendez-vous avec le praticien de référence), 30 % d'acompte sur l'établissement 2, compte `seed.billing` (`establishment_billing`, établissement 1), un paiement réussi (personne à charge), un remboursé, un en attente (numéro en `02`). Aucune écriture en base : le paiement en attente est signalé « ancien » 30 minutes après son premier chargement.
+- **TOTP** : le jeu s'arrête avant toute écriture, avec les comptes et la manière de retirer l'identifiant, si un compte auquel il se connecte à chaque passage a un second facteur. `seed.billing` n'est plus connecté après son invitation : un TOTP enregistré sur lui ne bloque pas le rechargement.
+
+### Tests écrits avant ou après le code
+
+Web patient : avant pour le paiement, la réservation en ligne, le détail, la liste, le menu, les notifications, la fiche, `AUTH_SESSION_END` et `sessionStorage` (état rouge non constaté par une exécution séparée) ; après pour « Mes paiements » et six cas de branches. Portail pro et back-office : écrits avec le code, aucun constaté rouge. Mobile : après le code, sauf `AgendaNextAppointmentTests` (avant, jamais exécuté en échec). E2E et jeu : après le code.
+
+### Tests existants modifiés
+
+Aucune assertion retirée ni affaiblie.
+
+| Fichier | Modification et justification |
+| --- | --- |
+| patient-web `route-breadcrumb.component.spec`, `app.routes.spec`, `shell.component.spec` | Nouvelles routes et liens (2 liens passent à 3, libellés « Menu » et « Mes paiements ») |
+| shared `auth.service.spec`, `auth.service.init.spec` | Cas ajoutés, champ `onAuthLogout` des doublures |
+| pro-portal `app.routes.spec`, `shell.component.spec`, `route-breadcrumb.component.spec`, `agenda.component.spec` | `/payments` et statut en attente |
+| back-office `app-breadcrumb.component.spec`, `support.service.spec`, `admin-shell.component.spec` | `/payments` et volet support (listes exactes complétées) |
+| Mobile `BookingScreensTests` | Routes `payment` et `payments`, test ajouté (ni conservation, ni saisie de carte, ni WebView) |
+| E2E `RecetteSeeder` (jeu) | Création d'un compte non praticien extraite en `EnsureStaffAccountAsync` ; contrôle du second facteur en tête de `RunAsync` |
+| E2E `BookingSeedTests` (jeu) | L'établissement sans paiement sur place attendait `not_bookable` ; avec le paiement en ligne activé (D6) il propose `paymentModes` = `["online"]`. L'ancienne assertion contredisait D6 ; la fiche non publiée reste contrôlée comme avant |
+
+### Défaut trouvé et corrigé
+
+Détail d'un rendez-vous (web patient) : les volets « Annuler » et « Déplacer » s'ouvraient hors de l'écran à 390 pixels (titre et message non visibles sans défilement). `openPanel` donne désormais le focus au titre du volet (`tabindex="-1"`) et l'amène à l'écran. Test rouge d'abord pour le focus (2 échecs) ; l'assertion de défilement a été ajoutée avec le correctif.
+
+### Contrôle visuel (390, 768, 1 280 pixels ; Edge, pile isolée)
+
+Vus : fiche, réservation, paiement (formulaire, échec, attente, réussi, remboursé), rendez-vous, détail en attente, volets d'annulation (390 et 1 280), « Mes paiements », notifications, menu ; portail pro (liste, détail, remboursement refusé et demandé, agenda) ; back-office (liste, détail, volet support). Aucun débordement horizontal de page signalé ; le focus revient au bouton « Menu » après Échap. Les écrans non vus à ce premier passage et les constats qui en bloquaient la clôture sont traités dans « Contrôle visuel complété » ci-dessous.
+
+### Validations (28/12/2026)
+
+| Contrôle | Résultat |
+| --- | --- |
+| `ng test --coverage` | shared 359/359 (lignes 99,31 %, branches 94,6 %) ; patient-web 571/571 (99,76 ; 100), après un premier passage avec un échec sur un test de recherche (5,1 s, poste chargé) ; pro-portal 485/485 (99,67 ; 100) ; backoffice 389/389 (92,1 ; 80,62) |
+| `ng build` (3 applications, production et development), `ng lint`, couleurs en dur (web, mobile) | OK |
+| Mobile | Core 698/698, architecture 80, couverture Core 98,3 % (seuil 98), `dotnet format` OK, APK Release Patient et Pro construites |
+| E2E | `dotnet format` OK ; tests du jeu sans pile 27/27 ; `PaymentJourneyE2ETests` réussi en 5 min 30 (retenue 2 min, succès tardif 210 s), au-dessus des 3 à 4 minutes visées : job `e2e` estimé à 22 minutes sur 30 ; `BookingJourneyE2ETests` 2/2 |
+| Jeu `Seed` | `PaymentSeedTests` réussi deux fois (7 min 52 puis 5 s) ; les cinq autres tests `Seed` 5/5 après correction de `BookingSeedTests` ; arrêt sur TOTP enregistré constaté |
+
+### Non vérifié
+
+Parcours et rendu sur téléphone (CT-17-004, 025, 026, raccourci Pro), ouverture réelle du navigateur, appels mobiles à la Gateway réelle, contrôle du trafic en clair de l'APK (job `mobile`) ; CI GitHub ; `ci-local.sh` non lancé ; `Category=Seed` non exécutée d'un seul tenant après la correction (limite de codes SMS) ; étapes du cahier non jouées une à une.
+
+### Décisions de l'utilisateur (28/12/2026)
+
+1. **« FCFA » partout** où un montant ou un libellé est lu, en français et en anglais, écrans antérieurs compris. `formatXof` et le tube `xof` sont dans `shared` (les deux copies des portails le réexportent) ; mobile : `{0:N0}`. API, contrat, noms `...Xof`, événements et clients générés inchangés. Notification affichait déjà « FCFA » (SMS, milliers séparés par une espace ASCII) : non modifiée. Contrôle : `git grep --untracked XOF` sur les sources d'interface, Notification et Payment, hors code généré, tests et commentaires `///` : aucune occurrence ; des tests gardent la règle (`i18n-currency.spec.ts`, `CurrencyDisplayTests`). Le code de devise de Billing (donnée, sans écran) reste `XOF`.
+2. **Aucun mode présélectionné** quand les deux sont proposés ; confirmer sans choix affiche « Choisissez un mode de paiement avant de confirmer. » sans appel au serveur (web : focus sur le choix ; mobile : bouton actif, message en tête). Un seul mode : aucune question. Les E2E envoient le mode à l'API : inchangés.
+
+### Corrections après relecture du point d'arrêt 4
+
+| Correction | Test constaté rouge |
+| --- | --- |
+| Un succès remplace l'erreur affichée et inversement (`NotificationService` partagé, donc les trois applications, qui avaient le même défaut) | `notification.service.spec` |
+| Volet « Rendez-vous » de l'assistance : cartes empilées sous 40rem, rôles de tableau explicites | `support-appointments.component.spec` |
+| Remboursement d'issue inconnue : paiement relu, saisie gardée, invitation à vérifier les remboursements | `payments.component.spec` |
+| Mobile : état « paiement tardif », relu jusqu'à confirmation ou remboursement | `PaymentViewModelTests` |
+| Web patient, 390 px : libellé du bouton « Ouvrir la page de paiement » rogné | Contrôle visuel (CSS, sans test) |
+
+### Tests existants modifiés (suite)
+
+| Fichier | Modification et justification |
+| --- | --- |
+| shared `notification.service.spec` (file d'attente) | Le second message passe d'`error` à `success` : une gravité opposée remplace désormais au lieu d'attendre ; la mise en file reste vérifiée. `FakeSnackBarRef` gagne `dismiss` |
+| patient-web `booking.component.spec` | « sur place présélectionné » devient « aucun présélectionné » ; le cas « sur place » coche désormais le mode (décision 2) |
+| patient-web, specs de montants (détail, réservation, paiement, fiche, carte de résultat, recherche, mes paiements) | Attentes « XOF » ou nombre brut remplacées par « N,NNN FCFA » (décision 1) |
+| Mobile `OnlineBookingViewModelTests` | `CanConfirm` vrai sans choix, message et aucun appel à la confirmation (décision 2) |
+
+### Contrôle visuel complété (Task 9, étape 4)
+
+`ng serve` (configuration production, pour lire `env.js`) et réponses d'API simulées dans le navigateur, rien de versionné. Vus à 390, 768 et 1 280 pixels : expiré, paiement tardif, attente par carte, « Mes paiements » vide, remboursement abouti côté patient, volets d'annulation, liste et détail, refus sans choix de mode, `fr` et `en` ; portail pro (liste, issue inconnue, succès après erreur, actes) ; back-office (liste, détail, volet support en cartes). Aucun débordement horizontal signalé. Corrigé après captures : bouton carte rogné ; « FCFA » détaché de son montant (espace insécable) ; code de rendez-vous et tarif coupés en deux (`nowrap`). **Étape 4 cochée.**
+
+Constats restants, non corrigés : sur un rendez-vous annulé ou expiré, l'écran de paiement affiche encore « Montant à payer » ; web patient à 390 : en-tête sur trois lignes ; bouton de fermeture du message flottant sous le texte à 390 ; antérieurs à l'itération : « 1 janvier », barre latérale du back-office en tête à 390, tableau des actes défilant à 390.
+
+### Validations après corrections et décisions
+
+| Contrôle | Résultat |
+| --- | --- |
+| `ng test --coverage` | shared 365/365 (lignes 99,32 %, branches 94,76 %) ; patient-web 574/574 (99,76 ; 100) ; pro-portal 490/490 (99,67 ; 100) ; backoffice 390/390 (92,09 ; 80,62) |
+| `ng build` (production et development), `ng lint`, couleurs en dur | OK |
+| Mobile | Core 701/701, architecture 83/83, couverture Core 98,3 % (seuil 98), `dotnet format` OK, APK Release Patient et Pro (0 erreur) |
+
+E2E non rejoués : ni leur code ni les services n'ont changé depuis les validations ci-dessus.
+
+**Correction de l'orchestrateur à la relecture du point d'arrêt 4** : l'écran de paiement (web patient et application Patient) annonçait « Montant à payer » même une fois le rendez-vous payé, annulé ou expiré. Le libellé devient « Montant » dès que rien n'est plus à payer (`amountDue`, `IsAmountDue`). Tests écrits d'abord et constatés rouges (4 cas de chaque côté), puis verts.
