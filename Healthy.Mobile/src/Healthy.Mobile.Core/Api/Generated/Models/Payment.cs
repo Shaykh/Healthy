@@ -54,7 +54,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string ProviderReference { get; set; }
 #endif
-        /// <summary>Pour les canaux qui exigent une page de paiement</summary>
+        /// <summary>Page de paiement de l&apos;agrégateur, pour les canaux qui en exigent une ; rendue **au patient seulement** (ou à son responsable) et tant que la transaction est ouverte (`initiated` ou `pending`) ; absente pour l&apos;établissement</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? RedirectUrl { get; set; }

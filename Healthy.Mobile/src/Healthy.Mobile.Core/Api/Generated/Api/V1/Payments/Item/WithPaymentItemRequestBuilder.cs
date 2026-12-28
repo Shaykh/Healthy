@@ -40,7 +40,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Item
         {
         }
         /// <summary>
-        /// Le patient (ou son responsable) lit un paiement de sa portée ; `establishment_billing` et `establishment_admin` lisent ceux de l&apos;établissement actif (`X-Establishment-Id`, requis pour un professionnel). `404` `payment.not_found` pour un paiement inconnu ou hors portée. L&apos;état rendu est celui du serveur (RG-061) : le retour d&apos;une page de redirection ne vaut jamais preuve. Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué.
+        /// Le patient (ou son responsable) lit un paiement de sa portée ; `establishment_billing` et `establishment_admin` lisent ceux de l&apos;établissement actif (`X-Establishment-Id`, requis pour un professionnel). `404` `payment.not_found` pour un paiement inconnu ou hors portée. L&apos;état rendu est celui du serveur (RG-061) : le retour d&apos;une page de redirection ne vaut jamais preuve. Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Selon l&apos;appelant : le patient (ou son responsable) reçoit `redirectUrl` tant que la transaction est ouverte, jamais le motif d&apos;un remboursement ; l&apos;établissement reçoit le motif (`refunds[].reason`), jamais `redirectUrl`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Payment"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -67,7 +67,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Item
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Payment>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Payment.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Le patient (ou son responsable) lit un paiement de sa portée ; `establishment_billing` et `establishment_admin` lisent ceux de l&apos;établissement actif (`X-Establishment-Id`, requis pour un professionnel). `404` `payment.not_found` pour un paiement inconnu ou hors portée. L&apos;état rendu est celui du serveur (RG-061) : le retour d&apos;une page de redirection ne vaut jamais preuve. Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué.
+        /// Le patient (ou son responsable) lit un paiement de sa portée ; `establishment_billing` et `establishment_admin` lisent ceux de l&apos;établissement actif (`X-Establishment-Id`, requis pour un professionnel). `404` `payment.not_found` pour un paiement inconnu ou hors portée. L&apos;état rendu est celui du serveur (RG-061) : le retour d&apos;une page de redirection ne vaut jamais preuve. Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Selon l&apos;appelant : le patient (ou son responsable) reçoit `redirectUrl` tant que la transaction est ouverte, jamais le motif d&apos;un remboursement ; l&apos;établissement reçoit le motif (`refunds[].reason`), jamais `redirectUrl`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

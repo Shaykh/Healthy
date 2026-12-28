@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Mine
         {
         }
         /// <summary>
-        /// Paiements du patient connecté et des personnes à sa charge dont il est responsable, du plus récent au plus ancien (US-063, hors reçu). `appointmentId` restreint à un rendez-vous : l&apos;écran de paiement retrouve ainsi l&apos;état réel après une fermeture (US-060 c3). `patientId` restreint à une personne : `404` `payment.patient_not_found` hors de cette portée (existence non révélée). Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Refus `400` `payment.invalid_query`.
+        /// Paiements du patient connecté et des personnes à sa charge dont il est responsable, du plus récent au plus ancien (US-063, hors reçu). `appointmentId` restreint à un rendez-vous : l&apos;écran de paiement retrouve ainsi l&apos;état réel après une fermeture (US-060 c3). `patientId` restreint à une personne : `404` `payment.patient_not_found` hors de cette portée (existence non révélée). Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Le motif d&apos;un remboursement manuel n&apos;est pas rendu ; `redirectUrl` ne l&apos;est que tant que la transaction est ouverte. Refus `400` `payment.invalid_query`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedPayments"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -63,7 +63,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Mine
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedPayments>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedPayments.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Paiements du patient connecté et des personnes à sa charge dont il est responsable, du plus récent au plus ancien (US-063, hors reçu). `appointmentId` restreint à un rendez-vous : l&apos;écran de paiement retrouve ainsi l&apos;état réel après une fermeture (US-060 c3). `patientId` restreint à une personne : `404` `payment.patient_not_found` hors de cette portée (existence non révélée). Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Refus `400` `payment.invalid_query`.
+        /// Paiements du patient connecté et des personnes à sa charge dont il est responsable, du plus récent au plus ancien (US-063, hors reçu). `appointmentId` restreint à un rendez-vous : l&apos;écran de paiement retrouve ainsi l&apos;état réel après une fermeture (US-060 c3). `patientId` restreint à une personne : `404` `payment.patient_not_found` hors de cette portée (existence non révélée). Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Le motif d&apos;un remboursement manuel n&apos;est pas rendu ; `redirectUrl` ne l&apos;est que tant que la transaction est ouverte. Refus `400` `payment.invalid_query`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -91,7 +91,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Mine
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Mine.MineRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Paiements du patient connecté et des personnes à sa charge dont il est responsable, du plus récent au plus ancien (US-063, hors reçu). `appointmentId` restreint à un rendez-vous : l&apos;écran de paiement retrouve ainsi l&apos;état réel après une fermeture (US-060 c3). `patientId` restreint à une personne : `404` `payment.patient_not_found` hors de cette portée (existence non révélée). Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Refus `400` `payment.invalid_query`.
+        /// Paiements du patient connecté et des personnes à sa charge dont il est responsable, du plus récent au plus ancien (US-063, hors reçu). `appointmentId` restreint à un rendez-vous : l&apos;écran de paiement retrouve ainsi l&apos;état réel après une fermeture (US-060 c3). `patientId` restreint à une personne : `404` `payment.patient_not_found` hors de cette portée (existence non révélée). Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Le motif d&apos;un remboursement manuel n&apos;est pas rendu ; `redirectUrl` ne l&apos;est que tant que la transaction est ouverte. Refus `400` `payment.invalid_query`.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class MineRequestBuilderGetQueryParameters 

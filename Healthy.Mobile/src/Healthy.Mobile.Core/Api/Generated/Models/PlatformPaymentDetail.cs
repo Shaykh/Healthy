@@ -77,14 +77,6 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string ProviderReference { get; set; }
 #endif
-        /// <summary>Pour les canaux qui exigent une page de paiement</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public string? RedirectUrl { get; set; }
-#nullable restore
-#else
-        public string RedirectUrl { get; set; }
-#endif
         /// <summary>Cumul des remboursements aboutis (XOF)</summary>
         public int? RefundedAmountXof { get; set; }
         /// <summary>The refunds property</summary>
@@ -146,7 +138,6 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "provider", n => { Provider = n.GetStringValue(); } },
                 { "providerFeeXof", n => { ProviderFeeXof = n.GetIntValue(); } },
                 { "providerReference", n => { ProviderReference = n.GetStringValue(); } },
-                { "redirectUrl", n => { RedirectUrl = n.GetStringValue(); } },
                 { "refundedAmountXof", n => { RefundedAmountXof = n.GetIntValue(); } },
                 { "refunds", n => { Refunds = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Refund>(global::Healthy.Mobile.Core.Api.Generated.Models.Refund.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentStatus>(); } },
@@ -176,7 +167,6 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteStringValue("provider", Provider);
             writer.WriteIntValue("providerFeeXof", ProviderFeeXof);
             writer.WriteStringValue("providerReference", ProviderReference);
-            writer.WriteStringValue("redirectUrl", RedirectUrl);
             writer.WriteIntValue("refundedAmountXof", RefundedAmountXof);
             writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Refund>("refunds", Refunds);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentStatus>("status", Status);

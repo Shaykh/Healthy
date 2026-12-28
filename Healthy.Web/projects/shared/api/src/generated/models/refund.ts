@@ -13,5 +13,10 @@ export interface Refund {
   createdAt: string;
   id: string;
   paymentId: string;
+
+  /**
+   * Motif saisi d'un remboursement manuel ; rendu **aux rôles de l'établissement actif seulement** (`getPayment`, `listEstablishmentPayments`, `refundPayment`) ; absent pour le patient et en supervision ; jamais dans un événement, un journal ni un SMS
+   */
+  reason?: string;
   status: 'requested' | 'pending' | 'succeeded' | 'failed';
 }

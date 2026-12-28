@@ -62,11 +62,6 @@ export interface PlatformPaymentDetail {
   providerReference?: string;
 
   /**
-   * Pour les canaux qui exigent une page de paiement
-   */
-  redirectUrl?: string;
-
-  /**
    * Cumul des remboursements aboutis (XOF)
    */
   refundedAmountXof: number;

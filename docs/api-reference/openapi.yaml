@@ -847,7 +847,7 @@ paths:
       operationId: listPlatformPayments
       summary: Superviser les paiements de la plateforme (statuts, alertes)
       description: |-
-        Paiements de toute la plateforme avec leurs alertes, lus par des vues en lecture seule **sans nom de patient** (US-069, D15). Alertes : `pending_too_long` (en attente depuis plus de 30 minutes, RG-070), `refund_failed` (remboursement en échec après trois essais), `success_not_applied` (paiement encaissé que le rendez-vous n'a pas pu appliquer et dont le remboursement n'a pas abouti). Les transitions se lisent au détail (`getPlatformPayment`). Refus `400` `payment.invalid_query`.
+        Paiements de toute la plateforme avec leurs alertes, lus par des vues en lecture seule **sans nom de patient** (US-069, D15). Alertes : `pending_too_long` (en attente depuis plus de 30 minutes, RG-070), `refund_failed` (remboursement en échec après trois essais), `success_not_applied` (paiement encaissé que le rendez-vous n'a pas pu appliquer et dont le remboursement n'a pas abouti). Les transitions se lisent au détail (`getPlatformPayment`). Ni `redirectUrl` ni motif de remboursement. Refus `400` `payment.invalid_query`.
       tags:
       - Administration
       x-service: Payment
@@ -902,7 +902,7 @@ paths:
       operationId: getPlatformPayment
       summary: Consulter le détail d'un paiement en supervision (transitions, remboursements)
       description: |-
-        Détail d'un paiement pour l'exploitant : alertes, frais de l'agrégateur, commission, remboursements et journal des transitions non modifiable avec leur source (RG-069, RG-071, D15) ; aucun nom de patient, numéro payeur masqué. `404` `payment.not_found`. Chaque consultation est journalisée (`payment.admin-action-recorded`, action `view-payment`).
+        Détail d'un paiement pour l'exploitant : alertes, frais de l'agrégateur, commission, remboursements et journal des transitions non modifiable avec leur source (RG-069, RG-071, D15) ; aucun nom de patient, numéro payeur masqué, ni `redirectUrl` ni motif de remboursement. `404` `payment.not_found`. Chaque consultation est journalisée (`payment.admin-action-recorded`, action `view-payment`).
       tags:
       - Administration
       x-service: Payment
@@ -2264,6 +2264,8 @@ paths:
       description: |-
         Le patient (ou son responsable) annule sans condition de délai : au-delà de `cancellableFreeUntil` (RG-036) l'annulation reste possible et le client affiche avant confirmation le sort du montant payé. Un professionnel de l'établissement actif (`X-Establishment-Id` ; `practitioner`, `replacement`, `secretary`, `reception`) annule un rendez-vous de son établissement depuis l'agenda (D9) : `cancelledBy = establishment`, SMS au patient (RG-038). La période occupée est supprimée dans la même transaction (le créneau redevient public) ; publie `appointment.cancelled.v2` et, si un inscrit de la liste d'attente correspond, `appointment.slot-released` (D12). Un rendez-vous `pending_payment` s'annule de la même façon.
 
+        **Notification** : `appointment.cancelled.v2` porte `WasConfirmed` (faux si le rendez-vous était `pending_payment`). Si le rendez-vous n'a jamais été confirmé **et** que le patient l'annule, seule une notification de l'application est créée, sans SMS ; dans tous les autres cas, annulation par l'établissement d'un rendez-vous en attente comprise, SMS et application.
+
         **Remboursement** (D10, RG-064) : il est automatique et asynchrone (Payment, sur `appointment.cancelled.v2`). Le champ `RefundEligible` de l'événement n'est faux que si le **patient** annule **hors délai** un rendez-vous payé par **acompte** : l'acompte est alors retenu. Tout autre cas rembourse le reste dû, y compris un tarif entier annulé tard. La suppression du compte suit la règle du patient. Sans paiement en ligne, l'annulation n'entraîne aucun frais.
 
         `reason` : texte libre facultatif (500 caractères au plus), conservé avec le rendez-vous et lisible par le patient et l'établissement seulement ; jamais publié dans un événement, écrit dans un journal ni envoyé par SMS (RG-039) ; le client invite à n'y indiquer aucune information médicale. Refus `400` `appointment.invalid_cancellation` : motif de plus de 500 caractères ; `409` `appointment.invalid_transition` : rendez-vous déjà annulé, expiré, terminé, absent ou passé (RG-041), ou modifié au même moment par une autre demande ; `404` `appointment.not_found` : inconnu ou hors portée.
@@ -2920,7 +2922,7 @@ paths:
       operationId: initiatePayment
       summary: Initier le paiement en ligne d'un rendez-vous (Mobile Money, carte)
       description: |-
-        Initie le paiement en ligne d'un rendez-vous `pending_payment`, pour soi ou pour un proche (US-060, US-063). **Le montant vient toujours du serveur** (celui figé sur le rendez-vous, D5) : la demande n'en porte aucun. `Idempotency-Key` obligatoire. La réponse rend la transaction `initiated` ou `pending` ; un refus immédiat de l'agrégateur rend `201` avec `status = failed` et `failureReason`. Pour `card`, `redirectUrl` désigne la page de l'agrégateur, seul endroit où la carte est saisie (hôte vérifié, D13). Le numéro payeur est transmis à l'agrégateur puis **conservé masqué seulement** (D13). La réussite n'est acquise qu'après notification signée **et** vérification serveur (RG-061) : le client suit l'état par `getPayment`.
+        Initie le paiement en ligne d'un rendez-vous `pending_payment`, pour soi ou pour un proche (US-060, US-063). **Le montant vient toujours du serveur** (celui figé sur le rendez-vous, D5) : la demande n'en porte aucun. `Idempotency-Key` obligatoire. La réponse rend la transaction `initiated` ou `pending` ; un refus immédiat de l'agrégateur rend `201` avec `status = failed` et `failureReason`. Pour `card`, `redirectUrl` désigne la page de l'agrégateur, seul endroit où la carte est saisie (hôte vérifié, D13). `redirectUrl` n'est rendue qu'au patient, tant que la transaction est ouverte. Le numéro payeur est transmis à l'agrégateur puis **conservé masqué seulement** (D13). La réussite n'est acquise qu'après notification signée **et** vérification serveur (RG-061) : le client suit l'état par `getPayment`.
 
         Au plus une transaction ouverte et une réussie par rendez-vous (D8, RG-062) ; après un échec, une nouvelle demande, avec un autre opérateur si besoin, tant que le créneau est retenu.
 
@@ -2959,7 +2961,7 @@ paths:
       operationId: listEstablishmentPayments
       summary: Lister les paiements de l'établissement actif
       description: |-
-        Paiements en ligne des rendez-vous de l'établissement actif, du plus récent au plus ancien (US-068). Filtres facultatifs combinables. Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Refus `400` `payment.invalid_query` : filtre inconnu ou `to` avant `from`.
+        Paiements en ligne des rendez-vous de l'établissement actif, du plus récent au plus ancien (US-068). Filtres facultatifs combinables. Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Le motif (`reason`) d'un remboursement manuel est rendu ; `redirectUrl` ne l'est pas. Refus `400` `payment.invalid_query` : filtre inconnu ou `to` avant `from`.
       tags:
       - Paiements
       x-service: Payment
@@ -3009,7 +3011,7 @@ paths:
       operationId: listMyPayments
       summary: Lister mes paiements en ligne et ceux de mes proches
       description: |-
-        Paiements du patient connecté et des personnes à sa charge dont il est responsable, du plus récent au plus ancien (US-063, hors reçu). `appointmentId` restreint à un rendez-vous : l'écran de paiement retrouve ainsi l'état réel après une fermeture (US-060 c3). `patientId` restreint à une personne : `404` `payment.patient_not_found` hors de cette portée (existence non révélée). Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Refus `400` `payment.invalid_query`.
+        Paiements du patient connecté et des personnes à sa charge dont il est responsable, du plus récent au plus ancien (US-063, hors reçu). `appointmentId` restreint à un rendez-vous : l'écran de paiement retrouve ainsi l'état réel après une fermeture (US-060 c3). `patientId` restreint à une personne : `404` `payment.patient_not_found` hors de cette portée (existence non révélée). Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Le motif d'un remboursement manuel n'est pas rendu ; `redirectUrl` ne l'est que tant que la transaction est ouverte. Refus `400` `payment.invalid_query`.
       tags:
       - Paiements
       x-service: Payment
@@ -3050,7 +3052,7 @@ paths:
       operationId: getPayment
       summary: Consulter l'état d'un paiement
       description: |-
-        Le patient (ou son responsable) lit un paiement de sa portée ; `establishment_billing` et `establishment_admin` lisent ceux de l'établissement actif (`X-Establishment-Id`, requis pour un professionnel). `404` `payment.not_found` pour un paiement inconnu ou hors portée. L'état rendu est celui du serveur (RG-061) : le retour d'une page de redirection ne vaut jamais preuve. Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué.
+        Le patient (ou son responsable) lit un paiement de sa portée ; `establishment_billing` et `establishment_admin` lisent ceux de l'établissement actif (`X-Establishment-Id`, requis pour un professionnel). `404` `payment.not_found` pour un paiement inconnu ou hors portée. L'état rendu est celui du serveur (RG-061) : le retour d'une page de redirection ne vaut jamais preuve. Aucune transition détaillée, aucun frais ni commission ; numéro payeur masqué. Selon l'appelant : le patient (ou son responsable) reçoit `redirectUrl` tant que la transaction est ouverte, jamais le motif d'un remboursement ; l'établissement reçoit le motif (`refunds[].reason`), jamais `redirectUrl`.
       tags:
       - Paiements
       x-service: Payment
@@ -3127,7 +3129,7 @@ paths:
       operationId: refundPayment
       summary: Rembourser tout ou partie d'un paiement
       description: |-
-        Remboursement manuel, total ou partiel, d'un paiement réussi de l'établissement actif (US-068, RG-072, D11). `Idempotency-Key` obligatoire. Le cumul des remboursements (hors échecs) ne dépasse jamais le montant payé, vérifié sous verrou. Il **n'annule pas** le rendez-vous. Le remboursement est `requested`, puis `pending` chez l'agrégateur, puis `succeeded` ou `failed` (trois essais, puis signalement en supervision). Le paiement ne passe à `refunded` qu'au remboursement total abouti. `reason` est obligatoire, conservé, jamais publié dans un événement ni écrit dans un journal ; l'aide de saisie demande de n'y mettre aucune donnée de santé.
+        Remboursement manuel, total ou partiel, d'un paiement réussi de l'établissement actif (US-068, RG-072, D11). `Idempotency-Key` obligatoire. Le cumul des remboursements (hors échecs) ne dépasse jamais le montant payé, vérifié sous verrou. Il **n'annule pas** le rendez-vous. Le remboursement est `requested`, puis `pending` chez l'agrégateur, puis `succeeded` ou `failed` (trois essais, puis signalement en supervision). Le paiement ne passe à `refunded` qu'au remboursement total abouti. `reason` est obligatoire, conservé, jamais publié dans un événement ni écrit dans un journal ; l'aide de saisie demande de n'y mettre aucune donnée de santé. La réponse rend le motif à l'établissement ; il n'est rendu ni au patient ni à la supervision.
 
         Refus : `400` `payment.invalid_refund` (montant nul ou négatif, motif absent ou de plus de 500 caractères) ; `404` `payment.not_found` ; `409` `payment.not_refundable` (paiement non réussi ou déjà remboursé en totalité), `payment.refund_exceeds_balance` (montant supérieur au reste remboursable).
       tags:
@@ -3311,7 +3313,7 @@ paths:
     get:
       operationId: listMyNotifications
       summary: Lister mes notifications
-      description: 'Notifications de l''application du patient connecté (US-046), de la plus récente à la plus ancienne. Chaque SMS envoyé crée une notification de même contenu ; l''échec d''un paiement (`payment_failed`) et l''expiration d''un rendez-vous (`appointment_expired`) ne sont notifiés que dans l''application, sans SMS ; le remboursement abouti (`payment_refunded`) l''est par SMS et dans l''application, non désactivable (D12) ; `kind` et `appointmentId` (ou `waitlistOfferId`) permettent au client d''ouvrir le rendez-vous ou l''offre concerné. Les notifications destinées au responsable d''une personne à charge (RG-039) sont celles du responsable.'
+      description: 'Notifications de l''application du patient connecté (US-046), de la plus récente à la plus ancienne. Chaque SMS envoyé crée une notification de même contenu ; l''échec d''un paiement (`payment_failed`) et l''expiration d''un rendez-vous (`appointment_expired`) ne sont notifiés que dans l''application, sans SMS ; le remboursement abouti (`payment_refunded`) l''est par SMS et dans l''application, non désactivable (D12) ; `kind` et `appointmentId` (ou `waitlistOfferId`) permettent au client d''ouvrir le rendez-vous ou l''offre concerné. L''annulation par le patient d''un rendez-vous jamais confirmé (`appointment_cancelled`) est elle aussi notifiée dans l''application seulement. Les notifications destinées au responsable d''une personne à charge (RG-039) sont celles du responsable.'
       tags:
       - Notifications
       x-service: Notification
@@ -5475,7 +5477,7 @@ components:
           type: string
         redirectUrl:
           type: string
-          description: Pour les canaux qui exigent une page de paiement
+          description: 'Page de paiement de l''agrégateur, pour les canaux qui en exigent une ; rendue **au patient seulement** (ou à son responsable) et tant que la transaction est ouverte (`initiated` ou `pending`) ; absente pour l''établissement'
         createdAt:
           type: string
           format: date-time
@@ -5550,9 +5552,6 @@ components:
           description: 'Numéro payeur masqué (D13), jamais le numéro complet ; absent pour `card`'
         providerReference:
           type: string
-        redirectUrl:
-          type: string
-          description: Pour les canaux qui exigent une page de paiement
         createdAt:
           type: string
           format: date-time
@@ -5649,9 +5648,6 @@ components:
           description: 'Numéro payeur masqué (D13), jamais le numéro complet ; absent pour `card`'
         providerReference:
           type: string
-        redirectUrl:
-          type: string
-          description: Pour les canaux qui exigent une page de paiement
         createdAt:
           type: string
           format: date-time
@@ -5773,6 +5769,10 @@ components:
           - failed
         cause:
           $ref: '#/components/schemas/RefundCause'
+        reason:
+          type: string
+          maxLength: 500
+          description: 'Motif saisi d''un remboursement manuel ; rendu **aux rôles de l''établissement actif seulement** (`getPayment`, `listEstablishmentPayments`, `refundPayment`) ; absent pour le patient et en supervision ; jamais dans un événement, un journal ni un SMS'
         createdAt:
           type: string
           format: date-time

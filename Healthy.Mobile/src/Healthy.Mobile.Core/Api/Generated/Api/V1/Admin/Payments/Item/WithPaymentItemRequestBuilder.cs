@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Admin.Payments.Item
         {
         }
         /// <summary>
-        /// Détail d&apos;un paiement pour l&apos;exploitant : alertes, frais de l&apos;agrégateur, commission, remboursements et journal des transitions non modifiable avec leur source (RG-069, RG-071, D15) ; aucun nom de patient, numéro payeur masqué. `404` `payment.not_found`. Chaque consultation est journalisée (`payment.admin-action-recorded`, action `view-payment`).
+        /// Détail d&apos;un paiement pour l&apos;exploitant : alertes, frais de l&apos;agrégateur, commission, remboursements et journal des transitions non modifiable avec leur source (RG-069, RG-071, D15) ; aucun nom de patient, numéro payeur masqué, ni `redirectUrl` ni motif de remboursement. `404` `payment.not_found`. Chaque consultation est journalisée (`payment.admin-action-recorded`, action `view-payment`).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PlatformPaymentDetail"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -61,7 +61,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Admin.Payments.Item
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PlatformPaymentDetail>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PlatformPaymentDetail.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Détail d&apos;un paiement pour l&apos;exploitant : alertes, frais de l&apos;agrégateur, commission, remboursements et journal des transitions non modifiable avec leur source (RG-069, RG-071, D15) ; aucun nom de patient, numéro payeur masqué. `404` `payment.not_found`. Chaque consultation est journalisée (`payment.admin-action-recorded`, action `view-payment`).
+        /// Détail d&apos;un paiement pour l&apos;exploitant : alertes, frais de l&apos;agrégateur, commission, remboursements et journal des transitions non modifiable avec leur source (RG-069, RG-071, D15) ; aucun nom de patient, numéro payeur masqué, ni `redirectUrl` ni motif de remboursement. `404` `payment.not_found`. Chaque consultation est journalisée (`payment.admin-action-recorded`, action `view-payment`).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

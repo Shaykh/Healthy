@@ -45,6 +45,7 @@ stateDiagram-v2
 - Une transaction passe à `refunded` seulement quand le **remboursement total a abouti** ; un partiel la laisse `succeeded` avec un montant remboursé cumulé.
 - Un succès reçu pour une transaction déjà `failed` (après un nouvel essai, par exemple) ne change pas son statut : il est inscrit au journal des transitions (entrée dédiée `late_success`) et un **remboursement intégral** est créé et rattaché (D8). L'index « une réussie par rendez-vous » n'est ainsi jamais heurté.
 - Remboursement : `requested`, `pending`, `succeeded` ou `failed` ; trois essais, puis signalement en supervision (D11).
+- Le motif d'un remboursement manuel est relu par les rôles de l'établissement actif seulement ; ni le patient ni la supervision ne le reçoivent, et il ne figure jamais dans un événement, un journal ni un SMS.
 
 ## 4. User stories
 
@@ -98,6 +99,7 @@ stateDiagram-v2
 **Couvre** : FIN-012, ETA-017, ADM-012 · **Règles** : RG-064, RG-072 · **Politique** : POL-162 · **Contrats** : `listEstablishmentPayments`, `refundPayment` · `payment.refunded`
 **Critères d'acceptation**
 - Étant donné un paiement de 15 000 FCFA, quand je demande un remboursement de 20 000 FCFA, alors c'est refusé.
+- Étant donné un remboursement manuel avec un motif, quand l'établissement rouvre le paiement, alors il lit le motif ; le patient, lui, ne le voit pas.
 
 ### US-069 — Superviser les paiements de la plateforme
 **En tant qu'**administrateur **je veux** suivre les transactions, les échecs et les paiements en attente **afin de** détecter un incident ou une fraude.

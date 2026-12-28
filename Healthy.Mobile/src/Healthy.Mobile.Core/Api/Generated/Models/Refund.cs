@@ -26,6 +26,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public Guid? Id { get; set; }
         /// <summary>The paymentId property</summary>
         public Guid? PaymentId { get; set; }
+        /// <summary>Motif saisi d&apos;un remboursement manuel ; rendu **aux rôles de l&apos;établissement actif seulement** (`getPayment`, `listEstablishmentPayments`, `refundPayment`) ; absent pour le patient et en supervision ; jamais dans un événement, un journal ni un SMS</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Reason { get; set; }
+#nullable restore
+#else
+        public string Reason { get; set; }
+#endif
         /// <summary>The status property</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.Refund_status? Status { get; set; }
         /// <summary>
@@ -59,6 +67,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "createdAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "paymentId", n => { PaymentId = n.GetGuidValue(); } },
+                { "reason", n => { Reason = n.GetStringValue(); } },
                 { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Refund_status>(); } },
             };
         }
@@ -75,6 +84,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteDateTimeOffsetValue("createdAt", CreatedAt);
             writer.WriteGuidValue("id", Id);
             writer.WriteGuidValue("paymentId", PaymentId);
+            writer.WriteStringValue("reason", Reason);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Refund_status>("status", Status);
             writer.WriteAdditionalData(AdditionalData);
         }

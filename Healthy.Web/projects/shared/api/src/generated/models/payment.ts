@@ -39,7 +39,7 @@ export interface Payment {
   providerReference?: string;
 
   /**
-   * Pour les canaux qui exigent une page de paiement
+   * Page de paiement de l'agrégateur, pour les canaux qui en exigent une ; rendue **au patient seulement** (ou à son responsable) et tant que la transaction est ouverte (`initiated` ou `pending`) ; absente pour l'établissement
    */
   redirectUrl?: string;
 
