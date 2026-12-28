@@ -82,7 +82,7 @@ public sealed class CancelAppointmentCommandHandler(
                 }
             }
 
-            outcome = Result.Success(appointment.ToResponse());
+            outcome = Result.Success(appointment.ToResponse(now));
 
             await recalculator.TryRecomputeAsync(appointment.ProfessionalId, cancellationToken);
         }

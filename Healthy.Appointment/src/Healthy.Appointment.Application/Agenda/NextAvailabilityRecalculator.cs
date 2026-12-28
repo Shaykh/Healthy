@@ -1,4 +1,6 @@
+using Healthy.Appointment.Application.Booking;
 using Healthy.Appointment.Domain.Agenda;
+using Healthy.Appointment.Domain.Booking;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Establishments;
@@ -22,6 +24,7 @@ public sealed class NextAvailabilityRecalculator(
     IOutboxWriter outbox,
     IUnitOfWork unitOfWork,
     IOptions<AgendaOptions> options,
+    IOptions<BookingOptions> booking,
     TimeProvider clock,
     ILogger<NextAvailabilityRecalculator> logger) : INextAvailabilityRecalculator
 {
@@ -119,13 +122,15 @@ public sealed class NextAvailabilityRecalculator(
             return none;
 
         var settings = await repository.GetSettingsAsync(cancellationToken);
-        // D5 : sans paiement sur place, l'établissement n'est pas réservable en ligne.
-        if (settings is not null && (settings.IsSuspendedAt(now) || !settings.OnSitePaymentAllowed))
+        if (settings is not null && settings.IsSuspendedAt(now))
             return none;
 
         var horizonDays = settings?.BookingHorizonDays ?? SlotCalculator.DefaultHorizonDays;
         var noticeHours = settings?.MinimumNoticeHours ?? SlotCalculator.DefaultMinimumNoticeHours;
-        var acts = await repository.ListActsAsync(professionalId, cancellationToken);
+        // D6 : seuls comptent les actes pour lesquels un mode de paiement est proposé (règle unique).
+        var acts = (await repository.ListActsAsync(professionalId, cancellationToken))
+            .Where(a => PaymentModeRule.For(a.FeeXof, a.DepositXof, settings, booking.Value.OnlinePaymentEnabled).Any)
+            .ToList();
         var occupied = (await windows.ListOccupiedPeriodsAsync(professionalId, now, now.AddDays(horizonDays + 1), cancellationToken)).ToList();
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
 

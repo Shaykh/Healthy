@@ -52,7 +52,7 @@ public sealed class BookingWorld
     {
         Appointments = new FakeAppointmentRepository(Agenda.Context);
         Dispatcher = new RoutingDomainEventDispatcher(Agenda.Outbox, Loggers);
-        Planner = new BookingPlanner(Agenda.Windows, Agenda.Repository, Listings, Agenda.Context, Agenda.Options, Agenda.Clock);
+        Planner = new BookingPlanner(Agenda.Windows, Agenda.Repository, Listings, Agenda.Context, Agenda.Options, Agenda.Booking, Agenda.Clock);
         Offers = new WaitlistOfferService(Waitlist, Planner, Agenda.Outbox, Agenda.Clock);
         Guardianships.Add(Patient, Dependent);
         foreach (var patient in new[] { Patient, Dependent, Stranger })
@@ -98,7 +98,7 @@ public sealed class BookingWorld
     }
 
     public BookAppointmentCommandHandler BookHandler() => new(
-        User, Guard, EligibilityChecks, Planner, Appointments, Agenda.Repository, Waitlist, PatientLock, Agenda.Context, Dispatcher, Agenda.UnitOfWork, Agenda.Recalculator, Agenda.Clock,
+        User, Guard, EligibilityChecks, Planner, Appointments, Agenda.Repository, Waitlist, PatientLock, Agenda.Context, Dispatcher, Agenda.UnitOfWork, Agenda.Recalculator, Agenda.Booking, Agenda.Clock,
         new Microsoft.Extensions.Logging.Logger<BookAppointmentCommandHandler>(Loggers));
 
     public CancelAppointmentCommandHandler CancelHandler() => new(

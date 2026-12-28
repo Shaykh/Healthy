@@ -27,6 +27,8 @@ public sealed class AppointmentCancelledEventHandler(IOutboxWriter outbox, ILogg
                 SiteId = domainEvent.SiteId,
                 Start = domainEvent.Start,
                 CancelledBy = domainEvent.CancelledBy,
+                RefundEligible = domainEvent.RefundEligible,
+                WasConfirmed = domainEvent.WasConfirmed,
                 EstablishmentId = domainEvent.EstablishmentId,
                 OccurredOn = domainEvent.OccurredOn
             },

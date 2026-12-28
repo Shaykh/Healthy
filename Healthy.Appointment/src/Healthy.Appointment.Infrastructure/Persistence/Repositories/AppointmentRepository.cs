@@ -72,6 +72,18 @@ public sealed class AppointmentRepository(AppointmentDbContext context) : IAppoi
             .Select(a => a.EstablishmentId).Distinct().ToListAsync(cancellationToken);
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<(Guid AppointmentId, Guid EstablishmentId)>> ListExpiredHoldsAsync(DateTime now, int batchSize, CancellationToken cancellationToken = default)
+    {
+        var due = await context.Appointments.IgnoreQueryFilters()
+            .Where(a => a.Status == AppointmentStatus.PendingPayment && a.HoldExpiresAt <= now)
+            .OrderBy(a => a.HoldExpiresAt)
+            .Take(batchSize)
+            .Select(a => new { a.Id, a.EstablishmentId })
+            .ToListAsync(cancellationToken);
+        return due.Select(a => (a.Id, a.EstablishmentId)).ToList();
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<AppointmentAggregate>> ListUpcomingActiveAsync(Guid? professionalId, DateTime now, CancellationToken cancellationToken = default)
     {
         var query = context.Appointments.Where(a => Active.Contains(a.Status) && a.Start > now);

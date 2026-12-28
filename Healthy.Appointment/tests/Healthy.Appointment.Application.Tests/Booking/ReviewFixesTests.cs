@@ -225,7 +225,7 @@ public sealed class ReviewFixesTests
         if (reader == "secretary")
             _w.AsStaff(reader);
 
-        var detail = await new GetAppointmentQueryHandler(_w.User, _w.Guard, _w.Appointments).HandleAsync(new GetAppointmentQuery(a.Id), CancellationToken.None);
+        var detail = await new GetAppointmentQueryHandler(_w.User, _w.Guard, _w.Appointments, _w.Agenda.Clock).HandleAsync(new GetAppointmentQuery(a.Id), CancellationToken.None);
         var list = await new ListMyAppointmentsQueryHandler(new TestPatientUser(_w.Patient), _w.Guard, _w.Guardianships, _w.Appointments, _w.Agenda.Clock)
             .HandleAsync(new ListMyAppointmentsQuery("past", null), CancellationToken.None);
 

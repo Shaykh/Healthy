@@ -1,5 +1,6 @@
 using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Commands.AddSite;
+using Healthy.Directory.Application.Commands.PublishSettings;
 using Healthy.Directory.Application.Commands.PublishSites;
 using Healthy.Directory.Application.Commands.UpdateEstablishmentSettings;
 using Healthy.Directory.Application.Commands.UpsertReferential;
@@ -124,6 +125,30 @@ public sealed class SiteSettingsAndReferentialCommandTests
         _fakes.Enqueued.Select(e => ((SiteChangedIntegrationEvent)e.Event).EstablishmentId).ShouldBe([first.Id, first.Id, second.Id], ignoreOrder: true);
         _fakes.ContextsUsed.ShouldBe([first.Id, second.Id], ignoreOrder: true);
         _fakes.UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task Given_TwoEstablishments_When_PublishingSettings_Then_TheCurrentVersionOfEachIsRepublishedUnchanged()
+    {
+        var first = Fakes.Draft();
+        var second = Fakes.Draft();
+        var current = EstablishmentSettings.CreateNext(EstablishmentSettings.CreateDefault(first.Id, Fakes.Now), 60, 2, 24, false, 30, ["PT2H"], null, Fakes.Now).Value;
+        _fakes.Repository.Setup(r => r.GetCurrentSettingsAsync(first.Id, It.IsAny<CancellationToken>())).ReturnsAsync(current);
+        var summaries = new Mock<IAdminEstablishmentSearchReader>();
+        summaries.Setup(r => r.SearchAsync(string.Empty, int.MaxValue, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new EstablishmentSummaryResponse(first.Id, "E1", "clinic", "draft"), new EstablishmentSummaryResponse(second.Id, "E2", "clinic", "draft")]);
+        var handler = new PublishSettingsCommandHandler(summaries.Object, _fakes.Context.Object, _fakes.Repository.Object, _fakes.Outbox, _fakes.UnitOfWork.Object, TimeProvider.System);
+
+        var result = await handler.HandleAsync(new PublishSettingsCommand(), CancellationToken.None);
+
+        result.Value.ShouldBe(1); // le second n'a pas de paramètres enregistrés
+        var enqueued = _fakes.Enqueued.ShouldHaveSingleItem();
+        enqueued.RoutingKey.ShouldBe("directory.establishment-settings-changed");
+        var published = enqueued.Event.ShouldBeOfType<EstablishmentSettingsChangedIntegrationEvent>();
+        published.EstablishmentId.ShouldBe(first.Id);
+        published.Version.ShouldBe(2);
+        published.Settings.DepositPercent.ShouldBe(30);
+        published.Settings.OnSitePaymentAllowed.ShouldBeFalse();
     }
 
     [Fact]

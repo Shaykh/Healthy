@@ -1,4 +1,5 @@
 using Healthy.Appointment.Application.Agenda;
+using Healthy.Appointment.Application.Booking;
 using Healthy.Appointment.Application.DTOs;
 using Healthy.Appointment.Application.Mappings;
 using Healthy.Appointment.Domain.Agenda;
@@ -28,6 +29,7 @@ public sealed class ListAvailableSlotsQueryHandler(
     IListingRepository listings,
     IEstablishmentContextAccessor contextAccessor,
     IOptions<AgendaOptions> options,
+    IOptions<BookingOptions> booking,
     TimeProvider clock) : IQueryHandler<ListAvailableSlotsQuery, Result<IReadOnlyList<SlotResponse>>>
 {
     private const int DefaultWindowDays = 7;
@@ -85,7 +87,10 @@ public sealed class ListAvailableSlotsQueryHandler(
                 if (await listings.GetAsync(ListingEntry.EstablishmentKind, establishmentId, cancellationToken) is not { Published: true })
                     continue;
                 var settings = await repository.GetSettingsAsync(cancellationToken);
-                if (settings is not null && (settings.IsSuspendedAt(now) || !settings.OnSitePaymentAllowed))
+                if (settings is not null && settings.IsSuspendedAt(now))
+                    continue;
+                // D6 : sans aucun mode de paiement proposé, l'acte n'est pas réservable en ligne.
+                if (!PaymentModeRule.For(candidate.FeeXof, candidate.DepositXof, settings, booking.Value.OnlinePaymentEnabled).Any)
                     continue;
 
                 act = candidate;

@@ -24,6 +24,9 @@ public sealed class BookingSettings : Entity, IEstablishmentScoped
     /// <summary>Paiement sur place autorisé (D5) ; sans lui, l'établissement n'est pas réservable en ligne avant l'itération 17.</summary>
     public bool OnSitePaymentAllowed { get; private set; } = true;
 
+    /// <summary>Pourcentage d'acompte de l'établissement (D5, itération 17) ; 0 sans acompte.</summary>
+    public int DepositPercent { get; private set; }
+
     /// <summary>Établissement suspendu (<c>directory.establishment-suspended</c>, D10) : plus de réservation.</summary>
     public bool Suspended { get; private set; }
 
@@ -37,7 +40,7 @@ public sealed class BookingSettings : Entity, IEstablishmentScoped
     public int Version { get; private set; }
 
     /// <summary>Crée la projection des paramètres d'un établissement.</summary>
-    public static BookingSettings Create(Guid establishmentId, int horizonDays, int minimumNoticeHours, int version, int freeCancellationHours = 24, bool onSitePaymentAllowed = true) =>
+    public static BookingSettings Create(Guid establishmentId, int horizonDays, int minimumNoticeHours, int version, int freeCancellationHours = 24, bool onSitePaymentAllowed = true, int depositPercent = 0) =>
         new()
         {
             EstablishmentId = establishmentId,
@@ -45,12 +48,13 @@ public sealed class BookingSettings : Entity, IEstablishmentScoped
             MinimumNoticeHours = minimumNoticeHours,
             Version = version,
             FreeCancellationHours = freeCancellationHours,
-            OnSitePaymentAllowed = onSitePaymentAllowed
+            OnSitePaymentAllowed = onSitePaymentAllowed,
+            DepositPercent = depositPercent
         };
 
     /// <summary>Applique une version ; une version plus ancienne que l'état courant est ignorée (rejeu et désordre sans effet).</summary>
     /// <returns><see langword="true"/> si la version a été appliquée.</returns>
-    public bool Apply(int horizonDays, int minimumNoticeHours, int version, int freeCancellationHours = 24, bool onSitePaymentAllowed = true)
+    public bool Apply(int horizonDays, int minimumNoticeHours, int version, int freeCancellationHours = 24, bool onSitePaymentAllowed = true, int depositPercent = 0)
     {
         if (version < Version)
             return false;
@@ -59,6 +63,7 @@ public sealed class BookingSettings : Entity, IEstablishmentScoped
         MinimumNoticeHours = minimumNoticeHours;
         FreeCancellationHours = freeCancellationHours;
         OnSitePaymentAllowed = onSitePaymentAllowed;
+        DepositPercent = depositPercent;
         Version = version;
         UpdatedAt = DateTime.UtcNow;
         return true;

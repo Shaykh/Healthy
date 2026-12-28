@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 
 namespace Healthy.Appointment.Application.DTOs;
 
@@ -21,8 +22,11 @@ public sealed record AppointmentResponse(
     string Status,
     string PaymentMode,
     int AmountXof,
-    DateTime? HoldExpiresAt,
-    string? CancellationReason = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTime? HoldExpiresAt,
+    string? CancellationReason = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? OnlineAmountXof = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OnlineAmountKind = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? HoldRemainingSeconds = null);
 
 /// <summary>Page de rendez-vous (schéma <c>PagedAppointments</c>).</summary>
 public sealed record PagedAppointmentsResponse(IReadOnlyList<AppointmentResponse> Items, int Page, int PageSize, int TotalCount);
@@ -37,7 +41,10 @@ public sealed record BookingConditionsResponse(
     int FeeXof,
     int DepositXof,
     IReadOnlyList<string> PaymentModes,
-    int FreeCancellationHours);
+    int FreeCancellationHours,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? OnlineAmountXof = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OnlineAmountKind = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? LateCancellationRefund = null);
 
 /// <summary>Créneau choisi (schéma <c>SlotSelection</c>).</summary>
 public sealed record SlotSelectionResponse(Guid ProfessionalId, Guid SiteId, Guid ActId, DateTime Start, Guid SlotId);

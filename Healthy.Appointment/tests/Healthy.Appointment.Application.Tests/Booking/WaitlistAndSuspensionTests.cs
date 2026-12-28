@@ -253,7 +253,7 @@ public sealed class WaitlistAndSuspensionTests
         _w.AsStaff("secretary");
         var from = _w.SlotStart.Date;
 
-        var agenda = await new GetAgendaQueryHandler(_w.Agenda.AccessFor(_w.Clinic, (TestUser)_w.User), _w.Agenda.Repository, _w.Appointments, _w.Agenda.Options)
+        var agenda = await new GetAgendaQueryHandler(_w.Agenda.AccessFor(_w.Clinic, (TestUser)_w.User), _w.Agenda.Repository, _w.Appointments, _w.Agenda.Options, _w.Agenda.Clock)
             .HandleAsync(new GetAgendaQuery(null, null, from, from.AddDays(2)), CancellationToken.None);
 
         agenda.Value.Appointments.Single().Id.ShouldBe(a.Id);

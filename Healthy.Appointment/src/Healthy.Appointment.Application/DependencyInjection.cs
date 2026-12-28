@@ -8,6 +8,7 @@ using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.IntegrationEvents.Compliance;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.IntegrationEvents.Payment;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -44,6 +45,11 @@ public static class DependencyInjection
         services.AddScoped<IWaitlistOfferService, WaitlistOfferService>();
         services.AddScoped<IUpcomingAppointmentsCanceller, UpcomingAppointmentsCanceller>();
         services.AddScoped<WaitlistOfferExpiryService>();
+
+        // Paiement en ligne (itération 17)
+        services.AddScoped<PaymentHoldExpiryService>();
+        services.AddScoped<IIntegrationEventHandler<PaymentSucceededIntegrationEvent>, PaymentSucceededIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PaymentFailedIntegrationEvent>, PaymentFailedIntegrationEventHandler>();
 
         // Consommateurs de la projection de l'agenda (itération 15, D4) ; les abonnements RabbitMQ sont déclarés par l'Infrastructure.
         services.AddScoped<IIntegrationEventHandler<ActChangedIntegrationEvent>, ActChangedIntegrationEventHandler>();

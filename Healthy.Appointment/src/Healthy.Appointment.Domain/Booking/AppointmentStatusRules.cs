@@ -7,6 +7,8 @@ public static class AppointmentStatusRules
     {
         [AppointmentStatus.PendingPayment] = [AppointmentStatus.Confirmed, AppointmentStatus.Expired, AppointmentStatus.Cancelled],
         [AppointmentStatus.Confirmed] = [AppointmentStatus.Arrived, AppointmentStatus.Cancelled, AppointmentStatus.NoShow],
+        // Paiement tardif (RG-063, D9) : le créneau encore libre est repris.
+        [AppointmentStatus.Expired] = [AppointmentStatus.Confirmed],
         [AppointmentStatus.Arrived] = [AppointmentStatus.InConsultation, AppointmentStatus.Completed],
         [AppointmentStatus.InConsultation] = [AppointmentStatus.Completed]
     };

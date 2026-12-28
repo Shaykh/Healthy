@@ -18,4 +18,6 @@ public sealed record AppointmentCancelledEvent(
     DateTime Start,
     DateTime End,
     string CancelledBy,
-    DateTime OccurredOn) : IDomainEvent, IEstablishmentScoped;
+    DateTime OccurredOn,
+    bool RefundEligible = true,
+    bool WasConfirmed = true) : IDomainEvent, IEstablishmentScoped;

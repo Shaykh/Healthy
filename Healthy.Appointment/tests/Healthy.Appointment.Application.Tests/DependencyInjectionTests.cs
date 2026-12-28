@@ -212,13 +212,17 @@ public class DependencyInjectionTests
     }
 
     [Fact]
-    public void GivenApplicationAssembly_WhenListingDomainEventHandlers_ThenTheThreeAppointmentEventsAreHandled()
+    public void GivenApplicationAssembly_WhenListingDomainEventHandlers_ThenTheSixAppointmentEventsAreHandled()
     {
         DomainEventHandlerTypes().ShouldBe(
         [
             typeof(AppointmentBookedEventHandler),
             typeof(AppointmentRescheduledEventHandler),
             typeof(AppointmentCancelledEventHandler),
+            // Itération 17 (paiement en ligne)
+            typeof(AppointmentPaymentRequestedEventHandler),
+            typeof(AppointmentExpiredEventHandler),
+            typeof(AppointmentPaymentUnappliedEventHandler),
         ], ignoreOrder: true);
 
         using var provider = BuildProvider();
@@ -293,6 +297,9 @@ public class DependencyInjectionTests
         services.AddSingleton(Mock.Of<IBookingEligibilityRepository>());
         services.AddSingleton(Mock.Of<IGuardianshipDirectory>());
         services.AddSingleton(Mock.Of<IWaitlistOfferGate>());
+        // Paiement en ligne (itération 17)
+        services.AddSingleton(Mock.Of<IPaymentHoldGate>());
+        services.AddSingleton(Options.Create(new BookingOptions()));
         services.AddSingleton(Mock.Of<IAccessGuard>());
         services.AddSingleton(Mock.Of<IEstablishmentContext>());
         services.AddSingleton(Mock.Of<IEstablishmentContextAccessor>());

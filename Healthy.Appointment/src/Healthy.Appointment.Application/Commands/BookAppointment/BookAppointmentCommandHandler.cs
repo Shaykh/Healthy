@@ -11,12 +11,14 @@ using Healthy.Shared.Application.Establishments;
 using Healthy.Shared.Application.Identity;
 using Healthy.Shared.Domain.Common;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using AppointmentAggregate = Healthy.Appointment.Domain.Aggregates.Appointment;
 
 namespace Healthy.Appointment.Application.Commands.BookAppointment;
 
 /// <summary>
-/// Réserve un créneau (D3, D4, D5, D12). Le patient réserve pour lui ou une personne à sa charge (<c>self-or-guardian</c>, 404 sinon) ; paiement sur place seulement à l'itération 16.
+/// Réserve un créneau (D3, D4, D5, D12). Le patient réserve pour lui ou une personne à sa charge (<c>self-or-guardian</c>, 404 sinon). Paiement sur place : confirmé immédiatement ; paiement en ligne
+/// (itération 17) : <c>pending_payment</c>, créneau retenu (<c>held</c>) et <c>appointment.payment-requested</c> ; les modes proposés viennent de <see cref="PaymentModeRule"/> (D6).
 /// Dans le contexte de l'établissement de l'acte et sous le verrou du patient : au plus trois rendez-vous futurs avec un praticien (RG-035), pas de chevauchement (RG-034), puis le rendez-vous
 /// et la période occupée sont écrits dans <b>une</b> transaction ; les contraintes d'exclusion tranchent la concurrence (RG-032). L'offre de liste d'attente est consommée dans la même transaction.
 /// </summary>
@@ -33,6 +35,7 @@ public sealed class BookAppointmentCommandHandler(
     IDomainEventDispatcher dispatcher,
     IUnitOfWork unitOfWork,
     INextAvailabilityRecalculator recalculator,
+    IOptions<BookingOptions> booking,
     TimeProvider clock,
     ILogger<BookAppointmentCommandHandler> logger) : ICommandHandler<BookAppointmentCommand, Result<AppointmentResponse>>
 {
@@ -54,7 +57,7 @@ public sealed class BookAppointmentCommandHandler(
             eligible = await eligibility.CheckProfileAsync(patientId, cancellationToken);
         if (eligible.IsFailure)
             return Result.Failure<AppointmentResponse>(eligible.Error);
-        if (command.PaymentMode == AppointmentPaymentMode.Online)
+        if (command.PaymentMode == AppointmentPaymentMode.Online && !booking.Value.OnlinePaymentEnabled)
             return Result.Failure<AppointmentResponse>(BookingErrors.PaymentModeUnavailable());
 
         var now = clock.GetUtcNow().UtcDateTime;
@@ -76,6 +79,8 @@ public sealed class BookAppointmentCommandHandler(
         var target = await planner.ResolveAsync(command.ProfessionalId, command.SiteId, command.ActId, cancellationToken);
         if (target.IsFailure)
             return Result.Failure<AppointmentResponse>(target.Error);
+        if (!target.Value.Offer.Modes.Contains(command.PaymentMode))
+            return Result.Failure<AppointmentResponse>(BookingErrors.PaymentModeUnavailable());
 
         var planned = await planner.PlanAsync(target.Value, command.ProfessionalId, command.SiteId, start, command.SlotId, null, cancellationToken);
         if (planned.IsFailure)
@@ -109,16 +114,19 @@ public sealed class BookAppointmentCommandHandler(
             return Result.Failure<AppointmentResponse>(BookingErrors.PatientOverlap());
 
         var id = Guid.NewGuid();
+        var isOnline = command.PaymentMode == AppointmentPaymentMode.Online;
+        // D4 : la retenue est bornée au début du rendez-vous.
+        DateTime? holdExpiresAt = isOnline ? Min(now.AddMinutes(booking.Value.PaymentHoldMinutes), planned.Start) : null;
         var booked = AppointmentAggregate.Book(
             id, target.EstablishmentId, command.ProfessionalId, command.SiteId, command.ActId, patientId, caller, planned.Start, planned.End, command.PaymentMode,
             command.Type ?? AppointmentKind.First, target.Act.FeeXof, target.Act.Label, target.ProfessionalDisplayName, target.SiteName, target.FreeCancellationHours,
-            AppointmentCode.Generate(), now);
+            AppointmentCode.Generate(), now, isOnline ? target.Offer.Online : null, holdExpiresAt);
         if (booked.IsFailure)
             return Result.Failure<AppointmentResponse>(booked.Error);
 
         var appointment = booked.Value;
         await appointments.AddAsync(appointment, cancellationToken);
-        await agenda.AddOccupiedAsync(OccupiedSlot.CreateForAppointment(id, target.EstablishmentId, command.ProfessionalId, command.SiteId, planned.Start, planned.End), cancellationToken);
+        await agenda.AddOccupiedAsync(OccupiedSlot.CreateForAppointment(id, target.EstablishmentId, command.ProfessionalId, command.SiteId, planned.Start, planned.End, held: isOnline), cancellationToken);
         if (offer is not null)
         {
             offer.Consume();
@@ -142,6 +150,8 @@ public sealed class BookAppointmentCommandHandler(
             return Result.Failure<AppointmentResponse>(BookingErrors.PatientOverlap());
         }
 
-        return Result.Success(appointment.ToResponse());
+        return Result.Success(appointment.ToResponse(now));
     }
+
+    private static DateTime Min(DateTime first, DateTime second) => first < second ? first : second;
 }
