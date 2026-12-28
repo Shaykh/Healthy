@@ -38,24 +38,31 @@ public sealed class BookingSeedTests
         var waitlist = await ReadOkAsync(await publisher.SendAsync(seed.WaitlistToken, HttpMethod.Get, "/api/v1/waitlist/mine"));
         waitlist.EnumerateArray().Count(e => e.GetProperty("professionalId").GetGuid() == seed.ReferenceProfessionalId).ShouldBe(1);
 
-        // Établissement sans paiement sur place (D5) et fiche non publiée (D8) : aucun créneau, conditions refusées.
-        foreach (var (professionalId, siteId, actId) in new[]
-                 {
-                     (seed.NoPaymentProfessionalId, seed.NoPaymentSiteId, seed.NoPaymentActId),
-                     (seed.UnpublishedProfessionalId, seed.UnpublishedSiteId, seed.UnpublishedActId)
-                 })
-        {
-            await SeedWait.UntilAsync(
-                $"booking conditions of professional {professionalId} refused with appointment.not_bookable",
-                async () =>
-                {
-                    var response = await publisher.GetAnonymousAsync($"/api/v1/booking-conditions?professionalId={professionalId}&siteId={siteId}&actId={actId}");
-                    return (response.StatusCode, Body: await response.Content.ReadAsStringAsync());
-                },
-                state => state.StatusCode == HttpStatusCode.Conflict && state.Body.Contains("appointment.not_bookable", StringComparison.Ordinal),
-                state => $"{(int)state.StatusCode} {state.Body}");
-            (await publisher.SlotsAsync(professionalId, actId, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(14))).ShouldBeEmpty();
-        }
+        // Établissement sans paiement sur place : depuis l'itération 17 (D6), avec le paiement en ligne activé (défaut de la pile), il est réservable en ligne seulement.
+        await SeedWait.UntilAsync(
+            $"booking conditions of professional {seed.NoPaymentProfessionalId} offer the online payment only",
+            async () =>
+            {
+                var response = await publisher.GetAnonymousAsync(
+                    $"/api/v1/booking-conditions?professionalId={seed.NoPaymentProfessionalId}&siteId={seed.NoPaymentSiteId}&actId={seed.NoPaymentActId}");
+                return (response.StatusCode, Body: await response.Content.ReadAsStringAsync());
+            },
+            state => state.StatusCode == HttpStatusCode.OK
+                && JsonSerializer.Deserialize<JsonElement>(state.Body).GetProperty("paymentModes").EnumerateArray().Select(m => m.GetString()).SequenceEqual(["online"]),
+            state => $"{(int)state.StatusCode} {state.Body}");
+
+        // Fiche non publiée (D8) : aucun créneau, conditions refusées.
+        await SeedWait.UntilAsync(
+            $"booking conditions of professional {seed.UnpublishedProfessionalId} refused with appointment.not_bookable",
+            async () =>
+            {
+                var response = await publisher.GetAnonymousAsync(
+                    $"/api/v1/booking-conditions?professionalId={seed.UnpublishedProfessionalId}&siteId={seed.UnpublishedSiteId}&actId={seed.UnpublishedActId}");
+                return (response.StatusCode, Body: await response.Content.ReadAsStringAsync());
+            },
+            state => state.StatusCode == HttpStatusCode.Conflict && state.Body.Contains("appointment.not_bookable", StringComparison.Ordinal),
+            state => $"{(int)state.StatusCode} {state.Body}");
+        (await publisher.SlotsAsync(seed.UnpublishedProfessionalId, seed.UnpublishedActId, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(14))).ShouldBeEmpty();
 
         (await publisher.GetAnonymousAsync($"/api/v1/directory/professionals/{seed.UnpublishedProfessionalId}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }

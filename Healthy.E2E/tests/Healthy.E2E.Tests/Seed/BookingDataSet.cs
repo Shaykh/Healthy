@@ -35,7 +35,7 @@ public static class BookingDataSet
     /// <summary>Durée de l'acte du rendez-vous passé (le minimum d'un acte) : borne l'attente.</summary>
     public const int PastActDurationMinutes = 5;
 
-    /// <summary>Plage de l'établissement <b>sans paiement sur place</b> (D5) : elle existe dans l'agenda mais aucun créneau public n'est servi.</summary>
+    /// <summary>Plage de l'établissement <b>sans paiement sur place</b> : réservable en ligne seulement depuis l'itération 17 (aucun créneau si le paiement en ligne est désactivé).</summary>
     public static SeedRule NoOnSitePaymentRule { get; } = new(4, 4, 5, "08:00", "12:00", true, ["Consultation de gynécologie"]);
 
     /// <summary>Praticien vérifié dont la fiche n'est pas publiée (son seul établissement reste en brouillon), hors des douze praticiens publiés.</summary>

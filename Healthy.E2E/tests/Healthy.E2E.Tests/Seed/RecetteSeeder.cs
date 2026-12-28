@@ -43,6 +43,14 @@ public sealed partial class RecetteSeeder
     /// <summary>Exécute le jeu complet, dans l'ordre : praticiens, établissements, appartenances, actes, suspension, actes supplémentaires, comptes de l'établissement, plages et blocage (itération 15), catalogue CMU.</summary>
     public async Task RunAsync()
     {
+        // Avant toute connexion et toute écriture : arrêt clair si un compte du jeu a enregistré un second facteur (D19).
+        await SeedSecondFactor.EnsureNoneAsync(
+            RecetteDataSet.Professionals.Select(p => p.Email)
+                .Append(BookingDataSet.UnpublishedProfessional.Email)
+                .Append($"{Setting("SeedVerifierUsername", "platform-verifier")}@healthy.local")
+                .Append($"{Setting("SeedAdminUsername", "platform-admin")}@healthy.local"),
+            HttpAccountGateway.CredentialTypesAsync);
+
         var verifier = await _fixture.RequestProfessionalTokenAsync(Setting("SeedVerifierUsername", "platform-verifier"), Setting("SeedVerifierPassword", "pro-dev-password"));
         var platformAdmin = await _fixture.RequestProfessionalTokenAsync(Setting("SeedAdminUsername", "platform-admin"), Setting("SeedAdminPassword", "pro-dev-password"));
 
@@ -131,6 +139,27 @@ public sealed partial class RecetteSeeder
             using var response = await client.SendAsync(request);
             response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
             return (await ReadAsync(response)).GetArrayLength() > 0;
+        }
+
+        /// <summary>Types d'identifiants Keycloak du compte ; vide si le compte n'existe pas encore.</summary>
+        public static async Task<IReadOnlyList<string>> CredentialTypesAsync(string email)
+        {
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            var token = await StaffAdminTokenAsync(client);
+            var users = await GetAdminAsync(client, token, $"users?email={Uri.EscapeDataString(email)}&exact=true");
+            var types = new List<string>();
+            foreach (var user in users.EnumerateArray())
+                types.AddRange((await GetAdminAsync(client, token, $"users/{user.GetProperty("id").GetString()}/credentials")).EnumerateArray().Select(c => c.GetProperty("type").GetString()!));
+            return types;
+        }
+
+        private static async Task<JsonElement> GetAdminAsync(HttpClient client, string token, string path)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"{KeycloakBase}/admin/realms/professionals/{path}");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var response = await client.SendAsync(request);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return await ReadAsync(response);
         }
 
         public async Task CreateKeycloakUserAsync(SeedProfessional professional)
