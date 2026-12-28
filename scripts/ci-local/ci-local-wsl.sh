@@ -56,6 +56,9 @@ STATIC1=$!
 STATIC2=$!
 
 # --- intégration : deux couloirs ---
+# Healthy.Shared compilé avant les deux couloirs : sinon ils écrivent en même temps dans ses obj/bin (faux échecs).
+dotnet build Healthy.Shared/Healthy.Shared.slnx > "$OUT/build-shared.log" 2>&1
+log "build-shared exit=$?"
 integ() {
   local p="$1" n
   n=$(basename "$p")
@@ -75,7 +78,8 @@ LANE1=$!
            Healthy.Appointment/tests/Healthy.Appointment.IntegrationTests \
            Healthy.MedicalRecords/tests/Healthy.MedicalRecords.IntegrationTests \
            Healthy.Compliance/tests/Healthy.Compliance.IntegrationTests \
-           Healthy.Directory/tests/Healthy.Directory.IntegrationTests; do integ "$p"; done
+           Healthy.Directory/tests/Healthy.Directory.IntegrationTests \
+           Healthy.Payment/tests/Healthy.Payment.IntegrationTests; do integ "$p"; done
 ) &
 LANE2=$!
 wait $LANE1 $LANE2

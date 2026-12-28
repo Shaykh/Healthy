@@ -9,6 +9,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 DEFAULT_FILE=deploy/secrets.recette.env
 NS=healthy
 REQUIRED=(POSTGRES_PASSWORD HEALTHY_DB_APP_PASSWORD HEALTHY_DB_MIGRATOR_PASSWORD HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD
+  HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD HEALTHY_PAYMENT_WEBHOOK_SECRET
   RABBITMQ_USER RABBITMQ_PASSWORD KC_BOOTSTRAP_ADMIN_USERNAME KC_BOOTSTRAP_ADMIN_PASSWORD HEALTHY_KC_STAFF_ADMIN_SECRET HEALTHY_KC_PATIENT_ADMIN_SECRET
   HEALTHY_RECETTE_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD MINIO_KMS_SECRET_KEY)
 
@@ -24,6 +25,8 @@ if [ "${1:-}" = "--init" ]; then
     echo "HEALTHY_DB_MIGRATOR_PASSWORD=$(rand)"
     echo "HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD=$(rand)"
     echo "HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD=$(rand)"
+    echo "HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD=$(rand)"
+    echo "HEALTHY_PAYMENT_WEBHOOK_SECRET=$(rand)"
     echo "RABBITMQ_USER=healthy"
     echo "RABBITMQ_PASSWORD=$(rand)"
     echo "KC_BOOTSTRAP_ADMIN_USERNAME=admin"
@@ -53,6 +56,7 @@ done < "${file}"
 for k in "${REQUIRED[@]}"; do
   [ -n "${v[$k]:-}" ] || { echo "Missing value for ${k} in ${file}" >&2; exit 1; }
 done
+[ "${#v[HEALTHY_PAYMENT_WEBHOOK_SECRET]}" -ge 32 ] || { echo "HEALTHY_PAYMENT_WEBHOOK_SECRET must be at least 32 characters" >&2; exit 1; }
 case "${v[MINIO_KMS_SECRET_KEY]}" in healthy-recette-key:*) ;; *) echo "MINIO_KMS_SECRET_KEY must start with healthy-recette-key:" >&2; exit 1 ;; esac
 
 kubectl apply -f deploy/k8s/base/namespace/namespace.yaml > /dev/null

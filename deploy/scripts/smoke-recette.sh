@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test de l'environnement de recette (D14) : santé de la Gateway (agrégat des 9 services), état des déploiements, découverte OIDC des
+# Smoke test de l'environnement de recette (D14) : santé de la Gateway (agrégat des 10 services), base et rôle système de Payment, état des déploiements, découverte OIDC des
 # deux realms (émetteur = adresse publique de Keycloak) et page des trois applications web.
 #   bash deploy/scripts/smoke-recette.sh [https://<domaine>|<domaine>]      (défaut : recette.seneya.local)
 # Variables : SMOKE_CACERT (autorité de recette, sinon ~/deploy/tls/ca.crt du dépôt si présent, sinon vérification TLS standard),
@@ -11,7 +11,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 arg="${1:-recette.seneya.local}"
 DOMAIN="${arg#https://}"; DOMAIN="${DOMAIN#api.}"; DOMAIN="${DOMAIN%/}"
 TIMEOUT="${SMOKE_TIMEOUT:-600}"
-SERVICES=(appointment-api billing-api inventory-api medicalrecords-api notification-api patient-api staff-api directory-api compliance-api)
+SERVICES=(appointment-api billing-api inventory-api medicalrecords-api notification-api patient-api staff-api directory-api compliance-api payment-api)
 DEPLOYMENTS=(gateway backoffice patient-web pro-portal keycloak minio mailpit redis "${SERVICES[@]}")
 
 curl_opts=(-sS --max-time 20)
@@ -27,7 +27,7 @@ ok()   { echo "  OK   $*"; }
 ko()   { echo "  FAIL $*"; failures=$((failures + 1)); }
 get()  { curl "${curl_opts[@]}" "$@"; }
 
-echo "== Gateway /health (aggregate of the 9 services), up to ${TIMEOUT}s"
+echo "== Gateway /health (aggregate of the 10 services), up to ${TIMEOUT}s"
 deadline=$((SECONDS + TIMEOUT)); body=""; code=000
 while :; do
   code="$(get -o /tmp/smoke-health.json -w '%{http_code}' "https://api.${DOMAIN}/health" 2> /dev/null || echo 000)"
@@ -53,6 +53,15 @@ if [ "${SMOKE_SKIP_KUBECTL:-0}" != "1" ] && command -v kubectl > /dev/null 2>&1;
   done
   mig="$(kubectl -n healthy get job migrations -o jsonpath='{.status.succeeded}' 2> /dev/null || true)"
   if [ "${mig:-0}" -ge 1 ] 2> /dev/null; then ok "job migrations succeeded"; else ko "job migrations not succeeded"; fi
+
+  # Base et rôle absents sur un cluster déjà initialisé (init.sh ne s'exécute qu'à la création du volume) : /health ne voit pas le rôle
+  # système, et sans lui avant la migration les droits des vues de supervision sont omis (docs/RUNBOOKS.md).
+  echo "== Payment database and system role"
+  sql() { kubectl -n healthy exec sts/postgres -- psql -U postgres -tA -v ON_ERROR_STOP=1 -d "$1" -c "$2" 2> /dev/null | tr -d '\r'; }
+  if [ "$(sql postgres "SELECT 1 FROM pg_database WHERE datname = 'HealthyPayment'")" = "1" ]; then ok "database HealthyPayment exists"; else ko "database HealthyPayment is missing"; fi
+  if [ "$(sql postgres "SELECT 1 FROM pg_roles WHERE rolname = 'healthy_payment_system' AND NOT rolsuper AND NOT rolbypassrls")" = "1" ]; then ok "role healthy_payment_system exists"; else ko "role healthy_payment_system is missing (or has too many rights)"; fi
+  if [ "$(sql HealthyPayment "SELECT has_database_privilege('healthy_payment_system', current_database(), 'CONNECT') AND has_table_privilege('healthy_payment_system', 'public.platform_payments', 'SELECT') AND has_table_privilege('healthy_payment_system', 'public.platform_refunds', 'SELECT') AND has_table_privilege('healthy_payment_system', 'public.platform_payment_events', 'SELECT')")" = "t" ]; then
+    ok "role healthy_payment_system reads the supervision views"; else ko "role healthy_payment_system cannot read the supervision views (created after the migration?)"; fi
 fi
 
 echo "== OIDC discovery (issuer must be the public address of Keycloak)"

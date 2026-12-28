@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        solution: [Shared, Gateway, Appointment, Billing, Inventory, MedicalRecords, Notification, Patient, Staff, Compliance, Directory]
+        solution: [Shared, Gateway, Appointment, Billing, Inventory, MedicalRecords, Notification, Patient, Staff, Compliance, Directory, Payment]
     steps:
       - name: No change for this solution
         if: env.RUN_SOLUTION != 'true'
@@ -219,6 +219,14 @@ jobs:
           --filter "Category=Integration"
           --collect:"XPlat Code Coverage"
           --logger "trx;LogFileName=Directory.IntegrationTests.trx"
+          --results-directory "${{ runner.temp }}/results"
+      - name: Test Healthy.Payment integration
+        if: contains(fromJSON(needs.changes.outputs.backend), 'Payment')
+        run: >
+          dotnet test Healthy.Payment/tests/Healthy.Payment.IntegrationTests
+          --filter "Category=Integration"
+          --collect:"XPlat Code Coverage"
+          --logger "trx;LogFileName=Payment.IntegrationTests.trx"
           --results-directory "${{ runner.temp }}/results"
       # Integration coverage is published in the job summary and is not blocking (D31).
       - name: Coverage summary (not blocking)
@@ -520,7 +528,7 @@ jobs:
       - name: NuGet audit (every solution)
         run: |
           mkdir -p "${{ runner.temp }}/audit"
-          for solution in Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory E2E; do
+          for solution in Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory Payment E2E; do
             dotnet restore "Healthy.${solution}/Healthy.${solution}.slnx" > /dev/null
             dotnet list "Healthy.${solution}/Healthy.${solution}.slnx" package --vulnerable --include-transitive --no-restore --format json > "${{ runner.temp }}/audit/nuget-${solution}.json"
           done

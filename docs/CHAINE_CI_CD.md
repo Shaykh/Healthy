@@ -228,3 +228,10 @@ La branche `main` doit exister sur le dépôt distant avant la première release
 - **Déploiement continu (D14)** : Flux CD, dans le cluster, tire le dépôt (branche `deploy/recette`) et les images GHCR ; à chaque publication sur `develop`, son automatisation d'images met à jour les digests de l'overlay de recette **sur `deploy/recette`**, jamais sur `develop`, puis applique. Aucun accès entrant au cluster depuis GitHub. Procédure d'amorçage (action de l'utilisateur) : [RUNBOOKS](RUNBOOKS.md). Les manifestes ne sont lus que sur `deploy/recette` : une évolution de `deploy/` sur `develop` n'arrive en recette qu'après fusion de `develop` dans cette branche.
 - **Smoke test** : `deploy/scripts/smoke-recette.sh` (santé de la Gateway et des services, découverte OIDC des deux realms, pages des trois applications web).
 - **CI en local** : le job `k8s` est rejoué dans la passe WSL de `ci-local` (sauté avec `--no-wsl`).
+
+## Itération 17 : Payment
+
+- **Matrices** : `Payment` ajouté au job `backend` (12 solutions), au job `integration`, à l'audit NuGet et à `detect-changes.sh` ; `images.yml` publie **17 composants** (`payment-api`).
+- **Couverture** : seuil initial `Payment` 47 (couverture unitaire mesurée ; l'essentiel est couvert par les tests d'intégration), à relever par le cliquet.
+- **Smoke test** : base `HealthyPayment`, rôle `healthy_payment_system` et ses droits sur les vues de supervision.
+- **CI en local** : `Healthy.Shared` est compilé seul avant les passes parallèles (Windows et WSL) ; les fichiers Kiota sont reconvertis en LF avant le contrôle.

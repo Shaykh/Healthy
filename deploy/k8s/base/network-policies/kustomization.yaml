@@ -5,6 +5,7 @@ resources:
   - allow-ingress-controller.yaml
   - default-deny.yaml
   - link-api.yaml
+  - link-gateway.yaml
   - link-keycloak.yaml
   - link-mailpit.yaml
   - link-minio.yaml

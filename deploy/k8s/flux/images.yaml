@@ -1,4 +1,4 @@
-# Une paire ImageRepository / ImagePolicy par image du projet (16). Secret `ghcr-pull` : jeton `read:packages` (kubernetes.io/dockerconfigjson).
+# Une paire ImageRepository / ImagePolicy par image du projet (17). Secret `ghcr-pull` : jeton `read:packages` (kubernetes.io/dockerconfigjson).
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
@@ -250,6 +250,35 @@ metadata:
 spec:
   imageRepositoryRef:
     name: healthy-compliance-api
+  # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
+  # que l'automatisation écrit dans l'overlay (images référencées par digest).
+  filterTags:
+    pattern: '^develop$'
+  policy:
+    alphabetical:
+      order: asc
+  digestReflectionPolicy: Always
+  interval: 5m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: healthy-payment-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/shaykh/healthy-payment-api
+  interval: 5m
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: healthy-payment-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: healthy-payment-api
   # images.yml publie la balise mobile `develop` à chaque fusion sur develop : la politique la suit et reflète son DIGEST,
   # que l'automatisation écrit dans l'overlay (images référencées par digest).
   filterTags:

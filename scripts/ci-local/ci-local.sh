@@ -10,7 +10,8 @@
 #   --out        : dossier des journaux (défaut : $TEMP/ci-local-<horodatage>)
 #
 # Parallélisme (choisi pour éviter les faux échecs sous charge) :
-#   - dès le début : audit NuGet/npm (Windows) et passe WSL complète (autre machine virtuelle) ;
+#   - Healthy.Shared compilé seul d'abord (Windows et WSL), pour éviter les collisions de compilation ;
+#   - ensuite : audit NuGet/npm (Windows) et passe WSL complète (autre machine virtuelle) ;
 #   - tests unitaires .NET 3 solutions à la fois, en parallèle des builds web (pas de délai dans les builds) ;
 #   - tests web ensuite, seuls (délai Vitest de 5 s sensible à la charge), puis job mobile.
 # jq est absent du poste : la couverture et l'audit sont évalués en Python avec les mêmes règles que
@@ -39,7 +40,7 @@ S="$OUT/summary.txt"
 cd "$REPO" || exit 2
 export REPO OUT S
 
-SOLUTIONS="Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory"
+SOLUTIONS="Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory Payment"
 
 log() { echo "$(date +%H:%M:%S) $*" | tee -a "$S"; }
 # run <nom> <commande...> : exécute, journalise dans $OUT/<nom>.log, consigne le code de sortie.
@@ -65,6 +66,9 @@ if [ "$WSL" = 1 ]; then
   WSL_PID=$!
   log "WSL pass started (pid $WSL_PID)"
 fi
+
+# --- Healthy.Shared compilé avant toute passe parallèle : sinon les solutions écrivent en même temps dans ses obj/bin (faux échecs) ---
+run build-shared dotnet build Healthy.Shared/Healthy.Shared.slnx
 
 # --- changes : tests du script de détection ---
 run detect-changes bash .github/scripts/test-detect-changes.sh
@@ -132,7 +136,8 @@ run web-favicon bash .github/scripts/check-web-favicon.sh Healthy.Web
 # --- mobile ---
 if [ "$MOBILE" = 1 ]; then
   run mobile-colors bash .github/scripts/check-hardcoded-colors.sh Healthy.Mobile/src
-  run mobile-generated-client bash -c 'pwsh Healthy.Mobile/scripts/generate-api.ps1 && git diff --exit-code -- Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated && test -z "$(git status --porcelain -- Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated)"'
+  # Sous Windows, Kiota écrit des CRLF alors que .gitattributes force LF : conversion avant le contrôle (la CI génère sous Linux).
+  run mobile-generated-client bash -c 'pwsh Healthy.Mobile/scripts/generate-api.ps1 && find Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated -type f -exec sed -i "s/\r$//" {} + && git diff --exit-code -- Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated && test -z "$(git status --porcelain -- Healthy.Mobile/src/Healthy.Mobile.Core/Api/Generated)"'
   rm -rf "$OUT/res-mobile"
   run mobile-core dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests --collect:"XPlat Code Coverage" --results-directory "$OUT/res-mobile"
   dotnet reportgenerator "-reports:$OUT/res-mobile/**/coverage.cobertura.xml" "-targetdir:$OUT/cov-mobile" "-reporttypes:JsonSummary" \

@@ -15,9 +15,9 @@
 # déclenche tous les jobs. Toute modification de ce script, de son test ou de ci.yml déclenche aussi tous les jobs.
 set -euo pipefail
 
-SOLUTIONS=(Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory)
+SOLUTIONS=(Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory Payment)
 # Solutions dotées d'un projet de tests d'intégration (job integration).
-INTEGRATION_SOLUTIONS=(Shared Billing Patient Staff Inventory Appointment MedicalRecords Notification Compliance Directory)
+INTEGRATION_SOLUTIONS=(Shared Billing Patient Staff Inventory Appointment MedicalRecords Notification Compliance Directory Payment)
 
 declare -A backend=()
 all=false web=false design_system=false mobile=false keycloak=false e2e=false audit=false k8s=false format_e2e=false
@@ -66,7 +66,7 @@ classify() {
     Healthy.Shared/*)
       all_backend; e2e=true ;;
     Healthy.Gateway/* | Healthy.Appointment/* | Healthy.Billing/* | Healthy.Inventory/* | Healthy.MedicalRecords/* | \
-      Healthy.Notification/* | Healthy.Patient/* | Healthy.Staff/* | Healthy.Compliance/* | Healthy.Directory/*)
+      Healthy.Notification/* | Healthy.Patient/* | Healthy.Staff/* | Healthy.Compliance/* | Healthy.Directory/* | Healthy.Payment/*)
       local solution="${f%%/*}"
       backend[${solution#Healthy.}]=1; e2e=true ;;
     Healthy.E2E/*)

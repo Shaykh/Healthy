@@ -58,7 +58,7 @@ public sealed partial class BookingJourneyE2ETests
         var (first, second) = (slots[0], slots[1]);
         var conditions = await ReadOkAsync(await _publisher.GetAnonymousAsync(
             $"/api/v1/booking-conditions?professionalId={practitioner.ProfessionalId}&siteId={practitioner.SiteId}&actId={actId}"));
-        conditions.GetProperty("paymentModes").EnumerateArray().Select(m => m.GetString()).ShouldBe(["on_site"]);
+        conditions.GetProperty("paymentModes").EnumerateArray().Select(m => m.GetString()).ShouldBe(["online", "on_site"]);
 
         // Réservation : la même clé rend le même rendez-vous (US-031 c4).
         var phone = PatientOtpLogin.NewPhoneNumber();

@@ -53,7 +53,7 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
-        # 2. applique les migrations des 9 services (paquets EF Core, rôle healthy_migrator).
+        # 2. applique les migrations des 10 services (paquets EF Core, rôle healthy_migrator).
         - name: migrate
           image: ghcr.io/shaykh/healthy-migrations
           env:

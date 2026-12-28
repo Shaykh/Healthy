@@ -12,6 +12,7 @@ set -e
 : "${HEALTHY_DB_MIGRATOR_PASSWORD:?HEALTHY_DB_MIGRATOR_PASSWORD is required}"
 : "${HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD:?HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD is required}"
 : "${HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD:?HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD is required}"
+: "${HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD:?HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD is required}"
 
 sql_dir="/opt/healthy/postgres"
 
@@ -20,9 +21,10 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
   -v migrator_password="$HEALTHY_DB_MIGRATOR_PASSWORD" \
   -v directory_system_password="$HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD" \
   -v appointment_system_password="$HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD" \
+  -v payment_system_password="$HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD" \
   -f "$sql_dir/init.sql"
 
-for database in HealthyPatient HealthyStaff HealthyBilling HealthyInventory HealthyMedicalRecords HealthyAppointment HealthyNotification HealthyDirectory HealthyCompliance; do
+for database in HealthyPatient HealthyStaff HealthyBilling HealthyInventory HealthyMedicalRecords HealthyAppointment HealthyNotification HealthyDirectory HealthyCompliance HealthyPayment; do
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
     -v database="$database" \
     -f "$sql_dir/init-database.sql"
@@ -33,3 +35,6 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname HealthyDirectory -f
 
 # Itération 15 (D5) : extension btree_gist d'Appointment (contrainte d'exclusion des périodes occupées) et droits du rôle système.
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname HealthyAppointment -f "$sql_dir/init-appointment.sql"
+
+# Itération 17 (D15) : droits du rôle système de Payment (vues de supervision).
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname HealthyPayment -f "$sql_dir/init-payment.sql"
