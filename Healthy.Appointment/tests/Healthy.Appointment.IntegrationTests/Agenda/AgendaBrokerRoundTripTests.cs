@@ -42,12 +42,13 @@ public sealed class AgendaBrokerRoundTripTests(PostgreSqlFixture postgres, Rabbi
         ["x-dead-letter-routing-key"] = queue + ".dlq"
     };
 
-    /// <summary>Premier lundi à venir (dans 1 à 7 jours) : le créneau de 08:00 est toujours après le délai minimal de 2 heures et dans l'horizon.</summary>
-    private static DateTime NextMonday()
-    {
-        var days = ((int)DayOfWeek.Monday - (int)DateTime.UtcNow.DayOfWeek + 7) % 7;
-        return DateTime.UtcNow.Date.AddDays(days == 0 ? 7 : days);
-    }
+    /// <summary>
+    /// Jour des plages dont la prochaine disponibilité est vérifiée : dans 3 jours, donc jamais aujourd'hui (le calcul part de l'instant courant et le résultat dépendrait de l'heure).
+    /// </summary>
+    private static DateTime TargetDay() => DateTime.UtcNow.Date.AddDays(3);
+
+    /// <summary>Jour ISO, 1 (lundi) à 7 (dimanche).</summary>
+    private static int IsoWeekday(DateTime day) => day.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)day.DayOfWeek;
 
     private static async Task<SlotsChangedIntegrationEvent?> NextProbeAsync(RabbitMqTestClient client, Func<SlotsChangedIntegrationEvent, bool> accept)
     {
@@ -96,6 +97,7 @@ public sealed class AgendaBrokerRoundTripTests(PostgreSqlFixture postgres, Rabbi
             var site = Guid.NewGuid();
             var act = Guid.NewGuid();
             var now = DateTime.UtcNow;
+            var day = TargetDay();
 
             await client.PublishRawAsync(names.Exchange, "directory.site-changed", IntegrationEventPayload.Serialize(
                 new SiteChangedIntegrationEvent { SiteId = site, Name = "Cabinet", Active = true, EstablishmentId = establishment, OccurredOn = now }), Guid.NewGuid().ToString());
@@ -124,13 +126,13 @@ public sealed class AgendaBrokerRoundTripTests(PostgreSqlFixture postgres, Rabbi
             // Plage créée par l'API : la prochaine disponibilité est publiée par l'outbox puis le processeur, et reçue sur le courtier.
             var created = await http.SendAsAsync(
                 AgendaIdentity.Practitioner(professional, establishment), HttpMethod.Post, "/api/v1/availability-rules",
-                new { professionalId = professional, siteId = site, weekday = 1, startTime = "08:00", endTime = "12:00", actIds = new[] { act }, onlineBooking = true }, idempotent: true);
+                new { professionalId = professional, siteId = site, weekday = IsoWeekday(day), startTime = "08:00", endTime = "12:00", actIds = new[] { act }, onlineBooking = true }, idempotent: true);
             created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
 
             var published = await NextProbeAsync(client, e => e.ProfessionalId == professional);
             published.ShouldNotBeNull("appointment.slots-changed was not published through the outbox and the broker");
             published.SiteId.ShouldBe(site);
-            published.NextAvailableAt.ShouldBe(NextMonday().AddHours(8));
+            published.NextAvailableAt.ShouldBe(day.AddHours(8));
             published.EstablishmentId.ShouldBe(establishment);
 
             // Acte rendu non réservable en ligne par un événement du courtier : le consommateur recalcule et la valeur nulle est republiée.
