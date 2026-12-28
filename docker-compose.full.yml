@@ -53,6 +53,8 @@ services:
       ConnectionStrings__AppointmentSystem: Host=postgres;Port=5432;Database=HealthyAppointment;Username=healthy_appointment_system;Password=${HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD:-healthy_appointment_system_dev}
       # Online payment (iteration 17, D6): enabled in the development stack (simulator); disabled by default and never in Production.
       Booking__OnlinePaymentEnabled: ${HEALTHY_ONLINE_PAYMENT_ENABLED:-true}
+      # Slot hold before an unpaid appointment expires (D4); shortened by the CI E2E job only.
+      Booking__PaymentHoldMinutes: ${HEALTHY_PAYMENT_HOLD_MINUTES:-15}
     ports:
       - "5164:8080"
     depends_on: *backend-depends-on
@@ -214,6 +216,8 @@ services:
       Payment__Provider: Simulator
       Payment__Webhook__Secret: ${HEALTHY_PAYMENT_WEBHOOK_SECRET:-healthy-payment-webhook-dev-secret}
       # The signed notification goes through the Gateway (internal address); the checkout page is opened by the browser (public address).
+      # Delay of the "late success" scenario (payer phone ending in 03), longer than the hold; shortened by the CI E2E job only.
+      Payment__Simulator__LateSuccessDelaySeconds: ${HEALTHY_SIMULATOR_LATE_SUCCESS_SECONDS:-960}
       Payment__Simulator__NotificationUrl: http://gateway:8080/api/v1/payments/webhooks/simulator
       Payment__Simulator__CheckoutBaseUrl: http://localhost:5160/simulator/checkout
       Payment__AllowedRedirectHosts__0: localhost

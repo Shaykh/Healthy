@@ -103,6 +103,9 @@ REDIS_PORT=6379
 ss -ltn | grep -q ':6379 ' && REDIS_PORT=6390
 # Les tests de résilience E2E lancent eux-mêmes `docker compose stop/start` sans -p : le nom du projet passe par l'environnement.
 export REDIS_PORT COMPOSE_PROJECT_NAME=hy-ci
+# Mêmes valeurs que le job e2e de ci.yml : retenue courte et succès tardif, pour le parcours de paiement tardif. Exportées pour aussi valoir
+# aux `docker compose` lancés par les tests de résilience.
+export HEALTHY_PAYMENT_HOLD_MINUTES=2 HEALTHY_SIMULATOR_LATE_SUCCESS_SECONDS=210
 C="docker compose -p hy-ci -f docker-compose.yml -f docker-compose.full.yml -f $OUT/override.yml"
 $C down -v --remove-orphans > /dev/null 2>&1
 # Construction limitée à deux images à la fois : la machine virtuelle WSL du poste (7 Go) gèle si toutes les images

@@ -586,6 +586,10 @@ jobs:
           restore-keys: |
             nuget-${{ runner.os }}-
       - name: Build and start the full stack
+        # Short payment hold and late success, so that the late payment journey (iteration 17) lasts minutes, not a quarter of an hour.
+        env:
+          HEALTHY_PAYMENT_HOLD_MINUTES: "2"
+          HEALTHY_SIMULATOR_LATE_SUCCESS_SECONDS: "210"
         run: docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
       - name: Wait for the Gateway /health
         run: |
