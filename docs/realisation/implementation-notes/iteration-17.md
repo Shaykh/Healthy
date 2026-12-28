@@ -316,3 +316,105 @@ Constat de relecture : un remboursement resté `pending` chez l'agrégateur, san
 Pendant la tâche, deux échecs d'intégration non reproduits au rejeu ont été relevés par le sous-agent Appointment : un dépassement de délai Npgsql à la création d'une base PostGIS (Directory) et un seuil de temps (`...MedianTimeIsMeasured`, Appointment, test non modifié), sur une machine chargée. La passe finale ci-dessus est entièrement verte.
 
 Non exécutés : tests Angular et mobiles (aucun code client modifié), APK, `ci-local.sh`, `dotnet test` de Patient, Staff, Billing, Inventory et MedicalRecords.
+
+## Point d'arrêt 3 : décisions R1 à R6, Tasks 7 et 8 (28/12/2026)
+
+Contenu produit avec l'assistance d'une IA (Claude Code), à relire avant diffusion ; les textes des SMS et de la page simulée en particulier.
+
+### Décisions appliquées (utilisateur, 28/12/2026)
+
+| N° | Décision appliquée |
+| --- | --- |
+| R1 | Page statique `/simulator/checkout/{reference}` servie par Payment si le simulateur est actif (jamais en Production), routée par la Gateway seulement si `SimulatorCheckout:Enabled` (faux par défaut ; vrai en compose et en recette). Ni champ, ni script, ni donnée, ni état ; référence validée et jamais recopiée. Hors `openapi.yaml` |
+| R2, R3 | `refundPayment` accepté pour toute transaction encaissée avec un reste remboursable, y compris `failed` à succès tardif ; la part d'un remboursement manuel échoué peut être redemandée |
+| R4 | Montant en ligne égal au tarif : `full_fee`, règle unique dans `PaymentModeRule` |
+| R5 | L'inscription en liste d'attente est soldée à la confirmation ; l'offre utilisée est consommée dès la réservation (aucune seconde offre ouverte pour le créneau) |
+| R6 | Alerte `refund_pending_too_long` : remboursement `requested` ou `pending` 24 heures après sa création |
+
+Changements de contrat (`openapi.yaml`) : valeur `refund_pending_too_long` de `PaymentAlert` ; descriptions de `refundPayment`, `listPlatformPayments`, `bookAppointment`, `joinWaitlist`, des conditions de réservation et d'`OnlineAmountKind`. Catalogue : statuts passés à « Réalisé ». Clients Angular et .NET régénérés, deux passes identiques.
+
+Alertes de supervision : `refund_failed` seulement s'il reste un montant dû et qu'un remboursement échoué n'est pas couvert par des remboursements aboutis postérieurs ; `success_not_applied` disparaît une fois le paiement intégralement remboursé.
+
+### Task 7
+
+**Notification (D12, D13).** Consommateurs `payment.failed`, `payment.refunded` et `appointment.expired` (files `notification.<routing key>`), destinataire `BookedByPatientId`. Échec et expiration : notification de l'application seule. Remboursement : SMS et notification de l'application, non désactivable. `appointment.cancelled.v2` avec `WasConfirmed` faux et `CancelledBy = patient` : application seule ; les autres cas sont inchangés. Migration `AddRefundAmountToScheduledNotifications` (`AmountXof`, effacée dès l'envoi terminé). L'annulation et le déplacement n'annulent plus que confirmation, rappel et déplacement en attente ; `appointment.expired` ne touche pas l'état du rendez-vous ; un rendez-vous jamais confirmé n'a pas de rappel. Suppression du compte : envois en attente et notifications purgés, un remboursement abouti ensuite n'est pas notifié. Une `Cause` inconnue est un échec permanent.
+
+Textes à relire (gabarits SMS en version 3, ASCII, 160 caractères au plus) :
+
+- annulation : « Seneya : remboursement de {montant} FCFA effectue suite a l'annulation du RDV {code}. »
+- paiement non appliqué : « Seneya : votre paiement pour le RDV {code} n'a pas pu etre applique. {montant} FCFA vous sont rembourses. »
+- manuel : « Seneya : remboursement de {montant} FCFA effectue sur votre paiement du RDV {code}. »
+- échec (application) : « Seneya : le paiement du RDV {code} n'a pas abouti. Vous pouvez reessayer tant que le creneau est retenu. »
+- expiration (application) : « Seneya : le delai de paiement du RDV {code} est depasse, le creneau n'est plus retenu. »
+
+**Support (D16).** `supportListPatientAppointments` dans Appointment (POL-193), vue `support_patient_appointments` (`security_invoker`, colonnes `PatientId`, `Code`, `Start`, `ProfessionalDisplayName`, `SiteName`, `Status`), lue par le rôle `healthy_appointment_system` ; migration `AddSupportAppointmentsView` (droits par colonne, politique `support_read`, `guardianships` en lecture pour l'évaluation de la politique patient ; avertissement si le rôle manque). `404` `appointment.*` seulement si ni rendez-vous ni profil non effacé. Chaque consultation écrit `appointment.admin-action-recorded` (`support-view-appointments`), consommé par Compliance. Route Gateway `support-appointments-v1`, plus précise que celle de Patient.
+
+### Task 8
+
+Livré dans le dépôt : Dockerfile de Payment, base `HealthyPayment` et rôles (`init-payment.sql`), compose, migrations, k8s (base, overlay, politiques réseau, sondes, image Flux), scripts de déploiement et smoke test, matrices de CI, images (17), Dependabot, seuil de couverture, `ci-local.sh`, runbook et `CHAINE_CI_CD.md`.
+
+`Booking__OnlinePaymentEnabled`, `Payment__Provider=Simulator` et `SimulatorCheckout__Enabled` sont posés dans `deploy/k8s/overlays/recette` seulement, jamais dans la base : un futur overlay de production n'en hérite pas. Deux réserves : la base porte déjà, par convention antérieure, des valeurs propres à la recette (par exemple `https://patient.recette.seneya.local` dans Notification) ; l'`appsettings.json` de Payment garde `Payment:Provider=Simulator`, que la garde refuse en Production.
+
+Step 4 (Flux) : manifestes et runbook faits ; `flux install`, jetons GitHub et branche `deploy/recette` restent à faire par l'utilisateur (runbook, section Flux). Case non cochée.
+
+### Tests écrits avant le code
+
+Constatés rouges : contrat de Shared (50e événement, classification) ; R4 (domaine et application) ; R5 (application) ; R2, R3, R6 (intégration Payment, 3 échecs) ; page simulée et route Gateway ; support (application, Gateway, gestionnaire Compliance) ; Notification, annulation d'un rendez-vous non confirmé (2 échecs sur 5) et consommateurs de paiement (échec de compilation).
+
+Non constatés rouges : test d'intégration R5 ; tests de la vue support ; consommateur d'audit d'Appointment ; purge, contrat des événements consommés et consommateurs d'intégration de Notification (écrits après le code).
+
+### Modifications de tests existants
+
+| Fichier | Modification et justification |
+| --- | --- |
+| `PaymentModeRuleTests` | Cas « égal au tarif » passés à `full_fee` (décision R4), cas ajoutés |
+| `OnlinePaymentTests`, `BookingFakes`, `OnlinePaymentIntegrationTests` | Cas R4 et R5 ajoutés ; le gestionnaire reçoit la liste d'attente |
+| `PaymentApiTests` | Cas R2, R3, R6 ajoutés |
+| `PlatformEventContractTests`, `EventClassificationRulesTests` | 50 et 60 événements (`appointment.admin-action-recorded`) ; méthode renommée |
+| `ContractCoverageHost`, `ContractCoverageTests` (Payment) | Exclusion facultative ; une seule exception exacte : `GET /simulator/checkout/{reference}` |
+| `SupportRoutingTests`, `AdminActionRecordedHandlersTests`, `AdminAuditConsumerTests` | Cas ajoutés |
+| `ConsentsApiTests`, `NotificationScenario` | Files nouvelles ajoutées à la préparation ; aucune assertion modifiée |
+| `AgendaArchitectureTests`, `DependencyInjectionTests` | `SupportAppointmentsReader` autorisé à lire le contexte système ; port simulé |
+| `AgendaRlsAndConstraintTests` | Le rôle système lit désormais les six colonnes de la vue support sur `Appointments` : `count(*)` n'est plus refusé ; remplacé par le refus des colonnes `ActLabel` et `CancellationReason` (D16) |
+| `AgendaModelAndMigrationTests` | Trois vues figées au lieu de deux (vue support, D16) |
+| `test-detect-changes.sh` | Payment dans la détection |
+
+### Défauts trouvés aux vérifications et corrections
+
+| Constat | Correction |
+| --- | --- |
+| Image de migrations : la construction échouait sur Payment (deux contextes EF) | `--context PaymentDbContext` dans `docker/migrations/Dockerfile` ; commande ajoutée au runbook |
+| Intégration Appointment : 7 échecs (colonne `Type` au lieu de `Kind` dans le nouveau test ; droit `EstablishmentId` inutile ; connexions PostgreSQL épuisées par les bases du nouveau test) | Test corrigé, droit retiré, réserves de connexions vidées ; rejeu vert |
+| E2E `BookingJourneyE2ETests` : échec sur la pile avec le paiement en ligne activé (`on_site` attendu seul) | Assertion exacte `["online", "on_site"]`, rouge puis vert (2 sur 2) |
+| Couverture Appointment à 92 % pour un seuil de 93 % (la CI aurait échoué) | Tests unitaires ajoutés (`BookingEdgeCasesTests`, `PaymentHoldExpiryHostedServiceTests`, `SupportAccountsControllerTests`) ; écrits après le code, aucun défaut de production révélé |
+
+`BookingJourneyE2ETests` s'ajoute aux tests existants modifiés ; `AdminActionRecordedHandlersTests` a reçu deux cas de plus (doublon et échec de persistance).
+
+### Validations du point d'arrêt 3 (28/12/2026)
+
+| Vérification | Résultat réel |
+| --- | --- |
+| Unitaires et architecture : Appointment | 107, 319, 50, 51, 23 réussis |
+| Unitaires et architecture : Compliance | 58, 67, 14, 11, 19 réussis |
+| Unitaires : Shared, Gateway, Notification | 954 (61, 177, 67, 124, 525), 104, 281 réussis |
+| Mobile Core et architecture | 637 et 77 réussis |
+| Couverture (méthode de `ci-local`) : Appointment | avant 92 %, après 93,4 % (seuil 93) |
+| Couverture : Compliance | avant 89,1 %, après 89,3 % (seuil 89) |
+| Couverture : Payment, Notification | 50,4 % (seuil 47) ; 91,3 % (seuil 90) |
+| Intégration sous WSL : Payment, Appointment, Notification, Compliance | 32, 76, 39, 36 réussis |
+| `dotnet format --verify-no-changes` (Shared, Payment, Appointment, Notification, Compliance, Gateway, Mobile) | Aucun écart |
+| `validate-k8s.sh` (kustomize, kubeconform) ; `docker compose config` | 67 et 38 ressources valides ; aucune erreur |
+
+Pile complète sous WSL (copie, projet compose isolé, arrêtée ensuite) :
+
+- a. réservation en ligne, `appointment.payment-requested` consommé par Payment, paiement réussi consommé par Appointment : confirmé ;
+- b. notification signée du simulateur par la Gateway (204, transition `webhook`) ; notification forgée : 401 ; page simulée : 200 ;
+- c. confirmation, annulation, remboursement ; SMS de confirmation, d'annulation et de remboursement lus dans Mailpit ;
+- d. notification perdue : transition `succeeded` par `polling` environ 2 minutes après ;
+- e. mémoire : `payment-api` 88 Mio ; conteneurs de la pile (sans les interfaces web) environ 2,1 Gio.
+
+La vérification b à d a été faite par un test temporaire, non versionné.
+
+**`ci-local.sh` n'a pas été joué au point d'arrêt 3** : poste trop chargé (WSL sans réponse à deux reprises, tests d'un autre projet en parallèle). Sur décision de l'utilisateur, la passe complète est confiée à la CI GitHub ; elle n'est pas déclarée réussie, et le Step 3 de la Task 8 reste non coché. Non vérifiés ici : E2E complets, builds et tests web, APK, semgrep, gitleaks, audit des dépendances.
+
+`CLAUDE.md` (commande `dotnet ef`) ne cite que Directory et Appointment pour `--context` : Payment est à ajouter par l'utilisateur.

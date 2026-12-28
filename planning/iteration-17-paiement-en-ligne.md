@@ -155,15 +155,15 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 **Files:** Modify: `Healthy.Notification/`, `Healthy.Appointment/`, `Healthy.Compliance/`
 
-- [ ] **Step 1:** consommateurs `payment.failed`, `payment.refunded`, `appointment.expired` ; gabarit SMS de remboursement (sans accents, 160 caractères au plus) ; purge à la suppression du compte étendue.
-- [ ] **Step 2:** vue `support_patient_appointments`, route et audit ; test qui fige les colonnes exposées.
+- [x] **Step 1:** consommateurs `payment.failed`, `payment.refunded`, `appointment.expired` ; gabarit SMS de remboursement (sans accents, 160 caractères au plus) ; purge à la suppression du compte étendue.
+- [x] **Step 2:** vue `support_patient_appointments`, route et audit ; test qui fige les colonnes exposées.
 
 ### Task 8: Exploitation et outillage (D1, D18)
 
 **Files:** Modify: `docker-compose*.yml`, `.env.example`, `docker/postgres/init.sh`, `docker/migrations/`, `deploy/`, `.github/`, `scripts/ci-local/`, `docs/RUNBOOKS.md`
 
-- [ ] **Step 1:** image, base, rôles `healthy_app` et `healthy_payment_system`, secrets, sondes, politiques réseau, Flux, smoke test, Dependabot, seuil de couverture ; Payment ajouté aux matrices `backend`, `integration` et `images`.
-- [ ] **Step 2:** runbook : **création manuelle de la base et du rôle sur un volume ou un cluster déjà initialisé**, changement du secret de notification, paiement bloqué, remboursement en échec, rattrapage des paramètres.
+- [x] **Step 1:** image, base, rôles `healthy_app` et `healthy_payment_system`, secrets, sondes, politiques réseau, Flux, smoke test, Dependabot, seuil de couverture ; Payment ajouté aux matrices `backend`, `integration` et `images`.
+- [x] **Step 2:** runbook : **création manuelle de la base et du rôle sur un volume ou un cluster déjà initialisé**, changement du secret de notification, paiement bloqué, remboursement en échec, rattrapage des paramètres.
 - [ ] **Step 3:** `ci-local.sh` : compilation de Shared avant les passes parallèles, fins de ligne du client Kiota ; preuve par une passe complète sans rejeu.
 - [ ] **Step 4:** déploiement continu absent (reporté du Step 2 de la Task 1, décision du 28/12/2026) : Flux à installer sur le k3s local (CRD absentes) et branche `deploy/recette` à créer ; les opérations sur le dépôt distant et le cluster se font avec l'utilisateur. **Point d'arrêt 3.**
 
