@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Healthy.Payment.Api/Healthy.Payment.Api.csproj" />
+    <Project Path="src/Healthy.Payment.Application/Healthy.Payment.Application.csproj" />
+    <Project Path="src/Healthy.Payment.Domain/Healthy.Payment.Domain.csproj" />
+    <Project Path="src/Healthy.Payment.Infrastructure/Healthy.Payment.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Healthy.Payment.Api.Tests/Healthy.Payment.Api.Tests.csproj" />
+    <Project Path="tests/Healthy.Payment.Application.Tests/Healthy.Payment.Application.Tests.csproj" />
+    <Project Path="tests/Healthy.Payment.ArchitectureTests/Healthy.Payment.ArchitectureTests.csproj" />
+    <Project Path="tests/Healthy.Payment.Domain.Tests/Healthy.Payment.Domain.Tests.csproj" />
+    <Project Path="tests/Healthy.Payment.Infrastructure.Tests/Healthy.Payment.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Healthy.Payment.IntegrationTests/Healthy.Payment.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

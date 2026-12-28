@@ -14,6 +14,7 @@ using Healthy.Shared.Infrastructure.Outbox;
 using Healthy.Shared.Infrastructure.Resilience;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.IntegrationEvents.Payment;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,6 +35,9 @@ public static class DependencyInjection
 
     /// <summary>Nom de la file de consommation de <c>patient.admin-action-recorded</c>.</summary>
     public const string PatientAuditQueue = "compliance.patient.admin-action-recorded";
+
+    /// <summary>Nom de la file de consommation de <c>payment.admin-action-recorded</c>.</summary>
+    public const string PaymentAuditQueue = "compliance.payment.admin-action-recorded";
 
     /// <summary>
     /// Ajoute la base, l'unité de travail, l'outbox, les repositories, le stockage objet (<c>DocumentStore:Provider</c>) et les abonnements
@@ -76,6 +80,7 @@ public static class DependencyInjection
             .AddSubscription<StaffAdminActionRecordedIntegrationEvent>(StaffAuditQueue, "staff.admin-action-recorded")
             .AddSubscription<DirectoryAdminActionRecordedIntegrationEvent>(DirectoryAuditQueue, "directory.admin-action-recorded")
             .AddSubscription<PatientAdminActionRecordedIntegrationEvent>(PatientAuditQueue, "patient.admin-action-recorded")
+            .AddSubscription<PaymentAdminActionRecordedIntegrationEvent>(PaymentAuditQueue, "payment.admin-action-recorded")
             .AddGuardianshipSubscriptions("compliance"));
 
         return services;

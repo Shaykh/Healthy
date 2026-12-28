@@ -105,4 +105,26 @@ public sealed class AdminActionRecordedHandlersTests
             It.Is<AdminAuditEntry>(e => e.Source == "patient" && e.SubjectKind == "patient" && e.Action == "support-change-phone" && e.SourceEventId == integrationEvent.EventId),
             It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task Given_PaymentAuditEvent_When_Handled_Then_EntryAppendedWithPaymentSource()
+    {
+        _repository.Setup(r => r.AppendAsync(It.IsAny<AdminAuditEntry>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+        var integrationEvent = new Healthy.Shared.IntegrationEvents.Payment.PaymentAdminActionRecordedIntegrationEvent
+        {
+            ActorId = "kc-admin",
+            ActorRoles = ["platform_admin"],
+            Action = "view-payment",
+            SubjectKind = "payment",
+            SubjectId = Guid.NewGuid().ToString(),
+            OccurredAt = DateTime.UtcNow
+        };
+
+        await new PaymentAdminActionRecordedIntegrationEventHandler(_repository.Object, NullLogger<PaymentAdminActionRecordedIntegrationEventHandler>.Instance)
+            .HandleAsync(integrationEvent);
+
+        _repository.Verify(r => r.AppendAsync(
+            It.Is<AdminAuditEntry>(e => e.Source == "payment" && e.SubjectKind == "payment" && e.Action == "view-payment" && e.SourceEventId == integrationEvent.EventId),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
 }
