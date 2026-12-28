@@ -1,0 +1,158 @@
+# Iteration 17 - Notes de realisation
+
+Paiement en ligne : la patiente paie son rendez-vous, ou celui d'un proche, par Mobile Money (simulateur) ; le créneau est retenu 15 minutes, confirmé après vérification auprès de l'agrégateur, remboursé selon des règles affichées avant la réservation. Plan : [planning/iteration-17-paiement-en-ligne.md](../../../planning/iteration-17-paiement-en-ligne.md) ; cahier : [recette/iteration-17.md](../recette/iteration-17.md).
+
+Rédigée avec l'assistance d'une IA : à relire.
+
+## Portée
+
+US-016 (rendez-vous), US-031 c2, US-035 c1 et c2, US-036 c2, US-060, US-061 c1, US-063 (hors reçu), US-064, US-068, US-069 ; web patient, application Patient, portail pro, back-office ; reprises D18. **Exclus** : adaptateur d'agrégateur réel, factures et reçus (itération 18), reversement, paramètres de plateforme à l'écran.
+
+## Decisions initiales
+
+**Référence de base** : branche `iteration/17_paiement_en_ligne`, `bd6bc418b61dc8b31b5214d1a267aa568c453810` (`git rev-parse HEAD` au démarrage de la Task 1, arbre propre).
+
+Décisions du plan (voir « Choix de cadrage », reprises telles quelles) :
+
+| ID | Décision (résumé) |
+| --- | --- |
+| D1 | Service `Healthy.Payment`, tables sous double RLS, journal `PaymentEvents` en ajout seul |
+| D2 | Simulateur seul derrière `IPaymentProvider` ; refusé en Production |
+| D3 | Événements seulement entre Appointment et Payment ; `appointment.booked` à la confirmation |
+| D4 | Retenue de 15 minutes bornée au début ; tâche d'expiration ; motifs `PaymentHoldExpiry` et `PaymentResult` |
+| D5 | Montant : acompte de l'acte, sinon pourcentage de l'établissement, sinon tarif ; figé |
+| D6 | Modes proposés ; interrupteur `Booking:OnlinePaymentEnabled` désactivé par défaut |
+| D7 | Réussite : notification signée et vérification serveur, ou rattrapage |
+| D8 | Au plus une transaction ouverte et une réussie par rendez-vous |
+| D9 | Paiement tardif : confirmation si le créneau est libre, sinon remboursement |
+| D10 | Remboursement automatique ; `RefundEligible` ; déplacer ne rouvre pas le délai |
+| D11 | Remboursement manuel borné, motif obligatoire et jamais publié |
+| D12 | SMS pour le remboursement ; échec et expiration dans l'application seulement |
+| D13 | Données minimales : numéro payeur masqué seulement |
+| D14 | Contrat complété : `listMyPayments`, `getPlatformPayment`, `supportListPatientAppointments` |
+| D15 | Supervision par vues en lecture seule (`healthy_payment_system`) |
+| D16 | Support : rendez-vous sans acte ni motif ; avis du DPO avant toute donnée réelle |
+| D17 | Écrans ; paiement retrouvable après fermeture ; refus hors connexion |
+| D18 | Reprises : menu sur petit écran, `sessionStorage`, Seneya Pro, `ci-local.sh` |
+| D19 | Jeu de recette, compatible avec un TOTP enregistré ou arrêt clair |
+| D20 | Traçabilité ; factures et reçus à l'itération 18 |
+
+### Précisions du plan (arbitrages de l'orchestrateur, 28/12/2026)
+
+| N° | Précision | Où |
+| --- | --- | --- |
+| A1 | Un succès reçu pour une transaction déjà `failed` laisse le statut `failed` ; il est journalisé (entrée `late_success`) et un remboursement intégral est créé et rattaché : l'index « une réussie par rendez-vous » n'est jamais heurté (D8) | Spécifications paiement § 3, `PaymentTransition`, catalogue |
+| A2 | `refunded` seulement au remboursement **total abouti** ; un partiel laisse `succeeded` avec un montant remboursé cumulé | Spécifications § 3, `Payment.refundedAmountXof` |
+| A3 | `payment.succeeded`, `payment.failed`, `payment.refunded` et `appointment.expired` portent `PatientId` et `BookedByPatientId` (messages à `BookedByPatientId`, RG-039) ; `Code` là où Notification en a besoin | Catalogue |
+| A4 | `payment.refunded` porte une cause fermée (`cancellation`, `unapplied_payment`, `manual`) ; jamais le motif saisi | Catalogue, `RefundCause` |
+| A5 | `appointment.payment-unapplied` : `AppointmentId`, `PaymentId`, cause fermée | Catalogue |
+| A6 | Webhook : en-têtes documentés ; `204` aussi pour une notification rejouée ; `401`, `404`. Le contrat ne documente `413` ni `429` nulle part : ils ne sont cités que dans la description | `openapi.yaml` |
+| A7 | `payerPhone` en entrée seulement, réponses masquées ; aucun nom de patient côté exploitant ; transitions, frais et commission sur des schémas dédiés à la supervision (`PlatformPayment`, `PlatformPaymentDetail`) | `openapi.yaml` |
+| A8 | `Appointment` : `onlineAmountXof`, `onlineAmountKind`, `holdExpiresAt` (réutilisé), `holdRemainingSeconds` (calculé par le serveur) ; `amountXof` reste le tarif. `BookingConditions` : `onlineAmountXof`, `onlineAmountKind`, `lateCancellationRefund` | `openapi.yaml` |
+| A9 | Mentions « sur place seulement à l'itération 16 » retirées, les deux états de l'interrupteur décrits ; `appointment.payment_mode_unavailable` reste le refus d'un mode non proposé | `openapi.yaml` |
+| A10 | `appointment.booked` : format inchangé, date de publication déplacée à la confirmation | Catalogue |
+
+## Constats de l'après-fusion de l'itération 16 (28/12/2026)
+
+| Point | Constat |
+| --- | --- |
+| Fusion | PR #77 fusionnée le 28/12/2026 à 13:22 (`addd065b`) ; `origin/develop` à ce commit |
+| Run `images` | **Non vérifié** : `gh` est installé mais non authentifié sur le poste. **À vérifier par l'utilisateur avant la Task 4** |
+| Déploiement Flux | **Pas en place** : la branche `deploy/recette` n'existe pas sur `origin`, et le cluster k3s local (nœud Ready, v1.37.3+k3s1) n'a pas les CRD Flux (`kustomization` inconnu). Rien n'a donc pu être déployé après la fusion. Aucune réparation tentée |
+
+La campagne sur le cluster k3s et les nouveaux écrans sur téléphone de l'itération 16 restent également à constater.
+
+## Validations attendues
+
+| Quand | Validation |
+| --- | --- |
+| Point d'arrêt 1 (Tasks 1 à 3) | Clients régénérés ; builds et lint Angular, tests Core mobile ; tests unitaires de Gateway, Appointment, Notification, Patient, Compliance et Shared ; YAML valide ; **contrat validé par l'utilisateur** |
+| Point d'arrêt 2 (Tasks 4 à 6) | Unitaires des solutions touchées ; intégration sous WSL en une passe |
+| Point d'arrêt 3 (Tasks 7 et 8) | Notification, support, exploitation ; passe complète de `ci-local.sh` sans rejeu |
+| Point d'arrêt 4 (Tasks 9 à 11) | Web, mobile, jeu de recette, E2E ; rendu contrôlé en image |
+| Point d'arrêt 5 (Task 12) | Documentation, revue de fin, campagne, CI de la PR, 17 images |
+
+## Avancement des taches
+
+| Tâche | Statut |
+| --- | --- |
+| Task 1 : trace de réalisation | Step 1 fait ; Step 2 constaté, un point à vérifier par l'utilisateur (non coché) |
+| Task 2 : cahier de recette | Rédigé ; essai des étapes sur la pile dû à la Task 11 (Step 1 non coché) |
+| Task 3 : contrat | Steps 1 à 4 faits ; **point d'arrêt 1 : validation de l'utilisateur en attente** |
+| Tasks 4 à 12 | Non commencées |
+
+## Avancement Task 1 : trace de réalisation de l'itération 17
+
+- **Step 1** : cette note ; section « Iteration 17 » de [docs/realisation/README.md](../README.md) ; section de la [matrice](../recette/matrice-tracabilite.md) (statuts « Prévu ») ; ligne 17 de [planning/README.md](../../../planning/README.md).
+- **Step 2** : voir « Constats de l'après-fusion ». Non coché.
+
+## Avancement Task 2 : cahier de recette
+
+[recette/iteration-17.md](../recette/iteration-17.md) : CT-17-001 à CT-17-026, blocs jouables, campagne mobile. Les écrans et le jeu D19 n'existent pas encore : libellés, comptes, numéros payeurs et commandes propres au paiement sont marqués « à fixer (Task 11) », et aucune étape n'a été essayée sur la pile. Cette partie du Step 1 reste due, la case n'est pas cochée.
+
+## Avancement Task 3 : contrat
+
+### Step 1 : `openapi.yaml`
+
+- **Routes nouvelles (3)** : `listMyPayments` (`GET /api/v1/payments/mine`, POL-120) ; `getPlatformPayment` (`GET /api/v1/admin/payments/{paymentId}`, POL-192) ; `supportListPatientAppointments` (`GET /api/v1/support/accounts/{patientId}/appointments`, POL-193, service Appointment).
+- **Opérations complétées** : `initiatePayment`, `listEstablishmentPayments` (filtres `status`, `appointmentCode`, `from`, `to`), `getPayment`, `receivePaymentWebhook` (en-têtes), `refundPayment` (`409`), `listPlatformPayments` (filtres `alert`, `establishmentId`, `from`, `to` ; réponse `PagedPlatformPayments`), `listAvailableSlots`, `getBookingConditions`, `bookAppointment`, `listMyAppointments`, `getAppointment`, `cancelAppointment`, `rescheduleAppointment`, `getAgenda`, `listMyNotifications`, `supportGetAccount`.
+- **Schémas nouveaux** : `PaymentChannel`, `PaymentStatus`, `PaymentFailureReason`, `RefundCause`, `PaymentAlert`, `PaymentTransition`, `PlatformPayment`, `PagedPlatformPayments`, `PlatformPaymentDetail`, `OnlineAmountKind`, `SupportAppointment`, `PagedSupportAppointments`. **Complétés** : `Payment`, `PaymentInput`, `Refund`, `RefundInput`, `Appointment`, `BookingConditions`, `BookingInput` (description), `Notification` (`kind` : `appointment_expired`, `payment_failed`, `payment_refunded`).
+- **Codes** : tableau complet des `payment.*` dans les [spécifications du paiement § 4 bis](../../cadrage/HEALTHY-Specifications-Fonctionnelles-Paiement.md).
+- **Mécanisme des routes non réalisées** : `ContractCoverageTests` ne contrôle que les routes exposées ; aucune liste figée n'est touchée. La Gateway garde l'entrée `NotYetRouted` du webhook, à retirer à la Task 4.
+
+### Step 2 : catalogue
+
+Section « Plateforme (itération 17) » (fiches champ par champ classées), § 6.2 (statut « Spécifié (itération 17) »), § 6.3, journal d'audit (actions `view-payment`, `support-view-appointments`, sujet `payment`). `RefundEligible` ajouté à `appointment.cancelled.v2` (absent = vrai). Consommateurs : Payment retiré des deux suspensions et de `directory.establishment-settings-changed` (le montant est calculé par Appointment, D5), ajouté à `patient.dependent-*` (projection `guardianships`, D1) et `patient.account-deleted` (D13) ; Notification retirée de `payment.succeeded` (la confirmation passe par `appointment.booked`, D12).
+
+### Step 3 : sécurité, DAT, spécifications
+
+Sécurité § 4 (politiques des trois routes, précisions de l'itération 17, rôle `healthy_payment_system`) et § 7 ; DAT § 5.1, § 7 (Payment et compléments d'Appointment) et § 10 ; RG-060 et RG-064, cycle de vie et codes (paiement) ; RG-034, RG-036, RG-037 et transition `expired` vers `confirmed` (rendez-vous).
+
+### Step 4 : clients régénérés
+
+- Angular : `npm run generate:api`. Kiota : `pwsh Healthy.Mobile/scripts/generate-api.ps1` ; **sortie en CRLF sous Windows** (défaut connu, D18), reconvertie en LF. Une seconde régénération des deux clients donne des fichiers identiques (empreinte comparée).
+- Kiota : `Payment_status` et `PaymentInput_channel` disparaissent au profit des schémas partagés `PaymentStatus` et `PaymentChannel` ; aucun code applicatif ne les utilisait.
+
+## Questions au point d'arrêt 1
+
+Choix non fixés par le plan ni par les arbitrages ; l'option prise est réversible.
+
+| N° | Question | Option prise |
+| --- | --- | --- |
+| Q1 | Noms des en-têtes et chaîne signée du webhook | `X-Payment-Signature`, `X-Payment-Timestamp` ; HMAC de `<horodatage>.<corps brut>` (l'horodatage est ainsi signé) |
+| Q2 | `initiatePayment` : distinguer le rendez-vous d'autrui de celui pas encore connu ? | Autrui : `404` `payment.appointment_not_found` (convention « hors portée ») ; inconnu de Payment : `409` `payment.appointment_not_ready`. Conséquence : l'existence d'un identifiant déjà connu de l'appelant est déductible |
+| Q3 | Notification signée portant une référence inconnue | `204` sans effet (le rattrapage couvre une course) |
+| Q4 | Annulation d'un rendez-vous `pending_payment` : SMS d'annulation alors qu'aucune confirmation n'est partie ? | `appointment.cancelled.v2` publié comme pour tout rendez-vous (Payment en a besoin), donc SMS (RG-039 « toujours ») ; à confirmer avant la Task 7 |
+| Q5 | Succès tardif alors que le praticien ou l'établissement est suspendu | Cause `slot_unavailable` (« pris ou plus réservable »), remboursement |
+| Q6 | Motif d'un remboursement manuel : relu par l'établissement ou l'exploitant ? | Rendu par aucune réponse |
+| Q7 | Resserrements sur des schémas jamais implémentés | `RefundInput.amountXof` minimum 1 (était 0), motif 500 au plus ; champs obligatoires ajoutés à `Payment` |
+| Q8 | Filtres des listes | Ceux du Step 1 |
+| Q9 | « Mes paiements » : libellés du praticien et du lieu | Code du rendez-vous seulement (Payment ne les connaît pas, D3) ; l'écran ouvre le rendez-vous |
+| Q10 | Agrégateur injoignable à l'initiation (ni refus, ni accord) | Aucun code d'erreur nouveau : transaction laissée `initiated`, réglée par le rattrapage ; à préciser à la Task 4 |
+| Q11 | `payment.succeeded` n'est plus consommé par Notification | « Reçu » reporté à l'itération 18 |
+
+## Ecarts au plan et constats de la préparation
+
+- Le plan ne cite pas, parmi les fichiers de la Task 3, les notifications de l'application : `Notification.kind` est complété pour D12.
+- Gateway : `/api/v1/support/accounts/{patientId}/appointments` devra avoir une route plus précise que celle de Patient (Task 7), et les routes `/api/v1/payments` viennent avec la Task 4.
+
+## Validations de la Task 3
+
+| Commande | Résultat (28/12/2026) |
+| --- | --- |
+| Lecture de `openapi.yaml` par `js-yaml` | Valide : 112 opérations, identifiants uniques, `x-service`, `x-policy`, `x-abac` partout, aucune référence cassée |
+| `npm run generate:api`, `generate-api.ps1`, puis seconde régénération | Identiques (Kiota reconverti en LF) |
+| `npx ng build` patient-web, pro-portal, backoffice ; `npx ng lint` | OK |
+| `npx ng test` shared, patient-web, pro-portal, backoffice | 357, 510, 437 et 353 réussis |
+| Mobile : tests Core, tests d'architecture | 637 et 77 réussis |
+| `dotnet test` (`Category!=Integration`) Shared | 61, 67, 517, 159, 124 réussis |
+| idem Gateway | 91 réussis |
+| idem Appointment | 88, 253, 48, 23, 48 réussis |
+| idem Notification | 39, 139, 57, 11, 11 réussis |
+| idem Patient | 48, 167, 93, 51, 21 réussis |
+| idem Compliance | 58, 63, 14, 11, 19 réussis |
+| `ContractCoverage` de Directory, Staff, Billing, Inventory | 2 réussis chacun |
+| `ContractCoverage` de MedicalRecords | 2 réussis |
+| `git diff --check` | Aucune erreur (avertissements de fin de ligne seulement) |
+
+Non exécutés à ce point d'arrêt : tests d'intégration (Docker), `dotnet format`, APK Android, `ci-local.sh` (aucun code métier modifié).

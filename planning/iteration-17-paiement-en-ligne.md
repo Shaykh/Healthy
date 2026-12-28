@@ -74,14 +74,14 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 **Files:** Create: `docs/realisation/implementation-notes/iteration-17.md` ; Modify: `planning/README.md`
 
-- [ ] **Step 1:** note : référence de base (`git rev-parse HEAD`), décisions D1 à D20, validations attendues, sections par tâche.
-- [ ] **Step 2:** constater l'après-fusion de l'itération 16 (run `images`, déploiement Flux) et le consigner ; tout échec est traité avant la Task 4.
+- [x] **Step 1:** note : référence de base (`git rev-parse HEAD`), décisions D1 à D20, validations attendues, sections par tâche.
+- [ ] **Step 2:** constater l'après-fusion de l'itération 16 (run `images`, déploiement Flux) et le consigner ; tout échec est traité avant la Task 4. *(28/12/2026 : constaté, un point à vérifier par l'utilisateur ; voir la note.)*
 
 ### Task 2: Rédiger le cahier de recette
 
 **Files:** Create: `docs/realisation/recette/iteration-17.md`
 
-- [ ] **Step 1:** format du cahier 16 : liens directs, comptes, commandes prêtes à coller, blocs jouables dans l'ordre, campagne mobile. Chaque étape est essayée sur la pile avant d'être confiée à l'utilisateur ; les remises en état ne dépendent d'aucune commande bloquée par un TOTP enregistré pendant la campagne.
+- [ ] **Step 1:** format du cahier 16 : liens directs, comptes, commandes prêtes à coller, blocs jouables dans l'ordre, campagne mobile. Chaque étape est essayée sur la pile avant d'être confiée à l'utilisateur ; les remises en état ne dépendent d'aucune commande bloquée par un TOTP enregistré pendant la campagne. *(28/12/2026 : cahier rédigé ; l'essai des étapes sur la pile reste dû à la Task 11.)*
 
 | CT | Objet | Couvre | Type |
 | --- | --- | --- | --- |
@@ -116,10 +116,10 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 **Files:** Modify: `docs/api-reference/openapi.yaml`, `docs/events/catalogue-evenements.md`, `docs/cadrage/HEALTHY-Securite.md`, `docs/cadrage/HEALTHY-Architecture-Technique.md`, `docs/cadrage/HEALTHY-Specifications-Fonctionnelles-Paiement.md`, `docs/cadrage/HEALTHY-Specifications-Fonctionnelles-RendezVous.md` ; clients générés
 
-- [ ] **Step 1:** OpenAPI : routes de D14 et D16, schémas `Payment`, `PaymentTransition`, `Refund`, `Appointment` et `BookingConditions` complétés, filtres, codes `payment.*`, `409` manquants.
-- [ ] **Step 2:** catalogue : `appointment.payment-requested`, `appointment.payment-unapplied`, `payment.admin-action-recorded` et `appointment.admin-action-recorded` ajoutés ; `appointment.expired`, `payment.*` et `appointment.cancelled.v2` complétés (destinataire, `RefundEligible`) ; `appointment.booked` publié à la confirmation ; Payment retiré des consommateurs des suspensions.
-- [ ] **Step 3:** sécurité, DAT et spécifications : politiques des trois routes, rôle `healthy_payment_system`, règles D5, D6 et D10 écrites dans RG-036, RG-037, RG-060 et RG-064.
-- [ ] **Step 4:** régénérer les deux clients ; tests de couverture du contrat verts, routes non encore réalisées déclarées selon le mécanisme existant. **Point d'arrêt 1.**
+- [x] **Step 1:** OpenAPI : routes de D14 et D16, schémas `Payment`, `PaymentTransition`, `Refund`, `Appointment` et `BookingConditions` complétés, filtres, codes `payment.*`, `409` manquants.
+- [x] **Step 2:** catalogue : `appointment.payment-requested`, `appointment.payment-unapplied`, `payment.admin-action-recorded` et `appointment.admin-action-recorded` ajoutés ; `appointment.expired`, `payment.*` et `appointment.cancelled.v2` complétés (destinataire, `RefundEligible`) ; `appointment.booked` publié à la confirmation ; Payment retiré des consommateurs des suspensions.
+- [x] **Step 3:** sécurité, DAT et spécifications : politiques des trois routes, rôle `healthy_payment_system`, règles D5, D6 et D10 écrites dans RG-036, RG-037, RG-060 et RG-064.
+- [x] **Step 4:** régénérer les deux clients ; tests de couverture du contrat verts, routes non encore réalisées déclarées selon le mécanisme existant. **Point d'arrêt 1.**
 
 ### Task 4: Créer le service Payment (D1, D2, D7, D8, D13)
 

@@ -249,3 +249,37 @@ Contrat posé à la Task 3 (point d'arrêt 1) ; les statuts de tests sont rensei
 | US-006 c2 | Suppression du compte : proposition d'annuler les rendez-vous à venir | CT-16-039 | Vitest, Core ; manuel | Manuel à jouer |
 | US-016 (volet rendez-vous), RG-019 | Le support voit les rendez-vous d'un patient sans motif, consultation journalisée : **reporté à l'itération 17** (décision du 24/12/2026) | – | – | Itération 17 |
 | US-039 c2 (volet secrétariat), US-042 | Réservation par le secrétariat et patients d'établissement : **renvoyés à l'itération 18** (D9, D20) | – | – | Itération 18 |
+
+## Iteration 17 - Paiement en ligne
+
+Contrat posé à la Task 3 (point d'arrêt 1) ; tous les statuts sont « Prévu » et les tests restent à nommer. **Renvois à l'itération 18** : US-062, US-065 à US-067, volet « reçu » de US-063, RG-065 à RG-068, factures des paiements déjà encaissés (D20).
+
+| Identifiant | Exigence | CT | Test automatisé | Statut |
+| --- | --- | --- | --- | --- |
+| US-031 c2, RG-034, D4 | Réservation en ligne : créneau retenu 15 minutes, « en attente de paiement », compte à rebours | CT-17-001 | Tests ; manuel | Prévu |
+| US-060 c1, RG-061, D7 | Confirmation et SMS seulement après vérification du paiement | CT-17-002 | Tests ; manuel | Prévu |
+| US-060 c2, D7 | Notification invalide, périmée ou rejouée : aucune transition indue | CT-17-003 | Tests | Prévu |
+| US-060 c3, D17 | État réel après fermeture de l'écran | CT-17-004 | Tests ; manuel | Prévu |
+| US-060 c4, RG-062, D8 | Nouvel essai après échec ; second paiement concurrent refusé | CT-17-005 | Tests ; manuel | Prévu |
+| RG-034 | Expiration, créneau libéré, liste d'attente | CT-17-006 | Tests ; manuel | Prévu |
+| RG-063, D9 | Paiement tardif : confirmé ou remboursé | CT-17-007 | Tests ; manuel | Prévu |
+| RG-060, D5 | Montant et nature calculés et figés | CT-17-008 | Tests ; manuel | Prévu |
+| US-061 c1, D6 | Modes proposés ; interrupteur désactivé comme à l'itération 16 | CT-17-009 | Tests ; manuel | Prévu |
+| US-063 (hors reçu), RG-004 | Payer pour un proche, historique, isolation | CT-17-010 | Tests ; manuel | Prévu |
+| US-035 c1, US-064 | Annulation dans le délai : remboursement intégral et SMS | CT-17-011 | Tests ; manuel | Prévu |
+| US-035 c2, RG-036, D10 | Annulation tardive : acompte retenu et annoncé, tarif entier remboursé | CT-17-012 | Tests ; manuel | Prévu |
+| US-036 c2, RG-037, D10 | Paiement reporté au déplacement, sans rouvrir le délai | CT-17-013 | Tests ; manuel | Prévu |
+| US-064, RG-038, RG-064 | Annulation ou suspension par l'établissement : remboursement intégral | CT-17-014 | Tests ; manuel | Prévu |
+| US-068, RG-072, D11 | Remboursement manuel borné au montant payé | CT-17-015 | Tests ; manuel | Prévu |
+| US-069, RG-070, D15 | Rattrapage et signalement avec transitions | CT-17-016 | Tests ; manuel | Prévu |
+| D11, D15 | Remboursement refusé : trois essais puis alerte | CT-17-017 | Tests ; manuel | Prévu |
+| RG-069, D1 | Journal des transitions non modifiable | CT-17-018 | Tests | Prévu |
+| US-016 (volet rendez-vous), RG-019, D16 | Support : rendez-vous sans acte ni motif, consultation journalisée | CT-17-019 | Tests ; manuel | Prévu |
+| D1, D15, D16 | Isolation de chaque table et des vues système | CT-17-020 | Tests | Prévu |
+| POL-101, 120, 160 à 162, 192, 193 | Politiques, `x-policy`, `Idempotency-Key`, Gateway | CT-17-021 | Tests | Prévu |
+| D13, catalogue § 6 | Événements conformes, aucune donnée de paiement sensible | CT-17-022 | Tests | Prévu |
+| D2, D7 | Simulateur et secret par défaut refusés en Production | CT-17-023 | Tests | Prévu |
+| US-031, 035, 036, 060, 064 | Parcours de bout en bout | CT-17-024 | Tests | Prévu |
+| D17, D18, ANO-16-010 | Écrans, `fr` et `en`, menu sur petit écran | CT-17-025 | Tests ; manuel | Prévu |
+| D17 | Hors connexion : paiement refusé | CT-17-026 | Tests ; manuel | Prévu |
+| US-062, US-065 à US-067, reçu de US-063 | Factures, reçus, encaissement sur place, clôture : **renvoyés à l'itération 18** (D20) | – | – | Itération 18 |
