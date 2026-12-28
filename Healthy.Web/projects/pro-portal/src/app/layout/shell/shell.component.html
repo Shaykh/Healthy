@@ -16,6 +16,9 @@
       @if (agendaScope.canRead()) {
         <a routerLink="/agenda" routerLinkActive="shell__link--active">{{ 'shell.nav.agenda' | transloco }}</a>
       }
+      @if (canSeePayments()) {
+        <a routerLink="/payments" routerLinkActive="shell__link--active">{{ 'shell.nav.payments' | transloco }}</a>
+      }
       <a routerLink="/establishment" routerLinkActive="shell__link--active">{{ 'shell.nav.establishment' | transloco }}</a>
     </nav>
     <div class="shell__tools">

@@ -15,7 +15,7 @@ import {
   hasEstablishmentRole,
 } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
-import { EmptyStateComponent, FORM_FIELD_DEFAULTS, NoticeComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent } from '@healthy/shared/ui';
+import { EmptyStateComponent, FORM_FIELD_DEFAULTS, NoticeComponent, PageHeaderComponent, SectionCardComponent, StatusBadgeComponent, XofPipe } from '@healthy/shared/ui';
 import { ActionFeedback } from '../../../core/action-feedback';
 import { focusAfterRender } from '../../../core/focus';
 
@@ -33,6 +33,7 @@ function durationValidator(control: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'hy-acts',
   imports: [
+    XofPipe,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,

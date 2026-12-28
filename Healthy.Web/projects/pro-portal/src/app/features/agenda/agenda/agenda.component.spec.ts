@@ -395,6 +395,15 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
       expect(api.paramsOf(getAppointment)).toEqual([]);
     });
 
+    // CT-17-001 et CT-17-011 : statut « En attente de paiement », annulable par l'établissement.
+    it('Given_AnAppointmentAwaitingPayment_When_Shown_Then_ItSaysSoAndCanBeCancelled', async () => {
+      await deep(['secretary'], { status: 'pending_payment' });
+
+      expect(ui.text('hy-appointment-panel')).toContain(SHARED.ui.appointmentStatus.pending_payment);
+      expect(ui.text('app-ui-agenda-day')).toContain(SHARED.ui.appointmentStatus.pending_payment);
+      expect(ui.el.querySelector('.appointment-panel__cancel')).not.toBeNull();
+    });
+
     it.each([
       ['an administrator', ['establishment_admin'], {}],
       ['a cancelled appointment', ['secretary'], { status: 'cancelled' as const }],

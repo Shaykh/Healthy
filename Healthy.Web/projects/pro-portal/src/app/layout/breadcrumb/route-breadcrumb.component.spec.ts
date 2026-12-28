@@ -139,6 +139,7 @@ describe('RouteBreadcrumbComponent', () => {
       'breadcrumb.settings',
       'breadcrumb.agenda',
       'breadcrumb.availability',
+      'breadcrumb.payments',
       'breadcrumb.invitation',
       'breadcrumb.notFound',
     ]);

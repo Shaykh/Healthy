@@ -12,6 +12,7 @@ import {
   getMyProfessionalProfile,
   listActs,
   listAvailabilityRules,
+  listEstablishmentPayments,
   listMembers,
   listReferentials,
   listSites,
@@ -115,6 +116,7 @@ describe('routes of the professional screens (D16)', () => {
       .on(getEstablishmentSettings, () => ({}))
       .on(getAgenda, () => ({ from: '', to: '', availability: [], blocks: [], appointments: [] }))
       .on(listAvailabilityRules, () => [])
+      .on(listEstablishmentPayments, () => ({ items: [], page: 1, pageSize: 20, totalCount: 0 }))
       .on(getInvitation, () => ({ id: 'm1', roles: ['secretary'], status: 'invited' }));
     TestBed.configureTestingModule({
       providers: [
@@ -149,6 +151,19 @@ describe('routes of the professional screens (D16)', () => {
     const { el } = await navigate(url, ['secretary']);
 
     expect(el.querySelector(selector)).not.toBeNull();
+  });
+
+  // POL-162 : « Paiements ».
+  it.each(['establishment_billing', 'establishment_admin'])('Given_%s_When_PaymentsIsOpened_Then_TheScreenIsDisplayed', async (role) => {
+    const { el } = await navigate('/payments', [role]);
+
+    expect(el.querySelector('hy-payments')).not.toBeNull();
+  });
+
+  it.each(['secretary', 'practitioner'])('Given_%s_When_PaymentsIsOpened_Then_RedirectedToMyEstablishment', async (role) => {
+    await navigate('/payments', [role]);
+
+    expect(TestBed.inject(Router).url).toBe('/establishment');
   });
 
   it.each(['members', 'acts', 'settings'])('Given_AnEstablishmentAdmin_When_%sIsOpened_Then_TheScreenIsDisplayed', async (screen) => {

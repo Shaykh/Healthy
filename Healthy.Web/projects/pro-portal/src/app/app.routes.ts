@@ -10,6 +10,7 @@ import {
 
 import { HomeComponent } from './features/home/home.component';
 import { NotFoundComponent } from './features/not-found/not-found.component';
+import { PAYMENT_ROLES } from './features/payments/payment-roles';
 import { ShellComponent } from './layout/shell/shell.component';
 
 /** Rôles qui lisent l'agenda (POL-153) et qui gèrent plages et blocages (POL-154). */
@@ -80,6 +81,13 @@ export const routes: Routes = [
             loadComponent: () => import('./features/agenda/availability/availability.component').then((m) => m.AvailabilityComponent),
           },
         ],
+      },
+      {
+        // Paiements de l'établissement et remboursements (US-068, POL-162).
+        path: 'payments',
+        data: { breadcrumb: 'breadcrumb.payments' },
+        canActivate: [establishmentRoleGuard(PAYMENT_ROLES)],
+        loadComponent: () => import('./features/payments/payments.component').then((m) => m.PaymentsComponent),
       },
       {
         path: 'invitation/:token',
