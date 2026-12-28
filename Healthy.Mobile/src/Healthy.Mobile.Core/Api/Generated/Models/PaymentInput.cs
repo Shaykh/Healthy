@@ -17,8 +17,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         /// <summary>The appointmentId property</summary>
         public Guid? AppointmentId { get; set; }
         /// <summary>The channel property</summary>
-        public global::Healthy.Mobile.Core.Api.Generated.Models.PaymentInput_channel? Channel { get; set; }
-        /// <summary>The payerPhone property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.PaymentChannel? Channel { get; set; }
+        /// <summary>Numéro Mobile Money du payeur (E.164), obligatoire sauf pour `card` ; accepté en entrée seulement, transmis à l&apos;agrégateur puis conservé masqué (D13)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? PayerPhone { get; set; }
@@ -52,7 +52,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "appointmentId", n => { AppointmentId = n.GetGuidValue(); } },
-                { "channel", n => { Channel = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentInput_channel>(); } },
+                { "channel", n => { Channel = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentChannel>(); } },
                 { "payerPhone", n => { PayerPhone = n.GetStringValue(); } },
             };
         }
@@ -64,7 +64,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteGuidValue("appointmentId", AppointmentId);
-            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentInput_channel>("channel", Channel);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentChannel>("channel", Channel);
             writer.WriteStringValue("payerPhone", PayerPhone);
             writer.WriteAdditionalData(AdditionalData);
         }

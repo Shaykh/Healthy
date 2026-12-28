@@ -3,30 +3,29 @@ using System.Runtime.Serialization;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>Cause fermée d&apos;un échec, sans texte du prestataire</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
-    public enum Payment_status
-    #pragma warning restore CS1591
+    public enum PaymentFailureReason
     {
-        [EnumMember(Value = "initiated")]
+        [EnumMember(Value = "declined")]
         #pragma warning disable CS1591
-        Initiated,
+        Declined,
         #pragma warning restore CS1591
-        [EnumMember(Value = "pending")]
+        [EnumMember(Value = "insufficient_funds")]
         #pragma warning disable CS1591
-        Pending,
+        Insufficient_funds,
         #pragma warning restore CS1591
-        [EnumMember(Value = "succeeded")]
+        [EnumMember(Value = "cancelled_by_payer")]
         #pragma warning disable CS1591
-        Succeeded,
+        Cancelled_by_payer,
         #pragma warning restore CS1591
-        [EnumMember(Value = "failed")]
+        [EnumMember(Value = "timeout")]
         #pragma warning disable CS1591
-        Failed,
+        Timeout,
         #pragma warning restore CS1591
-        [EnumMember(Value = "refunded")]
+        [EnumMember(Value = "provider_error")]
         #pragma warning disable CS1591
-        Refunded,
+        Provider_error,
         #pragma warning restore CS1591
     }
 }

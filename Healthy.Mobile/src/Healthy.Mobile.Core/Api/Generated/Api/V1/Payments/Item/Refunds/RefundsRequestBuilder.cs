@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Item.Refunds
         {
         }
         /// <summary>
-        /// Rembourser tout ou partie d&apos;un paiement
+        /// Remboursement manuel, total ou partiel, d&apos;un paiement réussi de l&apos;établissement actif (US-068, RG-072, D11). `Idempotency-Key` obligatoire. Le cumul des remboursements (hors échecs) ne dépasse jamais le montant payé, vérifié sous verrou. Il **n&apos;annule pas** le rendez-vous. Le remboursement est `requested`, puis `pending` chez l&apos;agrégateur, puis `succeeded` ou `failed` (trois essais, puis signalement en supervision). Le paiement ne passe à `refunded` qu&apos;au remboursement total abouti. `reason` est obligatoire, conservé, jamais publié dans un événement ni écrit dans un journal ; l&apos;aide de saisie demande de n&apos;y mettre aucune donnée de santé.Refus : `400` `payment.invalid_refund` (montant nul ou négatif, motif absent ou de plus de 500 caractères) ; `404` `payment.not_found` ; `409` `payment.not_refundable` (paiement non réussi ou déjà remboursé en totalité), `payment.refund_exceeds_balance` (montant supérieur au reste remboursable).
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Refund"/></returns>
         /// <param name="body">The request body</param>
@@ -44,6 +44,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Item.Refunds
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.Refund?> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.RefundInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -61,11 +62,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Item.Refunds
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Refund>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Refund.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Rembourser tout ou partie d&apos;un paiement
+        /// Remboursement manuel, total ou partiel, d&apos;un paiement réussi de l&apos;établissement actif (US-068, RG-072, D11). `Idempotency-Key` obligatoire. Le cumul des remboursements (hors échecs) ne dépasse jamais le montant payé, vérifié sous verrou. Il **n&apos;annule pas** le rendez-vous. Le remboursement est `requested`, puis `pending` chez l&apos;agrégateur, puis `succeeded` ou `failed` (trois essais, puis signalement en supervision). Le paiement ne passe à `refunded` qu&apos;au remboursement total abouti. `reason` est obligatoire, conservé, jamais publié dans un événement ni écrit dans un journal ; l&apos;aide de saisie demande de n&apos;y mettre aucune donnée de santé.Refus : `400` `payment.invalid_refund` (montant nul ou négatif, motif absent ou de plus de 500 caractères) ; `404` `payment.not_found` ; `409` `payment.not_refundable` (paiement non réussi ou déjà remboursé en totalité), `payment.refund_exceeds_balance` (montant supérieur au reste remboursable).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

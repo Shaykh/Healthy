@@ -5,28 +5,20 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 {
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     #pragma warning disable CS1591
-    public enum PaymentInput_channel
+    public enum PaymentAlert
     #pragma warning restore CS1591
     {
-        [EnumMember(Value = "orange")]
+        [EnumMember(Value = "pending_too_long")]
         #pragma warning disable CS1591
-        Orange,
+        Pending_too_long,
         #pragma warning restore CS1591
-        [EnumMember(Value = "mtn")]
+        [EnumMember(Value = "refund_failed")]
         #pragma warning disable CS1591
-        Mtn,
+        Refund_failed,
         #pragma warning restore CS1591
-        [EnumMember(Value = "moov")]
+        [EnumMember(Value = "success_not_applied")]
         #pragma warning disable CS1591
-        Moov,
-        #pragma warning restore CS1591
-        [EnumMember(Value = "wave")]
-        #pragma warning disable CS1591
-        Wave,
-        #pragma warning restore CS1591
-        [EnumMember(Value = "card")]
-        #pragma warning disable CS1591
-        Card,
+        Success_not_applied,
         #pragma warning restore CS1591
     }
 }

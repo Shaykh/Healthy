@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine
         {
         }
         /// <summary>
-        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, du plus proche au plus lointain) ou `past` (passés et annulés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
+        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, `pending_payment` compris, du plus proche au plus lointain) ou `past` (passés, annulés et expirés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedAppointments"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -63,7 +63,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedAppointments>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedAppointments.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, du plus proche au plus lointain) ou `past` (passés et annulés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
+        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, `pending_payment` compris, du plus proche au plus lointain) ou `past` (passés, annulés et expirés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -91,7 +91,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine.MineRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, du plus proche au plus lointain) ou `past` (passés et annulés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
+        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, `pending_payment` compris, du plus proche au plus lointain) ou `past` (passés, annulés et expirés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class MineRequestBuilderGetQueryParameters 

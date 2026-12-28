@@ -16,18 +16,36 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>Montant en francs CFA (XOF), entier</summary>
         public int? AmountXof { get; set; }
+        /// <summary>Code court du rendez-vous</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? AppointmentCode { get; set; }
+#nullable restore
+#else
+        public string AppointmentCode { get; set; }
+#endif
         /// <summary>The appointmentId property</summary>
         public Guid? AppointmentId { get; set; }
         /// <summary>The channel property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public string? Channel { get; set; }
-#nullable restore
-#else
-        public string Channel { get; set; }
-#endif
+        public global::Healthy.Mobile.Core.Api.Generated.Models.PaymentChannel? Channel { get; set; }
+        /// <summary>Instant de la réussite ou de l&apos;échec</summary>
+        public DateTimeOffset? CompletedAt { get; set; }
+        /// <summary>The createdAt property</summary>
+        public DateTimeOffset? CreatedAt { get; set; }
+        /// <summary>Cause fermée d&apos;un échec, sans texte du prestataire</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.PaymentFailureReason? FailureReason { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
+        /// <summary>Le patient concerné (la personne à charge pour un proche)</summary>
+        public Guid? PatientId { get; set; }
+        /// <summary>Numéro payeur masqué (D13), jamais le numéro complet ; absent pour `card`</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? PayerPhoneMasked { get; set; }
+#nullable restore
+#else
+        public string PayerPhoneMasked { get; set; }
+#endif
         /// <summary>The providerReference property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -44,8 +62,18 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string RedirectUrl { get; set; }
 #endif
-        /// <summary>The status property</summary>
-        public global::Healthy.Mobile.Core.Api.Generated.Models.Payment_status? Status { get; set; }
+        /// <summary>Cumul des remboursements aboutis (XOF)</summary>
+        public int? RefundedAmountXof { get; set; }
+        /// <summary>The refunds property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Refund>? Refunds { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.Refund> Refunds { get; set; }
+#endif
+        /// <summary>Cycle de vie (spécifications, paiement § 3) ; un remboursement partiel laisse `succeeded`</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.PaymentStatus? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Payment"/> and sets the default values.
         /// </summary>
@@ -72,12 +100,20 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "amountXof", n => { AmountXof = n.GetIntValue(); } },
+                { "appointmentCode", n => { AppointmentCode = n.GetStringValue(); } },
                 { "appointmentId", n => { AppointmentId = n.GetGuidValue(); } },
-                { "channel", n => { Channel = n.GetStringValue(); } },
+                { "channel", n => { Channel = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentChannel>(); } },
+                { "completedAt", n => { CompletedAt = n.GetDateTimeOffsetValue(); } },
+                { "createdAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
+                { "failureReason", n => { FailureReason = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentFailureReason>(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "patientId", n => { PatientId = n.GetGuidValue(); } },
+                { "payerPhoneMasked", n => { PayerPhoneMasked = n.GetStringValue(); } },
                 { "providerReference", n => { ProviderReference = n.GetStringValue(); } },
                 { "redirectUrl", n => { RedirectUrl = n.GetStringValue(); } },
-                { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Payment_status>(); } },
+                { "refundedAmountXof", n => { RefundedAmountXof = n.GetIntValue(); } },
+                { "refunds", n => { Refunds = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Refund>(global::Healthy.Mobile.Core.Api.Generated.Models.Refund.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentStatus>(); } },
             };
         }
         /// <summary>
@@ -88,12 +124,20 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteIntValue("amountXof", AmountXof);
+            writer.WriteStringValue("appointmentCode", AppointmentCode);
             writer.WriteGuidValue("appointmentId", AppointmentId);
-            writer.WriteStringValue("channel", Channel);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentChannel>("channel", Channel);
+            writer.WriteDateTimeOffsetValue("completedAt", CompletedAt);
+            writer.WriteDateTimeOffsetValue("createdAt", CreatedAt);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentFailureReason>("failureReason", FailureReason);
             writer.WriteGuidValue("id", Id);
+            writer.WriteGuidValue("patientId", PatientId);
+            writer.WriteStringValue("payerPhoneMasked", PayerPhoneMasked);
             writer.WriteStringValue("providerReference", ProviderReference);
             writer.WriteStringValue("redirectUrl", RedirectUrl);
-            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Payment_status>("status", Status);
+            writer.WriteIntValue("refundedAmountXof", RefundedAmountXof);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.Refund>("refunds", Refunds);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.PaymentStatus>("status", Status);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

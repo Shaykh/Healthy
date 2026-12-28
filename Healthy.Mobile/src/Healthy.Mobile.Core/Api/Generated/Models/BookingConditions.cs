@@ -25,7 +25,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>Acompte en francs CFA (XOF) ; non exigé à l&apos;itération 16 (paiement sur place seul, D5)</summary>
+        /// <summary>Acompte défini sur l&apos;acte, en francs CFA (XOF) ; zéro si aucun. Le montant réellement demandé en ligne est `onlineAmountXof`</summary>
         public int? DepositXof { get; set; }
         /// <summary>The durationMinutes property</summary>
         public int? DurationMinutes { get; set; }
@@ -33,7 +33,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public int? FeeXof { get; set; }
         /// <summary>Délai d&apos;annulation gratuite en heures avant le rendez-vous (RG-036)</summary>
         public int? FreeCancellationHours { get; set; }
-        /// <summary>Modes de paiement acceptés ; `on_site` seulement à l&apos;itération 16</summary>
+        /// <summary>Sort du montant payé en ligne si le patient annule après le délai gratuit (D10, RG-036) : `retained` (acompte retenu) ou `refunded` (tarif entier remboursé) ; présent si `paymentModes` contient `online`</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.BookingConditions_lateCancellationRefund? LateCancellationRefund { get; set; }
+        /// <summary>Nature du montant demandé en ligne (D5) : `deposit` (acompte de l&apos;acte ou pourcentage de l&apos;établissement) ou `full_fee` (tarif entier)</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind? OnlineAmountKind { get; set; }
+        /// <summary>Montant demandé en ligne (XOF, D5) ; présent si `paymentModes` contient `online`</summary>
+        public int? OnlineAmountXof { get; set; }
+        /// <summary>Modes proposés (D6) : `online` si le paiement en ligne est activé et le montant positif, `on_site` si l&apos;établissement l&apos;autorise ; `on_site` seulement quand le paiement en ligne est désactivé</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<global::Healthy.Mobile.Core.Api.Generated.Models.BookingConditions_paymentModes?>? PaymentModes { get; set; }
@@ -76,6 +82,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "durationMinutes", n => { DurationMinutes = n.GetIntValue(); } },
                 { "feeXof", n => { FeeXof = n.GetIntValue(); } },
                 { "freeCancellationHours", n => { FreeCancellationHours = n.GetIntValue(); } },
+                { "lateCancellationRefund", n => { LateCancellationRefund = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingConditions_lateCancellationRefund>(); } },
+                { "onlineAmountKind", n => { OnlineAmountKind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind>(); } },
+                { "onlineAmountXof", n => { OnlineAmountXof = n.GetIntValue(); } },
                 { "paymentModes", n => { PaymentModes = n.GetCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.BookingConditions_paymentModes>()?.AsList(); } },
                 { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
                 { "siteId", n => { SiteId = n.GetGuidValue(); } },
@@ -94,6 +103,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteIntValue("durationMinutes", DurationMinutes);
             writer.WriteIntValue("feeXof", FeeXof);
             writer.WriteIntValue("freeCancellationHours", FreeCancellationHours);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingConditions_lateCancellationRefund>("lateCancellationRefund", LateCancellationRefund);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind>("onlineAmountKind", OnlineAmountKind);
+            writer.WriteIntValue("onlineAmountXof", OnlineAmountXof);
             writer.WriteCollectionOfEnumValues<global::Healthy.Mobile.Core.Api.Generated.Models.BookingConditions_paymentModes>("paymentModes", PaymentModes);
             writer.WriteGuidValue("professionalId", ProfessionalId);
             writer.WriteGuidValue("siteId", SiteId);

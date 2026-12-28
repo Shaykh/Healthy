@@ -19,7 +19,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>Absent : le patient connecté ; sinon une personne à charge dont il est responsable (RG-043)</summary>
         public Guid? PatientId { get; set; }
-        /// <summary>`online` est refusé à l&apos;itération 16 (`409` `appointment.payment_mode_unavailable`, D5)</summary>
+        /// <summary>Mode choisi parmi les `paymentModes` des conditions de réservation ; un mode non proposé est refusé (`409` `appointment.payment_mode_unavailable`, D6)</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_paymentMode? PaymentMode { get; set; }
         /// <summary>The professionalId property</summary>
         public Guid? ProfessionalId { get; set; }

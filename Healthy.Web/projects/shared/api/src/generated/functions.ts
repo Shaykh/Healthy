@@ -77,12 +77,16 @@ export type { AdminSearchEstablishments$Params as AdminSearchEstablishments$Para
 export { adminSearchEstablishments as adminSearchEstablishments } from './fn/administration/admin-search-establishments';
 export type { ListPlatformPayments$Params as ListPlatformPayments$Params } from './fn/administration/list-platform-payments';
 export { listPlatformPayments as listPlatformPayments } from './fn/administration/list-platform-payments';
+export type { GetPlatformPayment$Params as GetPlatformPayment$Params } from './fn/administration/get-platform-payment';
+export { getPlatformPayment as getPlatformPayment } from './fn/administration/get-platform-payment';
 export type { GetPlatformSettings$Params as GetPlatformSettings$Params } from './fn/administration/get-platform-settings';
 export { getPlatformSettings as getPlatformSettings } from './fn/administration/get-platform-settings';
 export type { UpdatePlatformSettings$Params as UpdatePlatformSettings$Params } from './fn/administration/update-platform-settings';
 export { updatePlatformSettings as updatePlatformSettings } from './fn/administration/update-platform-settings';
 export type { SupportGetAccount$Params as SupportGetAccount$Params } from './fn/administration/support-get-account';
 export { supportGetAccount as supportGetAccount } from './fn/administration/support-get-account';
+export type { SupportListPatientAppointments$Params as SupportListPatientAppointments$Params } from './fn/administration/support-list-patient-appointments';
+export { supportListPatientAppointments as supportListPatientAppointments } from './fn/administration/support-list-patient-appointments';
 export type { SupportChangePatientPhone$Params as SupportChangePatientPhone$Params } from './fn/administration/support-change-patient-phone';
 export { supportChangePatientPhone as supportChangePatientPhone } from './fn/administration/support-change-patient-phone';
 export type { SuspendProfessional$Params as SuspendProfessional$Params } from './fn/administration/suspend-professional';
@@ -193,6 +197,8 @@ export type { ListEstablishmentPayments$Params as ListEstablishmentPayments$Para
 export { listEstablishmentPayments as listEstablishmentPayments } from './fn/paiements/list-establishment-payments';
 export type { InitiatePayment$Params as InitiatePayment$Params } from './fn/paiements/initiate-payment';
 export { initiatePayment as initiatePayment } from './fn/paiements/initiate-payment';
+export type { ListMyPayments$Params as ListMyPayments$Params } from './fn/paiements/list-my-payments';
+export { listMyPayments as listMyPayments } from './fn/paiements/list-my-payments';
 export type { GetPayment$Params as GetPayment$Params } from './fn/paiements/get-payment';
 export { getPayment as getPayment } from './fn/paiements/get-payment';
 export type { ReceivePaymentWebhook$Params as ReceivePaymentWebhook$Params } from './fn/paiements/receive-payment-webhook';

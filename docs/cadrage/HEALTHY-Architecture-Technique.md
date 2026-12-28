@@ -137,6 +137,8 @@ CREATE POLICY establishment_isolation ON appointments
 
 ### 5.1 Réservation avec paiement en ligne
 
+> Contrat de l'itération 17 (D1 à D16). Appointment et Payment ne communiquent que **par événements** et outbox : aucun appel HTTP entre services. Simulateur seul (aucun contrat d'agrégateur) ; paiement en ligne désactivé par défaut (`Booking:OnlinePaymentEnabled`).
+
 ```mermaid
 sequenceDiagram
   participant P as App Patient
@@ -144,20 +146,24 @@ sequenceDiagram
   participant Y as Payment
   participant AG as Agrégateur
   participant N as Notification
-  P->>A: POST /appointments (créneau, motif, Idempotency-Key)
-  A->>A: verrou du créneau (contrainte unique), statut PendingPayment, expiration 15 min
-  A-->>P: 201 (appointmentId, montant)
-  P->>Y: POST /payments (appointmentId, opérateur, téléphone)
-  Y->>AG: initier la transaction (référence = paymentId)
-  AG-->>P: demande de validation sur le téléphone (USSD push ou app de l'opérateur)
-  AG->>Y: webhook signé (succès)
-  Y->>AG: vérification du statut (appel serveur à serveur)
-  Y-->>A: payment.succeeded (outbox)
-  A->>A: statut Confirmed
-  A-->>N: appointment.booked (outbox)
+  P->>A: POST /appointments (créneau, paymentMode = online, Idempotency-Key)
+  A->>A: période held, statut pending_payment, montant figé, échéance 15 min
+  A-->>P: 201 (montant, échéance)
+  A-->>Y: appointment.payment-requested (projection PayableAppointments)
+  P->>Y: POST /payments (appointmentId, opérateur, numéro) ; 409 tant que la projection n'est pas arrivée
+  Y->>AG: InitiateAsync (référence = paymentId)
+  AG-->>P: demande de validation sur le téléphone (ou page de l'agrégateur)
+  AG->>Y: notification signée (par la Gateway)
+  Y->>AG: GetStatusAsync (vérification serveur)
+  Y-->>A: payment.succeeded ou payment.failed (outbox)
+  A->>A: confirmed
+  A-->>N: appointment.booked (outbox, à la confirmation)
   N-->>P: SMS de confirmation
-  Note over A: sans paiement dans les 15 min : statut Expired, créneau libéré (appointment.slot-released)
+  Note over A: sans paiement dans les 15 min : expired, créneau libéré, appointment.expired et appointment.slot-released
+  Note over A,Y: succès après expiration : créneau libre, confirmé ; sinon appointment.payment-unapplied, puis remboursement intégral
 ```
+
+Rattrapage : Payment interroge l'agrégateur toutes les 2 minutes pendant 30 minutes, puis toutes les heures pendant 24 heures, avec signalement en supervision (RG-070). Annulation : `appointment.cancelled.v2` (`RefundEligible`) déclenche le remboursement ; `payment.refunded` à son aboutissement.
 
 ### 5.2 Réservation avec paiement sur place
 
@@ -242,11 +248,18 @@ Règles communes : migrations EF Core versionnées et appliquées par l'image de
 
 ### Payment
 
-| Table | Colonnes principales |
-| --- | --- |
-| `payment_transactions` | `id`, `establishment_id`, `appointment_id`, `invoice_id`, `amount_xof`, `provider` (code de l'agrégateur), `channel` (orange, mtn, moov, wave, carte), `payer_phone`, `status` (initiated, pending, succeeded, failed, refunded), `provider_reference`, `created_at` |
-| `payment_events` | journal immuable : `transaction_id`, `from_status`, `to_status`, `source` (webhook, polling, back-office), `payload_hash`, `occurred_at` |
-| `refunds` | `id`, `transaction_id`, `amount_xof`, `reason`, `status` |
+> **Contrat de l'itération 17** (D1, D8, D13, D15) : service nouveau, base `HealthyPayment`. Tables de paiement sous **double politique RLS** (établissement, ou patient et personnes à charge), avec test croisé par table ; outbox et inbox. Noms logiques.
+
+| Table | Colonnes principales | Index et contraintes |
+| --- | --- | --- |
+| `payment_transactions` | `id`, `establishment_id`, `appointment_id`, `patient_id`, `booked_by_patient_id`, `amount_xof`, `provider` (code de l'agrégateur), `channel` (orange, mtn, moov, wave, card), `payer_phone_masked` (**jamais le numéro complet**), `status` (initiated, pending, succeeded, failed, refunded), `failure_reason`, `provider_reference`, `refunded_amount_xof`, `provider_fee_xof` et `platform_commission_xof` (0 tant que le contrat n'est pas connu, RG-071), `created_at`, `completed_at` | au plus **une ouverte et une réussie** par rendez-vous (index uniques partiels, D8, RG-062) |
+| `payment_events` | `transaction_id`, `kind` (transition, late_success), `from_status`, `to_status`, `source` (request, webhook, polling, back_office, event), `payload_hash`, `occurred_at` | **ajout seul** : ni `UPDATE` ni `DELETE` pour `healthy_app` (RG-069) |
+| `refunds` | `id`, `transaction_id`, `amount_xof`, `cause` (cancellation, unapplied_payment, manual), `reason` (manuel seulement), `status` (requested, pending, succeeded, failed), `attempts`, `created_at`, `completed_at` | cumul borné au montant payé, sous verrou (RG-072) ; trois essais |
+| `payable_appointments` (projection) | `appointment_id`, `code`, `patient_id`, `booked_by_patient_id`, `amount_xof`, `expires_at`, alimentée par `appointment.payment-requested` | unique `appointment_id` |
+| `guardianships` (projection) | alimentée par `patient.dependent-*` (implémentation générique de `Healthy.Shared.Infrastructure`) | – |
+| vues de supervision (**lecture seule**) | paiements, transitions et remboursements, sans nom de patient | rôle `healthy_payment_system`, colonnes figées par test (D15) |
+
+Appointment (itération 17) : `appointments` reçoit le mode `online`, `online_amount_xof`, `online_amount_kind` (deposit, full_fee) et `hold_expires_at` ; `slots` porte l'état `held` ; `booking_settings` reçoit `deposit_percent` ; vue en lecture seule `support_patient_appointments` (D16) ; portée système : motifs `PaymentHoldExpiry` et `PaymentResult`.
 
 ### Patient, Staff, Compliance
 
@@ -305,7 +318,7 @@ Règles : un événement `health` ne contient que des identifiants ; un consomma
 
 | Intégration | Port (Application) | Adaptateur (Infrastructure) | Résilience |
 | --- | --- | --- | --- |
-| Agrégateur de paiement | `IPaymentProvider` : `InitiateAsync`, `GetStatusAsync`, `RefundAsync`, `VerifyWebhook` | Un adaptateur par agrégateur ; simulateur pour le développement et les tests | Délai 10 s, retry idempotent sur `GetStatusAsync`, **interrogation de rattrapage** des transactions `pending` toutes les 2 minutes pendant 30 minutes |
+| Agrégateur de paiement | `IPaymentProvider` : `InitiateAsync`, `GetStatusAsync`, `RefundAsync`, `GetRefundStatusAsync` (un remboursement aboutit plus tard, itération 17), `VerifyWebhook` | Un adaptateur par agrégateur ; simulateur pour le développement et les tests | Délai 10 s, retry idempotent sur `GetStatusAsync`, **interrogation de rattrapage** des transactions `pending` toutes les 2 minutes pendant 30 minutes, puis toutes les heures pendant 24 heures ; notification signée HMAC-SHA256 avec horodatage (5 minutes) ; simulateur refusé en Production |
 | Agrégateur SMS | `ISmsSender` | Adaptateur HTTP ; simulateur qui écrit dans un journal | File dédiée, retry à paliers, bascule possible vers un second agrégateur |
 | E-mail | `IEmailSender` | SMTP (relais) | Retry |
 | Stockage objet | `IDocumentStore` | Client S3 (MinIO) | – |

@@ -14,7 +14,7 @@ export interface BookingInput {
   patientId?: string;
 
   /**
-   * `online` est refusé à l'itération 16 (`409` `appointment.payment_mode_unavailable`, D5)
+   * Mode choisi parmi les `paymentModes` des conditions de réservation ; un mode non proposé est refusé (`409` `appointment.payment_mode_unavailable`, D6)
    */
   paymentMode: 'online' | 'on_site';
   professionalId: string;

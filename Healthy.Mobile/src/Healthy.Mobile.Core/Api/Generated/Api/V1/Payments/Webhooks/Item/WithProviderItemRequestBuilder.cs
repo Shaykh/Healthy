@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Webhooks.Item
         {
         }
         /// <summary>
-        /// Recevoir la notification signée de l&apos;agrégateur
+        /// Route anonyme (POL-101) : seule la signature autorise. L&apos;en-tête `X-Payment-Timestamp` porte l&apos;instant d&apos;émission (secondes Unix) et `X-Payment-Signature` le HMAC-SHA256, en hexadécimal minuscule, de la chaîne `&lt;horodatage&gt;.&lt;corps brut&gt;` avec le secret `HEALTHY_PAYMENT_WEBHOOK_SECRET` (D7) ; la comparaison est à temps constant et l&apos;horodatage accepté dans une fenêtre de 5 minutes. Une notification seule ne confirme jamais : le service vérifie ensuite le statut auprès de l&apos;agrégateur (RG-061). `204` pour une notification acceptée, **rejouée** (sans effet) ou portant une référence inconnue (sans effet). `401` `payment.invalid_signature` : signature ou horodatage absent, invalide ou périmé, aucune transition. `404` `payment.unknown_provider` : agrégateur inconnu. `400` `payment.invalid_notification` : corps signé illisible. Le corps est limité en taille (`413`) et la route en débit (`429`). Le corps n&apos;est pas conservé : seules son empreinte et les champs utiles le sont (D13). Ces en-têtes sont ceux du simulateur ; l&apos;adaptateur d&apos;un agrégateur réel précisera les siens.
         /// </summary>
         /// <param name="body">Corps propre à l&apos;agrégateur, vérifié par signature puis par un appel de statut</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -62,7 +62,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Payments.Webhooks.Item
             await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Recevoir la notification signée de l&apos;agrégateur
+        /// Route anonyme (POL-101) : seule la signature autorise. L&apos;en-tête `X-Payment-Timestamp` porte l&apos;instant d&apos;émission (secondes Unix) et `X-Payment-Signature` le HMAC-SHA256, en hexadécimal minuscule, de la chaîne `&lt;horodatage&gt;.&lt;corps brut&gt;` avec le secret `HEALTHY_PAYMENT_WEBHOOK_SECRET` (D7) ; la comparaison est à temps constant et l&apos;horodatage accepté dans une fenêtre de 5 minutes. Une notification seule ne confirme jamais : le service vérifie ensuite le statut auprès de l&apos;agrégateur (RG-061). `204` pour une notification acceptée, **rejouée** (sans effet) ou portant une référence inconnue (sans effet). `401` `payment.invalid_signature` : signature ou horodatage absent, invalide ou périmé, aucune transition. `404` `payment.unknown_provider` : agrégateur inconnu. `400` `payment.invalid_notification` : corps signé illisible. Le corps est limité en taille (`413`) et la route en débit (`429`). Le corps n&apos;est pas conservé : seules son empreinte et les champs utiles le sont (D13). Ces en-têtes sont ceux du simulateur ; l&apos;adaptateur d&apos;un agrégateur réel précisera les siens.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">Corps propre à l&apos;agrégateur, vérifié par signature puis par un appel de statut</param>

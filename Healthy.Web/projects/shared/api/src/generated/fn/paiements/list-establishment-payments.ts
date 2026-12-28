@@ -8,6 +8,7 @@ import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
 import { PagedPayments } from '../../models/paged-payments';
+import { PaymentStatus } from '../../models/payment-status';
 
 export interface ListEstablishmentPayments$Params {
 
@@ -22,6 +23,22 @@ export interface ListEstablishmentPayments$Params {
  * Champs à renvoyer, séparés par des virgules (sobriété réseau)
  */
   fields?: string;
+  status?: PaymentStatus;
+
+/**
+ * Code court du rendez-vous (égalité exacte)
+ */
+  appointmentCode?: string;
+
+/**
+ * Paiements créés à partir de cette date
+ */
+  from?: string;
+
+/**
+ * Paiements créés avant cette date
+ */
+  to?: string;
 }
 
 export function listEstablishmentPayments(http: HttpClient, rootUrl: string, params: ListEstablishmentPayments$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedPayments>> {
@@ -31,6 +48,10 @@ export function listEstablishmentPayments(http: HttpClient, rootUrl: string, par
     rb.query('page', params.page, {});
     rb.query('pageSize', params.pageSize, {});
     rb.query('fields', params.fields, {});
+    rb.query('status', params.status, {});
+    rb.query('appointmentCode', params.appointmentCode, {});
+    rb.query('from', params.from, {});
+    rb.query('to', params.to, {});
   }
 
   return http.request(
