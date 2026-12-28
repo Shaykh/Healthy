@@ -95,18 +95,18 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | CT-17-008 | Montant : acompte de l'acte, pourcentage, tarif entier, arrondi, plafond ; figé après un changement de tarif | RG-060, D5 | 5 | Auto + Manuel (bloc 1) | À jouer |
 | CT-17-009 | Modes proposés selon l'établissement et l'acompte ; interrupteur désactivé : comportement de l'itération 16 | US-061 c1, D6 | 5 | Auto + Manuel (bloc 1) | À jouer |
 | CT-17-010 | Paiement pour ma fille, visible dans mon historique ; patient étranger : `404` | US-063, RG-004 | 4, 9 | Auto + Manuel (bloc 2) | À jouer |
-| CT-17-011 | Annulation à 48 h : remboursement intégral et SMS | US-035 c1, US-064 | 6, 7 | Auto + Manuel (bloc 5) | À jouer |
+| CT-17-011 | Annulation à 48 h : remboursement intégral et SMS ; annulation par la patiente d'un rendez-vous en attente de paiement : notification de l'application, **aucun SMS** (par l'établissement : SMS) | US-035 c1, US-064 | 6, 7 | Auto + Manuel (bloc 5) | À jouer |
 | CT-17-012 | Annulation tardive : acompte retenu et annoncé avant confirmation ; tarif entier remboursé | US-035 c2, RG-036, D10 | 5, 6, 9 | Auto + Manuel (bloc 5) | À jouer |
 | CT-17-013 | Déplacement : paiement reporté ; déplacer hors délai puis annuler ne rend pas l'acompte | US-036 c2, RG-037, D10 | 5 | Auto + Manuel (bloc 5) | À jouer |
 | CT-17-014 | Annulation ou suspension par l'établissement ou la plateforme : remboursement intégral, SMS | US-064, RG-038, RG-064 | 6, 7 | Auto + Manuel (bloc 5) | À jouer |
-| CT-17-015 | Remboursement manuel partiel puis total ; 20 000 sur 15 000 FCFA refusé ; deux demandes simultanées : plafond tenu | US-068, RG-072, D11 | 6, 9 | Auto (concurrence) + Manuel (bloc 6) | À jouer |
+| CT-17-015 | Remboursement manuel partiel puis total ; 20 000 sur 15 000 FCFA refusé ; deux demandes simultanées : plafond tenu ; motif relu par l'établissement, jamais par le patient ni la supervision | US-068, RG-072, D11 | 6, 9 | Auto (concurrence) + Manuel (bloc 6) | À jouer |
 | CT-17-016 | Notification perdue : le rattrapage confirme ; en attente depuis plus de 30 minutes : signalé avec ses transitions | US-069, RG-070, D7, D15 | 4, 6 | Auto (horloge simulée) + Manuel (bloc 6) | À jouer |
 | CT-17-017 | Remboursement refusé par l'agrégateur : trois essais, puis alerte | D11, D15 | 6 | Auto + Manuel (bloc 6) | À jouer |
 | CT-17-018 | Journal des transitions non modifiable, source présente | RG-069, D1 | 4 | Auto (base) | À écrire |
 | CT-17-019 | Support : rendez-vous sans acte ni motif ; consultation journalisée | US-016, RG-019, D16 | 7, 9 | Auto + Manuel (bloc 7) | À jouer |
 | CT-17-020 | Isolation entre établissements et entre patients sur chaque table ; vues système limitées à leurs colonnes | D1, D15, D16 | 4, 6, 7 | Auto (croisé, architecture) | À écrire |
 | CT-17-021 | Matrice des politiques, `x-policy`, `Idempotency-Key`, routes de la Gateway | POL-101, 120, 160 à 162, 192, 193 | 4, 6, 7 | Auto | À écrire |
-| CT-17-022 | Événements conformes à leur fiche ; ni numéro payeur, ni motif, ni carte dans un événement, un journal ou un SMS | D13, catalogue | 4 à 7 | Auto | À écrire |
+| CT-17-022 | Événements conformes à leur fiche ; ni numéro payeur, ni motif, ni carte dans un événement, un journal ou un SMS ; champs réservés : `redirectUrl` au patient tant que la transaction est ouverte, motif à l'établissement, transitions et frais à la supervision ; `WasConfirmed` conforme | D13, catalogue | 4 à 7 | Auto | À écrire |
 | CT-17-023 | Simulateur et secret par défaut refusés en Production | D2, D7 | 4 | Auto | À écrire |
 | CT-17-024 | Parcours complet : réservation, paiement, déplacement, annulation, remboursement | US-031, 035, 036, 060, 064 | 11 | Auto (E2E) | À écrire |
 | CT-17-025 | Écrans lisibles, `fr` et `en`, à 390 et 768 pixels et sur téléphone ; menu regroupé | D17, D18, ANO-16-010 | 9, 10 | Manuel (bloc 8, mobile) | À jouer |
@@ -148,7 +148,7 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | 1 | P1 : G1, puis G2 avec le numéro « refus » | Échec affiché avec « Réessayer » ; notification de l'application, **aucun SMS** |
 | 2 | Changer d'opérateur, numéro « sans réponse » | Attente |
 | 3 | Dans un second onglet, lancer un autre paiement | Refus : un paiement est déjà en cours |
-| 4 | **Remise en état** : annuler le rendez-vous | Créneau libéré |
+| 4 | **Remise en état** : P1 annule le rendez-vous, encore en attente de paiement | Créneau libéré ; notification de l'application, **aucun SMS** d'annulation (CT-17-011) |
 
 ### Bloc 4. Expiration et paiement tardif (CT-17-006, 007)
 
@@ -168,7 +168,8 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | 3 | Même chose avec un **tarif entier** | Remboursement intégral |
 | 4 | Rendez-vous payé par acompte, à moins de 24 h : **Déplacer** à la semaine suivante, puis annuler | Aucun nouveau paiement ; l'acompte reste retenu (CT-17-013) |
 | 5 | A1 annule depuis l'agenda un rendez-vous payé, à moins de 24 h | Remboursement intégral, SMS (CT-17-014) |
-| 6 | **Remise en état** : aucun rendez-vous de ce bloc ne reste à venir | – |
+| 6 | P1 : G1 sans payer ; A1 annule le rendez-vous en attente depuis l'agenda | SMS d'annulation et notification, aucun remboursement (CT-17-011) |
+| 7 | **Remise en état** : aucun rendez-vous de ce bloc ne reste à venir | – |
 
 La suspension avec annulation (CT-17-014) est prouvée par les tests ; la jouer à la main est facultatif et se fait en dernier.
 
@@ -179,6 +180,7 @@ La suspension avec annulation (CT-17-014) est prouvée par les tests ; la jouer 
 | 1 | F : « Paiements », paiement de 15 000 FCFA, rembourser 20 000 | Refusé : dépasse le reste remboursable |
 | 2 | Rembourser 5 000, motif « geste commercial » (aide de saisie : aucune donnée de santé) | « En cours » puis abouti ; paiement « Réussi » avec 5 000 remboursés ; rendez-vous maintenu ; SMS au patient |
 | 3 | Rembourser 10 000 | Paiement « Remboursé » |
+| 3 bis | F rouvre le paiement ; puis P1 le lit dans « Mes paiements » et X en supervision | Motif « geste commercial » visible de F seulement ; absent pour P1 et pour X (CT-17-015) |
 | 4 | Paiement au numéro « remboursement refusé » : rembourser | Trois essais puis échec ; alerte en supervision (CT-17-017) |
 | 5 | X : supervision, filtre des alertes | Le paiement ancien en attente est signalé ; son détail montre les transitions et leur source, frais et commission à 0, aucun nom de patient (CT-17-016) |
 | 6 | Couper la notification du simulateur (commande à fixer), payer, attendre 2 à 3 minutes | Confirmé par le rattrapage, source « rattrapage » dans le détail |

@@ -27,7 +27,7 @@ Décisions du plan (voir « Choix de cadrage », reprises telles quelles) :
 | D9 | Paiement tardif : confirmation si le créneau est libre, sinon remboursement |
 | D10 | Remboursement automatique ; `RefundEligible` ; déplacer ne rouvre pas le délai |
 | D11 | Remboursement manuel borné, motif obligatoire et jamais publié |
-| D12 | SMS pour le remboursement ; échec et expiration dans l'application seulement |
+| D12 | SMS pour le remboursement ; échec et expiration dans l'application seulement ; complété au point d'arrêt 1 : annulation par le patient d'un rendez-vous jamais confirmé, application seule |
 | D13 | Données minimales : numéro payeur masqué seulement |
 | D14 | Contrat complété : `listMyPayments`, `getPlatformPayment`, `supportListPatientAppointments` |
 | D15 | Supervision par vues en lecture seule (`healthy_payment_system`) |
@@ -60,6 +60,8 @@ Décisions du plan (voir « Choix de cadrage », reprises telles quelles) :
 | Run `images` | **Non vérifié** : `gh` est installé mais non authentifié sur le poste. **À vérifier par l'utilisateur avant la Task 4** |
 | Déploiement Flux | **Pas en place** : la branche `deploy/recette` n'existe pas sur `origin`, et le cluster k3s local (nœud Ready, v1.37.3+k3s1) n'a pas les CRD Flux (`kustomization` inconnu). Rien n'a donc pu être déployé après la fusion. Aucune réparation tentée |
 
+**Décision de l'utilisateur (28/12/2026)** : le Flux absent du k3s et la branche `deploy/recette` inexistante sont traités au **point d'arrêt 3** (Task 8). Le run `images` de la PR #77 reste à vérifier par l'utilisateur ; le Step 2 de la Task 1 reste non coché.
+
 La campagne sur le cluster k3s et les nouveaux écrans sur téléphone de l'itération 16 restent également à constater.
 
 ## Validations attendues
@@ -78,7 +80,7 @@ La campagne sur le cluster k3s et les nouveaux écrans sur téléphone de l'ité
 | --- | --- |
 | Task 1 : trace de réalisation | Step 1 fait ; Step 2 constaté, un point à vérifier par l'utilisateur (non coché) |
 | Task 2 : cahier de recette | Rédigé ; essai des étapes sur la pile dû à la Task 11 (Step 1 non coché) |
-| Task 3 : contrat | Steps 1 à 4 faits ; **point d'arrêt 1 : validation de l'utilisateur en attente** |
+| Task 3 : contrat | Steps 1 à 4 faits ; **point d'arrêt 1 : contrat validé le 28/12/2026**, décisions appliquées |
 | Tasks 4 à 12 | Non commencées |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 17
@@ -113,6 +115,17 @@ Sécurité § 4 (politiques des trois routes, précisions de l'itération 17, r�
 - Angular : `npm run generate:api`. Kiota : `pwsh Healthy.Mobile/scripts/generate-api.ps1` ; **sortie en CRLF sous Windows** (défaut connu, D18), reconvertie en LF. Une seconde régénération des deux clients donne des fichiers identiques (empreinte comparée).
 - Kiota : `Payment_status` et `PaymentInput_channel` disparaissent au profit des schémas partagés `PaymentStatus` et `PaymentChannel` ; aucun code applicatif ne les utilisait.
 
+## Décisions au point d'arrêt 1 (utilisateur, 28/12/2026)
+
+Contrat **validé** avec les recommandations. Les questions ci-dessous gardent l'option prise, sauf :
+
+| Point | Décision | Où |
+| --- | --- | --- |
+| Q4 | Champ additif `WasConfirmed` (`bool`, classe T) dans `appointment.cancelled.v2` : faux si `pending_payment` ; absent = vrai. `WasConfirmed` faux et `CancelledBy = patient` : notification de l'application seule, sans SMS ; tous les autres cas (dont l'annulation par l'établissement d'un rendez-vous en attente) : SMS et application | Catalogue, RG-039, `cancelAppointment`, `listMyNotifications`, D12 |
+| Q6 | `Refund.reason` facultatif, rendu aux rôles de l'établissement actif seulement (`getPayment` côté établissement, `listEstablishmentPayments`, `refundPayment`) ; absent pour le patient et en supervision ; jamais dans un événement, un journal ni un SMS | `openapi.yaml`, sécurité, spécifications |
+| `redirectUrl` | Rendue au patient seulement, tant que la transaction est ouverte ; retirée de `PlatformPayment` et `PlatformPaymentDetail` | `openapi.yaml`, sécurité |
+| Flux et `deploy/recette` | Traitement reporté au point d'arrêt 3 (Task 8) | Plan |
+
 ## Questions au point d'arrêt 1
 
 Choix non fixés par le plan ni par les arbitrages ; l'option prise est réversible.
@@ -122,9 +135,9 @@ Choix non fixés par le plan ni par les arbitrages ; l'option prise est réversi
 | Q1 | Noms des en-têtes et chaîne signée du webhook | `X-Payment-Signature`, `X-Payment-Timestamp` ; HMAC de `<horodatage>.<corps brut>` (l'horodatage est ainsi signé) |
 | Q2 | `initiatePayment` : distinguer le rendez-vous d'autrui de celui pas encore connu ? | Autrui : `404` `payment.appointment_not_found` (convention « hors portée ») ; inconnu de Payment : `409` `payment.appointment_not_ready`. Conséquence : l'existence d'un identifiant déjà connu de l'appelant est déductible |
 | Q3 | Notification signée portant une référence inconnue | `204` sans effet (le rattrapage couvre une course) |
-| Q4 | Annulation d'un rendez-vous `pending_payment` : SMS d'annulation alors qu'aucune confirmation n'est partie ? | `appointment.cancelled.v2` publié comme pour tout rendez-vous (Payment en a besoin), donc SMS (RG-039 « toujours ») ; à confirmer avant la Task 7 |
+| Q4 | Annulation d'un rendez-vous `pending_payment` : SMS d'annulation alors qu'aucune confirmation n'est partie ? | **Tranchée** : voir « Décisions au point d'arrêt 1 » |
 | Q5 | Succès tardif alors que le praticien ou l'établissement est suspendu | Cause `slot_unavailable` (« pris ou plus réservable »), remboursement |
-| Q6 | Motif d'un remboursement manuel : relu par l'établissement ou l'exploitant ? | Rendu par aucune réponse |
+| Q6 | Motif d'un remboursement manuel : relu par l'établissement ou l'exploitant ? | **Tranchée** : voir « Décisions au point d'arrêt 1 » |
 | Q7 | Resserrements sur des schémas jamais implémentés | `RefundInput.amountXof` minimum 1 (était 0), motif 500 au plus ; champs obligatoires ajoutés à `Payment` |
 | Q8 | Filtres des listes | Ceux du Step 1 |
 | Q9 | « Mes paiements » : libellés du praticien et du lieu | Code du rendez-vous seulement (Payment ne les connaît pas, D3) ; l'écran ouvre le rendez-vous |
@@ -156,3 +169,5 @@ Choix non fixés par le plan ni par les arbitrages ; l'option prise est réversi
 | `git diff --check` | Aucune erreur (avertissements de fin de ligne seulement) |
 
 Non exécutés à ce point d'arrêt : tests d'intégration (Docker), `dotnet format`, APK Android, `ci-local.sh` (aucun code métier modifié).
+
+**Rejeu après les décisions du point d'arrêt 1 (28/12/2026)** : `openapi.yaml` valide (112 opérations, aucune référence cassée) ; seconde régénération identique, LF ; `ng build` des trois applications et `ng lint` OK ; `ng test shared` 357 ; mobile Core 637, architecture 77 ; Gateway 91, Appointment 460, Notification 257, Compliance 165, tous réussis ; `git diff --check` sans erreur. Les tests Angular des applications et ceux de Shared et Patient n'ont pas été rejoués.

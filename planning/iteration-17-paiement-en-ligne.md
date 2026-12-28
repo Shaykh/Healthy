@@ -164,7 +164,8 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 - [ ] **Step 1:** image, base, rôles `healthy_app` et `healthy_payment_system`, secrets, sondes, politiques réseau, Flux, smoke test, Dependabot, seuil de couverture ; Payment ajouté aux matrices `backend`, `integration` et `images`.
 - [ ] **Step 2:** runbook : **création manuelle de la base et du rôle sur un volume ou un cluster déjà initialisé**, changement du secret de notification, paiement bloqué, remboursement en échec, rattrapage des paramètres.
-- [ ] **Step 3:** `ci-local.sh` : compilation de Shared avant les passes parallèles, fins de ligne du client Kiota ; preuve par une passe complète sans rejeu. **Point d'arrêt 3.**
+- [ ] **Step 3:** `ci-local.sh` : compilation de Shared avant les passes parallèles, fins de ligne du client Kiota ; preuve par une passe complète sans rejeu.
+- [ ] **Step 4:** déploiement continu absent (reporté du Step 2 de la Task 1, décision du 28/12/2026) : Flux à installer sur le k3s local (CRD absentes) et branche `deploy/recette` à créer ; les opérations sur le dépôt distant et le cluster se font avec l'utilisateur. **Point d'arrêt 3.**
 
 ### Task 9: Web patient, portail pro et back-office (D17, D18)
 
@@ -280,3 +281,4 @@ Chaque point d'arrêt : implémenteur neuf, point d'avancement toutes les 5 minu
 | Date | Modification |
 | --- | --- |
 | 28/12/2026 | Plan rédigé (D1 à D20) après quatre décisions de l'utilisateur |
+| 28/12/2026 | Contrat validé au point d'arrêt 1 : `WasConfirmed` (annulation par le patient d'un rendez-vous jamais confirmé sans SMS), motif de remboursement visible de l'établissement seul, `redirectUrl` réservée au patient ; Flux et `deploy/recette` traités à la Task 8 (Step 4) |
