@@ -18,6 +18,13 @@ public partial class AppointmentPage : ContentPage
         BindingContext = viewModel;
         viewModel.PropertyChanged += (_, e) =>
         {
+            // Sort de l'argent affiché avant la confirmation de l'annulation (RG-036).
+            var notice = viewModel.CancellationNoticeKey;
+            CancellationNoticeLabel.IsVisible = notice.Length > 0;
+            CancellationNoticeLabel.Text = notice.Length > 0
+                ? string.Format(CultureInfo.CurrentUICulture, UiLocalizer.Current.Get(notice), viewModel.CancellationNoticeAmount)
+                : string.Empty;
+
             if (e.PropertyName == nameof(AppointmentDetailViewModel.CachedAt))
             {
                 CachedLabel.Text = viewModel.CachedAt is { } savedAt
@@ -38,6 +45,8 @@ public partial class AppointmentPage : ContentPage
             await _viewModel.LoadAsync(id);
         }
     }
+
+    private async void OnPayClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync($"payment?appointmentId={AppointmentRef}");
 
     private async void OnCalendarClicked(object? sender, EventArgs e) => await _viewModel.AddToCalendarAsync(UiLocalizer.Current.Get("appointments.calendar_title"));
 

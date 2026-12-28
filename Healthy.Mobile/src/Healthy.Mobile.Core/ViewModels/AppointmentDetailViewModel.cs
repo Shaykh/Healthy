@@ -27,12 +27,17 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanChange))]
+    [NotifyPropertyChangedFor(nameof(CanCancel))]
+    [NotifyPropertyChangedFor(nameof(CanPay))]
+    [NotifyPropertyChangedFor(nameof(CancellationNoticeKey))]
+    [NotifyPropertyChangedFor(nameof(CancellationNoticeAmount))]
     [NotifyPropertyChangedFor(nameof(IsLate))]
     [NotifyPropertyChangedFor(nameof(CanShare))]
     [NotifyPropertyChangedFor(nameof(CancellationReason))]
     private AppointmentCardModel? _card;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanShare))]
+    [NotifyPropertyChangedFor(nameof(CanPay))]
     private bool _isOffline;
     [ObservableProperty] private DateTimeOffset? _cachedAt;
     [ObservableProperty] private bool _isConfirmingCancel;
@@ -61,8 +66,29 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
 
     private string? Owner => _tokens.CacheOwner();
 
-    /// <summary>Vrai si le rendez-vous est confirmé et à venir.</summary>
+    /// <summary>Vrai si le rendez-vous est confirmé et à venir : il peut être déplacé.</summary>
     public bool CanChange => Card is { } card && card.Appointment.Status == AppointmentStatuses.Confirmed && card.Appointment.Start > _clock.GetUtcNow();
+
+    /// <summary>Vrai si le rendez-vous peut être annulé : confirmé ou en attente de paiement, et à venir.</summary>
+    public bool CanCancel => CanChange
+        || (Card?.Appointment is { Status: AppointmentStatuses.PendingPayment } pending && pending.Start > _clock.GetUtcNow());
+
+    /// <summary>Vrai si l'écran de paiement peut être ouvert (jamais hors connexion).</summary>
+    public bool CanPay => !IsOffline && Card?.Appointment.Status == AppointmentStatuses.PendingPayment;
+
+    /// <summary>Clé du sort de l'argent affiché avant la confirmation d'une annulation (RG-036).</summary>
+    public string CancellationNoticeKey => Card?.Appointment switch
+    {
+        { Status: AppointmentStatuses.PendingPayment } => "appointments.cancel_pending",
+        { PaymentMode: PaymentModes.Online, OnlineAmountXof: not null } paid when !IsLate || paid.OnlineAmountKind == OnlineAmountKinds.FullFee =>
+            "appointments.cancel_refunded",
+        { PaymentMode: PaymentModes.Online, OnlineAmountXof: not null } => "appointments.cancel_retained",
+        _ when IsLate => "appointments.late",
+        _ => string.Empty,
+    };
+
+    /// <summary>Montant cité par le message d'annulation.</summary>
+    public int? CancellationNoticeAmount => Card?.Appointment.OnlineAmountXof;
 
     /// <summary>Vrai si le délai d'annulation gratuite est passé (avertissement seulement : le paiement se fait sur place).</summary>
     public bool IsLate => Card?.Appointment.CancellableFreeUntil is { } until && _clock.GetUtcNow() > until;
@@ -123,7 +149,7 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
             return;
         }
 
-        IsConfirmingCancel = CanChange;
+        IsConfirmingCancel = CanCancel;
     }
 
     /// <summary>Renonce à l'annulation.</summary>

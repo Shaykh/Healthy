@@ -35,6 +35,8 @@ public partial class AccountPage : ContentPage
 
     private async void OnAppointmentsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("appointments");
 
+    private async void OnPaymentsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("payments");
+
     private async void OnWaitlistClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("waitlist");
 
     private async void OnNotificationsClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("notifications");

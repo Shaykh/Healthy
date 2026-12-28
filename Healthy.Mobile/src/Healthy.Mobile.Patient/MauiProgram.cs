@@ -4,6 +4,7 @@ using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.Directory;
 using Healthy.Mobile.Core.Notifications;
 using Healthy.Mobile.Core.Patients;
+using Healthy.Mobile.Core.Payments;
 using Healthy.Mobile.Core.ViewModels;
 using Healthy.Mobile.Patient.Pages;
 using Healthy.Mobile.Patient.Resources.Strings;
@@ -118,6 +119,14 @@ public static class MauiProgram
         builder.Services.AddTransient<OfferPage>();
         builder.Services.AddTransient<NotificationsPage>();
         builder.Services.AddTransient<PreferencesPage>();
+
+        // Paiement en ligne (itération 17, D17) : rien n'est mémorisé sur l'appareil ; la page de l'agrégateur s'ouvre dans le navigateur du système.
+        builder.Services.AddTransient<IPaymentApi, PaymentApi>();
+        builder.Services.AddSingleton<IExternalBrowser, DeviceBrowser>();
+        builder.Services.AddTransient<PaymentViewModel>();
+        builder.Services.AddTransient<MyPaymentsViewModel>();
+        builder.Services.AddTransient<PaymentPage>();
+        builder.Services.AddTransient<MyPaymentsPage>();
 
         // Client d'API et sonde de la Gateway sur IHttpClientFactory (REV-10-013, D14).
         builder.Services.AddHealthyApiClient();

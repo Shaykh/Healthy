@@ -105,7 +105,9 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
         // Déconnexion ou autre compte pendant la lecture : rien n'est copié sur l'appareil.
         if (_session.AccessToken is not null && _session.CacheOwner() == owner)
         {
+            // Une attente de paiement n'est pas mémorisée : hors connexion, elle serait présentée comme encore vraie.
             await _cache.SaveAsync(new CachedAppointments(owner, _clock.GetUtcNow(), next
+                .Where(c => c.Appointment.Status != AppointmentStatuses.PendingPayment)
                 .Select(c => new CachedAppointment(c.Appointment.Id, c.Appointment.Code, c.Appointment.ProfessionalName, c.Appointment.SiteName,
                     c.Appointment.Start, c.Appointment.End, c.Appointment.Status, c.Appointment.PatientId, c.PersonName))
                 .ToList()));

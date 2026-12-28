@@ -102,7 +102,7 @@
   <data name="errors.appointment.too_many_upcoming" xml:space="preserve"><value>The limit of 3 upcoming appointments with this practitioner is reached. Cancel one before booking another.</value></data>
   <data name="errors.appointment.patient_overlap" xml:space="preserve"><value>This person already has an appointment at the same time.</value></data>
   <data name="errors.appointment.not_bookable" xml:space="preserve"><value>This appointment cannot be booked online.</value></data>
-  <data name="errors.appointment.payment_mode_unavailable" xml:space="preserve"><value>This payment method is not available yet: payment is made on site.</value></data>
+  <data name="errors.appointment.payment_mode_unavailable" xml:space="preserve"><value>This payment method is not offered for this appointment.</value></data>
   <data name="errors.appointment.offer_expired" xml:space="preserve"><value>This offer has expired: it was valid for 30 minutes.</value></data>
   <data name="errors.appointment.offer_taken" xml:space="preserve"><value>This time slot has already been booked.</value></data>
   <data name="errors.appointment.invalid_transition" xml:space="preserve"><value>This appointment can no longer be changed: it is cancelled, completed or already past, or someone else has just changed it. Open it again to see its status.</value></data>
@@ -111,4 +111,19 @@
   <data name="errors.idempotency.in_progress" xml:space="preserve"><value>The previous request is still being processed. Try again in a few moments.</value></data>
   <data name="errors.appointment.consent_required" xml:space="preserve"><value>To book, you must agree to the processing of your data. Search and cancellation remain available.</value></data>
   <data name="errors.appointment.profile_incomplete" xml:space="preserve"><value>The patient’s profile must be completed before booking.</value></data>
+  <data name="errors.payment.invalid_request" xml:space="preserve"><value>The payment request is invalid: check the payment method and the number.</value></data>
+  <data name="errors.payment.invalid_query" xml:space="preserve"><value>The requested payment list is invalid.</value></data>
+  <data name="errors.payment.invalid_refund" xml:space="preserve"><value>The refund is invalid: a positive amount and a reason are required (500 characters at most).</value></data>
+  <data name="errors.payment.invalid_notification" xml:space="preserve"><value>The payment notification cannot be read.</value></data>
+  <data name="errors.payment.invalid_signature" xml:space="preserve"><value>The payment notification is not authenticated.</value></data>
+  <data name="errors.payment.appointment_not_found" xml:space="preserve"><value>This appointment cannot be found.</value></data>
+  <data name="errors.payment.patient_not_found" xml:space="preserve"><value>This person cannot be found.</value></data>
+  <data name="errors.payment.not_found" xml:space="preserve"><value>This payment cannot be found.</value></data>
+  <data name="errors.payment.unknown_provider" xml:space="preserve"><value>Unknown payment provider.</value></data>
+  <data name="errors.payment.appointment_not_ready" xml:space="preserve"><value>The payment for this appointment is not ready yet. Try again in a moment.</value></data>
+  <data name="errors.payment.appointment_not_payable" xml:space="preserve"><value>This appointment no longer expects an online payment.</value></data>
+  <data name="errors.payment.already_in_progress" xml:space="preserve"><value>A payment is already in progress for this appointment.</value></data>
+  <data name="errors.payment.already_paid" xml:space="preserve"><value>This appointment is already paid.</value></data>
+  <data name="errors.payment.not_refundable" xml:space="preserve"><value>This payment cannot be refunded: never collected or already fully refunded.</value></data>
+  <data name="errors.payment.refund_exceeds_balance" xml:space="preserve"><value>The amount exceeds the refundable balance.</value></data>
 </root>

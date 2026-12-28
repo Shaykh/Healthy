@@ -28,7 +28,7 @@
                     <Label Style="{StaticResource HyBody}" Text="{Binding Profile.Bio}" IsVisible="{Binding Profile.Bio, Converter={StaticResource HasValue}}" />
                     <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding Profile.FeeMinXof, Converter={StaticResource HasValue}}">
                         <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate profile.fee_from}" />
-                        <Label Style="{StaticResource HyDataStrong}" Text="{Binding Profile.FeeMinXof}" />
+                        <Label Style="{StaticResource HyDataStrong}" Text="{Binding Profile.FeeMinXof, StringFormat='{0:N0}'}" />
                     </HorizontalStackLayout>
 
                     <!-- Rangée de boutons qui passe à la ligne sur un écran étroit (ANO-14-09). -->
@@ -52,11 +52,11 @@
                                         <Label Style="{StaticResource HyH4}" Text="{Binding Label}" />
                                         <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding FeeXof, Converter={StaticResource HasValue}}">
                                             <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate profile.fee}" />
-                                            <Label Style="{StaticResource HyDataStrong}" Text="{Binding FeeXof}" />
+                                            <Label Style="{StaticResource HyDataStrong}" Text="{Binding FeeXof, StringFormat='{0:N0}'}" />
                                         </HorizontalStackLayout>
                                         <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding DepositXof, Converter={StaticResource HasValue}}">
                                             <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate profile.deposit}" />
-                                            <Label Style="{StaticResource HyDataStrong}" Text="{Binding DepositXof}" />
+                                            <Label Style="{StaticResource HyDataStrong}" Text="{Binding DepositXof, StringFormat='{0:N0}'}" />
                                         </HorizontalStackLayout>
                                         <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding DurationMinutes, Converter={StaticResource HasValue}}">
                                             <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate profile.duration}" />

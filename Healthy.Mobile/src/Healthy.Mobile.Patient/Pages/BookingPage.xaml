@@ -31,7 +31,10 @@
 <Label Style="{StaticResource HyBodySm}" Text="{Binding SiteAddress}" />
 <Label Style="{StaticResource HyBody}" Text="{Binding ActLabel}" />
 <Label x:Name="FeeLabel" Style="{StaticResource HyDataStrong}" AutomationId="BookingFee" />
-<Label Style="{StaticResource HyBody}" Text="{loc:Translate booking.pay_on_site}" AutomationId="PayOnSite" />
+<Label x:Name="PayOnSiteLabel" Style="{StaticResource HyBody}" Text="{loc:Translate booking.pay_on_site}" AutomationId="PayOnSite" />
+<Label x:Name="OnlineAmountLabel" Style="{StaticResource HyDataStrong}" IsVisible="{Binding OnlineAllowed}" AutomationId="OnlineAmount" />
+<Label x:Name="LateRuleLabel" Style="{StaticResource HyBodySm}" IsVisible="{Binding OnlineAllowed}" AutomationId="LateRule" />
+<Label x:Name="DepositOnlineLabel" Style="{StaticResource HyBodySm}" Text="{loc:Translate booking.deposit_online_only}" IsVisible="False" AutomationId="DepositOnlineOnly" />
 <Label x:Name="CancellationLabel" Style="{StaticResource HyBodySm}" AutomationId="CancellationRule" />
 </VerticalStackLayout>
 </Border>
@@ -51,7 +54,12 @@
 <ui:SlotPickerView x:Name="Alternatives" SlotSelected="OnAlternativeSelected" />
 </VerticalStackLayout>
 </Border>
-<Button Text="{loc:Translate booking.confirm}" Clicked="OnConfirmClicked" AutomationId="ConfirmButton" IsEnabled="{Binding CanConfirm}" IsVisible="{Binding IsSignedIn}" />
+<VerticalStackLayout x:Name="PaymentModeChoices" Spacing="{StaticResource HySpace8}" IsVisible="False">
+<Label Style="{StaticResource HyH4}" Text="{loc:Translate booking.payment_mode}" />
+<ui:SelectionButton x:Name="OnlineChoice" Text="{loc:Translate booking.mode_online}" Clicked="OnOnlineClicked" AutomationId="PayOnlineChoice" />
+<ui:SelectionButton x:Name="OnSiteChoice" Text="{loc:Translate booking.mode_on_site}" Clicked="OnOnSiteClicked" AutomationId="PayOnSiteChoice" />
+</VerticalStackLayout>
+<Button x:Name="ConfirmAction" Text="{loc:Translate booking.confirm}" Clicked="OnConfirmClicked" AutomationId="ConfirmButton" IsEnabled="{Binding CanConfirm}" IsVisible="{Binding IsSignedIn}" />
 </VerticalStackLayout>
 <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsConfirmed}" AutomationId="BookingConfirmed">
 <VerticalStackLayout Spacing="{StaticResource HySpace8}">

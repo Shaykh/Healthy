@@ -48,6 +48,8 @@ public class BookingScreensTests
     [InlineData("offer", "OfferPage")]
     [InlineData("notifications", "NotificationsPage")]
     [InlineData("preferences", "PreferencesPage")]
+    [InlineData("payment", "PaymentPage")]
+    [InlineData("payments", "MyPaymentsPage")]
     public void Given_AScreen_When_Read_Then_ItExistsItsRouteAndServicesAreRegistered(string route, string page)
     {
         Page(page);
@@ -73,6 +75,31 @@ public class BookingScreensTests
         ((string?)ById(page, "CancelReason").Attribute("MaxLength")).ShouldBe("500");
         ((string?)ById(page, "CancelReasonHint").Attribute("Text")).ShouldBe("{loc:Translate appointments.reason_hint}");
         ById(page, "LateWarning");
+    }
+
+    [Fact]
+    public void Given_ThePaymentScreens_When_Read_Then_NothingIsKeptNoCardIsTypedAndTheSystemBrowserIsUsed()
+    {
+        var sources = new[]
+        {
+            Patient("Pages", "PaymentPage.xaml.cs"),
+            Source("Healthy.Mobile.Core", "ViewModels", "PaymentViewModel.cs"),
+            Source("Healthy.Mobile.Core", "Payments", "PaymentApi.cs"),
+        };
+        foreach (var source in sources)
+        {
+            var text = File.ReadAllText(source);
+            foreach (var forbidden in new[] { "Preferences.", "SecureStorage", "IKeyValueStore", "ISecureValueStore", "ILogger", "Console." })
+            {
+                text.ShouldNotContain(forbidden, customMessage: source);
+            }
+        }
+
+        // Un seul champ de saisie : le numéro Mobile Money. La carte se saisit chez l'agrégateur, jamais dans une vue intégrée.
+        var page = Page("PaymentPage");
+        page.Descendants(Maui + "Entry").ShouldHaveSingleItem();
+        page.Descendants(Maui + "WebView").ShouldBeEmpty();
+        File.ReadAllText(Patient("Services", "DeviceServices.cs")).ShouldContain("BrowserLaunchMode.External");
     }
 
     [Fact]

@@ -73,5 +73,7 @@ public partial class AgendaPage : ContentPage
 
     private async void OnNextClicked(object? sender, EventArgs e) => await _viewModel.ShiftAsync(1);
 
+    private async void OnNextAppointmentClicked(object? sender, EventArgs e) => await _viewModel.GoToNextAppointmentAsync();
+
     private async void OnTodayClicked(object? sender, EventArgs e) => await _viewModel.GoToTodayAsync();
 }
