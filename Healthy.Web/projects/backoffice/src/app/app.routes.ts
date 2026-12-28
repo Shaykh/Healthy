@@ -84,6 +84,22 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'payments',
+        canActivate: [policyGuard(Policies.RequirePlatformAdmin)],
+        loadComponent: () =>
+          import('./features/payments/platform-payment-list/platform-payment-list.component').then(
+            (m) => m.PlatformPaymentListComponent,
+          ),
+      },
+      {
+        path: 'payments/:id',
+        canActivate: [policyGuard(Policies.RequirePlatformAdmin)],
+        loadComponent: () =>
+          import('./features/payments/platform-payment-detail/platform-payment-detail.component').then(
+            (m) => m.PlatformPaymentDetailComponent,
+          ),
+      },
+      {
         path: 'support',
         canActivate: [policyGuard(Policies.RequireSupport)],
         loadComponent: () =>

@@ -48,7 +48,7 @@ function buildModel(
       { label: detailLabel ?? t('breadcrumb.patientFallback', { id }) },
     ];
   }
-  for (const section of ['verifications', 'suspensions', 'referentials', 'coverage', 'support']) {
+  for (const section of ['verifications', 'suspensions', 'referentials', 'coverage', 'payments', 'support']) {
     if (u === `/${section}`) {
       return [{ label: t(`breadcrumb.${section}`) }];
     }
@@ -58,6 +58,9 @@ function buildModel(
       { label: t('breadcrumb.verifications'), routerLink: '/verifications' },
       { label: t('breadcrumb.verificationFile') },
     ];
+  }
+  if (/^\/payments\/[^/]+$/.test(u)) {
+    return [{ label: t('breadcrumb.payments'), routerLink: '/payments' }, { label: t('breadcrumb.paymentDetail') }];
   }
   if (u === '/access-denied') {
     return [{ label: t('breadcrumb.accessDenied') }];

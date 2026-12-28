@@ -21,7 +21,8 @@
     "navSuspensions": "Suspensions",
     "navReferentials": "Référentiels",
     "navCoverage": "Catalogue CMU",
-    "navSupport": "Support"
+    "navSupport": "Support",
+    "navPayments": "Paiements"
   },
   "breadcrumb": {
     "navAria": "Fil d’Ariane",
@@ -36,7 +37,9 @@
     "suspensions": "Suspensions",
     "referentials": "Référentiels",
     "coverage": "Catalogue CMU",
-    "support": "Support"
+    "support": "Support",
+    "payments": "Paiements",
+    "paymentDetail": "Détail"
   },
   "accessDenied": {
     "title": "Accès refusé",
@@ -410,7 +413,6 @@
       }
     }
   },
-
   "support": {
     "title": "Support",
     "emailLabel": "E-mail",
@@ -477,5 +479,78 @@
       "success": "Le numéro a été changé et les sessions du compte ont été fermées.",
       "errorTitle": "Échec du changement de numéro"
     }
+  },
+  "platformPayments": {
+    "title": "Paiements",
+    "intro": "Supervision des paiements en ligne de la plateforme, sans nom de patient.",
+    "loading": "Chargement des paiements…",
+    "empty": "Aucun paiement.",
+    "filters": {
+      "alert": "Alerte",
+      "allAlerts": "Tous les paiements",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "from": "Du",
+      "to": "Au",
+      "apply": "Filtrer",
+      "invalidPeriod": "La date de fin doit être égale ou postérieure à la date de début."
+    },
+    "alerts": {
+      "pending_too_long": "En attente depuis plus de 30 minutes",
+      "refund_failed": "Remboursement en échec",
+      "success_not_applied": "Encaissé, non appliqué au rendez-vous",
+      "refund_pending_too_long": "Remboursement non abouti après 24 heures"
+    },
+    "source": {
+      "request": "Demande du patient",
+      "webhook": "Notification vérifiée",
+      "polling": "Rattrapage",
+      "back_office": "Remboursement manuel",
+      "event": "Remboursement automatique"
+    },
+    "appointmentCode": "Rendez-vous {{code}}",
+    "open": "Détail",
+    "openLabel": "Détail du paiement de {{amount}}, rendez-vous {{code}}",
+    "pages": {
+      "label": "Pages",
+      "previous": "Précédente",
+      "next": "Suivante",
+      "position": "Page {{page}} sur {{pages}}"
+    },
+    "detail": {
+      "title": "Paiement du rendez-vous {{code}}",
+      "back": "Retour aux paiements",
+      "establishment": "Établissement",
+      "createdAt": "Créé le",
+      "completedAt": "Terminé le",
+      "channel": "Opérateur",
+      "payer": "Numéro payeur",
+      "failure": "Cause de l’échec",
+      "provider": "Agrégateur",
+      "reference": "Référence de l’agrégateur",
+      "providerFee": "Frais de l’agrégateur",
+      "commission": "Commission de la plateforme",
+      "refunded": "Montant remboursé",
+      "refunds": "Remboursements",
+      "noRefund": "Aucun remboursement.",
+      "transitions": "Journal des transitions",
+      "lateSuccess": "Succès reçu après l’échec"
+    }
+  },
+  "supportAppointments": {
+    "title": "Rendez-vous",
+    "show": "Voir les rendez-vous",
+    "journal": "La consultation est journalisée.",
+    "empty": "Aucun rendez-vous connu pour ce compte.",
+    "columns": {
+      "date": "Date",
+      "practitioner": "Praticien",
+      "site": "Lieu",
+      "status": "Statut",
+      "code": "Code"
+    },
+    "previous": "Précédents",
+    "next": "Suivants",
+    "position": "Page {{page}} sur {{pages}}"
   }
 }

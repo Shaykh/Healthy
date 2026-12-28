@@ -5,9 +5,11 @@ import {
   supportChangePatientPhone,
   supportGetAccount,
   supportGetEstablishments,
+  supportListPatientAppointments,
   supportSearchAccounts,
   supportSearchProfessionals,
   type EstablishmentSummary,
+  type PagedSupportAppointments,
   type PatientProfile,
   type PatientSummary,
   type SupportPatientAccount,
@@ -44,6 +46,11 @@ export class SupportService {
   /** Fiche administrative d'un compte patient (téléphone masqué ; la consultation est journalisée côté serveur). */
   getPatientAccount(patientId: string): Promise<SupportPatientAccount> {
     return this.api.invoke(supportGetAccount, { patientId });
+  }
+
+  /** Rendez-vous d'un compte patient, sans acte ni motif (US-016, D16 ; consultation journalisée côté serveur). */
+  getPatientAppointments(patientId: string, page: number): Promise<PagedSupportAppointments> {
+    return this.api.invoke(supportListPatientAppointments, { patientId, page, pageSize: 20 });
   }
 
   /** Changement de numéro d'un compte patient (US-018) ; `identityCheck` consigne les éléments d'identité vérifiés (motif d'audit). */

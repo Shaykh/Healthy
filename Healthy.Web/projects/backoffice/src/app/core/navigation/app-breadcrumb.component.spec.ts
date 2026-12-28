@@ -22,6 +22,8 @@ const EN: Translation = {
     referentials: 'Referentials',
     coverage: 'CMU catalogue',
     support: 'Support',
+    payments: 'Payments',
+    paymentDetail: 'Details',
   },
 };
 
@@ -85,6 +87,8 @@ describe('AppBreadcrumbComponent', () => {
           { path: 'referentials', component: BlankPageComponent },
           { path: 'coverage', component: BlankPageComponent },
           { path: 'support', component: BlankPageComponent },
+          { path: 'payments', component: BlankPageComponent },
+          { path: 'payments/:id', component: BlankPageComponent },
         ]),
         provideTransloco({
           config: { availableLangs: ['en', 'fr'], defaultLang: 'en', reRenderOnLangChange: true },
@@ -136,6 +140,8 @@ describe('AppBreadcrumbComponent', () => {
     ['/referentials', 'Referentials'],
     ['/coverage', 'CMU catalogue'],
     ['/support', 'Support'],
+    ['/payments', 'Payments'],
+    ['/payments/p1', 'Details'],
   ])('Given_PlatformRoute_When_Navigated_Then_CurrentLabelIsTranslated (%s)', async (url, label) => {
     setup();
     await router.navigateByUrl(url);
