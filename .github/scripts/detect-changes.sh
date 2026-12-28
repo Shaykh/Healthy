@@ -64,6 +64,8 @@ classify() {
       web=true; mobile=true ;;
     .github/scripts/check-web-favicon.sh)
       web=true ;;
+    .github/scripts/e2e-bake-override.sh)
+      e2e=true ;;
     # Contrat REST : ContractCoverageTests de chaque API et de la Gateway, clients générés Angular et Kiota.
     docs/api-reference/openapi.yaml)
       all_backend; web=true; mobile=true ;;

@@ -93,6 +93,12 @@ Sur une pull request, le job `changes` compare le commit de fusion à son premie
 
 Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj` ; clé propre `nuget-mobile-…` pour le job `mobile`, dont les paquets MAUI et Android sont volumineux), npm et couches Docker (`type=gha`, une portée par composant).
 
+**Cache des images dans `e2e`** (itération 17) : les images de la pile sont construites par `docker/bake-action` à partir des deux fichiers compose et d'une surcharge produite par `.github/scripts/e2e-bake-override.sh` (nom d'image attendu par compose, portée de cache du composant, `APK_REFRESH`), puis la pile démarre avec `--no-build`.
+
+- **Lecture seule** : seul `images.yml` écrit le cache. Un service du compose et son composant dans `images.yml` portent le **même nom** ; un écart de nom ou un cache absent ne fait pas échouer le job, l'image est construite sans cache.
+- `images.yml` et `ci.yml` démarrent ensemble : `e2e` profite surtout du cache du push précédent de la PR, ou de `develop`. Seules les couches dont les fichiers ont changé sont reconstruites ; une modification de `Healthy.Shared` reconstruit tous les services .NET.
+- Référence avant le cache : 16 min 30, dont 10 min 10 de construction et de démarrage (28/12/2026, avant les tests de paiement).
+
 ## CI en local avant la PR
 
 `scripts/ci-local/` rejoue sur le poste **tous** les checks de `ci.yml` et `code-security.yml`, avant la création d'une PR, pour éviter les allers-retours de CI (itération 12).

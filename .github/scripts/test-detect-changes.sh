@@ -65,6 +65,7 @@ expect "service without manifests" "Healthy.Billing/src/Healthy.Billing.Domain/I
 expect "minio image" "docker/minio/Dockerfile" 'backend=["Shared","Compliance"]' integration=true e2e=true keycloak=false web=false
 expect "compose" "docker-compose.full.yml" e2e=true keycloak=false backend=[]
 expect "e2e project" "Healthy.E2E/tests/Healthy.E2E.Tests/FooTests.cs" e2e=true format=E2E backend=[]
+expect "e2e image build" ".github/scripts/e2e-bake-override.sh" e2e=true web=false mobile=false backend=[]
 expect "audit exceptions" ".github/audit-exceptions.md" audit=true mobile=true backend=[]
 expect "coverage thresholds" ".github/coverage-thresholds.json" "$ALL_BACKEND" mobile=true web=false
 expect "hardcoded colors" ".github/hardcoded-colors-allowlist.txt" web=true mobile=true backend=[]

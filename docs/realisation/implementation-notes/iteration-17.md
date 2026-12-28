@@ -531,3 +531,5 @@ Constats restants, non corrigés : sur un rendez-vous annulé ou expiré, l'écr
 E2E non rejoués : ni leur code ni les services n'ont changé depuis les validations ci-dessus.
 
 **Correction de l'orchestrateur à la relecture du point d'arrêt 4** : l'écran de paiement (web patient et application Patient) annonçait « Montant à payer » même une fois le rendez-vous payé, annulé ou expiré. Le libellé devient « Montant » dès que rien n'est plus à payer (`amountDue`, `IsAmountDue`). Tests écrits d'abord et constatés rouges (4 cas de chaque côté), puis verts.
+
+**Cache des images du job `e2e`** (demande de l'utilisateur, hors plan) : le job lit le cache de couches écrit par `images.yml` au lieu de tout reconstruire (`docker/bake-action` v7.5.0 épinglée par SHA, `.github/scripts/e2e-bake-override.sh`) ; détail dans `CHAINE_CI_CD.md`. Le découpage du job a été écarté : 62 % du temps était la construction, que chaque groupe aurait refaite. Vérifié sous WSL : les 17 images portent le nom attendu par compose ; image de la Gateway construite et chargée sans cache GitHub disponible. Le gain réel et la lecture du cache GitHub ne se mesurent que dans la CI.
