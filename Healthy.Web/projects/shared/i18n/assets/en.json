@@ -118,7 +118,7 @@
       "too_many_upcoming": "The limit of 3 upcoming appointments with this practitioner is reached. Cancel one before booking another.",
       "patient_overlap": "This person already has an appointment at the same time.",
       "not_bookable": "This appointment cannot be booked online.",
-      "payment_mode_unavailable": "This payment method is not available yet: payment is made on site.",
+      "payment_mode_unavailable": "This payment method is not offered for this appointment.",
       "offer_expired": "This offer has expired: it was valid for 30 minutes.",
       "offer_taken": "This time slot has already been booked.",
       "invalid_transition": "This appointment can no longer be changed: it is cancelled, completed or already past, or someone else has just changed it. Open it again to see its status.",
@@ -131,6 +131,23 @@
     },
     "idempotency": {
       "in_progress": "The previous request is still being processed. Try again in a few moments."
+    },
+    "payment": {
+      "invalid_request": "The payment request is invalid: check the payment method and the number.",
+      "invalid_query": "The requested payment list is invalid.",
+      "invalid_refund": "The refund is invalid: a positive amount and a reason are required (500 characters at most).",
+      "invalid_notification": "The payment notification cannot be read.",
+      "invalid_signature": "The payment notification is not authenticated.",
+      "appointment_not_found": "This appointment cannot be found.",
+      "patient_not_found": "This person cannot be found.",
+      "not_found": "This payment cannot be found.",
+      "unknown_provider": "Unknown payment provider.",
+      "appointment_not_ready": "The payment for this appointment is not ready yet. Try again in a moment.",
+      "appointment_not_payable": "This appointment no longer expects an online payment.",
+      "already_in_progress": "A payment is already in progress for this appointment.",
+      "already_paid": "This appointment is already paid.",
+      "not_refundable": "This payment cannot be refunded: never collected or already fully refunded.",
+      "refund_exceeds_balance": "The amount exceeds the refundable balance."
     }
   },
   "auth": {
@@ -229,6 +246,38 @@
     "appointmentCard": {
       "code": "Code: {{code}}",
       "person": "For: {{name}}"
+    },
+    "paymentStatus": {
+      "initiated": "Initiated",
+      "pending": "Pending",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "refunded": "Refunded"
+    },
+    "paymentChannel": {
+      "orange": "Orange Money",
+      "mtn": "MTN Mobile Money",
+      "moov": "Moov Money",
+      "wave": "Wave",
+      "card": "Bank card"
+    },
+    "paymentFailure": {
+      "declined": "payment declined",
+      "insufficient_funds": "insufficient funds",
+      "cancelled_by_payer": "cancelled by the payer",
+      "timeout": "timed out",
+      "provider_error": "payment provider incident"
+    },
+    "refundStatus": {
+      "requested": "Requested",
+      "pending": "In progress",
+      "succeeded": "Completed",
+      "failed": "Failed"
+    },
+    "refundCause": {
+      "cancellation": "cancellation",
+      "unapplied_payment": "unapplied payment",
+      "manual": "initiated by the establishment"
     }
   }
 }

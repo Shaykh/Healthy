@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import {
@@ -26,12 +26,15 @@ import {
   NoticeComponent,
   PageHeaderComponent,
   SlotPickerComponent,
+  XofPipe,
 } from '@healthy/shared/ui';
 
 import { ActionFeedback } from '../../../core/action-feedback';
 import { downloadIcs, buildIcs } from '../../../core/calendar';
+import { Countdown } from '../../../core/countdown';
 import { focusAfterRender } from '../../../core/focus';
 import { IntentKeys } from '../../../core/intent-keys';
+import { TICKER } from '../../../core/ticker';
 import { DIRECTORY_CONFIG } from '../../directory/directory-config';
 import { shareUrl } from '../../directory/directory-links';
 import { BookingRefusal, bookingRefusal, BookingRefusalComponent } from '../booking-refusal.component';
@@ -47,7 +50,7 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
  */
 @Component({
   selector: 'hy-appointment-detail',
-  imports: [MatButtonModule, TranslocoPipe, AppointmentCardComponent, BookingRefusalComponent, NoticeComponent, PageHeaderComponent, SlotPickerComponent],
+  imports: [XofPipe, RouterLink, MatButtonModule, TranslocoPipe, AppointmentCardComponent, BookingRefusalComponent, NoticeComponent, PageHeaderComponent, SlotPickerComponent],
   template: `
     <app-ui-page-header [title]="'appointments.detail.title' | transloco" backLink="/rendez-vous" [backLabel]="'appointments.detail.back' | transloco" />
 
@@ -58,6 +61,17 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
       <div class="actions"><button mat-stroked-button type="button" class="detail__retry" (click)="load()">{{ 'directory.common.retry' | transloco }}</button></div>
     } @else if (appointment(); as a) {
       <app-ui-appointment-card [appointment]="a" />
+      @if (awaitingPayment()) {
+        @if (countdown.remaining() > 0) {
+          <p class="detail__countdown">{{ 'appointments.online.holdRemaining' | transloco: { time: countdown.text() } }}</p>
+        }
+        <div class="actions">
+          <a mat-flat-button class="detail__pay" [routerLink]="['/rendez-vous', a.id, 'paiement']">{{ 'appointments.online.pay' | transloco }}</a>
+        </div>
+      }
+      @if (a.status === 'expired') {
+        <app-ui-notice severity="warning" class="detail__expired">{{ 'appointments.online.holdExpired' | transloco }}</app-ui-notice>
+      }
       <dl class="panel">
         @if (address(); as text) {
           <dt>{{ 'appointments.detail.address' | transloco }}</dt>
@@ -65,7 +79,11 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
         }
         @if (a.amountXof !== undefined) {
           <dt>{{ 'appointments.paymentTitle' | transloco }}</dt>
-          <dd class="detail__fee">{{ 'appointments.fee' | transloco: { fee: a.amountXof } }}</dd>
+          <dd class="detail__fee">{{ 'appointments.fee' | transloco: { fee: (a.amountXof | xof) } }}</dd>
+        }
+        @if (a.paymentMode === 'online' && (a.status === 'pending_payment' || a.status === 'confirmed')) {
+          <dt></dt>
+          <dd class="detail__online">{{ onlineKey(a) | transloco: { amount: (a.onlineAmountXof | xof) } }}</dd>
         }
         @if (a.paymentMode === 'on_site') {
           <dt></dt>
@@ -89,8 +107,15 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
       <div class="actions">
         @if (active()) {
           <button mat-stroked-button type="button" class="detail__move" [attr.aria-expanded]="panel() === 'move'" (click)="openMove()">{{ 'appointments.detail.move' | transloco }}</button>
+        }
+        @if (active() || awaitingPayment()) {
           <button mat-stroked-button type="button" class="detail__cancel" [attr.aria-expanded]="panel() === 'cancel'" (click)="openPanel('cancel')">{{ 'appointments.detail.cancel' | transloco }}</button>
+        }
+        @if (active()) {
           <button mat-button type="button" class="detail__calendar" (click)="addToCalendar(a)">{{ 'appointments.detail.calendar' | transloco }}</button>
+        }
+        @if (a.paymentMode === 'online' && a.status !== 'pending_payment') {
+          <a mat-button class="detail__see-payment" [routerLink]="['/rendez-vous', a.id, 'paiement']">{{ 'appointments.online.seePayment' | transloco }}</a>
         }
         @if (a.professionalId) {
           <button mat-button type="button" class="detail__share" (click)="share(a.professionalId)">{{ 'appointments.detail.share' | transloco }}</button>
@@ -103,8 +128,10 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
 
       @if (panel() === 'cancel') {
         <section class="panel detail__cancel-panel">
-          <h2>{{ 'appointments.detail.cancelTitle' | transloco }}</h2>
-          @if (late()) {
+          <h2 tabindex="-1">{{ 'appointments.detail.cancelTitle' | transloco }}</h2>
+          @if (a.paymentMode === 'online') {
+            <app-ui-notice severity="warning" class="detail__fate">{{ cancelFateKey(a) | transloco: { amount: (a.onlineAmountXof | xof) } }}</app-ui-notice>
+          } @else if (late()) {
             <app-ui-notice severity="warning" class="detail__late-warning">{{ 'appointments.detail.lateWarning' | transloco }}</app-ui-notice>
           }
           <label class="field">
@@ -121,9 +148,16 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
 
       @if (panel() === 'move') {
         <section class="panel detail__move-panel">
-          <h2>{{ 'appointments.detail.moveTitle' | transloco }}</h2>
+          <h2 tabindex="-1">{{ 'appointments.detail.moveTitle' | transloco }}</h2>
           <p class="hint">{{ 'appointments.detail.moveHint' | transloco }}</p>
-          @if (late()) {
+          @if (a.paymentMode === 'online') {
+            <p class="hint">{{ 'appointments.online.moveDeferred' | transloco }}</p>
+            @if (late()) {
+              <app-ui-notice severity="warning" class="detail__fate">
+                {{ (a.onlineAmountKind === 'deposit' ? 'appointments.online.lateMoveDeposit' : 'appointments.online.lateMoveFull') | transloco: { amount: (a.onlineAmountXof | xof) } }}
+              </app-ui-notice>
+            }
+          } @else if (late()) {
             <app-ui-notice severity="warning" class="detail__late-warning">{{ 'appointments.detail.lateWarning' | transloco }}</app-ui-notice>
           }
           @if (slotsError(); as message) {
@@ -197,6 +231,12 @@ export class AppointmentDetailComponent implements OnInit {
   protected readonly taken = signal(false);
   protected readonly alternatives = signal<Slot[]>([]);
 
+  /** En attente de paiement et pas encore commencé : il se paie ou s'annule, mais ne se déplace pas (D4). */
+  protected readonly awaitingPayment = computed(() => {
+    const a = this.appointment();
+    return a?.status === 'pending_payment' && Date.parse(a.start as string) > Date.now();
+  });
+  protected readonly countdown = new Countdown(inject(TICKER), () => void this.reread());
   /** Annulation et déplacement : rendez-vous confirmé et pas encore commencé (RG-041). */
   protected readonly active = computed(() => {
     const a = this.appointment();
@@ -214,6 +254,13 @@ export class AppointmentDetailComponent implements OnInit {
   protected readonly canGoBack = computed(() => this.windowFrom() > todayKey());
   protected readonly canGoForward = computed(() => addDays(this.windowFrom(), WINDOW_DAYS) < addDays(todayKey(), MAX_BOOKING_HORIZON_DAYS));
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.countdown.dispose();
+      this.intents.settle(`reschedule.${this.id}`);
+    });
+  }
+
   ngOnInit(): Promise<void> {
     return this.load();
   }
@@ -223,13 +270,46 @@ export class AppointmentDetailComponent implements OnInit {
     this.loadError.set(null);
     try {
       const appointment = await this.api.invoke(getAppointment, { appointmentId: this.id });
-      this.appointment.set(appointment);
+      this.show(appointment);
       await this.loadProfile(appointment.professionalId);
     } catch (err) {
       this.loadError.set(httpErrorDetail(err, this.transloco));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private show(appointment: Appointment): void {
+    this.appointment.set(appointment);
+    this.countdown.start(appointment.status === 'pending_payment' ? appointment.holdRemainingSeconds : undefined);
+  }
+
+  /** Retenue échue : l'état est relu au serveur, lui seul fait foi. */
+  private async reread(): Promise<void> {
+    try {
+      this.show(await this.api.invoke(getAppointment, { appointmentId: this.id }));
+    } catch {
+      // L'état affiché reste ; il sera relu à la prochaine ouverture.
+    }
+  }
+
+  /** Montant en ligne : à payer tant que le paiement est attendu, sinon acompte ou tarif entier. */
+  protected onlineKey(a: Appointment): string {
+    if (a.status === 'pending_payment') {
+      return 'appointments.online.toPay';
+    }
+    return a.onlineAmountKind === 'deposit' ? 'appointments.online.paidDeposit' : 'appointments.online.paidFull';
+  }
+
+  /** Sort exact du montant payé en ligne si le patient annule maintenant (D10). */
+  protected cancelFateKey(a: Appointment): string {
+    if (a.status === 'pending_payment') {
+      return 'appointments.online.cancelPending';
+    }
+    if (!this.late()) {
+      return 'appointments.online.cancelRefund';
+    }
+    return a.onlineAmountKind === 'deposit' ? 'appointments.online.cancelRetained' : 'appointments.online.cancelFullLate';
   }
 
   protected freeUntilText(limit: string): string {
@@ -248,6 +328,17 @@ export class AppointmentDetailComponent implements OnInit {
     this.refusal.set(null);
     this.taken.set(false);
     this.newSlot.set(null);
+    // Le panneau s'ouvre sous les boutons : sur un téléphone, il est amené en haut de l'écran et son titre prend le focus.
+    if (panel) {
+      afterNextRender(
+        () => {
+          const section = this.host.querySelector(`.detail__${panel}-panel`) as HTMLElement;
+          (section.querySelector('h2') as HTMLElement).focus({ preventScroll: true });
+          section.scrollIntoView?.({ block: 'start' });
+        },
+        { injector: this.injector },
+      );
+    }
   }
 
   protected async openMove(): Promise<void> {
@@ -294,7 +385,7 @@ export class AppointmentDetailComponent implements OnInit {
     this.actionError.set(null);
     try {
       const cancelled = await this.api.invoke(cancelAppointment, { appointmentId: this.id, body: text ? { reason: text } : {} });
-      this.appointment.set(cancelled);
+      this.show(cancelled);
       this.openPanel(null);
       this.feedback.success('appointments.detail.cancelled');
       if (text) {

@@ -8,6 +8,7 @@ export * from './confirm.service';
 export * from './empty-state.component';
 export * from './form-field-defaults';
 export * from './info-list.component';
+export * from './money';
 export * from './notice.component';
 export * from './notification-snack.component';
 export * from './notification.service';

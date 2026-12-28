@@ -16,9 +16,10 @@ const EN = {
     language: 'Language',
     footer: '© {{year}} Seneya. All rights reserved.',
     navigation: 'Main navigation',
+    menu: 'Menu',
     userMenu: { account: 'My account', navigation: 'Account navigation' },
     directoryNavigation: 'Directory navigation',
-    nav: { search: 'Find a professional', coverage: 'CMU coverage', favorites: 'My favorites', appointments: 'My appointments', notifications: 'Notifications', preferences: 'Preferences', profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
+    nav: { search: 'Find a professional', coverage: 'CMU coverage', favorites: 'My favorites', appointments: 'My appointments', payments: 'My payments', notifications: 'Notifications', preferences: 'Preferences', profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
     deletionCancelled: { title: 'Deletion cancelled', text: 'Cancelled on {{date}}.', close: 'Close' },
     consentsWithdrawn: { title: 'Consent withdrawn', text: 'Only searching is available.', link: 'Manage my consents' },
   },
@@ -52,7 +53,7 @@ describe('ShellComponent', () => {
     };
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', children: [] }]),
         provideTestTransloco({ en: EN, fr: FR }),
         { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
         { provide: PatientSession, useValue: session },
@@ -139,6 +140,7 @@ describe('ShellComponent', () => {
     // En-tête : seulement les écrans courants ; ceux du compte sont dans le menu « Mon compte » (ANO-16-005).
     expect(links('nav.shell__nav a')).toEqual([
       ['My appointments', '/rendez-vous'],
+      ['My payments', '/paiements'],
       ['Notifications', '/notifications'],
     ]);
 
@@ -207,5 +209,60 @@ describe('ShellComponent', () => {
 
   it('Given_NoWithdrawal_When_Rendered_Then_NoWithdrawalBanner', async () => {
     expect((await create({ complete: true })).querySelector('.shell__withdrawn')).toBeNull();
+  });
+
+  describe('menu des petits écrans (ANO-16-010)', () => {
+    const button = (el: HTMLElement) => el.querySelector('button.shell__menu-button') as HTMLButtonElement;
+    const menu = (el: HTMLElement) => el.querySelector('#hy-shell-menu') as HTMLElement;
+
+    it('Given_TheHeader_When_TheMenuButtonIsPressed_Then_TheNavigationOpensAndCloses', async () => {
+      const el = await create({ complete: true });
+      expect(button(el).textContent).toContain('Menu');
+      expect(button(el).getAttribute('aria-controls')).toBe('hy-shell-menu');
+      expect(button(el).getAttribute('aria-expanded')).toBe('false');
+      expect(menu(el).classList.contains('shell__menu--open')).toBe(false);
+      expect(menu(el).querySelectorAll('nav')).toHaveLength(2);
+
+      button(el).click();
+      await fixture.whenStable();
+      expect(button(el).getAttribute('aria-expanded')).toBe('true');
+      expect(menu(el).classList.contains('shell__menu--open')).toBe(true);
+
+      button(el).click();
+      await fixture.whenStable();
+      expect(button(el).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Given_TheOpenMenu_When_EscapeIsPressed_Then_ItClosesAndTheButtonGetsTheFocus', async () => {
+      const el = await create({ complete: true });
+      button(el).click();
+      await fixture.whenStable();
+
+      // Le bouton est masqué au-delà de 40rem par la feuille de style : la demande de focus est observée.
+      const focus = vi.spyOn(button(el), 'focus');
+      menu(el).querySelector('a')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(button(el).getAttribute('aria-expanded')).toBe('false');
+      expect(focus).toHaveBeenCalled();
+    });
+
+    it('Given_TheClosedMenu_When_EscapeIsPressed_Then_TheFocusStays', async () => {
+      const el = await create();
+      el.querySelector('select')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      expect(document.activeElement).not.toBe(button(el));
+    });
+
+    it.each(['link', 'outside'])('Given_TheOpenMenu_When_ALinkIsFollowedOrTheUserClicksOutside_Then_ItCloses (%s)', async (where) => {
+      const el = await create({ complete: true });
+      button(el).click();
+      await fixture.whenStable();
+
+      (where === 'link' ? (menu(el).querySelector('a') as HTMLElement) : (el.querySelector('footer') as HTMLElement)).click();
+      await fixture.whenStable();
+
+      expect(button(el).getAttribute('aria-expanded')).toBe('false');
+    });
   });
 });

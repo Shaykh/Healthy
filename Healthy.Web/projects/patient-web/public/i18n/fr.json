@@ -22,7 +22,8 @@
       "favorites": "Mes favoris",
       "appointments": "Mes rendez-vous",
       "notifications": "Notifications",
-      "preferences": "Préférences"
+      "preferences": "Préférences",
+      "payments": "Mes paiements"
     },
     "deletionCancelled": {
       "title": "Suppression annulée",
@@ -34,7 +35,8 @@
       "text": "Sans vos consentements d'inscription, seule la recherche de professionnels est possible.",
       "link": "Gérer mes consentements"
     },
-    "directoryNavigation": "Navigation de l'annuaire"
+    "directoryNavigation": "Navigation de l'annuaire",
+    "menu": "Menu"
   },
   "home": {
     "title": "Bienvenue sur Seneya",
@@ -69,7 +71,9 @@
     "offer": "Créneau libéré",
     "appointment": "Rendez-vous",
     "notifications": "Notifications",
-    "preferences": "Préférences"
+    "preferences": "Préférences",
+    "payment": "Paiement",
+    "payments": "Mes paiements"
   },
   "form": {
     "required": "Ce champ est obligatoire.",
@@ -287,7 +291,7 @@
       "neighbourhoodLabel": "Quartier",
       "anyNeighbourhood": "Tous les quartiers",
       "cmuOnly": "CMU acceptée",
-      "maxFee": "Tarif maximal (XOF)",
+      "maxFee": "Tarif maximal (FCFA)",
       "gender": {
         "label": "Sexe du praticien",
         "any": "Indifférent",
@@ -348,7 +352,7 @@
       "establishment": "Établissement",
       "verified": "Vérifié",
       "cmu": "CMU acceptée",
-      "feeFrom": "À partir de {{fee}} XOF",
+      "feeFrom": "À partir de {{fee}}",
       "distanceKm": "À {{value}} km",
       "distanceM": "À {{value}} m",
       "landmark": "Près de : {{landmark}}",
@@ -390,10 +394,10 @@
       "acts": "Actes et tarifs",
       "actsEmpty": "Aucun acte publié.",
       "actDuration": "{{minutes}} min",
-      "actFee": "{{fee}} XOF",
-      "actDeposit": "Acompte : {{fee}} XOF",
+      "actFee": "{{fee}}",
+      "actDeposit": "Acompte : {{fee}}",
       "actCmu": "Pris en charge par la CMU",
-      "feeFrom": "À partir de {{fee}} XOF",
+      "feeFrom": "À partir de {{fee}}",
       "sites": "Où trouver ce praticien",
       "sitesEmpty": "Aucun lieu publié.",
       "paymentMeans": "Moyens de paiement",
@@ -462,7 +466,7 @@
     "personLabel": "Pour qui",
     "everyone": "Tout le monde",
     "onSite": "Paiement sur place",
-    "fee": "Tarif : {{fee}} XOF",
+    "fee": "Tarif : {{fee}}",
     "paymentTitle": "Paiement",
     "booking": {
       "title": "Récapitulatif du rendez-vous",
@@ -556,6 +560,35 @@
       "dependentLink": "Compléter la fiche de ce proche",
       "dependentView": "Voir la fiche de ce proche",
       "carer": "Vous êtes aidant de ce proche : seul un représentant légal peut modifier sa fiche."
+    },
+    "online": {
+      "modeLegend": "Comment souhaitez-vous payer ?",
+      "chooseMode": "Choisissez un mode de paiement avant de confirmer.",
+      "modeOnline": "Payer en ligne",
+      "onlineOnly": "Paiement en ligne",
+      "either": "Paiement en ligne ou sur place",
+      "amountDeposit": "Acompte à payer en ligne : {{amount}}",
+      "amountFull": "Montant à payer en ligne : {{amount}} (tarif entier)",
+      "depositNote": "L’acompte ne concerne que le paiement en ligne.",
+      "holdNote": "Le créneau est retenu le temps du paiement : sans paiement dans le délai, il est libéré.",
+      "retained": "Annulation jusqu’à {{hours}} h avant le rendez-vous : remboursement intégral. Au-delà, l’acompte de {{amount}} est retenu.",
+      "refunded": "Paiement en ligne : {{amount}} remboursés intégralement en cas d’annulation, même à moins de {{hours}} h du rendez-vous.",
+      "confirm": "Réserver et passer au paiement",
+      "held": "Créneau retenu, code {{code}}. Payez dans le délai pour confirmer.",
+      "pay": "Payer",
+      "toPay": "À payer en ligne : {{amount}}",
+      "paidDeposit": "En ligne : acompte de {{amount}}",
+      "paidFull": "En ligne : tarif entier, {{amount}}",
+      "seePayment": "Voir le paiement",
+      "holdRemaining": "Temps restant pour payer : {{time}}",
+      "holdExpired": "Le délai de paiement est dépassé : le créneau n’est plus retenu.",
+      "cancelRefund": "Vous serez remboursé intégralement ({{amount}}).",
+      "cancelRetained": "Le délai d’annulation sans frais est dépassé : l’acompte de {{amount}} ne vous sera pas remboursé.",
+      "cancelFullLate": "Vous serez remboursé intégralement ({{amount}}), même après le délai d’annulation.",
+      "cancelPending": "Le paiement n’est pas terminé : le créneau sera libéré. Si un paiement aboutit malgré tout, il vous sera remboursé.",
+      "moveDeferred": "Votre paiement est reporté sur le nouveau créneau : aucun nouveau paiement.",
+      "lateMoveDeposit": "Le délai d’annulation sans frais est dépassé et le déplacement ne le rouvre pas : si vous annulez ensuite, l’acompte de {{amount}} reste retenu.",
+      "lateMoveFull": "Le délai d’annulation sans frais est dépassé. Le montant payé en ligne ({{amount}}) reste remboursé en cas d’annulation."
     }
   },
   "notifications": {
@@ -567,7 +600,8 @@
     "openOffer": "Voir l’offre",
     "empty": "Aucune notification.",
     "previous": "Page précédente",
-    "next": "Page suivante"
+    "next": "Page suivante",
+    "openPayment": "Voir le paiement"
   },
   "preferences": {
     "title": "Préférences de notification",
@@ -581,5 +615,52 @@
     "reschedule": "Déplacement d’un rendez-vous",
     "save": "Enregistrer",
     "saved": "Préférences enregistrées."
+  },
+  "payments": {
+    "title": "Paiement du rendez-vous",
+    "back": "Retour au rendez-vous",
+    "amount": "Montant à payer : {{amount}}",
+    "amountPlain": "Montant : {{amount}}",
+    "kind": {
+      "deposit": "Acompte",
+      "full_fee": "Tarif entier"
+    },
+    "channelLegend": "Moyen de paiement",
+    "phone": "Numéro Mobile Money du payeur",
+    "phoneHint": "Format international, par exemple +2250700000000. Seneya ne conserve que le numéro masqué.",
+    "phoneInvalid": "Saisissez le numéro au format international, par exemple +2250700000000.",
+    "cardHint": "La carte se saisit sur la page de l’agrégateur, jamais sur Seneya.",
+    "channelRequired": "Choisissez un moyen de paiement.",
+    "pay": "Payer {{amount}}",
+    "preparing": "Préparation du paiement…",
+    "offline": "Vous êtes hors connexion : le paiement demande une connexion.",
+    "waitingTitle": "Paiement en attente",
+    "waitingPhone": "Validez le paiement sur votre téléphone ({{phone}}).",
+    "waitingCard": "Terminez le paiement sur la page de l’agrégateur, puis revenez ici.",
+    "openCard": "Ouvrir la page de paiement (nouvel onglet)",
+    "waitingNote": "Vous pouvez fermer cette page : le paiement reste suivi, et vous le retrouvez depuis votre rendez-vous.",
+    "confirming": "Paiement reçu. Confirmation du rendez-vous en cours…",
+    "success": "Paiement réussi, rendez-vous confirmé.",
+    "confirmed": "Rendez-vous confirmé.",
+    "failed": "Le paiement n’a pas abouti : {{reason}}.",
+    "retryHint": "Vous pouvez réessayer, avec un autre opérateur si besoin, tant que le créneau est retenu.",
+    "expired": "Le délai de paiement est dépassé : le créneau n’est plus retenu.",
+    "latePaid": "Un paiement a été reçu après le délai : si le créneau est encore libre, le rendez-vous sera confirmé ; sinon vous serez remboursé.",
+    "cancelled": "Ce rendez-vous est annulé : aucun paiement n’est attendu.",
+    "onSite": "Ce rendez-vous se règle sur place.",
+    "deadline": "Le délai est écoulé : vérification de l’état en cours.",
+    "refresh": "Actualiser",
+    "stale": "Impossible d’actualiser : l’état affiché peut ne pas être à jour.",
+    "findSlot": "Trouver un autre créneau",
+    "seeAppointment": "Voir le rendez-vous",
+    "mine": "Mes paiements",
+    "mineIntro": "Vos paiements en ligne et ceux de vos proches, à l’heure d’Abidjan.",
+    "empty": "Aucun paiement en ligne.",
+    "more": "Afficher plus",
+    "detail": "Voir le paiement",
+    "value": "{{amount}}",
+    "number": "Numéro : {{phone}}",
+    "code": "Rendez-vous {{code}}",
+    "refundLine": "Remboursement de {{amount}} : {{status}} ({{cause}})"
   }
 }

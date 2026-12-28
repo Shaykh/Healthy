@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -10,6 +10,8 @@ import { AccountMenuComponent, AuthService } from '@healthy/shared/auth';
 import { TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 import { NoticeComponent } from '@healthy/shared/ui';
 
+import { clearBookingStorage } from '../../core/booking-storage';
+import { focusAfterRender } from '../../core/focus';
 import { PatientSession } from '../../core/patient-session';
 import { RouteBreadcrumbComponent } from '../breadcrumb/route-breadcrumb.component';
 import { UserMenuComponent } from '../user-menu/user-menu.component';
@@ -24,11 +26,20 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(keydown.escape)': 'closeMenuAndFocusTrigger()',
+  },
 })
 export class ShellComponent implements OnInit {
   private readonly transloco = inject(TranslocoService);
   protected readonly auth = inject(AuthService);
   protected readonly session = inject(PatientSession);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+
+  /** Menu des liens sous 40rem (ANO-16-010) ; au-delà, les liens restent affichés et le bouton est masqué. */
+  protected readonly menuOpen = signal(false);
 
   readonly activeLang = toSignal(
     this.transloco.langChanges$.pipe(startWith(this.transloco.getActiveLang())),
@@ -37,11 +48,33 @@ export class ShellComponent implements OnInit {
 
   readonly year = new Date().getFullYear();
 
-  /** Lit l'état du compte pour la navigation et le bandeau d'annulation, une fois connecté. */
+  /** Lit l'état du compte pour la navigation et le bandeau d'annulation, une fois connecté. Sans session, les restes d'une réservation interrompue sont effacés. */
   ngOnInit(): void {
     if (this.auth.authenticated()) {
       void this.session.ensureLoaded();
+    } else if (this.auth.isKeycloakEnabled()) {
+      clearBookingStorage();
     }
+  }
+
+  protected toggleMenu(): void {
+    this.menuOpen.update((open) => !open);
+  }
+
+  /** Un lien suivi ou un clic hors du menu et de son bouton le referme. */
+  protected onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Element;
+    if (this.menuOpen() && !target.closest('.shell__menu-button') && (!target.closest('.shell__menu') || target.closest('a'))) {
+      this.menuOpen.set(false);
+    }
+  }
+
+  protected closeMenuAndFocusTrigger(): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+    this.menuOpen.set(false);
+    focusAfterRender(this.injector, this.host, 'button.shell__menu-button');
   }
 
   onLangChange(event: Event): void {

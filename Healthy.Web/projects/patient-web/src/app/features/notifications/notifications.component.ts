@@ -40,6 +40,8 @@ const PAGE_SIZE = 20;
               <div class="actions">
                 @if (item.waitlistOfferId) {
                   <a mat-stroked-button [routerLink]="['/rendez-vous/offre', item.waitlistOfferId]">{{ 'notifications.openOffer' | transloco }}</a>
+                } @else if (item.appointmentId && (item.kind === 'payment_failed' || item.kind === 'payment_refunded')) {
+                  <a mat-stroked-button [routerLink]="['/rendez-vous', item.appointmentId, 'paiement']">{{ 'notifications.openPayment' | transloco }}</a>
                 } @else if (item.appointmentId) {
                   <a mat-stroked-button [routerLink]="['/rendez-vous', item.appointmentId]">{{ 'notifications.openAppointment' | transloco }}</a>
                 }

@@ -111,6 +111,24 @@
   }
 }
 
+.shell__menu {
+  display: contents;
+}
+
+.shell__menu-button {
+  display: none;
+  align-items: center;
+  gap: var(--hy-space-8);
+  min-block-size: var(--hy-density-touch-target);
+  padding: 0 var(--hy-space-12);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
 @media (max-width: 72rem) {
   /* Retour à la ligne entre les outils et la navigation. */
   .shell__header::after {
@@ -138,5 +156,29 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Petit écran : les liens passent sous le bouton « Menu » (ANO-16-010) ; fermé, ils sont aussi retirés des lecteurs d'écran. */
+@media (max-width: 40rem) {
+  .shell__menu-button {
+    display: inline-flex;
+    order: 1;
+  }
+
+  .shell__menu {
+    display: none;
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .shell__menu--open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shell__menu .shell__nav,
+  .shell__menu .shell__directory-nav {
+    flex-direction: column;
   }
 }

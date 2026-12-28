@@ -193,4 +193,17 @@ describe('MyAppointmentsComponent (US-034, US-037)', () => {
     expect(ui.text('.waitlist__error')).toContain(ERR.gateway.upstream_unavailable);
   });
 
+
+  it('Given_AnAppointmentAwaitingPayment_When_Listed_Then_PayIsOffered', async () => {
+    const { ui } = await open(
+      api0().on(listMyAppointments, (p: Query) => ({
+        items: p.scope === 'upcoming' ? [appointment({ status: 'pending_payment', paymentMode: 'online' })] : [],
+        page: 1,
+        pageSize: 20,
+        totalCount: p.scope === 'upcoming' ? 1 : 0,
+      })),
+    );
+
+    expect(ui.el.querySelector('a.mine__pay')?.getAttribute('href')).toBe('/rendez-vous/r-1/paiement');
+  });
 });

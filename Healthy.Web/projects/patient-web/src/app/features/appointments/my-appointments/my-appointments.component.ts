@@ -58,6 +58,9 @@ const EMPTY: Loaded = { items: [], page: 0, total: 0 };
             <h3>{{ people.label(group.id) }}</h3>
             @for (appointment of group.items; track appointment.id) {
               <app-ui-appointment-card class="mine__card" [appointment]="appointment">
+                @if (appointment.status === 'pending_payment') {
+                  <a mat-flat-button class="mine__pay" [routerLink]="['/rendez-vous', appointment.id, 'paiement']">{{ 'appointments.online.pay' | transloco }}</a>
+                }
                 <a mat-stroked-button class="mine__open" [routerLink]="['/rendez-vous', appointment.id]">{{ 'appointments.mine.detail' | transloco }}</a>
               </app-ui-appointment-card>
             }

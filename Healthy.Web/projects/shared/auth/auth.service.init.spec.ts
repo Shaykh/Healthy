@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import Keycloak from 'keycloak-js';
 
 import { AUTH_CONFIG, AuthConfig } from './auth.config';
-import { AuthService, parseEstablishmentsClaim } from './auth.service';
+import { AUTH_SESSION_END, AuthService, parseEstablishmentsClaim } from './auth.service';
 
 /** Faux Keycloak renvoyé par `createKeycloak` : `init` programmable, jeton lu par `syncProfileFromToken`. */
 class FakeKeycloak {
@@ -10,6 +10,7 @@ class FakeKeycloak {
   tokenParsed: unknown = {};
   initOptions: unknown;
   initResult: boolean | Error = true;
+  onAuthLogout?: () => void;
   onTokenExpired?: () => void;
   updateToken = vi.fn().mockResolvedValue(true);
 
@@ -85,6 +86,25 @@ describe('AuthService initialisation par application (D11)', () => {
     expect(service.initError()).toBe('network down');
     expect(service.authenticated()).toBe(false);
     expect(service.establishments()).toEqual([]);
+  });
+
+  it('Given_ASessionClosedByKeycloak_When_Reported_Then_TheCleanupsRun', async () => {
+    const cleanup = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AUTH_CONFIG, useValue: { enabled: true, url: 'http://kc', realm: 'patients', clientId: 'healthy-patient-web' } },
+        { provide: AUTH_SESSION_END, useValue: cleanup, multi: true },
+      ],
+    });
+    const service = TestBed.inject(AuthService);
+    const fake = new FakeKeycloak();
+    (service as unknown as Internals).createKeycloak = () => fake;
+    await service.initKeycloak();
+
+    fake.onAuthLogout?.();
+
+    expect(cleanup).toHaveBeenCalledOnce();
+    expect(service.sessionLost()).toBe(true);
   });
 
   it('Given_ExpiredToken_When_Refreshed_Then_ProfileIsResynchronised', async () => {

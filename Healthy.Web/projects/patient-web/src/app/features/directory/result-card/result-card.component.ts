@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { DirectoryEntry } from '@healthy/shared/api';
-import { StatusBadgeComponent } from '@healthy/shared/ui';
+import { StatusBadgeComponent, XofPipe } from '@healthy/shared/ui';
 
 import { DirectoryReferentials } from '../directory-referentials';
 
@@ -20,7 +20,7 @@ export const recordLink = (entry: Pick<DirectoryEntry, 'kind' | 'id'>): string[]
  */
 @Component({
   selector: 'hy-result-card',
-  imports: [RouterLink, TranslocoPipe, StatusBadgeComponent],
+  imports: [XofPipe, RouterLink, TranslocoPipe, StatusBadgeComponent],
   template: `
     <article class="result-card__body">
       <h3 class="result-card__name">
@@ -41,7 +41,7 @@ export const recordLink = (entry: Pick<DirectoryEntry, 'kind' | 'id'>): string[]
           <span class="result-card__distance">{{ d.key | transloco: { value: d.value } }}</span>
         }
         @if (entry().feeMinXof !== undefined) {
-          <span class="result-card__fee">{{ 'directory.card.feeFrom' | transloco: { fee: entry().feeMinXof } }}</span>
+          <span class="result-card__fee">{{ 'directory.card.feeFrom' | transloco: { fee: (entry().feeMinXof | xof) } }}</span>
         }
       </p>
       <p class="result-card__badges">

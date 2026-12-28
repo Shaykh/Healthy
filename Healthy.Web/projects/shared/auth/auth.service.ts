@@ -1,8 +1,14 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import Keycloak from 'keycloak-js';
 
 
 import { AUTH_CONFIG, AUTH_POLICY_ROLES, AuthConfig } from './auth.config';
+
+/**
+ * Effacements à faire quand la session se termine (déconnexion ou session fermée côté Keycloak) : ce que l'application a gardé
+ * sur l'appareil ne doit pas survivre à l'utilisateur. Fournisseurs multiples.
+ */
+export const AUTH_SESSION_END = new InjectionToken<readonly (() => void)[]>('hy.auth.sessionEnd');
 
 /** Appartenance de l'utilisateur à un établissement : identifiant et rôles dans cet établissement (claim `establishments`, D5). */
 export interface EstablishmentMembership {
@@ -58,6 +64,7 @@ function nameClaim(value: unknown): string | null {
 export class AuthService {
   private readonly config = inject(AUTH_CONFIG);
   private readonly policyRoles = inject(AUTH_POLICY_ROLES, { optional: true });
+  private readonly sessionEndHandlers = inject(AUTH_SESSION_END, { optional: true }) ?? [];
   private keycloak?: Keycloak;
 
   /** Dev-only manual Bearer when Keycloak is disabled. */
@@ -102,7 +109,10 @@ export class AuthService {
       });
       this.authenticated.set(!!ok);
       this.syncProfileFromToken();
-      this.keycloak.onAuthLogout = () => this.sessionLost.set(true);
+      this.keycloak.onAuthLogout = () => {
+        this.endSession();
+        this.sessionLost.set(true);
+      };
       this.keycloak.onTokenExpired = () => {
         void this.keycloak?.updateToken(60).then((refreshed) => {
           if (refreshed) {
@@ -234,9 +244,16 @@ export class AuthService {
   }
 
   logout(): void {
+    this.endSession();
     this.keycloak?.logout({
       redirectUri: window.location.origin + '/',
     });
+  }
+
+  private endSession(): void {
+    for (const handler of this.sessionEndHandlers) {
+      handler();
+    }
   }
 
   /** Case-insensitive match against effective JWT roles (realm + client). */

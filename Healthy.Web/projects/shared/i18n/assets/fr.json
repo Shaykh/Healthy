@@ -118,7 +118,7 @@
       "too_many_upcoming": "La limite de 3 rendez-vous à venir avec ce praticien est atteinte. Annulez-en un avant d’en réserver un autre.",
       "patient_overlap": "Cette personne a déjà un rendez-vous à la même heure.",
       "not_bookable": "Ce rendez-vous ne peut pas être réservé en ligne.",
-      "payment_mode_unavailable": "Ce mode de paiement n’est pas encore disponible : le paiement se fait sur place.",
+      "payment_mode_unavailable": "Ce mode de paiement n’est pas proposé pour ce rendez-vous.",
       "offer_expired": "Cette offre a expiré : elle était valable 30 minutes.",
       "offer_taken": "Ce créneau a déjà été réservé.",
       "invalid_transition": "Ce rendez-vous ne peut plus être modifié : il est annulé, terminé ou déjà passé, ou vient d’être modifié par quelqu’un d’autre. Rouvrez-le pour voir son état.",
@@ -131,6 +131,23 @@
     },
     "idempotency": {
       "in_progress": "La demande précédente est encore en cours de traitement. Réessayez dans quelques instants."
+    },
+    "payment": {
+      "invalid_request": "La demande de paiement est invalide : vérifiez le moyen de paiement et le numéro.",
+      "invalid_query": "La liste des paiements demandée est invalide.",
+      "invalid_refund": "Le remboursement est invalide : montant positif et motif obligatoires (500 caractères au plus).",
+      "invalid_notification": "La notification de paiement est illisible.",
+      "invalid_signature": "La notification de paiement n’est pas authentifiée.",
+      "appointment_not_found": "Ce rendez-vous est introuvable.",
+      "patient_not_found": "Cette personne est introuvable.",
+      "not_found": "Ce paiement est introuvable.",
+      "unknown_provider": "Agrégateur de paiement inconnu.",
+      "appointment_not_ready": "Le paiement de ce rendez-vous n’est pas encore prêt. Réessayez dans un instant.",
+      "appointment_not_payable": "Ce rendez-vous n’attend plus de paiement en ligne.",
+      "already_in_progress": "Un paiement est déjà en cours pour ce rendez-vous.",
+      "already_paid": "Ce rendez-vous est déjà payé.",
+      "not_refundable": "Ce paiement ne peut pas être remboursé : jamais encaissé ou déjà remboursé en totalité.",
+      "refund_exceeds_balance": "Le montant dépasse le reste remboursable."
     }
   },
   "auth": {
@@ -216,7 +233,7 @@
       "openAppointmentLabel": "Détail du rendez-vous de {{time}} {{code}}"
     },
     "appointmentStatus": {
-      "pending_payment": "Paiement en attente",
+      "pending_payment": "En attente de paiement",
       "pending": "En attente",
       "confirmed": "Confirmé",
       "arrived": "Arrivé",
@@ -229,6 +246,38 @@
     "appointmentCard": {
       "code": "Code : {{code}}",
       "person": "Pour : {{name}}"
+    },
+    "paymentStatus": {
+      "initiated": "Initié",
+      "pending": "En attente",
+      "succeeded": "Réussi",
+      "failed": "Échoué",
+      "refunded": "Remboursé"
+    },
+    "paymentChannel": {
+      "orange": "Orange Money",
+      "mtn": "MTN Mobile Money",
+      "moov": "Moov Money",
+      "wave": "Wave",
+      "card": "Carte bancaire"
+    },
+    "paymentFailure": {
+      "declined": "paiement refusé",
+      "insufficient_funds": "solde insuffisant",
+      "cancelled_by_payer": "annulé par le payeur",
+      "timeout": "délai dépassé",
+      "provider_error": "incident chez l’agrégateur"
+    },
+    "refundStatus": {
+      "requested": "Demandé",
+      "pending": "En cours",
+      "succeeded": "Effectué",
+      "failed": "Échoué"
+    },
+    "refundCause": {
+      "cancellation": "annulation",
+      "unapplied_payment": "paiement non appliqué",
+      "manual": "geste de l’établissement"
     }
   }
 }

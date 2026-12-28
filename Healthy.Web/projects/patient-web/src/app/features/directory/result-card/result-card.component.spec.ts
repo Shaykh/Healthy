@@ -44,7 +44,7 @@ describe('ResultCardComponent (RG-025, RG-026, D9)', () => {
   it('Given_AProfessionalWithFeeZero_When_Rendered_Then_TheFeeIsStillShown', async () => {
     const screen = await render({ id: 'p-1', kind: 'professional', displayName: 'Dr X', feeMinXof: 0, specialties: ['pediatrics'] });
 
-    expect(screen.text('.result-card__fee')).toContain('From 0 XOF');
+    expect(screen.text('.result-card__fee')).toContain('From 0\u00a0FCFA');
     expect(screen.text('.result-card__specialties')).toContain('Pediatrics');
   });
 

@@ -142,6 +142,8 @@ describe('RouteBreadcrumbComponent', () => {
       'breadcrumb.booking',
       'breadcrumb.offer',
       'breadcrumb.appointment',
+      'breadcrumb.payment',
+      'breadcrumb.payments',
       'breadcrumb.notifications',
       'breadcrumb.preferences',
       'breadcrumb.profile',

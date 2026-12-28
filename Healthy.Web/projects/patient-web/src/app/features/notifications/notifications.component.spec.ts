@@ -83,4 +83,11 @@ describe('NotificationsComponent (US-046)', () => {
 
     expect(ui.text('.notifications__error')).toContain(ERR.notification.not_found);
   });
+
+  it.each(['payment_failed', 'payment_refunded'] as const)('Given_APaymentNotification_When_Listed_Then_ItLinksToThePayment (%s)', async (kind) => {
+    const items: Notification[] = [{ id: 'n-9', title: 'Paiement', body: 'x', kind, appointmentId: 'r-9' }];
+    const { ui } = await open(api0().on(listMyNotifications, () => ({ items, page: 1, pageSize: 20, totalCount: 1 })));
+
+    expect(ui.el.querySelector('.notifications__item a')?.getAttribute('href')).toBe('/rendez-vous/r-9/paiement');
+  });
 });

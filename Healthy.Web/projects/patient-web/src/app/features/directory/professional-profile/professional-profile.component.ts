@@ -10,9 +10,10 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Api, BookingConditions, getBookingConditions, getProfessionalPublicProfile, listAvailableSlots, ProfessionalPublicProfile, Slot } from '@healthy/shared/api';
 import { AuthService } from '@healthy/shared/auth';
 import { httpErrorDetail, problemCode } from '@healthy/shared/http';
-import { abidjanDayKey, abidjanDayLabel, abidjanTime, addDays, dayStartIso, FORM_FIELD_DEFAULTS, NoticeComponent, SlotPickerComponent, StatusBadgeComponent } from '@healthy/shared/ui';
+import { abidjanDayKey, abidjanDayLabel, abidjanTime, addDays, dayStartIso, FORM_FIELD_DEFAULTS, NoticeComponent, SlotPickerComponent, StatusBadgeComponent, XofPipe } from '@healthy/shared/ui';
 
 import { ReducedData } from '../../../core/reduced-data';
+import { onlineTerms } from '../../appointments/online-terms';
 import { WaitlistJoinComponent } from '../../appointments/waitlist/waitlist-join.component';
 import { DirectoryReferentials } from '../directory-referentials';
 import { RecordActionsComponent } from '../record-actions/record-actions.component';
@@ -35,6 +36,7 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
 @Component({
   selector: 'hy-professional-profile',
   imports: [
+    XofPipe,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -69,7 +71,7 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
             <p class="professional__specialties">{{ specialties() }}</p>
           }
           @if (p.feeMinXof !== undefined) {
-            <p class="professional__fee-from">{{ 'directory.professional.feeFrom' | transloco: { fee: p.feeMinXof } }}</p>
+            <p class="professional__fee-from">{{ 'directory.professional.feeFrom' | transloco: { fee: (p.feeMinXof | xof) } }}</p>
           }
           <hy-record-actions kind="professional" [recordId]="p.id ?? ''" />
         </header>
@@ -93,9 +95,9 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
                   @if (act.durationMinutes !== undefined) {
                     <span>{{ 'directory.professional.actDuration' | transloco: { minutes: act.durationMinutes } }}</span>
                   }
-                  <span class="professional__act-fee">{{ 'directory.professional.actFee' | transloco: { fee: act.feeXof } }}</span>
+                  <span class="professional__act-fee">{{ 'directory.professional.actFee' | transloco: { fee: (act.feeXof | xof) } }}</span>
                   @if (act.depositXof) {
-                    <span class="professional__act-deposit">{{ 'directory.professional.actDeposit' | transloco: { fee: act.depositXof } }}</span>
+                    <span class="professional__act-deposit">{{ 'directory.professional.actDeposit' | transloco: { fee: (act.depositXof | xof) } }}</span>
                   }
                   @if (act.cmuCovered) {
                     <app-ui-status-badge class="professional__act-cmu" severity="info" [label]="'directory.professional.actCmu' | transloco" />
@@ -144,8 +146,20 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
               @if (conditions(); as c) {
                 <div class="professional__conditions">
                   <h3>{{ 'directory.professional.conditionsTitle' | transloco }}</h3>
-                  <p>{{ 'appointments.fee' | transloco: { fee: c.feeXof } }} · {{ 'appointments.onSite' | transloco }}</p>
-                  <p>{{ 'appointments.booking.cancellation' | transloco: { hours: c.freeCancellationHours } }}</p>
+                  @if (onlineTerms(c); as t) {
+                    <p>
+                      {{ 'appointments.fee' | transloco: { fee: (c.feeXof | xof) } }} ·
+                      {{ (c.paymentModes.includes('on_site') ? 'appointments.online.either' : 'appointments.online.onlineOnly') | transloco }}
+                    </p>
+                    <p>{{ t.amountKey | transloco: { amount: (t.params.amount | xof), hours: t.params.hours } }}</p>
+                    @if (t.depositNote) {
+                      <p>{{ 'appointments.online.depositNote' | transloco }}</p>
+                    }
+                    <p>{{ t.fateKey | transloco: { amount: (t.params.amount | xof), hours: t.params.hours } }}</p>
+                  } @else {
+                    <p>{{ 'appointments.fee' | transloco: { fee: (c.feeXof | xof) } }} · {{ 'appointments.onSite' | transloco }}</p>
+                    <p>{{ 'appointments.booking.cancellation' | transloco: { hours: c.freeCancellationHours } }}</p>
+                  }
                 </div>
                 @if (signInNeeded()) {
                   <p class="professional__sign-in">{{ 'directory.professional.bookingSignIn' | transloco }}</p>
@@ -274,6 +288,7 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfessionalProfileComponent {
+  protected readonly onlineTerms = onlineTerms;
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
   private readonly transloco = inject(TranslocoService);
