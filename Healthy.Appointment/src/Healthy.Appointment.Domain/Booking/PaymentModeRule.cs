@@ -29,19 +29,15 @@ public static class PaymentModeRule
 {
     /// <summary>
     /// Montant à payer en ligne : l'acompte de l'acte s'il est positif ; sinon le pourcentage de l'établissement appliqué au tarif, arrondi au franc supérieur ; sinon le tarif entier ;
-    /// jamais plus que le tarif. <see langword="null"/> quand le montant n'est pas positif (acte gratuit). Arithmétique entière.
+    /// jamais plus que le tarif. La nature est <c>full_fee</c> dès que le montant égale le tarif (acompte, 100 %, plafonnement), <c>deposit</c> sinon. <see langword="null"/> quand le montant n'est pas positif (acte gratuit). Arithmétique entière.
     /// </summary>
     public static OnlineCharge? Charge(int feeXof, int depositXof, int depositPercent)
     {
-        OnlineCharge charge;
-        if (depositXof > 0)
-            charge = new OnlineCharge(Math.Min(depositXof, feeXof), OnlineAmountKind.Deposit);
-        else if (depositPercent > 0)
-            charge = new OnlineCharge((int)Math.Min(((long)feeXof * depositPercent + 99) / 100, feeXof), OnlineAmountKind.Deposit);
-        else
-            charge = new OnlineCharge(feeXof, OnlineAmountKind.FullFee);
-
-        return charge.AmountXof > 0 ? charge : null;
+        var amount = depositXof > 0
+            ? Math.Min(depositXof, feeXof)
+            : depositPercent > 0 ? (int)Math.Min(((long)feeXof * depositPercent + 99) / 100, feeXof) : feeXof;
+        // Un montant égal au tarif est le tarif entier, quelle que soit son origine : il est remboursé même hors délai (RG-064).
+        return amount > 0 ? new OnlineCharge(amount, amount >= feeXof ? OnlineAmountKind.FullFee : OnlineAmountKind.Deposit) : null;
     }
 
     /// <summary>

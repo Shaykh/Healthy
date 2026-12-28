@@ -3,7 +3,7 @@
 
 
 /**
- * Nature du montant demandé en ligne (D5) : `deposit` (acompte de l'acte ou pourcentage de l'établissement) ou `full_fee` (tarif entier)
+ * Nature du montant demandé en ligne (D5) : `deposit` (acompte de l'acte ou pourcentage de l'établissement, inférieur au tarif) ou `full_fee` (montant égal au tarif, quelle que soit son origine : il est remboursé même hors délai)
  */
 export type OnlineAmountKind = 'deposit' | 'full_fee';
 

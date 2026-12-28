@@ -50,15 +50,16 @@ public sealed class ContractCoverageHost<TProgram>(bool withProbeRoute = false) 
     /// <param name="service">Valeur de <c>x-service</c> du service dans <c>openapi.yaml</c>.</param>
     /// <param name="legacyCeiling">Plafond de la liste figée du service (voir <see cref="OpenApiContractCoverage.Verify"/>).</param>
     /// <param name="legacyPoliciesCeiling">Plafond de <c>Contract/legacy-policies.txt</c> (routes au contrat servies par l'implémentation héritée, exemptées de l'égalité de politique) ; 0 sans fichier. Ne se relève jamais.</param>
-    public ContractCoverageResult Verify(string service, int legacyCeiling, int legacyPoliciesCeiling = 0)
+    /// <param name="exclude">Route qui n'est pas une opération de l'API (hors contrat) : désignée exactement par le test du service, avec sa justification.</param>
+    public ContractCoverageResult Verify(string service, int legacyCeiling, int legacyPoliciesCeiling = 0, Func<RouteEndpoint, bool>? exclude = null)
     {
-        var exposed = OpenApiContractCoverage.ExposedRoutes([Services.GetRequiredService<EndpointDataSource>()]);
+        var exposed = OpenApiContractCoverage.ExposedRoutes([Services.GetRequiredService<EndpointDataSource>()], exclude);
         var contract = OpenApiContractCoverage.ContractRoutes(OpenApiContractCoverage.FindOpenApiPath(), service);
         var legacy = OpenApiContractCoverage.ReadLegacyEndpoints(Path.Combine(AppContext.BaseDirectory, "Contract", "legacy-endpoints.txt"));
         var result = OpenApiContractCoverage.Verify(exposed, contract, legacy, legacyCeiling);
         var legacyPoliciesPath = Path.Combine(AppContext.BaseDirectory, "Contract", "legacy-policies.txt");
         var legacyPolicies = File.Exists(legacyPoliciesPath) ? OpenApiContractCoverage.ReadLegacyEndpoints(legacyPoliciesPath) : [];
-        var policyFailures = OpenApiContractCoverage.VerifyPolicies([Services.GetRequiredService<EndpointDataSource>()], OpenApiContractCoverage.FindOpenApiPath(), service, legacy, legacyPolicies, legacyPoliciesCeiling);
+        var policyFailures = OpenApiContractCoverage.VerifyPolicies([Services.GetRequiredService<EndpointDataSource>()], OpenApiContractCoverage.FindOpenApiPath(), service, legacy, legacyPolicies, legacyPoliciesCeiling, exclude);
         return result.WithFailures(policyFailures);
     }
 

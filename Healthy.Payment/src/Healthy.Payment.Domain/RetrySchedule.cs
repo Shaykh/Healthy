@@ -17,6 +17,9 @@ public static class RetrySchedule
     /// <summary>Âge au-delà duquel une transaction ouverte est signalée en supervision.</summary>
     public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(30);
 
+    /// <summary>Âge au-delà duquel un remboursement ni abouti ni échoué est signalé en supervision.</summary>
+    public static readonly TimeSpan RefundStaleAfter = TimeSpan.FromHours(24);
+
     public static DateTime? NextCheck(DateTime createdAt, DateTime now)
     {
         var age = now - createdAt;

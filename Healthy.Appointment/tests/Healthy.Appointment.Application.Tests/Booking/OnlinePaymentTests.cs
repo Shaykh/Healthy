@@ -39,7 +39,7 @@ public sealed class OnlinePaymentTests
         _w.Agenda.Recalculator, _w.Agenda.Clock, NullLogger<PaymentHoldExpiryService>.Instance);
 
     private PaymentSucceededIntegrationEventHandler Success() => new(
-        new PassThroughGate(_w.Appointments), _w.Appointments, _w.Agenda.Repository, _w.Eligibility, _w.PatientLock, _w.SystemAccess, _w.Agenda.Context, _w.Dispatcher, _w.Agenda.UnitOfWork,
+        new PassThroughGate(_w.Appointments), _w.Appointments, _w.Agenda.Repository, _w.Waitlist, _w.Eligibility, _w.PatientLock, _w.SystemAccess, _w.Agenda.Context, _w.Dispatcher, _w.Agenda.UnitOfWork,
         _w.Agenda.Recalculator, _w.Agenda.Clock, new Logger<PaymentSucceededIntegrationEventHandler>(_w.Loggers));
 
     private static PaymentSucceededIntegrationEvent Succeeded(AppointmentAggregate a, Guid? paymentId = null) => new()
@@ -221,6 +221,81 @@ public sealed class OnlinePaymentTests
         _w.SystemAccess.Opened.ShouldContain(AppointmentSystemReason.PaymentHoldExpiry);
     }
 
+    // ----- Liste d'attente (R5) : l'inscription n'est soldée qu'à la confirmation
+
+    private async Task<(AppointmentAggregate Appointment, WaitlistEntry Entry, WaitlistOffer Offer)> BookedFromOfferAsync(string mode = "online")
+    {
+        var entry = WaitlistEntry.Create(_w.Patient, _w.Patient, _w.Professional, "Dr", null, null, AgendaWorld.Now).Value;
+        var offer = WaitlistOffer.Create(entry, _w.Clinic, _w.Site, _w.Act, "Consultation", "Site", _w.SlotStart, _w.SlotStart.AddMinutes(30),
+            SlotId.Create(_w.Professional, _w.Site, _w.Act, _w.SlotStart), AgendaWorld.Now);
+        _w.Waitlist.Entries.Add(entry);
+        _w.Waitlist.Offers.Add(offer);
+        var result = await _w.BookHandler().HandleAsync(_w.Book(paymentMode: mode, offerId: offer.Id), CancellationToken.None);
+        result.IsSuccess.ShouldBeTrue(result.IsFailure ? result.Error.Code : string.Empty);
+        return (_w.Appointments.All.Single(a => a.Id == result.Value.Id), entry, offer);
+    }
+
+    [Theory]
+    [InlineData("online", "active")]
+    [InlineData("on_site", "fulfilled")]
+    public async Task Given_AnOffer_When_Booking_Then_TheEntryIsSettledOnlyIfTheAppointmentIsConfirmed(string mode, string status)
+    {
+        var (_, entry, offer) = await BookedFromOfferAsync(mode);
+
+        entry.Status.ShouldBe(status);
+        offer.Status.ShouldBe(WaitlistOffer.ConsumedStatus);
+    }
+
+    [Fact]
+    public async Task Given_APendingAppointmentFromAnOffer_When_ThePaymentSucceeds_Then_TheEntryIsSettled()
+    {
+        var (appointment, entry, _) = await BookedFromOfferAsync();
+
+        await Success().HandleAsync(Succeeded(appointment));
+
+        entry.Status.ShouldBe(WaitlistEntry.FulfilledStatus);
+    }
+
+    [Fact]
+    public async Task Given_AnExpiredHoldFromAnOffer_When_PaidLate_Then_TheEntryStaysActiveUntilTheConfirmationAndOneOfferIsOpen()
+    {
+        var (appointment, entry, _) = await BookedFromOfferAsync();
+        _w.Waitlist.Entries.Add(WaitlistEntry.Create(_w.Stranger, _w.Stranger, _w.Professional, "Dr", null, null, AgendaWorld.Now).Value);
+        _w.Agenda.Clock.Advance(TimeSpan.FromMinutes(15));
+        (await Expiry().RunOnceAsync()).ShouldBe(1);
+
+        entry.Status.ShouldBe(WaitlistEntry.ActiveStatus);
+        _w.Waitlist.Offers.Single(o => o.Status == WaitlistOffer.OpenStatus).PatientId.ShouldBe(_w.Stranger);
+
+        await Success().HandleAsync(Succeeded(appointment));
+
+        appointment.Status.ShouldBe(AppointmentStatus.Confirmed);
+        entry.Status.ShouldBe(WaitlistEntry.FulfilledStatus);
+        _w.Waitlist.Offers.Count(o => o.Status == WaitlistOffer.OpenStatus).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Given_APendingAppointmentFromAnOffer_When_CancelledBeforePayment_Then_TheEntryStaysActive()
+    {
+        var (appointment, entry, _) = await BookedFromOfferAsync();
+
+        (await CancelAsync(appointment)).IsSuccess.ShouldBeTrue();
+
+        entry.Status.ShouldBe(WaitlistEntry.ActiveStatus);
+        _w.Waitlist.Offers.ShouldNotContain(o => o.Status == WaitlistOffer.OpenStatus);
+    }
+
+    [Fact]
+    public async Task Given_AnEntryRemovedBeforeThePayment_When_ThePaymentSucceeds_Then_ItStaysRemoved()
+    {
+        var (appointment, entry, _) = await BookedFromOfferAsync();
+        entry.Remove();
+
+        await Success().HandleAsync(Succeeded(appointment));
+
+        entry.Status.ShouldBe(WaitlistEntry.RemovedStatus);
+    }
+
     // ----- Résultat du paiement (CT-17-007)
 
     [Fact]
@@ -380,6 +455,7 @@ public sealed class OnlinePaymentTests
     [InlineData(2000, true, false, false)]  // acompte, patient, hors délai : retenu
     [InlineData(0, true, false, true)]      // tarif entier, hors délai : remboursé
     [InlineData(2000, true, true, true)]    // acompte, établissement, hors délai : remboursé
+    [InlineData(5000, true, false, true)]   // acompte égal au tarif : tarif entier, remboursé même hors délai (R4)
     public async Task Given_APaidAppointment_When_Cancelling_Then_RefundEligibleFollowsTheRule(int deposit, bool late, bool byEstablishment, bool eligible)
     {
         Deposit(deposit);

@@ -74,6 +74,7 @@ public static class PaymentMappings
     {
         PaymentAlert.PendingTooLong => "pending_too_long",
         PaymentAlert.RefundFailed => "refund_failed",
+        PaymentAlert.RefundPendingTooLong => "refund_pending_too_long",
         _ => "success_not_applied"
     };
 

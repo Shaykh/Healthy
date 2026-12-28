@@ -246,6 +246,9 @@ public sealed class FakeWaitlistRepository : IWaitlistRepository
 
     public Task<WaitlistOffer?> GetOfferAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Offers.FirstOrDefault(o => o.Id == id));
 
+    public Task<WaitlistOffer?> GetConsumedOfferAsync(Guid patientId, Guid slotId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Offers.LastOrDefault(o => o.PatientId == patientId && o.SlotId == slotId && o.Status == WaitlistOffer.ConsumedStatus));
+
     public Task<WaitlistEntry?> GetStoredActiveEntryAsync(Guid patientId, Guid professionalId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Entries.FirstOrDefault(e => e.PatientId == patientId && e.ProfessionalId == professionalId && e.Status == WaitlistEntry.ActiveStatus));
 

@@ -192,6 +192,54 @@ public sealed class OnlinePaymentIntegrationTests(PostgreSqlFixture postgres) : 
     }
 
     [Fact]
+    public async Task Given_AnOfferBookedOnline_When_PaidAfterExpiry_Then_TheWaitlistEntryIsSettledOnlyThen()
+    {
+        var e = await SeedAsync();
+        var slot = (await FreeSlotsAsync(e))[0];
+        var (holder, waiting) = (Guid.NewGuid(), Guid.NewGuid());
+        var first = await (await BookAsync(e, slot, holder, "on_site")).Content.ReadFromJsonAsync<JsonElement>();
+        (await PatientAsync(waiting, HttpMethod.Post, "/api/v1/waitlist", new { professionalId = e.ProfessionalId })).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await PatientAsync(holder, HttpMethod.Post, $"/api/v1/appointments/{first.GetProperty("id").GetGuid()}/cancel", new { })).EnsureSuccessStatusCode();
+        var offerId = await OfferOfAsync(waiting);
+
+        var booked = await PatientAsync(waiting, HttpMethod.Post, "/api/v1/appointments", new
+        {
+            professionalId = e.ProfessionalId,
+            siteId = e.SiteId,
+            actId = e.Act30Id,
+            start = slot.GetProperty("start").GetDateTime(),
+            slotId = slot.GetProperty("id").GetGuid(),
+            paymentMode = "online",
+            waitlistOfferId = offerId
+        });
+        booked.StatusCode.ShouldBe(HttpStatusCode.Created, await booked.Content.ReadAsStringAsync());
+        var id = (await booked.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        (await EntriesAsync(waiting, "active")).ShouldBe(1);
+        _clock.Advance(TimeSpan.FromMinutes(16));
+        (await ExpireAsync()).ShouldBe(1);
+        (await EntriesAsync(waiting, "active")).ShouldBe(1);
+
+        await PayAsync(e, id, waiting, Guid.NewGuid());
+
+        (await InStatusAsync(id, "confirmed")).ShouldBe(1);
+        (await EntriesAsync(waiting, "fulfilled")).ShouldBe(1);
+        (await CountAsync("SELECT count(*) FROM \"WaitlistOffers\" WHERE \"Status\" = 'open'")).ShouldBe(0);
+    }
+
+    private Task<long> EntriesAsync(Guid patient, string status) => CountAsync(
+        "SELECT count(*) FROM \"WaitlistEntries\" WHERE \"PatientId\" = @patient AND \"Status\" = @status", ("patient", patient), ("status", status));
+
+    private async Task<Guid> OfferOfAsync(Guid patient)
+    {
+        await using var admin = new NpgsqlConnection(_database.AdminConnectionString);
+        await admin.OpenAsync();
+        await using var command = admin.CreateCommand();
+        command.CommandText = "SELECT \"Id\" FROM \"WaitlistOffers\" WHERE \"PatientId\" = @patient";
+        command.Parameters.AddWithValue("patient", patient);
+        return (Guid)(await command.ExecuteScalarAsync())!;
+    }
+
+    [Fact]
     public async Task Given_TheSamePaymentDeliveredTwiceConcurrently_When_Applying_Then_ItConfirmsOnce()
     {
         var e = await SeedAsync();

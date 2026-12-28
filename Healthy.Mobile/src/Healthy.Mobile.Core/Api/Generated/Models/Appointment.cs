@@ -58,7 +58,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public int? HoldRemainingSeconds { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
-        /// <summary>Nature du montant demandé en ligne (D5) : `deposit` (acompte de l&apos;acte ou pourcentage de l&apos;établissement) ou `full_fee` (tarif entier)</summary>
+        /// <summary>Nature du montant demandé en ligne (D5) : `deposit` (acompte de l&apos;acte ou pourcentage de l&apos;établissement, inférieur au tarif) ou `full_fee` (montant égal au tarif, quelle que soit son origine : il est remboursé même hors délai)</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind? OnlineAmountKind { get; set; }
         /// <summary>Montant à payer en ligne, figé à la réservation (XOF, D5) ; absent pour un paiement sur place</summary>
         public int? OnlineAmountXof { get; set; }

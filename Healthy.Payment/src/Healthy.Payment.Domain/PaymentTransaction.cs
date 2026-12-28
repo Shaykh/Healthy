@@ -64,6 +64,9 @@ public sealed class PaymentTransaction : IEstablishmentScoped, IPatientScoped
 
     public bool IsOpen => Status is PaymentStatus.Initiated or PaymentStatus.Pending;
 
+    /// <summary>L'argent a été encaissé : paiement réussi (remboursé ou non), ou transaction échouée dont le succès est arrivé ensuite (A1).</summary>
+    public bool WasCollected => Status is PaymentStatus.Succeeded or PaymentStatus.Refunded || Status == PaymentStatus.Failed && UnappliedAt is not null;
+
     public static PaymentTransaction Initiate(
         Guid appointmentId, string appointmentCode, Guid establishmentId, Guid patientId, Guid bookedByPatientId, int amountXof,
         PaymentChannel channel, string? payerPhoneMasked, string provider, DateTime now)

@@ -67,6 +67,9 @@ public interface IWaitlistRepository
     /// <summary>Offre par identifiant dans la portée du patient actif (le destinataire ou son responsable), ou <see langword="null"/>.</summary>
     Task<WaitlistOffer?> GetOfferAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary><b>Portée système.</b> Dernière offre suivie d'une réservation du patient pour ce créneau, ou <see langword="null"/> (inscription à solder à la confirmation).</summary>
+    Task<WaitlistOffer?> GetConsumedOfferAsync(Guid patientId, Guid slotId, CancellationToken cancellationToken = default);
+
     /// <summary><b>Portée système.</b> Inscriptions actives, de tous les patients, du praticien dont la fenêtre contient <c>start</c>, de la plus ancienne à la plus récente, sans offre déjà faite pour cette libération de ce créneau.</summary>
     Task<IReadOnlyList<WaitlistEntry>> ListCandidatesAsync(Guid professionalId, DateTime start, Guid slotId, Guid releaseId, DateTime now, CancellationToken cancellationToken = default);
 

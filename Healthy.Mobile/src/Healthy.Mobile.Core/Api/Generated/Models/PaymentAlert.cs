@@ -20,5 +20,9 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         #pragma warning disable CS1591
         Success_not_applied,
         #pragma warning restore CS1591
+        [EnumMember(Value = "refund_pending_too_long")]
+        #pragma warning disable CS1591
+        Refund_pending_too_long,
+        #pragma warning restore CS1591
     }
 }

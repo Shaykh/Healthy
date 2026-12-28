@@ -20,7 +20,7 @@ namespace Healthy.Appointment.Application.Commands.BookAppointment;
 /// Réserve un créneau (D3, D4, D5, D12). Le patient réserve pour lui ou une personne à sa charge (<c>self-or-guardian</c>, 404 sinon). Paiement sur place : confirmé immédiatement ; paiement en ligne
 /// (itération 17) : <c>pending_payment</c>, créneau retenu (<c>held</c>) et <c>appointment.payment-requested</c> ; les modes proposés viennent de <see cref="PaymentModeRule"/> (D6).
 /// Dans le contexte de l'établissement de l'acte et sous le verrou du patient : au plus trois rendez-vous futurs avec un praticien (RG-035), pas de chevauchement (RG-034), puis le rendez-vous
-/// et la période occupée sont écrits dans <b>une</b> transaction ; les contraintes d'exclusion tranchent la concurrence (RG-032). L'offre de liste d'attente est consommée dans la même transaction.
+/// et la période occupée sont écrits dans <b>une</b> transaction ; les contraintes d'exclusion tranchent la concurrence (RG-032). L'offre de liste d'attente est consommée dans la même transaction ; l'inscription n'est soldée ici que sur place (en ligne : à la confirmation).
 /// </summary>
 public sealed class BookAppointmentCommandHandler(
     ICurrentUser user,
@@ -130,7 +130,8 @@ public sealed class BookAppointmentCommandHandler(
         if (offer is not null)
         {
             offer.Consume();
-            if (await waitlist.GetEntryAsync(offer.EntryId, cancellationToken) is { } entry)
+            // En ligne, l'inscription n'est soldée qu'à la confirmation : une retenue abandonnée ne fait pas perdre sa place au patient.
+            if (!isOnline && await waitlist.GetEntryAsync(offer.EntryId, cancellationToken) is { } entry)
                 entry.Fulfil();
         }
 

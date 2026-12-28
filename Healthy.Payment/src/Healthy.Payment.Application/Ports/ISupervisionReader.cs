@@ -6,7 +6,10 @@ public enum PaymentAlert
 {
     PendingTooLong,
     RefundFailed,
-    SuccessNotApplied
+    SuccessNotApplied,
+
+    /// <summary>Remboursement ni abouti ni échoué 24 heures après sa création.</summary>
+    RefundPendingTooLong
 }
 
 public sealed record SupervisionFilter(

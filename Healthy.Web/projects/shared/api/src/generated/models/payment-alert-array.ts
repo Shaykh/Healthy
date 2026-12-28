@@ -9,5 +9,6 @@ import { PaymentAlert } from './payment-alert';
 export const PAYMENT_ALERT: PaymentAlert[] = [
   'pending_too_long',
   'refund_failed',
-  'success_not_applied'
+  'success_not_applied',
+  'refund_pending_too_long'
 ];

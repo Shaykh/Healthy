@@ -30,12 +30,16 @@ internal sealed class SupervisionReader(PaymentSystemDbContext context) : ISuper
             query = query.Where(p => p.CreatedAt < to);
 
         var stale = now - RetrySchedule.StaleAfter;
+        var staleRefund = now - RetrySchedule.RefundStaleAfter;
         query = filter.Alert switch
         {
             PaymentAlert.PendingTooLong => query.Where(p => (p.Status == "initiated" || p.Status == "pending") && p.CreatedAt < stale),
-            PaymentAlert.RefundFailed => query.Where(p => context.Refunds.Any(r => r.PaymentId == p.Id && r.Status == "failed")),
-            PaymentAlert.SuccessNotApplied => query.Where(p => p.UnappliedAt != null
-                && !context.Refunds.Any(r => r.PaymentId == p.Id && r.Cause != "manual" && r.Status == "succeeded")),
+            // Même règle que IsUnresolved : un échec est soldé quand tout est remboursé, ou par des remboursements demandés après lui et aboutis.
+            PaymentAlert.RefundFailed => query.Where(p => p.RefundedAmountXof < p.AmountXof && context.Refunds.Any(f => f.PaymentId == p.Id && f.Status == "failed"
+                && (context.Refunds.Where(s => s.PaymentId == p.Id && s.Status == "succeeded" && s.CreatedAt >= f.CompletedAt).Sum(s => (int?)s.AmountXof) ?? 0) < f.AmountXof)),
+            PaymentAlert.RefundPendingTooLong => query.Where(p => context.Refunds.Any(r => r.PaymentId == p.Id
+                && (r.Status == "requested" || r.Status == "pending") && r.CreatedAt <= staleRefund)),
+            PaymentAlert.SuccessNotApplied => query.Where(p => p.UnappliedAt != null && p.RefundedAmountXof < p.AmountXof),
             _ => query
         };
 
@@ -61,6 +65,10 @@ internal sealed class SupervisionReader(PaymentSystemDbContext context) : ISuper
             .ToList();
     }
 
+    /// <summary>Un remboursement en échec reste dû tant que les remboursements demandés après son échec et aboutis ne couvrent pas son montant.</summary>
+    private static bool IsUnresolved(SupervisedRefund failed, IEnumerable<SupervisedRefund> refunds) =>
+        refunds.Where(r => r.Status == RefundStatus.Succeeded && r.CreatedAt >= failed.CompletedAt).Sum(r => r.AmountXof) < failed.AmountXof;
+
     private async Task<IReadOnlyList<SupervisedPayment>> MapAsync(IReadOnlyList<PlatformPaymentRow> rows, DateTime now, CancellationToken cancellationToken)
     {
         var ids = rows.Select(r => r.Id).ToList();
@@ -74,10 +82,13 @@ internal sealed class SupervisionReader(PaymentSystemDbContext context) : ISuper
             var alerts = new List<PaymentAlert>();
             if (status is PaymentStatus.Initiated or PaymentStatus.Pending && row.CreatedAt < now - RetrySchedule.StaleAfter)
                 alerts.Add(PaymentAlert.PendingTooLong);
-            if (own.Any(r => r.Status == RefundStatus.Failed))
+            var owed = row.RefundedAmountXof < row.AmountXof;
+            if (owed && own.Any(f => f.Status == RefundStatus.Failed && IsUnresolved(f, own)))
                 alerts.Add(PaymentAlert.RefundFailed);
-            if (row.UnappliedAt is not null && !own.Any(r => r.Cause != RefundCause.Manual && r.Status == RefundStatus.Succeeded))
+            if (owed && row.UnappliedAt is not null)
                 alerts.Add(PaymentAlert.SuccessNotApplied);
+            if (own.Any(r => r.Status is RefundStatus.Requested or RefundStatus.Pending && r.CreatedAt <= now - RetrySchedule.RefundStaleAfter))
+                alerts.Add(PaymentAlert.RefundPendingTooLong);
 
             return new SupervisedPayment(
                 row.Id, row.AppointmentId, row.AppointmentCode, row.EstablishmentId, row.PatientId, row.AmountXof, Wire.ParseChannel(row.Channel), status,

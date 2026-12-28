@@ -14,11 +14,13 @@ public sealed class PaymentModeRuleTests
     [InlineData(10000, 3000, 50, 3000, "deposit")]     // l'acompte de l'acte l'emporte sur le pourcentage
     [InlineData(10000, 0, 30, 3000, "deposit")]
     [InlineData(10001, 0, 30, 3001, "deposit")]        // 3000,3 arrondi au franc supérieur
-    [InlineData(1, 0, 1, 1, "deposit")]
+    [InlineData(1, 0, 1, 1, "full_fee")]              // l'arrondi atteint le tarif (R4)
     [InlineData(10000, 0, 0, 10000, "full_fee")]
-    [InlineData(10000, 15000, 0, 10000, "deposit")]    // jamais plus que le tarif
-    [InlineData(10000, 0, 100, 10000, "deposit")]
-    [InlineData(int.MaxValue, 0, 100, int.MaxValue, "deposit")] // pas de débordement
+    [InlineData(10000, 15000, 0, 10000, "full_fee")]   // jamais plus que le tarif ; plafonné au tarif : nature tarif entier (R4)
+    [InlineData(10000, 10000, 0, 10000, "full_fee")]   // acompte de l'acte égal au tarif (R4)
+    [InlineData(10000, 0, 100, 10000, "full_fee")]     // 100 % (R4)
+    [InlineData(10000, 9999, 0, 9999, "deposit")]
+    [InlineData(int.MaxValue, 0, 100, int.MaxValue, "full_fee")] // pas de débordement
     public void Given_TheFeeTheDepositAndThePercentage_When_Charging_Then_TheAmountFollowsTheRule(int fee, int deposit, int percent, int amount, string kind)
     {
         PaymentModeRule.Charge(fee, deposit, percent).ShouldBe(new OnlineCharge(amount, kind));

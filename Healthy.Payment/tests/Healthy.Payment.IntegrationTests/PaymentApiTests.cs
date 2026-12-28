@@ -341,6 +341,107 @@ public sealed class PaymentApiTests(PostgreSqlFixture postgres) : IAsyncLifetime
         (await _host.SendAsync(Caller.Billing(_establishment), HttpMethod.Post, $"/api/v1/payments/{id}/refunds", body)).StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
+    private Task<long> SqlUpdateAsync(string update, params object[] parameters) =>
+        _host.ScalarAsync<long>($"WITH changed AS ({update} RETURNING 1) SELECT count(*) FROM changed", parameters);
+
+    private async Task FailRefundsAsync()
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await SettleRefundsAsync();
+            _host.Clock.Advance(TimeSpan.FromMinutes(6));
+        }
+    }
+
+    private Task<HttpResponseMessage> RefundAsync(Guid payment, int amount) =>
+        _host.SendAsync(Caller.Billing(_establishment), HttpMethod.Post, $"/api/v1/payments/{payment}/refunds", new { amountXof = amount, reason = "reprise" });
+
+    private async Task<List<string>> AlertsOfAsync(Guid payment) =>
+        (await _host.ReadAsync(Caller.Admin, $"/api/v1/admin/payments/{payment}")).GetProperty("alerts").EnumerateArray().Select(a => a.GetString()!).ToList();
+
+    private async Task<int> CountByAlertAsync(string alert) =>
+        (await _host.ReadAsync(Caller.Admin, $"/api/v1/admin/payments?alert={alert}")).GetProperty("totalCount").GetInt32();
+
+    /// <summary>R2 : succès tardif dont le remboursement automatique échoue trois fois ; la demande manuelle est acceptée et solde les alertes.</summary>
+    [Fact]
+    public async Task Given_ALateSuccessWhoseAutomaticRefundFailed_When_RefundedByHand_Then_AcceptedAndTheAlertsClear()
+    {
+        var (_, payment) = await InitiateAsync(phone: "+2250700000004");
+        var id = IdOf(payment);
+        (await SqlUpdateAsync("UPDATE \"PaymentTransactions\" SET \"Status\" = 'failed', \"FailureReason\" = 'declined' WHERE \"Id\" = @p0", id)).ShouldBe(1);
+        _host.Clock.Advance(TimeSpan.FromSeconds(10));
+        await _host.NotifyAsync(Reference(payment));
+        await FailRefundsAsync();
+        (await AlertsOfAsync(id)).ShouldBe(["refund_failed", "success_not_applied"]);
+        // Le simulateur refuserait encore : le scénario de la référence du paiement est changé pour la reprise.
+        (await SqlUpdateAsync("UPDATE \"PaymentTransactions\" SET \"ProviderReference\" = replace(\"ProviderReference\", 'SIM-4-', 'SIM-0-') WHERE \"Id\" = @p0", id)).ShouldBe(1);
+
+        (await RefundAsync(id, 10_000)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        await SettleRefundsAsync();
+
+        var read = await GetAsync(Caller.PatientOf(_patient), id);
+        Status(read).ShouldBe("failed");
+        read.GetProperty("refundedAmountXof").GetInt32().ShouldBe(10_000);
+        (await AlertsOfAsync(id)).ShouldBeEmpty();
+        (await CountByAlertAsync("refund_failed")).ShouldBe(0);
+        (await CountByAlertAsync("success_not_applied")).ShouldBe(0);
+        (await CodeAsync(await RefundAsync(id, 1))).ShouldBe("payment.not_refundable");
+    }
+
+    [Fact]
+    public async Task Given_APaymentNeverCollected_When_RefundedByHand_Then_NotRefundable()
+    {
+        var (_, payment) = await InitiateAsync();
+
+        (await CodeAsync(await RefundAsync(IdOf(payment), 1))).ShouldBe("payment.not_refundable");
+    }
+
+    /// <summary>R3 : la part d'un remboursement manuel en échec est redemandable, même après l'annulation qui n'a repris que le reste.</summary>
+    [Fact]
+    public async Task Given_AManualRefundThatFailsAfterACancellation_When_Requested_Then_ItsShareCanBeRefundedAgain()
+    {
+        var read = await SucceededPaymentAsync();
+        var id = IdOf(read);
+        var manual = (await JsonAsync(await RefundAsync(id, 4_000))).GetProperty("id").GetGuid();
+        await _host.CancelAsync(_establishment, read.GetProperty("appointmentId").GetGuid(), _patient);
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await _host.FollowUpRefundsAsync();
+            (await SqlUpdateAsync("UPDATE \"Refunds\" SET \"ProviderReference\" = replace(\"ProviderReference\", 'SIMR-0-', 'SIMR-4-') WHERE \"Id\" = @p0", manual)).ShouldBe(1);
+            _host.Clock.Advance(TimeSpan.FromSeconds(40));
+            await _host.FollowUpRefundsAsync();
+            _host.Clock.Advance(TimeSpan.FromMinutes(6));
+        }
+
+        (await GetAsync(Caller.PatientOf(_patient), id)).GetProperty("refundedAmountXof").GetInt32().ShouldBe(6_000);
+        (await AlertsOfAsync(id)).ShouldBe(["refund_failed"]);
+
+        (await RefundAsync(id, 4_000)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        await SettleRefundsAsync();
+
+        Status(await GetAsync(Caller.PatientOf(_patient), id)).ShouldBe("refunded");
+        (await AlertsOfAsync(id)).ShouldBeEmpty();
+        (await CountByAlertAsync("refund_failed")).ShouldBe(0);
+    }
+
+    /// <summary>R6 : un remboursement ni abouti ni échoué 24 heures après sa création est signalé.</summary>
+    [Fact]
+    public async Task Given_ARefundStillOpenAfterADay_When_Supervising_Then_ItIsFlagged()
+    {
+        var id = IdOf(await SucceededPaymentAsync());
+        await RefundAsync(id, 4_000);
+        _host.Clock.Advance(TimeSpan.FromHours(24) - TimeSpan.FromSeconds(1));
+        (await AlertsOfAsync(id)).ShouldBeEmpty();
+        (await CountByAlertAsync("refund_pending_too_long")).ShouldBe(0);
+
+        _host.Clock.Advance(TimeSpan.FromSeconds(2));
+
+        (await AlertsOfAsync(id)).ShouldBe(["refund_pending_too_long"]);
+        (await CountByAlertAsync("refund_pending_too_long")).ShouldBe(1);
+        await SettleRefundsAsync();
+        (await AlertsOfAsync(id)).ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

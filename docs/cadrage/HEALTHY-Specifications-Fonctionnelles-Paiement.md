@@ -13,11 +13,11 @@
 
 | ID | Règle |
 | --- | --- |
-| RG-060 | Montant payé en ligne : l'**acompte de l'acte** s'il est positif ; sinon le **pourcentage d'acompte de l'établissement** appliqué au tarif, arrondi au franc supérieur ; sinon le tarif entier ; **jamais plus que le tarif**. Montant et nature (acompte ou tarif) sont figés sur le rendez-vous et affichés avant la confirmation de la réservation (D5). Modes proposés : en ligne si le paiement en ligne est activé et le montant positif ; sur place si l'établissement l'autorise, même avec un acompte (D6). |
+| RG-060 | Montant payé en ligne : l'**acompte de l'acte** s'il est positif ; sinon le **pourcentage d'acompte de l'établissement** appliqué au tarif, arrondi au franc supérieur ; sinon le tarif entier ; **jamais plus que le tarif**. Un montant en ligne **égal au tarif** est de nature « tarif entier » (`full_fee`) quelle qu'en soit l'origine (acompte de l'acte, pourcentage de 100 %, plafonnement). Montant et nature (acompte ou tarif) sont figés sur le rendez-vous et affichés avant la confirmation de la réservation (D5). Modes proposés : en ligne si le paiement en ligne est activé et le montant positif ; sur place si l'établissement l'autorise, même avec un acompte (D6). |
 | RG-061 | Un paiement n'est **réussi** qu'après une notification signée de l'agrégateur **et** la confirmation de son statut par un appel serveur ; le retour de l'application ou d'une page de redirection ne suffit jamais. |
 | RG-062 | Un rendez-vous a au plus un paiement en ligne réussi ; après un échec, le patient peut réessayer tant que le créneau est retenu. |
 | RG-063 | Un paiement réussi après l'expiration du créneau confirme le rendez-vous si le créneau est encore libre ; sinon il est remboursé intégralement et automatiquement, et le patient est prévenu. |
-| RG-064 | Remboursements : **intégral** (reste dû) si l'établissement annule, si la plateforme suspend avec annulation, si le patient annule dans le délai gratuit, ou si le patient annule hors délai un **tarif entier** ; **l'acompte seul est retenu** si le patient annule hors délai un rendez-vous payé par acompte (la suppression du compte suit la règle du patient) ; aucun remboursement automatique en cas d'absence. Automatique et asynchrone (D10). |
+| RG-064 | Remboursements : **intégral** (reste dû) si l'établissement annule, si la plateforme suspend avec annulation, si le patient annule dans le délai gratuit, ou si le patient annule hors délai un **tarif entier** (tout montant égal au tarif, RG-060) ; **l'acompte seul est retenu** si le patient annule hors délai un rendez-vous payé par acompte (la suppression du compte suit la règle du patient) ; aucun remboursement automatique en cas d'absence. Automatique et asynchrone (D10). |
 | RG-065 | Une facture est créée à la confirmation d'un rendez-vous payé en ligne (soldée par le paiement) ou à l'arrivée d'un patient qui paie sur place ; numérotation annuelle par établissement (existante). |
 | RG-066 | Encaissement sur place : espèces, Mobile Money au guichet ou carte ; partiel autorisé ; la facture est soldée quand le cumul atteint le montant ; un encaissement n'est jamais modifié, il est annulé par une écriture inverse motivée. |
 | RG-067 | Le patient télécharge un reçu (PDF) pour toute facture soldée, pour lui ou une personne à sa charge. |
@@ -26,6 +26,8 @@
 | RG-070 | Un paiement resté « en attente » plus de 30 minutes est vérifié auprès de l'agrégateur ; au-delà, il est signalé en supervision. |
 | RG-071 | Les frais de l'agrégateur et une éventuelle commission de la plateforme sont enregistrés sur chaque transaction (taux du contrat) ; leur répartition entre plateforme et établissement est à confirmer avec le modèle économique. |
 | RG-072 | Un remboursement est initié par l'établissement (`establishment_billing`, `establishment_admin`) ou automatiquement (RG-063, RG-064) ; il ne dépasse jamais le montant payé. |
+
+> **Recette et développement (simulateur).** L'adresse de paiement ouvre une page statique qui annonce une simulation : aucun champ de saisie, aucune donnée de transaction, aucun script, aucun changement d'état ; le paiement aboutit par la notification. Elle n'est servie que si le simulateur est actif (jamais en Production) et la Gateway ne la route que par `SimulatorCheckout:Enabled` (désactivé par défaut).
 
 ## 3. Cycle de vie d'un paiement en ligne
 
@@ -106,6 +108,7 @@ stateDiagram-v2
 **Couvre** : ADM-009, ADM-021, NFR-024 · **Règles** : RG-069, RG-070, RG-071 · **Politique** : POL-192 · **Contrats** : `listPlatformPayments`, `getPlatformPayment`
 **Critères d'acceptation**
 - Étant donné un paiement en attente depuis plus de 30 minutes, quand j'ouvre la supervision, alors il est signalé avec l'historique de ses transitions.
+- Étant donné un remboursement encore `requested` ou `pending` 24 heures après sa création, quand j'ouvre la supervision, alors le paiement porte l'alerte `refund_pending_too_long` (liste, détail et filtre).
 
 ### US-070 à US-079 — Réservées
 
@@ -126,7 +129,7 @@ stateDiagram-v2
 | `payment.appointment_not_payable` | 409 | `initiatePayment` | Rendez-vous confirmé, annulé, expiré, retenue échue ou sur place |
 | `payment.already_in_progress` | 409 | `initiatePayment` | Une transaction est ouverte (RG-062) |
 | `payment.already_paid` | 409 | `initiatePayment` | Une transaction a réussi |
-| `payment.not_refundable` | 409 | `refundPayment` | Paiement non réussi ou déjà remboursé en totalité |
+| `payment.not_refundable` | 409 | `refundPayment` | Paiement jamais encaissé ou déjà remboursé en totalité ; un paiement `failed` dont le succès est arrivé tard est remboursable, et la part d'un remboursement manuel échoué peut être redemandée |
 | `payment.refund_exceeds_balance` | 409 | `refundPayment` | Montant supérieur au reste remboursable (RG-072) |
 
 ## 5. Écrans

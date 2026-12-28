@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
-    /// <summary>Nature du montant demandé en ligne (D5) : `deposit` (acompte de l&apos;acte ou pourcentage de l&apos;établissement) ou `full_fee` (tarif entier)</summary>
+    /// <summary>Nature du montant demandé en ligne (D5) : `deposit` (acompte de l&apos;acte ou pourcentage de l&apos;établissement, inférieur au tarif) ou `full_fee` (montant égal au tarif, quelle que soit son origine : il est remboursé même hors délai)</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum OnlineAmountKind
     {

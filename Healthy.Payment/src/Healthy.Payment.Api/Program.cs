@@ -1,3 +1,4 @@
+using Healthy.Payment.Api;
 using Healthy.Payment.Application;
 using Healthy.Payment.Infrastructure;
 using Healthy.Shared.HealthChecks;
@@ -12,6 +13,7 @@ builder.Services.AddApiHealthChecks(builder.Configuration);
 
 var app = builder.Build();
 app.UseSharedApiDefaults();
+app.MapSimulatorCheckoutPage();
 
 await app.RunAsync();
 

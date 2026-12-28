@@ -84,6 +84,12 @@ public sealed class WaitlistRepository(AppointmentDbContext context) : IWaitlist
         context.WaitlistOffers.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
 
     /// <inheritdoc />
+    public Task<WaitlistOffer?> GetConsumedOfferAsync(Guid patientId, Guid slotId, CancellationToken cancellationToken = default) =>
+        context.WaitlistOffers.IgnoreQueryFilters()
+            .Where(o => o.PatientId == patientId && o.SlotId == slotId && o.Status == WaitlistOffer.ConsumedStatus)
+            .OrderByDescending(o => o.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<WaitlistEntry>> ListCandidatesAsync(Guid professionalId, DateTime start, Guid slotId, Guid releaseId, DateTime now, CancellationToken cancellationToken = default) =>
         await context.WaitlistEntries.IgnoreQueryFilters()
             .Where(e => e.ProfessionalId == professionalId && e.Status == WaitlistEntry.ActiveStatus

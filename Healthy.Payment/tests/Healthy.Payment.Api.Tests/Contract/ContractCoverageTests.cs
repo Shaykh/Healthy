@@ -1,4 +1,5 @@
 using Healthy.Shared.Testing.Contracts;
+using Microsoft.AspNetCore.Routing;
 using Shouldly;
 using Xunit;
 using Xunit.Sdk;
@@ -20,15 +21,21 @@ public class ContractCoverageTests
     {
         using var host = new ContractCoverageHost<Program>();
 
-        host.Verify(Service, LegacyEndpointCeiling, LegacyPoliciesCeiling).ThrowIfFailed();
+        host.Verify(Service, LegacyEndpointCeiling, LegacyPoliciesCeiling, IsSimulatorPage).ThrowIfFailed();
     }
+
+    /// <summary>
+    /// Seule exception : la page de paiement du simulateur (gabarit exact, <c>GET</c> seul), une page HTML statique servie hors Production, qui n'est pas une opération de l'API.
+    /// </summary>
+    private static bool IsSimulatorPage(RouteEndpoint endpoint) =>
+        endpoint.RoutePattern.RawText == SimulatorCheckoutPage.Route && endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods is ["GET"];
 
     [Fact]
     public void Given_RouteAddedToTheRealHostOutsideContractAndLegacyList_When_Verified_Then_CoverageFails()
     {
         using var host = new ContractCoverageHost<Program>(withProbeRoute: true);
 
-        var result = host.Verify(Service, LegacyEndpointCeiling, LegacyPoliciesCeiling);
+        var result = host.Verify(Service, LegacyEndpointCeiling, LegacyPoliciesCeiling, IsSimulatorPage);
 
         result.Failures.ShouldContain(failure => failure.Contains("GET /api/__contract-probe"));
         Should.Throw<XunitException>(result.ThrowIfFailed);

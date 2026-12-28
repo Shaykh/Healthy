@@ -20,6 +20,7 @@ public sealed class PaymentSucceededIntegrationEventHandler(
     IPaymentHoldGate gate,
     IAppointmentRepository appointments,
     IAgendaRepository agenda,
+    IWaitlistRepository waitlist,
     IBookingEligibilityRepository eligibility,
     IPatientLock patientLock,
     IAppointmentSystemAccess systemAccess,
@@ -78,7 +79,7 @@ public sealed class PaymentSucceededIntegrationEventHandler(
             case AppointmentStatus.PendingPayment when appointment.Start > now:
                 if (await agenda.GetOccupiedAsync(appointment.Id, cancellationToken) is { } held)
                     held.Confirm();
-                Confirm(appointment, paymentId, now);
+                await ConfirmAsync(appointment, paymentId, now, cancellationToken);
                 break;
             case AppointmentStatus.PendingPayment:
                 // La retenue est bornée au début : le rendez-vous commencé expire, et le paiement est remboursé.
@@ -98,7 +99,7 @@ public sealed class PaymentSucceededIntegrationEventHandler(
                 await agenda.AddOccupiedAsync(
                     OccupiedSlot.CreateForAppointment(appointment.Id, appointment.EstablishmentId, appointment.ProfessionalId, appointment.SiteId, appointment.Start, appointment.End),
                     cancellationToken);
-                Confirm(appointment, paymentId, now);
+                await ConfirmAsync(appointment, paymentId, now, cancellationToken);
                 break;
             case AppointmentStatus.Cancelled:
                 appointment.MarkPaymentUnapplied(paymentId, PaymentUnappliedReason.AppointmentCancelled, now);
@@ -115,12 +116,18 @@ public sealed class PaymentSucceededIntegrationEventHandler(
         return true;
     }
 
-    private void Confirm(AppointmentAggregate appointment, Guid paymentId, DateTime now)
+    private async Task ConfirmAsync(AppointmentAggregate appointment, Guid paymentId, DateTime now, CancellationToken cancellationToken)
     {
         var confirmed = appointment.ConfirmPayment(paymentId, now);
         if (confirmed.IsFailure)
             throw new InvalidOperationException($"The appointment cannot be confirmed: {confirmed.Error.Code}.");
         logger.LogInformation("Appointment {AppointmentId} confirmed by payment {PaymentId}", appointment.Id, paymentId);
+
+        // L'inscription en liste d'attente dont vient la réservation n'est soldée qu'ici ; retirée entre-temps, elle le reste.
+        var slotId = SlotId.Create(appointment.ProfessionalId, appointment.SiteId, appointment.ActId, appointment.Start);
+        if (await waitlist.GetConsumedOfferAsync(appointment.PatientId, slotId, cancellationToken) is { } offer
+            && await waitlist.GetEntryAsync(offer.EntryId, cancellationToken) is { Status: WaitlistEntry.ActiveStatus } entry)
+            entry.Fulfil();
     }
 
     /// <summary>Raison qui interdit de reprendre le créneau d'un rendez-vous expiré, ou <see langword="null"/> ; l'occupation du créneau est tranchée par les contraintes d'exclusion.</summary>

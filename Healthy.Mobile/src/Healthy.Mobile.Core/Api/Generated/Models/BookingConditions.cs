@@ -35,7 +35,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public int? FreeCancellationHours { get; set; }
         /// <summary>Sort du montant payé en ligne si le patient annule après le délai gratuit (D10, RG-036) : `retained` (acompte retenu) ou `refunded` (tarif entier remboursé) ; présent si `paymentModes` contient `online`</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.BookingConditions_lateCancellationRefund? LateCancellationRefund { get; set; }
-        /// <summary>Nature du montant demandé en ligne (D5) : `deposit` (acompte de l&apos;acte ou pourcentage de l&apos;établissement) ou `full_fee` (tarif entier)</summary>
+        /// <summary>Nature du montant demandé en ligne (D5) : `deposit` (acompte de l&apos;acte ou pourcentage de l&apos;établissement, inférieur au tarif) ou `full_fee` (montant égal au tarif, quelle que soit son origine : il est remboursé même hors délai)</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind? OnlineAmountKind { get; set; }
         /// <summary>Montant demandé en ligne (XOF, D5) ; présent si `paymentModes` contient `online`</summary>
         public int? OnlineAmountXof { get; set; }

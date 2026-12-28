@@ -37,7 +37,7 @@ public sealed class RefundPaymentCommandHandler(
             var payment = await payments.GetAsync(command.PaymentId, ct);
             if (payment is null)
                 return Fail(PaymentErrors.NotFound());
-            if (payment.Status != PaymentStatus.Succeeded)
+            if (!payment.WasCollected || payment.RefundedAmountXof >= payment.AmountXof)
                 return Fail(PaymentErrors.NotRefundable());
 
             var existing = await refunds.ListByPaymentsAsync([payment.Id], ct);
